@@ -427,6 +427,7 @@ namespace DOL.Database
 					int cap = 12 + 3 * Level;
 					return cap;
 				}
+				return m_dps_af;
 			}
 			set { Dirty = true; m_dps_af = value; }
 		}

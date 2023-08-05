@@ -22,7 +22,7 @@ using DOL.GS.PacketHandler;
 using log4net;
 using DOL.Language;
 using System.Linq;
-
+using DOL.GS.PlayerClass;
 namespace DOL.GS.SkillHandler
 {
 	/// <summary>

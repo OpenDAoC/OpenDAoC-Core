@@ -14,6 +14,7 @@ using DOL.GS.SkillHandler;
 using DOL.GS.Spells;
 using DOL.GS.Styles;
 using DOL.Language;
+using DOL.GS.PlayerClass;
 using static DOL.GS.GameLiving;
 using static DOL.GS.GameObject;
 
