@@ -106,7 +106,10 @@ namespace DOL.GS.SkillHandler
 				intercept.Cancel(false);
 			}
 
-			player.DisableSkill(ab, REUSE_TIMER);
+			int reuse = player.CharacterClass is ClassWarrior or ClassArmsman or ClassHero
+				? REUSE_TIMER / 3
+				: REUSE_TIMER;
+			player.DisableSkill(ab, reuse);
 
 			//new InterceptEffect().Start(player, interceptTarget);
 			new InterceptECSGameEffect(new ECSGameEffectInitParams(player, 0, 1), player, (GameLiving)player.TargetObject);
