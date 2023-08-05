@@ -4792,15 +4792,23 @@ namespace DOL.GS
 			get { return m_groupIndex; }
 			set { m_groupIndex = value; }
 		}
-		#endregion
-		
-		/// <summary>
-		/// Handle event notifications.
-		/// </summary>
-		/// <param name="e"></param>
-		/// <param name="sender"></param>
-		/// <param name="args"></param>
-		public override void Notify(DOLEvent e, object sender, EventArgs args)
+        #endregion
+
+
+        public override byte LevelToUse
+        {
+            get
+            {
+                return this.Level;
+            }
+        }
+        /// <summary>
+        /// Handle event notifications.
+        /// </summary>
+        /// <param name="e"></param>
+        /// <param name="sender"></param>
+        /// <param name="args"></param>
+        public override void Notify(DOLEvent e, object sender, EventArgs args)
 		{
 			if (e == GameLivingEvent.Interrupted && args != null)
 			{

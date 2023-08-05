@@ -55,6 +55,7 @@ namespace DOL.GS
     /// </summary>
     public class GamePlayer : GameLiving, IManagedEntity
     {
+        public const int BOLSTER_LEVEL = 35;
         private const int SECONDS_TO_QUIT_ON_LINKDEATH = 60;
 
         private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
@@ -15420,5 +15421,27 @@ namespace DOL.GS
             }
         }
         #endregion
+
+        public bool Bolstered
+        {
+            get
+            {
+                return this.CurrentRegionID == 238;
+            }
+        }
+        public override byte LevelToUse
+        {
+            get
+            {
+                if (Bolstered)
+                {
+                    //   Console.WriteLine($"Bolstered effective level :)");
+                    return 35;
+                }
+                return this.Level;
+            }
+        }
+
+
     }
 }
