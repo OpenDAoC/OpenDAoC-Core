@@ -1945,7 +1945,7 @@ namespace DOL.GS
 				}
             }
 
-			if(ad != null && ad.Damage > 0)
+			if(ad != null)
 				TryCancelMovementSpeedBuffs(true);
 
 			var oProcEffects = effectListComponent.GetSpellEffects(eEffect.OffensiveProc);
@@ -2255,7 +2255,7 @@ namespace DOL.GS
             }
 
             // Cancel movement speed buffs when attacked only if damaged
-			if (ad != null & ad.Damage > 0)
+			if (ad != null)
 				TryCancelMovementSpeedBuffs(false);
 		}
 
