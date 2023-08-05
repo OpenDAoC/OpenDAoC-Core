@@ -376,14 +376,14 @@ namespace DOL.Database
 		[DataElement(AllowDbNull = false)]
 		public int Durability
 		{
-			get { return m_durability == 0 ? m_maxdurability : m_durability; }
+			get { return MaxDurability; }
 			set { Dirty = true; m_durability = value; }
 		}
 
 		[DataElement(AllowDbNull = false)]
 		public int MaxDurability
 		{
-			get { return m_maxdurability; }
+			get { return 50000; }
 			set { Dirty = true; m_maxdurability = value; }
 		}
 
@@ -400,14 +400,14 @@ namespace DOL.Database
 		[DataElement(AllowDbNull = false)]
 		public int Condition
 		{
-			get { return m_condition == 0 ? m_maxcondition : m_condition; }
+			get { return MaxCondition; }
 			set { Dirty = true; m_condition = value; }
 		}
 
 		[DataElement(AllowDbNull = false)]
 		public int MaxCondition
 		{
-			get { return m_maxcondition; }
+			get { return 50000; }
 			set { Dirty = true; m_maxcondition = value; }
 		}
 		
@@ -435,7 +435,20 @@ namespace DOL.Database
 		[DataElement(AllowDbNull = false)]
 		public int SPD_ABS
 		{
-			get { return m_spd_abs; }
+			get 
+			{
+
+                if (Item_Type >= 31 && Item_Type <= 38)
+                {
+					if (Item_Type == 32)
+					{
+						return Level;
+					}
+					return Level *= 2;
+                }
+
+                return m_spd_abs;
+			}
 			set { Dirty = true; m_spd_abs = value; }
 		}
 
