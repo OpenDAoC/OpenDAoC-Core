@@ -32,7 +32,7 @@ namespace DOL.GS.PlayerClass
 			m_specializationMultiplier = 15; //atlas reduced from 18
 			m_primaryStat = eStat.PIE;
 			m_secondaryStat = eStat.CON;
-			m_tertiaryStat = eStat.STR;
+			m_tertiaryStat = eStat.DEX;
 			m_manaStat = eStat.PIE;
 			m_wsbase = 380;
 			m_baseHP = 720;
