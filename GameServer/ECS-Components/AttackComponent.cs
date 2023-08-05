@@ -1934,7 +1934,8 @@ namespace DOL.GS
 
         public bool CheckGuard(AttackData ad, bool stealthStyle, double attackerConLevel)
         {
-            GuardECSGameEffect guard = EffectListService.GetAbilityEffectOnTarget(owner, eEffect.Guard) as GuardECSGameEffect;
+            GuardECSGameEffect guard =
+                EffectListService.GetAbilityEffectOnTarget(owner, eEffect.Guard) as GuardECSGameEffect;
 
             if (guard?.GuardTarget != owner)
                 return false;
@@ -1955,7 +1956,8 @@ namespace DOL.GS
             InventoryItem leftHand = guard.GuardSource.Inventory.GetItem(eInventorySlot.LeftHandWeapon);
             InventoryItem rightHand = guard.GuardSource.ActiveWeapon;
 
-            if (((rightHand != null && rightHand.Hand == 1) || leftHand == null || leftHand.Object_Type != (int) eObjectType.Shield) && guard.GuardSource is not GameNPC)
+            if (((rightHand != null && rightHand.Hand == 1) || leftHand == null ||
+                 leftHand.Object_Type != (int) eObjectType.Shield) && guard.GuardSource is not GameNPC)
                 return false;
 
             // TODO: Insert actual formula for guarding here, this is just a guessed one based on block.
@@ -1994,8 +1996,14 @@ namespace DOL.GS
                 guardchance = 0.99;
 
             if (ad.AttackType == AttackData.eAttackType.MeleeDualWield)
-                guardchance /= 2;
-
+            {
+                if(ad.Attacker is GamePlayer {CharacterClass: ClassBlademaster or ClassMercenary or ClassBerserker})
+                    guardchance = guardchance * 0.5;
+                else
+                {
+                    guardchance *= 0.75;
+                }
+            }
             double ranBlockNum = Util.CryptoNextDouble() * 10000;
             ranBlockNum = Math.Floor(ranBlockNum);
             ranBlockNum /= 100;
