@@ -89,6 +89,7 @@ namespace DOL.GS.Spells
 			{
 				player.Out.SendCombatAnimation(null, ad.Target, 0, 0, 0, 0, 0x0A, ad.Target.HealthPercent);
 			}
+			ad.CausesCombat = false;
 			// send animation before dealing damage else dead livings show no animation
 			ad.Target.OnAttackedByEnemy(ad);
 			ad.Attacker.DealDamage(ad);
