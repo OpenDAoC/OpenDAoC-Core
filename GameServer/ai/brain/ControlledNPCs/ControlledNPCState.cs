@@ -1,5 +1,5 @@
 ﻿using DOL.GS;
-
+using DOL.GS.PlayerClass;
 namespace DOL.AI.Brain
 {
     public class ControlledNPCState_WAKING_UP : StandardMobState_WAKING_UP
