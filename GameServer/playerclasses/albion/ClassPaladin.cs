@@ -32,8 +32,8 @@ namespace DOL.GS.PlayerClass
 			m_profession = "PlayerClass.Profession.ChurchofAlbion";
 			m_specializationMultiplier = 25; //atlas increased from 20
 			m_primaryStat = eStat.CON;
-			m_secondaryStat = eStat.PIE;
-			m_tertiaryStat = eStat.STR;
+			m_secondaryStat = eStat.STR;
+			m_tertiaryStat = eStat.PIE;
 			m_manaStat = eStat.PIE;
 			m_wsbase = 380;
 			m_baseHP = 760;
