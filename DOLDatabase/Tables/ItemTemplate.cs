@@ -421,7 +421,13 @@ namespace DOL.Database
 		[DataElement(AllowDbNull = false)]
 		public int DPS_AF
 		{
-			get { return m_dps_af; }
+			get { 
+				if (Item_Type >= 10 && Item_Type <= 13 && Object_Type != 45) //45 is instruments
+				{
+					int cap = 12 + 3 * Level;
+					return cap;
+				}
+			}
 			set { Dirty = true; m_dps_af = value; }
 		}
 

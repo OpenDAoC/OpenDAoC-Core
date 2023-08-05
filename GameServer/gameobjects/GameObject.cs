@@ -28,6 +28,7 @@ using DOL.GS.Housing;
 using DOL.GS.PacketHandler;
 using DOL.GS.Quests;
 using DOL.Language;
+using System.Threading.Tasks;
 
 namespace DOL.GS
 {

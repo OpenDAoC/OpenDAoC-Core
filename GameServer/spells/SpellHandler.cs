@@ -310,8 +310,7 @@ namespace DOL.GS.Spells
 		{
 			InventoryItem instrument = Caster.ActiveWeapon;
 
-			// From patch 1.97:  Flutes, Lutes, and Drums will now be able to play any song type, and will no longer be limited to specific songs.
-			if (instrument == null || instrument.Object_Type != (int)eObjectType.Instrument ) // || (instrument.DPS_AF != 4 && instrument.DPS_AF != m_spell.InstrumentRequirement))
+			if (instrument is not {Object_Type: (int)eObjectType.Instrument} || (instrument.DPS_AF != 4 && instrument.DPS_AF != m_spell.InstrumentRequirement))
 				return false;
 
 			return true;
