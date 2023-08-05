@@ -1697,12 +1697,15 @@ namespace DOL.GS
 				else if (blockChance > Properties.BLOCK_CAP && ad.Attacker is GamePlayer)
 					blockChance = Properties.BLOCK_CAP;
 				
-				if (shieldSize == 1 && blockChance > 0.8)
-					blockChance = 0.8;
-				else if (shieldSize == 2 && blockChance > 0.9)
-					blockChance = 0.9;
-				else if (shieldSize == 3 && blockChance > 0.99)
-					blockChance = 0.99;
+				if (ad.Attacker is not GamePlayer)
+				{
+					if (shieldSize == 1 && blockChance > .8)
+						blockChance = .8;
+					else if (shieldSize == 2 && blockChance > .9)
+						blockChance = .9;
+					else if (shieldSize == 3 && blockChance > .99)
+						blockChance = .99;
+				}
 				
 				if (IsEngaging)
 				{
