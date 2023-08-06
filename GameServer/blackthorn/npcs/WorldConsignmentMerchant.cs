@@ -293,6 +293,15 @@ namespace DOL.GS
 				if (fromItem != null && fromItem.Id_nb.StartsWith("locked_cm_slot"))
 				{
 					return false;
+                }
+                Dictionary<int, InventoryItem> inventory = this.GetClientInventory(player);
+				if (inventory.ContainsKey(fromClientSlot))
+				{
+					fromItem = inventory[fromClientSlot];
+					if (fromItem != null && fromItem.Id_nb.StartsWith("locked_cm_slot"))
+					{
+						return false;
+					}
 				}
 
 
