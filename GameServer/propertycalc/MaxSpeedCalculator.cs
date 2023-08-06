@@ -17,6 +17,7 @@
  *
  */
 
+using System;
 using System.Linq;
 using DOL.AI.Brain;
 using DOL.GS.Effects;
@@ -50,6 +51,7 @@ namespace DOL.GS.PropertyCalc
 
             if (living is GamePlayer player)
             {
+                Console.WriteLine($"{living.Name} has {speed} from thebuff");
                 // Since Dark Age of Camelot's launch, we have heard continuous feedback from our community about the movement speed in our game. The concerns over how slow
                 // our movement is has continued to grow as we have added more and more areas in which to travel. Because we believe these concerns are valid, we have decided
                 // to make a long requested change to the game, enhancing the movement speed of all players who are out of combat. This new run state allows the player to move

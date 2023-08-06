@@ -20,7 +20,10 @@ using DOL.Database;
 using DOL.Language;
 using DOL.GS.PacketHandler;
 using System;
+using System.Linq;
 using System.Collections.Generic;
+using DOL.GS.SalvageCalc;
+using System.Collections;
 
 namespace DOL.GS
 {

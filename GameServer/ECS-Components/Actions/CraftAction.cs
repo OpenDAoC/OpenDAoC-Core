@@ -1,4 +1,5 @@
-﻿using System.Reflection;
+﻿using System;
+using System.Reflection;
 using DOL.GS.PacketHandler;
 using DOL.Language;
 using log4net;
@@ -104,7 +105,7 @@ namespace DOL.GS
                 skill.BuildCraftedItem(player, recipe);
                 skill.GainCraftingSkillPoints(player, recipe);
 
-                if (player.CraftingPrimarySkill == skill) 
+                if (player.CraftingPrimarySkill == recipe.RequiredCraftingSkill)
                 {
                     int playerLevel = Math.Max(recipe.Level / 20, 1);
                     if (playerLevel > player.Level)
@@ -114,6 +115,9 @@ namespace DOL.GS
                     long xp = GameServer.ServerRules.GetExperienceForLiving(playerLevel) * 1;
                     player.GainExperience(eXPSource.Crafting, xp);
                     
+                } else
+                {
+                    player.Out.SendMessage($"[debug] {player.CraftingPrimarySkill} is not your primary skill - no xp gained", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                 }
             }
             else
