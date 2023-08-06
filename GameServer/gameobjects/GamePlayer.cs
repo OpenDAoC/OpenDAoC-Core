@@ -1873,7 +1873,7 @@ namespace DOL.GS
                 }
             }
 
-            if (Level >= ServerProperties.Properties.PVE_CON_LOSS_LEVEL)
+            if (LevelToUse >= ServerProperties.Properties.PVE_CON_LOSS_LEVEL)
             {
                 int deathConLoss = TempProperties.getProperty<int>(DEATH_CONSTITUTION_LOSS_PROPERTY); // get back constitution lost at death
                 if (deathConLoss > 0)
@@ -6785,13 +6785,16 @@ namespace DOL.GS
             {
                 //TODO if attackweapon is ranged -> attackdamage is arrow damage
                 int DPS = weapon.DPS_AF;
-
+                if (Bolstered)
+                {
+                    DPS = 12 + 3 * LevelToUse ;
+                }
                 // apply relic bonus prior to cap
                 DPS = (int)((double)DPS * (1.0 + RelicMgr.GetRelicBonusModifier(Realm, eRelicType.Strength)));
 
                 // apply damage cap before quality
                 // http://www.classesofcamelot.com/faq.asp?mode=view&cat=10
-                int cap = 12 + 3 * Level;
+                int cap = 12 + 3 * LevelToUse;
                 if (RealmLevel > 39)
                     cap += 3;
 

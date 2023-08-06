@@ -2675,7 +2675,7 @@ namespace DOL.GS.Spells
 				if (m_spellLine.KeyName == GlobalSpellsLines.Combat_Styles_Effect || m_spellLine.KeyName.StartsWith(GlobalSpellsLines.Champion_Lines_StartWith))
 				{
 					AttackData lastAD = playerCaster.TempProperties.getProperty<AttackData>("LastAttackData", null);
-					spellLevel = (lastAD != null && lastAD.Style != null) ? lastAD.Style.Level : Math.Min(playerCaster.MaxLevel, target.Level);
+					spellLevel = (lastAD != null && lastAD.Style != null) ? lastAD.Style.Level : Math.Min(playerCaster.MaxLevel, target.LevelToUse);
 				}
 			}
 
@@ -3301,8 +3301,8 @@ namespace DOL.GS.Spells
 			// add level mod
 			if (m_caster is GamePlayer)
 			{
-				min += GetLevelModFactor() * (m_caster.Level - target.Level);
-				max += GetLevelModFactor() * (m_caster.Level - target.Level);
+				min += GetLevelModFactor() * (m_caster.LevelToUse - target.LevelToUse);
+				max += GetLevelModFactor() * (m_caster.LevelToUse - target.LevelToUse);
 			}
 			else if (m_caster is GameNPC && ((GameNPC)m_caster).Brain is IControlledBrain)
 			{
@@ -3310,8 +3310,8 @@ namespace DOL.GS.Spells
 				GameLiving owner = ((IControlledBrain)((GameNPC)m_caster).Brain).GetLivingOwner();
 				if (owner != null)
 				{
-					min += GetLevelModFactor() * (owner.Level - target.Level);
-					max += GetLevelModFactor() * (owner.Level - target.Level);
+					min += GetLevelModFactor() * (owner.LevelToUse - target.LevelToUse);
+					max += GetLevelModFactor() * (owner.LevelToUse - target.LevelToUse);
 				}
 			}
 

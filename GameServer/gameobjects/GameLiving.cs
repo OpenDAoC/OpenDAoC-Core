@@ -570,17 +570,17 @@ namespace DOL.GS
 
 			if (this is NecromancerPet nPet)
 			{
-				if (nPet.Owner.Level == 50) baseAbsorb = 0.5;
-				else if (nPet.Owner.Level >= 40) baseAbsorb = 0.40;
-				else if (nPet.Owner.Level >= 30) baseAbsorb = 0.27;
-				else if (nPet.Owner.Level >= 20) baseAbsorb = 0.19;
-				else if (nPet.Owner.Level >= 10) baseAbsorb = 0.10;
+				if (nPet.Owner.LevelToUse == 50) baseAbsorb = 0.5;
+				else if (nPet.Owner.LevelToUse >= 40) baseAbsorb = 0.40;
+				else if (nPet.Owner.LevelToUse >= 30) baseAbsorb = 0.27;
+				else if (nPet.Owner.LevelToUse >= 20) baseAbsorb = 0.19;
+				else if (nPet.Owner.LevelToUse >= 10) baseAbsorb = 0.10;
 			}
 			else
 			{
-				if (Level >= 30) baseAbsorb = 0.27;
-				else if (Level >= 20) baseAbsorb = 0.19;
-				else if (Level >= 10) baseAbsorb = 0.10;
+				if (LevelToUse >= 30) baseAbsorb = 0.27;
+				else if (LevelToUse >= 20) baseAbsorb = 0.19;
+				else if (LevelToUse >= 10) baseAbsorb = 0.10;
 			}
 			double absorb = 1 - (1 - absorbBonus) * (1 - baseAbsorb) * (1 - constitutionAbsorb) * (1 - afBuffAbsorb);
 			return absorb;
@@ -1400,7 +1400,7 @@ namespace DOL.GS
 						{
 							int requiredLevel = weapon.Template.LevelRequirement > 0 ? weapon.Template.LevelRequirement : Math.Min(50, weapon.Level);
 
-							if (requiredLevel > Level)
+							if (requiredLevel > LevelToUse)
 							{
 								if (this is GamePlayer)
 								{
@@ -1760,7 +1760,7 @@ namespace DOL.GS
             }
 			else
 			{
-				double NPCReduction = 15 * (living.Level / 50.0); //10% penetration at level 50
+				double NPCReduction = 15 * (living.LevelToUse / 50.0); //10% penetration at level 50
 				totalReduction = NPCReduction;
 				if(totalReduction < 0) totalReduction = 0;
 			}

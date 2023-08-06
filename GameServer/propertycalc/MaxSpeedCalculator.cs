@@ -93,8 +93,8 @@ namespace DOL.GS.PropertyCalc
                     //VanishEffect vanish = player.EffectList.GetOfType<VanishEffect>();
                     double stealthSpec = player.GetModifiedSpecLevel(Specs.Stealth);
 
-                    if (stealthSpec > player.Level)
-                        stealthSpec = player.Level;
+                    if (stealthSpec > player.LevelToUse)
+                        stealthSpec = player.LevelToUse;
 
                     speed *= 0.3 + (stealthSpec + 10) * 0.3 / (player.Level + 10);
 

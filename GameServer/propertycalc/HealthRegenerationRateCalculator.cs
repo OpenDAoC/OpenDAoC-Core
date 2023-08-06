@@ -57,13 +57,13 @@ namespace DOL.GS.PropertyCalc
               - All health and power regeneration aids are now twice as effective.
              */
 
-			if (living.Level < 26)
+			if (living.LevelToUse < 26)
 			{
-				regen = 10 + (living.Level * 0.2);
+				regen = 10 + (living.LevelToUse * 0.2);
 			}
 			else
 			{
-				regen = living.Level * 0.6;
+				regen = living.LevelToUse * 0.6;
 			}
 
 			// assumes NPC regen is now half as effective as GamePlayer (as noted above) - tolakram

@@ -39,16 +39,16 @@ namespace DOL.GS.PropertyCalc
 			if (living is GamePlayer) 
 			{
 //				GamePlayer player = (GamePlayer)living;
-				return living.Level + living.ItemBonus[(int)property] + living.BaseBuffBonusCategory[(int)property];
+				return living.LevelToUse + living.ItemBonus[(int)property] + living.BaseBuffBonusCategory[(int)property];
 			} 		
 			else if (living is GameNPC) 
 			{
 				
 				IControlledBrain brain = ((GameNPC)living).Brain as IControlledBrain;
 				if (brain != null && brain.Body.effectListComponent.ContainsEffectForEffectType(eEffect.Charm))
-					return brain.Owner.Level + living.ItemBonus[(int)property] + living.BaseBuffBonusCategory[(int)property];
+					return brain.Owner.LevelToUse + living.ItemBonus[(int)property] + living.BaseBuffBonusCategory[(int)property];
 					
-				return living.Level + living.ItemBonus[(int)property] + living.BaseBuffBonusCategory[(int)property];
+				return living.LevelToUse + living.ItemBonus[(int)property] + living.BaseBuffBonusCategory[(int)property];
 			}
 			return 0;
 		}
