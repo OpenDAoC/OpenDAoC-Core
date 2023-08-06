@@ -383,6 +383,47 @@ namespace DOL.GS.Spells
 		// constructor
 		public CrushSlashThrustDebuff(GameLiving caster, Spell spell, SpellLine line) : base(caster, spell, line) {}
 	}
+
+	/// <summary>
+    /// Crush/Slash/Thrust resistance debuff
+    /// </summary>
+    [SpellHandlerAttribute("BodyEnergySpiritDebuff")]
+    public class BodyEnergySpiritDebuff : AbstractResistDebuff
+    {
+        public override eBuffBonusCategory BonusCategory1 { get { return eBuffBonusCategory.Debuff; } }
+        public override eBuffBonusCategory BonusCategory2 { get { return eBuffBonusCategory.Debuff; } }
+        public override eBuffBonusCategory BonusCategory3 { get { return eBuffBonusCategory.Debuff; } }
+
+        public override eProperty Property1 { get { return eProperty.Resist_Body; } }
+        public override eProperty Property2 { get { return eProperty.Resist_Energy; } }
+        public override eProperty Property3 { get { return eProperty.Resist_Spirit; } }
+
+        public override string DebuffTypeName { get { return "Body/Energy/Spirit"; } }
+
+        // constructor
+        public BodyEnergySpiritDebuff(GameLiving caster, Spell spell, SpellLine line) : base(caster, spell, line) { }
+    }
+
+
+    /// <summary>
+    /// Crush/Slash/Thrust resistance debuff
+    /// </summary>
+    [SpellHandlerAttribute("HeatColdMatterDebuff")]
+    public class HeatColdMatterResistDebuff : AbstractResistDebuff
+    {
+        public override eBuffBonusCategory BonusCategory1 { get { return eBuffBonusCategory.Debuff; } }
+        public override eBuffBonusCategory BonusCategory2 { get { return eBuffBonusCategory.Debuff; } }
+        public override eBuffBonusCategory BonusCategory3 { get { return eBuffBonusCategory.Debuff; } }
+
+        public override eProperty Property1 { get { return eProperty.Resist_Heat; } }
+        public override eProperty Property2 { get { return eProperty.Resist_Cold; } }
+        public override eProperty Property3 { get { return eProperty.Resist_Matter; } }
+
+        public override string DebuffTypeName { get { return "Heat/Cold/Matter"; } }
+
+        // constructor
+        public HeatColdMatterResistDebuff(GameLiving caster, Spell spell, SpellLine line) : base(caster, spell, line) { }
+    }
 	
 	[SpellHandlerAttribute("EssenceSear")]
 	public class EssenceResistDebuff : AbstractResistDebuff
