@@ -951,15 +951,24 @@ namespace DOL.GS
 		/// </summary>
 		private static readonly ePropertyType[] m_propertyTypes = new ePropertyType[(int)eProperty.MaxProperty+1];
 
-		/// <summary>
-		/// table for property names
-		/// </summary>
-		protected static readonly Dictionary<eProperty, string> m_propertyNames = new();
+        /// <summary>
+        /// table for property names
+        /// </summary>
+        private static readonly Dictionary<eProperty, string> m_propertyNames = new();
 
-		/// <summary>
-		/// Table to hold the race resists
-		/// </summary>
-		protected static readonly Dictionary<int, int[]> m_raceResists = new();
+        public static Dictionary<eProperty, string> PropertyNames
+        {
+            get
+            {
+                return m_propertyNames;
+            }
+        }
+
+
+        /// <summary>
+        /// Table to hold the race resists
+        /// </summary>
+        protected static readonly Dictionary<int, int[]> m_raceResists = new();
 
 		/// <summary>
 		/// Initialize the object type hashtable
@@ -3082,7 +3091,7 @@ namespace DOL.GS
 			return Expression.Lambda<Func<IAbilityActionHandler>>(Expression.New(constructor, null), null).Compile();
 		}
 
-		private static Ability GetNewAbilityInstance(string keyname, int level)
+		public static Ability GetNewAbilityInstance(string keyname, int level)
 		{
 			Ability ab = null;
 			DBAbility dba = null;
@@ -3108,7 +3117,7 @@ namespace DOL.GS
 			return ab;
 		}
 
-		private static Ability GetNewAbilityInstance(DBAbility dba)
+		public static Ability GetNewAbilityInstance(DBAbility dba)
 		{
 			// try instanciating ability
 			Ability ab = null;

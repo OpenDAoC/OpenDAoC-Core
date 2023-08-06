@@ -110,6 +110,13 @@ namespace DOL.GS
             set { m_translationId = (value == null ? "" : value); }
         }
 
+        protected string m_LootTableName = "";
+        public string LootTableName
+        {
+            get { return m_LootTableName; }
+            set { m_LootTableName = (value == null ? "" : value); }
+        }
+
 		/// <summary>
 		/// Gets or sets the name of this item
 		/// </summary>
@@ -201,6 +208,7 @@ namespace DOL.GS
 			CurrentRegionID = item.Region;
             TranslationId = item.TranslationId;
 			Name = item.Name;
+            LootTableName = item.LootTableName;
             ExamineArticle = item.ExamineArticle;
 			Model = item.Model;
 			Emblem = item.Emblem;
@@ -280,6 +288,7 @@ namespace DOL.GS
 				}
 			}
             obj.TranslationId = TranslationId;
+			obj.LootTableName = LootTableName;
 			obj.Name = Name;
             obj.ExamineArticle = ExamineArticle;
 			obj.Model = Model;
