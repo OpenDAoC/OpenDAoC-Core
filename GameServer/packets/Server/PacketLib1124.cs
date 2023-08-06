@@ -957,8 +957,26 @@ namespace DOL.GS.PacketHandler
 			//flag |= 0x01; // newGuildEmblem
 			flag |= 0x02; // enable salvage button
 			AbstractCraftingSkill skill = CraftingMgr.getSkillbyEnum(m_gameClient.Player.CraftingPrimarySkill);
-			if (skill != null && skill is AdvancedCraftingSkill/* && ((AdvancedCraftingSkill)skill).IsAllowedToCombine(_gameClient.Player, item)*/)
+			if (skill != null && skill is AdvancedCraftingSkill)
 				flag |= 0x04; // enable craft button
+			else {
+				// Enable craft button if the item can be modified
+				eCraftingSkill skill = CraftingMgr.GetCraftingSkill(item);
+				switch (skill)
+				{
+					case eCraftingSkill.ArmorCrafting:
+					case eCraftingSkill.Fletching:
+					case eCraftingSkill.Tailoring:
+					case eCraftingSkill.WeaponCrafting:
+						if (m_gameClient.Player.CraftingSkills.ContainsKey(eCraftingSkill.Alchemy)
+							|| m_gameClient.Player.CraftingSkills.ContainsKey(eCraftingSkill.SpellCrafting))
+							flag |= 0x04; // enable craft button
+						break;
+
+					default:
+						break;
+				}
+			}
 			ushort icon1 = 0;
 			ushort icon2 = 0;
 			string spell_name1 = "";
