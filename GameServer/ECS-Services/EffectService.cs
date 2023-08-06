@@ -610,8 +610,15 @@ namespace DOL.GS
                 case eSpellType.SummonMinion:
                     return eEffect.Pet;
 
+
+                //blackthorn
+                case eSpellType.HeatColdMatterDebuff:
+                    return eEffect.HeatColdMatterDebuff;
+                case eSpellType.BodyEnergySpiritDebuff:
+                    return eEffect.BodyEnergySpiritDebuff;
+
                 default:
-                    //Console.WriteLine($"Unable to map effect for ECSGameEffect! {spell}");
+                    Console.WriteLine($"Unable to map effect for ECSGameEffect! {spell}");
                     return eEffect.Unknown;
             }
         }
@@ -775,6 +782,16 @@ namespace DOL.GS
                 case eEffect.FatigueConsumptionBuff:
                 case eEffect.FatigueConsumptionDebuff:
                     list.Add(eProperty.FatigueConsumption);
+                    return list;
+                case eEffect.HeatColdMatterDebuff:
+                    list.Add(eProperty.Resist_Heat);
+                    list.Add(eProperty.Resist_Cold);
+                    list.Add(eProperty.Resist_Matter);
+                    return list;
+                case eEffect.BodyEnergySpiritDebuff:
+                    list.Add(eProperty.Resist_Body);
+                    list.Add(eProperty.Resist_Energy);
+                    list.Add(eProperty.Resist_Spirit);
                     return list;
 
                 default:

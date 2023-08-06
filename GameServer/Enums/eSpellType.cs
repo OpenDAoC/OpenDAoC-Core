@@ -213,7 +213,8 @@ namespace DOL.GS
         StrikingTheSoul = 207,
         HeatColdMatterDebuff  = 208,
         BodyEnergySpiritDebuff =209,
+        CureNearsight = 210,
 
-        Null = 210
+        Null = 250
     }
 }

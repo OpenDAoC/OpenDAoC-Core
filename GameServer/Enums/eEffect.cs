@@ -158,6 +158,10 @@ namespace DOL.GS
         StrikingTheSoul,
         SpeedOfSound,
         Ichor,
-        BGBolster
+        BGBolster,
+
+
+        HeatColdMatterDebuff,
+        BodyEnergySpiritDebuff
     }
 }

@@ -2399,8 +2399,8 @@ namespace DOL.GS.Spells
 		/// <param name="target">target that gets the effect</param>
 		/// <param name="effectiveness">factor from 0..1 (0%-100%)</param>
 		public virtual void ApplyEffectOnTarget(GameLiving target, double effectiveness)
-		{
-			if ((target is Keeps.GameKeepDoor || target is Keeps.GameKeepComponent))
+        {
+            if ((target is Keeps.GameKeepDoor || target is Keeps.GameKeepComponent))
 			{
 				bool isAllowed = false;
 				bool isSilent = false;
@@ -3884,7 +3884,9 @@ namespace DOL.GS.Spells
 				case eSpellType.HeatResistDebuff:
 				case eSpellType.MatterResistDebuff:
 				case eSpellType.SpiritResistDebuff:
-					return "nresistance";
+				case eSpellType.BodyEnergySpiritDebuff:
+                case eSpellType.HeatColdMatterDebuff:
+                    return "nresistance";
 				case eSpellType.SummonTheurgistPet:
 				case eSpellType.Bomber:
 				case eSpellType.SummonAnimistFnF:
