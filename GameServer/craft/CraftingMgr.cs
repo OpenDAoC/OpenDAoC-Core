@@ -109,8 +109,10 @@ namespace DOL.GS
 		/// </summary>
 		public static eCraftingSkill GetCraftingSkill(InventoryItem item)
 		{
+			/*
 			if (!item.IsCrafted)
 				return eCraftingSkill.NoCrafting;
+			*/
 
 			switch (item.Object_Type)
 			{
@@ -237,8 +239,9 @@ namespace DOL.GS
 		/// Return the approximative craft level of the item
 		/// </summary>
 		public static int GetItemCraftLevel(InventoryItem item)
-		{
-			switch (item.Object_Type)
+        {
+            return (item.Level * 20) - 100;
+            switch (item.Object_Type)
 			{
 				case (int)eObjectType.Cloth:
 				case (int)eObjectType.Leather:
@@ -306,7 +309,27 @@ namespace DOL.GS
 			}
 		}
 
-		#endregion
+        #endregion
 
-	}
+
+        public static int GetPlayerLevelForRecipe(int level)
+        {
+            //10 = 100
+            return (level * 20) - 100;
+
+
+
+            // (recipeLevel - 100) / 20
+            /*
+			 * 15 = -115 / 20 = -20
+			 * 
+			 * 200 = 5
+			 * 
+			 * 
+			 */
+
+        }
+
+
+    }
 }

@@ -24,7 +24,7 @@ using System.Collections.Generic;
 
 namespace DOL.GS
 {
-	public class WeaponCrafting : AbstractProfession
+	public class WeaponCrafting : AdvancedCraftingSkill
 	{
 		public WeaponCrafting()
 		{
@@ -80,7 +80,7 @@ namespace DOL.GS
 				case (int)eObjectType.Blades:
 				case (int)eObjectType.Blunt:
 				case (int)eObjectType.Piercing:
-				case (int)eObjectType.LargeWeapons:
+				case (int)eObjectType.LargeWeapons:	
 				case (int)eObjectType.CelticSpear:
 				case (int)eObjectType.Scythe:
 					return recipe.Level - 60;
@@ -98,5 +98,91 @@ namespace DOL.GS
 				player.Out.SendUpdateCraftingSkills();
 			}
 		}
+
+		protected override void ApplyMagicalEffect(GamePlayer player, InventoryItem item)
+		{
+		}
+
+		public override bool CombineItems(GamePlayer player)
+        {
+			Console.WriteLine($"combinin 3");
+            if (player.TradeWindow.PartnerTradeItems == null || player.TradeWindow.PartnerItemsCount != 1)
+            {
+                player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "AdvancedCraftingSkill.CombineItems.OnlyCombine"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+            Console.WriteLine($"combinin 4");
+          /*  if (player.TradeWindow.PartnerTradeItems.Count > 1)
+			{
+                player.Out.SendMessage($"You can only upgrade 1 weapon at a time", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                return false;
+            }*/
+
+            InventoryItem weapon = (InventoryItem)player.TradeWindow.PartnerTradeItems[0];
+			SalvageCalculator calc = new SalvageCalculator();
+			SalvageReturn salvage = calc.GetSalvage(player, weapon);
+
+			List<InventoryItem> tradeItems = new List<InventoryItem>();
+			foreach (InventoryItem item in (ArrayList)player.TradeWindow.TradeItems.Clone())
+            {
+                tradeItems.Add(item);
+            }
+
+			InventoryItem bars = tradeItems.Where(a => a.Id_nb == salvage.ID && a.Count >= salvage.Count).FirstOrDefault();
+			if (bars == null)
+			{
+                player.Out.SendMessage($"You are missing:\n({salvage.Count}) {salvage.Material}", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+			Console.WriteLine($"upgradnig item!!");
+
+            player.Inventory.RemoveItem(weapon);
+			player.Inventory.RemoveCountFromStack(bars, salvage.Count);
+            ItemUnique unique = new ItemUnique(weapon.Template);
+			//unique.Level = Math.Min(51, unique.Level + 5);
+
+			int rand = Util.Random(1, 100);
+			int skillValue = player.GetCraftingSkillValue(eCraftingSkill.WeaponCrafting);
+
+            if (rand <= 10)
+			{
+				unique.Quality += 1;
+			}
+            else if (rand <= 80)
+            {
+                unique.Quality += 2;
+            }
+            else
+            {
+                unique.Quality += 3;
+            }
+
+			if (unique.Quality > 99)
+			{
+				unique.Quality = 99;
+			}
+			int qualIncrease = unique.Quality - weapon.Quality;
+
+            GameServer.Database.AddObject(unique);
+            InventoryItem newInventoryItem = GameInventoryItem.Create(unique as ItemTemplate);
+            if (weapon.IsCrafted)
+                newInventoryItem.IsCrafted = true;
+            if (weapon.Creator != "")
+                newInventoryItem.Creator = weapon.Creator;
+            newInventoryItem.Count = 1;
+
+            player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, newInventoryItem);
+            player.Out.SendInventoryItemsUpdate(new InventoryItem[] { newInventoryItem });
+
+			player.SaveIntoDatabase();
+			if (qualIncrease > 0)
+			{
+				player.Out.SendMessage($"{weapon.Name} has been improved successfully!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+			} 
+
+
+
+            return true;
+        }
 	}
 }

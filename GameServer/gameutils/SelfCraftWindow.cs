@@ -329,8 +329,36 @@ namespace DOL.GS
                         }
                     }
                 }
+                if (skill == null)
+                {
+                    foreach (InventoryItem i in (ArrayList)m_owner.TradeWindow.PartnerTradeItems.Clone())
+                    {
+                        Console.WriteLine($"Partner item {i.Name}");
+                        eCraftingSkill craftskill = CraftingMgr.GetCraftingSkill(i);
+                        int skillValue = m_owner.GetCraftingSkillValue(craftskill);
+                        if (skillValue > 0)
+                        {
+                            int req = CraftingMgr.GetItemCraftLevel(i);
+                            if (skillValue < req)
+                            {
+                                m_owner.Out.SendMessage($"You are not powerful enough to upgrade {i.Name}, you need {req} {craftskill}!", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
+                            }
+                            else
+                            {
+                                skill = CraftingMgr.getSkillbyEnum(craftskill);
+                                Console.WriteLine($"yippeee {i.Name}");
+                            }
+                        }
+                        else
+                        {
+                            Console.WriteLine($"Doesn't have {craftskill} sad face its {skillValue}");
+                            m_owner.Out.SendMessage($"You don't have the required skill to upgrade {i.Name}.", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
+                        }
+                    }
+                }
+
                 // --------------------------------------------------------------
-				if(skill != null && skill is AdvancedCraftingSkill)
+                if (skill != null && skill is AdvancedCraftingSkill)
 				{
 					((AdvancedCraftingSkill)skill).CombineItems(m_owner);
 				}

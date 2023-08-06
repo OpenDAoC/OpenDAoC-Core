@@ -103,6 +103,18 @@ namespace DOL.GS
 
                 skill.BuildCraftedItem(player, recipe);
                 skill.GainCraftingSkillPoints(player, recipe);
+
+                if (player.CraftingPrimarySkill == skill) 
+                {
+                    int playerLevel = Math.Max(recipe.Level / 20, 1);
+                    if (playerLevel > player.Level)
+                    {
+                        playerLevel = player.Level;
+                    }
+                    long xp = GameServer.ServerRules.GetExperienceForLiving(playerLevel) * 1;
+                    player.GainExperience(eXPSource.Crafting, xp);
+                    
+                }
             }
             else
             {
