@@ -61,11 +61,20 @@ namespace DOL.GS.API
             #endregion
 
             api.MapGet("/internal_gen_rog/{realm}/{level}/{class}", async c => {
+                Console.WriteLine($"gen rog level    {c.Request.RouteValues["level"].ToString()}");
+                Console.WriteLine($"gen rog class {c.Request.RouteValues["class"].ToString()}");
+                Console.WriteLine($"gen rog realm    {c.Request.RouteValues["realm"].ToString()}");
                 eRealm realm = (eRealm)Enum.Parse(typeof(eRealm), c.Request.RouteValues["realm"].ToString());
-                byte level = byte.Parse(c.Request.RouteValues["level"].ToString());
-                int classid = int.Parse(c.Request.RouteValues["class"].ToString());
 
-                await c.Response.WriteAsJsonAsync(AtlasROGManager.GetROG(false, level, realm, (eCharacterClass)classid));
+                sbyte level = sbyte.Parse(c.Request.RouteValues["level"].ToString());
+                
+                if (level < 1)
+                {
+                    level = 1;
+                }
+                int classid = int.Parse(c.Request.RouteValues["class"].ToString());
+                Console.WriteLine($"level {level}");
+                await c.Response.WriteAsJsonAsync(AtlasROGManager.GetROG(false, (byte)level, realm, (eCharacterClass)classid));
             });
 
 

@@ -17,7 +17,7 @@ namespace BlackthornLauncher
         }
 
 
-        public static void SendInteract(string name)
+        public static void SendInspect(string name)
         {
             /*
             MyWebSocket client = connectedClients.Find(c => c.ID == clientId);
@@ -28,14 +28,14 @@ namespace BlackthornLauncher
             Console.WriteLine($"We have {connectedClients.Count} clients"); 
             foreach (var socket in connectedClients)
             {
-                WebSocketMessageDto_PlayerInteract iii = new WebSocketMessageDto_PlayerInteract()
+                WebSocketMessageDto_PlayerInspect iii = new WebSocketMessageDto_PlayerInspect()
                 {
                     PlayerName = name,
                 };
 
                 dynamic msg = new
                 {
-                    Type = WebSocketMessageType.PlayerInteract,
+                    Type = WebSocketMessageType.PlayerInspect,
                     Data = JsonConvert.SerializeObject(iii)
                 };
                 string str = JsonConvert.SerializeObject(msg);
@@ -110,7 +110,7 @@ namespace BlackthornLauncher
     public enum WebSocketMessageType: int
     {
         Login = 1,
-        PlayerInteract = 2
+        PlayerInspect = 2
     }
     public class WebSocketBaseMessage
     {
@@ -150,7 +150,7 @@ namespace BlackthornLauncher
             set;
         }
     }
-    public class WebSocketMessageDto_PlayerInteract : WebSocketMessageDto
+    public class WebSocketMessageDto_PlayerInspect : WebSocketMessageDto
     {
         public string PlayerName
         {

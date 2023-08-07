@@ -150,7 +150,7 @@ namespace DOL.GS {
 
         }
 
-        public GeneratedUniqueItem(bool toa, eRealm realm, eCharacterClass charClass, byte level, eObjectType type, eInventorySlot slot, eDamageType dmg, int utilityMinimum = 15)
+        public GeneratedUniqueItem(bool toa, eRealm realm, eCharacterClass charClass, byte level, eObjectType type, eInventorySlot slot, eDamageType dmg, double utilityMinimum = -1)
             : base()
         {
             this.Realm = (int)realm;
@@ -180,6 +180,10 @@ namespace DOL.GS {
             this.IsDropable = true;
             this.IsPickable = true;
             this.IsTradable = true;
+            if (utilityMinimum < Level)
+            {
+                utilityMinimum = (double)(Level * 1.1);
+            }
             this.CapUtility(this.Level, utilityMinimum);
 
             if (this.Level > 51)
@@ -693,7 +697,7 @@ namespace DOL.GS {
         {
             // unique objects have more bonuses as level rises
 
-            int number = 0;
+            int number = 1;
 
             // WHRIA
             //if (this.Level>60) number++;
@@ -4749,7 +4753,7 @@ namespace DOL.GS {
         }
         #endregion
 
-        private void CapUtility(int mobLevel, int utilityMinimum)
+        private void CapUtility(int mobLevel, double utilityMinimum)
         {
             int cap = 0;
             if (utilityMinimum < 1) utilityMinimum = 1;
@@ -4763,7 +4767,7 @@ namespace DOL.GS {
                 cap -= (Util.Random(1, 5));
             
             if (mobLevel > 70 && cap < 60)
-                cap = mobLevel-10;
+                cap = mobLevel - 10;
             
             if (cap > 80) cap = 80;
 
@@ -4776,16 +4780,23 @@ namespace DOL.GS {
 
             if (this.ProcSpellID != 0 || this.ProcSpellID1 != 0)
                 cap = (int)Math.Floor(cap * .7); //proc items generate with lower utility
-            
-            //Console.WriteLine($"Cap: {cap} floor {utilityMinimum} startUti: {startUti}");
+
+
+            cap = (int)(mobLevel * 1.3);
+
+            double diff = cap - utilityMinimum;
+
+            double chosenUtil = utilityMinimum + (Util.RandomDouble() * diff);
+            Console.WriteLine($"Cap: {cap} floor {utilityMinimum} chosen {chosenUtil}");
             //bring uti up to floor first
-            if (GetTotalUtility() < utilityMinimum)
+            if (GetTotalUtility() < chosenUtil)
             {
                 int worstline = 1;
                 int numAttempts = 0;
                 int utiScaleAttempts = 25;
-                while (GetTotalUtility() < utilityMinimum && numAttempts < utiScaleAttempts)
+                while (GetTotalUtility() < chosenUtil && numAttempts < utiScaleAttempts)
                 {
+                    Console.WriteLine($"Increasing from {GetTotalUtility()} util to {chosenUtil} {numAttempts}/{utiScaleAttempts}");
                     //find highest utility line on the item
                     worstline = GetLowestUtilitySingleLine();
                     //Console.WriteLine($"TotalUti: {GetTotalUtility()} worstline {worstline} ");
@@ -5185,7 +5196,7 @@ namespace DOL.GS {
                   || Bonus1Type == 168
                   || Bonus1Type == 213)
                 {
-                    totalUti += Bonus1 * 10;
+                    totalUti += Bonus1 * 5;
                 }
             }
 
@@ -5218,7 +5229,7 @@ namespace DOL.GS {
                   || Bonus2Type == 168
                   || Bonus2Type == 213)
                 {
-                    totalUti += Bonus2 * 10;
+                    totalUti += Bonus2 * 5;
                 }
             }
 
@@ -5251,7 +5262,7 @@ namespace DOL.GS {
                   || Bonus3Type == 168
                   || Bonus3Type == 213)
                 {
-                    totalUti += Bonus3 * 10;
+                    totalUti += Bonus3 * 5;
                 }
             }
 
@@ -5284,7 +5295,7 @@ namespace DOL.GS {
                   || Bonus4Type == 168
                   || Bonus4Type == 213)
                 {
-                    totalUti += Bonus4 * 10;
+                    totalUti += Bonus4 * 5;
                 }
             }
 
@@ -5317,7 +5328,7 @@ namespace DOL.GS {
                   || Bonus5Type == 168
                   || Bonus5Type == 213)
                 {
-                    totalUti += Bonus5 * 10;
+                    totalUti += Bonus5 * 5;
                 }
             }
 
@@ -5350,7 +5361,7 @@ namespace DOL.GS {
                   || Bonus6Type == 168
                   || Bonus6Type == 213)
                 {
-                    totalUti += Bonus6 * 10;
+                    totalUti += Bonus6 * 5;
                 }
             }
 
@@ -5383,7 +5394,7 @@ namespace DOL.GS {
                   || Bonus7Type == 168
                   || Bonus7Type == 213)
                 {
-                    totalUti += Bonus7 * 10;
+                    totalUti += Bonus7 * 5;
                 }
             }
             if (Bonus8Type != 0 &&
@@ -5415,7 +5426,7 @@ namespace DOL.GS {
                   || Bonus8Type == 168
                   || Bonus8Type == 213)
                 {
-                    totalUti += Bonus8 * 10;
+                    totalUti += Bonus8 * 5;
                 }
             }
             if (Bonus9Type != 0 &&
@@ -5447,7 +5458,7 @@ namespace DOL.GS {
                   || Bonus9Type == 168
                   || Bonus9Type == 213)
                 {
-                    totalUti += Bonus9 * 10;
+                    totalUti += Bonus9 * 5;
                 }
             }
             if (Bonus10Type != 0 &&
@@ -5479,7 +5490,7 @@ namespace DOL.GS {
                   || Bonus10Type == 168
                   || Bonus10Type == 213)
                 {
-                    totalUti += Bonus10 * 10;
+                    totalUti += Bonus10 * 5;
                 }
             }
             if (ExtraBonusType != 0 &&
@@ -5511,7 +5522,7 @@ namespace DOL.GS {
                   || ExtraBonusType == 168
                   || ExtraBonusType == 213)
                 {
-                    totalUti += ExtraBonus * 10;
+                    totalUti += ExtraBonus * 5;
                 }
             }
 
@@ -5655,14 +5666,14 @@ namespace DOL.GS {
             {
                 if (Util.Chance(45))
                     return eGenerateType.Weapon;
-                //else if (Util.Chance(15))
-                  //  return eGenerateType.Magical;
+                else if (Util.Chance(25))
+                    return eGenerateType.Magical;
                 else return eGenerateType.Armor;
             }
             else if (level < 10)
             {
                 if (Util.Chance(ROG_ARMOR_CHANCE)) { genTypes.Add(eGenerateType.Armor); }
-                //if (Util.Chance(ROG_MAGICAL_CHANCE)) { genTypes.Add(eGenerateType.Magical); }
+                if (Util.Chance(ROG_MAGICAL_CHANCE)) { genTypes.Add(eGenerateType.Magical); }
                 if (Util.Chance(ROG_WEAPON_CHANCE)) { genTypes.Add(eGenerateType.Weapon); }
             }
             else
