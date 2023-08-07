@@ -78,10 +78,6 @@ namespace DOL.GS
                 return;
             }
 
-            if (ZoneBonusRotator._lastPvEChangeTick == 0)
-                ZoneBonusRotator._lastPvEChangeTick = GameLoopTime;
-            if (ZoneBonusRotator._lastRvRChangeTick == 0)
-                ZoneBonusRotator._lastRvRChangeTick = GameLoopTime;
 
             ECS.Debug.Diagnostics.Tick();
             CurrentServiceTick = "";

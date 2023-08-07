@@ -961,8 +961,8 @@ namespace DOL.GS.PacketHandler
 				flag |= 0x04; // enable craft button
 			else {
 				// Enable craft button if the item can be modified
-				eCraftingSkill skill = CraftingMgr.GetCraftingSkill(item);
-				switch (skill)
+				eCraftingSkill skilla = CraftingMgr.GetCraftingSkill(item);
+				switch (skilla)
 				{
 					case eCraftingSkill.ArmorCrafting:
 					case eCraftingSkill.Fletching:

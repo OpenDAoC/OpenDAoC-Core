@@ -2172,41 +2172,7 @@ namespace DOL.GS.ServerRules
 
 			//distribute ROGs
 
-            foreach (var player in playersToAward)
-            {
-                if (player.Level < 35 || player.GetDistanceTo(killedPlayer) > WorldMgr.MAX_EXPFORKILL_DISTANCE || player.GetConLevel(killedPlayer) <= -3) continue;
-                
-                if (GameServer.Instance.Configuration.ServerType != eGameServerType.GST_PvP)
-                {
-	                AtlasROGManager.GenerateOrbAmount(player, Util.Random(50, 150));
-                }
-
-                int bonusRegion = 0;
-                switch (ZoneBonusRotator.GetCurrentBonusRealm())
-                {
-	                case eRealm.Albion:
-		                bonusRegion = 1;
-		                break;
-	                case eRealm.Hibernia:
-		                bonusRegion = 200;
-		                break;
-	                case eRealm.Midgard:
-		                bonusRegion = 100;
-		                break;
-                }
-                
-                if (player.CurrentZone.ZoneRegion.ID == bonusRegion && Util.Chance(10))
-                {
-	                var RRMod = (int)Math.Floor(killedPlayer.RealmLevel / 10d) * 3;
-	                AtlasROGManager.GenerateROG(player, (byte)(player.Level + RRMod));
-                }
-
-                if (player.CurrentZone.ZoneRegion.ID == bonusRegion && Util.Chance(1))
-                {
-	                AtlasROGManager.GenerateBeetleCarapace(player);
-                }
-            }
-
+          
             if (ServerProperties.Properties.LOG_PVP_KILLS && playerKillers.Count > 0)
 			{
 				try

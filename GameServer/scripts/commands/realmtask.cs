@@ -13,7 +13,6 @@ namespace DOL.GS.Scripts
         {
             if (!IsSpammingCommand(client.Player, "task"))
             {
-                client.Out.SendCustomTextWindow("Task Bonuses", ZoneBonusRotator.GetTextList());
             }
         }
     }
