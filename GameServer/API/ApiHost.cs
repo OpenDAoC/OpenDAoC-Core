@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using DOL.GS.ServerProperties;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
@@ -19,7 +20,8 @@ namespace DOL.GS.API
 
             var contentRoot = Directory.GetCurrentDirectory();
 
-            // builder.WebHost.ConfigureKestrel(options => options.ListenLocalhost(9874));
+             //builder.WebHost.ConfigureKestrel(options => options.ListenLocalhost(9874));
+            builder.WebHost.UseUrls("http://0.0.0.0:5000/");
 
             var webRoot = Path.Combine(contentRoot, "wwwroot", "docs");
 
@@ -34,7 +36,6 @@ namespace DOL.GS.API
             var _shutdown = new Shutdown();
             var _news = new News();
             var _passwordVerification = new PasswordVerification();
-
             #endregion
 
             #region API Docs
@@ -59,6 +60,16 @@ namespace DOL.GS.API
 
             #endregion
 
+            api.MapGet("/internal_gen_rog/{realm}/{level}/{class}", async c => {
+                eRealm realm = (eRealm)Enum.Parse(typeof(eRealm), c.Request.RouteValues["realm"].ToString());
+                byte level = byte.Parse(c.Request.RouteValues["level"].ToString());
+                int classid = int.Parse(c.Request.RouteValues["class"].ToString());
+
+                await c.Response.WriteAsJsonAsync(AtlasROGManager.GetROG(false, level, realm, (eCharacterClass)classid));
+            });
+
+
+ 
             #region Stats
 
             api.MapGet("/stats", async c =>
