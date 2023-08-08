@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
 using DOL.GS.PacketHandler;
@@ -45,6 +46,14 @@ public class ExplorationAreaControllerNPC : GameNPC
             AddArea();
         }
     }
+
+    public override IList GetExamineMessages(GamePlayer player)
+    {
+        var defau = base.GetExamineMessages(player);
+        StandardMobBrain brain = this.Brain as StandardMobBrain;
+        defau.Add($"This Exploration area has a range of {brain.AggroRange}");
+        return defau;
+    }
     public void AddArea()
     {
         if (this.CurrentRegion == null) return;
@@ -55,8 +64,11 @@ public class ExplorationAreaControllerNPC : GameNPC
             area = null;
         }
 
+        StandardMobBrain brain = this.Brain as StandardMobBrain;
+
+
         var region = WorldMgr.GetRegion(this.CurrentRegionID);
-        area = new ExplorationArea(this.Name, this.X, this.Y, this.Z, 2000);
+        area = new ExplorationArea(this.Name, this.X, this.Y, this.Z, brain.AggroRange);
         area.controller = this;
         area.CanBroadcast = true;
         area.DisplayMessage = true;
