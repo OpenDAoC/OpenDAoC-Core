@@ -2919,9 +2919,9 @@ namespace DOL.GS
                 if (weapon != null)
                 {
                     int DPS = weapon.DPS_AF;
-                    if (Bolstered)
+                    if (p.Bolstered)
                     {
-                        DPS = 12 + 3 * LevelToUse ;
+                        DPS = 12 + 3 * p.LevelToUse ;
                     }
                     int cap = 12 + 3 * p.LevelToUse;
                     if (p.RealmLevel > 39)

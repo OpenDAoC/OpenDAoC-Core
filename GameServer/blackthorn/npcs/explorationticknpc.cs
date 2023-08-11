@@ -51,6 +51,11 @@ public class ExplorationAreaControllerNPC : GameNPC
     {
         var defau = base.GetExamineMessages(player);
         StandardMobBrain brain = this.Brain as StandardMobBrain;
+        if (area != null && brain.AggroRange != area.Radius)
+        {
+            defau.Add($"Updated area radius to {brain.AggroRange} from {area.Radius}");
+            area.Radius = brain.AggroRange;
+        }
         defau.Add($"This Exploration area has a range of {brain.AggroRange}");
         return defau;
     }
