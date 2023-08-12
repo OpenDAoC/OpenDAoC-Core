@@ -20,13 +20,7 @@ namespace DOL.GS
                 npc.StopMoving();
             if(Owner.effectListComponent.GetAllEffects().FirstOrDefault(x => x.GetType() == typeof(SpeedOfSoundECSEffect)) == null)
                 UpdatePlayerStatus();
-            
-            //check for conquest activity
-            if (Caster is GamePlayer caster)
-            {
-                if(ConquestService.ConquestManager.IsPlayerInConquestArea(caster))
-                    ConquestService.ConquestManager.AddContributor(caster);
-            }
+
         }
 
         protected void OnHardCCStop()
