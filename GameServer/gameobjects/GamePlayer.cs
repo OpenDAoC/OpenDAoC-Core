@@ -5619,14 +5619,6 @@ namespace DOL.GS
 
             if (Level == 50)
             {
-                // Check if player has completed the Hardcore Challenge
-                if (HCFlag)
-                {
-                    HCFlag = false;
-                    HCCompleted = true;
-                    Out.SendMessage("You have reached Level 50! Your Hardcore flag has been disabled.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                    AtlasROGManager.GenerateReward(this, 5000);
-                }
 
                 // Creates a TimeXLevel to track the levelling time to 50
 

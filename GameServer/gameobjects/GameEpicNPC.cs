@@ -70,9 +70,6 @@ namespace DOL.GS
                                 if (bgPlayer.Level < 45)
                                     continue;
 
-                                if (Util.Chance(baseChance + realmLoyalty))
-                                    AtlasROGManager.GenerateReward(bgPlayer, amount);
-
                                 if (Util.ChanceDouble(carapaceChance))
                                     
 
@@ -90,9 +87,6 @@ namespace DOL.GS
                             if (groupPlayer.Level < 45)
                                 continue;
 
-                            if (Util.Chance(baseChance + realmLoyalty))
-                                AtlasROGManager.GenerateReward(groupPlayer, amount);
-
 
                             groupPlayer.Achieve($"{achievementMob}-Credit");
                         }
@@ -102,9 +96,6 @@ namespace DOL.GS
                 {
                     if (playerKiller.Level >= 45)
                     {
-                        if (Util.Chance(baseChance + realmLoyalty))
-                            AtlasROGManager.GenerateReward(playerKiller, amount);
-
 
                         playerKiller.Achieve($"{achievementMob}-Credit");
                     }

@@ -79,7 +79,6 @@ namespace DOL.GS
                             if (bgPlayer.IsWithinRadius(this, WorldMgr.MAX_EXPFORKILL_DISTANCE))
                             {
                                 if (bgPlayer.Level < 45) continue;
-                                AtlasROGManager.GenerateReward(bgPlayer,OrbsReward);
                                 
                                 bgPlayer.Achieve($"{achievementMob}-Credit");
                             }
@@ -93,7 +92,6 @@ namespace DOL.GS
                         if (groupPlayer.IsWithinRadius(this, WorldMgr.MAX_EXPFORKILL_DISTANCE))
                         {
                             if (groupPlayer.Level < 45) continue;
-                            AtlasROGManager.GenerateReward(groupPlayer,OrbsReward);
                             groupPlayer.Achieve($"{achievementMob}-Credit");
                         }
                     }
@@ -102,7 +100,6 @@ namespace DOL.GS
                 {
                     if (playerKiller.Level >= 45)
                     {
-                        AtlasROGManager.GenerateReward(playerKiller,OrbsReward);
                         playerKiller.Achieve($"{achievementMob}-Credit");;
                     }
                 }

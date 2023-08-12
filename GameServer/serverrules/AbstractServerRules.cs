@@ -1236,7 +1236,6 @@ namespace DOL.GS.ServerRules
 						max *= 5;
 					}
 
-					AtlasROGManager.GenerateReward(living, Util.Random(min, max));
 				}
 			}
 
