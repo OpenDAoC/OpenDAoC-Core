@@ -45,3 +45,6 @@ mono_crash.*
 /heidisql - Shortcut.lnk
 /.editorconfig
 /Pathing/Detour/build
+.vscode/settings.json
+.config/dotnet-tools.json
+.vscode/settings.json

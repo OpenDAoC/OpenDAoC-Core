@@ -116,7 +116,6 @@ namespace DOL.GS.Scripts
                               " I am able to channel energy to transport you to distant lands. I can send you to the following locations:\n\n" +
                               "[Castle Sauvage] in Camelot Hills or \n[Snowdonia Fortress] in Black Mtns. North,\n" +
                               "[Avalon Marsh] wharf,\n" +
-                              "[Gothwaite Harbor] in the [Shrouded Isles],\n" +
                               "[Camelot] our glorious capital,\n" +
                               "[Entrance] to the areas of [Housing]\n\n" +
                               "or one of the many [towns] throughout Albion.";
@@ -129,7 +128,6 @@ namespace DOL.GS.Scripts
                               " I am able to channel energy to transport you to distant lands. I can send you to the following locations:\n\n" +
                               "[Svasud Faste] in Mularn or \n[Vindsaul Faste] in West Svealand,\n" +
                               "Beaches of [Gotar] near Nailiten,\n" +
-                              "[Aegirhamn] in the [Shrouded Isles],\n" +
                               "Our glorious city of [Jordheim],\n" +
                               "[Entrance] to the areas of [Housing]\n\n" +
                               "or one of the many [towns] throughout Midgard.";
@@ -141,7 +139,6 @@ namespace DOL.GS.Scripts
                               " I am able to channel energy to transport you to distant lands. I can send you to the following locations:\n\n" +
                               "[Druim Ligen] in Connacht or \n[Druim Cain] in Bri Leith,\n" +
                               "[Shannon Estuary] watchtower,\n" +
-                              "[Domnann] Grove in the [Shrouded Isles],\n" +
                               "[Tir na Nog] our glorious capital,\n" +
                               "[Entrance] to the areas of [Housing]\n\n" +
                               "or one of the many [towns] throughout Hibernia.";
