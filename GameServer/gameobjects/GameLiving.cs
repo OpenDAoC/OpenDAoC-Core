@@ -2179,7 +2179,7 @@ namespace DOL.GS
 			else
 			{
 				// Any damage breaks mez and snare/root.
-				if (ad.Damage > 0)
+				if (ad.Damage > 0 && ad.SpellHandler is not DamageShieldSpellHandler)
 				{
 					removeMez = true;
 					removeSnare = true;
