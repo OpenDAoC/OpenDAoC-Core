@@ -2427,6 +2427,10 @@ namespace DOL.GS
                 if (ad.IsMeleeAttack && !Util.ChanceDouble(bladeturn.SpellHandler.Caster.LevelToUse / ad.Attacker.LevelToUse))
                     penetrate = true;
 
+                if (stealthStyle && ad.Attacker is GamePlayer {CharacterClass: ClassShadowblade} &&
+                    ad.AttackType == AttackData.eAttackType.MeleeTwoHand)
+                    penetrate = true;
+
                 if (penetrate)
                 {
                     if (playerOwner != null)
