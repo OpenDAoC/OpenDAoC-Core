@@ -51,6 +51,7 @@ public class ExplorationAreaControllerNPC : GameNPC
     {
         var defau = base.GetExamineMessages(player);
         StandardMobBrain brain = this.Brain as StandardMobBrain;
+
         defau.Add($"This Exploration area has a range of {brain.AggroRange}");
         return defau;
     }

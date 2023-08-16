@@ -1364,8 +1364,8 @@ namespace DOL.GS
 
                     ApplyTargetConversionRegen(ad.Target, (int) (preConversionDamage - damage));
                     ad.Modifier = (int) (damage - preResistDamage);
+                    ad.Damage = (int)damage;
                     ad.CriticalDamage = CalculateMeleeCriticalDamage(ad, action, weapon);
-                    ad.Damage = (int) damage;
                     break;
                 }
                 case eAttackResult.Blocked:
@@ -2919,9 +2919,9 @@ namespace DOL.GS
                 if (weapon != null)
                 {
                     int DPS = weapon.DPS_AF;
-                    if (Bolstered)
+                    if (p.Bolstered)
                     {
-                        DPS = 12 + 3 * LevelToUse ;
+                        DPS = 12 + 3 * p.LevelToUse ;
                     }
                     int cap = 12 + 3 * p.LevelToUse;
                     if (p.RealmLevel > 39)

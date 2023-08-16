@@ -31,17 +31,17 @@ namespace DOL.GS
 			{
 				case eRealm.Albion:
 					sRet.Append("Would you like to teleport to?\n[Camelot]\n[Albion Frontiers] or [Battlegrounds]\n[Albion Darkness Falls]\n");
-					sRet.Append("[Albion Mainland]\n[Albion Dungeons]\n[Albion Shrouded Isles]\n[Albion Oceanus]\n");
+					sRet.Append("[Albion Mainland]\n[Albion Dungeons]\n[Albion Oceanus]\n");
 					sRet.Append("[Housing]\n[Hibernia] or [Midgard]");
 					break;
 				case eRealm.Midgard:
 					sRet.Append("Would you like to teleport to?\n[Jordheim]\n[Midgard Frontiers] or [Battlegrounds]\n[Midgard Darkness Falls]\n");
-					sRet.Append("[Midgard Mainland]\n[Midgard Dungeons]\n[Midgard Shrouded Isles]\n[Midgard Oceanus]\n");
+					sRet.Append("[Midgard Mainland]\n[Midgard Dungeons]\n[Midgard Oceanus]\n");
 					sRet.Append("[Housing]\n[Albion] or [Hibernia]");
 					break;
 				case eRealm.Hibernia:
 					sRet.Append("Would you like to teleport to?\n[Tir na Nog]\n[Hibernia Frontiers] or [Battlegrounds]\n[Hibernia Darkness Falls]\n");
-					sRet.Append("[Hibernia Mainland]\n[Hibernia Dungeons]\n[Hibernia Shrouded Isles]\n[Hibernia Oceanus]\n");
+					sRet.Append("[Hibernia Mainland]\n[Hibernia Dungeons]\n[Hibernia Oceanus]\n");
 					sRet.Append("[Housing]\n[Albion] or [Midgard]");
 					break;
 				default:
@@ -150,7 +150,6 @@ namespace DOL.GS
 					return true;
 				case "MIDGARD SHROUDED ISLES":
 					sRet.Append("Where in Aegir would you like to go?\n");
-					sRet.Append("[Aegirhamn]\n[Bjarken]\n[Hagall]\n[Knarr]");
 					SayTo(player, sRet.ToString());
 					return true;
 
@@ -315,14 +314,6 @@ namespace DOL.GS
 					SayTo(player, "You will soon arrive in the Haven of Oceanus.");
 					realmTarget = eRealm.Midgard;
 					text = "Oceanus";
-					break;
-				// SI cities
-				case "AEGIRHAMN":
-				case "BJARKEN":
-				case "HAGALL":
-				case "KNARR":
-					SayTo(player, "The Shrouded Isles await you.");
-					realmTarget = eRealm.Midgard;
 					break;
 				// Mainland destinations
 				case "MULARN":

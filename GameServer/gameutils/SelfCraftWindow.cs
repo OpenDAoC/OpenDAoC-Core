@@ -341,7 +341,7 @@ namespace DOL.GS
                             int req = CraftingMgr.GetItemCraftLevel(i);
                             if (skillValue < req)
                             {
-                                m_owner.Out.SendMessage($"You are not powerful enough to upgrade the {i.Name}, you need {req} {craftskill}!", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
+                                m_owner.Out.SendMessage($"You are not powerful enough to upgrade the {i.Name}, you need {req} {CraftingMgr.GetSkillFriendlyName(craftskill)}!", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
                             }
                             else
                             {

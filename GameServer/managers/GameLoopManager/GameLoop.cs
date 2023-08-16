@@ -67,9 +67,7 @@ namespace DOL.GS
                 ReaperService.Tick();
                 DailyQuestService.Tick();
                 WeeklyQuestService.Tick();
-                ConquestService.Tick();
                 BountyService.Tick(GameLoopTime);
-                PredatorService.Tick(GameLoopTime);
             }
             catch (Exception e)
             {

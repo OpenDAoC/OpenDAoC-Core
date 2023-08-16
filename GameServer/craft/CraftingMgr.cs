@@ -72,13 +72,27 @@ namespace DOL.GS
 		{
 			if (skill == eCraftingSkill.NoCrafting) return null;
 			return m_craftingskills[(int)skill - 1] as AbstractCraftingSkill;
+        }
+        public static string GetSkillFriendlyName(eCraftingSkill skill)
+		{
+			switch (skill)
+			{
+				case eCraftingSkill.ArmorCrafting:
+					return "Armor Crafting";
+                case eCraftingSkill.WeaponCrafting:
+                    return "Weapon Crafting";
+                case eCraftingSkill.SpellCrafting:
+                    return "Spell Crafting";
+                default:
+					return skill.ToString();
+			}
 		}
 
-		/// <summary>
-		/// Initialize the crafting system
-		/// </summary>
-		/// <returns></returns>
-		public static bool Init()
+        /// <summary>
+        /// Initialize the crafting system
+        /// </summary>
+        /// <returns></returns>
+        public static bool Init()
 		{
 			// skill
 			m_craftingskills[(int)eCraftingSkill.ArmorCrafting - 1] = new ArmorCrafting();

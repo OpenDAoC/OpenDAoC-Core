@@ -5619,14 +5619,6 @@ namespace DOL.GS
 
             if (Level == 50)
             {
-                // Check if player has completed the Hardcore Challenge
-                if (HCFlag)
-                {
-                    HCFlag = false;
-                    HCCompleted = true;
-                    Out.SendMessage("You have reached Level 50! Your Hardcore flag has been disabled.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                    AtlasROGManager.GenerateReward(this, 5000);
-                }
 
                 // Creates a TimeXLevel to track the levelling time to 50
 
@@ -6958,8 +6950,6 @@ namespace DOL.GS
                         publicMessage = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Die.KilledBy", GetName(0, true), killer.GetName(1, false));
                     }
 
-                    if(ConquestService.ConquestManager.IsPlayerInConquestArea(this) && killer.Realm != this.Realm && killer is GamePlayer && killer != this.DuelTarget)
-                        ConquestService.ConquestManager.AddContributor(this);
                 }
             }
 
@@ -7233,25 +7223,6 @@ namespace DOL.GS
             if (ControlledBrain != null && ControlledBrain.Body.attackComponent.Attackers.Contains(enemy))
                 ControlledBrain.Body.attackComponent.RemoveAttacker(enemy);
 
-            if (CurrentZone.IsRvR)
-            {
-                var activeConquest = ConquestService.ConquestManager.ActiveObjective;
-                int baseContribution = enemy.RealmPointsValue / 2; //todo turn it into a server prop?
-
-                if (activeConquest != null && this.GetDistance(new Point2D(activeConquest.Keep.X, activeConquest.Keep.Y)) <=
-                    ServerProperties.Properties.MAX_CONQUEST_RANGE)
-                {
-                    //TODO: add something here
-                    if (Group != null)
-                    {
-                        //activeConquest.Contribute(this, (baseContribution/Group.MemberCount) + 20); //offset to minimize the grouping penalty by a bit
-                    }
-                    else
-                    {
-                        //activeConquest.Contribute(this, baseContribution); 
-                    }
-                }
-            }
 
             base.EnemyKilled(enemy);
         }
@@ -12172,6 +12143,31 @@ namespace DOL.GS
             }
         }
 
+        protected void SaveCraftingSkills()
+		{
+			if (DBCharacter == null)
+				return;
+			
+			DBCharacter.CraftingPrimarySkill = (byte)CraftingPrimarySkill;
+
+			string cs = "";
+
+			if (CraftingPrimarySkill != eCraftingSkill.NoCrafting)
+			{
+				lock (CraftingLock)
+				{
+					foreach (KeyValuePair<eCraftingSkill, int> de in m_craftingSkills)
+					{
+						if (cs.Length > 0) cs += ";";
+
+						cs += Convert.ToInt32(de.Key) + "|" + Convert.ToInt32(de.Value);
+					}
+				}
+			}
+
+			DBCharacter.SerializedCraftingSkills = cs;
+		}
+
         #endregion
 
         #region CustomDialog
@@ -12618,10 +12614,6 @@ namespace DOL.GS
                 range = levelDiff * 20 + 125; 
             }
 
-            if (ConquestService.ConquestManager.IsPlayerNearFlag(this))
-            {
-                range += 50;
-            }
 
             // Mastery of Stealth Bonus
             /*
@@ -13296,96 +13288,84 @@ namespace DOL.GS
         protected void LoadCraftingSkills()
         {
             if (DBCharacter == null)
-                return;
+				return;
 
-            AccountXCrafting CraftingForRealm = DOLDB<AccountXCrafting>.SelectObject(DB.Column("AccountID").IsEqualTo(this.AccountName).And(DB.Column("Realm").IsEqualTo(this.Realm)));
+			if (DBCharacter.SerializedCraftingSkills == "" || DBCharacter.CraftingPrimarySkill == 0)
+			{
+				AddCraftingSkill(eCraftingSkill.BasicCrafting, 1);
+				SaveCraftingSkills();
+				Out.SendUpdateCraftingSkills();
+				return;
+			}
+			try
+			{
+				CraftingPrimarySkill = (eCraftingSkill)DBCharacter.CraftingPrimarySkill;
 
-            if (CraftingForRealm == null)
-            {
-                AccountXCrafting newCrafting = new AccountXCrafting();
-                newCrafting.AccountId = this.AccountName;
-                newCrafting.Realm = (int)this.Realm;
-                newCrafting.CraftingPrimarySkill = 15;
-                GameServer.Database.AddObject(newCrafting);
-                CraftingForRealm = newCrafting;
-            }
-            try
-            {
-                CraftingPrimarySkill = (eCraftingSkill)CraftingForRealm.CraftingPrimarySkill;
+				lock (CraftingLock)
+				{
+					foreach (string skill in Util.SplitCSV(DBCharacter.SerializedCraftingSkills))
+					{
+						string[] values = skill.Split('|');
+						//Load by crafting skill name
+						if (values[0].Length > 3)
+						{
+							int i = 0;
+							switch (values[0])
+							{
+									case "WeaponCrafting": i = 1; break;
+									case "ArmorCrafting": i = 2; break;
+									case "SiegeCrafting": i = 3; break;
+									case "Alchemy": i = 4; break;
+									case "MetalWorking": i = 6; break;
+									case "LeatherCrafting": i = 7; break;
+									case "ClothWorking": i = 8; break;
+									case "GemCutting": i = 9; break;
+									case "HerbalCrafting": i = 10; break;
+									case "Tailoring": i = 11; break;
+									case "Fletching": i = 12; break;
+									case "SpellCrafting": i = 13; break;
+									case "WoodWorking": i = 14; break;
+									case "BasicCrafting": i = 15; break;
 
-                lock (CraftingLock)
-                {
-                    foreach (string skill in Util.SplitCSV(CraftingForRealm.SerializedCraftingSkills))
-                    {
-                        string[] values = skill.Split('|');
-                        //Load by crafting skill name
-                        if (values[0].Length > 3)
-                        {
-                            int i = 0;
-                            switch (values[0])
-                            {
-                                case "WeaponCrafting": i = 1; break;
-                                case "ArmorCrafting": i = 2; break;
-                                case "SiegeCrafting": i = 3; break;
-                                case "Alchemy": i = 4; break;
-                                case "MetalWorking": i = 6; break;
-                                case "LeatherCrafting": i = 7; break;
-                                case "ClothWorking": i = 8; break;
-                                case "GemCutting": i = 9; break;
-                                case "HerbalCrafting": i = 10; break;
-                                case "Tailoring": i = 11; break;
-                                case "Fletching": i = 12; break;
-                                case "SpellCrafting": i = 13; break;
-                                case "WoodWorking": i = 14; break;
-                                case "BasicCrafting": i = 15; break;
-
-                            }
-                            if (!m_craftingSkills.ContainsKey((eCraftingSkill)i))
-                            {
-                                if (IsCraftingSkillDefined(Convert.ToInt32(values[0])))
-                                {
-                                    if (DOL.GS.ServerProperties.Properties.CRAFTING_MAX_SKILLS)
-                                    {
-                                        m_craftingSkills.Add((eCraftingSkill)Convert.ToInt32(values[0]), DOL.GS.ServerProperties.Properties.CRAFTING_MAX_SKILLS_AMOUNT);
-                                    }
-                                    else
-                                    {
-                                        m_craftingSkills.Add((eCraftingSkill)i, Convert.ToInt32(values[1]));
-                                    }
-                                }
-                                else
-                                {
-                                    log.Error("Tried to load invalid CraftingSkill :" + values[0]);
-                                }
-                            }
-                        }
-                        //Load by number
-                        else if (!m_craftingSkills.ContainsKey((eCraftingSkill)Convert.ToInt32(values[0])))
-                        {
-                            if(IsCraftingSkillDefined(Convert.ToInt32(values[0])))
-                            {
-                                if (DOL.GS.ServerProperties.Properties.CRAFTING_MAX_SKILLS)
-                                {
-                                    m_craftingSkills.Add((eCraftingSkill)Convert.ToInt32(values[0]), DOL.GS.ServerProperties.Properties.CRAFTING_MAX_SKILLS_AMOUNT);
-                                }
-                                else
-                                {
-                                    m_craftingSkills.Add((eCraftingSkill)Convert.ToInt32(values[0]), Convert.ToInt32(values[1]));
-                                }
-                            }
-                            else
-                            {
-                                log.Error("Tried to load invalid CraftingSkill :"+values[0]);
-                            }
-                        }
-                    }
-                }
-            }
-            catch (Exception e)
-            {
-                if (log.IsErrorEnabled)
-                    log.Error(Name + ": error in loading playerCraftingSkills => " + DBCharacter.SerializedCraftingSkills, e);
-            }
+							}
+							if (!m_craftingSkills.ContainsKey((eCraftingSkill)i))
+							{
+								if (IsCraftingSkillDefined(Convert.ToInt32(values[0])))
+								{
+									if (DOL.GS.ServerProperties.Properties.CRAFTING_MAX_SKILLS)
+										m_craftingSkills.Add((eCraftingSkill)i, AbstractCraftingSkill.subSkillCap);
+									else
+										m_craftingSkills.Add((eCraftingSkill)i, Convert.ToInt32(values[1]));
+								}
+								else
+								{
+									log.Error("Tried to load invalid CraftingSkill :" + values[0]);
+								}
+							}
+						}
+						//Load by number
+						else if (!m_craftingSkills.ContainsKey((eCraftingSkill)Convert.ToInt32(values[0])))
+						{
+							if(IsCraftingSkillDefined(Convert.ToInt32(values[0])))
+							{
+								if (DOL.GS.ServerProperties.Properties.CRAFTING_MAX_SKILLS)
+									m_craftingSkills.Add((eCraftingSkill)Convert.ToInt32(values[0]), AbstractCraftingSkill.subSkillCap);
+								else
+									m_craftingSkills.Add((eCraftingSkill)Convert.ToInt32(values[0]), Convert.ToInt32(values[1]));
+							}
+							else
+							{
+								log.Error("Tried to load invalid CraftingSkill :"+values[0]);
+							}
+						}
+					}
+				}
+			}
+			catch (Exception e)
+			{
+				if (log.IsErrorEnabled)
+					log.Error(Name + ": error in loading playerCraftingSkills => " + DBCharacter.SerializedCraftingSkills, e);
+			}
         }
 
         private bool IsCraftingSkillDefined(int craftingSkillToCheck)

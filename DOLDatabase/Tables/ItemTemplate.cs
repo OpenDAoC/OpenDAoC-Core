@@ -427,6 +427,16 @@ namespace DOL.Database
 					int cap = 12 + 3 * Level;
 					return cap;
 				}
+
+				// Cloth AF = Level
+				if (Object_Type == 32) {
+					return Level;
+				}
+				//Other armor types = level * 2
+				if (Object_Type >= 31 && Object_Type <= 38)
+				{
+					return Level * 2;
+				}
 				return m_dps_af;
 			}
 			set { Dirty = true; m_dps_af = value; }
@@ -437,14 +447,20 @@ namespace DOL.Database
 		{
 			get 
 			{
-
-                if (Item_Type >= 31 && Item_Type <= 38)
+				//armor
+                if (Object_Type >= 31 && Object_Type <= 38)
                 {
-					if (Item_Type == 32)
+					switch (Object_Type)
 					{
-						return Level;
+						case 32: return 0; //cloth
+						case 33: return 10; //leather
+						case 34: return 19; //stuidded
+						case 37: return 19; //reinforced
+						case 35: return 27; //chain
+						case 38: return 27; //scale
+						case 36: return 34; //plate
+						default: return 0;
 					}
-					return Level *= 2;
                 }
 
                 return m_spd_abs;
