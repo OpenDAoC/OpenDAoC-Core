@@ -30,7 +30,46 @@ namespace DOL.GS.GameEvents
         /// </summary>
         private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
 
-        /// <summary>
+        public static void FixBrokenWeapons() {
+            
+            List<ItemTemplate> items = GameServer.Database.SelectAllObjects<ItemTemplate>().ToList();
+
+            items = items.Where(a => a.Id_nb.StartsWith("BT_") && a.SPD_ABS == 0 && a.Object_Type >= 2 && a.Object_Type <= 28).ToList();
+            Console.WriteLine($"Fixing {items.Count} broken weapons");
+
+            List<eCharacterClass> allClasses = new List<eCharacterClass>();
+            foreach (eCharacterClass eCharacterClass in Enum.GetValues(typeof(eCharacterClass)))
+            {
+                allClasses.Add(eCharacterClass);
+            }
+
+
+            int fixeditems = 0;
+            foreach (ItemTemplate brokenItem in items) {
+                int attempts = 0;
+                while (true) {
+                    attempts += 1;
+                    eCharacterClass randomClass = allClasses.OrderBy(A => System.Guid.NewGuid().ToString()).FirstOrDefault();
+                    GeneratedUniqueItem gennedItem = AtlasROGManager.GetROG(false, (byte)brokenItem.Level, (eRealm)brokenItem.Realm, randomClass);
+                    if (gennedItem.Object_Type == brokenItem.Object_Type && gennedItem.Item_Type == brokenItem.Item_Type && gennedItem.Hand == brokenItem.Hand) {
+                        Console.WriteLine($"Fixed {brokenItem.Id_nb} after {attempts} attempts");
+                        brokenItem.SPD_ABS = gennedItem.SPD_ABS;
+                        brokenItem.Dirty = true;
+                        GameServer.Database.ExecuteNonQuery($"update itemtemplate set SPD_ABS = {gennedItem.SPD_ABS} where Id_nb = '{GameServer.Database.Escape(brokenItem.Id_nb)}'");
+                        //GameServer.Database.SaveObject(brokenItem);
+                        fixeditems += 1;
+                        break;
+                    }
+
+                    if (attempts % 10 == 0 ){
+                        Console.WriteLine($"Still attempting to fix {brokenItem.Id_nb} after {attempts} attempts fixed {fixeditems}");
+                    }
+                }
+            }
+
+
+        }
+                /// <summary>
         /// Register Character Creation Events
         /// </summary>
         /// <param name="e"></param>
@@ -41,6 +80,8 @@ namespace DOL.GS.GameEvents
         {
             log.Info("Generating static data");
 
+
+FixBrokenWeapons();
 
 
             List<ClassXRealmAbility> classxra = GameServer.Database.SelectAllObjects<ClassXRealmAbility>().ToList();

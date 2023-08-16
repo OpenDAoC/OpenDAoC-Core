@@ -472,7 +472,7 @@ namespace DOL.GS
 
                 double effectiveness = 1.00;
                 double damage = p.WeaponDamage(weapon) * weapon.SPD_ABS * 0.1;
-                
+
                 //slow weapon bonus as found here: https://www2.uthgard.net/tracker/issue/2753/@/Bow_damage_variance_issue_(taking_item_/_spec_???)
                 //EDPS * (your WS/target AF) * (1-absorb) * slow weap bonus * SPD * 2h weapon bonus * Arrow Bonus 
                 damage *= 1 + (weapon.SPD_ABS - 20) * 0.03 * 0.1;
@@ -1781,6 +1781,12 @@ namespace DOL.GS
                     lowerLimit = 0.01;
 
                 double upperLimit = Math.Min(Math.Max(1.25 + (3.0 * (spec - 1) / (target.EffectiveLevel + 1) - 2) * 0.25, 1.25), 1.50);
+                
+                if (playerOwner.Bolstered) {
+                    lowerLimit = 1.0;
+                    upperLimit = 1.0;
+                }
+                
                 int varianceRange = (int) (upperLimit * 100 - lowerLimit * 100);
                 specModifier = playerOwner.SpecLock > 0 ? playerOwner.SpecLock : lowerLimit + Util.Random(varianceRange) * 0.01;
             }

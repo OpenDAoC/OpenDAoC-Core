@@ -310,6 +310,25 @@ namespace DOL.GS
 					PingTime = DateTime.Now.Ticks;
 				}
 
+				if (Player != null && value == eClientState.Playing)
+				{
+                    if (Player.CurrentRegionID == 238)
+                    {
+                        IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler("Blackthorn_Bolster");
+                        if (handler != null)
+                        {
+                            handler.Execute(null, Player);
+                        }
+                        Player.RefreshWorld();
+                    }
+                    else
+                    {
+                        ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(Player, eEffect.BGBolster);
+                        if (bolsterEffect != null)
+                            EffectService.RequestImmediateCancelEffect(bolsterEffect);
+                    }
+                }
+				
 				m_clientState = value;
 				GameEventMgr.Notify(GameClientEvent.StateChanged, this);
 				//DOLConsole.WriteSystem("New State="+value.ToString());

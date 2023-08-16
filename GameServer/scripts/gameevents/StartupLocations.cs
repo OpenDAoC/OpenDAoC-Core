@@ -161,7 +161,14 @@ namespace DOL.GS.GameEvents
                 ClassicLocations[(int)eRace.Briton][(int)eCharacterClass.Mage] = new StartLocation(ZoneToRegion(55354, 51), ZoneToRegion(14075, 75), 2384, LocDirectionToHeading(174));
                 ClassicLocations[(int)eRace.Celt][(int)eCharacterClass.Guardian] = new StartLocation(ZoneToRegion(9821, 35), ZoneToRegion(26996, 75), 4848, LocDirectionToHeading(34));
                 ClassicLocations[(int)eRace.Celt][(int)eCharacterClass.Magician] = new StartLocation(ZoneToRegion(22085, 39), ZoneToRegion(43343, 67), 5456, LocDirectionToHeading(67));
+                
+                //conla naturalist
                 ClassicLocations[(int)eRace.Celt][(int)eCharacterClass.Naturalist] = new StartLocation(ZoneToRegion(8040, 35), ZoneToRegion(27182, 75), 4848, LocDirectionToHeading(329));
+                ClassicLocations[(int)eRace.Sylvan][(int)eCharacterClass.Naturalist] = new StartLocation(ZoneToRegion(8040, 35), ZoneToRegion(27182, 75), 4848, LocDirectionToHeading(329));
+                
+                ClassicLocations[(int)eRace.Sylvan][(int)eCharacterClass.Forester] = new StartLocation(ZoneToRegion(8040, 35), ZoneToRegion(27182, 75), 4848, LocDirectionToHeading(329));
+                
+                
                 ClassicLocations[(int)eRace.Celt][(int)eCharacterClass.Stalker] = new StartLocation(ZoneToRegion(22964, 39), ZoneToRegion(43842, 67), 5456, LocDirectionToHeading(169));
                 ClassicLocations[(int)eRace.Dwarf][(int)eCharacterClass.MidgardRogue] = new StartLocation(ZoneToRegion(52175, 92), ZoneToRegion(30137, 82), 4960, LocDirectionToHeading(184));
                 ClassicLocations[(int)eRace.Dwarf][(int)eCharacterClass.Mystic] = new StartLocation(ZoneToRegion(49610, 92), ZoneToRegion(55293, 82), 4681, LocDirectionToHeading(341));
@@ -170,7 +177,12 @@ namespace DOL.GS.GameEvents
                 ClassicLocations[(int)eRace.Elf][(int)eCharacterClass.Guardian] = new StartLocation(ZoneToRegion(22568, 39), ZoneToRegion(42813, 67), 5456, LocDirectionToHeading(217));
                 ClassicLocations[(int)eRace.Elf][(int)eCharacterClass.Magician] = new StartLocation(ZoneToRegion(26647, 39), ZoneToRegion(7524, 59), 5200, LocDirectionToHeading(112));
                 ClassicLocations[(int)eRace.Elf][(int)eCharacterClass.Stalker] = new StartLocation(ZoneToRegion(28167, 39), ZoneToRegion(7923, 59), 5239, LocDirectionToHeading(139));
+                
+                //Ardee
                 ClassicLocations[(int)eRace.Firbolg][(int)eCharacterClass.Guardian] = new StartLocation(ZoneToRegion(54813, 35), ZoneToRegion(49963, 51), 5200, LocDirectionToHeading(352));
+                ClassicLocations[(int)eRace.Sylvan][(int)eCharacterClass.Guardian] = new StartLocation(ZoneToRegion(54813, 35), ZoneToRegion(49963, 51), 5200, LocDirectionToHeading(352));
+                
+
                 ClassicLocations[(int)eRace.Firbolg][(int)eCharacterClass.Naturalist] = new StartLocation(ZoneToRegion(54154, 35), ZoneToRegion(49302, 51), 5200, LocDirectionToHeading(355));
                 ClassicLocations[(int)eRace.Frostalf][(int)eCharacterClass.MidgardRogue] = new StartLocation(ZoneToRegion(53306, 88), ZoneToRegion(19878, 90), 4600, LocDirectionToHeading(281));
                 ClassicLocations[(int)eRace.Frostalf][(int)eCharacterClass.Mystic] = new StartLocation(ZoneToRegion(54582, 88), ZoneToRegion(16626, 90), 4600, LocDirectionToHeading(69));
@@ -182,8 +194,16 @@ namespace DOL.GS.GameEvents
                 ClassicLocations[(int)eRace.Highlander][(int)eCharacterClass.Acolyte] = new StartLocation(ZoneToRegion(20285, 59), ZoneToRegion(40656, 53), 2828, LocDirectionToHeading(156));
                 ClassicLocations[(int)eRace.Highlander][(int)eCharacterClass.AlbionRogue] = new StartLocation(ZoneToRegion(47287, 59), ZoneToRegion(46585, 53), 2200, LocDirectionToHeading(12));
                 ClassicLocations[(int)eRace.Highlander][(int)eCharacterClass.Fighter] = new StartLocation(ZoneToRegion(24883, 59), ZoneToRegion(42346, 53), 2284, LocDirectionToHeading(358));
+                
+                //mularn rogue
                 ClassicLocations[(int)eRace.Kobold][(int)eCharacterClass.MidgardRogue] = new StartLocation(ZoneToRegion(27876, 88), ZoneToRegion(13573, 98), 4408, LocDirectionToHeading(266));
+                ClassicLocations[(int)eRace.Valkyn][(int)eCharacterClass.MidgardRogue] = new StartLocation(ZoneToRegion(27876, 88), ZoneToRegion(13573, 98), 4408, LocDirectionToHeading(266));
+                
+                //gotar mystic
                 ClassicLocations[(int)eRace.Kobold][(int)eCharacterClass.Mystic] = new StartLocation(ZoneToRegion(28094, 88), ZoneToRegion(11926, 98), 4408, LocDirectionToHeading(15));
+                ClassicLocations[(int)eRace.Valkyn][(int)eCharacterClass.Mystic] = new StartLocation(ZoneToRegion(28094, 88), ZoneToRegion(11926, 98), 4408, LocDirectionToHeading(15));
+                
+                
                 ClassicLocations[(int)eRace.Kobold][(int)eCharacterClass.Seer] = new StartLocation(ZoneToRegion(52176, 92), ZoneToRegion(29761, 82), 4960, LocDirectionToHeading(342));
                 ClassicLocations[(int)eRace.Kobold][(int)eCharacterClass.Viking] = new StartLocation(ZoneToRegion(28975, 88), ZoneToRegion(14115, 98), 4414, LocDirectionToHeading(146));
                 ClassicLocations[(int)eRace.Lurikeen][(int)eCharacterClass.Guardian] = new StartLocation(ZoneToRegion(26924, 39), ZoneToRegion(7328, 59), 5330, LocDirectionToHeading(83));
@@ -192,16 +212,29 @@ namespace DOL.GS.GameEvents
                 ClassicLocations[(int)eRace.Norseman][(int)eCharacterClass.MidgardRogue] = new StartLocation(ZoneToRegion(53306, 88), ZoneToRegion(19878, 90), 4600, LocDirectionToHeading(281));
                 ClassicLocations[(int)eRace.Norseman][(int)eCharacterClass.Mystic] = new StartLocation(ZoneToRegion(54582, 88), ZoneToRegion(16626, 90), 4600, LocDirectionToHeading(69));
                 ClassicLocations[(int)eRace.Norseman][(int)eCharacterClass.Seer] = new StartLocation(ZoneToRegion(27540, 88), ZoneToRegion(13100, 98), 4408, LocDirectionToHeading(238));
+               
+                //vasudheim viking
                 ClassicLocations[(int)eRace.Norseman][(int)eCharacterClass.Viking] = new StartLocation(ZoneToRegion(53803, 88), ZoneToRegion(16475, 90), 4600, LocDirectionToHeading(25));
+                ClassicLocations[(int)eRace.Valkyn][(int)eCharacterClass.Viking] = new StartLocation(ZoneToRegion(53803, 88), ZoneToRegion(16475, 90), 4600, LocDirectionToHeading(25));
+               
                 ClassicLocations[(int)eRace.Saracen][(int)eCharacterClass.AlbionRogue] = new StartLocation(ZoneToRegion(10096, 59), ZoneToRegion(11066, 71), 1948, LocDirectionToHeading(269));
                 ClassicLocations[(int)eRace.Saracen][(int)eCharacterClass.Fighter] = new StartLocation(ZoneToRegion(10177, 59), ZoneToRegion(11146, 71), 1948, LocDirectionToHeading(211));
                 ClassicLocations[(int)eRace.Saracen][(int)eCharacterClass.Mage] = new StartLocation(ZoneToRegion(47648, 59), ZoneToRegion(46053, 53), 2200, LocDirectionToHeading(278));
                 ClassicLocations[(int)eRace.Shar][(int)eCharacterClass.Guardian] = new StartLocation(ZoneToRegion(9821, 35), ZoneToRegion(26996, 75), 4848, LocDirectionToHeading(34));
                 ClassicLocations[(int)eRace.Shar][(int)eCharacterClass.Magician] = new StartLocation(ZoneToRegion(22085, 39), ZoneToRegion(43343, 67), 5456, LocDirectionToHeading(67));
                 ClassicLocations[(int)eRace.Shar][(int)eCharacterClass.Stalker] = new StartLocation(ZoneToRegion(22964, 39), ZoneToRegion(43842, 67), 5456, LocDirectionToHeading(169));
+                
+                //galpen mystic trainer
                 ClassicLocations[(int)eRace.Troll][(int)eCharacterClass.Mystic] = new StartLocation(ZoneToRegion(54582, 88), ZoneToRegion(16626, 90), 4600, LocDirectionToHeading(69));
+                
+                //galpen seer trainer
                 ClassicLocations[(int)eRace.Troll][(int)eCharacterClass.Seer] = new StartLocation(ZoneToRegion(44180, 92), ZoneToRegion(24390, 106), 4744, LocDirectionToHeading(3));
+                
+                //galpen viking trainer
                 ClassicLocations[(int)eRace.Troll][(int)eCharacterClass.Viking] = new StartLocation(ZoneToRegion(43935, 92), ZoneToRegion(25386, 106), 4744, LocDirectionToHeading(123));
+
+
+
 
                 ShroudedIslesLocations[(int)eRace.Avalonian][(int)eCharacterClass.Acolyte] = new StartLocation(ZoneToRegion(43421, 60), ZoneToRegion(58659, 60), 4827, LocDirectionToHeading(176));
                 ShroudedIslesLocations[(int)eRace.Avalonian][(int)eCharacterClass.Elementalist] = new StartLocation(ZoneToRegion(45096, 60), ZoneToRegion(57536, 60), 4800, LocDirectionToHeading(186));

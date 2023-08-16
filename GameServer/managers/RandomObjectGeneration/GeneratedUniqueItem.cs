@@ -4787,7 +4787,7 @@ namespace DOL.GS {
             double diff = cap - utilityMinimum;
 
             double chosenUtil = utilityMinimum + (Util.RandomDouble() * diff);
-            Console.WriteLine($"Cap: {cap} floor {utilityMinimum} chosen {chosenUtil}");
+            //Console.WriteLine($"Cap: {cap} floor {utilityMinimum} chosen {chosenUtil}");
             //bring uti up to floor first
             if (GetTotalUtility() < chosenUtil)
             {
@@ -4796,7 +4796,7 @@ namespace DOL.GS {
                 int utiScaleAttempts = 25;
                 while (GetTotalUtility() < chosenUtil && numAttempts < utiScaleAttempts)
                 {
-                    Console.WriteLine($"Increasing from {GetTotalUtility()} util to {chosenUtil} {numAttempts}/{utiScaleAttempts}");
+                    //Console.WriteLine($"Increasing from {GetTotalUtility()} util to {chosenUtil} {numAttempts}/{utiScaleAttempts}");
                     //find highest utility line on the item
                     worstline = GetLowestUtilitySingleLine();
                     //Console.WriteLine($"TotalUti: {GetTotalUtility()} worstline {worstline} ");

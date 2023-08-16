@@ -39,16 +39,27 @@ namespace DOL.GS
             {
                 if (value != base.CurrentRegionID)
                 {
-                    OnChangeRegion();
+                    OnChangeRegion(value);
                 }
                 base.CurrentRegionID = value;
             }
         }
 
+        public override Region CurrentRegion { 
+            set {
+                
+                if (value != null && value.ID != base.CurrentRegionID)
+                {
+                    OnChangeRegion(value.ID );
+                }
+                base.CurrentRegion = value;
+            }
+        }
 
-        public virtual void OnChangeRegion()
+
+        public virtual void OnChangeRegion(ushort newRegionId)
         {
-            if (CurrentRegionID == 238)
+            if (newRegionId == 238)
             {
                 IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler("Blackthorn_Bolster");
                 if (handler != null)
