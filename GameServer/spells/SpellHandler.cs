@@ -3285,9 +3285,15 @@ namespace DOL.GS.Spells
 			
 			if (target.Level > 0)
 			{
-				var varianceMod = (speclevel - 1) / (double) target.Level;
-				if (varianceMod > 1) varianceMod = 1;
-				min = varianceMod;
+				if (Caster is GamePlayer playerCaster && playerCaster.Bolstered) {
+					var varianceMod = (speclevel - 1) / (double)Caster.Level;
+					if (varianceMod > 1) varianceMod = 1;
+					min = varianceMod;
+				} else {
+					var varianceMod = (speclevel - 1) / (double) target.Level;
+					if (varianceMod > 1) varianceMod = 1;
+					min = varianceMod;
+				}
 			}
 			/*
 			if (speclevel - 1 > target.Level)

@@ -850,7 +850,7 @@ namespace DOL.GS
  					var message = new DiscordMessage(
  						"",
  						username: "Game Server",
- 						avatarUrl: "https://cdn.discordapp.com/avatars/924819091028586546/656e2b335e60cb1bfaf3316d7754a8fd.webp",
+ 						avatarUrl: "https://media.discordapp.net/attachments/1133097157528932402/1140744350150692954/Round_background_Tree.png",
  						tts: false,
  						embeds: new[]
  						{

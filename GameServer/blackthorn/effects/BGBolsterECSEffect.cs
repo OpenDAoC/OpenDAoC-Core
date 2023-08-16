@@ -41,7 +41,7 @@ namespace DOL.GS
         {
             eProperty.SpellDamage,
             eProperty.RangedDamage,
-            eProperty.MeleeDamage,
+          //  eProperty.MeleeDamage,
             eProperty.HealingEffectiveness,
             eProperty.BuffEffectiveness
         };
@@ -60,7 +60,7 @@ namespace DOL.GS
                 givenBonuses.Add(property, amount);
             }
         }
-        int toaMult = 7;
+        int toaMult = 12;
 
 
         public override void OnStartEffect()
