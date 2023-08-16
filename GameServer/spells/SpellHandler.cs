@@ -28,6 +28,7 @@ using DOL.Events;
 using DOL.GS.Effects;
 using DOL.GS.PacketHandler;
 using DOL.GS.PlayerClass;
+using DOL.GS.Quests.Triggers;
 using DOL.GS.ServerProperties;
 using DOL.GS.SkillHandler;
 using DOL.Language;
@@ -2478,6 +2479,13 @@ namespace DOL.GS.Spells
 				
 			if (!HasPositiveEffect)
 			{
+				if (this is AmnesiaSpellHandler
+				    && Caster.Group != null && target.Group != null
+				    && target.Group.MemberCount < Caster.Group.MemberCount)
+				{
+					return;
+				}
+				
 				AttackData ad = new AttackData();
 				ad.Attacker = Caster;
 				ad.Target = target;
