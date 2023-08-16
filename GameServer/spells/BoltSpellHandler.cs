@@ -1,21 +1,23 @@
 /*
  * DAWN OF LIGHT - The first free open source DAoC server emulator
- * 
+ *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
  * as published by the Free Software Foundation; either version 2
  * of the License, or (at your option) any later version.
- * 
+ *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
- * 
+ *
  * You should have received a copy of the GNU General Public License
  * along with this program; if not, write to the Free Software
  * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
  *
  */
+
+using System;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 
@@ -80,6 +82,15 @@ namespace DOL.GS.Spells
             // Modify half of the damage using magic resists. The other half is modified by the target's armor, or discarded if the target blocks.
             // Resources indicate that resistances aren't applied on the physical part of the damage.
             damage = base.ModifyDamageWithTargetResist(ad, damage / 2);
+            
+            //custom Blackthorn scaling bonus based on distance to target
+            //adds 10% defense bypass for every 100 units the bolt travels over 850
+            int distance = this.Caster is GamePlayer ? ((GamePlayer)Caster).GetDistanceTo(ad.Target) : 0;
+            int rando = 0;
+            if (distance > 875)
+                rando = (distance - 850) / 10;
+            if (distance > 1875 || Util.Random(100) < rando)
+                return damage;
 
             if (!ad.Target.attackComponent.CheckBlock(ad, 0.0) || ad.Target.attackComponent.CheckGuard(ad, false, 0.0))
             {
@@ -109,6 +120,14 @@ namespace DOL.GS.Spells
                 return 0;
 
             int hitChance = base.CalculateToHitChance(target);
+            int distance = this.Caster is GamePlayer ? ((GamePlayer)Caster).GetDistanceTo(target) : 0; 
+            
+            //custom Blackthorn scaling bonus based on distance to target
+            //adds 10% hit chance for every 100 units the bolt travels over 850
+            if (distance > 1875)
+                return 100;
+            if (distance > 875)
+                hitChance += (distance - 850) / 10;
 
             if (Caster is GamePlayer && target is GamePlayer && target.InCombat)
             {
