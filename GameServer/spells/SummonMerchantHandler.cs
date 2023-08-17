@@ -27,6 +27,7 @@ namespace DOL.GS.Spells
             
             //base.ApplyEffectOnTarget(target, effectiveness);
 
+/*
             if (template.ClassType == "")
                 Npc = new GameAtlasMerchant();
             else
@@ -95,7 +96,7 @@ namespace DOL.GS.Spells
             //EndTick = GameLoop.GameLoopTime + Spell.Duration * 1000;
             //Console.WriteLine($"Summoned merchant summon {SummonedTick} end {EndTick} duration {Spell.Duration}");
             timer = new ECSGameTimer(Npc, new ECSGameTimer.ECSTimerCallback(OnEffectExpires), Spell.Duration);
-            timer.Start();
+            timer.Start();*/
         }
 
         public int OnEffectExpires(ECSGameTimer timer)
