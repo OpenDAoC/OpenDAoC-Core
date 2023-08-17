@@ -46,7 +46,7 @@ using JNogueira.Discord.Webhook.Client;
 using log4net;
 using log4net.Config;
 using log4net.Core;
-using WebSocketSharp.Server;
+//using WebSocketSharp.Server;
 
 namespace DOL.GS
 {
