@@ -580,7 +580,7 @@ namespace DOL.GS
 
         #endregion
 
-        public WebSocketServer WebSocketServer = null;
+        //public WebSocketServer WebSocketServer = null;
         #region Start
 
         /// <summary>
@@ -864,13 +864,13 @@ namespace DOL.GS
 
 					client.SendToDiscord(message);
 				}
-
+/*
 				WebSocketServer = new WebSocketServer("ws://localhost");
 
                 WebSocketServer.AddWebSocketService<BlackthornLauncher.BlackthornWebSocket>("/launcher");
 
                 WebSocketServer.Start();
-                log.Info($"WebSocketServer created");
+                log.Info($"WebSocketServer created");*/
 
 				if (log.IsInfoEnabled)
 					log.Info("GameServer is now open for connections!");

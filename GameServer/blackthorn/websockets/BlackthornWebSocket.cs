@@ -1,4 +1,5 @@
-﻿using Newtonsoft.Json;
+﻿/*
+using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Net.WebSockets;
@@ -19,12 +20,12 @@ namespace BlackthornLauncher
 
         public static void SendInspect(string name)
         {
-            /*
+            /d*
             MyWebSocket client = connectedClients.Find(c => c.ID == clientId);
             if (client != null && client.Context.WebSocket != null && client.Context.WebSocket.IsAlive)
             {
                 client.Send(message);
-            }*/
+            }*d/
             Console.WriteLine($"We have {connectedClients.Count} clients"); 
             foreach (var socket in connectedClients)
             {
@@ -159,4 +160,4 @@ namespace BlackthornLauncher
         }
     }
 
-}
+}*/

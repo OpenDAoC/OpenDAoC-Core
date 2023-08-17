@@ -45,7 +45,7 @@ namespace DOL.GS.Commands
         {
             GamePlayer selfplayer = client.Player;
 
-            BlackthornLauncher.BlackthornWebSocket.SendInspect(selfplayer.TargetObject.Name);
+           // BlackthornLauncher.BlackthornWebSocket.SendInspect(selfplayer.TargetObject.Name);
 
         }
     }
