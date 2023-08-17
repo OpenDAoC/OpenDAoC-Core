@@ -1,8 +1,8 @@
 ﻿using DOL.GS.PacketHandler;
-
+using DOL.GS;
 namespace DOL.GS.Scripts
 {
-    public class SummonedMerchant : GameAtlasMerchant
+    public class SummonedMerchant : GameMerchant
     {
         
         public override bool AddToWorld()
