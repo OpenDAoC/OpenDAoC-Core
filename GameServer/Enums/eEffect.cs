@@ -157,6 +157,11 @@ namespace DOL.GS
         Volley,
         StrikingTheSoul,
         SpeedOfSound,
-        Ichor
+        Ichor,
+        BGBolster,
+
+
+        HeatColdMatterDebuff,
+        BodyEnergySpiritDebuff
     }
 }

@@ -71,7 +71,7 @@ namespace DOL.GS.Spells
 					p.Out.SendMessage("You cannot use this item in an RvR zone.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
 				return false;
             }
-			if (Caster.Level > 49)
+			if (Caster.LevelToUse > 49)
             {
 				if (Caster is GamePlayer p)
 					p.Out.SendMessage("You are too powerful for this item's effects.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);

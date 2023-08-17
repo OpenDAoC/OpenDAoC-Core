@@ -28,6 +28,7 @@ using DOL.GS.Housing;
 using DOL.GS.PacketHandler;
 using DOL.GS.Quests;
 using DOL.Language;
+using System.Threading.Tasks;
 
 namespace DOL.GS
 {
@@ -1249,11 +1250,20 @@ namespace DOL.GS
 
         #endregion
 
-		/// <summary>
-		/// Returns the string representation of the GameObject
-		/// </summary>
-		/// <returns></returns>
-		public override string ToString()
+
+        public virtual byte LevelToUse
+        {
+            get
+            {
+                return this.Level;
+            }
+        }
+
+        /// <summary>
+        /// Returns the string representation of the GameObject
+        /// </summary>
+        /// <returns></returns>
+        public override string ToString()
 		{
 			Region reg = CurrentRegion;
 			return new StringBuilder(128)

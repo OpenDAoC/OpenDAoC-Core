@@ -30,10 +30,10 @@ namespace DOL.GS.PlayerClass
 			: base()
 		{
 			m_profession = "PlayerClass.Profession.ChurchofAlbion";
-			m_specializationMultiplier = 25; //atlas increased from 20
+			m_specializationMultiplier = 23;
 			m_primaryStat = eStat.CON;
-			m_secondaryStat = eStat.PIE;
-			m_tertiaryStat = eStat.STR;
+			m_secondaryStat = eStat.STR;
+			m_tertiaryStat = eStat.PIE;
 			m_manaStat = eStat.PIE;
 			m_wsbase = 380;
 			m_baseHP = 760;
@@ -56,7 +56,7 @@ namespace DOL.GS.PlayerClass
 
 		public override ushort MaxPulsingSpells
 		{
-			get { return 1; } //atlas reduced from 2
+			get { return 2; } 
 		}
 
 		public override List<PlayerRace> EligibleRaces => new List<PlayerRace>()

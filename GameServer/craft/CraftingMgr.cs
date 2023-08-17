@@ -72,13 +72,27 @@ namespace DOL.GS
 		{
 			if (skill == eCraftingSkill.NoCrafting) return null;
 			return m_craftingskills[(int)skill - 1] as AbstractCraftingSkill;
+        }
+        public static string GetSkillFriendlyName(eCraftingSkill skill)
+		{
+			switch (skill)
+			{
+				case eCraftingSkill.ArmorCrafting:
+					return "Armor Crafting";
+                case eCraftingSkill.WeaponCrafting:
+                    return "Weapon Crafting";
+                case eCraftingSkill.SpellCrafting:
+                    return "Spell Crafting";
+                default:
+					return skill.ToString();
+			}
 		}
 
-		/// <summary>
-		/// Initialize the crafting system
-		/// </summary>
-		/// <returns></returns>
-		public static bool Init()
+        /// <summary>
+        /// Initialize the crafting system
+        /// </summary>
+        /// <returns></returns>
+        public static bool Init()
 		{
 			// skill
 			m_craftingskills[(int)eCraftingSkill.ArmorCrafting - 1] = new ArmorCrafting();
@@ -109,8 +123,10 @@ namespace DOL.GS
 		/// </summary>
 		public static eCraftingSkill GetCraftingSkill(InventoryItem item)
 		{
+			/*
 			if (!item.IsCrafted)
 				return eCraftingSkill.NoCrafting;
+			*/
 
 			switch (item.Object_Type)
 			{
@@ -237,8 +253,9 @@ namespace DOL.GS
 		/// Return the approximative craft level of the item
 		/// </summary>
 		public static int GetItemCraftLevel(InventoryItem item)
-		{
-			switch (item.Object_Type)
+        {
+            return (item.Level * 20) - 100;
+            switch (item.Object_Type)
 			{
 				case (int)eObjectType.Cloth:
 				case (int)eObjectType.Leather:
@@ -306,7 +323,27 @@ namespace DOL.GS
 			}
 		}
 
-		#endregion
+        #endregion
 
-	}
+
+        public static int GetPlayerLevelForRecipe(int level)
+        {
+            //10 = 100
+            return (level * 20) - 100;
+
+
+
+            // (recipeLevel - 100) / 20
+            /*
+			 * 15 = -115 / 20 = -20
+			 * 
+			 * 200 = 5
+			 * 
+			 * 
+			 */
+
+        }
+
+
+    }
 }

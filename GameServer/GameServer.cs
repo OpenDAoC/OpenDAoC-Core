@@ -46,6 +46,7 @@ using JNogueira.Discord.Webhook.Client;
 using log4net;
 using log4net.Config;
 using log4net.Core;
+using WebSocketSharp.Server;
 
 namespace DOL.GS
 {
@@ -577,15 +578,16 @@ namespace DOL.GS
 			}
 		}
 
-		#endregion
+        #endregion
 
-		#region Start
+        public WebSocketServer WebSocketServer = null;
+        #region Start
 
-		/// <summary>
-		/// Starts the server
-		/// </summary>
-		/// <returns>True if the server was successfully started</returns>
-		public override bool Start()
+        /// <summary>
+        /// Starts the server
+        /// </summary>
+        /// <returns>True if the server was successfully started</returns>
+        public override bool Start()
 		{
 			try
 			{
@@ -848,7 +850,7 @@ namespace DOL.GS
  					var message = new DiscordMessage(
  						"",
  						username: "Game Server",
- 						avatarUrl: "https://cdn.discordapp.com/avatars/924819091028586546/656e2b335e60cb1bfaf3316d7754a8fd.webp",
+ 						avatarUrl: "https://media.discordapp.net/attachments/1133097157528932402/1140744350150692954/Round_background_Tree.png",
  						tts: false,
  						embeds: new[]
  						{
@@ -862,6 +864,13 @@ namespace DOL.GS
 
 					client.SendToDiscord(message);
 				}
+
+				WebSocketServer = new WebSocketServer("ws://localhost");
+
+                WebSocketServer.AddWebSocketService<BlackthornLauncher.BlackthornWebSocket>("/launcher");
+
+                WebSocketServer.Start();
+                log.Info($"WebSocketServer created");
 
 				if (log.IsInfoEnabled)
 					log.Info("GameServer is now open for connections!");

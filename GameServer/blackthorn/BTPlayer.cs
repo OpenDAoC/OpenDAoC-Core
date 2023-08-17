@@ -1,0 +1,79 @@
+using System;
+using System.Collections.Generic;
+using DOL.Events;
+using DOL.GS.PacketHandler;
+using DOL.Language;
+using System.Reflection;
+using JNogueira.Discord.Webhook.Client;
+using log4net;
+using DOL.GS.Keeps;
+using DOL.Database;
+using ECS.Debug;
+
+namespace DOL.GS
+{
+    public class BTPlayer : GamePlayer
+    {
+
+        public BTPlayer(GameClient client, DOLCharacters dbChar) : base(client, dbChar)
+        {
+        }
+
+        private ECSGameTimer m_LootObjectTimer;
+
+        /// <summary>
+        /// Get and set the LootObjectTimer
+        /// </summary>
+        public ECSGameTimer LootObjectTimer
+        {
+            get { return m_LootObjectTimer; }
+            set { m_LootObjectTimer = value; }
+        }
+        public override ushort CurrentRegionID 
+        { 
+            get
+            {
+                return base.CurrentRegionID;
+            }
+            set 
+            {
+                if (value != base.CurrentRegionID)
+                {
+                    OnChangeRegion(value);
+                }
+                base.CurrentRegionID = value;
+            }
+        }
+
+        public override Region CurrentRegion { 
+            set {
+                
+                if (value != null && value.ID != base.CurrentRegionID)
+                {
+                    OnChangeRegion(value.ID );
+                }
+                base.CurrentRegion = value;
+            }
+        }
+
+
+        public virtual void OnChangeRegion(ushort newRegionId)
+        {
+            if (newRegionId == 238)
+            {
+                IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler("Blackthorn_Bolster");
+                if (handler != null)
+                {
+                    handler.Execute(null, this);
+                }
+                RefreshWorld();
+            }
+            else
+            {
+                ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(this, eEffect.BGBolster);
+                if (bolsterEffect != null)
+                    EffectService.RequestImmediateCancelEffect(bolsterEffect);
+            }
+        }
+    }
+}

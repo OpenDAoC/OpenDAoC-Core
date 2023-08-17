@@ -388,10 +388,12 @@ namespace DOL.GS
 		public const string RootImmunity = "RootImmunity";
 
 		public const string MezzImmunity = "MezzImmunity";
-		
+
 		public const string StunImmunity = "StunImmunity";
 
-		public static eObjectType AbilityToWeapon( string abilityKeyName )
+        public const string Blackthorn_Bolster = "Blackthorn_Bolster";
+
+        public static eObjectType AbilityToWeapon( string abilityKeyName )
 		{
 			eObjectType type = eObjectType.GenericItem;
 

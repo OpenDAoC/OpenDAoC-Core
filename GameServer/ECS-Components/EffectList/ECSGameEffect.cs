@@ -1,3 +1,4 @@
+using System;
 using DOL.Database;
 using DOL.GS.Spells;
 
@@ -77,8 +78,8 @@ namespace DOL.GS
         /// Whether this effect should trigger an immunity when it expires.
         public bool TriggersImmunity = false;
 
-        /// Duration of the immunity effect, in milliseconds. Defaults to 60s.
-        public int ImmunityDuration = 60000;
+        /// Duration of the immunity effect, in milliseconds. Defaults to 36s.
+        public int ImmunityDuration = 36000;
 
         public ECSGameEffect() { }
 
@@ -98,6 +99,7 @@ namespace DOL.GS
             LastTick = 0;
             NextTick = 0;
             SpellHandler = initParams.SpellHandler;
+            ImmunityDuration = Math.Max(36000, 6 * (int)Duration);
         }
 
         public virtual long GetRemainingTimeForClient()

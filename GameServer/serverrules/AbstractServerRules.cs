@@ -1236,7 +1236,6 @@ namespace DOL.GS.ServerRules
 						max *= 5;
 					}
 
-					AtlasROGManager.GenerateReward(living, Util.Random(min, max));
 				}
 			}
 
@@ -1466,14 +1465,35 @@ namespace DOL.GS.ServerRules
 
 			#region Atlas Bonus
 
-			//up to 100% more exp while solo, scaled lower as group size grows
-			long atlasBonus = 0;
+			/*
+				50% bonus for solo
+				30% for duo
+				15% for trio
+			*/
+			long blackthornBonus = 0;
+			if (player != null && player.Group == null) {
+				blackthornBonus = (long)(xpReward * 0.5);
+			}
 			if (player != null && player.Group != null)
 			{
-				atlasBonus = (xpReward) / player.Group.GetPlayersInTheGroup().Count;
+				int groupSize = player.Group.GetPlayersInTheGroup().Count;
+				switch (groupSize) {
+					case 5:
+						blackthornBonus = (long)(xpReward * 0.05);
+						break;
+					case 6:
+						blackthornBonus = (long)(xpReward * 0.10);
+						break;
+					case 7:
+						blackthornBonus = (long)(xpReward * 0.15);
+						break;
+					case 8:
+						blackthornBonus = (long)(xpReward * 0.20);
+						break;
+				}
 			}
 			else
-				atlasBonus = (xpReward);
+				blackthornBonus = (xpReward / 2);
 
 			#endregion
 
@@ -1534,7 +1554,7 @@ namespace DOL.GS.ServerRules
 				}
 
 				//Ok we've calculated all the base experience.  Now let's add them all together.
-				xpReward += (long) campBonus + groupExp + outpostXP + atlasBonus;
+				xpReward += (long) campBonus + groupExp + outpostXP + blackthornBonus;
 
 				if (!living.IsAlive) //Dead living gets 25% exp only
 					xpReward = (long) (xpReward * 0.25);
@@ -1546,7 +1566,7 @@ namespace DOL.GS.ServerRules
 				if (player != null && (player.XPLogState == eXPLogState.On ||
 				                       player.XPLogState == eXPLogState.Verbose))
 				{
-					double baseXP = xpReward - atlasBonus - campBonus - groupExp - outpostXP;
+					double baseXP = xpReward - blackthornBonus - campBonus - groupExp - outpostXP;
 					/*int scaleFactor = 1;
 					if (player.Group?.MemberCount > 1)
 						scaleFactor = player.Group.MemberCount;
@@ -1565,7 +1585,7 @@ namespace DOL.GS.ServerRules
 
 					if (player.XPLogState == eXPLogState.Verbose)
 					{
-						double soloPercent = ((double) atlasBonus / (baseXP)) * 100.0;
+						double soloPercent = ((double) blackthornBonus / (baseXP)) * 100.0;
 						double campPercent = ((double) campBonus / (baseXP)) * 100.0;
 						double groupPercent = ((double) groupExp / (baseXP)) * 100.0;
 						double outpostPercent = ((double) outpostXP / (baseXP)) * 100.0;
@@ -1582,9 +1602,9 @@ namespace DOL.GS.ServerRules
 							$"# of kills needed to level at this rate: {(player.ExperienceForNextLevel - player.Experience) / xpReward}",
 							eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
-						if (atlasBonus > 0)
+						if (blackthornBonus > 0)
 							player.Out.SendMessage(
-								$"Atlas: {atlasBonus.ToString("N0", format)} | {soloPercent.ToString("0.##")}% bonus",
+								$"Atlas: {blackthornBonus.ToString("N0", format)} | {soloPercent.ToString("0.##")}% bonus",
 								eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
 						if (campBonus > 0)
@@ -1612,7 +1632,7 @@ namespace DOL.GS.ServerRules
 				}
 
 				//XP Rate is handled in GainExperience
-				living.GainExperience(eXPSource.NPC, xpReward, campBonus, groupExp, outpostXP, atlasBonus, true,
+				living.GainExperience(eXPSource.NPC, xpReward, campBonus, groupExp, outpostXP, blackthornBonus, true,
 					true, true);
 			}
 		}
@@ -1848,17 +1868,7 @@ namespace DOL.GS.ServerRules
 			if (!BG)
 				playerBPValue = killedPlayer.BountyPointsValue;
 			long playerMoneyValue = killedPlayer.MoneyValue;
-			
-			//check for conquest activity
-			if (killer is GamePlayer kp)
-			{
-				if (ConquestService.ConquestManager.IsValidDefender(kp))
-				{
-					ConquestService.ConquestManager.AddDefender(kp); //add to list of active keep defenders
-					playerRPValue = (int)(playerRPValue * 1.10); //10% more RPs while defending the keep
-					ConquestService.ConquestManager.AwardDefenders(playerRPValue, kp);
-				}
-			}
+		
 
 			List<KeyValuePair<GamePlayer, int>> playerKillers = new List<KeyValuePair<GamePlayer, int>>();
             List<Group> groupsToAward = new List<Group>();
@@ -1881,12 +1891,6 @@ namespace DOL.GS.ServerRules
 				//if (!living.Alive) continue;
 				if (!living.IsWithinRadius(killedPlayer, WorldMgr.MAX_EXPFORKILL_DISTANCE)) continue;
 				
-				//check for conquest activity
-				if (living is GamePlayer lp)
-				{
-					if(ConquestService.ConquestManager.IsPlayerInConquestArea(lp) && lp.Realm != killedPlayer.Realm)
-						ConquestService.ConquestManager.AddContributor(lp);
-				}
 
 				if (PredatorManager.PlayerIsActive(killedPlayer))
 				{
@@ -2172,41 +2176,7 @@ namespace DOL.GS.ServerRules
 
 			//distribute ROGs
 
-            foreach (var player in playersToAward)
-            {
-                if (player.Level < 35 || player.GetDistanceTo(killedPlayer) > WorldMgr.MAX_EXPFORKILL_DISTANCE || player.GetConLevel(killedPlayer) <= -3) continue;
-                
-                if (GameServer.Instance.Configuration.ServerType != eGameServerType.GST_PvP)
-                {
-	                AtlasROGManager.GenerateOrbAmount(player, Util.Random(50, 150));
-                }
-
-                int bonusRegion = 0;
-                switch (ZoneBonusRotator.GetCurrentBonusRealm())
-                {
-	                case eRealm.Albion:
-		                bonusRegion = 1;
-		                break;
-	                case eRealm.Hibernia:
-		                bonusRegion = 200;
-		                break;
-	                case eRealm.Midgard:
-		                bonusRegion = 100;
-		                break;
-                }
-                
-                if (player.CurrentZone.ZoneRegion.ID == bonusRegion && Util.Chance(10))
-                {
-	                var RRMod = (int)Math.Floor(killedPlayer.RealmLevel / 10d) * 3;
-	                AtlasROGManager.GenerateROG(player, (byte)(player.Level + RRMod));
-                }
-
-                if (player.CurrentZone.ZoneRegion.ID == bonusRegion && Util.Chance(1))
-                {
-	                AtlasROGManager.GenerateBeetleCarapace(player);
-                }
-            }
-
+          
             if (ServerProperties.Properties.LOG_PVP_KILLS && playerKillers.Count > 0)
 			{
 				try

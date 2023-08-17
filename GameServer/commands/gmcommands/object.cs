@@ -262,6 +262,16 @@ namespace DOL.GS.Commands
 						}
 						break;
 					}
+                case "loot":
+                    {
+                        if (param != "")
+                        {
+                            targetObject.LootTableName = param;
+                            targetObject.SaveIntoDatabase();
+                            DisplayMessage(client, "Object loot changed to: " + targetObject.LootTableName);
+                        }
+                        break;
+                    }
 				case "noname":
 					{
 						targetObject.Name = "";

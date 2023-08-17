@@ -67,9 +67,7 @@ namespace DOL.GS
                 ReaperService.Tick();
                 DailyQuestService.Tick();
                 WeeklyQuestService.Tick();
-                ConquestService.Tick();
                 BountyService.Tick(GameLoopTime);
-                PredatorService.Tick(GameLoopTime);
             }
             catch (Exception e)
             {
@@ -78,10 +76,6 @@ namespace DOL.GS
                 return;
             }
 
-            if (ZoneBonusRotator._lastPvEChangeTick == 0)
-                ZoneBonusRotator._lastPvEChangeTick = GameLoopTime;
-            if (ZoneBonusRotator._lastRvRChangeTick == 0)
-                ZoneBonusRotator._lastRvRChangeTick = GameLoopTime;
 
             ECS.Debug.Diagnostics.Tick();
             CurrentServiceTick = "";

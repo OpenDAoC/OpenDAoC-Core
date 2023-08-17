@@ -44,10 +44,5 @@ namespace DOL.GS.Scripts
 
             this.spell = spell;
         }
-
-        public override int CalculateCastingTime()
-        {
-            return spell.CastTime;
-        }
     }
 }

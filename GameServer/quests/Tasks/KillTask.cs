@@ -183,9 +183,9 @@ namespace DOL.GS.Quests
 						{
 							if (gainer is GamePlayer)
 							{
-								if (gainer.Level <= GameLiving.NoXPForLevel.Length)
+								if (gainer.LevelToUse <= GameLiving.NoXPForLevel.Length)
 								{
-									if (target.Level <= GameLiving.NoXPForLevel[gainer.Level])
+									if (target.LevelToUse <= GameLiving.NoXPForLevel[gainer.Level])
 									{
 										lowestCon = -3;
 									}

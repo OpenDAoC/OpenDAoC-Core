@@ -4,6 +4,7 @@ using System.Linq;
 using DOL.Database;
 using DOL.Events;
 using DOL.GS.PacketHandler;
+using DOL.GS.PlayerClass;
 using DOL.GS.Spells;
 using DOL.GS.Styles;
 using static DOL.GS.GameLiving;
@@ -78,30 +79,7 @@ namespace DOL.GS
                      mainWeapon.Hand != 1)
                 leftHandSwingCount = m_owner.attackComponent.CalculateLeftHandSwingCount();
 
-            // CMH
-            // 1.89
-            //- Pets will no longer continue to attack a character after the character has stealthed.
-            // 1.88
-            //- Monsters, pets and Non-Player Characters (NPCs) will now halt their pursuit when the character being chased stealths.
-            /*
-            if (owner is GameNPC
-                && m_target is GamePlayer
-                && ((GamePlayer)m_target).IsStealthed 
-                && !(owner is GameSummonedPet))
-            {
-                // note due to the 2 lines above all npcs stop attacking
-                GameNPC npc = (GameNPC)owner;
-                npc.attackComponent.NPCStopAttack();
-                npc.TargetObject = null;
-                //Stop(); // stop the full tick timer? looks like other code is doing this
-
-                // target death caused this below, so I'm replicating it
-                if (npc.ActiveWeaponSlot != eActiveWeaponSlot.Distance &&
-                    npc.Inventory != null &&
-                    npc.Inventory.GetItem(eInventorySlot.DistanceWeapon) != null)
-                    npc.SwitchWeapon(eActiveWeaponSlot.Distance);
-                return;
-            }*/
+            
 
             bool usingOH = false;
             m_owner.attackComponent.UsedHandOnLastDualWieldAttack = 0;

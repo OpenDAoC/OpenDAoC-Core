@@ -31,7 +31,7 @@ namespace DOL.GS.PlayerClass
 			m_profession = "PlayerClass.Profession.HouseofKelgor";
 			m_specializationMultiplier = 15;
 			m_primaryStat = eStat.DEX;
-			m_secondaryStat = eStat.QUI;
+			m_secondaryStat = eStat.CON;
 			m_tertiaryStat = eStat.STR;
 			m_wsbase = 400;
 		}

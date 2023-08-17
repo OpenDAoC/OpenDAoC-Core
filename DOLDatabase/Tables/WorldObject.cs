@@ -32,6 +32,7 @@ namespace DOL.Database
 		private string		m_type;
         private string      m_translationId;
 		private string		m_name;
+        private string 		m_LootTableName;
         private string      m_examineArticle;
 		private int			m_x;
 		private int			m_y;
@@ -88,6 +89,20 @@ namespace DOL.Database
 			}
 		}
 
+        [DataElement(AllowDbNull = false)]
+        public string LootTableName
+        {
+            get
+            {
+				return m_LootTableName;
+            }
+            set
+            {
+                Dirty = true;
+                m_LootTableName = value;
+            }
+        }
+		
         /// <summary>
         /// Gets or sets the examine article.
         /// 

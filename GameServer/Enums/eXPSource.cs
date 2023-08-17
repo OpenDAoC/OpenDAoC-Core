@@ -14,7 +14,7 @@ namespace DOL.GS
         Mission,
         Task,
         Praying,
-        GM,
+        GM, Crafting,
         Other
     }
 }

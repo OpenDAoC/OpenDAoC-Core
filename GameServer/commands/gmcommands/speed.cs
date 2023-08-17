@@ -45,6 +45,12 @@ namespace DOL.GS.Commands
 				return;
 			}
 
+            if (args[1].Equals("show"))
+            {
+                DisplayMessage( player, ( player == target ? "Your" : target.Name ) + " current speed is " + target.CurrentSpeed );
+                return;
+            }
+
             short speed;
 
             if ( short.TryParse( args[1], out speed ) )

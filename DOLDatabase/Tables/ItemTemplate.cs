@@ -376,14 +376,14 @@ namespace DOL.Database
 		[DataElement(AllowDbNull = false)]
 		public int Durability
 		{
-			get { return m_durability == 0 ? m_maxdurability : m_durability; }
+			get { return MaxDurability; }
 			set { Dirty = true; m_durability = value; }
 		}
 
 		[DataElement(AllowDbNull = false)]
 		public int MaxDurability
 		{
-			get { return m_maxdurability; }
+			get { return 50000; }
 			set { Dirty = true; m_maxdurability = value; }
 		}
 
@@ -400,14 +400,14 @@ namespace DOL.Database
 		[DataElement(AllowDbNull = false)]
 		public int Condition
 		{
-			get { return m_condition == 0 ? m_maxcondition : m_condition; }
+			get { return MaxCondition; }
 			set { Dirty = true; m_condition = value; }
 		}
 
 		[DataElement(AllowDbNull = false)]
 		public int MaxCondition
 		{
-			get { return m_maxcondition; }
+			get { return 50000; }
 			set { Dirty = true; m_maxcondition = value; }
 		}
 		
@@ -421,14 +421,50 @@ namespace DOL.Database
 		[DataElement(AllowDbNull = false)]
 		public int DPS_AF
 		{
-			get { return m_dps_af; }
+			get { 
+				if (Item_Type >= 10 && Item_Type <= 13 && Object_Type != 45) //45 is instruments
+				{
+					int cap = 12 + 3 * Level;
+					return cap;
+				}
+
+				// Cloth AF = Level
+				if (Object_Type == 32) {
+					return Level;
+				}
+				//Other armor types = level * 2
+				if (Object_Type >= 31 && Object_Type <= 38)
+				{
+					return Level * 2;
+				}
+				return m_dps_af;
+			}
 			set { Dirty = true; m_dps_af = value; }
 		}
 
 		[DataElement(AllowDbNull = false)]
 		public int SPD_ABS
 		{
-			get { return m_spd_abs; }
+			get 
+			{
+				//armor
+                if (Object_Type >= 31 && Object_Type <= 38)
+                {
+					switch (Object_Type)
+					{
+						case 32: return 0; //cloth
+						case 33: return 10; //leather
+						case 34: return 19; //stuidded
+						case 37: return 19; //reinforced
+						case 35: return 27; //chain
+						case 38: return 27; //scale
+						case 36: return 34; //plate
+						default: return 0;
+					}
+                }
+
+                return m_spd_abs;
+			}
 			set { Dirty = true; m_spd_abs = value; }
 		}
 

@@ -28,6 +28,7 @@ using DOL.Events;
 using DOL.GS.Effects;
 using DOL.GS.PacketHandler;
 using DOL.GS.PlayerClass;
+using DOL.GS.Quests.Triggers;
 using DOL.GS.ServerProperties;
 using DOL.GS.SkillHandler;
 using DOL.Language;
@@ -44,7 +45,7 @@ namespace DOL.GS.Spells
 		protected const byte MAX_DELVE_RECURSION = 5;
 
 		// Maximum number of Concentration spells that a single caster is allowed to cast.
-		private const int MAX_CONC_SPELLS = 20;
+		private const int MAX_CONC_SPELLS = 50;
 
 		// Array of pulse spell groups allowed to exist with others.
 		// Used to allow players to have more than one pulse spell refreshing itself automatically.
@@ -310,8 +311,7 @@ namespace DOL.GS.Spells
 		{
 			InventoryItem instrument = Caster.ActiveWeapon;
 
-			// From patch 1.97:  Flutes, Lutes, and Drums will now be able to play any song type, and will no longer be limited to specific songs.
-			if (instrument == null || instrument.Object_Type != (int)eObjectType.Instrument ) // || (instrument.DPS_AF != 4 && instrument.DPS_AF != m_spell.InstrumentRequirement))
+			if (instrument is not {Object_Type: (int)eObjectType.Instrument} || (instrument.DPS_AF != 4 && instrument.DPS_AF != m_spell.InstrumentRequirement))
 				return false;
 
 			return true;
@@ -2400,8 +2400,8 @@ namespace DOL.GS.Spells
 		/// <param name="target">target that gets the effect</param>
 		/// <param name="effectiveness">factor from 0..1 (0%-100%)</param>
 		public virtual void ApplyEffectOnTarget(GameLiving target, double effectiveness)
-		{
-			if ((target is Keeps.GameKeepDoor || target is Keeps.GameKeepComponent))
+        {
+            if ((target is Keeps.GameKeepDoor || target is Keeps.GameKeepComponent))
 			{
 				bool isAllowed = false;
 				bool isSilent = false;
@@ -2479,6 +2479,13 @@ namespace DOL.GS.Spells
 				
 			if (!HasPositiveEffect)
 			{
+				if (this is AmnesiaSpellHandler
+				    && Caster.Group != null && target.Group != null
+				    && target.Group.MemberCount < Caster.Group.MemberCount)
+				{
+					return;
+				}
+				
 				AttackData ad = new AttackData();
 				ad.Attacker = Caster;
 				ad.Target = target;
@@ -2676,7 +2683,7 @@ namespace DOL.GS.Spells
 				if (m_spellLine.KeyName == GlobalSpellsLines.Combat_Styles_Effect || m_spellLine.KeyName.StartsWith(GlobalSpellsLines.Champion_Lines_StartWith))
 				{
 					AttackData lastAD = playerCaster.TempProperties.GetProperty<AttackData>("LastAttackData", null);
-					spellLevel = (lastAD != null && lastAD.Style != null) ? lastAD.Style.Level : Math.Min(playerCaster.MaxLevel, target.Level);
+					spellLevel = (lastAD != null && lastAD.Style != null) ? lastAD.Style.Level : Math.Min(playerCaster.MaxLevel, target.LevelToUse);
 				}
 			}
 
@@ -3286,9 +3293,15 @@ namespace DOL.GS.Spells
 			
 			if (target.Level > 0)
 			{
-				var varianceMod = (speclevel - 1) / (double) target.Level;
-				if (varianceMod > 1) varianceMod = 1;
-				min = varianceMod;
+				if (Caster is GamePlayer playerCaster && playerCaster.Bolstered) {
+					var varianceMod = (speclevel - 1) / (double)Caster.Level;
+					if (varianceMod > 1) varianceMod = 1;
+					min = varianceMod;
+				} else {
+					var varianceMod = (speclevel - 1) / (double) target.Level;
+					if (varianceMod > 1) varianceMod = 1;
+					min = varianceMod;
+				}
 			}
 			/*
 			if (speclevel - 1 > target.Level)
@@ -3302,8 +3315,8 @@ namespace DOL.GS.Spells
 			// add level mod
 			if (m_caster is GamePlayer)
 			{
-				min += GetLevelModFactor() * (m_caster.Level - target.Level);
-				max += GetLevelModFactor() * (m_caster.Level - target.Level);
+				min += GetLevelModFactor() * (m_caster.LevelToUse - target.LevelToUse);
+				max += GetLevelModFactor() * (m_caster.LevelToUse - target.LevelToUse);
 			}
 			else if (m_caster is GameNPC && ((GameNPC)m_caster).Brain is IControlledBrain)
 			{
@@ -3311,8 +3324,8 @@ namespace DOL.GS.Spells
 				GameLiving owner = ((IControlledBrain)((GameNPC)m_caster).Brain).GetLivingOwner();
 				if (owner != null)
 				{
-					min += GetLevelModFactor() * (owner.Level - target.Level);
-					max += GetLevelModFactor() * (owner.Level - target.Level);
+					min += GetLevelModFactor() * (owner.LevelToUse - target.LevelToUse);
+					max += GetLevelModFactor() * (owner.LevelToUse - target.LevelToUse);
 				}
 			}
 
@@ -3885,7 +3898,9 @@ namespace DOL.GS.Spells
 				case eSpellType.HeatResistDebuff:
 				case eSpellType.MatterResistDebuff:
 				case eSpellType.SpiritResistDebuff:
-					return "nresistance";
+				case eSpellType.BodyEnergySpiritDebuff:
+                case eSpellType.HeatColdMatterDebuff:
+                    return "nresistance";
 				case eSpellType.SummonTheurgistPet:
 				case eSpellType.Bomber:
 				case eSpellType.SummonAnimistFnF:

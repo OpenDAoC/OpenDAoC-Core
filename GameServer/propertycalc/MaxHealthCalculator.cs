@@ -24,7 +24,8 @@ namespace DOL.GS.PropertyCalc
 			if (living is GamePlayer)
 			{
 				GamePlayer player = living as GamePlayer;
-				int hpBase = player.CalculateMaxHealth(player.Level, player.GetModified(eProperty.Constitution));
+				int hpBase = player.CalculateMaxHealth(player.LevelToUse, player.GetModified(eProperty.Constitution));
+				
 				int buffBonus = living.BaseBuffBonusCategory[(int)property];
 
 				if (buffBonus < 0)
@@ -32,12 +33,12 @@ namespace DOL.GS.PropertyCalc
 
 				int itemBonus = living.ItemBonus[(int)property];
 				int cap = Math.Max(player.Level * 4, 20) +
-						  Math.Min(living.ItemBonus[(int)eProperty.MaxHealthCapBonus], player.Level * 4);
+						  Math.Min(living.ItemBonus[(int)eProperty.MaxHealthCapBonus], player.LevelToUse * 4);
 				itemBonus = Math.Min(itemBonus, cap);
 
-				if (player.HasAbility(Abilities.ScarsOfBattle) && player.Level >= 40)
+				if (player.HasAbility(Abilities.ScarsOfBattle) && player.LevelToUse >= 40)
 				{
-					int levelbonus = Math.Min(player.Level - 40, 10);
+					int levelbonus = Math.Min(player.LevelToUse - 40, 10);
 					hpBase = (int)(hpBase * (100 + levelbonus) * 0.01);
 				}
 
@@ -134,15 +135,15 @@ namespace DOL.GS.PropertyCalc
 				}
 				*/
 
-				if (living.Level < 10)
+				if (living.LevelToUse < 10)
 				{
-					hp = living.Level * 20 + 20 + ani.Constitution + living.BaseBuffBonusCategory[(int)property];  // default
+					hp = living.LevelToUse * 20 + 20 + ani.Constitution + living.BaseBuffBonusCategory[(int)property];  // default
 				}
 				else
 				{
 					// approx to original formula, thx to mathematica :)
-					hp = (int)(50 + 14 * living.Level + 0.548331 * living.Level) + ani.Constitution + living.BaseBuffBonusCategory[(int)property];
-					if (living.Level < 25)
+					hp = (int)(50 + 14 * living.LevelToUse + 0.548331 * living.LevelToUse) + ani.Constitution + living.BaseBuffBonusCategory[(int)property];
+					if (living.LevelToUse < 25)
 						hp += 20;
 				}
 
@@ -155,15 +156,15 @@ namespace DOL.GS.PropertyCalc
             {
 				int hp = 0;
 
-				if (living.Level < 10)
+				if (living.LevelToUse < 10)
 				{
-					hp = living.Level * 20 + 20 + pet.Constitution + living.BaseBuffBonusCategory[(int)property];  // default
+					hp = living.LevelToUse * 20 + 20 + pet.Constitution + living.BaseBuffBonusCategory[(int)property];  // default
 				}
 				else
 				{
 					// approx to original formula, thx to mathematica :)
-					hp = (int)(50 + 15 * living.Level + 0.548331 * living.Level * living.Level) + pet.Constitution + living.BaseBuffBonusCategory[(int)property];
-					if (living.Level < 25)
+					hp = (int)(50 + 15 * living.LevelToUse + 0.548331 * living.LevelToUse * living.LevelToUse) + pet.Constitution + living.BaseBuffBonusCategory[(int)property];
+					if (living.LevelToUse < 25)
 						hp += 20;
 				}
 
@@ -197,24 +198,24 @@ namespace DOL.GS.PropertyCalc
 			{
 				int hp = 0;
 
-				if (living.Level<20)
+				if (living.LevelToUse < 20)
 				{
 					//14 hp per level
 					//30 base
 					//con * level HP, scaled by level
-					hp = (int)((living.Level * 11) + 20 + (Math.Floor((double)((living as GameNPC).Constitution * living.Level) / (1 + (20-living.Level))))) /*living.BaseBuffBonusCategory[(int)property]*/;	// default
+					hp = (int)((living.LevelToUse * 11) + 20 + (Math.Floor((double)((living as GameNPC).Constitution * living.LevelToUse) / (1 + (20-living.LevelToUse))))) /*living.BaseBuffBonusCategory[(int)property]*/;	// default
 				}
 				else
 				{
 					double levelScalar = .5;
-					if (living.Level > 40)
+					if (living.LevelToUse > 40)
 					{
 						//Console.WriteLine($"Scalar before {levelScalar} adding {(living.Level - 40) * .01} after {levelScalar + ((living.Level - 40) * .01)}");
-						levelScalar += (living.Level - 40) * .0015;
+						levelScalar += (living.LevelToUse - 40) * .0015;
 					}
 					// approx to original formula, thx to mathematica :)
-					hp = (int)(50 + 12*living.Level + levelScalar * living.Level * (living.Level)) + (living as GameNPC).Constitution;
-					if (living.Level < 25)
+					hp = (int)(50 + 12*living.LevelToUse + levelScalar * living.LevelToUse * (living.LevelToUse)) + (living as GameNPC).Constitution;
+					if (living.LevelToUse < 25)
 						hp += 20;
 				}
 
@@ -223,18 +224,18 @@ namespace DOL.GS.PropertyCalc
 
 				// first adjust hitpoints based on base CON
 
-				if (basecon != ServerProperties.Properties.GAMENPC_BASE_CON && living.Level >= 10)
+				if (basecon != ServerProperties.Properties.GAMENPC_BASE_CON && living.LevelToUse >= 10)
 				{
 					hp = Math.Max(1, hp + ((basecon - ServerProperties.Properties.GAMENPC_BASE_CON) * ServerProperties.Properties.GAMENPC_HP_GAIN_PER_CON));
 				}
 
 				// Now adjust for buffs
-				if (living.Level > 10)
+				if (living.LevelToUse > 10)
 				{
 
 					// adjust hit points based on constitution difference from base con
 					// modified from http://www.btinternet.com/~challand/hp_calculator.htm
-					int conhp = hp + (conmod * living.Level * (living.GetModified(eProperty.Constitution) - basecon) / 250);
+					int conhp = hp + (conmod * living.LevelToUse * (living.GetModified(eProperty.Constitution) - basecon) / 250);
 
 					// 50% buff / debuff cap
 					if (conhp > hp * 1.5)
@@ -260,8 +261,8 @@ namespace DOL.GS.PropertyCalc
                 else
                 {
                     // approx to original formula, thx to mathematica :)
-                    int hp = (int)(50 + 11 * living.Level + 0.548331 * living.Level * living.Level) + living.GetBaseStat(eStat.CON)/*living.BaseBuffBonusCategory[(int)property]*/;
-                    if (living.Level < 25)
+                    int hp = (int)(50 + 11 * living.LevelToUse + 0.548331 * living.LevelToUse * living.LevelToUse) + living.GetBaseStat(eStat.CON)/*living.BaseBuffBonusCategory[(int)property]*/;
+                    if (living.LevelToUse < 25)
                     {
                         hp += 20;
                     }
@@ -278,7 +279,7 @@ namespace DOL.GS.PropertyCalc
         public static int GetItemBonusCap(GameLiving living)
         {
             if (living == null) return 0;
-            return living.Level * 4;
+            return living.LevelToUse * 4;
         }
 
         /// <summary>
@@ -302,7 +303,7 @@ namespace DOL.GS.PropertyCalc
         public static int GetItemBonusCapIncreaseCap(GameLiving living)
         {
             if (living == null) return 0;
-            return living.Level * 4;
+            return living.LevelToUse * 4;
         }
 	}
 }

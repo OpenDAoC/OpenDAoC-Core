@@ -570,17 +570,17 @@ namespace DOL.GS
 
 			if (this is NecromancerPet nPet)
 			{
-				if (nPet.Owner.Level == 50) baseAbsorb = 0.5;
-				else if (nPet.Owner.Level >= 40) baseAbsorb = 0.40;
-				else if (nPet.Owner.Level >= 30) baseAbsorb = 0.27;
-				else if (nPet.Owner.Level >= 20) baseAbsorb = 0.19;
-				else if (nPet.Owner.Level >= 10) baseAbsorb = 0.10;
+				if (nPet.Owner.LevelToUse == 50) baseAbsorb = 0.5;
+				else if (nPet.Owner.LevelToUse >= 40) baseAbsorb = 0.40;
+				else if (nPet.Owner.LevelToUse >= 30) baseAbsorb = 0.27;
+				else if (nPet.Owner.LevelToUse >= 20) baseAbsorb = 0.19;
+				else if (nPet.Owner.LevelToUse >= 10) baseAbsorb = 0.10;
 			}
 			else
 			{
-				if (Level >= 30) baseAbsorb = 0.27;
-				else if (Level >= 20) baseAbsorb = 0.19;
-				else if (Level >= 10) baseAbsorb = 0.10;
+				if (LevelToUse >= 30) baseAbsorb = 0.27;
+				else if (LevelToUse >= 20) baseAbsorb = 0.19;
+				else if (LevelToUse >= 10) baseAbsorb = 0.10;
 			}
 			double absorb = 1 - (1 - absorbBonus) * (1 - baseAbsorb) * (1 - constitutionAbsorb) * (1 - afBuffAbsorb);
 			return absorb;
@@ -1400,7 +1400,7 @@ namespace DOL.GS
 						{
 							int requiredLevel = weapon.Template.LevelRequirement > 0 ? weapon.Template.LevelRequirement : Math.Min(50, weapon.Level);
 
-							if (requiredLevel > Level)
+							if (requiredLevel > LevelToUse)
 							{
 								if (this is GamePlayer)
 								{
@@ -1697,12 +1697,15 @@ namespace DOL.GS
 				else if (blockChance > Properties.BLOCK_CAP && ad.Attacker is GamePlayer)
 					blockChance = Properties.BLOCK_CAP;
 				
-				if (shieldSize == 1 && blockChance > 0.8)
-					blockChance = 0.8;
-				else if (shieldSize == 2 && blockChance > 0.9)
-					blockChance = 0.9;
-				else if (shieldSize == 3 && blockChance > 0.99)
-					blockChance = 0.99;
+				if (ad.Attacker is not GamePlayer)
+				{
+					if (shieldSize == 1 && blockChance > .8)
+						blockChance = .8;
+					else if (shieldSize == 2 && blockChance > .9)
+						blockChance = .9;
+					else if (shieldSize == 3 && blockChance > .99)
+						blockChance = .99;
+				}
 				
 				if (IsEngaging)
 				{
@@ -1757,7 +1760,7 @@ namespace DOL.GS
             }
 			else
 			{
-				double NPCReduction = 15 * (living.Level / 50.0); //10% penetration at level 50
+				double NPCReduction = 15 * (living.LevelToUse / 50.0); //10% penetration at level 50
 				totalReduction = NPCReduction;
 				if(totalReduction < 0) totalReduction = 0;
 			}
@@ -1945,7 +1948,7 @@ namespace DOL.GS
 				}
             }
 
-			if(ad != null && ad.Damage > 0)
+			if(ad != null)
 				TryCancelMovementSpeedBuffs(true);
 
 			var oProcEffects = effectListComponent.GetSpellEffects(eEffect.OffensiveProc);
@@ -2176,7 +2179,7 @@ namespace DOL.GS
 			else
 			{
 				// Any damage breaks mez and snare/root.
-				if (ad.Damage > 0)
+				if (ad.Damage > 0 && ad.SpellHandler is not DamageShieldSpellHandler)
 				{
 					removeMez = true;
 					removeSnare = true;
@@ -2255,7 +2258,7 @@ namespace DOL.GS
             }
 
             // Cancel movement speed buffs when attacked only if damaged
-			if (ad != null & ad.Damage > 0)
+			if (ad != null)
 				TryCancelMovementSpeedBuffs(false);
 		}
 
@@ -3257,7 +3260,7 @@ namespace DOL.GS
 		/// <param name="callingTimer">timer calling this function</param>
 		protected virtual int HealthRegenerationTimerCallback(ECSGameTimer callingTimer)
 		{
-			if (Health < MaxHealth)
+			if (Health < MaxHealth && Level >= 5)
 			{
 				ChangeHealth(this, eHealthChangeType.Regenerate, GetModified(eProperty.HealthRegenerationRate));
 			}
@@ -4781,15 +4784,23 @@ namespace DOL.GS
 			get { return m_groupIndex; }
 			set { m_groupIndex = value; }
 		}
-		#endregion
-		
-		/// <summary>
-		/// Handle event notifications.
-		/// </summary>
-		/// <param name="e"></param>
-		/// <param name="sender"></param>
-		/// <param name="args"></param>
-		public override void Notify(DOLEvent e, object sender, EventArgs args)
+        #endregion
+
+
+        public override byte LevelToUse
+        {
+            get
+            {
+                return this.Level;
+            }
+        }
+        /// <summary>
+        /// Handle event notifications.
+        /// </summary>
+        /// <param name="e"></param>
+        /// <param name="sender"></param>
+        /// <param name="args"></param>
+        public override void Notify(DOLEvent e, object sender, EventArgs args)
 		{
 			if (e == GameLivingEvent.Interrupted && args != null)
 			{

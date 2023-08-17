@@ -59,7 +59,7 @@ namespace DOL.GS.PropertyCalc
 					}
 					else if (player.Champion && player.ChampionLevel > 0)
 					{
-						return player.CalculateMaxMana(player.Level, 0);
+						return player.CalculateMaxMana(player.LevelToUse, 0);
 					}
 					else
 					{
@@ -72,10 +72,10 @@ namespace DOL.GS.PropertyCalc
 				int poolBonus = living.ItemBonus[(int)eProperty.PowerPool];
 				int abilityBonus = living.AbilityBonus[(int)property]; 
 
-				int itemCap = player.Level / 2 + 1;
-				int poolCap = player.Level / 2;
+				int itemCap = player.LevelToUse / 2 + 1;
+				int poolCap = player.LevelToUse / 2;
 				itemCap = itemCap + Math.Min(player.ItemBonus[(int)eProperty.PowerPoolCapBonus], itemCap);
-				poolCap = poolCap + Math.Min(player.ItemBonus[(int)eProperty.PowerPoolCapBonus], player.Level);
+				poolCap = poolCap + Math.Min(player.ItemBonus[(int)eProperty.PowerPoolCapBonus], player.LevelToUse);
 
 
 				if (itemBonus > itemCap) {
@@ -86,7 +86,7 @@ namespace DOL.GS.PropertyCalc
 
 				//Q: What exactly does the power pool % increase do?Does it increase the amount of power my cleric
 				//can generate (like having higher piety)? Or, like the dex cap increase, do I have to put spellcraft points into power to make it worth anything?
-				//A: I’m better off quoting Balance Boy directly here: ” Power pool is affected by
+				//A: Iï¿½m better off quoting Balance Boy directly here: ï¿½ Power pool is affected by
 				//your acuity stat, +power bonus, the Ethereal Bond Realm ability, and your level.
 				//The resulting power pool is adjusted by your power pool % increase bonus.
 				return (int)(manaBase + itemBonus + abilityBonus + (manaBase + itemBonus + abilityBonus) * poolBonus * 0.01); 

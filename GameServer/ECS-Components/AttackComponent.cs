@@ -14,6 +14,7 @@ using DOL.GS.SkillHandler;
 using DOL.GS.Spells;
 using DOL.GS.Styles;
 using DOL.Language;
+using DOL.GS.PlayerClass;
 using static DOL.GS.GameLiving;
 using static DOL.GS.GameObject;
 
@@ -471,7 +472,7 @@ namespace DOL.GS
 
                 double effectiveness = 1.00;
                 double damage = p.WeaponDamage(weapon) * weapon.SPD_ABS * 0.1;
-                
+
                 //slow weapon bonus as found here: https://www2.uthgard.net/tracker/issue/2753/@/Bow_damage_variance_issue_(taking_item_/_spec_???)
                 //EDPS * (your WS/target AF) * (1-absorb) * slow weap bonus * SPD * 2h weapon bonus * Arrow Bonus 
                 damage *= 1 + (weapon.SPD_ABS - 20) * 0.03 * 0.1;
@@ -542,8 +543,7 @@ namespace DOL.GS
             else
             {
                 double effectiveness = 1.00;
-                double damage = (1.0 + owner.Level / Properties.PVE_MOB_DAMAGE_F1 + owner.Level * owner.Level / Properties.PVE_MOB_DAMAGE_F2) * NpcWeaponSpeed() * 0.1;
-
+                double damage = (1.0 + owner.LevelToUse / Properties.PVE_MOB_DAMAGE_F1 + owner.LevelToUse * owner.LevelToUse / Properties.PVE_MOB_DAMAGE_F2) * NpcWeaponSpeed() * 0.1;
                 if (weapon == null
                     || weapon.SlotPosition == Slot.RIGHTHAND
                     || weapon.SlotPosition == Slot.LEFTHAND
@@ -981,7 +981,7 @@ namespace DOL.GS
                         if (playerOwner.CharacterClass is PlayerClass.ClassVampiir &&
                             target is not GameKeepComponent and not GameKeepDoor and not GameSiegeWeapon)
                         {
-                            int perc = Convert.ToInt32((double) (ad.Damage + ad.CriticalDamage) / 100 * (55 - playerOwner.Level));
+                            int perc = Convert.ToInt32((double) (ad.Damage + ad.CriticalDamage) / 100 * (55 - playerOwner.LevelToUse));
                             perc = (perc < 1) ? 1 : ((perc > 15) ? 15 : perc);
                             playerOwner.Mana += Convert.ToInt32(Math.Ceiling((decimal) (perc * playerOwner.MaxMana) / 100));
                         }
@@ -1131,7 +1131,7 @@ namespace DOL.GS
             IEnumerable<(Spell, int, int)> rangeProc = style?.Procs.Where(x => x.Item1.SpellType == eSpellType.StyleRange);
             int addRange = rangeProc?.Any() == true ? (int) (rangeProc.First().Item1.Value - AttackRange) : 0;
 
-            if (dualWield && (ad.Attacker is GamePlayer gPlayer) && gPlayer.CharacterClass.ID != (int) eCharacterClass.Savage)
+            if (dualWield && ad.Attacker is GamePlayer)
                 ad.AttackType = AttackData.eAttackType.MeleeDualWield;
             else if (weapon == null)
                 ad.AttackType = AttackData.eAttackType.MeleeOneHand;
@@ -1757,8 +1757,8 @@ namespace DOL.GS
             {
                 modifiedWeaponSkill = weaponSkill + target.Level * 65 / 50.0;
 
-                if (owner.Level < 10)
-                    modifiedWeaponSkill *= 1 - 0.05 * (10 - owner.Level);
+                if (owner.LevelToUse < 10)
+                    modifiedWeaponSkill *= 1 - 0.05 * (10 - owner.LevelToUse);
             }
 
             return modifiedWeaponSkill;
@@ -1772,7 +1772,7 @@ namespace DOL.GS
             {
                 int spec = owner.WeaponSpecLevel(weapon);
 
-                if (owner.Level < 5 && spec < 2)
+                if (owner.LevelToUse < 5 && spec < 2)
                     spec = 2;
 
                 double lowerLimit = Math.Min(0.75 * (spec - 1) / (target.EffectiveLevel + 1) + 0.25, 1.0);
@@ -1781,6 +1781,12 @@ namespace DOL.GS
                     lowerLimit = 0.01;
 
                 double upperLimit = Math.Min(Math.Max(1.25 + (3.0 * (spec - 1) / (target.EffectiveLevel + 1) - 2) * 0.25, 1.25), 1.50);
+                
+                if (playerOwner.Bolstered) {
+                    lowerLimit = 1.0;
+                    upperLimit = 1.0;
+                }
+                
                 int varianceRange = (int) (upperLimit * 100 - lowerLimit * 100);
                 specModifier = playerOwner.SpecLock > 0 ? playerOwner.SpecLock : lowerLimit + Util.Random(varianceRange) * 0.01;
             }
@@ -1813,7 +1819,9 @@ namespace DOL.GS
 
             if (owner is GamePlayer)
             {
-                double baseAF = target is GamePlayer ? target.Level * AFLevelScalar / 50.0 : 2;
+
+                //blackthorn: This might cause issues.
+                double baseAF = target is GamePlayer ? target.LevelToUse * AFLevelScalar / 50.0 : 2;
 
                 if (baseAF < 1)
                     baseAF = 1;
@@ -1838,10 +1846,10 @@ namespace DOL.GS
             }
             else
             {
-                if (target.Level < 21)
-                    AFLevelScalar += 20 - target.Level;
+                if (target.LevelToUse < 21)
+                    AFLevelScalar += 20 - target.LevelToUse;
 
-                double baseAF = target.Level * AFLevelScalar / 50.0;
+                double baseAF = target.LevelToUse * AFLevelScalar / 50.0;
                 armorMod = (baseAF + target.GetArmorAF(armorSlot)) / (1 - target.GetArmorAbsorb(armorSlot));
             }
 
@@ -1952,7 +1960,8 @@ namespace DOL.GS
 
         public bool CheckGuard(AttackData ad, bool stealthStyle, double attackerConLevel)
         {
-            GuardECSGameEffect guard = EffectListService.GetAbilityEffectOnTarget(owner, eEffect.Guard) as GuardECSGameEffect;
+            GuardECSGameEffect guard =
+                EffectListService.GetAbilityEffectOnTarget(owner, eEffect.Guard) as GuardECSGameEffect;
 
             if (guard?.GuardTarget != owner)
                 return false;
@@ -1973,7 +1982,8 @@ namespace DOL.GS
             InventoryItem leftHand = guard.GuardSource.Inventory.GetItem(eInventorySlot.LeftHandWeapon);
             InventoryItem rightHand = guard.GuardSource.ActiveWeapon;
 
-            if (((rightHand != null && rightHand.Hand == 1) || leftHand == null || leftHand.Object_Type != (int) eObjectType.Shield) && guard.GuardSource is not GameNPC)
+            if (((rightHand != null && rightHand.Hand == 1) || leftHand == null ||
+                 leftHand.Object_Type != (int) eObjectType.Shield) && guard.GuardSource is not GameNPC)
                 return false;
 
             // TODO: Insert actual formula for guarding here, this is just a guessed one based on block.
@@ -2012,8 +2022,14 @@ namespace DOL.GS
                 guardchance = 0.99;
 
             if (ad.AttackType == AttackData.eAttackType.MeleeDualWield)
-                guardchance /= 2;
-
+            {
+                if(ad.Attacker is GamePlayer {CharacterClass: ClassBlademaster or ClassMercenary or ClassBerserker})
+                    guardchance = guardchance * 0.5;
+                else
+                {
+                    guardchance *= 0.75;
+                }
+            }
             double ranBlockNum = Util.CryptoNextDouble() * 10000;
             ranBlockNum = Math.Floor(ranBlockNum);
             ranBlockNum /= 100;
@@ -2408,7 +2424,11 @@ namespace DOL.GS
                     (ad.AttackType == AttackData.eAttackType.Ranged && ad.Target != bladeturn.SpellHandler.Caster && playerAttacker?.HasAbility(Abilities.PenetratingArrow) == true))
                     penetrate = true;
 
-                if (ad.IsMeleeAttack && !Util.ChanceDouble(bladeturn.SpellHandler.Caster.Level / ad.Attacker.Level))
+                if (ad.IsMeleeAttack && !Util.ChanceDouble(bladeturn.SpellHandler.Caster.LevelToUse / ad.Attacker.LevelToUse))
+                    penetrate = true;
+
+                if (stealthStyle && ad.Attacker is GamePlayer {CharacterClass: ClassShadowblade} &&
+                    ad.AttackType == AttackData.eAttackType.MeleeTwoHand)
                     penetrate = true;
 
                 if (penetrate)
@@ -2799,7 +2819,7 @@ namespace DOL.GS
             {
                 GameLiving misscheck = ad.Attacker;
 
-                if (ad.Attacker is GameSummonedPet petAttacker && petAttacker.Level < petAttacker.Owner.Level)
+                 if (ad.Attacker is GameSummonedPet petAttacker && petAttacker.LevelToUse < petAttacker.Owner.LevelToUse)
                     misscheck = petAttacker.Owner;
 
                 missChance += (int) (5 * misscheck.GetConLevel(owner));
@@ -2824,7 +2844,7 @@ namespace DOL.GS
                         armorBonus = armor.Bonus;
                 }
 
-                int bonusCap = GetBonusCapForLevel(p.Level);
+                int bonusCap = GetBonusCapForLevel(p.LevelToUse);
 
                 if (armorBonus > bonusCap)
                     armorBonus = bonusCap;
@@ -2832,7 +2852,7 @@ namespace DOL.GS
 
             if (weapon != null)
             {
-                int bonusCap = GetBonusCapForLevel(ad.Attacker.Level);
+                int bonusCap = GetBonusCapForLevel(ad.Attacker.LevelToUse);
                 int weaponBonus = weapon.Bonus;
 
                 if (weaponBonus > bonusCap)
@@ -2909,7 +2929,11 @@ namespace DOL.GS
                 if (weapon != null)
                 {
                     int DPS = weapon.DPS_AF;
-                    int cap = 12 + 3 * p.Level;
+                    if (p.Bolstered)
+                    {
+                        DPS = 12 + 3 * p.LevelToUse ;
+                    }
+                    int cap = 12 + 3 * p.LevelToUse;
                     if (p.RealmLevel > 39)
                         cap += 3;
                     if (DPS > cap)

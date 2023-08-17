@@ -557,8 +557,8 @@ namespace DOL.GS
 				if (item.SellPrice < 1)
 					continue;
 
-				if (item.OwnerLot == 0)
-					continue;
+				//if (item.OwnerLot == 0)
+					//continue;
 
 				// ------------------------------------------------------------------------
 				// search criteria

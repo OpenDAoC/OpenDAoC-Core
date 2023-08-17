@@ -93,7 +93,7 @@ namespace DOL.GS.Spells
 				if (aggroBrain != null)
 				{
 					// this amount is a wild guess - Tolakram
-					aggroBrain.AddToAggroList(Caster, Math.Max(1, (int)(Spell.Value * Caster.Level * 0.1)));
+					aggroBrain.AddToAggroList(Caster, Math.Max(1, (int)(Spell.Value * Caster.LevelToUse * 0.1)));
 					//log.DebugFormat("Damage: {0}, Taunt Value: {1}, Taunt Amount {2}", ad.Damage, Spell.Value, Math.Max(1, (int)(Spell.Value * Caster.Level * 0.1)));
 				}
 			}
