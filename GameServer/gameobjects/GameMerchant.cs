@@ -848,7 +848,7 @@ namespace DOL.GS
 	{
 		public override string MoneyKey { get { return "dragonscales"; } }
 	}
-
+/*
 	// checks for achievement completion at realm level
 	public class GameAtlasMerchant : GameItemCurrencyMerchant
 	{
@@ -1069,5 +1069,5 @@ namespace DOL.GS
 	public class L40RewardsMerchant : GameItemCurrencyMerchant
 	{
 		public override string MoneyKey { get { return "L40RewardToken"; } }
-	}
+	}*/
 }

@@ -152,10 +152,18 @@ namespace DOL.GS.GameEvents
 
                 ClassicLocations[(int)eRace.Avalonian][(int)eCharacterClass.Acolyte] = new StartLocation(ZoneToRegion(55636, 51), ZoneToRegion(13627, 75), 2048, LocDirectionToHeading(98));
                 ClassicLocations[(int)eRace.Avalonian][(int)eCharacterClass.Elementalist] = new StartLocation(ZoneToRegion(14191, 59), ZoneToRegion(5991, 71), 2308, LocDirectionToHeading(27));
+               
+                //adrib retreat fighter
                 ClassicLocations[(int)eRace.Avalonian][(int)eCharacterClass.Fighter] = new StartLocation(ZoneToRegion(55220, 51), ZoneToRegion(13894, 75), 2048, LocDirectionToHeading(258));
+                ClassicLocations[(int)eRace.Inconnu][(int)eCharacterClass.Fighter] = new StartLocation(ZoneToRegion(55220, 51), ZoneToRegion(13894, 75), 2048, LocDirectionToHeading(258));
+                
                 ClassicLocations[(int)eRace.Avalonian][(int)eCharacterClass.Mage] = new StartLocation(ZoneToRegion(14241, 59), ZoneToRegion(6168, 71), 2308, LocDirectionToHeading(171));
                 ClassicLocations[(int)eRace.Briton][(int)eCharacterClass.Acolyte] = new StartLocation(ZoneToRegion(25975, 67), ZoneToRegion(46836, 59), 2896, LocDirectionToHeading(116));
+                
+                //cotswold rogue
                 ClassicLocations[(int)eRace.Briton][(int)eCharacterClass.AlbionRogue] = new StartLocation(ZoneToRegion(10486, 67), ZoneToRegion(27879, 59), 2488, LocDirectionToHeading(203));
+                ClassicLocations[(int)eRace.Inconnu][(int)eCharacterClass.AlbionRogue] = new StartLocation(ZoneToRegion(10486, 67), ZoneToRegion(27879, 59), 2488, LocDirectionToHeading(203));
+                
                 ClassicLocations[(int)eRace.Briton][(int)eCharacterClass.Elementalist] = new StartLocation(ZoneToRegion(12454, 67), ZoneToRegion(28714, 59), 2448, LocDirectionToHeading(135));
                 ClassicLocations[(int)eRace.Briton][(int)eCharacterClass.Fighter] = new StartLocation(ZoneToRegion(25319, 67), ZoneToRegion(46821, 59), 2896, LocDirectionToHeading(201));
                 ClassicLocations[(int)eRace.Briton][(int)eCharacterClass.Mage] = new StartLocation(ZoneToRegion(55354, 51), ZoneToRegion(14075, 75), 2384, LocDirectionToHeading(174));
@@ -166,7 +174,7 @@ namespace DOL.GS.GameEvents
                 ClassicLocations[(int)eRace.Celt][(int)eCharacterClass.Naturalist] = new StartLocation(ZoneToRegion(8040, 35), ZoneToRegion(27182, 75), 4848, LocDirectionToHeading(329));
                 ClassicLocations[(int)eRace.Sylvan][(int)eCharacterClass.Naturalist] = new StartLocation(ZoneToRegion(8040, 35), ZoneToRegion(27182, 75), 4848, LocDirectionToHeading(329));
                 
-                ClassicLocations[(int)eRace.Sylvan][(int)eCharacterClass.Forester] = new StartLocation(ZoneToRegion(8040, 35), ZoneToRegion(27182, 75), 4848, LocDirectionToHeading(329));
+                ClassicLocations[(int)eRace.Sylvan][(int)eCharacterClass.Forester] = new StartLocation(21934 , 424354, 5464, 1838);
                 
                 
                 ClassicLocations[(int)eRace.Celt][(int)eCharacterClass.Stalker] = new StartLocation(ZoneToRegion(22964, 39), ZoneToRegion(43842, 67), 5456, LocDirectionToHeading(169));
@@ -220,6 +228,9 @@ namespace DOL.GS.GameEvents
                 ClassicLocations[(int)eRace.Saracen][(int)eCharacterClass.AlbionRogue] = new StartLocation(ZoneToRegion(10096, 59), ZoneToRegion(11066, 71), 1948, LocDirectionToHeading(269));
                 ClassicLocations[(int)eRace.Saracen][(int)eCharacterClass.Fighter] = new StartLocation(ZoneToRegion(10177, 59), ZoneToRegion(11146, 71), 1948, LocDirectionToHeading(211));
                 ClassicLocations[(int)eRace.Saracen][(int)eCharacterClass.Mage] = new StartLocation(ZoneToRegion(47648, 59), ZoneToRegion(46053, 53), 2200, LocDirectionToHeading(278));
+                ClassicLocations[(int)eRace.Inconnu][(int)eCharacterClass.Mage] = new StartLocation(ZoneToRegion(47648, 59), ZoneToRegion(46053, 53), 2200, LocDirectionToHeading(278));
+                ClassicLocations[(int)eRace.Inconnu][(int)eCharacterClass.Disciple] = new StartLocation(508415, 476283, 2304, 3175);
+                
                 ClassicLocations[(int)eRace.Shar][(int)eCharacterClass.Guardian] = new StartLocation(ZoneToRegion(9821, 35), ZoneToRegion(26996, 75), 4848, LocDirectionToHeading(34));
                 ClassicLocations[(int)eRace.Shar][(int)eCharacterClass.Magician] = new StartLocation(ZoneToRegion(22085, 39), ZoneToRegion(43343, 67), 5456, LocDirectionToHeading(67));
                 ClassicLocations[(int)eRace.Shar][(int)eCharacterClass.Stalker] = new StartLocation(ZoneToRegion(22964, 39), ZoneToRegion(43842, 67), 5456, LocDirectionToHeading(169));
@@ -234,93 +245,6 @@ namespace DOL.GS.GameEvents
                 ClassicLocations[(int)eRace.Troll][(int)eCharacterClass.Viking] = new StartLocation(ZoneToRegion(43935, 92), ZoneToRegion(25386, 106), 4744, LocDirectionToHeading(123));
 
 
-
-
-                ShroudedIslesLocations[(int)eRace.Avalonian][(int)eCharacterClass.Acolyte] = new StartLocation(ZoneToRegion(43421, 60), ZoneToRegion(58659, 60), 4827, LocDirectionToHeading(176));
-                ShroudedIslesLocations[(int)eRace.Avalonian][(int)eCharacterClass.Elementalist] = new StartLocation(ZoneToRegion(45096, 60), ZoneToRegion(57536, 60), 4800, LocDirectionToHeading(186));
-                ShroudedIslesLocations[(int)eRace.Avalonian][(int)eCharacterClass.Fighter] = new StartLocation(ZoneToRegion(45234, 60), ZoneToRegion(56900, 60), 4800, LocDirectionToHeading(79));
-                ShroudedIslesLocations[(int)eRace.Avalonian][(int)eCharacterClass.Mage] = new StartLocation(ZoneToRegion(43786, 60), ZoneToRegion(57553, 60), 4800, LocDirectionToHeading(95));
-                ShroudedIslesLocations[(int)eRace.Briton][(int)eCharacterClass.Acolyte] = new StartLocation(ZoneToRegion(43421, 60), ZoneToRegion(58659, 60), 4827, LocDirectionToHeading(176));
-                ShroudedIslesLocations[(int)eRace.Briton][(int)eCharacterClass.AlbionRogue] = new StartLocation(ZoneToRegion(42034, 60), ZoneToRegion(55725, 60), 4800, LocDirectionToHeading(236));
-                ShroudedIslesLocations[(int)eRace.Briton][(int)eCharacterClass.Disciple] = new StartLocation(ZoneToRegion(41383, 60), ZoneToRegion(58253, 60), 4800, LocDirectionToHeading(312));
-                ShroudedIslesLocations[(int)eRace.Briton][(int)eCharacterClass.Elementalist] = new StartLocation(ZoneToRegion(45096, 60), ZoneToRegion(57536, 60), 4800, LocDirectionToHeading(186));
-                ShroudedIslesLocations[(int)eRace.Briton][(int)eCharacterClass.Fighter] = new StartLocation(ZoneToRegion(45234, 60), ZoneToRegion(56900, 60), 4800, LocDirectionToHeading(79));
-                ShroudedIslesLocations[(int)eRace.Briton][(int)eCharacterClass.Mage] = new StartLocation(ZoneToRegion(43786, 60), ZoneToRegion(57553, 60), 4800, LocDirectionToHeading(95));
-                ShroudedIslesLocations[(int)eRace.Celt][(int)eCharacterClass.Forester] = new StartLocation(ZoneToRegion(30768, 48), ZoneToRegion(53079, 48), 5952, LocDirectionToHeading(100));
-                ShroudedIslesLocations[(int)eRace.Celt][(int)eCharacterClass.Guardian] = new StartLocation(ZoneToRegion(31470, 48), ZoneToRegion(51847, 48), 5952, LocDirectionToHeading(167));
-                ShroudedIslesLocations[(int)eRace.Celt][(int)eCharacterClass.Magician] = new StartLocation(ZoneToRegion(29052, 48), ZoneToRegion(49605, 48), 5952, LocDirectionToHeading(236));
-                ShroudedIslesLocations[(int)eRace.Celt][(int)eCharacterClass.Naturalist] = new StartLocation(ZoneToRegion(29769, 48), ZoneToRegion(52637, 48), 5952, LocDirectionToHeading(207));
-                ShroudedIslesLocations[(int)eRace.Celt][(int)eCharacterClass.Stalker] = new StartLocation(ZoneToRegion(27375, 48), ZoneToRegion(51307, 48), 5952, LocDirectionToHeading(323));
-                ShroudedIslesLocations[(int)eRace.Dwarf][(int)eCharacterClass.MidgardRogue] = new StartLocation(ZoneToRegion(43183, 30), ZoneToRegion(44381, 38), 3866, LocDirectionToHeading(232));
-                ShroudedIslesLocations[(int)eRace.Dwarf][(int)eCharacterClass.Mystic] = new StartLocation(ZoneToRegion(44075, 30), ZoneToRegion(44629, 38), 3866, LocDirectionToHeading(144));
-                ShroudedIslesLocations[(int)eRace.Dwarf][(int)eCharacterClass.Seer] = new StartLocation(ZoneToRegion(42531, 30), ZoneToRegion(44266, 38), 3488, LocDirectionToHeading(17));
-                ShroudedIslesLocations[(int)eRace.Dwarf][(int)eCharacterClass.Viking] = new StartLocation(ZoneToRegion(41922, 30), ZoneToRegion(44001, 38), 3488, LocDirectionToHeading(315));
-                ShroudedIslesLocations[(int)eRace.Elf][(int)eCharacterClass.Guardian] = new StartLocation(ZoneToRegion(31470, 48), ZoneToRegion(51847, 48), 5952, LocDirectionToHeading(167));
-                ShroudedIslesLocations[(int)eRace.Elf][(int)eCharacterClass.Magician] = new StartLocation(ZoneToRegion(29052, 48), ZoneToRegion(49605, 48), 5952, LocDirectionToHeading(236));
-                ShroudedIslesLocations[(int)eRace.Elf][(int)eCharacterClass.Stalker] = new StartLocation(ZoneToRegion(27375, 48), ZoneToRegion(51307, 48), 5952, LocDirectionToHeading(323));
-                ShroudedIslesLocations[(int)eRace.Firbolg][(int)eCharacterClass.Forester] = new StartLocation(ZoneToRegion(30768, 48), ZoneToRegion(53079, 48), 5952, LocDirectionToHeading(100));
-                ShroudedIslesLocations[(int)eRace.Firbolg][(int)eCharacterClass.Guardian] = new StartLocation(ZoneToRegion(31470, 48), ZoneToRegion(51847, 48), 5952, LocDirectionToHeading(167));
-                ShroudedIslesLocations[(int)eRace.Firbolg][(int)eCharacterClass.Naturalist] = new StartLocation(ZoneToRegion(29769, 48), ZoneToRegion(52637, 48), 5952, LocDirectionToHeading(207));
-                ShroudedIslesLocations[(int)eRace.Frostalf][(int)eCharacterClass.MidgardRogue] = new StartLocation(ZoneToRegion(43183, 30), ZoneToRegion(44381, 38), 3866, LocDirectionToHeading(232));
-                ShroudedIslesLocations[(int)eRace.Frostalf][(int)eCharacterClass.Mystic] = new StartLocation(ZoneToRegion(44075, 30), ZoneToRegion(44629, 38), 3866, LocDirectionToHeading(144));
-                ShroudedIslesLocations[(int)eRace.Frostalf][(int)eCharacterClass.Seer] = new StartLocation(ZoneToRegion(42531, 30), ZoneToRegion(44266, 38), 3488, LocDirectionToHeading(17));
-                ShroudedIslesLocations[(int)eRace.Frostalf][(int)eCharacterClass.Viking] = new StartLocation(ZoneToRegion(41922, 30), ZoneToRegion(44001, 38), 3488, LocDirectionToHeading(315));
-                ShroudedIslesLocations[(int)eRace.HalfOgre][(int)eCharacterClass.Elementalist] = new StartLocation(ZoneToRegion(45096, 60), ZoneToRegion(57536, 60), 4800, LocDirectionToHeading(186));
-                ShroudedIslesLocations[(int)eRace.HalfOgre][(int)eCharacterClass.Fighter] = new StartLocation(ZoneToRegion(45234, 60), ZoneToRegion(56900, 60), 4800, LocDirectionToHeading(79));
-                ShroudedIslesLocations[(int)eRace.HalfOgre][(int)eCharacterClass.Mage] = new StartLocation(ZoneToRegion(43786, 60), ZoneToRegion(57553, 60), 4800, LocDirectionToHeading(95));
-                ShroudedIslesLocations[(int)eRace.Highlander][(int)eCharacterClass.Acolyte] = new StartLocation(ZoneToRegion(43421, 60), ZoneToRegion(58659, 60), 4827, LocDirectionToHeading(176));
-                ShroudedIslesLocations[(int)eRace.Highlander][(int)eCharacterClass.AlbionRogue] = new StartLocation(ZoneToRegion(42034, 60), ZoneToRegion(55725, 60), 4800, LocDirectionToHeading(236));
-                ShroudedIslesLocations[(int)eRace.Highlander][(int)eCharacterClass.Fighter] = new StartLocation(ZoneToRegion(45234, 60), ZoneToRegion(56900, 60), 4800, LocDirectionToHeading(79));
-                ShroudedIslesLocations[(int)eRace.Inconnu][(int)eCharacterClass.AlbionRogue] = new StartLocation(ZoneToRegion(42034, 60), ZoneToRegion(55725, 60), 4800, LocDirectionToHeading(236));
-                ShroudedIslesLocations[(int)eRace.Inconnu][(int)eCharacterClass.Disciple] = new StartLocation(ZoneToRegion(41383, 60), ZoneToRegion(58253, 60), 4800, LocDirectionToHeading(312));
-                ShroudedIslesLocations[(int)eRace.Inconnu][(int)eCharacterClass.Fighter] = new StartLocation(ZoneToRegion(45234, 60), ZoneToRegion(56900, 60), 4800, LocDirectionToHeading(79));
-                ShroudedIslesLocations[(int)eRace.Inconnu][(int)eCharacterClass.Mage] = new StartLocation(ZoneToRegion(43786, 60), ZoneToRegion(57553, 60), 4800, LocDirectionToHeading(95));
-                ShroudedIslesLocations[(int)eRace.Kobold][(int)eCharacterClass.MidgardRogue] = new StartLocation(ZoneToRegion(43183, 30), ZoneToRegion(44381, 38), 3866, LocDirectionToHeading(232));
-                ShroudedIslesLocations[(int)eRace.Kobold][(int)eCharacterClass.Mystic] = new StartLocation(ZoneToRegion(44075, 30), ZoneToRegion(44629, 38), 3866, LocDirectionToHeading(144));
-                ShroudedIslesLocations[(int)eRace.Kobold][(int)eCharacterClass.Seer] = new StartLocation(ZoneToRegion(42531, 30), ZoneToRegion(44266, 38), 3488, LocDirectionToHeading(17));
-                ShroudedIslesLocations[(int)eRace.Kobold][(int)eCharacterClass.Viking] = new StartLocation(ZoneToRegion(41922, 30), ZoneToRegion(44001, 38), 3488, LocDirectionToHeading(315));
-                ShroudedIslesLocations[(int)eRace.Lurikeen][(int)eCharacterClass.Guardian] = new StartLocation(ZoneToRegion(31470, 48), ZoneToRegion(51847, 48), 5952, LocDirectionToHeading(167));
-                ShroudedIslesLocations[(int)eRace.Lurikeen][(int)eCharacterClass.Magician] = new StartLocation(ZoneToRegion(29052, 48), ZoneToRegion(49605, 48), 5952, LocDirectionToHeading(236));
-                ShroudedIslesLocations[(int)eRace.Lurikeen][(int)eCharacterClass.Stalker] = new StartLocation(ZoneToRegion(27375, 48), ZoneToRegion(51307, 48), 5952, LocDirectionToHeading(323));
-                ShroudedIslesLocations[(int)eRace.Norseman][(int)eCharacterClass.MidgardRogue] = new StartLocation(ZoneToRegion(43183, 30), ZoneToRegion(44381, 38), 3866, LocDirectionToHeading(232));
-                ShroudedIslesLocations[(int)eRace.Norseman][(int)eCharacterClass.Mystic] = new StartLocation(ZoneToRegion(44075, 30), ZoneToRegion(44629, 38), 3866, LocDirectionToHeading(144));
-                ShroudedIslesLocations[(int)eRace.Norseman][(int)eCharacterClass.Seer] = new StartLocation(ZoneToRegion(42531, 30), ZoneToRegion(44266, 38), 3488, LocDirectionToHeading(17));
-                ShroudedIslesLocations[(int)eRace.Norseman][(int)eCharacterClass.Viking] = new StartLocation(ZoneToRegion(41922, 30), ZoneToRegion(44001, 38), 3488, LocDirectionToHeading(315));
-                ShroudedIslesLocations[(int)eRace.Saracen][(int)eCharacterClass.AlbionRogue] = new StartLocation(ZoneToRegion(42034, 60), ZoneToRegion(55725, 60), 4800, LocDirectionToHeading(236));
-                ShroudedIslesLocations[(int)eRace.Saracen][(int)eCharacterClass.Disciple] = new StartLocation(ZoneToRegion(41383, 60), ZoneToRegion(58253, 60), 4800, LocDirectionToHeading(312));
-                ShroudedIslesLocations[(int)eRace.Saracen][(int)eCharacterClass.Fighter] = new StartLocation(ZoneToRegion(45234, 60), ZoneToRegion(56900, 60), 4800, LocDirectionToHeading(79));
-                ShroudedIslesLocations[(int)eRace.Saracen][(int)eCharacterClass.Mage] = new StartLocation(ZoneToRegion(43786, 60), ZoneToRegion(57553, 60), 4800, LocDirectionToHeading(95));
-                ShroudedIslesLocations[(int)eRace.Shar][(int)eCharacterClass.Guardian] = new StartLocation(ZoneToRegion(31470, 48), ZoneToRegion(51847, 48), 5952, LocDirectionToHeading(167));
-                ShroudedIslesLocations[(int)eRace.Shar][(int)eCharacterClass.Magician] = new StartLocation(ZoneToRegion(29052, 48), ZoneToRegion(49605, 48), 5952, LocDirectionToHeading(236));
-                ShroudedIslesLocations[(int)eRace.Shar][(int)eCharacterClass.Stalker] = new StartLocation(ZoneToRegion(27375, 48), ZoneToRegion(51307, 48), 5952, LocDirectionToHeading(323));
-                ShroudedIslesLocations[(int)eRace.Sylvan][(int)eCharacterClass.Forester] = new StartLocation(ZoneToRegion(30768, 48), ZoneToRegion(53079, 48), 5952, LocDirectionToHeading(100));
-                ShroudedIslesLocations[(int)eRace.Sylvan][(int)eCharacterClass.Guardian] = new StartLocation(ZoneToRegion(31470, 48), ZoneToRegion(51847, 48), 5952, LocDirectionToHeading(167));
-                ShroudedIslesLocations[(int)eRace.Sylvan][(int)eCharacterClass.Naturalist] = new StartLocation(ZoneToRegion(29769, 48), ZoneToRegion(52637, 48), 5952, LocDirectionToHeading(207));
-                ShroudedIslesLocations[(int)eRace.Troll][(int)eCharacterClass.Mystic] = new StartLocation(ZoneToRegion(44075, 30), ZoneToRegion(44629, 38), 3866, LocDirectionToHeading(144));
-                ShroudedIslesLocations[(int)eRace.Troll][(int)eCharacterClass.Seer] = new StartLocation(ZoneToRegion(42531, 30), ZoneToRegion(44266, 38), 3488, LocDirectionToHeading(17));
-                ShroudedIslesLocations[(int)eRace.Troll][(int)eCharacterClass.Viking] = new StartLocation(ZoneToRegion(41922, 30), ZoneToRegion(44001, 38), 3488, LocDirectionToHeading(315));
-                ShroudedIslesLocations[(int)eRace.Valkyn][(int)eCharacterClass.MidgardRogue] = new StartLocation(ZoneToRegion(43183, 30), ZoneToRegion(44381, 38), 3866, LocDirectionToHeading(232));
-                ShroudedIslesLocations[(int)eRace.Valkyn][(int)eCharacterClass.Mystic] = new StartLocation(ZoneToRegion(44075, 30), ZoneToRegion(44629, 38), 3866, LocDirectionToHeading(144));
-                ShroudedIslesLocations[(int)eRace.Valkyn][(int)eCharacterClass.Viking] = new StartLocation(ZoneToRegion(41922, 30), ZoneToRegion(44001, 38), 3488, LocDirectionToHeading(315));
-
-                //1.82
-                MainTownStartingLocations = new HybridDictionary();
-
-                MainTownStartingLocations.Add(eCharacterClass.Acolyte, new StartLocation(562418, 512268, 2500, 2980));
-                MainTownStartingLocations.Add(eCharacterClass.AlbionRogue, new StartLocation(561956, 512226, 2516, 2116));
-                MainTownStartingLocations.Add(eCharacterClass.Disciple, new StartLocation(562334, 512160, 2500, 2252));
-                MainTownStartingLocations.Add(eCharacterClass.Elementalist, new StartLocation(561952, 512651, 2500, 3936));
-                MainTownStartingLocations.Add(eCharacterClass.Fighter, new StartLocation(562099, 512472, 2500, 3606));
-                MainTownStartingLocations.Add(eCharacterClass.Forester, new StartLocation(348494, 492021, 5176, 3572));
-                MainTownStartingLocations.Add(eCharacterClass.Guardian, new StartLocation(347279, 489681, 5200, 2332));
-                MainTownStartingLocations.Add(eCharacterClass.Mage, new StartLocation(561750, 512694, 2500, 1058));
-                MainTownStartingLocations.Add(eCharacterClass.Magician, new StartLocation(348457, 491103, 5270, 3174));
-                MainTownStartingLocations.Add(eCharacterClass.MidgardRogue, new StartLocation(802825, 726238, 4703, 1194));
-                MainTownStartingLocations.Add(eCharacterClass.Mystic, new StartLocation(802726, 726512, 4694, 1103));
-                MainTownStartingLocations.Add(eCharacterClass.Naturalist, new StartLocation(348877, 490997, 5414, 2863));
-                MainTownStartingLocations.Add(eCharacterClass.Seer, new StartLocation(802671, 726752, 4690, 944));
-                MainTownStartingLocations.Add(eCharacterClass.Stalker, new StartLocation(349404, 489469, 5282, 3003));
-                MainTownStartingLocations.Add(eCharacterClass.Viking, new StartLocation(802869, 726016, 4699, 1399));
 
             }
             catch (Exception e)

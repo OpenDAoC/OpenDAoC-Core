@@ -149,8 +149,6 @@ namespace DOL.GS.Scripts
                     break;
             }
             
-            message += "\n\n" +
-                       "Perhaps you would like the challenge of the [Epic Dungeon]?";
 
             SayTo(player, message);
 
@@ -408,21 +406,6 @@ namespace DOL.GS.Scripts
                 }
             }
 
-            if (text.ToLower() == "epic dungeon")
-            {
-                switch (player.Realm)
-                {
-                    case eRealm.Albion:
-                        GetTeleportLocation(player, "Caer Sidi");
-                        return true;
-                    case eRealm.Midgard:
-                        GetTeleportLocation(player, "Tuscaran Glacier");
-                        return true;
-                    case eRealm.Hibernia:
-                        GetTeleportLocation(player, "Galladoria");
-                        return false;
-                }
-            }
 
             // Find the teleport location in the database.
             Teleport port = WorldMgr.GetTeleportLocation(DestinationRealm, String.Format("{0}:{1}", Type, text));
