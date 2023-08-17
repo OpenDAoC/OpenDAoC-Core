@@ -30,8 +30,8 @@ namespace DOL.GS
                 player.Out.SendTimerWindow("Looting: " + this.Name, 3);
                 player.LootObjectTimer = new ECSGameTimer(player);
                 player.LootObjectTimer.Callback = new ECSGameTimer.ECSTimerCallback(LootChestEnd);
-                player.LootObjectTimer.Properties.setProperty("player", player);
-                player.LootObjectTimer.Properties.setProperty("target", this);
+                player.LootObjectTimer.Properties.SetProperty("player", player);
+                player.LootObjectTimer.Properties.SetProperty("target", this);
                 player.LootObjectTimer.Start(3 * 1000);
 
                 return true;
@@ -40,8 +40,8 @@ namespace DOL.GS
         }
         private int LootChestEnd(ECSGameTimer timer)
         {
-            BTPlayer player = (BTPlayer)timer.Properties.getProperty<object>("player", null);
-            LootChest obj = (LootChest)timer.Properties.getProperty<object>("target", null);
+            BTPlayer player = (BTPlayer)timer.Properties.GetProperty<object>("player", null);
+            LootChest obj = (LootChest)timer.Properties.GetProperty<object>("target", null);
 
             if (player == null || obj == null)
             {
