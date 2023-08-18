@@ -2609,15 +2609,15 @@ namespace DOL.GS
 			// GamePlayer player = (GamePlayer)source;
 			//
 			// //TODO: Guards in rvr areas doesn't need check
-			// if (text == "task")
-			// {
-			// 	if (source.TargetObject == null)
-			// 		return false;
-			// 	if (KillTask.CheckAvailability(player, (GameLiving)source.TargetObject))
-			// 	{
-			// 		KillTask.BuildTask(player, (GameLiving)source.TargetObject);
-			// 		return true;
-			// 	}
+			 if (text == "task")
+			 {
+			 	if (source.TargetObject == null)
+			 		return false;
+				if (KillTask.CheckAvailability(player, (GameLiving)source.TargetObject))
+				{
+					KillTask.BuildTask(player, (GameLiving)source.TargetObject);
+					return true;
+				}
 			// 	else if (MoneyTask.CheckAvailability(player, (GameLiving)source.TargetObject))
 			// 	{
 			// 		MoneyTask.BuildTask(player, (GameLiving)source.TargetObject);
@@ -2628,7 +2628,7 @@ namespace DOL.GS
 			// 		CraftTask.BuildTask(player, (GameLiving)source.TargetObject);
 			// 		return true;
 			// 	}
-			// }
+			}
 			return true;
 		}
 
