@@ -140,8 +140,10 @@ FixBrokenWeapons();
                 output.Add(obj);
 
             }
-            System.IO.File.WriteAllText($"D:\\Projects\\React\\daoc-shard-player-explorer\\data\\ra_data.json", Newtonsoft.Json.JsonConvert.SerializeObject(output));
-
+            if (System.IO.Directory.Exists("D:\\Projects\\React\\daoc-shard-player-explorer\\data"))
+            {
+                System.IO.File.WriteAllText($"D:\\Projects\\React\\daoc-shard-player-explorer\\data\\ra_data.json", Newtonsoft.Json.JsonConvert.SerializeObject(output));
+            }
             List<object> propertyNames = new List<object>();
             foreach (var kvp in SkillBase.PropertyNames)
             {
@@ -151,8 +153,11 @@ FixBrokenWeapons();
                     value = kvp.Value,
                 });
             }
-            System.IO.File.WriteAllText($"D:\\Projects\\React\\daoc-shard-player-explorer\\data\\property_data.json", Newtonsoft.Json.JsonConvert.SerializeObject(propertyNames));
 
+            if (System.IO.Directory.Exists("D:\\Projects\\React\\daoc-shard-player-explorer\\data"))
+            {
+                System.IO.File.WriteAllText($"D:\\Projects\\React\\daoc-shard-player-explorer\\data\\property_data.json", Newtonsoft.Json.JsonConvert.SerializeObject(propertyNames));
+            }
             List<object> salvageOutput = new List<object>();
 
 
@@ -219,8 +224,10 @@ FixBrokenWeapons();
                 });
                 done.Add(key);
             }*/
-            System.IO.File.WriteAllText($"D:\\Projects\\React\\daoc-shard-player-explorer\\data\\salvage_data.json", Newtonsoft.Json.JsonConvert.SerializeObject(salvageOutput));
-
+            if (System.IO.Directory.Exists("D:\\Projects\\React\\daoc-shard-player-explorer\\data"))
+            {
+                System.IO.File.WriteAllText($"D:\\Projects\\React\\daoc-shard-player-explorer\\data\\salvage_data.json", Newtonsoft.Json.JsonConvert.SerializeObject(salvageOutput));
+            }
 
 
             List<MerchantItem> merchantItems = GameServer.Database.SelectAllObjects<MerchantItem>().ToList();
