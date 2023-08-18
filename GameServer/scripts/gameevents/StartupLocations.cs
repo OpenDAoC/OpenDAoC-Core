@@ -295,26 +295,8 @@ namespace DOL.GS.GameEvents
 			{
                 StartLocation loc = null;
                 GameClient client = chArgs.GameClient;
-                if (ch.Region == 27) // tutorial all realms use the same region
-                {
-                    switch (ch.Realm)
-                    {
-                        case 1: // alb
-                            loc = new StartLocation(95644, 101313, 5340, 1024);
-                            break;
-                        case 2: // mid
-                            loc = new StartLocation(226716, 232385, 5340, 1024);
-                            break;
-                        case 3: // hib
-                            loc = new StartLocation(357788, 363457, 5340, 1024);
-                            break;
-                    }
-                }
-                else 
-                {
-                    loc = (StartLocation)ClassicLocations[ch.Race][ch.Class];
-                }
-
+                loc = (StartLocation)ClassicLocations[ch.Race][ch.Class];
+                
                 if (loc == null)
                 {
                     log.Warn("startup location not found: account=" + ch.AccountName + "; char name=" + ch.Name + "; region=" + ch.Region + "; realm=" + ch.Realm + "; class=" + ch.Class + " (" + (eCharacterClass)ch.Class + "); race=" + ch.Race + " (" + (eRace)ch.Race + ")");
