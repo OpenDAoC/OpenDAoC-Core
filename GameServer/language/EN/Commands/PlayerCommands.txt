@@ -48,7 +48,7 @@ PLCommands.Anonymous.Msg.On:				You are now anonymous.
 
 ## /appeal
 Scripts.Players.Appeal.NeedMoreDetail:			Your appeal has NOT been submitted. Please reenter your appeal with additional details.
-Scripts.Players.Appeal.AlreadyActiveAppeal:		You already have an active appeal. Please wait for the Atlas server team to address your current appeal before submitting another.
+Scripts.Players.Appeal.AlreadyActiveAppeal:		You already have an active appeal. Please wait for the Blackthorn server team to address your current appeal before submitting another.
 Scripts.Players.Appeal.DoNotHaveAppeal:			You do not have an appeal to cancel, or it has already been closed for you.
 Scripts.Players.Appeal.StaffClosedYourAppeal:	{0} [TEAM] has closed your appeal.
 Scripts.Players.Appeal.PleaseBePatient:			Please be patient while we work to address your concern as quickly as possible.

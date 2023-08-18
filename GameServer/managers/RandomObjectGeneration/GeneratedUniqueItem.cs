@@ -32,7 +32,7 @@
 // **** Atlas ROG Generation system ****
 //
 //	Based on the above mentioned software releases
-//	Converted for use by Atlas server by Fen - Sept 2021 - Dec 21
+//	Converted for use by Blackthorn server by Fen - Sept 2021 - Dec 21
 //
 
 

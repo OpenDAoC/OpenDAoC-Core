@@ -60,7 +60,7 @@ namespace DOL.GS.Commands
 		// Message: <----- '/shutdown' Commands (plvl 3) ----->
 		"AdminCommands.Header.Syntax.Shutdown",
 		ePrivLevel.Admin,
-		// Message: "Initiates a total shutdown of the Atlas server. The server must then be manually started by an authorized staff member, such as Clait, Fen, or Suite."
+		// Message: "Initiates a total shutdown of the Blackthorn server. The server must then be manually started by an authorized staff member, such as Clait, Fen, or Suite."
 		"AdminCommands.Shutdown.Description",
 		// Syntax: /shutdown command
 		"AdminCommands.Shutdown.Syntax.Comm",
@@ -307,7 +307,7 @@ namespace DOL.GS.Commands
 					foreach (GameClient client in WorldMgr.GetAllPlayingClients())
 					{
 						// Send twice for good measure
-						// Message: "The Atlas server is now closed to all incoming connections! The server will shut down in {0} seconds!"
+						// Message: "The Blackthorn server is now closed to all incoming connections! The server will shut down in {0} seconds!"
 						ChatUtil.SendDebugMessage(client, "AdminCommands.Account.Msg.ServerClosed", secs);
 						ChatUtil.SendDebugMessage(client, "AdminCommands.Account.Msg.ServerClosed", secs);
 					}
@@ -320,7 +320,7 @@ namespace DOL.GS.Commands
 					
 						var message = new DiscordMessage(
 							"",
-							username: "Atlas GameServer",
+							username: "Blackthorn GameServer",
 							avatarUrl: "https://cdn.discordapp.com/avatars/924819091028586546/656e2b335e60cb1bfaf3316d7754a8fd.webp",
 							tts: false,
 							embeds: new[]
@@ -489,7 +489,7 @@ namespace DOL.GS.Commands
 					foreach (GameClient client in WorldMgr.GetAllPlayingClients())
 					{
 						// Send twice for good measure
-						// Message: "The Atlas server is now closed to all incoming connections! The server will shut down in {0} seconds!"
+						// Message: "The Blackthorn server is now closed to all incoming connections! The server will shut down in {0} seconds!"
 						ChatUtil.SendDebugMessage(client, "AdminCommands.Account.Msg.ServerClosed", secs);
 						ChatUtil.SendDebugMessage(client, "AdminCommands.Account.Msg.ServerClosed", secs);
 					}
@@ -528,7 +528,7 @@ namespace DOL.GS.Commands
 			if (GameServer.Instance.IsRunning)
 			{
 				GameServer.Instance.Stop();
-				log.Info("Executed Atlas server shutdown!");
+				log.Info("Executed Blackthorn server shutdown!");
 				Thread.Sleep(2000);
 				Environment.Exit(0);
 			}
@@ -614,7 +614,7 @@ namespace DOL.GS.Commands
 						{
 							// Allow incoming connections
 							GameServer.Instance.Open();
-							// Message: "The Atlas server is now open and accepting incoming connections!"
+							// Message: "The Blackthorn server is now open and accepting incoming connections!"
 							ChatUtil.SendDebugMessage(client, "AdminCommands.Shutdown.Msg.ServerOpen", null);
 							log.Info("Shutdown aborted. Server now accepting incoming connections!");
 						}
@@ -794,7 +794,7 @@ namespace DOL.GS.Commands
 					// Message: "----- ATTENTION -----"
 					shutdown.Add(LanguageMgr.GetTranslation(client.Account.Language, "Dialog.Header.Content.Attention"));
 					shutdown.Add(" ");
-					// Message: "A server reboot has been scheduled to occur at {1}. The Atlas server will then be unavailable temporarily for maintenance."
+					// Message: "A server reboot has been scheduled to occur at {1}. The Blackthorn server will then be unavailable temporarily for maintenance."
 					shutdown.Add(LanguageMgr.GetTranslation(client.Account.Language, "AdminCommands.Shutdown.Msg.ScheduledShutdown", date.ToString("HH:mm \"GMT\" zzz")));
 					shutdown.Add(" ");
 					// Message: "It is recommended that players log out prior to the reboot to ensure RvR kills, ROG drops, and other progress is not lost."
