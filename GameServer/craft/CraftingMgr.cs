@@ -254,7 +254,7 @@ namespace DOL.GS
 		/// </summary>
 		public static int GetItemCraftLevel(InventoryItem item)
         {
-            return (item.Level * 20) - 100;
+            return Math.Max(1, (item.Level * 20) - 100);
             switch (item.Object_Type)
 			{
 				case (int)eObjectType.Cloth:
