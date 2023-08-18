@@ -732,10 +732,17 @@ namespace DOL.GS
 			var charClass = FindCharacterClass(id);
 
 			if (charClass == null)
+			{
+				Console.WriteLine($"Couldn't find charClass for {id}");
 				return null;
+			} 
+			Console.WriteLine($"CharClass {charClass.Name} {charClass.BaseName}");
 
 			if (!charClass.HasAdvancedFromBaseClass())
+			{
+				Console.WriteLine($"hasnt advanced yet {id}");
 				return charClass;
+			}
 
 			try
 			{
@@ -747,6 +754,8 @@ namespace DOL.GS
 						var baseClass = FindCharacterClass(attrib.ID);
 						if (baseClass != null && !baseClass.HasAdvancedFromBaseClass())
 							return baseClass;
+					} else {
+						Console.WriteLine($"Nope {attrib.Name} vs  {charClass.BaseName}");
 					}
 				}
 			}
