@@ -207,7 +207,7 @@ namespace DOL.GS.GameEvents
 	                new StartLocation(530547, 479966, 2251, 2607, albregion);
                 ClassicLocations[(int) eRace.Inconnu][(int) eCharacterClass.Disciple] =
 	                new StartLocation(508430, 476311, 2304, 3072, albregion);
-                /*
+                
                 //Halfogre
                 ClassicLocations[(int) eRace.HalfOgre][(int) eCharacterClass.Mage] =
 	                new StartLocation(497587, 587632, 2408, 2405, albregion);
@@ -215,7 +215,7 @@ namespace DOL.GS.GameEvents
 	                new StartLocation(472984, 628207, 2048, 450, albregion);
                 ClassicLocations[(int) eRace.HalfOgre][(int) eCharacterClass.Elementalist] =
 	                new StartLocation(497349, 587833, 2308, 529, albregion);
-				*/
+				
                 #endregion
                 
                 #region hibernia
@@ -263,7 +263,7 @@ namespace DOL.GS.GameEvents
                 ClassicLocations[(int) eRace.Sylvan][(int) eCharacterClass.Naturalist] =
 	                new StartLocation(294773, 641657, 5200, 2071, hibregion);
                 
-                /*
+                
                 //Shar
                 ClassicLocations[(int) eRace.Shar][(int) eCharacterClass.Stalker] =
 	                new StartLocation(342448, 592618, 5456, 4077, hibregion);
@@ -271,7 +271,7 @@ namespace DOL.GS.GameEvents
 	                new StartLocation(341532, 592191, 5456, 3031, hibregion);
                 ClassicLocations[(int) eRace.Shar][(int) eCharacterClass.Guardian] =
 	                new StartLocation(296493, 641470, 4848, 2437, hibregion);
-                */
+                
                 #endregion
                 
                 #region midgard
@@ -320,7 +320,7 @@ namespace DOL.GS.GameEvents
 	                new StartLocation(749028, 814729, 4408, 2059, midregion);
                 ClassicLocations[(int) eRace.Valkyn][(int) eCharacterClass.MidgardRogue] =
 	                new StartLocation(803279, 725791, 4680, 1478, midregion);
-                /*
+                
                 //Frostalf
                 ClassicLocations[(int) eRace.Frostalf][(int) eCharacterClass.Viking] =
 	                new StartLocation(774707, 753777, 4600, 2232, midregion);
@@ -328,7 +328,7 @@ namespace DOL.GS.GameEvents
 	                new StartLocation(748427, 815916, 4408, 652, midregion);
                 ClassicLocations[(int) eRace.Frostalf][(int) eCharacterClass.Mystic] =
 	                new StartLocation(775532, 753977, 4600, 2316, midregion);
-				*/
+				
                 #endregion
 
             }
