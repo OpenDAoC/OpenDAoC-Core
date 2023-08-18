@@ -3478,7 +3478,7 @@ namespace DOL.GS
 					m_health = 0;
 				}
 
-				if (IsAlive && m_health < maxhealth)
+				if (IsAlive && m_health < maxhealth && Level > 5)
 				{
 					StartHealthRegeneration();
 				}

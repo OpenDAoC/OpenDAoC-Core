@@ -2012,7 +2012,7 @@ namespace DOL.GS
 					log.Info("Confirmed number: " + CurrentHouse.HouseNumber.ToString());
 			}
 
-			if (!InCombat && IsAlive && base.Health < MaxHealth)
+			if (!InCombat) // && IsAlive && base.Health < MaxHealth)
 				base.Health = MaxHealth;
 
 			BuildAmbientTexts();
@@ -2606,7 +2606,7 @@ namespace DOL.GS
 			if (source is GamePlayer == false)
 				return true;
 
-			// GamePlayer player = (GamePlayer)source;
+			 GamePlayer player = (GamePlayer)source;
 			//
 			// //TODO: Guards in rvr areas doesn't need check
 			 if (text == "task")

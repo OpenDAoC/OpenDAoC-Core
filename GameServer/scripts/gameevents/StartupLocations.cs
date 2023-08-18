@@ -132,7 +132,7 @@ namespace DOL.GS.GameEvents
         {
             return zone + zoneOff * 8192;
         }
-        private static HybridDictionary[] ClassicLocations = null;
+        public static HybridDictionary[] ClassicLocations = null;
         private static HybridDictionary[] ShroudedIslesLocations = null;
         public static HybridDictionary MainTownStartingLocations = null;
         public static bool InitLocationTables()

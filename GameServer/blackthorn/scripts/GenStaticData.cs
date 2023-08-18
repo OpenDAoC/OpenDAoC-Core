@@ -34,8 +34,8 @@ namespace DOL.GS.GameEvents
             
             List<ItemTemplate> items = GameServer.Database.SelectAllObjects<ItemTemplate>().ToList();
 
-            items = items.Where(a => a.Id_nb.StartsWith("BT_") && a.SPD_ABS == 0 && a.Object_Type >= 2 && a.Object_Type <= 28).ToList();
-            Console.WriteLine($"Fixing {items.Count} broken weapons");
+            List<ItemTemplate> brokenItems = items.Where(a => a.Id_nb.StartsWith("BT_") && a.SPD_ABS == 0 && a.Object_Type >= 2 && a.Object_Type <= 28).ToList();
+            Console.WriteLine($"Fixing {brokenItems.Count} broken weapons");
 
             List<eCharacterClass> allClasses = new List<eCharacterClass>();
             foreach (eCharacterClass eCharacterClass in Enum.GetValues(typeof(eCharacterClass)))
@@ -45,7 +45,7 @@ namespace DOL.GS.GameEvents
 
 
             int fixeditems = 0;
-            foreach (ItemTemplate brokenItem in items) {
+            foreach (ItemTemplate brokenItem in brokenItems) {
                 int attempts = 0;
                 while (true) {
                     attempts += 1;
@@ -67,6 +67,15 @@ namespace DOL.GS.GameEvents
                 }
             }
 
+
+
+            List<ItemTemplate> brokenDescriptionItems = items.Where(a => a.Description != null && a.Description.Contains("Generated using")).ToList();
+
+            foreach (ItemTemplate brokenItem in brokenItems)
+            {
+                 GameServer.Database.ExecuteNonQuery($"update itemtemplate set Description = '' where Id_nb = '{GameServer.Database.Escape(brokenItem.Id_nb)}'");
+
+            }
 
         }
                 /// <summary>

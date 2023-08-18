@@ -1586,11 +1586,18 @@ namespace DOL.GS
 					//WorldMgr.SaveToDatabase();
 
 					DoorMgr.SaveKeepDoors();
+					
 					GuildMgr.SaveAllGuilds();
 					BoatMgr.SaveAllBoats();
 					FactionMgr.SaveAllAggroToFaction();
-					craftingSaveCount = CraftingProgressMgr.Save();
+					try {
+						craftingSaveCount = CraftingProgressMgr.Save();
+					}  catch (Exception exception) {
+						
+						log.Error("Error saving crafting " + exception.Message);
+					}
 
+					
 					// 2008-01-29 Kakuri - Obsolete
 					//m_database.WriteDatabaseTables();
 					Thread.CurrentThread.Priority = oldprio;
