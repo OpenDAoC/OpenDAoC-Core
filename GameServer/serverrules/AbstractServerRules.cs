@@ -1463,7 +1463,7 @@ namespace DOL.GS.ServerRules
 
 			#endregion
 
-			#region Atlas Bonus
+			#region Blackthorn Bonus
 
 			/*
 				50% bonus for solo
