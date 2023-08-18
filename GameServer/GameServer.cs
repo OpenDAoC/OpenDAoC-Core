@@ -1587,9 +1587,26 @@ namespace DOL.GS
 
 					DoorMgr.SaveKeepDoors();
 					
-					GuildMgr.SaveAllGuilds();
-					BoatMgr.SaveAllBoats();
-					FactionMgr.SaveAllAggroToFaction();
+					try {
+						GuildMgr.SaveAllGuilds();
+					}
+					catch (Exception exception) {
+						log.Error("Error saving GuildMgr " + exception.Message);
+					}
+					try {
+						BoatMgr.SaveAllBoats();
+					}
+					catch (Exception exception) {
+						log.Error("Error saving BoatMgr " + exception.Message);
+					}
+
+
+					try {
+						FactionMgr.SaveAllAggroToFaction();
+					}
+					catch (Exception exception) {
+						log.Error("Error saving FactionMgr " + exception.Message);
+					}
 					try {
 						craftingSaveCount = CraftingProgressMgr.Save();
 					}  catch (Exception exception) {

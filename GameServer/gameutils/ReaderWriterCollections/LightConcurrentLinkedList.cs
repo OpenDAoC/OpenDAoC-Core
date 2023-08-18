@@ -95,7 +95,7 @@ namespace DOL.GS
             LightReaderWriterLock nodePreviousLock = null;
 
             // This basically means there are at least two elements in the list (ignoring '_origin').
-            if (iNodeNext != iNodePrevious)
+            if (iNodeNext != iNodePrevious && iNodePrevious != null)
             {
                 nodePreviousLock = iNodePrevious.Lock;
 

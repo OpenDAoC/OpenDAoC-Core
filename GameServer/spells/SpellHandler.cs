@@ -3837,10 +3837,19 @@ namespace DOL.GS.Spells
 			WriteSpecial(ref dw);
 
 			if (Spell.HasSubSpell)
-				if (Spell.SpellType == eSpellType.Bomber || Spell.SpellType == eSpellType.SummonAnimistFnF)
-					dw.AddKeyValuePair("delve_spell", SkillBase.GetSpellByID(Spell.SubSpellID).InternalID);
-				else
-					dw.AddKeyValuePair("parm", SkillBase.GetSpellByID(Spell.SubSpellID).InternalID);
+				if (Spell.SpellType == eSpellType.Bomber || Spell.SpellType == eSpellType.SummonAnimistFnF) 
+				{
+					var subspell = SkillBase.GetSpellByID(Spell.SubSpellID);
+					if (subspell != null) {
+						dw.AddKeyValuePair("delve_spell", subspell.InternalID);
+					}
+				}
+				else {
+					var subspell = SkillBase.GetSpellByID(Spell.SubSpellID);
+					if (subspell != null) {
+						dw.AddKeyValuePair("parm", subspell.InternalID);
+					}
+				}
 
 			if (!dw.Values.ContainsKey("parm") && Spell.SpellType != eSpellType.MesmerizeDurationBuff)
 				dw.AddKeyValuePair("parm", "1");
