@@ -233,7 +233,7 @@ namespace DOL.GS.GameEvents
                 
                 //Firbolg
                 ClassicLocations[(int) eRace.Firbolg][(int) eCharacterClass.Forester] =
-	                new StartLocation(423984, 446295, 5952, 790, hibregion);
+	                new StartLocation(340932, 593613, 5464, 790, hibregion);
                 ClassicLocations[(int) eRace.Firbolg][(int) eCharacterClass.Guardian] =
 	                new StartLocation(341533, 467755, 5200, 1956, hibregion);
                 ClassicLocations[(int) eRace.Firbolg][(int) eCharacterClass.Naturalist] =
@@ -257,7 +257,7 @@ namespace DOL.GS.GameEvents
 
                 //Sylvan
                 ClassicLocations[(int) eRace.Sylvan][(int) eCharacterClass.Forester] =
-	                new StartLocation(340922, 593628, 5464, 896, hibregion);
+	                new StartLocation(340932, 593613, 5464, 790, hibregion);
                 ClassicLocations[(int) eRace.Sylvan][(int) eCharacterClass.Guardian] =
 	                new StartLocation(341534, 467825, 5200, 2071, hibregion);
                 ClassicLocations[(int) eRace.Sylvan][(int) eCharacterClass.Naturalist] =
