@@ -23,7 +23,7 @@ namespace DOL.GS.Scripts
         {
             Model = 2026;
             Name = "Quartermaster";
-            GuildName = "Atlas";
+            GuildName = "Blackthorn";
             Level = 50;
             Size = 60;
             Flags |= GameNPC.eFlags.PEACE;

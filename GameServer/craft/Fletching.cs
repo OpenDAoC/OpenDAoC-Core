@@ -20,11 +20,14 @@ using DOL.Database;
 using DOL.Language;
 using DOL.GS.PacketHandler;
 using System;
+using System.Linq;
 using System.Collections.Generic;
+using DOL.GS.SalvageCalc;
+using System.Collections;
 
 namespace DOL.GS
 {
-	public class Fletching : AbstractProfession
+	public class Fletching : AdvancedCraftingSkill
 	{
         protected override String Profession
         {
@@ -97,6 +100,119 @@ namespace DOL.GS
 				base.GainCraftingSkillPoints(player, recipe);
 				player.Out.SendUpdateCraftingSkills();
 			}
+		}
+
+		public override bool CombineItems(GamePlayer player)
+        {
+            if (player.TradeWindow.PartnerTradeItems == null || player.TradeWindow.PartnerItemsCount != 1)
+            {
+                player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "AdvancedCraftingSkill.CombineItems.OnlyCombine"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+
+
+            InventoryItem weapon = (InventoryItem)player.TradeWindow.PartnerTradeItems[0];
+			SalvageCalculator calc = new SalvageCalculator();
+			SalvageReturn salvage = calc.GetSalvage(player, weapon);
+
+			List<InventoryItem> tradeItems = new List<InventoryItem>();
+			foreach (InventoryItem item in (ArrayList)player.TradeWindow.TradeItems.Clone())
+            {
+                tradeItems.Add(item);
+            }
+
+			InventoryItem bars = tradeItems.Where(a => a.Id_nb == salvage.ID && a.Count >= salvage.Count).FirstOrDefault();
+			if (bars == null)
+			{
+				Console.WriteLine($"Missing {salvage.ID}");
+                player.Out.SendMessage($"You are missing:\n({salvage.Count}) {salvage.Material}", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+			Console.WriteLine($"upgradnig item!!");
+
+            player.Inventory.RemoveItem(weapon);
+			player.Inventory.RemoveCountFromStack(bars, salvage.Count);
+            ItemUnique unique = new ItemUnique(weapon.Template);
+			
+
+			player.GainCraftingSkill(eCraftingSkill.Fletching, 10);
+			player.Out.SendUpdateCraftingSkills();
+			if (unique.Description == null){
+				unique.Description = "";
+			}
+			unique.Description += "\nUpgraded by " + player.Name;
+
+            long xp = CraftingMgr.GetXPGainForRecipe(weapon.Level * 20, player.Level);
+			int mult = 1;
+			if (weapon.Level <= 5) {
+				mult = 2;
+			} else if (weapon.Level <= 10) {
+				mult = 3;
+			} else if (weapon.Level <= 20) {
+				mult = 5;
+			} else if (weapon.Level <= 50) {
+				mult = 10;
+			}
+
+			xp *= mult;
+
+			if (player.Group == null) {
+				player.GainExperience(eXPSource.Crafting, xp);
+			} else {
+				xp = xp / player.Group.GetPlayersInTheGroup().Count;
+				foreach (GamePlayer p in player.Group.GetPlayersInTheGroup()) {
+					p.GainExperience(eXPSource.Crafting, xp);
+				}
+			}
+
+			//unique.Level = Math.Min(51, unique.Level + 5);
+
+			int rand = Util.Random(1, 100);
+			int skillValue = player.GetCraftingSkillValue(eCraftingSkill.WeaponCrafting);
+
+            if (rand <= 10)
+			{
+				unique.Quality += 1;
+			}
+            else if (rand <= 80)
+            {
+                unique.Quality += 2;
+            }
+            else
+            {
+                unique.Quality += 3;
+            }
+
+			if (unique.Quality > 99)
+			{
+				unique.Quality = 99;
+			}
+			int qualIncrease = unique.Quality - weapon.Quality;
+
+            GameServer.Database.AddObject(unique);
+            InventoryItem newInventoryItem = GameInventoryItem.Create(unique as ItemTemplate);
+            if (weapon.IsCrafted)
+                newInventoryItem.IsCrafted = true;
+            if (weapon.Creator != "")
+                newInventoryItem.Creator = weapon.Creator;
+            newInventoryItem.Count = 1;
+
+            player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, newInventoryItem);
+            player.Out.SendInventoryItemsUpdate(new InventoryItem[] { newInventoryItem });
+
+			player.SaveIntoDatabase();
+			if (qualIncrease > 0)
+			{
+				player.Out.SendMessage($"{weapon.Name} has been improved successfully!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+			} 
+
+
+
+            return true;
+        }
+
+		protected override void ApplyMagicalEffect(GamePlayer player, InventoryItem item)
+		{
 		}
 	}
 }

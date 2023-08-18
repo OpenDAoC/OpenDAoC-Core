@@ -1604,7 +1604,7 @@ namespace DOL.GS.ServerRules
 
 						if (blackthornBonus > 0)
 							player.Out.SendMessage(
-								$"Atlas: {blackthornBonus.ToString("N0", format)} | {soloPercent.ToString("0.##")}% bonus",
+								$"Blackthorn: {blackthornBonus.ToString("N0", format)} | {soloPercent.ToString("0.##")}% bonus",
 								eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
 						if (campBonus > 0)

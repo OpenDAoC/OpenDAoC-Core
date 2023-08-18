@@ -24,7 +24,7 @@ namespace DOL.GS.Scripts
         public override bool AddToWorld()
 		{
 			Name = "Booster";
-            GuildName = "Atlas";
+            GuildName = "Blackthorn";
             Model = 1198;
             Level = 50;
             Model = 2026;

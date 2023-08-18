@@ -45,7 +45,7 @@ namespace DOL.GS
             DBPlayerExplored dbEntity = GameServer.Database.SelectObject<DBPlayerExplored>(DB.Column("PlayerID").IsEqualTo(player.DBCharacter.ObjectId).And(DB.Column("EntityID").IsEqualTo(controller.InternalID)));
             if (dbEntity != null)
             {
-                player.Say("I already discovered this area (nerd)");
+               // player.Say("I already discovered this area (nerd)");
 
             } else 
             {
@@ -56,11 +56,21 @@ namespace DOL.GS
                     Dirty = true
                 };
                 GameServer.Database.AddObject(dbEntity);
-                player.Say("I just entered an area");
                 player.Out.SendMessage($"You have discovered {this.Description}", PacketHandler.eChatType.CT_ScreenCenter, PacketHandler.eChatLoc.CL_SystemWindow);
 
 
-                long xp = GameServer.ServerRules.GetExperienceForLiving(controller.Level) * 10;
+                int mult = 1;;
+                if (player.Level <= 5) {
+                    mult = 2;
+                } else if (player.Level <= 10) {
+                    mult = 3;
+                } else if (player.Level <= 20) {
+                    mult = 5;
+                } else if (player.Level <= 50) {
+                    mult = 10;
+                }
+
+                long xp = GameServer.ServerRules.GetExperienceForLiving(player.Level) * mult;
                 player.GainExperience(eXPSource.Quest, xp);
             }
             base.OnPlayerEnter(player);

@@ -333,6 +333,10 @@ namespace DOL.GS
                 {
                     foreach (InventoryItem i in (ArrayList)m_owner.TradeWindow.PartnerTradeItems.Clone())
                     {
+						if (i.Description.Contains("Upgraded by")) {
+							 m_owner.Out.SendMessage($"{i.Name} has already been upgraded!", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
+							continue;
+						}
                         Console.WriteLine($"Partner item {i.Name}");
                         eCraftingSkill craftskill = CraftingMgr.GetCraftingSkill(i);
                         int skillValue = m_owner.GetCraftingSkillValue(craftskill);

@@ -345,5 +345,17 @@ namespace DOL.GS
         }
 
 
+		public static long GetXPGainForRecipe(int recipeLevel, int playerLevel)
+		{
+			int pl = Math.Max(recipeLevel / 20, 1);
+			if (pl > playerLevel)
+			{
+				pl = playerLevel;
+			}
+			long xp = GameServer.ServerRules.GetExperienceForLiving(pl) * 1;
+			return xp;
+		}
+
+
     }
 }
