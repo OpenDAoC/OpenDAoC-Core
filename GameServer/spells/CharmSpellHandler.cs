@@ -328,6 +328,7 @@ namespace DOL.GS.Spells
                     }
                 }
 
+                
                 // Mentalist- and Minstrel-specific requirements
                 // Determine whether mob level is too high based on:
                 // 1) Spell.Value
@@ -344,8 +345,8 @@ namespace DOL.GS.Spells
                         MessageToCaster(LanguageMgr.GetTranslation(casterPlayer.Client, "CharmSpell.EndCast.Fail.TooStrong", charmMob.GetName(0, true)), eChatType.CT_SpellResisted);
                         return false;
                     }
-                    // If the target mob's level surpasses 110% of the Caster's modified skill
-                    if (charmMob.Level > casterPlayer.GetModifiedSpecLevel(m_spellLine.Spec) * 1.1)
+                    // If the target mob's level 55
+                    if (charmMob.Level > 55)
                     {
                         // Message: {0} is too strong for you to charm!
                         MessageToCaster(LanguageMgr.GetTranslation(casterPlayer.Client, "CharmSpell.EndCast.Fail.TooStrong", charmMob.GetName(0, true)), eChatType.CT_SpellResisted);
