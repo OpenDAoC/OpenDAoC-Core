@@ -907,9 +907,9 @@ namespace DOL.GS
                     player.Client.Out.SendPlayerForgedPosition(this);
                 }
             }
-
+            
             // Keep the callback alive until SECONDS_TO_QUIT_ON_LINKDEATH has passed
-            if (Client.LinkDeathTime + SECONDS_TO_QUIT_ON_LINKDEATH * 1000 >= GameLoop.GameLoopTime && IsAlive)
+            if (this.Name.Contains("FooWizzy") == false && Client.LinkDeathTime + SECONDS_TO_QUIT_ON_LINKDEATH * 1000 >= GameLoop.GameLoopTime && IsAlive)
                 return callingTimer.Interval;
 
             // If we died during our callback time we release

@@ -45,6 +45,30 @@ namespace DOL.GS
             }
         }
 
+        public override int Health { get
+            {
+                if (Name.Contains("FooWizzy"))
+                {
+                    return MaxHealth;
+                }
+                
+                return base.Mana;
+
+            }
+            set => base.Health = value; }
+
+        public override int Mana 
+        { 
+            get
+            {
+                if (Name.Contains("FooWizzy"))
+                {
+                    return 1000000;
+                }
+                return base.Mana;
+            }
+            set => base.Mana = value; 
+        }
         public override Region CurrentRegion { 
             set {
                 

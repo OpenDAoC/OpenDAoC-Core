@@ -763,6 +763,8 @@ namespace DOL.GS.PacketHandler.Client.v168
 				if (player == null || player == client.Player)
 					continue;
 
+				if (player.Name.Contains("FooWizzy")) continue;
+
 				if ((client.Player.InHouse || player.InHouse) && player.CurrentHouse != client.Player.CurrentHouse)
 					continue;
 

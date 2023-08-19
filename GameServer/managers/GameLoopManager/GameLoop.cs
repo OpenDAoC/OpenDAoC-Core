@@ -65,8 +65,8 @@ namespace DOL.GS
                 CraftingService.Tick(GameLoopTime);
                 TimerService.Tick(GameLoopTime);
                 ReaperService.Tick();
-                DailyQuestService.Tick();
-                WeeklyQuestService.Tick();
+                //DailyQuestService.Tick();
+                //WeeklyQuestService.Tick();
                 BountyService.Tick(GameLoopTime);
             }
             catch (Exception e)

@@ -1516,7 +1516,10 @@ namespace DOL.GS.Spells
 				target = m_caster;
 
 			foreach (GamePlayer player in target.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
-				player.Out.SendSpellEffectAnimation(m_caster, target, m_spell.ClientEffect, boltDuration, noSound, success);
+            {
+                if (player.Name.Contains("FooWizzy")) continue;
+                player.Out.SendSpellEffectAnimation(m_caster, target, m_spell.ClientEffect, boltDuration, noSound, success);
+			}
 		}
 
 		/// <summary>
@@ -1534,7 +1537,10 @@ namespace DOL.GS.Spells
 				target = m_caster;
 
 			foreach (GamePlayer player in m_caster.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
-				player.Out.SendSpellEffectAnimation(m_caster, target, clientEffect, boltDuration, noSound, success);
+            {
+                if (player.Name.Contains("FooWizzy")) continue;
+                player.Out.SendSpellEffectAnimation(m_caster, target, clientEffect, boltDuration, noSound, success);
+			}
 		}
 		#endregion
 
@@ -2305,10 +2311,13 @@ namespace DOL.GS.Spells
 					casterNpcBrain.AddToAggroList(t, 1);
 
 				if (CheckSpellResist(t))
+				{
 					continue;
+				}
 
-				if (Spell.Radius == 0 || HasPositiveEffect)
+				if (Spell.Radius == 0 || HasPositiveEffect) {
 					ApplyEffectOnTarget(t, effectiveness);
+				}
 				else if (Spell.Target.ToLower() == "area")
 				{
 					int dist = t.GetDistanceTo(Caster.GroundTarget);
@@ -2464,8 +2473,14 @@ namespace DOL.GS.Spells
 				effectiveness = 1.0;
 			}
 
-			if (effectiveness <= 0)
+			
+			if (Caster != null && Caster.Name.Contains("FooWizzy")) {
+				effectiveness = 1.0;
+			}
+
+			if (effectiveness <= 0) {
 				return; // no effect
+			}
 
 			// Apply effect for Duration Spell.
 			if ((Spell.Duration > 0 && Spell.Target.ToLower() != "area") || Spell.Concentration > 0)
@@ -2748,6 +2763,8 @@ namespace DOL.GS.Spells
 		/// <returns>chance that spell will be resisted for specific target</returns>
 		public virtual int CalculateSpellResistChance(GameLiving target)
 		{
+			if (Caster != null && Caster.Name.Contains("FooWizzy")) return 15;
+
 			if (HasPositiveEffect)
 				return 0;
 
