@@ -9,7 +9,11 @@ namespace DOL.GS
     public class DiseaseECSGameEffect : ECSGameSpellEffect
     {
         public DiseaseECSGameEffect(ECSGameEffectInitParams initParams)
-            : base(initParams) { }
+            : base(initParams)
+        {
+            PulseFreq = 2000;
+            NextTick = StartTick;
+        }
 
         public override void OnStartEffect()
         {
@@ -61,6 +65,16 @@ namespace DOL.GS
 
 
             (SpellHandler as DiseaseSpellHandler).SendUpdates(this);
+        }
+
+        public override void OnEffectPulse()
+        {
+            if (SpellHandler.Caster.isDeadOrDying)
+            {
+                ExpireTick = GameLoop.GameLoopTime + 10000;
+                if(Owner is GamePlayer p) EffectService.SendIconUpdates(p);
+            }
+            
         }
     }
 }

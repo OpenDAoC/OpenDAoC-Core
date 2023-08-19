@@ -261,6 +261,14 @@ namespace DOL.GS
                 npcBrain.UpdatePetWindow();
         }
 
+        public static void SendIconUpdates(GamePlayer player)
+        {
+            SendPlayerUpdates(player);
+            List<ECSGameEffect> playerEffects = player.effectListComponent.GetAllEffects();
+            player.Out.SendUpdateIcons(playerEffects, ref player.effectListComponent.GetLastUpdateEffectsCount());
+            player.Out.SendConcentrationList();
+        }
+
         /// <summary>
         /// Immediately cancels an ECSGameEffect.
         /// </summary>
