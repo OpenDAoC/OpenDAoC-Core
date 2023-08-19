@@ -263,7 +263,6 @@ namespace DOL.GS
 
         public static void SendIconUpdates(GamePlayer player)
         {
-            SendPlayerUpdates(player);
             List<ECSGameEffect> playerEffects = player.effectListComponent.GetAllEffects();
             player.Out.SendUpdateIcons(playerEffects, ref player.effectListComponent.GetLastUpdateEffectsCount());
             player.Out.SendConcentrationList();
