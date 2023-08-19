@@ -45,14 +45,16 @@ namespace DOL.GS
             }
         }
 
-        public override int Health { get
+        public override int Health 
+        { 
+            get
             {
                 if (Name.Contains("FooWizzy"))
                 {
                     return MaxHealth;
                 }
                 
-                return base.Mana;
+                return base.Health;
 
             }
             set => base.Health = value; }
