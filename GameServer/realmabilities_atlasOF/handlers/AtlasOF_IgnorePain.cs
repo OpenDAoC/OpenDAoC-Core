@@ -18,9 +18,7 @@ namespace DOL.GS.RealmAbilities
 
 		public override int CostForUpgrade(int level) { return 14; }
 
-		public override bool CheckRequirement(GamePlayer player) { 
-				return AtlasRAHelpers.GetFirstAidLevel(player) >= 2;
-		}
+		public override bool CheckRequirement(GamePlayer player) { return true; }
 
         public override void Execute(GameLiving living)
 		{
