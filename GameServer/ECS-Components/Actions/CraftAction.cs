@@ -112,7 +112,7 @@ namespace DOL.GS
                     
                 } else
                 {
-                    player.Out.SendMessage($"[debug] {player.CraftingPrimarySkill} is not your primary skill - no xp gained", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    player.Out.SendMessage($"[debug] {recipe.RequiredCraftingSkill} is not your primary skill - no xp gained", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                 }
             }
             else

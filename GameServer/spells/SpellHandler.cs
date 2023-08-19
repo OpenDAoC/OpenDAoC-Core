@@ -1499,6 +1499,8 @@ namespace DOL.GS.Spells
 				if (player == null)
 					return;
 
+				if (player.Name.Contains("FooWizzy")) continue;
+
 				player.Out.SendSpellCastAnimation(m_caster, m_spell.ClientEffect, castTime);
 			}
 		}

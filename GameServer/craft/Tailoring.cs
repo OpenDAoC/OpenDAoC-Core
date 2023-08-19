@@ -139,10 +139,27 @@ namespace DOL.GS
             {
                 points = 5;
             }
-            player.GainCraftingSkill(player.CraftingPrimarySkill, points);
+            int maxPointsForItem = weapon.Level * 20;
+            if (player.GetCraftingSkillValue(player.CraftingPrimarySkill) > maxPointsForItem)
+            {
+                player.Out.SendMessage($"Your Tailoring skills are too powerful to gain crafting skill points for enhancing {weapon.Name}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            }
+            else
+            {
+                player.GainCraftingSkill(player.CraftingPrimarySkill, points);
 
-            player.Out.SendUpdateCraftingSkills();
-			if (unique.Description == null){
+                List<eCraftingSkill> secondary = new List<eCraftingSkill>();
+                secondary.Add(eCraftingSkill.LeatherCrafting);
+                secondary.Add(eCraftingSkill.ClothWorking);
+                foreach (eCraftingSkill skill in secondary)
+                {
+                    int secondaryPoints = (int)(points / 2);
+                    player.GainCraftingSkill(skill, secondaryPoints);
+                }
+                player.Out.SendUpdateCraftingSkills();
+            }
+
+            if (unique.Description == null){
 				unique.Description = "";
 			}
 			unique.Description += "\nUpgraded by " + player.Name;

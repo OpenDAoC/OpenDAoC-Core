@@ -421,7 +421,19 @@ namespace DOL.GS
 				}
 			}
 
-			player.Inventory.CommitChanges();
+            eCraftingSkill skill = CraftingMgr.GetSecondaryCraftingSkillToWorkOnItem(itemToSalvage);
+			if (skill != eCraftingSkill.BasicCrafting)
+			{
+				//if (player.GetCraftingSkillValue(skill) < (0.75 * CraftingMgr.GetItemCraftLevel(item)))
+				int min = (int)(0.75 * CraftingMgr.GetItemCraftLevel(itemToSalvage));
+				int max = (int)(min * 1.3);
+				if (player.GetCraftingSkillValue(skill) < max)
+				{
+					player.GainCraftingSkill(skill, 1);
+				}
+            }
+
+            player.Inventory.CommitChanges();
 			player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "Salvage.Proceed.GetBackMaterial", materialCount, rawMaterial.Name, itemToSalvage.Name), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 
 			if (itemList == null) return 0;

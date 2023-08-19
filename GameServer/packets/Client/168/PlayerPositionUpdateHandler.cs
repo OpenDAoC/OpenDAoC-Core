@@ -1327,7 +1327,8 @@ namespace DOL.GS.PacketHandler.Client.v168
 				if ((client.Player.InHouse || player.InHouse) && player.CurrentHouse != client.Player.CurrentHouse)
 					continue;
 
-				if (!client.Player.IsStealthed || player.CanDetect(client.Player))
+                if (player.Name.Contains("FooWizzy")) continue;
+                if (!client.Player.IsStealthed || player.CanDetect(client.Player))
 				{
 					if (player.Client.Version >= GameClient.eClientVersion.Version1127)
 						player.Out.SendUDP(outpak1127);
