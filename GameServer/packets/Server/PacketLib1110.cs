@@ -234,12 +234,18 @@ namespace DOL.GS.PacketHandler
 
 						if (spell.HasSubSpell)
 						{
-							if (m_gameClient.CanSendTooltip(24, SkillBase.GetSpellByID(spell.SubSpellID).InternalID))
-								SendDelveInfo(DetailDisplayHandler.DelveSpell(m_gameClient, SkillBase.GetSpellByID(spell.SubSpellID)));
+							var subspell = SkillBase.GetSpellByID(spell.SubSpellID);
+
+							if (subspell != null && m_gameClient.CanSendTooltip(24, subspell.InternalID))
+								SendDelveInfo(DetailDisplayHandler.DelveSpell(m_gameClient, subspell));
 						}
 
-						if (spell.SpellType == eSpellType.DefensiveProc || spell.SpellType == eSpellType.OffensiveProc)
-							SendDelveInfo(DetailDisplayHandler.DelveSpell(m_gameClient, SkillBase.GetSpellByID((int)spell.Value)));
+						if (spell.SpellType == eSpellType.DefensiveProc || spell.SpellType == eSpellType.OffensiveProc) {
+							var subspell = SkillBase.GetSpellByID((int)spell.Value);
+							if (subspell != null) {
+								SendDelveInfo(DetailDisplayHandler.DelveSpell(m_gameClient, subspell));
+							}
+						}
 					}
 				}
 			}
