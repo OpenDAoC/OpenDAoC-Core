@@ -133,10 +133,14 @@ namespace DOL.GS
             player.Inventory.RemoveItem(weapon);
 			player.Inventory.RemoveCountFromStack(bars, salvage.Count);
             ItemUnique unique = new ItemUnique(weapon.Template);
-			
 
-			player.GainCraftingSkill(eCraftingSkill.Fletching, 10);
-			player.Out.SendUpdateCraftingSkills();
+            int points = 10;
+            if (player.CraftingPrimarySkill != eSkill)
+            {
+                points = 5;
+            }
+            player.GainCraftingSkill(player.CraftingPrimarySkill, points);
+            player.Out.SendUpdateCraftingSkills();
 			if (unique.Description == null){
 				unique.Description = "";
 			}
@@ -155,8 +159,12 @@ namespace DOL.GS
 			}
 
 			xp *= mult;
+            if (player.CraftingPrimarySkill != eSkill)
+            {
+                xp = xp / 2;
+            }
 
-			if (player.Group == null) {
+            if (player.Group == null) {
 				player.GainExperience(eXPSource.Crafting, xp);
 			} else {
 				xp = xp / player.Group.GetPlayersInTheGroup().Count;
@@ -203,7 +211,7 @@ namespace DOL.GS
 			player.SaveIntoDatabase();
 			if (qualIncrease > 0)
 			{
-				player.Out.SendMessage($"{weapon.Name} has been improved successfully!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+				player.Out.SendMessage($"You have successfully improved the quality of the {weapon.Name} by {qualIncrease}%", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 			} 
 
 

@@ -331,34 +331,45 @@ namespace DOL.GS
                 }
                 if (skill == null)
                 {
-                    foreach (InventoryItem i in (ArrayList)m_owner.TradeWindow.PartnerTradeItems.Clone())
-                    {
-						if (i.Description.Contains("Upgraded by")) {
-							 m_owner.Out.SendMessage($"{i.Name} has already been upgraded!", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
-							continue;
+					if (m_owner.CraftingPrimarySkill == eCraftingSkill.BasicCrafting)
+					{
+						m_owner.Out.SendMessage($"You need to talk to a Tradeskill Master before you can enhance an item!", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
+
+					}
+					else
+					{
+						foreach (InventoryItem i in (ArrayList)m_owner.TradeWindow.PartnerTradeItems.Clone())
+						{
+							if (i.Description.Contains("Upgraded by"))
+							{
+								m_owner.Out.SendMessage($"{i.Name} has already been upgraded!", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
+								continue;
+							}
+							Console.WriteLine($"Partner item {i.Name}");
+							eCraftingSkill craftskill = CraftingMgr.GetCraftingSkill(i);
+
+
+							int skillValue = m_owner.GetCraftingSkillValue(craftskill);
+							if (skillValue > 0)
+							{
+								int req = CraftingMgr.GetItemCraftLevel(i);
+								if (skillValue < req / 2)
+								{
+									m_owner.Out.SendMessage($"You are not powerful enough to upgrade the {i.Name}, you need {req} {CraftingMgr.GetSkillFriendlyName(craftskill)}!", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
+								}
+								else
+								{
+									skill = CraftingMgr.getSkillbyEnum(craftskill);
+									Console.WriteLine($"yippeee {i.Name}");
+								}
+							}
+							else
+							{
+								Console.WriteLine($"Doesn't have {craftskill} sad face its {skillValue}");
+								m_owner.Out.SendMessage($"You don't have the required skill to upgrade {i.Name}.", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
+							}
 						}
-                        Console.WriteLine($"Partner item {i.Name}");
-                        eCraftingSkill craftskill = CraftingMgr.GetCraftingSkill(i);
-                        int skillValue = m_owner.GetCraftingSkillValue(craftskill);
-                        if (skillValue > 0)
-                        {
-                            int req = CraftingMgr.GetItemCraftLevel(i);
-                            if (skillValue < req)
-                            {
-                                m_owner.Out.SendMessage($"You are not powerful enough to upgrade the {i.Name}, you need {req} {CraftingMgr.GetSkillFriendlyName(craftskill)}!", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
-                            }
-                            else
-                            {
-                                skill = CraftingMgr.getSkillbyEnum(craftskill);
-                                Console.WriteLine($"yippeee {i.Name}");
-                            }
-                        }
-                        else
-                        {
-                            Console.WriteLine($"Doesn't have {craftskill} sad face its {skillValue}");
-                            m_owner.Out.SendMessage($"You don't have the required skill to upgrade {i.Name}.", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
-                        }
-                    }
+					}
                 }
 
                 // --------------------------------------------------------------
