@@ -228,7 +228,24 @@ namespace DOL.GS.PacketHandler
 					pak.WriteByte((byte)((extensionTorso << 4) | (c.IsCloakHoodUp ? 0x1 : 0x0)));
 					pak.WriteByte(c.CustomisationStep); //1 = auto generate config, 2= config ended by player, 3= enable config to player
 					pak.WriteByte(c.MoodType);
-					pak.Fill(0x0, 13);
+
+					int emblem = 0;
+					if (cloak != null)
+					{
+						emblem = cloak.Emblem;
+					}
+					if (emblem == 0 && leftHandWeapon != null)
+                    {
+                        emblem = leftHandWeapon.Emblem;
+                    }
+					if (emblem > 0xFF)
+					{
+						pak.WriteByte(0x01);
+					} else
+                    {
+                        pak.WriteByte(0x00);
+                    }
+					pak.Fill(0x0, 12);
 					pak.WritePascalStringIntLE(locationDescription);
 					pak.WritePascalStringIntLE(classname);
 					pak.WritePascalStringIntLE(racename);
