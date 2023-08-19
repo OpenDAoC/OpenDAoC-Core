@@ -3260,7 +3260,7 @@ namespace DOL.GS
 		/// <param name="callingTimer">timer calling this function</param>
 		protected virtual int HealthRegenerationTimerCallback(ECSGameTimer callingTimer)
 		{
-			if (Health < MaxHealth && Level >= 5)
+			if (Health < MaxHealth)
 			{
 				ChangeHealth(this, eHealthChangeType.Regenerate, GetModified(eProperty.HealthRegenerationRate));
 			}

@@ -2855,13 +2855,17 @@ namespace DOL.GS
 			}
 		}
 
+		public static int TOTAL_NPC_DEATHS = 0;
 		/// <summary>
 		/// Called when this living dies
 		/// </summary>
 		public override void ProcessDeath(GameObject killer)
 		{
 			int hashCode = GetHashCode();
-
+			TOTAL_NPC_DEATHS += 10;
+			if (TOTAL_NPC_DEATHS % 100 == 0) {
+				Console.WriteLine($"TOTAL_NPC_DEATHS: {TOTAL_NPC_DEATHS}");
+			}
 			try
 			{
 				Brain?.KillFSM();
