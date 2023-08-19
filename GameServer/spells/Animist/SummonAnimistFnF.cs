@@ -39,6 +39,27 @@ namespace DOL.GS.Spells
 
 		public override bool CheckBeginCast(GameLiving selectedTarget)
 		{
+			if (Caster.GroundTarget == null)
+			{
+				if (Caster is GamePlayer)
+					MessageToCaster(LanguageMgr.GetTranslation((Caster as GamePlayer).Client, "SummonAnimistPet.CheckBeginCast.GroundTargetNull"), eChatType.CT_SpellResisted);
+				return false;
+			}
+
+			if (!Caster.GroundTargetInView)
+			{
+				if (Caster is GamePlayer)
+					MessageToCaster(LanguageMgr.GetTranslation((Caster as GamePlayer).Client, "SummonAnimistPet.CheckBeginCast.GroundTargetNotInView"), eChatType.CT_SpellResisted);
+				return false;
+			}
+
+			if (!Caster.IsWithinRadius(Caster.GroundTarget, CalculateSpellRange()))
+			{
+				if (Caster is GamePlayer)
+					MessageToCaster(LanguageMgr.GetTranslation((Caster as GamePlayer).Client, "SummonAnimistPet.CheckBeginCast.GroundTargetNotInSpellRange"), eChatType.CT_SpellResisted);
+				return false;
+			}
+			
 			int nCount = 0;
 
 			Region rgn = WorldMgr.GetRegion(Caster.CurrentRegion.ID);
@@ -65,7 +86,10 @@ namespace DOL.GS.Spells
 				}
 			}
 
-			foreach (GameNPC npc in Caster.CurrentRegion.GetNPCsInRadius(Caster.GroundTarget, (ushort) Properties.TURRET_AREA_CAP_RADIUS, true))
+			var npcCache = Caster.CurrentRegion.GetNPCsInRadius(Caster.GroundTarget,
+				(ushort) Properties.TURRET_AREA_CAP_RADIUS, true);
+
+			foreach (GameNPC npc in npcCache)
 			{
 				if (npc.Brain is TurretFNFBrain)
 					nCount++;
@@ -77,6 +101,13 @@ namespace DOL.GS.Spells
                     MessageToCaster(LanguageMgr.GetTranslation((Caster as GamePlayer).Client, "SummonAnimistFnF.CheckBeginCast.TurretAreaCap"), eChatType.CT_SpellResisted);
                 return false;
 			}
+			
+			if (npcCache.Count(s => s.Brain is TurretFNFBrain fnfBrain && fnfBrain.GroupType == Spell.Group) >= Properties.TURRET_TYPE_CAP)
+			{
+				if (Caster is GamePlayer)
+					MessageToCaster("You have too many turrets of this type in the area already!", eChatType.CT_SpellResisted);
+				return false;
+			}
 
 			if (Caster.PetCount >= Properties.TURRET_PLAYER_CAP_COUNT)
 			{
@@ -86,6 +117,39 @@ namespace DOL.GS.Spells
 			}
 
 			return base.CheckBeginCast(selectedTarget);
+		}
+		
+		public override void FinishSpellCast(GameLiving target)
+		{
+			if (Caster.GroundTarget == null)
+			{
+				if (Caster is GamePlayer)
+					MessageToCaster(LanguageMgr.GetTranslation((Caster as GamePlayer).Client, "SummonAnimistPet.CheckBeginCast.GroundTargetNull"), eChatType.CT_SpellResisted);
+				return;
+			}
+
+			if (!Caster.GroundTargetInView)
+			{
+				if (Caster is GamePlayer)
+					MessageToCaster(LanguageMgr.GetTranslation((Caster as GamePlayer).Client, "SummonAnimistPet.CheckBeginCast.GroundTargetNotInView"), eChatType.CT_SpellResisted);
+				return;
+			}
+
+			if (!Caster.GroundTargetInView)
+			{
+				if (Caster is GamePlayer)
+					MessageToCaster(LanguageMgr.GetTranslation((Caster as GamePlayer).Client, "SummonAnimistPet.CheckBeginCast.GroundTargetNotInView"), eChatType.CT_SpellResisted);
+				return;
+			}
+
+			if (!Caster.IsWithinRadius(Caster.GroundTarget, CalculateSpellRange()))
+			{
+				if (Caster is GamePlayer)
+					MessageToCaster(LanguageMgr.GetTranslation((Caster as GamePlayer).Client, "SummonAnimistPet.CheckBeginCast.GroundTargetNotInSpellRange"), eChatType.CT_SpellResisted);
+				return;
+			}
+
+			base.FinishSpellCast(target);
 		}
 
 		public override void ApplyEffectOnTarget(GameLiving target, double effectiveness)
@@ -104,6 +168,7 @@ namespace DOL.GS.Spells
 			}
 
 			(m_pet.Brain as TurretBrain).IsMainPet = false;
+			if (m_pet.Brain is TurretFNFBrain fnfBrain) fnfBrain.GroupType = Spell.Group;
 			(m_pet.Brain as TurretBrain).Think();
 			Caster.UpdatePetCount(true);
 		}
@@ -165,6 +230,15 @@ namespace DOL.GS.Spells
 		/// <param name="target"></param>
 		public override void CastSubSpells(GameLiving target)
 		{
+		}
+		
+		protected override void GetPetLocation(out int x, out int y, out int z, out ushort heading, out Region region)
+		{
+			x = Caster.GroundTarget.X;
+			y = Caster.GroundTarget.Y;
+			z = Caster.GroundTarget.Z;
+			heading = Caster.Heading;
+			region = Caster.CurrentRegion;
 		}
 	}
 }

@@ -2416,6 +2416,9 @@ namespace DOL.GS.ServerProperties
 		/// </summary>
 		[ServerProperty("classes", "turret_area_cap_count", "Sets the cap of the Area for turrets", 10)]
 		public static int TURRET_AREA_CAP_COUNT;
+		
+		[ServerProperty("classes", "turret_type_cap", "Sets the cap of the Area per turret type", 4)]
+		public static int TURRET_TYPE_CAP;
 
 		/// <summary>
 		/// Sets the Circle of the Area to check for Turrets

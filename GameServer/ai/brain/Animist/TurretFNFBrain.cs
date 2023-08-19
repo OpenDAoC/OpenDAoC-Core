@@ -26,6 +26,9 @@ namespace DOL.AI.Brain
 {
     public class TurretFNFBrain : TurretBrain
     {
+
+        public int GroupType;
+        
         public TurretFNFBrain(GameLiving owner) : base(owner)
         {
             // Forced to aggressive, otherwise 'CheckProximityAggro()' won't be called.
