@@ -142,6 +142,14 @@ namespace DOL.GS.Quests
 					player.Inventory.RemoveItem(item);
                     InventoryLogging.LogInventoryAction(player, target, eInventoryActionType.Quest, item.Template, item.Count);
 					FinishTask();
+					if (player.GetCraftingSkillValue(player.CraftingPrimarySkill) < 700)
+					{
+						player.GainCraftingSkill(player.CraftingPrimarySkill, 10);
+					} else
+                    {
+                        player.GainCraftingSkill(player.CraftingPrimarySkill, 5);
+
+                    }
 				}
 			}
 		}

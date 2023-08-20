@@ -2633,16 +2633,21 @@ namespace DOL.GS
 					KillTask.BuildTask(player, (GameLiving)source.TargetObject);
 					return true;
 				}
-			// 	else if (MoneyTask.CheckAvailability(player, (GameLiving)source.TargetObject))
-			// 	{
-			// 		MoneyTask.BuildTask(player, (GameLiving)source.TargetObject);
-			// 		return true;
-			// 	}
-			// 	else if (CraftTask.CheckAvailability(player, (GameLiving)source.TargetObject))
-			// 	{
-			// 		CraftTask.BuildTask(player, (GameLiving)source.TargetObject);
-			// 		return true;
-			// 	}
+				else if (CraftTask.CheckAvailability(player, (GameLiving)source.TargetObject))
+			 	{
+			 		CraftTask.BuildTask(player, (GameLiving)source.TargetObject);
+			 		return true;
+				}
+			}
+			if (text == "craft")
+			{
+			 	if (source.TargetObject == null)
+			 		return false;
+				if (CraftTask.CheckAvailability(player, (GameLiving)source.TargetObject))
+			 	{
+			 		CraftTask.BuildTask(player, (GameLiving)source.TargetObject);
+			 		return true;
+				}
 			}
 			return true;
 		}
