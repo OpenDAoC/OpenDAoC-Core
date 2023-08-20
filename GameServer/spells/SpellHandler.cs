@@ -2476,7 +2476,7 @@ namespace DOL.GS.Spells
 			}
 
 			
-			if (Caster != null && Caster.IsSimulatedPlayer) {
+			if (Caster != null && (Caster is GamePlayer cp && cp.IsSimulatedPlayer)) {
 				effectiveness = 1.0;
 			}
 
@@ -2765,7 +2765,7 @@ namespace DOL.GS.Spells
 		/// <returns>chance that spell will be resisted for specific target</returns>
 		public virtual int CalculateSpellResistChance(GameLiving target)
 		{
-			if (Caster != null && Caster.IsSimulatedPlayer) return 15;
+			if (Caster != null && (Caster is GamePlayer cp && cp.IsSimulatedPlayer)) return 15;
 
 			if (HasPositiveEffect)
 				return 0;

@@ -76,6 +76,7 @@ namespace DOL.Database
 		private bool m_isCloakHoodUp;
 		private string m_packageID;
 		private byte m_visibleWeaponSlots;
+		private byte m_GeneratedLevel;
 
 		public static readonly string DEFAULT_NPC_CLASSTYPE = "DOL.GS.GameNPC";
         #endregion Variables
@@ -517,6 +518,24 @@ namespace DOL.Database
 				m_level = value;
 			}
 		}
+
+		 /// <summary>
+        /// The Mob's generated level ( a script updates this, its the npctemplate/level)
+        /// </summary>
+        [DataElement(AllowDbNull = false)]
+        public byte GeneratedLevel
+        {
+            get
+            {
+                return m_GeneratedLevel;
+            }
+            set
+            {
+                Dirty = true;
+                m_GeneratedLevel = value;
+            }
+        }
+
 
 		/// <summary>
 		/// The Mob's Realm
