@@ -169,6 +169,10 @@ namespace DOL.GS.PacketHandler
 					Region region = WorldMgr.GetRegion((ushort)c.Region);
 					if (region != null)
 						locationDescription = m_gameClient.GetTranslatedSpotDescription(region, c.Xpos, c.Ypos, c.Zpos);
+
+					if (locationDescription.Length > 22)
+                        locationDescription = locationDescription.Substring(0, 22);
+
 					string classname = "";
 					if (c.Class != 0)
 						classname = ((eCharacterClass)c.Class).ToString();
@@ -282,9 +286,9 @@ namespace DOL.GS.PacketHandler
 					pak.WriteShortLowEndian((ushort)(distanceWeapon != null ? distanceWeapon.Model : 0));
 
 					pak.WriteByte((byte)c.Strength);
-					pak.WriteByte((byte)c.Quickness);
-					pak.WriteByte((byte)c.Constitution);
 					pak.WriteByte((byte)c.Dexterity);
+					pak.WriteByte((byte)c.Constitution);
+					pak.WriteByte((byte)c.Quickness);
 					pak.WriteByte((byte)c.Intelligence);
 					pak.WriteByte((byte)c.Piety);
 					pak.WriteByte((byte)c.Empathy); // ?
