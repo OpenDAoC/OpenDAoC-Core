@@ -47,7 +47,7 @@ namespace DOL.GS.PacketHandler.Client.v168
         private static void HandlePacket1124(GameClient client, GSPacketIn packet)
         {
             byte charIndex = (byte)packet.ReadByte(); // character account location
-
+            byte simIndex = (byte)packet.ReadByte(); // character account location
             // some funkyness going on below here. Could use some safeguards to ensure a character is loaded correctly
             if (client.Player == null && client.Account.Characters != null && client.ClientState == GameClient.eClientState.CharScreen)
             {
@@ -65,6 +65,11 @@ namespace DOL.GS.PacketHandler.Client.v168
                         client.LoadPlayer(i);
                         break;
                     }
+                }
+
+                if (client.Player != null && simIndex == 0x98) {
+                    client.Player.PlayerSimType = ePlayerSimType.WIZARD_PBAOE;
+                    System.Console.WriteLine($"Simmed player connected");
                 }
 
                 if (!charFound)

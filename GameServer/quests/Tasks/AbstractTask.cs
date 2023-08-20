@@ -55,7 +55,7 @@ namespace DOL.GS.Quests
         /// <summary>
         /// Chance of npc having task for player
         /// </summary>
-        protected const int CHANCE = 50;
+        protected const int CHANCE = 100;
 
         // allowed number of tasks per level
         //private static int[] m_maxTasksDone = new int[20] {1,2,3,5,6,7,9,10,12,14,16,18,20,22,24,26,28,30,32,34};

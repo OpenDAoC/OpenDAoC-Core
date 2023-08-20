@@ -15,6 +15,7 @@
  * along with this program; if not, write to the Free Software
  * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
  */
+using System;
 using System.Reflection;
 using DOL.Database;
 using log4net;
@@ -31,12 +32,14 @@ namespace DOL.GS.PacketHandler.Client.v168
 
 		public void HandlePacket(GameClient client, GSPacketIn packet)
 		{
+		
 			// This actually prevents 1124 from entering the game. Should it be > instead of >=?
 			if (client.Version >= GameClient.eClientVersion.Version1124) // 1124 support
 			{
 				_HandlePacket1124(client, packet);
 				return;
 			}
+
 
 			client.ClientState = GameClient.eClientState.CharScreen;
 			if (client.Player != null)

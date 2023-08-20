@@ -60,7 +60,11 @@ namespace DOL.GS
 
         private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
 
-        public ePlayerSimType PlayerSimType => ePlayerSimType.NONE;
+        public ePlayerSimType PlayerSimType
+        {
+            get;
+            set;
+        } = ePlayerSimType.NONE;
 
         public bool IsSimulatedPlayer
         {
