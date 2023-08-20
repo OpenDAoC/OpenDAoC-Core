@@ -16,16 +16,15 @@
  * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
  *
  */
-using System;
-using System.Collections.Generic;
-using System.Reflection;
-using System.Text.RegularExpressions;
-using System.Linq;
 using DOL.Database;
 using DOL.Events;
-using DOL.GS.API;
 using DOL.GS.ServerProperties;
 using log4net;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using System.Text.RegularExpressions;
 
 namespace DOL.GS.PacketHandler.Client.v168
 {
@@ -493,7 +492,7 @@ namespace DOL.GS.PacketHandler.Client.v168
             {
                 if (log.IsDebugEnabled)
                 {
-                    log.Debug($"Client {client.Account.Name} tried to create a disabled classe: {(eCharacterClass)ch.Class}");
+                    log.Debug($"Client {client.Account.Name} tried to create a disabled class: {(eCharacterClass)ch.Class}");
                 }
 
                 return true;
@@ -1125,7 +1124,7 @@ namespace DOL.GS.PacketHandler.Client.v168
                 
                 ICharacterClass charClass = ScriptMgr.FindCharacterClass(ch.Class);
 
-				if(!charClass.EligibleRaces.Exists(s => (int)s.ID == ch.Race))
+                if (!charClass.EligibleRaces.Exists(s => (int)s.ID == ch.Race))
 				{
 					if (log.IsWarnEnabled)
 						log.WarnFormat("Wrong race: {0}, class:{1} on character creation from Account: {2}", ch.Race, ch.Class, ch.AccountName);
