@@ -34,7 +34,7 @@ namespace DOL.GS.GameEvents
             
             List<ItemTemplate> items = GameServer.Database.SelectAllObjects<ItemTemplate>().ToList();
 
-            List<ItemTemplate> brokenItems = items.Where(a => a.Id_nb.StartsWith("BT_") && a.SPD_ABS == 0 && a.Object_Type >= 2 && a.Object_Type <= 28).ToList();
+            List<ItemTemplate> brokenItems = items.Where(a => (a.Id_nb.StartsWith("BT_") || a.Id_nb.Contains("dbe_")) && a.SPD_ABS == 0 && a.Object_Type >= 2 && a.Object_Type <= 28).ToList();
             Console.WriteLine($"Fixing {brokenItems.Count} broken weapons");
 
             List<eCharacterClass> allClasses = new List<eCharacterClass>();
@@ -43,7 +43,7 @@ namespace DOL.GS.GameEvents
                 allClasses.Add(eCharacterClass);
             }
 
-
+            //fix spd_abs
             int fixeditems = 0;
             foreach (ItemTemplate brokenItem in brokenItems) {
                 int attempts = 0;
@@ -61,13 +61,101 @@ namespace DOL.GS.GameEvents
                         break;
                     }
 
-                    if (attempts % 10 == 0 ){
-                        Console.WriteLine($"Still attempting to fix {brokenItem.Id_nb} after {attempts} attempts fixed {fixeditems}");
+                    if (attempts % 500 == 0 ){
+                        Console.WriteLine($"spd_abs issue Still attempting to fix {brokenItem.Id_nb} after {attempts} attempts fixed {fixeditems}");
+                    }
+                    if (attempts >= 10000)
+                    {
+                        Console.WriteLine($"spd_Abs - Can't fix {brokenItem.Id_nb} sad face, too many attempts");
+                        break;
                     }
                 }
             }
 
 
+            fixeditems = 0;
+            List<ItemTemplate> aiGeneratedItems = items.Where(a => (a.Id_nb.StartsWith("BT_") || a.Id_nb.Contains("dbe_"))).ToList();
+            foreach (ItemTemplate brokenItem in aiGeneratedItems)
+            {
+                if (brokenItem.Realm == 0) continue;
+                bool needsFix = brokenItem.Weight <= 0 || brokenItem.Price == 0 || brokenItem.Price == 100;
+                if (!needsFix) continue;
+
+                int attempts = 0;
+                while (true)
+                {
+                    attempts += 1;
+                    eCharacterClass randomClass = allClasses.OrderBy(A => System.Guid.NewGuid().ToString()).FirstOrDefault();
+                    GeneratedUniqueItem gennedItem = AtlasROGManager.GetROG(false, (byte)brokenItem.Level, (eRealm)brokenItem.Realm, randomClass);
+
+                    bool inLevelRange = (int)Math.Abs(gennedItem.Level - brokenItem.Level) <= 4;
+                    if (gennedItem.Object_Type == brokenItem.Object_Type && gennedItem.Item_Type == brokenItem.Item_Type && gennedItem.Hand == brokenItem.Hand && gennedItem.Realm == brokenItem.Realm && inLevelRange)
+                    {
+                        Console.WriteLine($"Updated weight/price of {brokenItem.Id_nb} after {attempts} attempts");
+
+                        GameServer.Database.ExecuteNonQuery($"update itemtemplate set Weight = {gennedItem.Weight}, Price = {gennedItem.Price} where Id_nb = '{GameServer.Database.Escape(brokenItem.Id_nb)}'");
+                        //GameServer.Database.SaveObject(brokenItem);
+                        fixeditems += 1;
+                        break;
+                    }
+
+                    if (attempts % 500 == 0)
+                    {
+                        Console.WriteLine($"weight/price - Still attempting to fix {brokenItem.Id_nb} after {attempts} attempts fixed {fixeditems}");
+                    }
+
+                    if (attempts >= 10000)
+                    {
+                        Console.WriteLine($"weight/price - Can't fix {brokenItem.Id_nb} sad face, too many attempts");
+                        break;
+                    }
+                }
+            }
+
+            //now fix all normal items with no weight
+            fixeditems = 0;
+            foreach (ItemTemplate brokenItem in items)
+            {
+                if (brokenItem.Realm == 0) continue;
+                bool needsFix = brokenItem.Weight <= 0;
+                if (!needsFix) continue;
+
+                if (brokenItem.Object_Type == 0) continue;
+                if (brokenItem.Object_Type > 38) continue;
+
+                int attempts = 0;
+                while (true)
+                {
+                    attempts += 1;
+                    eCharacterClass randomClass = allClasses.OrderBy(A => System.Guid.NewGuid().ToString()).FirstOrDefault();
+                    GeneratedUniqueItem gennedItem = AtlasROGManager.GetROG(false, (byte)brokenItem.Level, (eRealm)brokenItem.Realm, randomClass);
+
+                    bool inLevelRange = (int)Math.Abs(gennedItem.Level - brokenItem.Level) <= 4;
+                    if (gennedItem.Object_Type == brokenItem.Object_Type && gennedItem.Item_Type == brokenItem.Item_Type && gennedItem.Hand == brokenItem.Hand && gennedItem.Realm == brokenItem.Realm && inLevelRange)
+                    {
+                        Console.WriteLine($"Updated weight of {brokenItem.Id_nb} after {attempts} attempts");
+
+                        GameServer.Database.ExecuteNonQuery($"update itemtemplate set Weight = {gennedItem.Weight} where Id_nb = '{GameServer.Database.Escape(brokenItem.Id_nb)}'");
+                        //GameServer.Database.SaveObject(brokenItem);
+                        fixeditems += 1;
+                        break;
+                    }
+
+                    if (attempts % 500 == 0)
+                    {
+                        Console.WriteLine($"weight - Still attempting to fix {brokenItem.Id_nb} after {attempts} attempts fixed {fixeditems}");
+                    }
+                    if (attempts >= 10000)
+                    {
+                        Console.WriteLine($"weight - Can't fix {brokenItem.Id_nb} ({brokenItem.Object_Type}) sad face, too many attempts");
+                        break;
+                    }
+                }
+
+            }
+            Console.WriteLine($"Completed weight/price fixes");
+            Console.WriteLine($"Completed weight/price fixes");
+            Console.WriteLine($"Completed weight/price fixes");
 
             List<ItemTemplate> brokenDescriptionItems = items.Where(a => a.Description != null && a.Description.Contains("Generated using")).ToList();
 
