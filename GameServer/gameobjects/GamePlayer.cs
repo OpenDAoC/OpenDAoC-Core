@@ -2357,6 +2357,8 @@ namespace DOL.GS
         {
             get
             {
+                return -1;
+                /*
                 int freelevel_days = 7;
                 switch (Realm)
                 {
@@ -2396,7 +2398,7 @@ namespace DOL.GS
                     if (Level >= LastFreeLevel + 2)
                         return 3;
                     else return 4;
-                }
+                }*/
             }
         }
 
@@ -9882,6 +9884,8 @@ namespace DOL.GS
             get => m_diving;
             set
             {
+                if (CurrentZone == null) return;
+
                 if (!CurrentZone.IsDivingEnabled && value && Client.Account.PrivLevel == 1)
                 {
                     Z += 1;
