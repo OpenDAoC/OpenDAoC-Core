@@ -49,7 +49,7 @@ namespace DOL.GS
         { 
             get
             {
-                if (Name.Contains("FooWizzy"))
+                if (IsSimulatedPlayer)
                 {
                     return MaxHealth;
                 }
@@ -63,7 +63,7 @@ namespace DOL.GS
         { 
             get
             {
-                if (Name.Contains("FooWizzy"))
+                if (IsSimulatedPlayer)
                 {
                     return 1000000;
                 }

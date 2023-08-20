@@ -64,26 +64,42 @@ namespace DOL.GS
         public static void UpdateObjectForPlayer(GamePlayer player, GameObject gameObject)
         {
             gameObject.OnUpdateByPlayerService();
-            player.Out.SendObjectUpdate(gameObject);
+            if (player.IsSimulatedPlayer == false)
+            {
+                player.Out.SendObjectUpdate(gameObject);
+            }
             AddObjectToPlayerCache(player, gameObject);
         }
 
         public static void UpdateObjectForPlayers(GameObject gameObject)
         {
             foreach (GamePlayer player in gameObject.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
-                UpdateObjectForPlayer(player, gameObject);
+            {
+                if (player.IsSimulatedPlayer == false)
+                {
+                    UpdateObjectForPlayer(player, gameObject);
+                }
+            }
         }
 
         public static void CreateObjectForPlayer(GamePlayer player, GameObject gameObject)
         {
-            player.Out.SendObjectCreate(gameObject);
+            if (!player.IsSimulatedPlayer)
+            {
+                player.Out.SendObjectCreate(gameObject);
+            }
             AddObjectToPlayerCache(player, gameObject);
         }
 
         public static void CreateObjectForPlayers(GameObject gameObject)
         {
             foreach (GamePlayer player in gameObject.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
-                CreateObjectForPlayer(player, gameObject);
+            {
+                if (!player.IsSimulatedPlayer)
+                {
+                    CreateObjectForPlayer(player, gameObject);
+                }
+            }
         }
 
         private static void UpdateWorld(GamePlayer player, long tick)

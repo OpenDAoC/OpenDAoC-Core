@@ -2862,9 +2862,13 @@ namespace DOL.GS
 		public override void ProcessDeath(GameObject killer)
 		{
 			int hashCode = GetHashCode();
-			TOTAL_NPC_DEATHS += 10;
-			if (TOTAL_NPC_DEATHS % 100 == 0) {
-				Console.WriteLine($"TOTAL_NPC_DEATHS: {TOTAL_NPC_DEATHS}");
+			TOTAL_NPC_DEATHS += 1;
+			if (TOTAL_NPC_DEATHS % 50 == 0 && killer is GamePlayer pplayer && pplayer != null && pplayer.IsSimulatedPlayer)
+			{
+				List<GameNPC> waypoints = WorldMgr.GetNPCsByGuild("waypoint", eRealm.None);
+				Console.WriteLine($"TOTAL_NPC_DEATHS: {TOTAL_NPC_DEATHS} tping {killer.Name} {waypoints.Count} waypoints");
+				GameNPC waypoint = waypoints.OrderBy(a => System.Guid.NewGuid().ToString()).FirstOrDefault();
+				killer.MoveTo(waypoint.CurrentRegionID, waypoint.X, waypoint.Y, waypoint.Z, waypoint.Heading);
 			}
 			try
 			{

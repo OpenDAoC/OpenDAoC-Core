@@ -60,6 +60,15 @@ namespace DOL.GS
 
         private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
 
+        public ePlayerSimType PlayerSimType => ePlayerSimType.NONE;
+
+        public bool IsSimulatedPlayer
+        {
+            get
+            {
+                return PlayerSimType != ePlayerSimType.NONE;
+            }
+        }
         public override eGameObjectType GameObjectType => eGameObjectType.PLAYER;
         private readonly object m_LockObject = new object();
         public int Regen { get; set; }
@@ -909,7 +918,7 @@ namespace DOL.GS
             }
             
             // Keep the callback alive until SECONDS_TO_QUIT_ON_LINKDEATH has passed
-            if (this.Name.Contains("FooWizzy") == false && Client.LinkDeathTime + SECONDS_TO_QUIT_ON_LINKDEATH * 1000 >= GameLoop.GameLoopTime && IsAlive)
+            if (!this.IsSimulatedPlayer && Client.LinkDeathTime + SECONDS_TO_QUIT_ON_LINKDEATH * 1000 >= GameLoop.GameLoopTime && IsAlive)
                 return callingTimer.Interval;
 
             // If we died during our callback time we release
@@ -2357,7 +2366,7 @@ namespace DOL.GS
         {
             get
             {
-                return -1;
+                return 1;
                 /*
                 int freelevel_days = 7;
                 switch (Realm)

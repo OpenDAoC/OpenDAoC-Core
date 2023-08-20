@@ -1499,7 +1499,7 @@ namespace DOL.GS.Spells
 				if (player == null)
 					return;
 
-				if (player.Name.Contains("FooWizzy")) continue;
+				if (player.IsSimulatedPlayer) continue;
 
 				player.Out.SendSpellCastAnimation(m_caster, m_spell.ClientEffect, castTime);
 			}
@@ -1519,7 +1519,7 @@ namespace DOL.GS.Spells
 
 			foreach (GamePlayer player in target.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
             {
-                if (player.Name.Contains("FooWizzy")) continue;
+                if (player.IsSimulatedPlayer) continue;
                 player.Out.SendSpellEffectAnimation(m_caster, target, m_spell.ClientEffect, boltDuration, noSound, success);
 			}
 		}
@@ -1540,7 +1540,7 @@ namespace DOL.GS.Spells
 
 			foreach (GamePlayer player in m_caster.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
             {
-                if (player.Name.Contains("FooWizzy")) continue;
+                if (player.IsSimulatedPlayer) continue;
                 player.Out.SendSpellEffectAnimation(m_caster, target, clientEffect, boltDuration, noSound, success);
 			}
 		}
@@ -2476,7 +2476,7 @@ namespace DOL.GS.Spells
 			}
 
 			
-			if (Caster != null && Caster.Name.Contains("FooWizzy")) {
+			if (Caster != null && Caster.IsSimulatedPlayer) {
 				effectiveness = 1.0;
 			}
 
@@ -2765,7 +2765,7 @@ namespace DOL.GS.Spells
 		/// <returns>chance that spell will be resisted for specific target</returns>
 		public virtual int CalculateSpellResistChance(GameLiving target)
 		{
-			if (Caster != null && Caster.Name.Contains("FooWizzy")) return 15;
+			if (Caster != null && Caster.IsSimulatedPlayer) return 15;
 
 			if (HasPositiveEffect)
 				return 0;
@@ -3755,7 +3755,10 @@ namespace DOL.GS.Spells
 			if (ad.Damage > 0)
 			{
 				foreach (GamePlayer player in ad.Target.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+				{
+					if (player.IsSimulatedPlayer) continue;
 					player.Out.SendCombatAnimation(null, ad.Target, 0, 0, 0, 0, (byte) attackResult, ad.Target.HealthPercent);
+				}
 			}
 
 			m_lastAttackData = ad;
