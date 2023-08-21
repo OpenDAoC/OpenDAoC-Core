@@ -139,11 +139,11 @@ namespace DOL.GS
 					// and remove the where condition from the if above
 					if (index >= first && index <= last)
                     {
-						if (GetRealmOfLot(item.OwnerLot) != player.Realm)
+						if (item.Realm != (int)player.Realm)
                         {
 							if (ServerProperties.Properties.MARKET_ENABLE_LOG)
 							{
-								log.DebugFormat("Not adding item '{0}' to the return search since its from different realm.", item.Name);
+								log.DebugFormat("Not adding item '{0}' to the return search since its from different realm ({1}).", item.Name, item.Realm);
 							}
 							
 						} else

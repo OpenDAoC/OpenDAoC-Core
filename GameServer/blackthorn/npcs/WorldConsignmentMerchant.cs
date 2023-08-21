@@ -193,14 +193,16 @@ namespace DOL.GS
         {
 			if (LOCKED_ITEMS.Count == 0)
 			{
-				for (int i = 0; i < 10; i++)
+				LOCKED_ITEMS = new List<InventoryItem>();
+
+                for (int i = (int)FirstDBSlot + 10; i <= LastDBSlot; i++)
 				{
-					eInventorySlot slot = (eInventorySlot)(eInventorySlot.Consignment_First + 10 + i);
-					InventoryItem item = new InventoryItem()
+					eInventorySlot slot = (eInventorySlot)i;
+                    InventoryItem item = new InventoryItem()
 					{
 						Model = 1338,
 						Name = "Locked Slot",
-						Description = "This slot is locked (todo add more txt here)",
+						Description = "This slot is locked.",
 						 ITemplate_Id = "locked_cm_slot_" + i,
                         Id_nb = "locked_cm_slot_" + i,
 						SlotPosition = (int)slot
@@ -210,7 +212,6 @@ namespace DOL.GS
                 }
 			}
             var items =  MarketCache.Items.Where(item => item?.OwnerID == GetOwner(player)).ToList();
-			Console.WriteLine($"ma cm? {items.Count}");
 			items.AddRange(LOCKED_ITEMS);
 			return items;
 			/*
@@ -253,6 +254,10 @@ namespace DOL.GS
 		{
 			if (player == null || player.ActiveInventoryObject != this)
 				return false;
+
+			Console.WriteLine($"worldcm {fromClientSlot} to {toClientSlot}");
+
+			if (toClientSlot >= FirstClientSlot + 10) return false;
 
 			return this.CanHandleRequest(player, fromClientSlot, toClientSlot);
 		}

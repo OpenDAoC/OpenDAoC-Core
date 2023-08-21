@@ -95,7 +95,6 @@ namespace DOL.GS
 		{
 			List<ItemTemplate> loot = new List<ItemTemplate>(m_fixedItemDrops.Count + DropCount);
 			loot.AddRange(m_fixedItemDrops);
-			Console.WriteLine($"Our dropcount is {DropCount}");
 
 			if (DropCount > 0)
 			{
