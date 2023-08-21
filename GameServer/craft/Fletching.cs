@@ -165,18 +165,25 @@ namespace DOL.GS
 			unique.Description += "\nUpgraded by " + player.Name;
 
             long xp = CraftingMgr.GetXPGainForRecipe(weapon.Level * 20, player.Level);
-			int mult = 1;
-			if (weapon.Level <= 5) {
-				mult = 2;
-			} else if (weapon.Level <= 10) {
-				mult = 3;
-			} else if (weapon.Level <= 20) {
-				mult = 5;
-			} else if (weapon.Level <= 50) {
-				mult = 10;
-			}
+            int mult = 3;
+            if (weapon.Level <= 5)
+            {
+                mult = 4;
+            }
+            else if (weapon.Level <= 10)
+            {
+                mult = 5;
+            }
+            else if (weapon.Level <= 20)
+            {
+                mult = 7;
+            }
+            else if (weapon.Level <= 50)
+            {
+                mult = 10;
+            }
 
-			xp *= mult;
+            xp *= mult;
             if (player.CraftingPrimarySkill != eSkill)
             {
                 xp = xp / 2;
@@ -194,19 +201,22 @@ namespace DOL.GS
 			//unique.Level = Math.Min(51, unique.Level + 5);
 
 			int rand = Util.Random(1, 100);
-			int skillValue = player.GetCraftingSkillValue(eCraftingSkill.WeaponCrafting);
+			int skillValue = player.GetCraftingSkillValue(eCraftingSkill.Fletching);
 
-            if (rand <= 10)
+            if (rand <= 20)
 			{
 				unique.Quality += 1;
+				unique.Level += 2;
 			}
             else if (rand <= 80)
             {
                 unique.Quality += 2;
+				unique.Level += 3;
             }
             else
             {
                 unique.Quality += 3;
+				unique.Level += 5;
             }
 
 			if (unique.Quality > 99)
@@ -214,6 +224,7 @@ namespace DOL.GS
 				unique.Quality = 99;
 			}
 			int qualIncrease = unique.Quality - weapon.Quality;
+			int levelIncrease = unique.Level - weapon.Level;
 
             GameServer.Database.AddObject(unique);
             InventoryItem newInventoryItem = GameInventoryItem.Create(unique as ItemTemplate);
@@ -228,9 +239,13 @@ namespace DOL.GS
 
 			player.SaveIntoDatabase();
 			if (qualIncrease > 0)
-			{
-				player.Out.SendMessage($"You have successfully improved the quality of the {weapon.Name} by {qualIncrease}%", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-			} 
+            {
+                player.Out.SendMessage($"You have successfully improved the quality of the {weapon.Name} by {qualIncrease}%.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            } 
+			if (levelIncrease > 0)
+            {
+                player.Out.SendMessage($"You have successfully improved the power of the {weapon.Name} by {levelIncrease} levels.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            } 
 
 
 

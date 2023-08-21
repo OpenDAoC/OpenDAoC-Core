@@ -196,7 +196,7 @@ namespace DOL.GS
 			player.CraftTimer.Properties.SetProperty(SALVAGED_ITEM, item);
 			player.CraftTimer.Properties.SetProperty(SALVAGE_YIELD, salvageYield);
 
-			player.CraftTimer.Start(salvageYield.Count * 1000);
+			player.CraftTimer.Start(salvageYield.Count * 500);
 			return 1;
 		}
 		
@@ -426,7 +426,7 @@ namespace DOL.GS
 			{
 				//if (player.GetCraftingSkillValue(skill) < (0.75 * CraftingMgr.GetItemCraftLevel(item)))
 				int min = (int)(0.75 * CraftingMgr.GetItemCraftLevel(itemToSalvage));
-				int max = (int)(min * 1.3);
+				int max = itemToSalvage.Level * 15;
 				if (player.GetCraftingSkillValue(skill) < max)
 				{
 					player.GainCraftingSkill(skill, 1);
@@ -460,12 +460,13 @@ namespace DOL.GS
 		/// <returns></returns>
 		public static bool IsAllowedToBeginWork(GamePlayer player, InventoryItem item, bool mute = false)
 		{
+			/*
 			if (player.InCombat && !player.IsSitting)
 			{
 				if (!mute)
 					player.Out.SendMessage("You can't salvage while in combat.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return false;
-			}
+			}*/
 
 			if (item.IsNotLosingDur || item.IsIndestructible)
 			{
@@ -523,11 +524,12 @@ namespace DOL.GS
 		
 		public static bool IsAllowedToBeginWorkSilent(GamePlayer player, InventoryItem item)
 		{
+			/*
 			if (player.InCombat)
 			{
 				player.Out.SendMessage("You can't salvage while in combat.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return false;
-			}
+			}*/
 
 			if (item.IsNotLosingDur || item.IsIndestructible)
 			{
