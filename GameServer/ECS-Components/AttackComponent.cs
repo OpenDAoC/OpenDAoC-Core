@@ -1283,6 +1283,13 @@ namespace DOL.GS
                     double modifiedWeaponSkill = CalculateModifiedWeaponSkill(ad.Target, weapon, specModifier);
                     double armorMod = CalculateTargetArmor(ad.Target, ad.ArmorHitLocation);
                     double damageMod = Math.Min(3.0, modifiedWeaponSkill / armorMod);
+                       
+
+                    //blackthorn custom change, makes armor matter a bit less for under level 10
+                    if (ad.Target.LevelToUse < 10)
+                    {
+                        damageMod = Math.Min(1.4, modifiedWeaponSkill / armorMod);
+                    }
 
                     if (playerOwner != null)
                     {
