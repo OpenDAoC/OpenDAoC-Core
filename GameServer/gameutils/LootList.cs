@@ -16,6 +16,7 @@
  * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
  *
  */
+using System;
 using System.Collections.Generic;
 using DOL.Database;
 
@@ -94,6 +95,7 @@ namespace DOL.GS
 		{
 			List<ItemTemplate> loot = new List<ItemTemplate>(m_fixedItemDrops.Count + DropCount);
 			loot.AddRange(m_fixedItemDrops);
+			Console.WriteLine($"Our dropcount is {DropCount}");
 
 			if (DropCount > 0)
 			{

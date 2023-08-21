@@ -316,6 +316,23 @@ namespace DOL.GS
 
                     if (killedMobXLootTemplates == null)
                     {
+                        //Boss mob
+                        if (mob.Name.ToLower() != mob.Name)
+                        {
+                            loot.DropCount = 4;
+                        } 
+                        else //unnamed
+                        {
+                            if (Util.Chance(50))
+                            {
+                                loot.DropCount = 2;
+                            } else
+                            {
+                                loot.DropCount = 1;
+                            }
+                        }
+
+
                         // If there is no MobXLootTemplate entry then every item in this mobs LootTemplate can drop.
                         // In addition, we can use LootTemplate.Count to determine how many of a fixed (100% chance) item can drop
                         if (m_lootTemplates.ContainsKey(mob.Name.ToLower()))
@@ -335,17 +352,26 @@ namespace DOL.GS
                                     if (drop != null && (drop.Realm == (int) player.Realm || drop.Realm == 0 ||
                                                          player.CanUseCrossRealmItems))
                                     {
-                                        if (lootTemplate.Chance < 0)
+                                        int lootChance = lootTemplate.Chance;
+                                        
+                                        if (player.Group != null)
+                                        {
+                                            int grpCount = player.Group.MemberCount;
+                                            double percentageBoost = (1 + (grpCount * 0.05));
+                                            lootChance = (int)(lootChance * percentageBoost);
+                                        }
+
+                                        if (lootChance < 0)
                                         {
                                             timedDrops.Add(lootTemplate);
                                         }
-                                        else if (lootTemplate.Chance == 100)
+                                        else if (lootChance == 100)
                                         {
                                             loot.AddFixed(drop, lootTemplate.Count);
                                         }
                                         else
                                         {
-                                            loot.AddRandom(lootTemplate.Chance, drop, 1);
+                                            loot.AddRandom(lootChance, drop, 1);
                                         }
                                     }
                                 }
@@ -468,6 +494,7 @@ namespace DOL.GS
                     }
                     else
                     {
+                        Console.WriteLine($"ohh killedMobXLootTemplates, there is one ");
                         // MobXLootTemplate exists and tells us the max number of items that can drop.
                         // Because we are restricting the max number of items to drop we need to traverse the list
                         // and add every 100% chance items to the loots Fixed list and add the rest to the Random list
@@ -482,6 +509,23 @@ namespace DOL.GS
                             loot = GenerateLootFromMobXLootTemplates(mobXLootTemplate, lootTemplatesToDrop, loot,
                                 player);
 
+                            //Boss mob
+                            if (mob.Name.ToLower() != mob.Name)
+                            {
+                                loot.DropCount = 4;
+                            }
+                            else //unnamed
+                            {
+                                if (Util.Chance(50))
+                                {
+                                    loot.DropCount = 2;
+                                }
+                                else
+                                {
+                                    loot.DropCount = 1;
+                                }
+                            }
+
                             if (lootTemplatesToDrop != null)
                             {
                                 List<LootTemplate> timedDrops = new List<LootTemplate>();
@@ -490,14 +534,24 @@ namespace DOL.GS
                                     ItemTemplate drop =
                                         GameServer.Database.FindObjectByKey<ItemTemplate>(lootTemplate.ItemTemplateID);
 
-                                    if (lootTemplate.Chance < 0)
+                                    
+                                    int lootChance = lootTemplate.Chance;
+                                    
+                                    if (player.Group != null)
+                                    {
+                                        int grpCount = player.Group.MemberCount;
+                                        double percentageBoost = (1 + (grpCount * 0.05));
+                                        lootChance = (int)(lootChance * percentageBoost);
+                                    }
+
+                                    if (lootChance < 0)
                                     {
                                         timedDrops.Add(lootTemplate);
                                     }
                                     else if (drop != null && (drop.Realm == (int) player.Realm || drop.Realm == 0 ||
                                                               player.CanUseCrossRealmItems))
                                     {
-                                        loot.AddRandom(lootTemplate.Chance, drop, 1);
+                                        loot.AddRandom(lootChance, drop, 1);
                                     }
                                 }
 
