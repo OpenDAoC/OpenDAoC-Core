@@ -63,8 +63,9 @@ namespace DOL.GS.Spells
 			int nCount = 0;
 
 			Region rgn = WorldMgr.GetRegion(Caster.CurrentRegion.ID);
+			Zone zone = rgn.GetZone(Caster.GroundTarget.X, Caster.GroundTarget.Y);
 
-			if (rgn == null || rgn.GetZone(Caster.GroundTarget.X, Caster.GroundTarget.Y) == null)
+			if (rgn == null || zone == null)
 			{
                 if (Caster is GamePlayer)
                     MessageToCaster(LanguageMgr.GetTranslation((Caster as GamePlayer).Client, "SummonAnimistFnF.CheckBeginCast.NoGroundTarget"), eChatType.CT_SpellResisted);
@@ -86,27 +87,30 @@ namespace DOL.GS.Spells
 				}
 			}
 
-			var npcCache = Caster.CurrentRegion.GetNPCsInRadius(Caster.GroundTarget,
-				(ushort) Properties.TURRET_AREA_CAP_RADIUS, true);
+            var npcCache = Caster.CurrentRegion.GetNPCsInRadius(Caster.GroundTarget,
+                    (ushort)Properties.TURRET_AREA_CAP_RADIUS, true);
 
-			foreach (GameNPC npc in npcCache)
-			{
-				if (npc.Brain is TurretFNFBrain)
-					nCount++;
-			}
+            foreach (GameNPC npc in npcCache)
+            {
+                if (npc.Brain is TurretFNFBrain)
+                    nCount++;
+            }
 
-			if (nCount >= Properties.TURRET_AREA_CAP_COUNT)
-			{
+            if (nCount >= Properties.TURRET_AREA_CAP_COUNT)
+            {
                 if (Caster is GamePlayer)
                     MessageToCaster(LanguageMgr.GetTranslation((Caster as GamePlayer).Client, "SummonAnimistFnF.CheckBeginCast.TurretAreaCap"), eChatType.CT_SpellResisted);
                 return false;
-			}
-			
-			if (npcCache.Count(s => s.Brain is TurretFNFBrain fnfBrain && fnfBrain.GroupType == Spell.Group) >= Properties.TURRET_TYPE_CAP)
+            }
+
+            if (zone.IsRvR)
 			{
-				if (Caster is GamePlayer)
-					MessageToCaster("You have too many turrets of this type in the area already!", eChatType.CT_SpellResisted);
-				return false;
+				if (npcCache.Count(s => s.Brain is TurretFNFBrain fnfBrain && fnfBrain.GroupType == Spell.Group) >= Properties.TURRET_TYPE_CAP)
+				{
+					if (Caster is GamePlayer)
+						MessageToCaster("You have too many turrets of this type in the area already!", eChatType.CT_SpellResisted);
+					return false;
+				}
 			}
 
 			if (Caster.PetCount >= Properties.TURRET_PLAYER_CAP_COUNT)
