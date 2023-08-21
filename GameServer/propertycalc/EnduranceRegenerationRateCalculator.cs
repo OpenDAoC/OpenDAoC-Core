@@ -63,12 +63,7 @@ namespace DOL.GS.PropertyCalc
 			// 	regen++;
 			
 			// --- [START] --- AtlasOF_Tireless ---------------------------------------------------------
-			var raTireless = living.GetAbility<AtlasOF_RAEndRegenEnhancer>();
-
-			if (raTireless != null)
-			{
-				regen++;
-			}
+			var raTireless = living.HasAbility(Abilities.Tireless);
 			// --- [ END ] --- AtlasOF_Tireless ---------------------------------------------------------
 
 			if (p != null)
@@ -86,6 +81,11 @@ namespace DOL.GS.PropertyCalc
 			}
 			if (!living.InCombat)
 			{
+				if (raTireless)
+				{
+					regen++;
+				}
+				
 				if (living is GamePlayer)
 				{
 					if (!((GamePlayer)living).IsSprinting)
@@ -103,7 +103,7 @@ namespace DOL.GS.PropertyCalc
 					regen = 0.1;
 				if (regenBuff > 0)
 					regen = regenBuff;
-				if (p != null && raTireless != null)
+				if (p != null && raTireless)
 					regen++;
 				if (p != null)
 					p.CombatRegen = regen;
