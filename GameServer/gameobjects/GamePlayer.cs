@@ -3995,7 +3995,7 @@ namespace DOL.GS
 
                 IList<Specialization> specs = GetSpecList();
                 List<Tuple<Skill, Skill>> copylist = new List<Tuple<Skill, Skill>>(innerList);
-
+                
                 // Add Spec
                 foreach (Specialization spec in specs.Where(item => item.Trainable))
                 {
@@ -4128,6 +4128,11 @@ namespace DOL.GS
                     results.Add(el);
             });
 
+/*
+            foreach (var result in results)
+            {
+                Console.WriteLine($"{result.Item1.Name} - {result.Item2.Name}");
+            }*/
             return results;
         }
 

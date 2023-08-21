@@ -24,7 +24,7 @@ using log4net;
 
 namespace DOL.GS
 {
-	public abstract class CraftNPC : GameNPC
+	public abstract class CraftNPC : GameMerchant
 	{
 		public abstract string GUILD_ORDER { get; }
 

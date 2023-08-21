@@ -39,10 +39,17 @@ namespace DOL.GS.PacketHandler.Client.v168
             if (client.Player == null)
                 return;
 
+			if (client.Player.ActiveInventoryObject is WorldConsignmentMerchant worldCm)
+			{
+				worldCm.HandleWithdraw(client.Player as BTPlayer);
+				return;
+			}
+
 			// active consignment merchant is null, return
             GameConsignmentMerchant conMerchant = client.Player.ActiveInventoryObject as GameConsignmentMerchant;
             if (conMerchant == null)
                 return;
+
 
 			// current house is null, return
             House house = HouseMgr.GetHouse(conMerchant.HouseNumber);

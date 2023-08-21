@@ -18,8 +18,10 @@
  */
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using DOL.Database;
 using DOL.Events;
+using System.Linq;
 using DOL.GS.PacketHandler;
 
 namespace DOL.GS.Quests
@@ -162,14 +164,24 @@ namespace DOL.GS.Quests
 		public static ItemTemplate GenerateNPCItem(GamePlayer player)
 		{
 			int mediumCraftingLevel = player.GetCraftingSkillValue(player.CraftingPrimarySkill) + 20;
-			int lowLevel = mediumCraftingLevel - 20;
-			int highLevel = mediumCraftingLevel + 20;
+			int lowLevel = mediumCraftingLevel - 30;
+			int highLevel = mediumCraftingLevel + 30;
 
-			var craftitem = DOLDB<DBCraftedItem>.SelectObjects(DB.Column("CraftingSkillType").IsEqualTo((int)player.CraftingPrimarySkill)
+			var craftitems = DOLDB<DBCraftedItem>.SelectObjects(DB.Column("CraftingSkillType").IsEqualTo((int)player.CraftingPrimarySkill)
 				.And(DB.Column("CraftingLevel").IsGreatherThan(lowLevel).And(DB.Column("CraftingLevel").IsLessThan(highLevel))));
-			int craftrnd = Util.Random(craftitem.Count);
 
-			ItemTemplate template = GameServer.Database.FindObjectByKey<ItemTemplate>(craftitem[craftrnd].Id_nb);
+			foreach (var ci in craftitems.ToList()) { 
+				ItemTemplate ciTemplate = GameServer.Database.FindObjectByKey<ItemTemplate>(ci.Id_nb);
+				if (ciTemplate == null || (int)player.Realm != ciTemplate.Realm) {
+					craftitems.Remove(ci);
+				}
+			}
+			if (craftitems.Count == 0) return null;
+			int craftrnd = Util.Random(craftitems.Count);
+			
+
+			ItemTemplate template = GameServer.Database.FindObjectByKey<ItemTemplate>(craftitems[craftrnd].Id_nb);
+
 			return template;
 		}
 

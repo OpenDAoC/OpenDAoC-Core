@@ -9,6 +9,7 @@ using log4net;
 using DOL.GS.Keeps;
 using DOL.Database;
 using ECS.Debug;
+using DOL.GS.API;
 
 namespace DOL.GS
 {
@@ -80,6 +81,34 @@ namespace DOL.GS
                 }
                 base.CurrentRegion = value;
             }
+        }
+
+        public DBPlayerSettings Settings
+        {
+            get
+            {
+                return GameServer.Database.FindObjectByKey<DBPlayerSettings>(this.DBCharacter.ObjectId);
+            }
+        }
+
+        public override bool AddToWorld()
+        {
+            if (base.AddToWorld())
+            {
+
+                DBPlayerSettings settings = this.Settings;
+                if (settings == null)
+                {
+                    GameServer.Database.AddObject(new DBPlayerSettings()
+                    {
+                        WorldCMMoney = 0,
+                        PlayerID = this.DBCharacter.ObjectId,
+                        Dirty = true
+                    });
+                }
+                return true;
+            }
+            return false;
         }
 
 

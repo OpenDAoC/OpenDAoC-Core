@@ -531,7 +531,7 @@ namespace DOL.GS.Quests
             if (GameServer.ServerRules.IsAllowedToUnderstand(target, player) == false)
                 return false;
 
-            if (player.Level > 20)
+            if (player.Level > 60)
             {
                 player.Out.SendMessage("Tasks are only available to player up to level 20!", eChatType.CT_System,
                     eChatLoc.CL_SystemWindow);

@@ -131,5 +131,23 @@ namespace DOL.GS
 			return removed;
 		}
 
+		public static bool HasItem(InventoryItem item)
+		{
+			bool hasitem = false;
+
+			if (item != null)
+			{
+				lock (CacheLock)
+				{
+					if (m_itemCache.ContainsKey(item.ObjectId))
+					{
+						m_itemCache.Remove(item.ObjectId);
+						hasitem = true;
+					}
+				}
+			}
+
+			return hasitem;
+		}
 	}
 }

@@ -74,7 +74,7 @@ namespace DOL.GS
 		/// <summary>
 		/// Is the distance at which livings can give a item
 		/// </summary>
-		public const int GIVE_ITEM_DISTANCE = 128;  // tested
+		public const int GIVE_ITEM_DISTANCE = 300;  // tested
 		/// <summary>
 		/// Is the distance at which livings can interact
 		/// </summary>

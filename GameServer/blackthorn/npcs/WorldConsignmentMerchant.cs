@@ -21,8 +21,10 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using DOL.Database;
+using DOL.GS.API;
 using DOL.GS.Housing;
 using DOL.GS.PacketHandler;
+using DOL.GS.Scripts;
 using log4net;
 
 namespace DOL.GS
@@ -39,7 +41,6 @@ namespace DOL.GS
         protected readonly Dictionary<string, GamePlayer> _observers = new Dictionary<string, GamePlayer>();
         protected readonly object m_moneyLock = new object();
         protected readonly object m_vaultSync = new object();
-        protected long m_totalMoney;
 
         public object LockObject()
         {
@@ -150,6 +151,15 @@ namespace DOL.GS
 
         #endregion Token return
 
+
+		public static string DBKey
+		{
+			get
+			{
+				return "worldcm";
+			}
+		}
+
 		public virtual string GetOwner(GamePlayer player)
 		{
 			return player.DBCharacter.ObjectId + "-worldcm";
@@ -211,30 +221,7 @@ namespace DOL.GS
 			return MarketCache.Items.Where(item => item?.OwnerID == house?.OwnerID).ToList();*/
         }
 
-        /// <summary>
-        ///  Gets or sets the total amount of money held by this consignment merchant.
-        /// </summary>
-		public virtual long TotalMoney
-        {
-            get
-            {
-                lock (m_moneyLock)
-                {
-                    return m_totalMoney;
-                }
-            }
-            set
-            {
-                lock (m_moneyLock)
-                {
-                    m_totalMoney = value;
-
-                    var merchant = DOLDB<HouseConsignmentMerchant>.SelectObject(DB.Column("HouseNumber").IsEqualTo(HouseNumber));
-                    merchant.Money = m_totalMoney;
-                    GameServer.Database.SaveObject(merchant);
-                }
-            }
-        }
+       
 
         /// <summary>
         /// Checks if the Player is allowed to move an Item
@@ -638,11 +625,11 @@ namespace DOL.GS
 						}
 					}
 
-					TotalMoney += sellPrice;
+                    WorldConsignmentMerchant.IncrementMoney(item.OwnerID, sellPrice);
 
-					if (ServerProperties.Properties.MARKET_ENABLE_LOG)
+                    if (ServerProperties.Properties.MARKET_ENABLE_LOG)
 					{
-						log.DebugFormat("CM: {0}:{1} purchased '{2}' for {3} from consignment merchant on lot {4}.", player.Name, player.Client.Account.Name, item.Name, purchasePrice, HouseNumber);
+						log.DebugFormat("WORLD_CM: {0}:{1} purchased '{2}' for {3} from consignment merchant on lot {4}.", player.Name, player.Client.Account.Name, item.Name, purchasePrice, HouseNumber);
 					}
 
 					NotifyObservers(player, this.MoveItemFromObject(player, fromClientSlot, toClientSlot));
@@ -650,11 +637,91 @@ namespace DOL.GS
 			}
 		}
 
-		/// <summary>
-		/// Add an observer to this CM
-		/// </summary>
-		/// <param name="player"></param>
-		public virtual void AddObserver(GamePlayer player)
+		public void HandleWithdraw(BTPlayer player)
+		{
+            lock (this.LockObject())
+			{
+                long totalConMoney = this.GetMoney(player);
+
+                if (totalConMoney > 0)
+                {
+             
+					ChatUtil.SendMerchantMessage(player.Client, "GameMerchant.OnPlayerWithdraw", Money.GetString(totalConMoney));
+                    player.AddMoney(totalConMoney);
+                    InventoryLogging.LogInventoryAction(this, player, eInventoryActionType.Merchant, totalConMoney);
+
+					WorldConsignmentMerchant.IncrementMoney(player.DBCharacter.ObjectId, -totalConMoney);
+
+                    if (ServerProperties.Properties.MARKET_ENABLE_LOG)
+                    {
+						log.DebugFormat("WORLD_CM: [{0}:{1}] withdraws {2} from world cm.", player.Name, player.Client.Account.Name, totalConMoney);
+                    }
+                    totalConMoney = this.GetMoney(player);
+                    player.Out.SendConsignmentMerchantMoney(totalConMoney);
+				}
+            }
+        }
+
+		public long GetMoney(BTPlayer player)
+		{
+			if (player.Settings == null)
+			{
+				return 0;
+			}
+			return player.Settings.WorldCMMoney;
+
+		}
+		public void SetMoney(BTPlayer player, long newMoney)
+		{
+			DBPlayerSettings settings = player.Settings;
+			settings.Dirty = true;
+			settings.WorldCMMoney = newMoney;
+			GameServer.Database.SaveObject(settings);
+        }
+        public static void IncrementMoney(string playerId, long incr)
+        {
+
+            DBPlayerSettings settings = GameServer.Database.FindObjectByKey<DBPlayerSettings>(playerId);
+			if (settings == null)
+			{
+				Console.WriteLine($"Settings for found for {playerId}");
+				return;
+			}
+            settings.Dirty = true;
+			settings.WorldCMMoney += incr;
+            GameServer.Database.SaveObject(settings);
+        }
+        public IDictionary<int, InventoryItem> MoveSoldItem(GamePlayer buyer, InventoryItem item, eInventorySlot toClientSlot)
+        {
+            // We will only allow moving to the backpack.
+
+            if (toClientSlot < eInventorySlot.FirstBackpack || toClientSlot > eInventorySlot.LastBackpack)
+                return null;
+
+            lock (this.LockObject())
+            {
+                
+
+                InventoryItem toItem = buyer.Inventory.GetItem(toClientSlot);
+
+                this.OnRemoveItem(buyer, item);
+                // Create the GameInventoryItem from this InventoryItem.  This simply wraps the InventoryItem, 
+                // which is still updated when this item is moved around
+                InventoryItem objectItem = GameInventoryItem.Create(item);
+
+                buyer.Inventory.AddTradeItem(toClientSlot, objectItem);
+
+                var updateItems = new Dictionary<int, InventoryItem>(1);
+                updateItems.Add((int)item.SlotPosition, toItem);
+
+                return updateItems;
+            }
+        }
+        /// <summary>
+        /// Add an observer to this CM
+        /// </summary>
+        /// <param name="player"></param>
+        public virtual void AddObserver(GamePlayer player)
 		{
 			if (_observers.ContainsKey(player.Name) == false)
 			{
@@ -745,7 +812,7 @@ namespace DOL.GS
             {
 				player.Out.SendInventoryItemsUpdate(GetClientInventory(player), eInventoryWindowType.ConsignmentOwner);
 
-                long amount = m_totalMoney;
+                long amount = GetMoney(player as BTPlayer);
                 player.Out.SendConsignmentMerchantMoney(amount);
 
 				if (ServerProperties.Properties.CONSIGNMENT_USE_BP)

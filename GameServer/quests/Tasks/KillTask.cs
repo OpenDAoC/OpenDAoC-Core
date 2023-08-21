@@ -405,6 +405,8 @@ namespace DOL.GS.Quests
 
 			String name = living.Name;
 
+			if (living is GameGuard) return true;
+
 			if (name?.IndexOf("Guard")>=0)
 			{
 				
