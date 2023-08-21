@@ -16,7 +16,9 @@
  * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
  *
  */
+using System;
 using System.Collections.Generic;
+using DOL.AI.Brain;
 using DOL.GS.Realm;
 
 namespace DOL.GS.PlayerClass
@@ -31,9 +33,50 @@ namespace DOL.GS.PlayerClass
 			m_wsbase = 280;
 			m_baseHP = 560;
 			m_manaStat = eStat.INT;
-		}
 
-		public override string GetTitle(GamePlayer player, int level)
+		}
+        public override void SetControlledBrain(IControlledBrain controlledNpcBrain)
+        {
+
+            base.SetControlledBrain(controlledNpcBrain);
+
+            if (controlledNpcBrain == null)
+            {
+                OnPetReleased();
+            }
+        }
+
+        public override void Die(GameObject killer)
+        {
+            Player.Shade(false);
+
+            base.Die(killer);
+        }
+
+        public override bool RemoveFromWorld()
+        {
+
+            if (Player.IsShade)
+                Player.Shade(false);
+
+            return base.RemoveFromWorld();
+        }
+
+        public override void CommandNpcRelease()
+        {
+            base.CommandNpcRelease();
+            OnPetReleased();
+        }
+
+        public override void OnPetReleased()
+        {
+            if (Player.IsShade)
+                Player.Shade(false);
+
+            Player.InitControlledBrainArray(0);
+        }
+
+        public override string GetTitle(GamePlayer player, int level)
 		{
 			return HasAdvancedFromBaseClass() ? base.GetTitle(player, level) : base.GetTitle(player, 0);
 		}

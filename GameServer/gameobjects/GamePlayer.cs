@@ -13816,7 +13816,7 @@ namespace DOL.GS
                 // Aredhel: Bit fishy, necro in caster from could use
                 // Traitor's Dagger... FIXME!
 
-                if (CharacterClass.ID == (int)eCharacterClass.Necromancer)
+                if (CharacterClass.ID == (int)eCharacterClass.Necromancer|| CharacterClass.ID == (int)eCharacterClass.Disciple)
                     return 822;
 
                 switch (Race)
