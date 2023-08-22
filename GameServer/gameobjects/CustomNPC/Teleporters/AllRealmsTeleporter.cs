@@ -176,12 +176,6 @@ namespace DOL.GS
 					SayTo(player, sRet.ToString());
 					return true;
 
-				case "HIBERNIA SHROUDED ISLES":
-					sRet.Append("Where in Hy Brasil would you like to go?\n");
-					sRet.Append("[Domnann]\n[Droighaid]\n[Aalid Feie]\n[Necht]");
-					SayTo(player, sRet.ToString());
-					return true;
-
 				case "HOUSING":
 					sRet.Append("\nI can send you to:\n Your [personal] house, if you have one,\n");
 					sRet.Append("The housing [entrance],\nYour [guild] house,\nor your [Hearth] bind.");
@@ -391,13 +385,6 @@ namespace DOL.GS
 					text = "Oceanus";
 					break;
 				// SI locations
-				case "DOMNANN":
-				case "NECHT":
-				case "AALID FEIE":
-				case "DROIGHAID":
-					SayTo(player, "The Shrouded Isles await you.");
-					realmTarget = eRealm.Hibernia;
-					break;
 				// Mainland locations
 				case "MAG MELL":
 				case "TIR NA MBEO":
