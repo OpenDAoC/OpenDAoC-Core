@@ -18,6 +18,7 @@
  */
 
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using DOL.AI.Brain;
 using DOL.Events;
@@ -126,7 +127,6 @@ namespace DOL.GS.Spells
                         MessageToCaster("You have too many turrets of this type in the area already!", eChatType.CT_SpellResisted);
                     return false;
                 }
-                
             }
 
             if (npcCache.Count(turret => turret is TurretPet turrPet && turrPet.Owner == Caster) >= Properties.TURRET_PLAYER_CAP_COUNT)
@@ -203,14 +203,27 @@ namespace DOL.GS.Spells
             if (ReplaceOldTurret && Caster is GamePlayer {ReplaceTurret: true})
             {
                 ReplaceOldTurret = false;
-                //this is ugly and long but efficient, I apologize :')
-                var oldestTurret = Caster.GetNPCsInRadius((ushort) Properties.TURRET_AREA_CAP_RADIUS)
-                    .Where(npc =>
-                        npc.effectListComponent.GetAllEffects().FirstOrDefault(x => x is PetECSGameEffect) != null)
-                    .OrderBy(npc =>
-                        npc.effectListComponent.GetAllEffects().FirstOrDefault(x => x is PetECSGameEffect)?.ExpireTick)
-                    .ToList().FirstOrDefault();
+                
+                TurretPet oldestTurret = null;
+                long oldestTurretExpireTime = long.MaxValue;
 
+                foreach (var npcInRadius in Caster.GetNPCsInRadius(10000))
+                {
+                    if (npcInRadius is not TurretPet turretPet || turretPet.Owner != Caster)
+                        continue;
+
+                    var petEffect = turretPet.effectListComponent.GetAllEffects().FirstOrDefault(x => x is PetECSGameEffect);
+
+                    if (petEffect == null)
+                        continue;
+
+                    if (petEffect.ExpireTick < oldestTurretExpireTime)
+                    {
+                        oldestTurret = turretPet;
+                        oldestTurretExpireTime = petEffect.ExpireTick;
+                    }
+                }
+                
                 oldestTurret?.Die(Caster);
             }
             else

@@ -1,10 +1,16 @@
+using System;
 using DOL.GS;
+using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
 
 namespace DOL.AI.Brain;
 
 public class TurretMainPetBrain : TurretBrain
 {
+    private long LastFnFCheck = 0;
+    private static int AWAKENED_CHECK_COOLDOWN = 10; //in seconds
+    private bool Awakened = false;
+    
     public TurretMainPetBrain(GameLiving owner) : base(owner)
     {
         FSM.ClearStates();
@@ -45,6 +51,12 @@ public class TurretMainPetBrain : TurretBrain
 
         // Cast defensive spells if applicable.
         brain.CheckSpells(StandardMobBrain.eCheckSpellType.Defensive);
+
+        if (Awakened && LastFnFCheck + (1000 * AWAKENED_CHECK_COOLDOWN) < GameLoop.GameLoopTime)
+        {
+            LastFnFCheck = GameLoop.GameLoopTime;
+            AbsorbNearbyFnFs();
+        }
     }
 
     public override void FollowOwner()
@@ -64,7 +76,7 @@ public class TurretMainPetBrain : TurretBrain
 
     public override void Follow(GameObject target)
     {
-        Awaken();
+        if(!Awakened) Awaken();
         WalkState = eWalkState.Follow;
         Body.Follow(target, MIN_OWNER_FOLLOW_DIST, MAX_OWNER_FOLLOW_DIST);
     }
@@ -82,7 +94,7 @@ public class TurretMainPetBrain : TurretBrain
 
     public override void Goto(GameObject target)
     {
-        Awaken();
+        if(!Awakened) Awaken();
         m_tempX = target.X;
         m_tempY = target.Y;
         m_tempZ = target.Z;
@@ -93,7 +105,7 @@ public class TurretMainPetBrain : TurretBrain
 
     public override void ComeHere()
     {
-        Awaken();
+        if(!Awakened) Awaken();
         m_tempX = Owner.X;
         m_tempY = Owner.Y;
         m_tempZ = Owner.Z;
@@ -104,6 +116,7 @@ public class TurretMainPetBrain : TurretBrain
 
     public override void Stay()
     {
+        Awakened = false;
         m_tempX = Body.X;
         m_tempY = Body.Y;
         m_tempZ = Body.Z;
@@ -115,14 +128,31 @@ public class TurretMainPetBrain : TurretBrain
     //but doing so prevents the player from casting any FnF turrets and will kill any active FnF turrets
     private void Awaken()
     {
+        Awakened = true;
+        GetPlayerOwner()?.Out.SendMessage("You channel nature's power into your pet, causing it to awaken. You can no longer focus on controlling lesser turrets. Commanding your pet to 'Stay' will cause it to slumber once more.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         //kill all nearby FnF turrets when activating main turret follow mode
-        foreach (GameNPC npc in Body.CurrentRegion.GetNPCsInRadius(Body, 10000, true))
+        foreach (GameNPC npc in Body.CurrentRegion.GetNPCsInRadius(Body, 6000, true))
         {
             if (npc is not TurretPet || npc.Brain is not TurretFNFBrain || !npc.IsAlive)
                 continue;
 
             if (Owner.IsControlledNPC(npc))
                 npc.Die(Owner);
+        }
+    }
+
+    private void AbsorbNearbyFnFs()
+    {
+        foreach (GameNPC npc in Body.CurrentRegion.GetNPCsInRadius(Body, 1500, true))
+        {
+            if (npc is not TurretPet || npc.Brain is not TurretFNFBrain || !npc.IsAlive)
+                continue;
+
+            if (Owner.IsControlledNPC(npc))
+            {
+                npc.Die(Owner);
+                if(Owner is GamePlayer p) p.Out.SendMessage($"{this.Body.Name} absorbs the natural energy of {npc.Name}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
         }
     }
 }

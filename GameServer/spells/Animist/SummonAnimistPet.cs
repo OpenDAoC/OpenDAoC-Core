@@ -63,5 +63,73 @@ namespace DOL.GS.Spells
 		public override void CastSubSpells(GameLiving target)
 		{
 		}
+		
+		protected override void GetPetLocation(out int x, out int y, out int z, out ushort heading, out Region region)
+		{
+			x = Caster.GroundTarget.X;
+			y = Caster.GroundTarget.Y;
+			z = Caster.GroundTarget.Z;
+			heading = Caster.Heading;
+			region = Caster.CurrentRegion;
+		}
+		
+		public override bool CheckBeginCast(GameLiving selectedTarget)
+		{
+			if (Caster.GroundTarget == null)
+			{
+                if (Caster is GamePlayer)
+                    MessageToCaster(LanguageMgr.GetTranslation((Caster as GamePlayer).Client, "SummonAnimistPet.CheckBeginCast.GroundTargetNull"), eChatType.CT_SpellResisted);
+                return false;
+			}
+
+			if (!Caster.GroundTargetInView)
+			{
+                if (Caster is GamePlayer)
+                    MessageToCaster(LanguageMgr.GetTranslation((Caster as GamePlayer).Client, "SummonAnimistPet.CheckBeginCast.GroundTargetNotInView"), eChatType.CT_SpellResisted);
+                return false;
+			}
+
+			if (!Caster.IsWithinRadius(Caster.GroundTarget, CalculateSpellRange()))
+			{
+                if (Caster is GamePlayer)
+                    MessageToCaster(LanguageMgr.GetTranslation((Caster as GamePlayer).Client, "SummonAnimistPet.CheckBeginCast.GroundTargetNotInSpellRange"), eChatType.CT_SpellResisted);
+                return false;
+			}
+
+			return base.CheckBeginCast(selectedTarget);
+		}
+
+		public override void FinishSpellCast(GameLiving target)
+		{
+			if (Caster.GroundTarget == null)
+			{
+                if (Caster is GamePlayer)
+                    MessageToCaster(LanguageMgr.GetTranslation((Caster as GamePlayer).Client, "SummonAnimistPet.CheckBeginCast.GroundTargetNull"), eChatType.CT_SpellResisted);
+                return;
+			}
+
+			if (!Caster.GroundTargetInView)
+			{
+                if (Caster is GamePlayer)
+                    MessageToCaster(LanguageMgr.GetTranslation((Caster as GamePlayer).Client, "SummonAnimistPet.CheckBeginCast.GroundTargetNotInView"), eChatType.CT_SpellResisted);
+                return;
+			}
+
+			if (!Caster.GroundTargetInView)
+			{
+				if (Caster is GamePlayer)
+					MessageToCaster(LanguageMgr.GetTranslation((Caster as GamePlayer).Client, "SummonAnimistPet.CheckBeginCast.GroundTargetNotInView"), eChatType.CT_SpellResisted);
+				return;
+			}
+
+			if (!Caster.IsWithinRadius(Caster.GroundTarget, CalculateSpellRange()))
+			{
+                if (Caster is GamePlayer)
+                    MessageToCaster(LanguageMgr.GetTranslation((Caster as GamePlayer).Client, "SummonAnimistPet.CheckBeginCast.GroundTargetNotInSpellRange"), eChatType.CT_SpellResisted);
+                return;
+			}
+
+			base.FinishSpellCast(target);
+		}
 	}
 }
