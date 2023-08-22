@@ -494,7 +494,6 @@ namespace DOL.GS
                     }
                     else
                     {
-                        Console.WriteLine($"ohh killedMobXLootTemplates, there is one ");
                         // MobXLootTemplate exists and tells us the max number of items that can drop.
                         // Because we are restricting the max number of items to drop we need to traverse the list
                         // and add every 100% chance items to the loots Fixed list and add the rest to the Random list

@@ -756,35 +756,11 @@ namespace DOL.GS
             var inactiveList = new List<string>();
 			bool hasUpdatedPlayer = false;
 
-            foreach (GamePlayer observer in _observers.Values)
-            {
-				if (observer.ActiveInventoryObject != this)
-                {
-					inactiveList.Add(observer.Name);
-                    continue;
-                }
 
-                if ((observer.TargetObject is MarketExplorer) == false && observer.IsWithinRadius(this, WorldMgr.INTERACT_DISTANCE) == false)
-                {
-					observer.ActiveInventoryObject = null;
-					inactiveList.Add(observer.Name);
-                    continue;
-                }
-
-                observer.Client.Out.SendInventoryItemsUpdate(updateItems, eInventoryWindowType.Update);
-
-				// The above code is suspect, it seems to work 80% of the time, so let's make sure we update the player doing the move - Tolakram
-				if (hasUpdatedPlayer == false)
-				{
-					player.Client.Out.SendInventoryItemsUpdate(updateItems, PacketHandler.eInventoryWindowType.Update);
-				}
+			if (hasUpdatedPlayer == false)
+			{
+				player.Client.Out.SendInventoryItemsUpdate(updateItems, PacketHandler.eInventoryWindowType.Update);
 			}
-
-            // Now remove all inactive observers.
-            foreach (string observerName in inactiveList)
-            {
-                _observers.Remove(observerName);
-            }
         }
 
         /// <summary>

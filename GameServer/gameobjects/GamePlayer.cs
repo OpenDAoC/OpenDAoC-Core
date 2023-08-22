@@ -15447,6 +15447,6 @@ namespace DOL.GS
             }
         }
 
-
+        public long MovementUpdates { get; internal set; }
     }
 }

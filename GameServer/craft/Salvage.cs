@@ -196,7 +196,7 @@ namespace DOL.GS
 			player.CraftTimer.Properties.SetProperty(SALVAGED_ITEM, item);
 			player.CraftTimer.Properties.SetProperty(SALVAGE_YIELD, salvageYield);
 
-			player.CraftTimer.Start(salvageYield.Count * 500);
+			player.CraftTimer.Start(salvageYield.Count * 200);
 			return 1;
 		}
 		

@@ -17,6 +17,7 @@
  *
  */
 
+using System;
 using System.Reflection;
 using DOL.Database;
 using log4net;

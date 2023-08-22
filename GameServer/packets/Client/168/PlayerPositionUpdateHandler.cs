@@ -763,7 +763,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 				if (player == null || player == client.Player)
 					continue;
 
-				if (player.IsSimulatedPlayer && client.Player.Name != player.Name) continue;
+				if (player.IsSimulatedPlayer) continue;
 
 				if ((client.Player.InHouse || player.InHouse) && player.CurrentHouse != client.Player.CurrentHouse)
 					continue;
@@ -817,6 +817,8 @@ namespace DOL.GS.PacketHandler.Client.v168
 				(client.ClientState != GameClient.eClientState.Playing))
 				return;
 
+
+			client.Player.MovementUpdates += 1;
 			long environmentTick = GameLoop.GameLoopTime;
 			int oldSpeed = client.Player.CurrentSpeed;
 
@@ -1319,28 +1321,31 @@ namespace DOL.GS.PacketHandler.Client.v168
 			outpak190.WriteByte(0);
 			outpak190.WritePacketLength();
 
-			foreach (GamePlayer player in client.Player.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+			if (true)//client.Player.MovementUpdates % 20 == 0)
 			{
-				if (player == null || player == client.Player)
-					continue;
-
-				if ((client.Player.InHouse || player.InHouse) && player.CurrentHouse != client.Player.CurrentHouse)
-					continue;
-
-				if (player.IsSimulatedPlayer && client.Player.Name != player.Name) continue;
-                if (!client.Player.IsStealthed || player.CanDetect(client.Player))
+				foreach (GamePlayer player in client.Player.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
 				{
-					if (player.Client.Version >= GameClient.eClientVersion.Version1127)
-						player.Out.SendUDP(outpak1127);
-					else if (player.Client.Version >= GameClient.eClientVersion.Version1124)
-						player.Out.SendUDP(outpak1124);
-					else if (player.Client.Version >= GameClient.eClientVersion.Version1112)
-						player.Out.SendUDP(outpak1112);
+					if (player == null || player == client.Player)
+						continue;
+
+					if ((client.Player.InHouse || player.InHouse) && player.CurrentHouse != client.Player.CurrentHouse)
+						continue;
+
+					if (player.IsSimulatedPlayer) continue;
+					if (!client.Player.IsStealthed || player.CanDetect(client.Player))
+					{
+						if (player.Client.Version >= GameClient.eClientVersion.Version1127)
+							player.Out.SendUDP(outpak1127);
+						else if (player.Client.Version >= GameClient.eClientVersion.Version1124)
+							player.Out.SendUDP(outpak1124);
+						else if (player.Client.Version >= GameClient.eClientVersion.Version1112)
+							player.Out.SendUDP(outpak1112);
+						else
+							player.Out.SendUDP(outpak190);
+					}
 					else
-						player.Out.SendUDP(outpak190);
+						player.Out.SendObjectDelete(client.Player); //remove the stealthed player from view
 				}
-				else
-					player.Out.SendObjectDelete(client.Player); //remove the stealthed player from view
 			}
 
 			//handle closing of windows

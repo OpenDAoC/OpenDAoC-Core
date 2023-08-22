@@ -139,7 +139,7 @@ namespace DOL.GS
 					// and remove the where condition from the if above
 					if (index >= first && index <= last)
                     {
-						if (item.Realm != (int)player.Realm)
+						if (item.Realm != (int)player.Realm && item.Realm != 0)
                         {
 							if (ServerProperties.Properties.MARKET_ENABLE_LOG)
 							{
