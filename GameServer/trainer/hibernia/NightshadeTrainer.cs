@@ -33,7 +33,9 @@ namespace DOL.GS.Trainer
 			get { return eCharacterClass.Nightshade; }
 		}
 
-		public NightshadeTrainer() : base()
+		private const string weapon_id1 = "nightshade_item";
+
+        public NightshadeTrainer() : base()
 		{
 		}
 
@@ -85,9 +87,9 @@ namespace DOL.GS.Trainer
 			case "Nightshade":
 				// promote player to other class
 				if (CanPromotePlayer(player)) {
-					PromotePlayer(player, (int)eCharacterClass.Nightshade, "Some would think you mad, choosing to walk through life as a Nightshade. It is not meant for everyone, but I think it will suit you, " + source.GetName(0, false) + ". Here, from me, a small gift to aid you in your journeys.", null);	// TODO: gifts
-					//"You receive  Nightshade Initiate Boots from Lierna!"
-				}
+					PromotePlayer(player, (int)eCharacterClass.Nightshade, "Some would think you mad, choosing to walk through life as a Nightshade. It is not meant for everyone, but I think it will suit you, " + source.GetName(0, false) + ". Here, from me, a small gift to aid you in your journeys.", null);    // TODO: gifts
+					player.ReceiveItem(this, weapon_id1);
+                }
 				break;
 			}
 			return true;		

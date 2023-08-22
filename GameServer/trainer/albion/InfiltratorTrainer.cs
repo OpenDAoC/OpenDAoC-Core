@@ -33,12 +33,15 @@ namespace DOL.GS.Trainer
 			get { return eCharacterClass.Infiltrator; }
 		}
 
-		/// <summary>
-		/// Interact with trainer
-		/// </summary>
-		/// <param name="player"></param>
-		/// <returns></returns>
-		public override bool Interact(GamePlayer player)
+        private const string WEAPON_ID1 = "slash_sword_item";
+        private const string WEAPON_ID2 = "thrust_sword_item";
+
+        /// <summary>
+        /// Interact with trainer
+        /// </summary>
+        /// <param name="player"></param>
+        /// <returns></returns>
+        public override bool Interact(GamePlayer player)
 		{
 			if (!base.Interact(player)) return false;
 			
@@ -76,16 +79,29 @@ namespace DOL.GS.Trainer
 		{
 			if (!base.WhisperReceive(source, text)) return false;
 			GamePlayer player = source as GamePlayer;
-			
-			switch (text) {
-				case "join the Guild of Shadows":
-					// promote player to other class
-					if (CanPromotePlayer(player)) {
-						PromotePlayer(player, (int)eCharacterClass.Infiltrator, "TODO: (correct text) You joined the Guild of Shadows as an Infiltrator.", null);	// TODO: gifts
-					}
-					break;
-			}
-			return true;
+
+            if (CanPromotePlayer(player))
+            {
+                switch (text)
+                {
+                    case "join the Guild of Shadows":
+                        player.Out.SendMessage(this.Name + " says, \"Very well. Choose a weapon, and you shall become one of us. Which would you have, [slashing], or [thrusting]?\"", eChatType.CT_Say, eChatLoc.CL_PopupWindow);
+                        break;
+                    case "slashing":
+
+                        PromotePlayer(player, (int)eCharacterClass.Infiltrator, "Here is your Sword of the Initiate. Welcome to the Guild of Shadows.", null);
+                        player.ReceiveItem(this, WEAPON_ID1);
+
+                        break;
+                    case "thrusting":
+
+                        PromotePlayer(player, (int)eCharacterClass.Infiltrator, "Here is your Rapier of the Initiate. Welcome to the Guild of Shadows.", null);
+                        player.ReceiveItem(this, WEAPON_ID2);
+
+                        break;
+                }
+            }
+            return true;
 		}
 	}
 }

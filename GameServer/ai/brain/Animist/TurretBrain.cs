@@ -42,7 +42,6 @@ namespace DOL.AI.Brain
 
             if (!CheckSpells(eCheckSpellType.Defensive))
                 CheckSpells(eCheckSpellType.Offensive);
-            base.Think();
         }
 
         public override bool CheckSpells(eCheckSpellType type)

@@ -45,6 +45,7 @@ namespace DOL.GS.Spells
         MessageToCaster(LanguageMgr.GetTranslation((Caster as GamePlayer).Client, "SummonAnimistPet.CheckBeginCast.AlreadyHaveaPet"), eChatType.CT_SpellResisted);
         return false;
       }
+        
       return base.CheckEndCast(selectedTarget);
     }
 
@@ -60,6 +61,12 @@ namespace DOL.GS.Spells
         return new TurretMainPetTankBrain(owner);
       }
       return base.GetPetBrain(owner);
+    }
+
+    public override void FinishSpellCast(GameLiving target)
+    {
+      base.FinishSpellCast(target);
+      m_pet?.ControlledBrain?.Stay();
     }
   }
 }
