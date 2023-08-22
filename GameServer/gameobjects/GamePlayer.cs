@@ -259,6 +259,8 @@ namespace DOL.GS
 
         private eXPLogState m_xplogstate = 0;
 
+        public bool ReplaceTurret = false;
+
         /// <summary>
         /// Current warmap page
         /// </summary>
