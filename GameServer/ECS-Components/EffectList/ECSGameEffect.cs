@@ -99,7 +99,7 @@ namespace DOL.GS
             LastTick = 0;
             NextTick = 0;
             SpellHandler = initParams.SpellHandler;
-            ImmunityDuration = Math.Max(36000, 6 * (int)Duration);
+            ImmunityDuration = 60000;
         }
 
         public virtual long GetRemainingTimeForClient()
