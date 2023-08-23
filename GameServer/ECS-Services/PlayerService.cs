@@ -120,10 +120,7 @@ namespace DOL.GS
         {
             foreach (GamePlayer player in gameObject.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
             {
-                if (player.IsSimulatedPlayer == false)
-                {
-                    UpdateObjectForPlayer(player, gameObject);
-                }
+                UpdateObjectForPlayer(player, gameObject);
             }
         }
 
@@ -140,10 +137,8 @@ namespace DOL.GS
         {
             foreach (GamePlayer player in gameObject.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
             {
-                if (!player.IsSimulatedPlayer)
-                {
-                    CreateObjectForPlayer(player, gameObject);
-                }
+                CreateObjectForPlayer(player, gameObject);
+                
             }
         }
 
@@ -159,14 +154,13 @@ namespace DOL.GS
 
         private static void UpdateNpcs(GamePlayer player)
         {
-            List<GameNPC> npcsInRange = player.CurrentRegion.GetInRadius<GameNPC>(player, eGameObjectType.NPC, WorldMgr.VISIBILITY_DISTANCE, false);
             ConcurrentDictionary<GameNPC, CachedNpcValues> npcUpdateCache = player.NpcUpdateCache;
 
             foreach (var npcInCache in npcUpdateCache)
             {
                 GameNPC npc = npcInCache.Key;
 
-                if (!npcsInRange.Contains(npc) || !npc.IsVisibleTo(player))
+                if (!npc.IsWithinRadius(player, WorldMgr.VISIBILITY_DISTANCE) || npc.ObjectState != GameObject.eObjectState.Active || !npc.IsVisibleTo(player))
                     npcUpdateCache.Remove(npc, out _);
             }
 
@@ -175,6 +169,7 @@ namespace DOL.GS
             CachedNpcValues cachedTargetValues = null;
             CachedNpcValues cachedPetValues = null;
 
+            List<GameNPC> npcsInRange = player.GetObjectsInRadius<GameNPC>(eGameObjectType.NPC, WorldMgr.VISIBILITY_DISTANCE, false);
             foreach (GameNPC objectInRange in npcsInRange)
             {
                 if (!objectInRange.IsVisibleTo(player))
@@ -209,20 +204,24 @@ namespace DOL.GS
 
         private static void UpdateItems(GamePlayer player)
         {
-            List<GameStaticItem> itemsInRange = player.CurrentRegion.GetInRadius<GameStaticItem>(player, eGameObjectType.ITEM, WorldMgr.VISIBILITY_DISTANCE, false);
             ConcurrentDictionary<GameStaticItem, long> itemUpdateCache = player.ItemUpdateCache;
-
+            if (itemUpdateCache.Count > 500 && itemUpdateCache.Count % 100 == 0)
+            {
+                System.Diagnostics.Debug.WriteLine($"dangerous itemUpdateCache {itemUpdateCache.Count}");
+            }
             foreach (var itemInCache in itemUpdateCache)
             {
                 GameStaticItem item = itemInCache.Key;
 
-                if (!itemsInRange.Contains(item) || !item.IsVisibleTo(player))
+                if (!item.IsWithinRadius(player, WorldMgr.VISIBILITY_DISTANCE) || item.ObjectState != GameObject.eObjectState.Active || !item.IsVisibleTo(player))
                     itemUpdateCache.Remove(item, out _);
             }
 
+            List<GameStaticItem> itemsInRange = player.GetObjectsInRadius<GameStaticItem>(eGameObjectType.ITEM, WorldMgr.VISIBILITY_DISTANCE, false);
+
             foreach (GameStaticItem itemInRange in itemsInRange)
             {
-                if (!itemInRange.IsVisibleTo(player))
+                if (itemInRange.ObjectState != GameObject.eObjectState.Active)
                     continue;
 
                 if (!itemUpdateCache.TryGetValue(itemInRange, out _))
@@ -232,14 +231,14 @@ namespace DOL.GS
 
         private static void UpdateDoors(GamePlayer player)
         {
-            List<GameDoorBase> doorsInRange = player.CurrentRegion.GetInRadius<GameDoorBase>(player, eGameObjectType.DOOR, WorldMgr.VISIBILITY_DISTANCE, false);
+            List<GameDoorBase> doorsInRange = player.GetObjectsInRadius<GameDoorBase>(eGameObjectType.DOOR, WorldMgr.VISIBILITY_DISTANCE, false);
             ConcurrentDictionary<GameDoorBase, long> doorUpdateCache = player.DoorUpdateCache;
 
             foreach (var doorInCache in doorUpdateCache)
             {
                 GameDoorBase door = doorInCache.Key;
 
-                if (!doorsInRange.Contains(door) || !door.IsVisibleTo(player))
+                if (!door.IsWithinRadius(player, WorldMgr.VISIBILITY_DISTANCE) || door.ObjectState != GameObject.eObjectState.Active || !door.IsVisibleTo(player))
                     doorUpdateCache.Remove(door, out _);
             }
 

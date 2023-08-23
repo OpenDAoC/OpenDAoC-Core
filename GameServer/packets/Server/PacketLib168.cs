@@ -714,6 +714,7 @@ namespace DOL.GS.PacketHandler
 
 		public virtual void SendObjectGuildID(GameObject obj, Guild guild)
 		{
+			if (m_gameClient.Player.IsSimulatedPlayer) return;
 			using (var pak = new GSTCPPacketOut(GetPacketCode(eServerPackets.ObjectGuildID)))
 			{
 				pak.WriteShort((ushort) obj.ObjectID);
@@ -871,6 +872,8 @@ namespace DOL.GS.PacketHandler
 			else if (obj is GameNPC)
 				oType = ((GameLiving) obj).IsAlive ? 1 : 0;
 
+			if (m_gameClient.Player.IsSimulatedPlayer) return;
+			
 			using (var pak = new GSTCPPacketOut(GetPacketCode(eServerPackets.RemoveObject)))
 			{
 				pak.WriteShort((ushort) obj.ObjectID);

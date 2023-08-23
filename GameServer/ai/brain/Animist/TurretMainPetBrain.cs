@@ -131,7 +131,7 @@ public class TurretMainPetBrain : TurretBrain
         Awakened = true;
         GetPlayerOwner()?.Out.SendMessage("You channel nature's power into your pet, causing it to awaken. You can no longer focus on controlling lesser turrets. Commanding your pet to 'Stay' will cause it to slumber once more.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         //kill all nearby FnF turrets when activating main turret follow mode
-        foreach (GameNPC npc in Body.CurrentRegion.GetNPCsInRadius(Body, 6000, true))
+        foreach (GameNPC npc in Body.CurrentRegion.GetNPCsInRadius(Body, 6000))
         {
             if (npc is not TurretPet || npc.Brain is not TurretFNFBrain || !npc.IsAlive)
                 continue;
@@ -143,7 +143,7 @@ public class TurretMainPetBrain : TurretBrain
 
     private void AbsorbNearbyFnFs()
     {
-        foreach (GameNPC npc in Body.CurrentRegion.GetNPCsInRadius(Body, 1500, true))
+        foreach (GameNPC npc in Body.CurrentRegion.GetNPCsInRadius(Body, 1500))
         {
             if (npc is not TurretPet || npc.Brain is not TurretFNFBrain || !npc.IsAlive)
                 continue;

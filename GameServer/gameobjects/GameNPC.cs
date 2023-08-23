@@ -2887,8 +2887,8 @@ namespace DOL.GS
 				List<GameNPC> waypoints = WorldMgr.GetNPCsByGuild("waypoint", eRealm.None);
 				Console.WriteLine($"TOTAL_NPC_DEATHS: {TOTAL_NPC_DEATHS} tping {killer.Name} {waypoints.Count} waypoints");
 				GameNPC waypoint = waypoints.OrderBy(a => System.Guid.NewGuid().ToString()).FirstOrDefault();
-				killer.MoveTo(waypoint.CurrentRegionID, waypoint.X, waypoint.Y, waypoint.Z, waypoint.Heading);
-			}
+				killer.MoveTo(waypoint.CurrentRegionID, waypoint.X + Util.Random(-30, 30), waypoint.Y + Util.Random(-30, 30), waypoint.Z, waypoint.Heading);
+            }
 			try
 			{
 				Brain?.KillFSM();
@@ -4304,7 +4304,7 @@ namespace DOL.GS
 			{
 				case "b": // Broadcast message without "[Broadcast] {0}:" string start
 				{
-					foreach (GamePlayer player in CurrentRegion.GetPlayersInRadius(this, 25000, false))
+					foreach (GamePlayer player in GetPlayersInRadius(25000))
 					{
 					  player.Out.SendMessage(text, eChatType.CT_Broadcast, eChatLoc.CL_ChatWindow);
 					}

@@ -1075,84 +1075,77 @@ namespace DOL.GS
 
 		#region ObjectsInRadius
 
-		public List<GamePlayer> GetPlayersInRadius(ushort radiusToCheck, bool ignoreZ = false)
+		private Dictionary<eGameObjectType, (object, ushort, long)> _objectsInRadiusCache = new()
 		{
-			if (CurrentRegion != null)
+			{ eGameObjectType.PLAYER, (null, 0, 0) },
+			{ eGameObjectType.NPC, (null, 0, 0) },
+			{ eGameObjectType.ITEM, (null, 0, 0) },
+			{ eGameObjectType.DOOR, (null, 0, 0) }
+		};
+
+		public List<T> GetObjectsInRadius<T>(eGameObjectType objectType, ushort radiusToCheck, bool ignoreZ = false)  where T : GameObject
+		{
+			List<T> result = new();
+
+			if (CurrentRegion == null)
+				return result;
+
+			// Avoids server freeze.
+			if (CurrentRegion.GetZone(X, Y) == null)
 			{
-				// Avoids server freeze.
-				if (CurrentRegion.GetZone(X, Y) == null)
+				if (this is GamePlayer player && !player.TempProperties.GetProperty("isbeingbanned", false))
 				{
-					if (this is GamePlayer player && !player.TempProperties.GetProperty("isbeingbanned", false))
-					{
-						player.TempProperties.SetProperty("isbeingbanned", true);
-						player.MoveToBind();
-					}
+					player.TempProperties.SetProperty("isbeingbanned", true);
+					player.MoveToBind();
 				}
-				else
-					return CurrentRegion.GetPlayersInRadius(this, radiusToCheck, ignoreZ);
+
+				return result;
 			}
 
-			return new();
+			var cachedValues = _objectsInRadiusCache[objectType];
+
+			if (cachedValues.Item3 >= GameLoop.GameLoopTime)
+			{
+				if (cachedValues.Item2 <= radiusToCheck)
+				{
+					if (cachedValues.Item2 == radiusToCheck)
+						return cachedValues.Item1 as List<T>;
+				}
+				else
+				{
+					foreach (T @object in cachedValues.Item1 as List<T>)
+					{
+						if (IsWithinRadius(@object, radiusToCheck))
+							result.Add(@object);
+					}
+
+					return result;
+				}
+			}
+
+			result = CurrentRegion.GetInRadius<T>(this, objectType, radiusToCheck);
+			_objectsInRadiusCache[objectType] = (result, radiusToCheck, GameLoop.GameLoopTime + 500);
+			return result;
 		}
 
-		public List<GameNPC> GetNPCsInRadius(ushort radiusToCheck, bool ignoreZ = false)
+		public List<GamePlayer> GetPlayersInRadius(ushort radiusToCheck)
 		{
-			if (CurrentRegion != null)
-			{
-				// Avoids server freeze.
-				if (CurrentRegion.GetZone(X, Y) == null)
-				{
-					if (this is GamePlayer player && !player.TempProperties.GetProperty("isbeingbanned", false))
-					{
-						player.TempProperties.SetProperty("isbeingbanned", true);
-						player.MoveToBind();
-					}
-				}
-				else
-					return CurrentRegion.GetNPCsInRadius(this, radiusToCheck, ignoreZ);
-			}
+			return GetObjectsInRadius<GamePlayer>(eGameObjectType.PLAYER, radiusToCheck);
+		}
 
-			return new();
+		public List<GameNPC> GetNPCsInRadius(ushort radiusToCheck)
+		{
+			return GetObjectsInRadius<GameNPC>(eGameObjectType.NPC, radiusToCheck);
 		}
 
 		public List<GameStaticItem> GetItemsInRadius(ushort radiusToCheck)
 		{
-			if (CurrentRegion != null)
-			{
-				// Avoids server freeze.
-				if (CurrentRegion.GetZone(X, Y) == null)
-				{
-					if (this is GamePlayer player && !player.TempProperties.GetProperty("isbeingbanned", false))
-					{
-						player.TempProperties.SetProperty("isbeingbanned", true);
-						player.MoveToBind();
-					}
-				}
-				else
-					return CurrentRegion.GetItemsInRadius(this, radiusToCheck);
-			}
-
-			return new();
+			return GetObjectsInRadius<GameStaticItem>(eGameObjectType.ITEM, radiusToCheck);
 		}
 
 		public List<GameDoorBase> GetDoorsInRadius(ushort radiusToCheck)
 		{
-			if (CurrentRegion != null)
-			{
-				// Avoids server freeze.
-				if (CurrentRegion.GetZone(X, Y) == null)
-				{
-					if (this is GamePlayer player && !player.TempProperties.GetProperty("isbeingbanned", false))
-					{
-						player.TempProperties.SetProperty("isbeingbanned", true);
-						player.MoveToBind();
-					}
-				}
-				else
-					return CurrentRegion.GetDoorsInRadius(this, radiusToCheck);
-			}
-
-			return new();
+			return GetObjectsInRadius<GameDoorBase>(eGameObjectType.DOOR, radiusToCheck);
 		}
 
 		#endregion

@@ -97,7 +97,7 @@ namespace DOL.GS.Spells
                 }
             }
 
-            var npcCache = Caster.CurrentRegion.GetNPCsInRadius(Caster.GroundTarget, (ushort) Properties.TURRET_AREA_CAP_RADIUS, true);
+            var npcCache = Caster.CurrentRegion.GetNPCsInRadius(Caster.GroundTarget, (ushort) Properties.TURRET_AREA_CAP_RADIUS);
 
             foreach (GameNPC npc in npcCache)
             {

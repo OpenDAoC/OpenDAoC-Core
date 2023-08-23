@@ -72,6 +72,7 @@ namespace DOL.GS.PacketHandler
 
 		public override void SendLivingEquipmentUpdate(GameLiving living)
 		{
+			if (m_gameClient.Player.IsSimulatedPlayer) return;
 			using (GSTCPPacketOut pak = new GSTCPPacketOut(GetPacketCode(eServerPackets.EquipmentUpdate)))
 			{
 				ICollection<InventoryItem> items = null;
@@ -143,6 +144,8 @@ namespace DOL.GS.PacketHandler
 		{
 			if (m_gameClient.Player == null || npc.IsVisibleTo(m_gameClient.Player) == false)
 				return;
+			if (m_gameClient.Player.IsSimulatedPlayer) return;
+
 
 			//Added by Suncheck - Mines are not shown to enemy players
 			if (npc is GameMine)

@@ -139,7 +139,6 @@ namespace DOL.GS.Scripts
                               " I am able to channel energy to transport you to distant lands. I can send you to the following locations:\n\n" +
                               "[Druim Ligen] in Connacht or \n[Druim Cain] in Bri Leith,\n" +
                               "[Shannon Estuary] watchtower,\n" +
-                              "[Domnann] Grove in the [Shrouded Isles],\n" +
                               "[Tir na Nog] our glorious capital,\n" +
                               "[Entrance] to the areas of [Housing]\n\n" +
                               "or one of the many [towns] throughout Hibernia.";

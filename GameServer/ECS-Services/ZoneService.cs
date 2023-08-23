@@ -19,6 +19,8 @@ namespace DOL.GS
 
             List<ObjectChangingSubZone> list = EntityManager.UpdateAndGetAll<ObjectChangingSubZone>(EntityManager.EntityType.ObjectChangingSubZone, out int lastValidIndex);
 
+            int fails = 0;
+
             // Remove objects from one sub zone, and add them to another.
             Parallel.For(0, lastValidIndex + 1, i =>
             {
