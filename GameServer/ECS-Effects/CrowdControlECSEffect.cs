@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using DOL.GS.Spells;
 using DOL.GS.PacketHandler;
@@ -88,6 +89,14 @@ namespace DOL.GS
             // "{0} recovers from the stun."
             OnEffectExpiresMsg(Owner, true, false, true);
 
+        }
+    }
+
+    public class MeleeStunECSGameEffect : StunECSGameEffect
+    {
+        public MeleeStunECSGameEffect(ECSGameEffectInitParams initParams) : base(initParams)
+        {
+            ImmunityDuration = Math.Min(Math.Max(30000, 6 * (int)Duration), 60000); //min duration of 30s, max duration of 60s
         }
     }
 
