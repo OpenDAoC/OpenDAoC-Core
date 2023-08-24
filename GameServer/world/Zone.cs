@@ -20,6 +20,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using System.Threading;
 using DOL.Database;
@@ -354,9 +355,9 @@ namespace DOL.GS
         /// The found objects are appended to the given 'partialList'.
         /// </summary>
         /// <param name="partialList">a non-null list</param>
-        public void GetObjectsInRadius<T>(Point3D point, eGameObjectType objectType, ushort radius, List<T> partialList) where T : GameObject
+        public void GetObjectsInRadius<T>(Point3D point, eGameObjectType objectType, ushort radius, List<T> partialList, HashSet<int> entityIgnoreList) where T : GameObject
         {
-            GetObjectsInRadius(point.X, point.Y, point.Z, objectType, radius, partialList);
+            GetObjectsInRadius(point.X, point.Y, point.Z, objectType, radius, partialList, entityIgnoreList);
         }
 
         /// <summary>
@@ -364,7 +365,7 @@ namespace DOL.GS
         /// The found objects are appended to the given 'partialList'.
         /// </summary>
         /// <param name="partialList">a non-null list</param>
-        public void GetObjectsInRadius<T>(int x, int y, int z, eGameObjectType objectType, ushort radius, List<T> partialList) where T : GameObject
+        public void GetObjectsInRadius<T>(int x, int y, int z, eGameObjectType objectType, ushort radius, List<T> partialList, HashSet<int> entityIgnoreList) where T : GameObject
         {
             if (!_initialized)
                 InitializeZone();
@@ -431,7 +432,6 @@ namespace DOL.GS
                     for (LinkedListNode<GameObject> node = reader.Current(); node != null; node = reader.Next())
                     {
                         GameObject gameObject = node.Value;
-
                         // Inactive or deleted objects can't remove themselves.
                         if (gameObject.ObjectState != GameObject.eObjectState.Active || gameObject.CurrentRegion != ZoneRegion)
                         {
@@ -442,6 +442,7 @@ namespace DOL.GS
 
                             continue;
                         }
+                        if (entityIgnoreList.Contains(gameObject.ObjectID)) continue;
 
                         if (ignoreDistance || IsWithinSquaredRadius(x, y, z, gameObject.X, gameObject.Y, gameObject.Z, sqRadius))
                             partialList.Add(gameObject as T);

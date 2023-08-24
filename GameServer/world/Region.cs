@@ -76,6 +76,12 @@ namespace DOL.GS
         {
             get { return m_objectsInRegion; }
         }
+        
+
+        public override int GetHashCode()
+        {
+            return ID;
+        }
 
         /// <summary>
         /// This array holds a bitarray
@@ -1440,21 +1446,22 @@ namespace DOL.GS
 
         #region Get in radius
 
-        public List<T> GetInRadius<T>(Point3D point, eGameObjectType objectType, ushort radius) where T : GameObject
+        public List<T> GetInRadius<T>(Point3D point, eGameObjectType objectType, ushort radius, HashSet<int> entityIgnoreList = null) where T : GameObject
         {
+            entityIgnoreList = entityIgnoreList ?? new HashSet<int>();
             // Check if we are around borders of a zone.
             Zone startingZone = GetZone(point.X, point.Y);
 
             if (startingZone != null)
             {
                 List<T> list = new();
-                startingZone.GetObjectsInRadius(point, objectType, radius, list);
+                startingZone.GetObjectsInRadius(point, objectType, radius, list, entityIgnoreList);
                 uint sqRadius = (uint) radius * radius;
 
                 foreach (Zone currentZone in m_zones)
                 {
                     if (currentZone != startingZone && currentZone.ObjectCount > 0 && CheckShortestDistance(currentZone, point.X, point.Y, sqRadius))
-                        currentZone.GetObjectsInRadius(point, objectType, radius, list);
+                        currentZone.GetObjectsInRadius(point, objectType, radius, list, entityIgnoreList);
                 }
 
                 return list;

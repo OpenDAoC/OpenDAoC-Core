@@ -1076,9 +1076,11 @@ namespace DOL.GS
 			};
 		}
 
-		public List<T> GetObjectsInRadius<T>(eGameObjectType objectType, ushort radiusToCheck)  where T : GameObject
+		public List<T> GetObjectsInRadius<T>(eGameObjectType objectType, ushort radiusToCheck, HashSet<int> entityIgnoreList = null)  where T : GameObject
 		{
-			List<T> result = new();
+            entityIgnoreList = entityIgnoreList ?? new HashSet<int>();
+
+            List<T> result = new();
 
 			if (CurrentRegion == null)
 				return result;
@@ -1116,7 +1118,7 @@ namespace DOL.GS
 				}
 			}
 
-			result = CurrentRegion.GetInRadius<T>(this, objectType, radiusToCheck);
+			result = CurrentRegion.GetInRadius<T>(this, objectType, radiusToCheck, entityIgnoreList);
 			_objectsInRadiusCache[objectType] = (result, radiusToCheck, GameLoop.GameLoopTime + 500);
 			return result;
 		}

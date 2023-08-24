@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
 using DOL.GS.Housing;
@@ -64,7 +65,7 @@ namespace DOL.GS
                         long stopTick = GameLoop.GetCurrentTime();
 
                         if (stopTick - startTick > 25)
-                            log.Warn($"Long {SERVICE_NAME}.{nameof(client.PacketProcessor.ProcessTcpQueue)} for {client.Account.Name}({client.SessionID}) Time: {stopTick - startTick}ms");
+                            log.Warn($"Long {SERVICE_NAME}.{nameof(client.PacketProcessor.ProcessTcpQueue)} for {client.Account?.Name}({client.SessionID}) Time: {stopTick - startTick}ms");
                     }
                     catch (Exception e)
                     {
@@ -176,21 +177,40 @@ namespace DOL.GS
         {
             ConcurrentDictionary<GameNPC, CachedNpcValues> npcUpdateCache = player.NpcUpdateCache;
 
+            GameObject targetObject = player.TargetObject;
+            GameNPC pet = player.ControlledBrain?.Body;
+            CachedNpcValues cachedTargetValues = null;
+            CachedNpcValues cachedPetValues = null;
             foreach (var npcInCache in npcUpdateCache)
             {
                 GameNPC npc = npcInCache.Key;
 
                 if (!npc.IsWithinRadius(player, WorldMgr.VISIBILITY_DISTANCE) || npc.ObjectState != GameObject.eObjectState.Active || !npc.IsVisibleTo(player))
                     npcUpdateCache.Remove(npc, out _);
+                else  if (!npcUpdateCache.TryGetValue(npc, out CachedNpcValues cachedNpcValues))
+                    UpdateObjectForPlayer(player, npc);
+                else if (cachedNpcValues.Time + Properties.WORLD_NPC_UPDATE_INTERVAL < GameLoop.GameLoopTime)
+                    UpdateObjectForPlayer(player, npc);
+                else if (cachedNpcValues.Time + 250 < GameLoop.GameLoopTime)
+                {
+                    // `GameNPC.HealthPercent` is a bit of an expensive call. Do it last.
+                    if (npc == targetObject)
+                    {
+                        if (npc.HealthPercent > cachedNpcValues.HealthPercent)
+                            cachedTargetValues = cachedNpcValues;
+                    }
+                    else if (npc == pet)
+                    {
+                        if (npc.HealthPercent > cachedNpcValues.HealthPercent)
+                            cachedPetValues = cachedNpcValues;
+                    }
+                }
+
             }
 
-            List<GameNPC> npcsInRange = player.GetObjectsInRadius<GameNPC>(eGameObjectType.NPC, WorldMgr.VISIBILITY_DISTANCE);
-            GameObject targetObject = player.TargetObject;
-            GameNPC pet = player.ControlledBrain?.Body;
-            CachedNpcValues cachedTargetValues = null;
-            CachedNpcValues cachedPetValues = null;
 
-            List<GameNPC> npcsInRange = player.GetObjectsInRadius<GameNPC>(eGameObjectType.NPC, WorldMgr.VISIBILITY_DISTANCE, false);
+            HashSet<int> cachedEntityIds = npcUpdateCache.Keys.Select(A => A.ObjectID).ToHashSet();
+            List<GameNPC> npcsInRange = player.GetObjectsInRadius<GameNPC>(eGameObjectType.NPC, WorldMgr.VISIBILITY_DISTANCE, cachedEntityIds);
             foreach (GameNPC objectInRange in npcsInRange)
             {
                 if (!objectInRange.IsVisibleTo(player))

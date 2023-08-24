@@ -424,7 +424,7 @@ namespace DOL.GS.PacketHandler
 
             while (queue.TryPeek(out byte[] packet))
             {
-                if (count + packet.Length > buffer.Length)
+                if (buffer != null && count + packet.Length > buffer.Length)
                 {
                     empty = false;
                     return count;
