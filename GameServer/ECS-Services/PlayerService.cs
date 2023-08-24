@@ -205,7 +205,7 @@ namespace DOL.GS
         private static void UpdateItems(GamePlayer player)
         {
             ConcurrentDictionary<GameStaticItem, long> itemUpdateCache = player.ItemUpdateCache;
-            if (itemUpdateCache.Count > 500 && itemUpdateCache.Count % 100 == 0)
+            if (itemUpdateCache.Count > 300 && itemUpdateCache.Count % 30 == 0)
             {
                 System.Diagnostics.Debug.WriteLine($"dangerous itemUpdateCache {itemUpdateCache.Count}");
             }

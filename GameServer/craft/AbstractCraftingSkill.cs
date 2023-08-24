@@ -121,19 +121,19 @@ namespace DOL.GS
 		public virtual void CraftItem(GamePlayer player, Recipe recipe)
 		{
 			if (!CanPlayerStartToCraftItem(player, recipe))
-			{
-				return;
+            {
+                return;
 			}
 
 			if (player.IsCrafting)
-			{
-				StopCraftingCurrentItem(player, recipe.Product);
+            {
+                StopCraftingCurrentItem(player, recipe.Product);
 				return;
 			}
 
 			int craftingTime = GetCraftingTime(player, recipe);
 
-			var chanceToMakeItem = CalculateChanceToMakeItem(player, recipe.Level);
+            var chanceToMakeItem = CalculateChanceToMakeItem(player, recipe.Level);
 			player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "AbstractCraftingSkill.CraftItem.BeginWork", recipe.Product.Name, chanceToMakeItem.ToString()), eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
 			player.Out.SendTimerWindow(LanguageMgr.GetTranslation(player.Client.Account.Language, "AbstractCraftingSkill.CraftItem.CurrentlyMaking", recipe.Product.Name), craftingTime);
 
@@ -163,34 +163,33 @@ namespace DOL.GS
 		{
 			
 			player.TempProperties.SetProperty("RecipeToCraft", recipe);
-			
-			if (!GameServer.ServerRules.IsAllowedToCraft(player, recipe.Product))
+
+            if (!GameServer.ServerRules.IsAllowedToCraft(player, recipe.Product))
 			{
 				return false;
 			}
-
 			if (!CheckForTools(player, recipe))
+            {
+                return false;
+			}
+
+            if (!CheckSecondCraftingSkillRequirement(player, recipe))
 			{
 				return false;
 			}
 
-			if (!CheckSecondCraftingSkillRequirement(player, recipe))
+            if (!CheckRawMaterials(player, recipe))
 			{
 				return false;
-			}
+            }
 
-			if (!CheckRawMaterials(player, recipe))
-			{
-				return false;
-			}
-
-			if (player.IsMoving || player.IsStrafing)
+            if (player.IsMoving || player.IsStrafing)
 			{
 				player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "AbstractCraftingSkill.CraftItem.MoveAndInterrupt"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return false;
 			}
 
-			if (player.InCombat)
+            if (player.InCombat)
 			{
 				player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "AbstractCraftingSkill.CraftItem.CantCraftInCombat"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return false;
@@ -200,10 +199,10 @@ namespace DOL.GS
 			{
 				player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "AbstractCraftingSkill.CraftItem.CantCraftCasting"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return false;
-			}
-			
+            }
 
-			return true;
+
+            return true;
 		}
 
 		#endregion
@@ -275,6 +274,7 @@ namespace DOL.GS
 
 		public virtual bool CheckRawMaterials(GamePlayer player, Recipe recipe)
         {
+			if (player.IsSimulatedPlayer) return true;
 			ArrayList missingMaterials = null;
 
 			long totalPrice = 0;
@@ -382,7 +382,6 @@ namespace DOL.GS
 				}
 				
 			}
-
 			player.Out.SendUpdateCraftingSkills();
 		}
 		#endregion
@@ -390,6 +389,7 @@ namespace DOL.GS
 		#region Use materials and created crafted item
 		public virtual bool RemoveUsedMaterials(GamePlayer player, Recipe recipe)
 		{
+			if (player.IsSimulatedPlayer) return true;
 			Dictionary<int, int?> dataSlots = new Dictionary<int, int?>(10);
 
 			lock (player.Inventory)
