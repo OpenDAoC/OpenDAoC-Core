@@ -735,22 +735,22 @@ namespace DOL.GS
         {
 			House house = HouseMgr.GetHouse(HouseNumber);
 
+			
 			if (house == null)
 			{
-				log.ErrorFormat("CM: Can't find house #{0}!", HouseNumber);
-				return false;
+                //house may be empty lot
+                log.WarnFormat("CM: Can't find house #{0}!", HouseNumber);
+                return false;
 			}
 
 			SetInventoryTemplate();
 
 			var houseCM = DOLDB<HouseConsignmentMerchant>.SelectObject(DB.Column("HouseNumber").IsEqualTo(HouseNumber));
 			if (houseCM != null)
-			{
 				TotalMoney = houseCM.Money;
-			}
 			else
 			{
-				log.ErrorFormat("CM: Can't find HouseConsignmentMerchant entry for CM on lot {0}!", HouseNumber);
+				log.WarnFormat("CM: Can't find HouseConsignmentMerchant entry for CM on lot {0}!", HouseNumber);
 				return false;
 			}
 
