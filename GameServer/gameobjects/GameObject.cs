@@ -170,11 +170,8 @@ namespace DOL.GS
 			if (obj == null)
 				return false;
 
-            return base.IsWithinRadius(obj, radius, ignoreZ);
-        }	
-
-			return base.IsWithinRadius(obj, radius);
-		}
+            return base.IsWithinRadius(obj, radius, false);
+        }
 
 		/// <summary>
 		/// determines wether a target object is front
