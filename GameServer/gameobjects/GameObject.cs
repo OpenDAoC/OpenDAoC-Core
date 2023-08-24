@@ -137,16 +137,10 @@ namespace DOL.GS
         /// <returns>Distance or int.MaxValue if distance cannot be calculated</returns>
         public override int GetDistanceTo( IPoint3D point )
         {
-			GameObject obj = point as GameObject;
-
-			if ( obj == null || this.CurrentRegionID == obj.CurrentRegionID )
-			{
-				return base.GetDistanceTo( point );
-			}
-			else
-			{
-				return int.MaxValue;
-			}
+            if (point is not GameObject obj || (obj.ObjectState == eObjectState.Active && CurrentRegionID == obj.CurrentRegionID))
+                return base.GetDistanceTo(point);
+            else
+                return int.MaxValue;
         }
 
         /// <summary>
@@ -157,45 +151,36 @@ namespace DOL.GS
         /// <returns>Adjusted distance or int.MaxValue if distance cannot be calculated</returns>
         public override int GetDistanceTo( IPoint3D point, double zfactor )
         {
-			GameObject obj = point as GameObject;
-
-			if ( obj == null || this.CurrentRegionID == obj.CurrentRegionID )
-			{
-				return base.GetDistanceTo( point, zfactor );
-			}
-			else
-			{
-				return int.MaxValue;
-			}
+            if (point is not GameObject obj || (obj.ObjectState == eObjectState.Active && CurrentRegionID == obj.CurrentRegionID))
+                return base.GetDistanceTo(point);
+            else
+                return int.MaxValue;
         }
 
-		/// <summary>
-		/// Checks if an object is within a given radius, optionally ignoring z values
-		/// </summary>
-		/// <param name="obj">Target object</param>
-		/// <param name="radius">Radius</param>
-		/// <param name="ignoreZ">Ignore Z values</param>
-		/// <returns>False if the object is null, in a different region, or outside the radius; otherwise true</returns>
-		public bool IsWithinRadius(GameObject obj, int radius, bool ignoreZ = false)
-		{
-			if (obj == null)
-				return false;
+        /// <summary>
+        /// Checks if an object is within a given radius, optionally ignoring z values
+        /// </summary>
+        /// <param name="obj">Target object</param>
+        /// <param name="radius">Radius</param>
+        /// <param name="ignoreZ">Ignore Z values</param>
+        /// <returns>False if the object is null, in a different region, or outside the radius; otherwise true</returns>
+        public bool IsWithinRadius(GameObject obj, int radius, bool ignoreZ = false)
+        {
+            if (obj.ObjectState != eObjectState.Active || CurrentRegionID != obj.CurrentRegionID)
+                return false;
 
-			if (this.CurrentRegionID != obj.CurrentRegionID)
-				return false;
+            return base.IsWithinRadius(obj, radius, ignoreZ);
+        }	
 
-			return base.IsWithinRadius(obj, radius, ignoreZ);
-		}
-
-		/// <summary>
-		/// determines wether a target object is front
-		/// in front is defined as north +- viewangle/2
-		/// </summary>
-		/// <param name="target"></param>
-		/// <param name="viewangle"></param>
-		/// <param name="rangeCheck"></param>
-		/// <returns></returns>
-		public virtual bool IsObjectInFront(GameObject target, double viewangle, int alwaysTrueRange = 32)
+        /// <summary>
+        /// determines wether a target object is front
+        /// in front is defined as north +- viewangle/2
+        /// </summary>
+        /// <param name="target"></param>
+        /// <param name="viewangle"></param>
+        /// <param name="rangeCheck"></param>
+        /// <returns></returns>
+        public virtual bool IsObjectInFront(GameObject target, double viewangle, int alwaysTrueRange = 32)
 		{
 			if (target == null)
 				return false;
@@ -293,6 +278,7 @@ namespace DOL.GS
 		public virtual bool IsVisibleTo(GameObject checkObject)
 		{
 			if (checkObject == null ||
+				ObjectState != eObjectState.Active || 
 				CurrentRegion != checkObject.CurrentRegion ||
 				InHouse != checkObject.InHouse ||
 				(InHouse && checkObject.InHouse && CurrentHouse != checkObject.CurrentHouse))
@@ -1101,12 +1087,12 @@ namespace DOL.GS
 
 				return result;
 			}
-
+			
 			var cachedValues = _objectsInRadiusCache[objectType];
 
 			if (cachedValues.Item3 >= GameLoop.GameLoopTime)
 			{
-				if (cachedValues.Item2 <= radiusToCheck)
+                if (cachedValues.Item2 <= radiusToCheck)
 				{
 					if (cachedValues.Item2 == radiusToCheck)
 						return cachedValues.Item1 as List<T>;

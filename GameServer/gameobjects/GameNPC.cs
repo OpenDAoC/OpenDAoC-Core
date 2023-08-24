@@ -2885,7 +2885,7 @@ namespace DOL.GS
 			if (TOTAL_NPC_DEATHS % 50 == 0 && killer is GamePlayer pplayer && pplayer != null && pplayer.IsSimulatedPlayer)
 			{
 				List<GameNPC> waypoints = WorldMgr.GetNPCsByGuild("waypoint", eRealm.None);
-				Console.WriteLine($"TOTAL_NPC_DEATHS: {TOTAL_NPC_DEATHS} tping {killer.Name} {waypoints.Count} waypoints");
+				System.Diagnostics.Debug.WriteLine($"{DateTime.UtcNow.ToString()} TOTAL_NPC_DEATHS: {TOTAL_NPC_DEATHS} tping {killer.Name} {waypoints.Count} waypoints");
 				GameNPC waypoint = waypoints.OrderBy(a => System.Guid.NewGuid().ToString()).FirstOrDefault();
 				killer.MoveTo(waypoint.CurrentRegionID, waypoint.X + Util.Random(-30, 30), waypoint.Y + Util.Random(-30, 30), waypoint.Z, waypoint.Heading);
             }
