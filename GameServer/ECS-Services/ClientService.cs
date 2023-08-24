@@ -10,46 +10,66 @@ using log4net;
 
 namespace DOL.GS
 {
-    public static class PlayerService
+    public static class ClientService
     {
         private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
-        private const string SERVICE_NAME = nameof(PlayerService);
+        private const string SERVICE_NAME = nameof(ClientService);
 
         public static void Tick()
         {
             GameLoop.CurrentServiceTick = SERVICE_NAME;
             Diagnostics.StartPerfCounter(SERVICE_NAME);
 
-            List<GamePlayer> list = EntityManager.UpdateAndGetAll<GamePlayer>(EntityManager.EntityType.Player, out int lastValidIndex);
+            List<GameClient> list = EntityManager.UpdateAndGetAll<GameClient>(EntityManager.EntityType.Client, out int lastValidIndex);
 
             Parallel.For(0, lastValidIndex + 1, i =>
             {
-                GamePlayer player = list[i];
+                GameClient client = list[i];
 
-                if (player?.EntityManagerId.IsSet != true ||
-                    player.Client.ClientState != GameClient.eClientState.Playing ||
-                    player.ObjectState != GameObject.eObjectState.Active)
-                {
+                if (client?.EntityManagerId.IsSet != true)
                     return;
+
+                GamePlayer player = client.Player;
+
+                if (player != null &&
+                    player.Client.ClientState == GameClient.eClientState.Playing &&
+                    player.ObjectState == GameObject.eObjectState.Active)
+                {
+                    try
+                    {
+                        if (player.LastWorldUpdate + Properties.WORLD_PLAYER_UPDATE_INTERVAL < GameLoop.GameLoopTime)
+                        {
+                            long startTick = GameLoop.GetCurrentTime();
+                            UpdateWorld(player);
+                            long stopTick = GameLoop.GetCurrentTime();
+
+                            if (stopTick - startTick > 25)
+                                log.Warn($"Long {SERVICE_NAME}.{nameof(UpdateWorld)} for {player.Name}({player.ObjectID}) Time: {stopTick - startTick}ms");
+                        }
+
+                        player.movementComponent.Tick(GameLoop.GameLoopTime);
+                    }
+                    catch (Exception e)
+                    {
+                        ServiceUtils.HandleServiceException(e, SERVICE_NAME, client, player);
+                    }
                 }
 
-                try
+                if (client.IsConnected)
                 {
-                    if (player.LastWorldUpdate + Properties.WORLD_PLAYER_UPDATE_INTERVAL < GameLoop.GameLoopTime)
+                    try
                     {
                         long startTick = GameLoop.GetCurrentTime();
-                        UpdateWorld(player);
+                        client.PacketProcessor?.ProcessTcpQueue();
                         long stopTick = GameLoop.GetCurrentTime();
 
                         if (stopTick - startTick > 25)
-                            log.Warn($"Long {SERVICE_NAME}.{nameof(Tick)} for {player.Name}({player.ObjectID}) Time: {stopTick - startTick}ms");
+                            log.Warn($"Long {SERVICE_NAME}.{nameof(client.PacketProcessor.ProcessTcpQueue)} for {client.Account.Name}({client.SessionID}) Time: {stopTick - startTick}ms");
                     }
-
-                    player.movementComponent.Tick(GameLoop.GameLoopTime);
-                }
-                catch (Exception e)
-                {
-                    ServiceUtils.HandleServiceException(e, SERVICE_NAME, player, player);
+                    catch (Exception e)
+                    {
+                        ServiceUtils.HandleServiceException(e, SERVICE_NAME, client, player);
+                    }
                 }
             });
 
@@ -164,6 +184,7 @@ namespace DOL.GS
                     npcUpdateCache.Remove(npc, out _);
             }
 
+            List<GameNPC> npcsInRange = player.GetObjectsInRadius<GameNPC>(eGameObjectType.NPC, WorldMgr.VISIBILITY_DISTANCE);
             GameObject targetObject = player.TargetObject;
             GameNPC pet = player.ControlledBrain?.Body;
             CachedNpcValues cachedTargetValues = null;
@@ -217,7 +238,7 @@ namespace DOL.GS
                     itemUpdateCache.Remove(item, out _);
             }
 
-            List<GameStaticItem> itemsInRange = player.GetObjectsInRadius<GameStaticItem>(eGameObjectType.ITEM, WorldMgr.VISIBILITY_DISTANCE, false);
+            List<GameStaticItem> itemsInRange = player.GetObjectsInRadius<GameStaticItem>(eGameObjectType.ITEM, WorldMgr.VISIBILITY_DISTANCE);
 
             foreach (GameStaticItem itemInRange in itemsInRange)
             {
@@ -231,7 +252,6 @@ namespace DOL.GS
 
         private static void UpdateDoors(GamePlayer player)
         {
-            List<GameDoorBase> doorsInRange = player.GetObjectsInRadius<GameDoorBase>(eGameObjectType.DOOR, WorldMgr.VISIBILITY_DISTANCE, false);
             ConcurrentDictionary<GameDoorBase, long> doorUpdateCache = player.DoorUpdateCache;
 
             foreach (var doorInCache in doorUpdateCache)
@@ -241,6 +261,8 @@ namespace DOL.GS
                 if (!door.IsWithinRadius(player, WorldMgr.VISIBILITY_DISTANCE) || door.ObjectState != GameObject.eObjectState.Active || !door.IsVisibleTo(player))
                     doorUpdateCache.Remove(door, out _);
             }
+
+            List<GameDoorBase> doorsInRange = player.GetObjectsInRadius<GameDoorBase>(eGameObjectType.DOOR, WorldMgr.VISIBILITY_DISTANCE);
 
             foreach (GameDoorBase doorInRange in doorsInRange)
             {
@@ -259,18 +281,18 @@ namespace DOL.GS
 
         private static void UpdateHouses(GamePlayer player)
         {
-            if (player.CurrentRegion == null || !player.CurrentRegion.HousingEnabled)
-                return;
-
-            ICollection<House> houses = HouseMgr.GetHouses(player.CurrentRegionID).Values;
-
             foreach (var houseEntry in player.HouseUpdateCache)
             {
                 House house = houseEntry.Key;
 
-                if (!houses.Contains(house) || !player.IsWithinRadius(house, HousingConstants.HouseViewingDistance))
+                if (house.RegionID != player.CurrentRegionID || !house.IsWithinRadius(player, HousingConstants.HouseViewingDistance))
                     player.HouseUpdateCache.Remove(house, out _);
             }
+
+            if (player.CurrentRegion == null || !player.CurrentRegion.HousingEnabled)
+                return;
+
+            ICollection<House> houses = HouseMgr.GetHouses(player.CurrentRegionID).Values;
 
             foreach (House house in houses)
             {

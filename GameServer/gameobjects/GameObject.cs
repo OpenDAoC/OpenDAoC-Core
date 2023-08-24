@@ -24,6 +24,7 @@ using System.Linq;
 using System.Text;
 using DOL.Database;
 using DOL.Events;
+using DOL.GS;
 using DOL.GS.Housing;
 using DOL.GS.PacketHandler;
 using DOL.GS.Quests;
@@ -157,30 +158,33 @@ namespace DOL.GS
                 return int.MaxValue;
         }
 
-        /// <summary>
-        /// Checks if an object is within a given radius, optionally ignoring z values
-        /// </summary>
-        /// <param name="obj">Target object</param>
-        /// <param name="radius">Radius</param>
-        /// <param name="ignoreZ">Ignore Z values</param>
-        /// <returns>False if the object is null, in a different region, or outside the radius; otherwise true</returns>
-        public bool IsWithinRadius(GameObject obj, int radius, bool ignoreZ = false)
-        {
-            if (obj.ObjectState != eObjectState.Active || CurrentRegionID != obj.CurrentRegionID)
-                return false;
+		/// <summary>
+		/// Checks if an object is within a given radius, optionally ignoring z values
+		/// </summary>
+		/// <param name="obj">Target object</param>
+		/// <param name="radius">Radius</param>
+		/// <param name="ignoreZ">Ignore Z values</param>
+		/// <returns>False if the object is null, in a different region, or outside the radius; otherwise true</returns>
+		public bool IsWithinRadius(GameObject obj, int radius)
+		{
+			if (obj == null)
+				return false;
 
             return base.IsWithinRadius(obj, radius, ignoreZ);
         }	
 
-        /// <summary>
-        /// determines wether a target object is front
-        /// in front is defined as north +- viewangle/2
-        /// </summary>
-        /// <param name="target"></param>
-        /// <param name="viewangle"></param>
-        /// <param name="rangeCheck"></param>
-        /// <returns></returns>
-        public virtual bool IsObjectInFront(GameObject target, double viewangle, int alwaysTrueRange = 32)
+			return base.IsWithinRadius(obj, radius);
+		}
+
+		/// <summary>
+		/// determines wether a target object is front
+		/// in front is defined as north +- viewangle/2
+		/// </summary>
+		/// <param name="target"></param>
+		/// <param name="viewangle"></param>
+		/// <param name="rangeCheck"></param>
+		/// <returns></returns>
+		public virtual bool IsObjectInFront(GameObject target, double viewangle, int alwaysTrueRange = 32)
 		{
 			if (target == null)
 				return false;
@@ -727,6 +731,7 @@ namespace DOL.GS
 				player.Out.SendObjectRemove(this);
 
 			CurrentRegion.RemoveObject(this);
+			ClearObjectsInRadiusCache();
 			return true;
 		}
 
@@ -1061,15 +1066,20 @@ namespace DOL.GS
 
 		#region ObjectsInRadius
 
-		private Dictionary<eGameObjectType, (object, ushort, long)> _objectsInRadiusCache = new()
-		{
-			{ eGameObjectType.PLAYER, (null, 0, 0) },
-			{ eGameObjectType.NPC, (null, 0, 0) },
-			{ eGameObjectType.ITEM, (null, 0, 0) },
-			{ eGameObjectType.DOOR, (null, 0, 0) }
-		};
+		private Dictionary<eGameObjectType, (object, ushort, long)> _objectsInRadiusCache;
 
-		public List<T> GetObjectsInRadius<T>(eGameObjectType objectType, ushort radiusToCheck, bool ignoreZ = false)  where T : GameObject
+		private void ClearObjectsInRadiusCache()
+		{
+			_objectsInRadiusCache = new()
+			{
+				{ eGameObjectType.PLAYER, (null, 0, 0) },
+				{ eGameObjectType.NPC, (null, 0, 0) },
+				{ eGameObjectType.ITEM, (null, 0, 0) },
+				{ eGameObjectType.DOOR, (null, 0, 0) }
+			};
+		}
+
+		public List<T> GetObjectsInRadius<T>(eGameObjectType objectType, ushort radiusToCheck)  where T : GameObject
 		{
 			List<T> result = new();
 
@@ -1087,12 +1097,12 @@ namespace DOL.GS
 
 				return result;
 			}
-			
+
 			var cachedValues = _objectsInRadiusCache[objectType];
 
 			if (cachedValues.Item3 >= GameLoop.GameLoopTime)
 			{
-                if (cachedValues.Item2 <= radiusToCheck)
+				if (cachedValues.Item2 <= radiusToCheck)
 				{
 					if (cachedValues.Item2 == radiusToCheck)
 						return cachedValues.Item1 as List<T>;
@@ -1277,6 +1287,7 @@ namespace DOL.GS
 			m_name = "";
 			m_ObjectState = eObjectState.Inactive;
 			m_boat_ownerid = "";
+			ClearObjectsInRadiusCache();
 		}
 		public static bool PlayerHasItem(GamePlayer player, string str)
 		{
