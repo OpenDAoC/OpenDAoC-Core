@@ -47,11 +47,13 @@ namespace DOL.GS.Spells
 		// Maximum number of Concentration spells that a single caster is allowed to cast.
 		private const int MAX_CONC_SPELLS = 50;
 
-		// Array of pulse spell groups allowed to exist with others.
-		// Used to allow players to have more than one pulse spell refreshing itself automatically.
-		private static readonly int[] PulseSpellGroupsIgnoringOtherPulseSpells = Array.Empty<int>();
 
-		public eCastState CastState { get; set; }
+        // Array of pulse spell groups allowed to exist with others.
+        // Used to allow players to have more than one pulse spell refreshing itself automatically.
+        //private static int[] PulseSpellGroupsIgnoringOtherPulseSpells = Array.Empty<int>();
+        List<int> PulseSpellGroupsIgnoringOtherPulseSpells = new List<int> { 4451 };
+       
+        public eCastState CastState { get; set; }
 		public GameLiving Target { get; set; }
 		public bool HasLos { get; set; }
 
@@ -1599,9 +1601,9 @@ namespace DOL.GS.Spells
 
 					foreach (ECSPulseEffect effect in effects)
 						EffectService.RequestImmediateCancelConcEffect(effect);
-				}
+				}            
 
-				if (m_spell.SpellType != eSpellType.Mesmerize)
+                if (m_spell.SpellType != eSpellType.Mesmerize)
 				{
 					CreateECSPulseEffect(Caster, Caster.Effectiveness);
 					Caster.ActivePulseSpells.AddOrUpdate(m_spell.SpellType, m_spell, (x, y) => m_spell);
