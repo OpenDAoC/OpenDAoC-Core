@@ -1076,10 +1076,8 @@ namespace DOL.GS
 			};
 		}
 
-        public List<T> GetObjectsInRadiusdebug<T>(eGameObjectType objectType, ushort radiusToCheck, HashSet<int> entityIgnoreList = null) where T : GameObject
+        public List<T> GetObjectsInRadiusdebug<T>(eGameObjectType objectType, ushort radiusToCheck) where T : GameObject
         {
-            entityIgnoreList = entityIgnoreList ?? new HashSet<int>();
-
             List<T> result = new();
 
             if (CurrentRegion == null)
@@ -1124,16 +1122,14 @@ namespace DOL.GS
                 }
             }
 
-            result = CurrentRegion.GetInRadius<T>(this, objectType, radiusToCheck, entityIgnoreList);
+            result = CurrentRegion.GetInRadius<T>(this, objectType, radiusToCheck);
             _objectsInRadiusCache[objectType] = (result, radiusToCheck, GameLoop.GameLoopTime + 500);
             /*if (this is GamePlayer player3)
                 //player3.Out.SendMessage($"refreshed", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);*/
             return result;
         }
-        public List<T> GetObjectsInRadius<T>(eGameObjectType objectType, ushort radiusToCheck, HashSet<int> entityIgnoreList = null)  where T : GameObject
+        public List<T> GetObjectsInRadius<T>(eGameObjectType objectType, ushort radiusToCheck)  where T : GameObject
 		{
-            entityIgnoreList = entityIgnoreList ?? new HashSet<int>();
-
             List<T> result = new();
 
 			if (CurrentRegion == null)
@@ -1174,7 +1170,7 @@ namespace DOL.GS
 				}
 			}
 
-			result = CurrentRegion.GetInRadius<T>(this, objectType, radiusToCheck, entityIgnoreList);
+			result = CurrentRegion.GetInRadius<T>(this, objectType, radiusToCheck);
 			_objectsInRadiusCache[objectType] = (result, radiusToCheck, GameLoop.GameLoopTime + 500);
             return result;
 		}

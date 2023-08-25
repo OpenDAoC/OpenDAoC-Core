@@ -400,65 +400,6 @@ namespace DOL.GS
         public ConcurrentDictionary<House, long> HouseUpdateCache { get; private set; } = new();
         #endregion
 
-        public List<T> GetNonCachedObjectsInRadius<T>(eGameObjectType objectType, ushort radiusToCheck) where T : GameObject
-        {
-            List<T> result = new();
-
-            if (CurrentRegion == null)
-                return result;
-
-            // Avoids server freeze.
-            if (CurrentRegion.GetZone(X, Y) == null)
-            {
-                if (this is GamePlayer player && !player.TempProperties.GetProperty("isbeingbanned", false))
-                {
-                    player.TempProperties.SetProperty("isbeingbanned", true);
-                    player.MoveToBind();
-                }
-
-                return result;
-            }
-
-            var cachedValues = _objectsInRadiusCache[objectType];
-
-            if (cachedValues.Item3 >= GameLoop.GameLoopTime)
-            {
-                if (cachedValues.Item2 <= radiusToCheck)
-                {
-                    if (cachedValues.Item2 == radiusToCheck)
-                        return cachedValues.Item1 as List<T>;
-                }
-                else
-                {
-                    foreach (T @object in cachedValues.Item1 as List<T>)
-                    {
-                        if (IsWithinRadius(@object, radiusToCheck))
-                            result.Add(@object);
-                    }
-
-                    return result;
-                }
-            }
-            HashSet<int> entityIgnoreList = null;
-            if (objectType == eGameObjectType.NPC)
-            {
-                entityIgnoreList = this.NpcUpdateCache.Keys.Select(A => A.ObjectID).ToHashSet();
-            }
-            result = CurrentRegion.GetInRadius<T>(this, objectType, radiusToCheck, entityIgnoreList);
-            //We need to put the cached objs + new objs back into the entity cache
-            /*
-            if (this.NpcUpdateCache.Keys != null && this.NpcUpdateCache.Keys.Count >)
-                result.AddRange(this.NpcUpdateCache.Keys as List<T>);
-            */
-
-            //temporarily don't cache ignored entities
-            if (entityIgnoreList == null)
-            {
-                _objectsInRadiusCache[objectType] = (result, radiusToCheck, GameLoop.GameLoopTime + 500);
-            }
-            return result;
-        }
-
         #region Database Accessor
 
         /// <summary>

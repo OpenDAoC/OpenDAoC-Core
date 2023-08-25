@@ -208,7 +208,7 @@ namespace DOL.GS
 
             }
 
-            List<GameNPC> npcsInRange = player.GetNonCachedObjectsInRadius<GameNPC>(eGameObjectType.NPC, WorldMgr.VISIBILITY_DISTANCE);
+            List<GameNPC> npcsInRange = player.GetObjectsInRadius<GameNPC>(eGameObjectType.NPC, WorldMgr.VISIBILITY_DISTANCE);
             foreach (GameNPC objectInRange in npcsInRange)
             {
                 if (!objectInRange.IsVisibleTo(player))
@@ -256,8 +256,7 @@ namespace DOL.GS
                     itemUpdateCache.Remove(item, out _);
             }
 
-            HashSet<int> cachedEntityIds = itemUpdateCache.Keys.Select(A => A.ObjectID).ToHashSet();
-            List<GameStaticItem> itemsInRange = player.GetObjectsInRadius<GameStaticItem>(eGameObjectType.ITEM, WorldMgr.VISIBILITY_DISTANCE, cachedEntityIds);
+            List<GameStaticItem> itemsInRange = player.GetObjectsInRadius<GameStaticItem>(eGameObjectType.ITEM, WorldMgr.VISIBILITY_DISTANCE);
 
             foreach (GameStaticItem itemInRange in itemsInRange)
             {

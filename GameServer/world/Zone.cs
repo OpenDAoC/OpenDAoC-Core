@@ -355,9 +355,9 @@ namespace DOL.GS
         /// The found objects are appended to the given 'partialList'.
         /// </summary>
         /// <param name="partialList">a non-null list</param>
-        public void GetObjectsInRadius<T>(Point3D point, eGameObjectType objectType, ushort radius, List<T> partialList, HashSet<int> entityIgnoreList) where T : GameObject
+        public void GetObjectsInRadius<T>(Point3D point, eGameObjectType objectType, ushort radius, List<T> partialList) where T : GameObject
         {
-            GetObjectsInRadius(point.X, point.Y, point.Z, objectType, radius, partialList, entityIgnoreList);
+            GetObjectsInRadius(point.X, point.Y, point.Z, objectType, radius, partialList);
         }
 
         /// <summary>
@@ -365,7 +365,7 @@ namespace DOL.GS
         /// The found objects are appended to the given 'partialList'.
         /// </summary>
         /// <param name="partialList">a non-null list</param>
-        public void GetObjectsInRadius<T>(int x, int y, int z, eGameObjectType objectType, ushort radius, List<T> partialList, HashSet<int> entityIgnoreList) where T : GameObject
+        public void GetObjectsInRadius<T>(int x, int y, int z, eGameObjectType objectType, ushort radius, List<T> partialList) where T : GameObject
         {
             if (!_initialized)
                 InitializeZone();
@@ -442,7 +442,6 @@ namespace DOL.GS
 
                             continue;
                         }
-                        if (entityIgnoreList.Contains(gameObject.ObjectID)) continue;
 
                         if (ignoreDistance || IsWithinSquaredRadius(x, y, z, gameObject.X, gameObject.Y, gameObject.Z, sqRadius))
                             partialList.Add(gameObject as T);
