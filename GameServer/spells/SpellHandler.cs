@@ -3820,14 +3820,15 @@ namespace DOL.GS.Spells
 				dw.AddKeyValuePair("dur_type", GetDurationType());
 			if (Spell.HasRecastDelay)
 				dw.AddKeyValuePair("timer_value", Spell.RecastDelay / 1000);
-			
 			if (GetSpellTargetType() > 0)
 				dw.AddKeyValuePair("target", GetSpellTargetType());
+			if (Spell.SpellType == eSpellType.NightshadeNuke)
+                dw.AddKeyValuePair("description_string", Spell.Description);
 
-			//if (!string.IsNullOrEmpty(Spell.Description))
-			//	dw.AddKeyValuePair("description_string", Spell.Description);
+            //if (!string.IsNullOrEmpty(Spell.Description))
+            //dw.AddKeyValuePair("description_string", Spell.Description);
 
-			if (Spell.IsAoE)
+            if (Spell.IsAoE)
 				dw.AddKeyValuePair("radius", Spell.Radius);
 			if (Spell.IsConcentration)
 				dw.AddKeyValuePair("concentration_points", Spell.Concentration);
@@ -4020,8 +4021,11 @@ namespace DOL.GS.Spells
 					return "nshield";
 				case eSpellType.Grapple:
 					return "Grapple";
-				default:
+                case eSpellType.NightshadeNuke:
+					return "NightshadeNuke";
+                default:
 					return "light";
+
 
 			}
 		}
@@ -4252,8 +4256,11 @@ namespace DOL.GS.Spells
 				case eSpellType.DamageAdd:
 				case eSpellType.DamageShield:
 				case eSpellType.DamageSpeedDecrease:
-				case eSpellType.DirectDamage:
-				case eSpellType.DirectDamageWithDebuff:
+                case eSpellType.DirectDamage:
+                case eSpellType.NightshadeNuke:
+                    dw.AddKeyValuePair("damage", Spell.Damage);
+                    break;
+                case eSpellType.DirectDamageWithDebuff:
 				case eSpellType.Lifedrain:
 				case eSpellType.PetLifedrain:
 				case eSpellType.PowerDrainPet:
