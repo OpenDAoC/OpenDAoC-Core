@@ -400,6 +400,65 @@ namespace DOL.GS
         public ConcurrentDictionary<House, long> HouseUpdateCache { get; private set; } = new();
         #endregion
 
+        public List<T> GetNonCachedObjectsInRadius<T>(eGameObjectType objectType, ushort radiusToCheck) where T : GameObject
+        {
+            List<T> result = new();
+
+            if (CurrentRegion == null)
+                return result;
+
+            // Avoids server freeze.
+            if (CurrentRegion.GetZone(X, Y) == null)
+            {
+                if (this is GamePlayer player && !player.TempProperties.GetProperty("isbeingbanned", false))
+                {
+                    player.TempProperties.SetProperty("isbeingbanned", true);
+                    player.MoveToBind();
+                }
+
+                return result;
+            }
+
+            var cachedValues = _objectsInRadiusCache[objectType];
+
+            if (cachedValues.Item3 >= GameLoop.GameLoopTime)
+            {
+                if (cachedValues.Item2 <= radiusToCheck)
+                {
+                    if (cachedValues.Item2 == radiusToCheck)
+                        return cachedValues.Item1 as List<T>;
+                }
+                else
+                {
+                    foreach (T @object in cachedValues.Item1 as List<T>)
+                    {
+                        if (IsWithinRadius(@object, radiusToCheck))
+                            result.Add(@object);
+                    }
+
+                    return result;
+                }
+            }
+            HashSet<int> entityIgnoreList = null;
+            if (objectType == eGameObjectType.NPC)
+            {
+                entityIgnoreList = this.NpcUpdateCache.Keys.Select(A => A.ObjectID).ToHashSet();
+            }
+            result = CurrentRegion.GetInRadius<T>(this, objectType, radiusToCheck, entityIgnoreList);
+            //We need to put the cached objs + new objs back into the entity cache
+            /*
+            if (this.NpcUpdateCache.Keys != null && this.NpcUpdateCache.Keys.Count >)
+                result.AddRange(this.NpcUpdateCache.Keys as List<T>);
+            */
+
+            //temporarily don't cache ignored entities
+            if (entityIgnoreList == null)
+            {
+                _objectsInRadiusCache[objectType] = (result, radiusToCheck, GameLoop.GameLoopTime + 500);
+            }
+            return result;
+        }
+
         #region Database Accessor
 
         /// <summary>
@@ -3985,7 +4044,26 @@ namespace DOL.GS
             if (!update)
             {
                 if (m_usableSkills.Count > 0)
+                {
                     results = new List<Tuple<Skill, Skill>>(m_usableSkills);
+                    results = results.OrderBy(a =>
+                    {
+                        if (a.Item1 is Spell spell == false)
+                        {
+                            return 0;
+                        }
+                        return spell.Group;
+
+                    }).ThenBy(a =>
+                    {
+                        if (a.Item1 is Spell == false)
+                        {
+                            return 0;
+                        }
+                        return a.Item1.Level;
+
+                    }).ToList();
+                }
 
                 // return results if cache is valid.
                 if (results.Count > 0)
@@ -4050,7 +4128,7 @@ namespace DOL.GS
                     int index = -1;
                     foreach(KeyValuePair<SpellLine, List<Skill>> sl in spec.GetLinesSpellsForLiving(this))
                     {
-                        foreach (Spell sp in sl.Value.Where(it => (it is Spell) && !((Spell)it).NeedInstrument).Cast<Spell>().OrderBy(a => a.EffectGroup).ThenBy(a => a.Level))
+                        foreach (Spell sp in sl.Value.Where(it => (it is Spell) && !((Spell)it).NeedInstrument).Cast<Spell>().OrderBy(a => a.Group).ThenBy(a => a.Level))
                         {
                             if (index < innerList.Count)
                                 index = innerList.FindIndex(index + 1, e => ((e.Item2 is SpellLine) && ((SpellLine)e.Item2).Spec == sl.Key.Spec) && (e.Item1 is Spell) && !((Spell)e.Item1).NeedInstrument);
@@ -4058,12 +4136,14 @@ namespace DOL.GS
                             if (index < 0 || index >= innerList.Count)
                             {
                                 // add
+                                Console.WriteLine($"adding {sp.Name} at {index}");
                                 innerList.Add(new Tuple<Skill, Skill>(sp, sl.Key));
                                 // disable replace
                                 index = innerList.Count;
                             }
                             else
                             {
+                                Console.WriteLine($"Removing {sp.Name} at {index}");
                                 copylist.Remove(innerList[index]);
                                 // replace
                                 innerList[index] = new Tuple<Skill, Skill>(sp, sl.Key);
@@ -4128,13 +4208,37 @@ namespace DOL.GS
 
                 foreach (Tuple<Skill, Skill> el in innerList)
                     results.Add(el);
+
+
+                results = results.OrderBy(a =>
+                {
+                    if (a.Item1 is Spell spell == false)
+                    {
+                        return 0;
+                    }
+                    return spell.Group;
+
+                }).ThenBy(a =>
+                {
+                    if (a.Item1 is Spell == false)
+                    {
+                        return 0;
+                    }
+                    return a.Item1.Level;
+
+                }).ToList();
+
             });
 
-/*
+            //results = results.OrderBy(a => a.Item1.Level).ToList();
+            
+            
+            int ind = 0;
             foreach (var result in results)
             {
-                Console.WriteLine($"{result.Item1.Name} - {result.Item2.Name}");
-            }*/
+                Console.WriteLine($"[{ind}] {result.Item1.Level} {result.Item1.Name} - {result.Item2.Name}");
+                ind += 1;
+            }
             return results;
         }
 

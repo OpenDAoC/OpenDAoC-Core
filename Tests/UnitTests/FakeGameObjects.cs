@@ -3,6 +3,7 @@ using DOL.AI.Brain;
 using DOL.Database;
 using DOL.GS;
 using DOL.GS.PacketHandler;
+using DOLGameServerConsole;
 
 namespace DOL.Tests.Unit.Gameserver
 {
@@ -24,6 +25,16 @@ namespace DOL.Tests.Unit.Gameserver
         {
             this.ObjectState = eObjectState.Active;
             this.m_invulnerabilityTick = -1;
+            X = 390482;
+            Y = 748466;
+            Z = 369;
+            CurrentRegionID = 1;
+        }
+
+        public override bool MoveToBind()
+        {
+            System.Diagnostics.Debug.WriteLine($"MoveToBind called");
+            return true;
         }
 
         public override ICharacterClass CharacterClass { get { return fakeCharacterClass; } }

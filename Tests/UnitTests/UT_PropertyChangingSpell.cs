@@ -25,7 +25,7 @@ namespace DOL.Tests.Unit.Gameserver
 
             resiPierceBuff.ApplyEffectOnTarget(target, 1);
 
-            var actual = target.BaseBuffBonusCategory[eProperty.ResistPierce];
+            var actual = target.BaseBuffBonusCategory[eProperty.Constitution];
             Assert.AreEqual(5, actual);
         }
 
@@ -53,6 +53,7 @@ namespace DOL.Tests.Unit.Gameserver
             dbSpell.Value = value;
             dbSpell.Target = "Realm";
             dbSpell.Duration = 10;
+            dbSpell.Type = "ConstitutionBuff";
             var spell = new Spell(dbSpell, 0);
             return spell;
         }

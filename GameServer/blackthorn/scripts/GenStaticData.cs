@@ -33,8 +33,8 @@ namespace DOL.GS.GameEvents
         public static void FixBrokenWeapons() {
             
             List<ItemTemplate> items = GameServer.Database.SelectAllObjects<ItemTemplate>().ToList();
-
-            List<ItemTemplate> brokenItems = items.Where(a => (a.Id_nb.StartsWith("BT_") || a.Id_nb.Contains("dbe_")) && a.SPD_ABS == 0 && a.Object_Type >= 2 && a.Object_Type <= 28).ToList();
+            
+            List<ItemTemplate> brokenItems = items.Where(a => a.SPD_ABS == 0 && ((a.Object_Type >= 2 && a.Object_Type <= 28) || a.Object_Type == 42)).ToList();
             Console.WriteLine($"Fixing {brokenItems.Count} broken weapons");
 
             List<eCharacterClass> allClasses = new List<eCharacterClass>();
@@ -64,7 +64,7 @@ namespace DOL.GS.GameEvents
                     if (attempts % 500 == 0 ){
                         Console.WriteLine($"spd_abs issue Still attempting to fix {brokenItem.Id_nb} after {attempts} attempts fixed {fixeditems}");
                     }
-                    if (attempts >= 4000)
+                    if (attempts >= 2000)
                     {
                         Console.WriteLine($"spd_Abs - Can't fix {brokenItem.Id_nb} sad face, too many attempts");
                         break;
@@ -104,7 +104,7 @@ namespace DOL.GS.GameEvents
                         Console.WriteLine($"weight/price - Still attempting to fix {brokenItem.Id_nb} after {attempts} attempts fixed {fixeditems}");
                     }
 
-                    if (attempts >= 4000)
+                    if (attempts >= 2000)
                     {
                         Console.WriteLine($"weight/price - Can't fix {brokenItem.Id_nb} sad face, too many attempts");
                         break;
@@ -145,7 +145,7 @@ namespace DOL.GS.GameEvents
                     {
                         Console.WriteLine($"weight - Still attempting to fix {brokenItem.Id_nb} after {attempts} attempts fixed {fixeditems}");
                     }
-                    if (attempts >= 10000)
+                    if (attempts >= 5000)
                     {
                         Console.WriteLine($"weight - Can't fix {brokenItem.Id_nb} ({brokenItem.Object_Type}) sad face, too many attempts");
                         break;

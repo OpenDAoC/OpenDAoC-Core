@@ -239,7 +239,7 @@ namespace DOL.GS
         {
             int maxRoamingRadius = Owner.RoamingRange > 0 ? Owner.RoamingRange : Owner.CurrentRegion.IsDungeon ? 5 : 500;
 
-            if (Owner.CurrentZone.IsPathingEnabled)
+            if (Owner.CurrentZone != null && Owner.CurrentZone.IsPathingEnabled)
             {
                 Vector3? target = PathingMgr.Instance.GetRandomPointAsync(Owner.CurrentZone, new Vector3(Owner.X, Owner.Y, Owner.Z), maxRoamingRadius);
 

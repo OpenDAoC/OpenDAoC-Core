@@ -1063,7 +1063,7 @@ namespace DOL.GS
 
 		#region ObjectsInRadius
 
-		private Dictionary<eGameObjectType, (object, ushort, long)> _objectsInRadiusCache;
+		public Dictionary<eGameObjectType, (object, ushort, long)> _objectsInRadiusCache;
 
 		private void ClearObjectsInRadiusCache()
 		{
@@ -1076,7 +1076,61 @@ namespace DOL.GS
 			};
 		}
 
-		public List<T> GetObjectsInRadius<T>(eGameObjectType objectType, ushort radiusToCheck, HashSet<int> entityIgnoreList = null)  where T : GameObject
+        public List<T> GetObjectsInRadiusdebug<T>(eGameObjectType objectType, ushort radiusToCheck, HashSet<int> entityIgnoreList = null) where T : GameObject
+        {
+            entityIgnoreList = entityIgnoreList ?? new HashSet<int>();
+
+            List<T> result = new();
+
+            if (CurrentRegion == null)
+                return result;
+
+            // Avoids server freeze.
+            if (CurrentRegion.GetZone(X, Y) == null)
+            {
+                if (this is GamePlayer player && !player.TempProperties.GetProperty("isbeingbanned", false))
+                {
+                    player.TempProperties.SetProperty("isbeingbanned", true);
+                    player.MoveToBind();
+                }
+
+                return result;
+            }
+
+            var cachedValues = _objectsInRadiusCache[objectType];
+
+            if (cachedValues.Item3 >= GameLoop.GameLoopTime)
+            {
+                if (cachedValues.Item2 <= radiusToCheck)
+                {
+                    if (cachedValues.Item2 == radiusToCheck)
+                    {
+                        /*if (this is GamePlayer player1)
+                            player1.Out.SendMessage($"Returning from cache 1 for radius {radiusToCheck}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);*/
+                        return cachedValues.Item1 as List<T>;
+                    }
+                }
+                else
+                {
+                    foreach (T @object in cachedValues.Item1 as List<T>)
+                    {
+                        if (IsWithinRadius(@object, radiusToCheck))
+                            result.Add(@object);
+                    }
+
+                    /*if (this is GamePlayer player2)
+                        player2.Out.SendMessage($"Returning from cache 2", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);*/
+                    return result;
+                }
+            }
+
+            result = CurrentRegion.GetInRadius<T>(this, objectType, radiusToCheck, entityIgnoreList);
+            _objectsInRadiusCache[objectType] = (result, radiusToCheck, GameLoop.GameLoopTime + 500);
+            /*if (this is GamePlayer player3)
+                //player3.Out.SendMessage($"refreshed", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);*/
+            return result;
+        }
+        public List<T> GetObjectsInRadius<T>(eGameObjectType objectType, ushort radiusToCheck, HashSet<int> entityIgnoreList = null)  where T : GameObject
 		{
             entityIgnoreList = entityIgnoreList ?? new HashSet<int>();
 
@@ -1104,7 +1158,9 @@ namespace DOL.GS
 				if (cachedValues.Item2 <= radiusToCheck)
 				{
 					if (cachedValues.Item2 == radiusToCheck)
+					{
 						return cachedValues.Item1 as List<T>;
+					}
 				}
 				else
 				{
@@ -1114,16 +1170,16 @@ namespace DOL.GS
 							result.Add(@object);
 					}
 
-					return result;
+                    return result;
 				}
 			}
 
 			result = CurrentRegion.GetInRadius<T>(this, objectType, radiusToCheck, entityIgnoreList);
 			_objectsInRadiusCache[objectType] = (result, radiusToCheck, GameLoop.GameLoopTime + 500);
-			return result;
+            return result;
 		}
 
-		public List<GamePlayer> GetPlayersInRadius(ushort radiusToCheck)
+        public List<GamePlayer> GetPlayersInRadius(ushort radiusToCheck)
 		{
 			return GetObjectsInRadius<GamePlayer>(eGameObjectType.PLAYER, radiusToCheck);
 		}

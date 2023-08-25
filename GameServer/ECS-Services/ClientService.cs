@@ -177,6 +177,7 @@ namespace DOL.GS
         {
             ConcurrentDictionary<GameNPC, CachedNpcValues> npcUpdateCache = player.NpcUpdateCache;
 
+            
             GameObject targetObject = player.TargetObject;
             GameNPC pet = player.ControlledBrain?.Body;
             CachedNpcValues cachedTargetValues = null;
@@ -185,32 +186,29 @@ namespace DOL.GS
             {
                 GameNPC npc = npcInCache.Key;
 
+
                 if (!npc.IsWithinRadius(player, WorldMgr.VISIBILITY_DISTANCE) || npc.ObjectState != GameObject.eObjectState.Active || !npc.IsVisibleTo(player))
                     npcUpdateCache.Remove(npc, out _);
-                else  if (!npcUpdateCache.TryGetValue(npc, out CachedNpcValues cachedNpcValues))
+                else if (npcInCache.Value.Time + Properties.WORLD_NPC_UPDATE_INTERVAL < GameLoop.GameLoopTime)
                     UpdateObjectForPlayer(player, npc);
-                else if (cachedNpcValues.Time + Properties.WORLD_NPC_UPDATE_INTERVAL < GameLoop.GameLoopTime)
-                    UpdateObjectForPlayer(player, npc);
-                else if (cachedNpcValues.Time + 250 < GameLoop.GameLoopTime)
+                else if (npcInCache.Value.Time + 250 < GameLoop.GameLoopTime)
                 {
                     // `GameNPC.HealthPercent` is a bit of an expensive call. Do it last.
                     if (npc == targetObject)
                     {
-                        if (npc.HealthPercent > cachedNpcValues.HealthPercent)
-                            cachedTargetValues = cachedNpcValues;
+                        if (npc.HealthPercent > npcInCache.Value.HealthPercent)
+                            cachedTargetValues = npcInCache.Value;
                     }
                     else if (npc == pet)
                     {
-                        if (npc.HealthPercent > cachedNpcValues.HealthPercent)
-                            cachedPetValues = cachedNpcValues;
+                        if (npc.HealthPercent > npcInCache.Value.HealthPercent)
+                            cachedPetValues = npcInCache.Value;
                     }
                 }
 
             }
 
-
-            HashSet<int> cachedEntityIds = npcUpdateCache.Keys.Select(A => A.ObjectID).ToHashSet();
-            List<GameNPC> npcsInRange = player.GetObjectsInRadius<GameNPC>(eGameObjectType.NPC, WorldMgr.VISIBILITY_DISTANCE, cachedEntityIds);
+            List<GameNPC> npcsInRange = player.GetNonCachedObjectsInRadius<GameNPC>(eGameObjectType.NPC, WorldMgr.VISIBILITY_DISTANCE);
             foreach (GameNPC objectInRange in npcsInRange)
             {
                 if (!objectInRange.IsVisibleTo(player))
@@ -258,7 +256,8 @@ namespace DOL.GS
                     itemUpdateCache.Remove(item, out _);
             }
 
-            List<GameStaticItem> itemsInRange = player.GetObjectsInRadius<GameStaticItem>(eGameObjectType.ITEM, WorldMgr.VISIBILITY_DISTANCE);
+            HashSet<int> cachedEntityIds = itemUpdateCache.Keys.Select(A => A.ObjectID).ToHashSet();
+            List<GameStaticItem> itemsInRange = player.GetObjectsInRadius<GameStaticItem>(eGameObjectType.ITEM, WorldMgr.VISIBILITY_DISTANCE, cachedEntityIds);
 
             foreach (GameStaticItem itemInRange in itemsInRange)
             {

@@ -20,6 +20,14 @@ namespace DOL.Tests.Unit.Gameserver
         public override void SendUpdateMaxSpeed() { }
         public override void SendEncumberance() { }
         public override void SendStatusUpdate() { }
+
+        public override void SendCharResistsUpdate()
+        {
+        }
+        public override void SendUpdatePlayer()
+        {
+           
+        }
     }
 
     public class FakeRegion : Region

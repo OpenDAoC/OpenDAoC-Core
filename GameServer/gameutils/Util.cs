@@ -345,7 +345,7 @@ namespace DOL.GS
 		/// </summary>
 		/// <param name="str"></param>
 		/// <returns></returns>
-		public static bool IsEmpty(string str, bool zeroMeansEmpty = false)
+		/*public static bool IsEmpty(string str, bool zeroMeansEmpty = false)
 		{
 			if (string.IsNullOrEmpty(str))
 				return true;
@@ -359,8 +359,22 @@ namespace DOL.GS
 				return true;
 
 			return false;
-		}
-		private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
+        }*/
+        public static bool IsEmpty(string str, bool zeroMeansEmpty = false)
+        {
+            if (string.IsNullOrEmpty(str))
+                return true;
+
+            // various common db troubles
+            if (str == "null" || str == "Null" || str == "\r\n" || str == "\n")
+                return true;
+
+            if (zeroMeansEmpty && str.Trim() == "0")
+                return true;
+
+            return false;
+        }
+        private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
 
 		/// <summary>
 		/// Extract keyword from a sentence that is started by a specific word

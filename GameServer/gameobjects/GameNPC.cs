@@ -3106,6 +3106,10 @@ namespace DOL.GS
 			SwitchWeapon(eActiveWeaponSlot.Distance);
 			attackComponent.RequestStartAttack(target);
 		}
+		
+		public override void TakeDamage(GameObject source, eDamageType damageType, int damageAmount, int criticalAmount)
+		{
+		}
 
 		public override void StartInterruptTimer(int duration, AttackData.eAttackType attackType, GameLiving attacker)
 		{
@@ -3359,6 +3363,7 @@ namespace DOL.GS
 		/// <param name="killer">The killer</param>
 		public virtual void DropLoot(GameObject killer)
 		{
+			return;
 			// TODO: mobs drop "a small chest" sometimes
 			ArrayList droplist = new ArrayList();
 			ArrayList autolootlist = new ArrayList();
