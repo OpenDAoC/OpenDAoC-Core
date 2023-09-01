@@ -112,7 +112,7 @@ namespace DOL.GS
 
             InventoryItem weapon = (InventoryItem)player.TradeWindow.PartnerTradeItems[0];
 			SalvageCalculator calc = new SalvageCalculator();
-			SalvageReturn salvage = calc.GetSalvage(player, weapon);
+			SalvageReturn salvage = calc.GetSalvage(player.Realm, weapon);
 
 			List<InventoryItem> tradeItems = new List<InventoryItem>();
 			foreach (InventoryItem item in (ArrayList)player.TradeWindow.TradeItems.Clone())

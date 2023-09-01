@@ -76,6 +76,7 @@ namespace DOL.GS {
                 }
             }
             player.DBCharacter.SerializedCraftingSkills = cs;
+            player.DBCharacter.CraftingPrimarySkill = (int)player.CraftingPrimarySkill;
             GameServer.Database.SaveObject(player.DBCharacter);
         }
     }
