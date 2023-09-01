@@ -34,9 +34,13 @@ namespace DOL.GS.Spells
     /// Summon a fnf animist pet.
     /// </summary>
     [SpellHandler("SummonAnimistFnF")]
-	public class SummonAnimistFnF : SummonAnimistPet
-	{
-		public SummonAnimistFnF(GameLiving caster, Spell spell, SpellLine line) : base(caster, spell, line) { }
+    public class SummonAnimistFnF : SummonAnimistPet
+    {
+        public bool ReplaceOldTurret { get; private set; } = false;
+
+        public SummonAnimistFnF(GameLiving caster, Spell spell, SpellLine line) : base(caster, spell, line)
+        {
+        }
 
         public override bool CheckBeginCast(GameLiving selectedTarget)
         {
@@ -61,7 +65,7 @@ namespace DOL.GS.Spells
                 return false;
             }
 
-            if (Caster.ControlledBrain is {IsMainPet: true} && Caster.ControlledBrain.WalkState != eWalkState.Stay)
+            if (Caster.ControlledBrain is { IsMainPet: true } && Caster.ControlledBrain.WalkState != eWalkState.Stay)
             {
                 MessageToCaster("Your main pet has awakened and you cannot focus on controlling lesser turrets at this time.", eChatType.CT_SpellResisted);
                 return false;
@@ -93,7 +97,7 @@ namespace DOL.GS.Spells
                 }
             }
 
-            var npcCache = Caster.CurrentRegion.GetNPCsInRadius(Caster.GroundTarget, (ushort) Properties.TURRET_AREA_CAP_RADIUS);
+            var npcCache = Caster.CurrentRegion.GetNPCsInRadius(Caster.GroundTarget, (ushort)Properties.TURRET_AREA_CAP_RADIUS);
 
             foreach (GameNPC npc in npcCache)
             {
@@ -110,7 +114,7 @@ namespace DOL.GS.Spells
 
             if (zone.IsRvR && npcCache.Count(s => s.Brain is TurretFNFBrain fnfBrain && fnfBrain.GroupType == Spell.Group) >= Properties.TURRET_TYPE_CAP)
             {
-                if (Caster is GamePlayer {ReplaceTurret: true})
+                if (Caster is GamePlayer { ReplaceTurret: true })
                 {
                     if (Caster is GamePlayer)
                         MessageToCaster("You have too many turrets of this type in the area already. The oldest turret will be replaced.", eChatType.CT_SpellResisted);
@@ -127,7 +131,7 @@ namespace DOL.GS.Spells
 
             if (npcCache.Count(turret => turret is TurretPet turrPet && turrPet.Owner == Caster) >= Properties.TURRET_PLAYER_CAP_COUNT)
             {
-                if (Caster is GamePlayer {ReplaceTurret: true})
+                if (Caster is GamePlayer { ReplaceTurret: true })
                 {
                     if (Caster is GamePlayer)
                         MessageToCaster("You have too many turrets already. The oldest turret will be replaced.", eChatType.CT_SpellResisted);
@@ -159,10 +163,13 @@ namespace DOL.GS.Spells
                     MessageToCaster(LanguageMgr.GetTranslation((Caster as GamePlayer).Client, "SummonAnimistPet.CheckBeginCast.GroundTargetNotInView"), eChatType.CT_SpellResisted);
                 return;
             }
-        }
-		public override void ApplyEffectOnTarget(GameLiving target)
-		{
-			base.ApplyEffectOnTarget(target);
+
+            if (!Caster.GroundTargetInView)
+            {
+                if (Caster is GamePlayer)
+                    MessageToCaster(LanguageMgr.GetTranslation((Caster as GamePlayer).Client, "SummonAnimistPet.CheckBeginCast.GroundTargetNotInView"), eChatType.CT_SpellResisted);
+                return;
+            }
 
             if (!Caster.IsWithinRadius(Caster.GroundTarget, CalculateSpellRange()))
             {
@@ -174,9 +181,9 @@ namespace DOL.GS.Spells
             base.FinishSpellCast(target);
         }
 
-        public override void ApplyEffectOnTarget(GameLiving target, double effectiveness)
+        public override void ApplyEffectOnTarget(GameLiving target)
         {
-            base.ApplyEffectOnTarget(target, effectiveness);
+            base.ApplyEffectOnTarget(target);
 
             if (Spell.SubSpellID > 0 && m_pet.Spells != null && SkillBase.GetSpellByID(Spell.SubSpellID) != null)
             {
@@ -193,10 +200,10 @@ namespace DOL.GS.Spells
             if (m_pet.Brain is TurretFNFBrain fnfBrain) fnfBrain.GroupType = Spell.Group;
             (m_pet.Brain as TurretBrain).Think();
 
-            if (ReplaceOldTurret && Caster is GamePlayer {ReplaceTurret: true})
+            if (ReplaceOldTurret && Caster is GamePlayer { ReplaceTurret: true })
             {
                 ReplaceOldTurret = false;
-                
+
                 TurretPet oldestTurret = null;
                 long oldestTurretExpireTime = long.MaxValue;
 
@@ -216,7 +223,7 @@ namespace DOL.GS.Spells
                         oldestTurretExpireTime = petEffect.ExpireTick;
                     }
                 }
-                
+
                 oldestTurret?.Die(Caster);
             }
             else
@@ -244,7 +251,7 @@ namespace DOL.GS.Spells
 
             if (Caster.ControlledBrain == null)
             {
-                ((GamePlayer) Caster).Out.SendPetWindow(null, ePetWindowAction.Close, 0, 0);
+                ((GamePlayer)Caster).Out.SendPetWindow(null, ePetWindowAction.Close, 0, 0);
             }
 
             GameEventMgr.RemoveHandler(m_pet, GameLivingEvent.PetReleased, OnNpcReleaseCommand);

@@ -1283,7 +1283,7 @@ namespace DOL.GS
                     //blackthorn custom change, makes armor matter a bit less for under level 10
                     if (ad.Target.LevelToUse < 10)
                     {
-                        damageMod = Math.Min(1.4, modifiedWeaponSkill / armorMod);
+                        damageMod = Math.Min(1.4, weaponSkill / armorMod);
                     }
 
                     if (action.RangedAttackType == eRangedAttackType.Critical)

@@ -6855,7 +6855,7 @@ namespace DOL.GS
             //blackthorn - joshi: this will mean weapon dps_Af doesnt do anything in the BG. Come back to this soon
             if (Bolstered)
             {
-                DPS = 12 + 3 * LevelToUse ;
+                Dps = 12 + 3 * LevelToUse ;
             }
 
 

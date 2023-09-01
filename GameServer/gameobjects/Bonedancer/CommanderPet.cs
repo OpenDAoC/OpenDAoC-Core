@@ -849,7 +849,7 @@ namespace DOL.GS
 		/// <returns>Whether the pet was added or not</returns>
 		public override bool AddControlledNpc(IControlledBrain controlledNpc)
 		{
-			IControlledBrain[] brainlist = ControlledNpcList;
+            IControlledBrain[] brainlist = ControlledNpcList;
 			if (brainlist == null) return false;
 			foreach (IControlledBrain icb in brainlist)
 			{
@@ -871,7 +871,7 @@ namespace DOL.GS
 			if (i >= m_controlledBrain.Length)
 				return false;
 			m_controlledBrain[i] = controlledNpc;
-			UpdatePetCount(true);
+            UpdatePetCount(true);
 			return base.AddControlledNpc(controlledNpc);
 		}
 

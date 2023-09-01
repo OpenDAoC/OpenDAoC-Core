@@ -2312,7 +2312,7 @@ namespace DOL.GS.Spells
 
 			foreach (GameLiving targetInList in targets)
 			{
-				if (CheckSpellResist(targetInList))
+				if (CheckSpellResist(targetInList)) { 
 					continue;
 				}
 
