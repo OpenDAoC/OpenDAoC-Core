@@ -34,13 +34,9 @@ namespace DOL.GS.Spells
     /// Summon a fnf animist pet.
     /// </summary>
     [SpellHandler("SummonAnimistFnF")]
-    public class SummonAnimistFnF : SummonAnimistPet
-    {
-        public bool ReplaceOldTurret { get; private set; } = false;
-
-        public SummonAnimistFnF(GameLiving caster, Spell spell, SpellLine line) : base(caster, spell, line)
-        {
-        }
+	public class SummonAnimistFnF : SummonAnimistPet
+	{
+		public SummonAnimistFnF(GameLiving caster, Spell spell, SpellLine line) : base(caster, spell, line) { }
 
         public override bool CheckBeginCast(GameLiving selectedTarget)
         {
@@ -163,13 +159,10 @@ namespace DOL.GS.Spells
                     MessageToCaster(LanguageMgr.GetTranslation((Caster as GamePlayer).Client, "SummonAnimistPet.CheckBeginCast.GroundTargetNotInView"), eChatType.CT_SpellResisted);
                 return;
             }
-
-            if (!Caster.GroundTargetInView)
-            {
-                if (Caster is GamePlayer)
-                    MessageToCaster(LanguageMgr.GetTranslation((Caster as GamePlayer).Client, "SummonAnimistPet.CheckBeginCast.GroundTargetNotInView"), eChatType.CT_SpellResisted);
-                return;
-            }
+        }
+		public override void ApplyEffectOnTarget(GameLiving target)
+		{
+			base.ApplyEffectOnTarget(target);
 
             if (!Caster.IsWithinRadius(Caster.GroundTarget, CalculateSpellRange()))
             {
