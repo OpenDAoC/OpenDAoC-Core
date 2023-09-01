@@ -87,6 +87,8 @@ namespace DOL.GS.PacketHandler
 
 		public override void SendKeepComponentInfo(IGameKeepComponent keepComponent)
 		{
+			if (keepComponent == null || keepComponent.Keep == null) return;
+
 			using (GSTCPPacketOut pak = new GSTCPPacketOut(GetPacketCode(eServerPackets.KeepComponentInfo)))
 			{
 				pak.WriteShort((ushort)keepComponent.Keep.KeepID);

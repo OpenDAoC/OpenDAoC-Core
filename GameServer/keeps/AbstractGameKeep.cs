@@ -1226,7 +1226,13 @@ namespace DOL.GS.Keeps
 		/// </summary>
 		protected void SendRemoveKeep()
 		{
-			foreach (GameClient client in WorldMgr.GetClientsOfRegion(this.CurrentRegion.ID))
+            if (this.CurrentRegion == null)
+            {
+                log.Error($"SendKeepInfo SendRemoveKeep is null");
+                return;
+            }
+
+            foreach (GameClient client in WorldMgr.GetClientsOfRegion(this.CurrentRegion.ID))
 			{
 				if (client.Player == null || client.ClientState != GameClient.eClientState.Playing || client.Player.ObjectState != GameObject.eObjectState.Active)
 					continue;
@@ -1247,6 +1253,11 @@ namespace DOL.GS.Keeps
 		/// </summary>
 		protected void SendKeepInfo()
 		{
+			if (this.CurrentRegion == null)
+			{
+				log.Error($"SendKeepInfo currentRegion is null");
+				return;
+			}
 			foreach (GameClient client in WorldMgr.GetClientsOfRegion(this.CurrentRegion.ID))
 			{
 				
