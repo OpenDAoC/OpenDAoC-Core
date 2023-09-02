@@ -119,6 +119,7 @@ Update databasename.itemtemplate set Extension = 3 where Id_nb like "%superior_w
 using System.Text.RegularExpressions;
 
 using DOL.Database;
+using DOL.GS.API;
 using DOL.GS.ServerProperties;
 
 namespace DOL.GS.SalvageCalc
@@ -157,7 +158,7 @@ namespace DOL.GS.SalvageCalc
 
     public class SalvageCalculator
     {
-        public SalvageReturn GetSalvage(GamePlayer Player, InventoryItem Item)
+        public SalvageReturn GetSalvage(eRealm realm, InventoryItem Item, GamePlayer player = null)
         {
             SalvageReturn Yield = new SalvageReturn();
 
@@ -231,7 +232,7 @@ namespace DOL.GS.SalvageCalc
             }
 #endregion
 
-            eRealm Realm = Player.Realm;
+            eRealm Realm = realm;
 
             Yield.Level = Item.Level;
             
@@ -2287,16 +2288,17 @@ namespace DOL.GS.SalvageCalc
                 switch (Item.Price)
                 {
                     case 0:
-                        if (Player.Client.Account.PrivLevel != 1)
+                    
+                        if (player != null && player.Client.Account.PrivLevel != 1)
                         {
-                            Player.Out.SendDebugMessage("Items with a price set to 0 cannot be salvaged or sold to merchants, the MSRP for this item is " + Yield.MSRP + "c Use /setsalvage if return value needs changed");
+                        player.Out.SendDebugMessage("Items with a price set to 0 cannot be salvaged or sold to merchants, the MSRP for this item is " + Yield.MSRP + "c Use /setsalvage if return value needs changed");
                         }
                         Yield.Count = 0;
                         break;
                     default:
-                        if (Player.Client.Account.PrivLevel != 1)
+                        if (player != null && player.Client.Account.PrivLevel != 1)
                         {
-                            Player.Out.SendDebugMessage("CALCULATOR: ObjectType " + ObjectType + " ItemType " + ItemType + " Count " + Yield.Count + " Material " + Yield.Material + " Item.Price " + Item.Price + " MSRP " + Yield.MSRP);
+                            player.Out.SendDebugMessage("CALCULATOR: ObjectType " + ObjectType + " ItemType " + ItemType + " Count " + Yield.Count + " Material " + Yield.Material + " Item.Price " + Item.Price + " MSRP " + Yield.MSRP);
                         }
                         
                         break;

@@ -14,6 +14,9 @@ using System.Linq;
 using DOL.GS.RealmAbilities;
 using System.Dynamic;
 using DOL.GS.SalvageCalc;
+using DOL.GS.PacketHandler;
+using System.Net.Sockets;
+using System.Text.RegularExpressions;
 
 namespace DOL.GS.GameEvents
 {
@@ -230,7 +233,6 @@ FixBrokenWeapons();
             }
             if (System.IO.Directory.Exists("D:\\Projects\\React\\daoc-shard-player-explorer\\data"))
             {
-                System.IO.File.WriteAllText($"D:\\Projects\\React\\daoc-shard-player-explorer\\data\\ra_data.json", Newtonsoft.Json.JsonConvert.SerializeObject(output));
             }
             List<object> propertyNames = new List<object>();
             foreach (var kvp in SkillBase.PropertyNames)
@@ -242,9 +244,40 @@ FixBrokenWeapons();
                 });
             }
 
+            List<object> classData = new List<object>();
+            foreach (eCharacterClass classVal in Enum.GetValues(typeof(eCharacterClass)))
+            {
+                var charClass = ScriptMgr.FindCharacterClass((int)classVal);
+                if (charClass == null) continue;
+                switch (classVal)
+                {
+                    case eCharacterClass.Bainshee:
+                    case eCharacterClass.Warlock:
+                    case eCharacterClass.Vampiir:
+                    case eCharacterClass.Valkyrie:
+                    case eCharacterClass.Heretic:
+                    case eCharacterClass.MaulerAlb:
+                    case eCharacterClass.MaulerHib:
+                    case eCharacterClass.MaulerMid:
+                        continue;
+                }
+                classData.Add(new
+                {
+                    name = charClass.Name,
+                    id = charClass.ID,
+                    specMultiplier = charClass.SpecPointsMultiplier,
+                    isBaseClass = !charClass.HasAdvancedFromBaseClass(),
+                    primaryStat = charClass.PrimaryStat,
+                    secondaryStat = charClass.SecondaryStat,   
+                    tertiaryStat = charClass.TertiaryStat,
+                });
+            }
+
             if (System.IO.Directory.Exists("D:\\Projects\\React\\daoc-shard-player-explorer\\data"))
             {
                 System.IO.File.WriteAllText($"D:\\Projects\\React\\daoc-shard-player-explorer\\data\\property_data.json", Newtonsoft.Json.JsonConvert.SerializeObject(propertyNames));
+                System.IO.File.WriteAllText($"D:\\Projects\\React\\daoc-shard-player-explorer\\data\\ra_data.json", Newtonsoft.Json.JsonConvert.SerializeObject(output));
+                System.IO.File.WriteAllText($"D:\\Projects\\React\\daoc-shard-player-explorer\\data\\class_data.json", Newtonsoft.Json.JsonConvert.SerializeObject(classData));
             }
             List<object> salvageOutput = new List<object>();
 
@@ -255,6 +288,210 @@ FixBrokenWeapons();
             List<string> done = new List<string>();
 
             int itemsDone = 0;
+
+            List<string> doneList = new List<string>();
+
+
+            string clothSquareTrashloot = @"
+            484 silver coin
+485 brass coin
+509 decorated brooch
+581 fishing hooks
+582 can of bait
+592 polished mirror
+584 silver key
+609 pile of old coins
+620 golden earring
+621 silver earring
+111 amber nugget
+117 pearl
+117 moonstone
+509 decorated brooch
+581 fishing hooks
+582 can of bait
+586 drinking horn
+625 rusted animal trap
+111 amber
+112 heliodor
+112 yellow tourmaline
+117 moonstone
+585 bronze key
+118 polished onyx
+118 black diamond
+118 onyx
+118 obsidian
+110 blood red ruby
+118 polished onyx
+509 decorated brooch
+583 golden key
+110 red spinel
+116 purple amethyst
+117 rough diamond
+118 black opal
+113 green emerald
+110 zircon
+116 kunzite
+117 cat eye�s apatite
+118 polished onyx
+116 violet diamond
+110 red diamond
+110 blood red ruby
+113 green tourmaline
+113 choprase
+118 black diamond
+111 topaz
+112 heliodor
+118 obsidian
+110 rhodolite
+615 broken tusk
+518 damaged hoof
+625 rusted animal trap
+625 rusted animal trap
+112 heliodor
+114 turquoise
+115 azurite
+118 obsidian
+113 kornerupine
+116 alexandrite
+111 carnelian
+119 sphene
+609 pile of old coins
+115 lapis lazuli
+116 purple amethyst
+112 yellow tourmaline
+112 yellow topaz
+118 onyx
+117 moonstone
+113 jade
+113 aventurine
+117 pearl
+111 peridot
+116 alexandrite
+111 carnelian
+119 sphene
+609 pile of old coins
+112 yellow tourmaline
+115 azurite
+111 topaz
+113 jade
+113 chyroprase
+113 malachite
+113 aventurine
+116 violet diamond
+110 red diamond
+117 cat eye�s apatite
+111 peridot
+113 kornerupine
+110 rhodolite
+116 kunzite
+113 chrome diopside
+110 zircon
+626 chitin leg tip
+516 dented carapace
+517 thick carapace
+
+            ";
+            var spll = clothSquareTrashloot.Split("\n");
+            foreach (string ll in spll)
+            {
+                string line = ll.Trim();
+                if (line.Length < 5) continue;
+                string numb = Regex.Match(line, @"\d+").Value;
+                string itemName = line.Replace(numb + " ", "").Replace("\r", "");
+
+                foreach (var item in items.Where(a => a.Name.ToLower() == itemName))
+                {
+                    item.Bonus = 4;
+                    GameServer.Database.ExecuteNonQuery($"update itemtemplate set `Bonus` = {item.Bonus} where Id_nb = '{item.Id_nb}'");
+                    Console.WriteLine($"Item Name '{itemName}'");
+                    Console.WriteLine($"Updated {item.Id_nb} to {item.Bonus}");
+                }
+
+            }
+
+            string ggg = "";
+            /*
+            foreach (var item in items.OrderByDescending(a => a.Level))
+            {
+                if (item.Object_Type >= (int)eObjectType._FirstArmor && item.Object_Type <= (int)eObjectType._LastArmor)
+                {
+                    if (item.Item_Type != (int)eInventorySlot.HeadArmor) continue;
+                    if (item.Realm == 0) continue;
+                    if (item.Price == 0) continue;
+
+                    GameInventoryItem inventoryItem = new GameInventoryItem(item);
+                    int craftSkill = (int)CraftingMgr.GetSecondaryCraftingSkillToWorkOnItem(inventoryItem);
+                    string key = $"{item.Realm}_{item.Level}_{craftSkill}";
+                    if (doneList.Contains(key)) continue;
+
+
+                    var response = sCalc.GetSalvage((eRealm)item.Realm, inventoryItem, null);
+
+                    //ggg += $"b:({item.Level}, {item.Realm}, {response.ID}, {response.Count}),\n";
+                    if (item.Level >= 40)
+                    {
+                        response.Count = (int)(response.Count / 2);
+                    }
+                    ggg += $"({item.Level}, {item.Realm}, {craftSkill}, \"{response.ID}\", {response.Count}, \"{item.Id_nb}\"),\n";
+
+                    inventoryItem = null;
+                    doneList.Add(key);
+
+                }
+            }*/
+
+            for (int level = 1; level <= 51; level++)
+            {
+
+                for (int objectType = (int)eObjectType._FirstArmor + 1; objectType <= (int)eObjectType._LastArmor; objectType++)
+                {
+                    for (int realm = 1; realm <= 3; realm++)
+                    {
+                        GameInventoryItem inventoryItem = new GameInventoryItem();
+                        inventoryItem.Object_Type = objectType;
+                        inventoryItem.Level = level;
+                        inventoryItem.Price = 100;
+                        inventoryItem.SalvageYieldID = 0;
+                        inventoryItem.Item_Type = (int)eInventorySlot.HeadArmor;
+                        inventoryItem.Realm = realm;
+                        int craftSkill = (int)CraftingMgr.GetSecondaryCraftingSkillToWorkOnItem(inventoryItem);
+                        string key = $"{inventoryItem.Realm}_{inventoryItem.Level}_{craftSkill}";
+                        if (doneList.Contains(key)) continue;
+
+
+                        var response = sCalc.GetSalvage((eRealm)inventoryItem.Realm, inventoryItem, null);
+                        response.Count = (int)(response.Count / 2);
+                        ggg += $"({inventoryItem.Level}, {inventoryItem.Realm}, {craftSkill}, \"{response.ID}\", {response.Count}, \"{inventoryItem.Id_nb}\"),\n";
+
+                        inventoryItem = null;
+                        doneList.Add(key);
+                    }
+
+                    for (int realm = 1; realm <= 3; realm++)
+                    {
+                        GameInventoryItem inventoryItem = new GameInventoryItem();
+                        inventoryItem.Object_Type = (int)eObjectType.Staff;
+                        inventoryItem.Level = level;
+                        inventoryItem.Price = 100;
+                        inventoryItem.SalvageYieldID = 0;
+                        inventoryItem.Item_Type = (int)eInventorySlot.TwoHandWeapon;
+                        inventoryItem.Realm = realm;
+                        int craftSkill = (int)CraftingMgr.GetSecondaryCraftingSkillToWorkOnItem(inventoryItem);
+                        string key = $"{inventoryItem.Realm}_{inventoryItem.Level}_{craftSkill}";
+                        if (doneList.Contains(key)) continue;
+
+
+                        var response = sCalc.GetSalvage((eRealm)inventoryItem.Realm, inventoryItem, null);
+
+                        response.Count = (int)(response.Count / 2);
+                        ggg += $"({inventoryItem.Level}, {inventoryItem.Realm}, {craftSkill}, \"{response.ID}\", {response.Count}, \"staff_{inventoryItem.Id_nb}\"),\n";
+
+                        inventoryItem = null;
+                        doneList.Add(key);
+                    }
+                }
+            }
+            System.IO.File.WriteAllText($"sssssssss.txt", ggg);
             /*
             foreach (var item in items.OrderByDescending(a => a.Level))
             {

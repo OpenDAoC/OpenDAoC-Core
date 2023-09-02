@@ -150,7 +150,12 @@ namespace DOL.GS
 			else
 			{
 				var sCalc = new SalvageCalculator();
-				var ReturnSalvage = sCalc.GetSalvage(player, item);
+				
+				var ReturnSalvage = sCalc.GetSalvage(player.Realm, item);
+				if (item.PackageID == "trashloot")
+				{
+					ReturnSalvage = new TrashLootSalvageCalculator().GetSalvage(player, item);
+                }
 				salvageYield = new SalvageYield();
 				salvageYield.Count = ReturnSalvage.Count;
 				salvageYield.MaterialId_nb = (string) ReturnSalvage.ID;
@@ -183,11 +188,16 @@ namespace DOL.GS
 				player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "Salvage.BeginWork.NoSalvage", item.Template.Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return 0;
 			}
-			
-			
-			
 
-			player.Out.SendTimerWindow(LanguageMgr.GetTranslation(player.Client.Account.Language, "Salvage.BeginWork.Salvaging", item.Name), salvageYield.Count);
+
+
+			double ms = (double)salvageYield.Count * 200;
+			if (ms < 1000)
+				ms = 1000;
+
+			int seconds = (int)Math.Floor(ms / 1000);
+
+			player.Out.SendTimerWindow(LanguageMgr.GetTranslation(player.Client.Account.Language, "Salvage.BeginWork.Salvaging", item.Name), seconds);
             player.CraftTimer = new ECSGameTimer(player)
             {
                 Callback = new ECSGameTimer.ECSTimerCallback(Proceed)
@@ -196,12 +206,16 @@ namespace DOL.GS
 			player.CraftTimer.Properties.SetProperty(SALVAGED_ITEM, item);
 			player.CraftTimer.Properties.SetProperty(SALVAGE_YIELD, salvageYield);
 
-			player.CraftTimer.Start(salvageYield.Count * 200);
+			player.CraftTimer.Start(seconds * 1000);
 			return 1;
 		}
 		
 		 public static int GetYieldPenalty(GamePlayer player, InventoryItem item, int SalvageCount)
-        {
+         {
+			if (item.PackageID == "trashloot")
+			{
+				return SalvageCount;
+            }
             int Multiplier = 0;
             int ReturnCount = SalvageCount;
 
@@ -498,7 +512,7 @@ namespace DOL.GS
 			}
 
 			eCraftingSkill skill = CraftingMgr.GetSecondaryCraftingSkillToWorkOnItem(item);
-			if(skill == eCraftingSkill.NoCrafting)
+			if(skill == eCraftingSkill.NoCrafting && item.PackageID != "trashloot")
 			{
 				if (!mute)
 					player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "Salvage.BeginWork.NoSalvage", item.Name + ".  You do not have the required secondary skill"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -512,8 +526,8 @@ namespace DOL.GS
 				return false;
 			}
 
-			if (player.GetCraftingSkillValue(skill) < (0.75 * CraftingMgr.GetItemCraftLevel(item)))
-			{
+			if (player.GetCraftingSkillValue(skill) < (0.75 * CraftingMgr.GetItemCraftLevel(item)) && item.PackageID != "trashloot")
+            {
 				if (!mute)
 					player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "Salvage.IsAllowedToBeginWork.NotEnoughSkill", item.Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return false;
@@ -551,8 +565,8 @@ namespace DOL.GS
 			}
 
 			eCraftingSkill skill = CraftingMgr.GetSecondaryCraftingSkillToWorkOnItem(item);
-			if(skill == eCraftingSkill.NoCrafting)
-			{
+			if(skill == eCraftingSkill.NoCrafting && item.PackageID != "trashloot")
+            {
 				player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "Salvage.BeginWork.NoSalvage", item.Name + ".  You do not have the required secondary skill"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return false;
 			}
