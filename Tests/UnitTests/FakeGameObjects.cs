@@ -28,7 +28,9 @@ namespace DOL.Tests.Unit.Gameserver
             X = 390482;
             Y = 748466;
             Z = 369;
+            Level = 50;
             CurrentRegionID = 1;
+            Health = MaxHealth;
         }
 
         public override bool MoveToBind()
@@ -59,6 +61,8 @@ namespace DOL.Tests.Unit.Gameserver
                     return modifiedEffectiveLevel;
                 case eProperty.SpellDamage:
                     return modifiedSpellDamage;
+                case eProperty.MaxHealth:
+                    return 2000;
                 default:
                     return base.GetModified(property);
             }
