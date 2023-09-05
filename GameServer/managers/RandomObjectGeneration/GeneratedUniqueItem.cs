@@ -42,6 +42,7 @@ using System.Collections.Generic;
 
 using DOL.Events;
 using DOL.Database;
+using DOL.GS.ServerProperties;
 
 namespace DOL.GS {
     /// <summary>
@@ -49,38 +50,28 @@ namespace DOL.GS {
     /// Using it as a class is much more extendable to other usage than just loot and inventory
     /// </summary>
     public class GeneratedUniqueItem : ItemUnique {
-        // TOA Chance in %
-        public const ushort ROG_TOA_ITEM_CHANCE = 0;
-        // Armor Chance in %
-        public const ushort ROG_ARMOR_CHANCE = 50;
-        // Magical Chance in %
-        public const ushort ROG_MAGICAL_CHANCE = 40;
-        // Weapon Chance in %
-        public const ushort ROG_WEAPON_CHANCE = 40;
+        
+        //The following properties are weights for each roll
+        //It is *not* a direct chance to receive the item. It is instead
+        //a chance for that item type to be randomly selected as a valid generation type
+        private static int ToaItemChance = Properties.ROG_TOA_ITEM_CHANCE;
+        private static int ArmorWeight = Properties.ROG_ARMOR_WEIGHT;
+        private static int JewelryWeight = Properties.ROG_MAGICAL_WEIGHT;
+        private static int WeaponWeight = Properties.ROG_WEAPON_WEIGHT;
+        //The following 5 weights are for EACH roll on an item
+        //I do not recommend putting any of them above 45
+        private static int ToaStatWeight = Properties.ROG_TOA_STAT_WEIGHT;
+        private static int ItemStatWeight = Properties.ROG_ITEM_STAT_WEIGHT;
+        private static int ItemResistWeight = Properties.ROG_ITEM_RESIST_WEIGHT;
+        private static int ItemSkillWeight = Properties.ROG_ITEM_SKILL_WEIGHT;
+        private static int ItemAllSkillWeight = Properties.ROG_STAT_ALLSKILL_WEIGHT;
 
-        // Item lowest quality
-        public const ushort ROG_STARTING_QUAL = 95;
-
-        // Item highest quality
-        public const ushort ROG_CAP_QUAL = 99;
-
-        // Item chance to get a TOA advanced stat in a TOA Item
-        public const ushort ROG_TOA_STAT_CHANCE = 0;
-
-        // Item chance to get stat bonus
-        public const ushort ROG_ITEM_STAT_CHANCE = 45;
-
-        // Item chance to get resist bonus
-        public const ushort ROG_ITEM_RESIST_CHANCE = 48;
-
-        //item chance to get skills
-        public const ushort ROG_ITEM_SKILL_CHANCE = 25;
-
-        // Item chance to get All skills stat
-        public const ushort ROG_STAT_ALLSKILL_CHANCE = 0;
-
-        // base Chance to get a magical RoG item, Level*2 is added to get final value
-        public const ushort ROG_100_MAGICAL_OFFSET = 60;
+        //base item quality for all rogs
+        private static int RogStartingQual = Properties.ROG_STARTING_QUAL;
+        //max possible quality for any rog
+        private static int RogCapQuality = Properties.ROG_CAP_QUAL;
+        //base Chance to get a magical RoG item, PlayerLevel*2 is added to get final value
+        private static int MagicalItemOffset = Properties.ROG_MAGICAL_ITEM_OFFSET;
 
         private eCharacterClass charClass = eCharacterClass.Unknown;
 
@@ -90,7 +81,7 @@ namespace DOL.GS {
 
         [ScriptLoadedEvent]
         public static void OnScriptLoaded(DOLEvent e, object sender, EventArgs args)
-        {
+        { 
             InitializeHashtables();
         }
 
@@ -221,15 +212,15 @@ namespace DOL.GS {
         public void GenerateItemQuality(double conlevel)
         {
             // set base quality
-            int minQuality = ROG_STARTING_QUAL + Math.Max(0, this.Level - 59);
+            int minQuality = RogStartingQual + Math.Max(0, this.Level - 59);
             int maxQuality = (int)(1.310 * conlevel + 94.29 + 3);
 
             if (this.Level > 51 && minQuality < 97)
                 minQuality = 97;
 
             // CAPS
-            maxQuality = Math.Min(maxQuality, ROG_CAP_QUAL);  // unique objects capped at 99 quality
-            minQuality = Math.Min(minQuality, ROG_CAP_QUAL);  // unique objects capped at 99 quality
+            maxQuality = Math.Min(maxQuality, RogCapQuality);  // unique objects capped at 99 quality
+            minQuality = Math.Min(minQuality, RogCapQuality);  // unique objects capped at 99 quality
 
             maxQuality = Math.Max(maxQuality, minQuality);
 
@@ -707,7 +698,7 @@ namespace DOL.GS {
             if (this.Level > 80 && Util.Chance(80)) number++;
             // END
 
-            if (Util.Chance(ROG_100_MAGICAL_OFFSET + this.Level * 2) || (eObjectType)Object_Type == eObjectType.Magical) // 100% magical starting at level 40
+            if (Util.Chance(MagicalItemOffset + this.Level * 2) || (eObjectType)Object_Type == eObjectType.Magical) // 100% magical starting at level 40
             {
                 //1
                 number++;
@@ -827,13 +818,12 @@ namespace DOL.GS {
             //allfocus
             if (CanAddFocus())
                 return eBonusType.Focus;
-            /*
+            
 			// ToA allows stat cap bonuses
-			if (toa && Util.Chance(ROG_TOA_STAT_CHANCE))
+			if (toa && Util.Chance(ToaItemChance))
 			{
 				return eBonusType.AdvancedStat;
 			}
-			*/
 
             if (Level < 10)
             {
@@ -843,30 +833,47 @@ namespace DOL.GS {
                     return eBonusType.Skill;
             }
 
-            int rand = Util.Random(100);
-            /*
-            List<eBonusType> bonTypes = new List<eBonusType>();
-            if (Util.Chance(ROG_ITEM_STAT_CHANCE)) { bonTypes.Add(eBonusType.Stat); }
-            if (Util.Chance(ROG_ITEM_RESIST_CHANCE)) { bonTypes.Add(eBonusType.Resist); }
-            if (Util.Chance(ROG_ITEM_SKILL_CHANCE) && !hasSkill) { bonTypes.Add(eBonusType.Skill); }
-            
-            //if none of the object types were added, randomly pick between stat/resist
-            if (bonTypes.Count < 1)
+            //weighted rolls
+            if (Properties.ROG_USE_WEIGHTED_GENERATION)
             {
-                int bonType = Util.Random(3);
-                if (bonType == 1) bonType--; //no toa stats
-                bonTypes.Add((eBonusType)bonType);
+                List<eBonusType> bonTypes = new List<eBonusType>();
+                if (Util.Chance(ItemStatWeight)) { bonTypes.Add(eBonusType.Stat); }
+                if (Util.Chance(ItemResistWeight)) { bonTypes.Add(eBonusType.Resist); }
+                if (Util.Chance(ItemSkillWeight) && !HasSkill) { bonTypes.Add(eBonusType.Skill); }
+            
+                //if none of the object types were added, randomly pick between stat/resist
+                if (bonTypes.Count < 1)
+                {
+                    int bonType = Util.Random(3);
+                    if (bonType == 1) bonType--; //no toa stats
+                    bonTypes.Add((eBonusType)bonType);
+                }
+
+                return bonTypes[Util.Random(bonTypes.Count - 1)];
             }
-
-            return bonTypes[Util.Random(bonTypes.Count - 1)];
-            */
-
+            
+            //simple generation
+            int rand = Util.Random(100);
             if (rand < 15)
                 return eBonusType.Skill;
             if (rand < 45)
                 return eBonusType.Resist;
             return eBonusType.Stat;
+        }
 
+        private bool HasSkill
+        {
+            get { return (this.Bonus1Type == (int) eBonusType.Skill
+                || this.Bonus2Type == (int) eBonusType.Skill
+                || this.Bonus3Type == (int) eBonusType.Skill
+                || this.Bonus4Type == (int) eBonusType.Skill
+                || this.Bonus5Type == (int) eBonusType.Skill
+                || this.Bonus6Type == (int) eBonusType.Skill
+                || this.Bonus7Type == (int) eBonusType.Skill
+                || this.Bonus8Type == (int) eBonusType.Skill
+                || this.Bonus9Type == (int) eBonusType.Skill
+                || this.Bonus10Type == (int) eBonusType.Skill
+                ); }
         }
 
         private bool CanAddFocus()
@@ -959,7 +966,7 @@ namespace DOL.GS {
                                 if (!fIndividualSkill)
                                 {
                                     // ok to add AllSkills, but reduce the chance
-                                    if (SkillIsValidForObjectType(eProperty.AllSkills) && Util.Chance(ROG_STAT_ALLSKILL_CHANCE))
+                                    if (SkillIsValidForObjectType(eProperty.AllSkills) && Util.Chance(ItemAllSkillWeight))
                                         validSkills.Add(eProperty.AllSkills);
                                 }
                             }
@@ -967,16 +974,16 @@ namespace DOL.GS {
                             // All type skills never combined with individual skills
                             if (!fIndividualSkill)
                             {
-                                if (!BonusExists(eProperty.AllMagicSkills) && SkillIsValidForObjectType(eProperty.AllMagicSkills) && Util.Chance(ROG_STAT_ALLSKILL_CHANCE))
+                                if (!BonusExists(eProperty.AllMagicSkills) && SkillIsValidForObjectType(eProperty.AllMagicSkills) && Util.Chance(ItemAllSkillWeight))
                                     validSkills.Add(eProperty.AllMagicSkills);
 
-                                if (!BonusExists(eProperty.AllMeleeWeaponSkills) && SkillIsValidForObjectType(eProperty.AllMeleeWeaponSkills) && Util.Chance(ROG_STAT_ALLSKILL_CHANCE))
+                                if (!BonusExists(eProperty.AllMeleeWeaponSkills) && SkillIsValidForObjectType(eProperty.AllMeleeWeaponSkills) && Util.Chance(ItemAllSkillWeight))
                                     validSkills.Add(eProperty.AllMeleeWeaponSkills);
 
-                                if (!BonusExists(eProperty.AllDualWieldingSkills) && SkillIsValidForObjectType(eProperty.AllDualWieldingSkills) && Util.Chance(ROG_STAT_ALLSKILL_CHANCE))
+                                if (!BonusExists(eProperty.AllDualWieldingSkills) && SkillIsValidForObjectType(eProperty.AllDualWieldingSkills) && Util.Chance(ItemAllSkillWeight))
                                     validSkills.Add(eProperty.AllDualWieldingSkills);
 
-                                if (!BonusExists(eProperty.AllArcherySkills) && SkillIsValidForObjectType(eProperty.AllArcherySkills) && Util.Chance(ROG_STAT_ALLSKILL_CHANCE))
+                                if (!BonusExists(eProperty.AllArcherySkills) && SkillIsValidForObjectType(eProperty.AllArcherySkills) && Util.Chance(ItemAllSkillWeight))
                                     validSkills.Add(eProperty.AllArcherySkills);
                             }
 
@@ -5678,9 +5685,9 @@ namespace DOL.GS {
             }
             else
             {
-                if (Util.Chance(ROG_ARMOR_CHANCE + Util.Random(ROG_ARMOR_CHANCE))) { genTypes.Add(eGenerateType.Armor); }
-                if (Util.Chance(ROG_MAGICAL_CHANCE)) { genTypes.Add(eGenerateType.Magical); }
-                if (Util.Chance(ROG_WEAPON_CHANCE + Util.Random(ROG_WEAPON_CHANCE)/2) ) { genTypes.Add(eGenerateType.Weapon); }
+                if (Util.Chance(ArmorWeight + Util.Random(ArmorWeight))) { genTypes.Add(eGenerateType.Armor); }
+                if (Util.Chance(JewelryWeight)) { genTypes.Add(eGenerateType.Magical); }
+                if (Util.Chance(WeaponWeight + Util.Random(WeaponWeight)/2) ) { genTypes.Add(eGenerateType.Weapon); }
             }
 
             //if none of the object types were added, default to armor
