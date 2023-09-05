@@ -347,6 +347,9 @@ namespace DOL.GS.ServerRules
 			if (!defender.IsAlive || !attacker.IsAlive)
 				return false;
 
+			if (attacker is SpamMob.SpamMobNPC && defender is SpamMob.SpamMobNPC)
+				return true;
+
 			GamePlayer playerAttacker = attacker as GamePlayer;
 			GamePlayer playerDefender = defender as GamePlayer;
 
