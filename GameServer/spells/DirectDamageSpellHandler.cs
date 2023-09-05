@@ -87,7 +87,7 @@ namespace DOL.GS.Spells
 
 		protected override double CalculateDistanceFallOff(int distance, int radius)
 		{
-			if (Spell.Target.ToLower() == "area") return 1; //custom Blackthorn change for gtaoes to have no falloff
+			if (Spell.Target.ToLower() == "area") return 0; //custom Blackthorn change for gtaoes to have no falloff
 			
 			return base.CalculateDistanceFallOff(distance, radius);
 		}
