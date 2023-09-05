@@ -36,7 +36,7 @@ namespace DOL.GS.RealmAbilities
 
 		public override int GetReUseDelay(int level)
 		{
-			return 900;		// 900 = 15 min
+			return 300;		// 300 = 5 min
 		}
 
         public override void AddEffectsInfo(IList<string> list)
