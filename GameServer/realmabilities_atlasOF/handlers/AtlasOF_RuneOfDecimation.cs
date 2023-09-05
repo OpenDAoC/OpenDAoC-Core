@@ -10,7 +10,7 @@ namespace DOL.GS.RealmAbilities
     {
         public AtlasOF_RuneOfDecimation(DBAbility dba, int level) : base(dba, level) { }
 
-        public const int m_duration = 480000; // 8 minutes
+        public const int m_duration = 1200000; // 20 minutes
         public override int MaxLevel { get { return 1; } }
         public override int GetReUseDelay(int level) { return 900; } // 15 mins
         public override int CostForUpgrade(int level) { return 14; }
@@ -23,7 +23,7 @@ namespace DOL.GS.RealmAbilities
         public override void AddEffectsInfo(IList<string> list)
         {
             list.Add("Target: Ground");
-            list.Add("Duration: 8 minutes");
+            list.Add("Duration: 20 minutes");
             list.Add("Range: 1500 units");
             list.Add("Casting time: instant");
         }
