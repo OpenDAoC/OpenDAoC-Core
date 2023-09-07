@@ -9,7 +9,7 @@ namespace DOL.GS.RealmAbilities
 		public AtlasOF_Concentration(DBAbility dba, int level) : base(dba, level) { }
 
         public override int MaxLevel { get { return 1; } }
-        public override int GetReUseDelay(int level) { return 900; } // 15 min
+        public override int GetReUseDelay(int level) { return 600; } // 10 min
         public override int CostForUpgrade(int level) { return 10; }
         public override bool CheckRequirement(GamePlayer player) { return true; }
 

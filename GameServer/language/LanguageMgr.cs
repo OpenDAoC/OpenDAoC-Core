@@ -35,7 +35,7 @@ namespace DOL.Language
 
         public static void LoadTestDouble(LanguageMgr testDouble) { soleInstance = testDouble; }
 
-        protected virtual bool TryGetTranslationImpl(out string translation, ref string language, string translationId, ref object[] args)
+        public virtual bool TryGetTranslationImpl(out string translation, ref string language, string translationId, ref object[] args)
         {
             if (Util.IsEmpty(translationId))
             {

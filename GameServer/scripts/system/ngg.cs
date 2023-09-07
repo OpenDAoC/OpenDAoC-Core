@@ -125,6 +125,35 @@ namespace DOL.GS.Commands
                 }
             }
         }
+        public static GameNpcInventoryTemplate GetRandomGameNpcInventoryTemplate()
+        {
+            GameNpcInventoryTemplate template = new GameNpcInventoryTemplate();
+            for (int i = 0; i < 6; i++)
+            {
+                switch (Util.Random(5))
+                {
+                    case 0:
+                        template.AddNPCEquipment((eInventorySlot)slots[i], armor[0][i][Util.Random(armor[0][i].Length - 1)], Util.Random(86), 0);
+                        break;
+                    case 1:
+                        template.AddNPCEquipment((eInventorySlot)slots[i], armor[1][i][Util.Random(armor[1][i].Length - 1)], Util.Random(86), 0);
+                        break;
+                    case 2:
+                        template.AddNPCEquipment((eInventorySlot)slots[i], armor[2][i][Util.Random(armor[2][i].Length - 1)], Util.Random(86), 0);
+                        break;
+                    case 3:
+                        template.AddNPCEquipment((eInventorySlot)slots[i], armor[3][i][Util.Random(armor[3][i].Length - 1)], Util.Random(86), 0);
+                        break;
+                    case 4:
+                        template.AddNPCEquipment((eInventorySlot)slots[i], armor[4][i][Util.Random(armor[4][i].Length - 1)], Util.Random(86), 0);
+                        break;
+                    case 5:
+                        template.AddNPCEquipment((eInventorySlot)slots[i], armor[5][i][Util.Random(armor[5][i].Length - 1)], Util.Random(86), 0);
+                        break;
+                }
+            }
+            return template;
+        }
 
         public void OnCommand(GameClient client, string[] args)
         {

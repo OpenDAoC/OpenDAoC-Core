@@ -55,6 +55,63 @@ namespace DOL.GS.RealmAbilities
                 default: return 25;
             }
         }
+        
+        public static int BlackthornMasteryHelperHighScaling(int level)
+        {
+            if (level < 1) return 0;
+
+            switch (level)
+            {
+                case 1: return 3;
+                case 2: return 6;
+                case 3: return 9;
+                case 4: return 12;
+                case 5: return 15;
+                case 6: return 19;
+                case 7: return 23;
+                case 8: return 27;
+                case 9: return 31;
+                default: return 0;
+            }
+        }
+        
+        public static int BlackthornMasteryHelperMediumScaling(int level)
+        {
+            if (level < 1) return 0;
+
+            switch (level)
+            {
+                case 1: return 2;
+                case 2: return 4;
+                case 3: return 6;
+                case 4: return 9;
+                case 5: return 12;
+                case 6: return 15;
+                case 7: return 18;
+                case 8: return 21;
+                case 9: return 25;
+                default: return 0;
+            }
+        }
+        
+        public static int BlackthornMasteryHelperLowScaling(int level)
+        {
+            if (level < 1) return 0;
+
+            switch (level)
+            {
+                case 1: return 1;
+                case 2: return 2;
+                case 3: return 3;
+                case 4: return 4;
+                case 5: return 6;
+                case 6: return 8;
+                case 7: return 10;
+                case 8: return 12;
+                case 9: return 15;
+                default: return 0;
+            }
+        }
 
         
         /// <summary>

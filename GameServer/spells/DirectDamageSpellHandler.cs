@@ -18,6 +18,7 @@
  */
 
 using System;
+using System.Linq;
 using DOL.AI.Brain;
 using DOL.Events;
 using DOL.GS.PacketHandler;
@@ -82,6 +83,13 @@ namespace DOL.GS.Spells
 			}
 
 			return base.DamageCap(effectiveness);
+		}
+
+		protected override double CalculateDistanceFallOff(int distance, int radius)
+		{
+			if (Spell.Target.ToLower() == "area") return 0; //custom Blackthorn change for gtaoes to have no falloff
+			
+			return base.CalculateDistanceFallOff(distance, radius);
 		}
 
 		public override void OnDirectEffect(GameLiving target)
@@ -167,8 +175,17 @@ namespace DOL.GS.Spells
 
 			SendDamageMessages(ad);
 			DamageTarget(ad, true);
+
+			if (Spell.Target.ToLower() == "area" && target.effectListComponent.GetAllEffects().FirstOrDefault(effect => effect is GTAoEInterruptImmunityECSEffect) != null)
+			{
+				//do not interrupt
+			}
+			else
+			{
+				target.StartInterruptTimer(target.SpellInterruptDuration, ad.AttackType, Caster);
+				if (Spell.Target.ToLower() == "area") new GTAoEInterruptImmunityECSEffect(target, this, 20000, 0, 1, Spell.Icon);
+			}
 			
-			target.StartInterruptTimer(target.SpellInterruptDuration, ad.AttackType, Caster);
 		}
 
 
@@ -213,6 +230,6 @@ namespace DOL.GS.Spells
 		}
 
 		// constructor
-		public DirectDamageSpellHandler(GameLiving caster, Spell spell, SpellLine line) : base(caster, spell, line) {}
+		public DirectDamageSpellHandler(GameLiving caster, Spell spell, SpellLine line) : base(caster, spell, line) { }
 	}
 }

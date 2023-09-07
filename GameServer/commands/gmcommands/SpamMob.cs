@@ -126,7 +126,7 @@ namespace DOL.GS.Commands
                     int.TryParse(args[2], out temp);
                     if (temp == 0)
                     {
-                        temp = 1;
+                        temp = 1;   
                     }
                     
                     int radius;
@@ -196,6 +196,10 @@ namespace DOL.GS.Commands
                 mob.Flags |= GameNPC.eFlags.PEACE;
                 mob.Flags ^= GameNPC.eFlags.PEACE;
                 mob.AddToWorld();
+
+                mob.Inventory = NGGCommandHandler.GetRandomGameNpcInventoryTemplate();
+                mob.BroadcastLivingEquipmentUpdate();
+
                 //mob.LoadedFromScript = false; // allow saving
                 //mob.SaveIntoDatabase();
                 //client.Out.SendMessage("Mob created: OID=" + mob.ObjectID, eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -218,6 +222,7 @@ namespace DOL.GS.SpamMob
     public class SpamMobBrain : StandardMobBrain
     {
         public SpamMobBrain()
+            :base()
         {
         }
 
@@ -226,6 +231,14 @@ namespace DOL.GS.SpamMob
             base.Think();
         }
 
+        public override int AggroRange { get => 2000; set => base.AggroRange = value; }
+
+        public override bool CanAggroTarget(GameLiving target)
+        {
+            return GameServer.ServerRules.IsAllowedToAttack(Body, target, true);
+
+        }
+        public override int AggroLevel { get => 100; set => base.AggroLevel = value; }
         public override bool CheckSpells(eCheckSpellType type)
         {
             if (Body.IsCasting)
@@ -631,8 +644,21 @@ namespace DOL.GS.SpamMob
                 con,
                 dex
             };
-        }
 
+            if (dbspells == null)
+            {
+                dbspells = GameServer.Database.SelectObjects<DBSpell>(DB.Column("Type").IsEqualTo("DirectDamage").Or(DB.Column("Type").IsEqualTo("Bolt")).Or(DB.Column("Type").IsEqualTo("DamageOverTime"))).ToList();
+            }
+            var toAdd = dbspells.OrderBy(a => System.Guid.NewGuid().ToString()).Take(10).ToList();
+
+            Spells = new List<Spell>();
+            foreach (var spell in toAdd)
+            {
+                Spells.Add(new Spell(spell, 39));
+            }
+
+        }
+        static List<DBSpell> dbspells = null;
         public override bool IsBeingInterrupted => false;
         public override bool CastSpell(Spell spell, SpellLine line)
         {
