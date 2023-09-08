@@ -11,7 +11,7 @@ namespace DOL.GS.RealmAbilities
         public override bool CheckRequirement(GamePlayer player) { return AtlasRAHelpers.GetAugDexLevel(player) >= 2; }
 
         // MoP is 5% per level unlike most other Mastery RAs.
-        public override int GetAmountForLevel(int level) { return AtlasRAHelpers.GetPropertyEnhancer5AmountForLevel(level); } 
+        public override int GetAmountForLevel(int level) { return AtlasRAHelpers.BlackthornMasteryHelperHighScaling(level); } 
         public override int CostForUpgrade(int level) { return AtlasRAHelpers.GetCommonUpgradeCostFor5LevelsRA(level); }
     }
 
@@ -22,7 +22,7 @@ namespace DOL.GS.RealmAbilities
 	{
         public AtlasOF_MasteryOfParrying(DBAbility dba, int level) : base(dba, level) { }
         public override bool CheckRequirement(GamePlayer player) { return AtlasRAHelpers.GetAugDexLevel(player) >= 2; }
-        public override int GetAmountForLevel(int level) { return AtlasRAHelpers.GetPropertyEnhancer3AmountForLevel(level); }
+        public override int GetAmountForLevel(int level) { return AtlasRAHelpers.BlackthornMasteryHelperMediumScaling(level); }
         public override int CostForUpgrade(int level) { return AtlasRAHelpers.GetCommonUpgradeCostFor5LevelsRA(level); }
     }
 
@@ -33,7 +33,7 @@ namespace DOL.GS.RealmAbilities
     {
         public AtlasOF_MasteryOfBlocking(DBAbility dba, int level) : base(dba, level) { }
         public override bool CheckRequirement(GamePlayer player) { return AtlasRAHelpers.GetAugDexLevel(player) >= 2; }
-        public override int GetAmountForLevel(int level) { return AtlasRAHelpers.GetPropertyEnhancer3AmountForLevel(level); }
+        public override int GetAmountForLevel(int level) { return AtlasRAHelpers.BlackthornMasteryHelperMediumScaling(level); }
         public override int CostForUpgrade(int level) { return AtlasRAHelpers.GetCommonUpgradeCostFor5LevelsRA(level); }
     }
 
@@ -67,7 +67,7 @@ namespace DOL.GS.RealmAbilities
             return AtlasRAHelpers.GetAugStrLevel(player) >= 3;
         }
 
-        public override int GetAmountForLevel(int level) { return AtlasRAHelpers.GetPropertyEnhancer3AmountForLevel(level); }
+        public override int GetAmountForLevel(int level) { return AtlasRAHelpers.BlackthornMasteryHelperLowScaling(level); }
         public override int CostForUpgrade(int level) { return AtlasRAHelpers.GetCommonUpgradeCostFor5LevelsRA(level); }
     }
 
@@ -91,7 +91,7 @@ namespace DOL.GS.RealmAbilities
         public AtlasOF_MasteryOfTheArt(DBAbility dba, int level) : base(dba, level, eProperty.CastingSpeed) { }
         protected override string ValueUnit { get { return "%"; } }
         public override bool CheckRequirement(GamePlayer player) { return AtlasRAHelpers.GetAugAcuityLevel(player) >= 3; }
-        public override int GetAmountForLevel(int level) { return AtlasRAHelpers.GetPropertyEnhancer3AmountForLevel(level); }
+        public override int GetAmountForLevel(int level) { return AtlasRAHelpers.BlackthornMasteryHelperLowScaling(level); }
         public override int CostForUpgrade(int level) { return AtlasRAHelpers.GetCommonUpgradeCostFor5LevelsRA(level); }
     }
 
@@ -115,7 +115,7 @@ namespace DOL.GS.RealmAbilities
         public AtlasOF_MasteryOfTheArcane(DBAbility dba, int level) : base(dba, level, eProperty.BuffEffectiveness) { }
         protected override string ValueUnit { get { return "%"; } }
         public override bool CheckRequirement(GamePlayer player) { return AtlasRAHelpers.GetAugAcuityLevel(player) >= 2; }
-        public override int GetAmountForLevel(int level) { return AtlasRAHelpers.GetPropertyEnhancer3AmountForLevel(level); }
+        public override int GetAmountForLevel(int level) { return AtlasRAHelpers.BlackthornMasteryHelperHighScaling(level); }
         public override int CostForUpgrade(int level) { return AtlasRAHelpers.GetCommonUpgradeCostFor5LevelsRA(level); }
     }
 
@@ -126,7 +126,7 @@ namespace DOL.GS.RealmAbilities
     {
         public AtlasOF_MasteryOfWater(DBAbility dba, int level) : base(dba, level, eProperty.WaterSpeed) { }
         protected override string ValueUnit { get { return "%"; } }
-        public override int GetAmountForLevel(int level) { return AtlasRAHelpers.GetPropertyEnhancer3AmountForLevel(level); }
+        public override int GetAmountForLevel(int level) { return AtlasRAHelpers.BlackthornMasteryHelperMediumScaling(level); }
         public override int CostForUpgrade(int level) { return AtlasRAHelpers.GetCommonUpgradeCostFor5LevelsRA(level); }
     }
 
@@ -138,7 +138,7 @@ namespace DOL.GS.RealmAbilities
         public AtlasOF_Dodger(DBAbility dba, int level) : base(dba, level, eProperty.EvadeChance) { }
         protected override string ValueUnit { get { return "%"; } }
         public override bool CheckRequirement(GamePlayer player) { return AtlasRAHelpers.GetAugQuiLevel(player) >= 2; }
-        public override int GetAmountForLevel(int level) { return AtlasRAHelpers.GetPropertyEnhancer3AmountForLevel(level); }
+        public override int GetAmountForLevel(int level) { return AtlasRAHelpers.BlackthornMasteryHelperLowScaling(level); }
         public override int CostForUpgrade(int level) { return AtlasRAHelpers.GetCommonUpgradeCostFor5LevelsRA(level); }
     }
 
@@ -162,7 +162,7 @@ namespace DOL.GS.RealmAbilities
         public AtlasOF_DualistsReflexes(DBAbility dba, int level) : base(dba, level, eProperty.OffhandDamageAndChance) { }
         protected override string ValueUnit { get { return "%"; } }
         public override bool CheckRequirement(GamePlayer player) { return AtlasRAHelpers.GetAugDexLevel(player) >= 2; }
-        public override int GetAmountForLevel(int level) { return AtlasRAHelpers.GetPropertyEnhancer3AmountForLevel(level); }
+        public override int GetAmountForLevel(int level) { return AtlasRAHelpers.BlackthornMasteryHelperLowScaling(level); }
         public override int CostForUpgrade(int level) { return AtlasRAHelpers.GetCommonUpgradeCostFor5LevelsRA(level); }
     }
     

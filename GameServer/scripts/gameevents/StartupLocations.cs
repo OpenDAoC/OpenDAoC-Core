@@ -168,7 +168,7 @@ namespace DOL.GS.GameEvents
                 ClassicLocations[(int) eRace.Briton][(int) eCharacterClass.Elementalist] =
 	                new StartLocation(561837, 512348, 2460, 146, albregion);
                 ClassicLocations[(int) eRace.Briton][(int) eCharacterClass.Disciple] =
-	                new StartLocation(341537, 592188, 5456, 3009, albregion);
+	                new StartLocation(508430, 476311, 2304, 3072, albregion);
                 
                 //Avalonian
                 ClassicLocations[(int) eRace.Avalonian][(int) eCharacterClass.Mage] =
@@ -295,11 +295,11 @@ namespace DOL.GS.GameEvents
                 
                 //Dwarf
                 ClassicLocations[(int) eRace.Dwarf][(int) eCharacterClass.Viking] =
-	                new StartLocation(803367, 726884, 4680, 594, midregion);
+	                new StartLocation(805905, 724256, 4680, 2597, midregion);
                 ClassicLocations[(int) eRace.Dwarf][(int) eCharacterClass.Seer] =
 	                new StartLocation(773756, 755378, 4600, 1370, midregion);
                 ClassicLocations[(int) eRace.Dwarf][(int) eCharacterClass.Mystic] =
-	                new StartLocation(803244, 727410, 4682, 424, midregion);
+	                new StartLocation(803371, 726986, 4680, 1251, midregion);
                 ClassicLocations[(int) eRace.Dwarf][(int) eCharacterClass.MidgardRogue] =
 	                new StartLocation(805797, 701907, 4960, 3825, midregion);
                 

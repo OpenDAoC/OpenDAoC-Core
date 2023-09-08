@@ -7,13 +7,16 @@ namespace DOL.GS
 {
     public class GuardECSGameEffect : ECSGameAbilityEffect
     {
-        public GuardECSGameEffect(ECSGameEffectInitParams initParams, GameLiving guardSource, GameLiving guardTarget) : base(initParams)
+        public GuardECSGameEffect(ECSGameEffectInitParams initParams, GameLiving guardSource, GameLiving guardTarget, int distance = 256) : base(initParams)
         {
             m_guardSource = guardSource;
             m_guardTarget = guardTarget;
             EffectType = eEffect.Guard;
+            GuardDistance = distance;
             EffectService.RequestStartEffect(this);
         }
+        
+        public int GuardDistance = 256;
 
         /// <summary>
         /// Holds guarder

@@ -5681,9 +5681,9 @@ namespace DOL.GS {
             }
             else if (level < 10)
             {
-                if (Util.Chance(ROG_ARMOR_CHANCE)) { genTypes.Add(eGenerateType.Armor); }
-                if (Util.Chance(ROG_MAGICAL_CHANCE)) { genTypes.Add(eGenerateType.Magical); }
-                if (Util.Chance(ROG_WEAPON_CHANCE)) { genTypes.Add(eGenerateType.Weapon); }
+                if (Util.Chance(ArmorWeight)) { genTypes.Add(eGenerateType.Armor); }
+                if (Util.Chance(JewelryWeight)) { genTypes.Add(eGenerateType.Magical); }
+                if (Util.Chance(WeaponWeight)) { genTypes.Add(eGenerateType.Weapon); }
             }
             else
             {

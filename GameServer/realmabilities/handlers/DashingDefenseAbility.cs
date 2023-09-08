@@ -14,7 +14,7 @@ namespace DOL.GS.RealmAbilities
         public const string Dashing = "Dashing";
 
         //private RegionTimer m_expireTimer;
-        int m_duration = 1;
+        int m_duration = 60;
         int m_range = 1000;
         //private GamePlayer m_player;
 
@@ -28,31 +28,6 @@ namespace DOL.GS.RealmAbilities
 				return;
             }
 			
-            if(ServerProperties.Properties.USE_NEW_ACTIVES_RAS_SCALING)
-            {
- 	            switch (Level)
-	            {
-	                case 1: m_duration = 10; break;
-	                case 2: m_duration = 20; break;
-	                case 3: m_duration = 30; break;
-	                case 4: m_duration = 45; break;
-	                case 5: m_duration = 60; break;
-	                default: return;
-	            }            	           	
-            }
-            else
-            {
-	            switch (Level)
-	            {
-	                case 1: m_duration = 10; break;
-	                case 2: m_duration = 30; break;
-	                case 3: m_duration = 60; break;
-	                default: return;
-	            }            	
-            }
-
-            DisableSkill(living);
-
             ArrayList targets = new ArrayList();
             if (player.Group == null)
                 {
@@ -72,18 +47,25 @@ namespace DOL.GS.RealmAbilities
                 if (success)
                     if (target != null && target != player)
                     {
-                        new DashingDefenseEffect().Start(player, target, m_duration);
+	                    new GuardECSGameEffect(new ECSGameEffectInitParams(player, m_duration * 1000, 1, null), player, target, m_range);
                     }
             }
-
+            DisableSkill(living);
         }
 
         public override int GetReUseDelay(int level)
         {
-            return 420;
+            return 1200; //20 mins
         }
 
-		public override void AddEffectsInfo(IList<string> list)
+        public override int CostForUpgrade(int level)
+        {
+	        return 14;
+        }
+
+        public override int MaxLevel => 1;
+
+        public override void AddEffectsInfo(IList<string> list)
 		{
 			//TODO Translate
 			if(ServerProperties.Properties.USE_NEW_ACTIVES_RAS_SCALING)
