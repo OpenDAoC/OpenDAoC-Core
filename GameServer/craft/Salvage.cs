@@ -445,7 +445,10 @@ namespace DOL.GS
 				{
 					player.GainCraftingSkill(skill, 1);
 				}
-            }
+            } else
+			{
+				player.Say($"this item has no skillz");
+			}
 
             player.Inventory.CommitChanges();
 			player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "Salvage.Proceed.GetBackMaterial", materialCount, rawMaterial.Name, itemToSalvage.Name), eChatType.CT_Important, eChatLoc.CL_SystemWindow);

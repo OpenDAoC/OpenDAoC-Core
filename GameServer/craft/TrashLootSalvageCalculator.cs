@@ -748,7 +748,7 @@ namespace DOL.GS.SalvageCalc
 
         };
 
-        public eCraftingSkill GetCraftSkillForLoot(InventoryItem item)
+        public static eCraftingSkill GetCraftSkillForLoot(InventoryItem item)
         {
             switch (item.Bonus)
             {

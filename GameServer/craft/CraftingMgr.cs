@@ -196,6 +196,10 @@ namespace DOL.GS
 		/// </summary>
 		public static eCraftingSkill GetSecondaryCraftingSkillToWorkOnItem(InventoryItem item)
 		{
+			if (item.PackageID == "trashloot")
+			{
+				return DOL.GS.SalvageCalc.TrashLootSalvageCalculator.GetCraftSkillForLoot(item);
+            }
 			switch (item.Object_Type)
 			{
 				case (int)eObjectType.Cloth:
