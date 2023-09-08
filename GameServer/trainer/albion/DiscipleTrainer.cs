@@ -27,8 +27,8 @@ namespace DOL.GS.Trainer
 	/// Disciple Trainer
 	/// </summary>
 	[NPCGuildScript("Disciple Trainer", eRealm.Albion)]		// this attribute instructs DOL to use this script for all "Disciple Trainer" NPC's in Albion (multiple guilds are possible for one script)
-	public class DiscipleTrainer : GameTrainer
-	{
+	public class DiscipleTrainer : BaseTrainer
+    {
 		public override eCharacterClass TrainedClass
 		{
 			get { return eCharacterClass.Disciple; }

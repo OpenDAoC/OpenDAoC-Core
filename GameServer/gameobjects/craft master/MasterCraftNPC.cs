@@ -214,11 +214,6 @@ namespace DOL.GS
 			                       "Would you like to join the Order of [Fletchers]? As a Fletcher, you can expect to create bows, arrows and staves. While you will excel in fletching and have good skills in weapon crafting, you can expect great difficulty in armor crafting and tailoring. A well-trained Fletcher also has a great bit of skill to perform siege crafting should it be of need."
 			                       +"\nWant to have [more information] about other crafting categories?\n";
 			string _infotext = $"\n[Order of Weaponcrafters]\n[Order of Armorcrafters]\n[Order of Tailors]\n[Order of Spellcrafters]\n[Order of Alchemists]\n[Order of Siegecrafters]\n[Order of Fletchers]";
-
-			
-			
-			//if (playerSkills >= 1 && text is "Fletchers" or "Alchemists" or "Weaponcrafters" or "Armorcrafters" or "Tailors" or "Siegecrafters" or "Spellcrafters")
-			//	return false;
 			
 			switch (text)
 			{
@@ -281,11 +276,11 @@ namespace DOL.GS
 			player.CraftingPrimarySkill = eCraftingSkill.Alchemy;
 
 			player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "CraftNPC.CraftNpcDialogResponse.Accepted", ACCEPTED_BY_Alchemist_ORDER_NAME), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-				
+				/*
 			foreach (eCraftingSkill skill in TrainedAlchemistSkills)
 			{
 				player.AddCraftingSkill(skill, 1);
-			}
+			}*/
 			player.Out.SendUpdatePlayer();
 			player.Out.SendUpdateCraftingSkills();
 			
@@ -298,11 +293,11 @@ namespace DOL.GS
 			player.CraftingPrimarySkill = eCraftingSkill.SpellCrafting;
 
 			player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "CraftNPC.CraftNpcDialogResponse.Accepted", ACCEPTED_BY_Spellcraft_ORDER_NAME), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-				
+				/*
 			foreach (eCraftingSkill skill in TrainedSpellcraftSkills)
 			{
 				player.AddCraftingSkill(skill, 1);
-			}
+			}*/
 			player.Out.SendUpdatePlayer();
 			player.Out.SendUpdateCraftingSkills();
 			
@@ -315,11 +310,11 @@ namespace DOL.GS
 			player.CraftingPrimarySkill = eCraftingSkill.WeaponCrafting;
 
 			player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "CraftNPC.CraftNpcDialogResponse.Accepted", ACCEPTED_BY_Weaponcraft_ORDER_NAME), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-				
+				/*
 			foreach (eCraftingSkill skill in TrainedWeaponcraftSkills)
 			{
 				player.AddCraftingSkill(skill, 1);
-			}
+			}*/
 			player.Out.SendUpdatePlayer();
 			player.Out.SendUpdateCraftingSkills();
 			
@@ -333,10 +328,11 @@ namespace DOL.GS
 
 			player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "CraftNPC.CraftNpcDialogResponse.Accepted", ACCEPTED_BY_Armorcraft_ORDER_NAME), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 				
+			/*
 			foreach (eCraftingSkill skill in TrainedArmorcraftSkills)
 			{
 				player.AddCraftingSkill(skill, 1);
-			}
+			}*/
 			player.Out.SendUpdatePlayer();
 			player.Out.SendUpdateCraftingSkills();
 			
@@ -349,11 +345,11 @@ namespace DOL.GS
 			player.CraftingPrimarySkill = eCraftingSkill.SiegeCrafting;
 
 			player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "CraftNPC.CraftNpcDialogResponse.Accepted", ACCEPTED_BY_Siegecrafter_ORDER_NAME), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-				
+				/*
 			foreach (eCraftingSkill skill in TrainedSiegecraftSkills)
 			{
 				player.AddCraftingSkill(skill, 1);
-			}
+			}*/
 			player.Out.SendUpdatePlayer();
 			player.Out.SendUpdateCraftingSkills();
 			
@@ -366,11 +362,11 @@ namespace DOL.GS
 			player.CraftingPrimarySkill = eCraftingSkill.Fletching;
 
 			player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "CraftNPC.CraftNpcDialogResponse.Accepted", ACCEPTED_BY_Fletcher_ORDER_NAME), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-				
+				/*
 			foreach (eCraftingSkill skill in TrainedFletchingSkills)
 			{
 				player.AddCraftingSkill(skill, 1);
-			}
+			}*/
 			player.Out.SendUpdatePlayer();
 			player.Out.SendUpdateCraftingSkills();
 			
@@ -383,11 +379,11 @@ namespace DOL.GS
 			player.CraftingPrimarySkill = eCraftingSkill.Tailoring;
 
 			player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "CraftNPC.CraftNpcDialogResponse.Accepted", ACCEPTED_BY_Tailor_ORDER_NAME), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-				
+				/*
 			foreach (eCraftingSkill skill in TrainedTailorSkills)
 			{
 				player.AddCraftingSkill(skill, 1);
-			}
+			}*/
 			player.Out.SendUpdatePlayer();
 			player.Out.SendUpdateCraftingSkills();
 			

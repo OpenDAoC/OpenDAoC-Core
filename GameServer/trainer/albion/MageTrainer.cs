@@ -27,8 +27,8 @@ namespace DOL.GS.Trainer
 	/// Mage Trainer
 	/// </summary>
 	[NPCGuildScript("Mage Trainer", eRealm.Albion)]		// this attribute instructs DOL to use this script for all "Mage Trainer" NPC's in Albion (multiple guilds are possible for one script)
-	public class MageTrainer : GameTrainer
-	{
+	public class MageTrainer : BaseTrainer
+    {
 		public override eCharacterClass TrainedClass
 		{
 			get { return eCharacterClass.Mage; }

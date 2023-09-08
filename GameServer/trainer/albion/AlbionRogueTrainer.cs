@@ -27,8 +27,8 @@ namespace DOL.GS.Trainer
 	/// Albion Rogue Trainer
 	/// </summary>
 	[NPCGuildScript("Rogue Trainer", eRealm.Albion)]		// this attribute instructs DOL to use this script for all "Rogue Trainer" NPC's in Albion (multiple guilds are possible for one script)
-	public class AlbionRogueTrainer : GameTrainer
-	{
+	public class AlbionRogueTrainer : BaseTrainer
+    {
 		public override eCharacterClass TrainedClass
 		{
 			get { return eCharacterClass.AlbionRogue; }

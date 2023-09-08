@@ -5667,7 +5667,9 @@ namespace DOL.GS {
         private static eGenerateType GetObjectTypeByWeight(byte level)
         {
             List<eGenerateType> genTypes = new List<eGenerateType>();
-
+            int ROG_ARMOR_CHANCE = 10;
+            int ROG_MAGICAL_CHANCE = 10;
+            int ROG_WEAPON_CHANCE = 10;
             //weighted so that early levels get many more weapons/armor
             if (level < 5)
             {

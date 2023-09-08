@@ -27,8 +27,8 @@ namespace DOL.GS.Trainer
 	/// Forester Trainer
 	/// </summary>
 	[NPCGuildScript("Forester Trainer", eRealm.Hibernia)]		// this attribute instructs DOL to use this script for all "Forester Trainer" NPC's in Albion (multiple guilds are possible for one script)
-	public class ForesterTrainer : GameTrainer
-	{
+	public class ForesterTrainer : BaseTrainer
+    {
 		public override eCharacterClass TrainedClass
 		{
 			get { return eCharacterClass.Forester; }

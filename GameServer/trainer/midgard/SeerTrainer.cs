@@ -27,8 +27,8 @@ namespace DOL.GS.Trainer
 	/// Seer Trainer
 	/// </summary>
 	[NPCGuildScript("Seer Trainer", eRealm.Midgard)]		// this attribute instructs DOL to use this script for all "Acolyte Trainer" NPC's in Albion (multiple guilds are possible for one script)
-	public class SeerTrainer : GameTrainer
-	{
+	public class SeerTrainer : BaseTrainer
+    {
 		public override eCharacterClass TrainedClass
 		{
 			get { return eCharacterClass.Seer; }

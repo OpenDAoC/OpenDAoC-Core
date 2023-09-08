@@ -27,8 +27,8 @@ namespace DOL.GS.Trainer
 	/// Midgard Rogue Trainer
 	/// </summary>
 	[NPCGuildScript("Rogue Trainer", eRealm.Midgard)]		// this attribute instructs DOL to use this script for all "Rogue Trainer" NPC's in Midgard (multiple guilds are possible for one script)
-	public class MidgardRogueTrainer : GameTrainer
-	{
+	public class MidgardRogueTrainer : BaseTrainer
+    {
 		public override eCharacterClass TrainedClass
 		{
 			get { return eCharacterClass.MidgardRogue; }

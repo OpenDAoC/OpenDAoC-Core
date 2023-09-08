@@ -27,8 +27,8 @@ namespace DOL.GS.Trainer
 	/// Mystic Trainer
 	/// </summary>
 	[NPCGuildScript("Mystic Trainer", eRealm.Midgard)]		// this attribute instructs DOL to use this script for all "Mystic Trainer" NPC's in Albion (multiple guilds are possible for one script)
-	public class MysticTrainer : GameTrainer
-	{
+	public class MysticTrainer : BaseTrainer
+    {
 		public override eCharacterClass TrainedClass
 		{
 			get { return eCharacterClass.Mystic; }
