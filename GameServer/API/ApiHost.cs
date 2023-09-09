@@ -1,17 +1,26 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Dynamic;
 using System.IO;
+using System.Reflection;
+using System.Reflection.Emit;
+using DOL.Database;
+using DOL.GS.PacketHandler.Client.v168;
 using DOL.GS.ServerProperties;
+using log4net;
+using log4net.Core;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
+using Newtonsoft.Json;
 
 namespace DOL.GS.API
 {
     internal class ApiHost
     {
+        private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
         public ApiHost()
         {
             #region Config
@@ -59,6 +68,56 @@ namespace DOL.GS.API
             api.Map("/", async c => { c.Response.Redirect("/docs"); });
 
             #endregion
+
+            api.MapPost("/login", async c =>
+            {
+                using var reader = new StreamReader(c.Request.Body);
+                var body = await reader.ReadToEndAsync();
+
+                // As well as a bound model
+                dynamic request = JsonConvert.DeserializeObject<ExpandoObject>(body);
+                string username = request.username;
+                string password = request.password;
+
+                if (string.IsNullOrEmpty(username) || string.IsNullOrEmpty(password))
+                {
+                    log.Info($"API Login Attempt - invalid fields {username}");
+                    await c.Response.WriteAsJsonAsync(new
+                    {
+                        success = false,
+                        error = "invalid",
+                    });
+                    return;
+
+                }
+                log.Info($"API Login Attempt from {username}");
+                System.Diagnostics.Debug.WriteLine($"{request.username} logged in with password {request.password}");
+
+                Account playerAccount = GameServer.Database.FindObjectByKey<Account>(username);
+                if (playerAccount == null)
+                {
+                    log.Info($"API Login Attempt - New account {username}");
+                    await c.Response.WriteAsJsonAsync(new {
+                        success = true,
+                        newAcccount = true
+                    });
+                    return;
+                }
+                else if (!LoginRequestHandler.CryptPassword(password).Equals(playerAccount.Password))
+                {
+                    log.Info($"API Login Attempt - Invalid password {username}");
+                    await c.Response.WriteAsJsonAsync(new
+                    {
+                        success = false,
+                        error = "wrong_password",
+                    });
+                    return;
+                }
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = true,
+                });
+            });
 
             api.MapGet("/internal_gen_rog/{realm}/{level}/{class}", async c => {
                 Console.WriteLine($"gen rog level    {c.Request.RouteValues["level"].ToString()}");
