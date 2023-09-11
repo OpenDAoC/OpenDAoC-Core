@@ -10170,7 +10170,7 @@ namespace DOL.GS
                 return;
             }
 
-            if (sit && (CurrentSpeed > 0 || IsStrafing))
+            if (sit && IsMoving)
             {
                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Sit.MustStandingStill"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return;
