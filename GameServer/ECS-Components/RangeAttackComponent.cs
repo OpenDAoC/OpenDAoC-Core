@@ -126,9 +126,8 @@ namespace DOL.GS
                     {
                         if (target is GameLiving living &&
                             RangedAttackType == eRangedAttackType.Critical &&
-                            (living.CurrentSpeed > 90 || // Walk speed == 85, hope that's what they mean.
-                            (living.attackComponent.AttackState && living.InCombat) || // Maybe not 100% correct.
-                            EffectListService.GetEffectOnTarget(living, eEffect.Mez) != null))
+                            ((living.attackComponent.AttackState && living.InCombat) || // Maybe not 100% correct.
+                             EffectListService.GetEffectOnTarget(living, eEffect.Mez) != null))
                         {
                             /*
                              * http://rothwellhome.org/guides/archery.htm
