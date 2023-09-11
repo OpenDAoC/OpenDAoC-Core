@@ -21,7 +21,9 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net.Http;
 using System.Reflection;
+using System.Text;
 using DOL.AI;
 using DOL.AI.Brain;
 using DOL.Database;
@@ -2174,8 +2176,8 @@ namespace DOL.GS.Commands
 					string message = string.Format("Name: {0}, Id_nb: {1}", temp.Name, temp.Id_nb);
 					DisplayMessage(client, message);
 				}
-			}
-			else
+            }
+            else
 			{
 				var text = new List<string>();
 				text.Add("");
@@ -2204,6 +2206,7 @@ namespace DOL.GS.Commands
 					client.Out.SendCustomTextWindow(targetMob.Name + "'s One Time Drops", text);
 				}
 
+				/*
 				text.Add("");
 				text.Add("LootGeneratorTemplate:");
 				text.Add("");
@@ -2212,9 +2215,69 @@ namespace DOL.GS.Commands
 				text.Add("");
 				text.Add("LootGeneratorMobTemplate:");
 				text.Add("");
-				DisplayLoots<MobDropTemplate, DropTemplateXItemTemplate>(text, targetMob);
+				DisplayLoots<MobDropTemplate, DropTemplateXItemTemplate>(text, targetMob);*/
 
-				client.Out.SendCustomTextWindow(targetMob.Name + "'s Loot Table", text);
+				/*
+				 * 
+				var template = DOLDB<LootTemplateType>.SelectObjects(DB.Column("TemplateName").IsEqualTo(mobName));
+				if (template.Count > 0)
+					text.Add("+ Default: ");
+				text.AddRange(
+					from loot in template
+					let drop = GameServer.Database.FindObjectByKey<ItemTemplate>(loot.ItemTemplateID)
+					select "- " + (drop == null ? "(Template Not Found)" : drop.Name) +
+					" (" + loot.ItemTemplateID + ") Count: " + loot.Count + " Chance: " + loot.Chance*/
+
+
+				var lootList = LootGeneratorTemplate.GetLootTemplatesForName(targetMob.LootListID);
+                foreach (LootTemplate lootTemplate in lootList.Values)
+                {
+                    ItemTemplate drop = GameServer.Database.FindObjectByKey<ItemTemplate>(lootTemplate.ItemTemplateID);
+                    if (drop == null)
+                        text.Add($"Item not found {lootTemplate.ItemTemplateID}");
+                    else
+                    {
+                        text.Add($"{drop.Id_nb}");
+                        text.Add($"		Count: {lootTemplate.Count} Chance: {lootTemplate.Chance}");
+                    }
+
+                }
+				/*
+                if (targetMob.NPCTemplate == null)
+				{
+					var lootList = LootGeneratorTemplate.GetLootTemplatesForName(targetMob.Name);
+                    foreach (LootTemplate lootTemplate in lootList.Values)
+                    {
+                        ItemTemplate drop = GameServer.Database.FindObjectByKey<ItemTemplate>(lootTemplate.ItemTemplateID);
+						if (drop == null)
+							text.Add($"Item not found {lootTemplate.ItemTemplateID}");
+						else
+						{
+							text.Add($"{drop.Id_nb}");
+							text.Add($"		Count: {lootTemplate.Count} Chance: {lootTemplate.Chance}");
+                        }
+
+                    }
+				} else
+                {
+                    var lootList = LootGeneratorTemplate.GetLootTemplatesForName(targetMob.NPCTemplate.TemplateId.ToString());
+                    foreach (LootTemplate lootTemplate in lootList.Values)
+                    {
+                        ItemTemplate drop = GameServer.Database.FindObjectByKey<ItemTemplate>(lootTemplate.ItemTemplateID);
+                        if (drop == null)
+                            text.Add($"Item not found {lootTemplate.ItemTemplateID}");
+                        else
+                        {
+                            text.Add($"{drop.Id_nb}");
+                            text.Add($"		Count: {lootTemplate.Count} Chance: {lootTemplate.Chance}");
+                        }
+
+                    }
+
+                }*/
+
+
+                client.Out.SendCustomTextWindow(targetMob.Name + "'s Loot Table", text);
 			}
 		}
 

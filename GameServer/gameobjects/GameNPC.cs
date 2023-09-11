@@ -992,12 +992,22 @@ namespace DOL.GS
 			get { return m_npcTemplate; }
 			set { m_npcTemplate = value; }
 		}
+		private string m_lootListID;
+        public string LootListID
+        {
+            get { return m_lootListID; }
+            set
+            {
+                m_lootListID = value;
+            }
 
-		/// <summary>
-		/// Loads the equipment template of this npc
-		/// </summary>
-		/// <param name="equipmentTemplateID">The template id</param>
-		public virtual void LoadEquipmentTemplateFromDatabase(string equipmentTemplateID)
+        }
+
+        /// <summary>
+        /// Loads the equipment template of this npc
+        /// </summary>
+        /// <param name="equipmentTemplateID">The template id</param>
+        public virtual void LoadEquipmentTemplateFromDatabase(string equipmentTemplateID)
 		{
 			EquipmentTemplateID = equipmentTemplateID;
 			if (EquipmentTemplateID != null && EquipmentTemplateID.Length > 0)
@@ -1079,6 +1089,7 @@ namespace DOL.GS
 			m_packageID = dbMob.PackageID;
 			m_level = dbMob.Level;
 			m_databaseLevel = dbMob.Level;
+			LootListID = dbMob.LootListID;
 			AutoSetStats(dbMob);
 			Level = dbMob.Level;
 			m_health = MaxHealth;
@@ -1250,6 +1261,7 @@ namespace DOL.GS
 			mob.RespawnInterval = m_respawnInterval / 1000;
 			mob.HouseNumber = HouseNumber;
 			mob.RoamingRange = RoamingRange;
+			mob.LootListID = LootListID;
 
 			if (Brain.GetType().FullName != typeof(StandardMobBrain).FullName)
 				mob.Brain = Brain.GetType().FullName;

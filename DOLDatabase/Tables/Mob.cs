@@ -77,8 +77,10 @@ namespace DOL.Database
 		private string m_packageID;
 		private byte m_visibleWeaponSlots;
 		private byte m_GeneratedLevel;
+		public string m_lootListID;
 
-		public static readonly string DEFAULT_NPC_CLASSTYPE = "DOL.GS.GameNPC";
+
+        public static readonly string DEFAULT_NPC_CLASSTYPE = "DOL.GS.GameNPC";
         #endregion Variables
 
         /// <summary>
@@ -852,6 +854,18 @@ namespace DOL.Database
 				this.m_visibleWeaponSlots = value;
 				this.Dirty = true;
 			}
+        }
+
+        [DataElement(AllowDbNull = true)]
+        public string LootListID
+        {
+            get { return m_lootListID; }
+            set
+            {
+                Dirty = true;
+                m_lootListID = value;
+            }
+
         }
         #endregion Properties
     }

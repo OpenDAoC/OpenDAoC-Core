@@ -58,6 +58,11 @@ namespace DOL.GS
             PreloadLootTemplates();
         }
 
+        public static Dictionary<string, LootTemplate> GetLootTemplatesForName(string name)
+        {
+            if (m_lootTemplates.ContainsKey(name)) return m_lootTemplates[name];
+            return null;
+        }
         public static void ReloadLootTemplates()
         {
             m_lootTemplates = null;
@@ -314,7 +319,7 @@ namespace DOL.GS
                     // select * from LootTemplate where templatename = 'mob name';
                     // It is possible to have TemplateName != MobName but this works only if there is an entry in MobXLootTemplate for the MobName.
 
-                    if (killedMobXLootTemplates == null)
+                    if (true || killedMobXLootTemplates == null)
                     {
                         //Boss mob
                         if (mob.Name.ToLower() != mob.Name)
@@ -335,9 +340,13 @@ namespace DOL.GS
 
                         // If there is no MobXLootTemplate entry then every item in this mobs LootTemplate can drop.
                         // In addition, we can use LootTemplate.Count to determine how many of a fixed (100% chance) item can drop
-                        if (m_lootTemplates.ContainsKey(mob.Name.ToLower()))
+                        Dictionary<string, LootTemplate> lootTemplatesToDrop = null;
+                        if (m_lootTemplates.ContainsKey(mob.LootListID))
                         {
-                            Dictionary<string, LootTemplate> lootTemplatesToDrop = m_lootTemplates[mob.Name.ToLower()];
+                            lootTemplatesToDrop = m_lootTemplates[mob.Name.ToLower()];
+                        }
+                        if (lootTemplatesToDrop != null)
+                        {
                             List<LootTemplate> timedDrops = new List<LootTemplate>();
 
                             if (lootTemplatesToDrop != null)
