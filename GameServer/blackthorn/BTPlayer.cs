@@ -115,13 +115,13 @@ namespace DOL.GS
         public virtual void OnChangeRegion(ushort newRegionId)
         {
             if (newRegionId == 238)
-            {
+            {/*
                 IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler("Blackthorn_Bolster");
                 if (handler != null)
                 {
                     handler.Execute(null, this);
                 }
-                RefreshWorld();
+                RefreshWorld();*/
             }
             else
             {
