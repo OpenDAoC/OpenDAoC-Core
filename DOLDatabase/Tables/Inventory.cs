@@ -389,7 +389,72 @@ namespace DOL.Database
 			m_ownerLot = template.OwnerLot;
 		}
 
-		public virtual void SetCooldown()
+        public int GetBonusAmount(int bonusID)
+        {
+            switch ((int)bonusID)
+            {
+                case 0:
+                    return Bonus1;
+                case 1:
+                    return Bonus2;
+                case 2:
+                    return Bonus3;
+                case 3:
+                    return Bonus4;
+                case 4:
+                    return Bonus5;
+                case 5:
+                    return Bonus6;
+                case 6:
+                    return Bonus7;
+                case 7:
+                    return Bonus8;
+                case 8:
+                    return Bonus9;
+                case 9:
+                    return Bonus10;
+            }
+
+            return 0;
+        }
+
+        public int GetBonusType2(int bonusID)
+        {
+            switch ((int)bonusID)
+            {
+                case 0:
+                    return Bonus1Type;
+                case 1:
+                    return Bonus2Type;
+                case 2:
+                    return Bonus3Type;
+                case 3:
+                    return Bonus4Type;
+                case 4:
+                    return Bonus5Type;
+                case 5:
+                    return Bonus6Type;
+                case 6:
+                    return Bonus7Type;
+                case 7:
+                    return Bonus8Type;
+                case 8:
+                    return Bonus9Type;
+                case 9:
+                    return Bonus10Type;
+                case 10:
+                    return SpellID;
+                case 11:
+                    return SpellID1;
+                case 12:
+                    return ProcSpellID;
+                case 13:
+                    return ProcSpellID1;
+            }
+
+            return 0;
+        }
+        public virtual void SetCooldown()
 		{
 			CanUseAgainIn = m_cooldown;
 		}

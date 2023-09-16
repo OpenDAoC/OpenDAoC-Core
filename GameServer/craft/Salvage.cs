@@ -436,16 +436,24 @@ namespace DOL.GS
 			}
 
             eCraftingSkill skill = CraftingMgr.GetSecondaryCraftingSkillToWorkOnItem(itemToSalvage);
-			if (skill != eCraftingSkill.BasicCrafting)
+			if (itemToSalvage.PackageID == "trashloot") {
+                skill = TrashLootSalvageCalculator.GetCraftSkillForLoot(itemToSalvage);
+                if (player.GetCraftingSkillValue(skill) < 500)
+				{
+					player.GainCraftingSkill(skill, 1);
+				}
+			}
+			else if (skill != eCraftingSkill.BasicCrafting)
 			{
-				//if (player.GetCraftingSkillValue(skill) < (0.75 * CraftingMgr.GetItemCraftLevel(item)))
-				int min = (int)(0.75 * CraftingMgr.GetItemCraftLevel(itemToSalvage));
+                //if (player.GetCraftingSkillValue(skill) < (0.75 * CraftingMgr.GetItemCraftLevel(item)))
+                int min = (int)(0.75 * CraftingMgr.GetItemCraftLevel(itemToSalvage));
 				int max = itemToSalvage.Level * 15;
 				if (player.GetCraftingSkillValue(skill) < max)
 				{
 					player.GainCraftingSkill(skill, 1);
 				}
-            } else
+            } 
+			else
 			{
 				player.Say($"this item has no skillz");
 			}

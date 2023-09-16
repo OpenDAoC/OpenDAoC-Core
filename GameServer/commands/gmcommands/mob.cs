@@ -781,6 +781,7 @@ namespace DOL.GS.Commands
 			if (mobName != "")
 			{
 				targetMob.Name = CheckName(mobName, client);
+				targetMob.LootListID = targetMob.Name;
 				targetMob.SaveIntoDatabase();
 				client.Out.SendMessage("Mob name changed to: " + targetMob.Name, eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			}
