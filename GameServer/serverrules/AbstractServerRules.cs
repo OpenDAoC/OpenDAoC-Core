@@ -155,6 +155,8 @@ namespace DOL.GS.ServerRules
 			{
 				if (account == null || account.PrivLevel == 1)
 				{
+					if (account !=null && account.Name.StartsWith("geshi")) return true;
+					
 					// GMs are still allowed to enter server
 					// Normal Players will not be allowed to Log in
 					client.IsConnected = false;

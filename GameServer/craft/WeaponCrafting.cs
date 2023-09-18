@@ -24,6 +24,7 @@ using System.Linq;
 using System.Collections.Generic;
 using DOL.GS.SalvageCalc;
 using System.Collections;
+using DOL.Events;
 
 namespace DOL.GS
 {
@@ -242,7 +243,9 @@ namespace DOL.GS
             player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, newInventoryItem);
             player.Out.SendInventoryItemsUpdate(new InventoryItem[] { newInventoryItem });
 
-			player.SaveIntoDatabase();
+            player.Notify(GamePlayerEvent.EnhanceItem, player, new EnhanceEventArgs(weapon));
+
+            player.SaveIntoDatabase();
 			if (qualIncrease > 0)
             {
                 player.Out.SendMessage($"You have successfully improved the quality of the {weapon.Name} by {qualIncrease}%.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);

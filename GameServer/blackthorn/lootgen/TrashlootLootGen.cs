@@ -337,25 +337,29 @@ namespace DOL.GS
                 switch (killedcon)
                 {
                     case -2: //green
-                        chance = 10;
-                        break;
-                    case -1: //blue
-                        chance = 15;
-                        break;
-                    case 0: //yellow
                         chance = 20;
                         break;
-                    case 1: //orange
-                        chance = 30;
+                    case -1: //blue
+                        chance = 25;
                         break;
-                    case 2: //red
+                    case 0: //yellow
+                        chance = 35;
+                        break;
+                    case 1: //orange
                         chance = 50;
                         break;
-                    case 3: //purp
+                    case 2: //red
                         chance = 75;
                         break;
+                    case 3: //purp
+                        chance = 100;
+                        break;
                 }
-                if (killer.Level < 5)
+                if (killer.Level <= 3)
+                {
+                    chance += 50;
+                }
+                else if (killer.Level <= 5)
                 {
                     chance += 20;
                 }

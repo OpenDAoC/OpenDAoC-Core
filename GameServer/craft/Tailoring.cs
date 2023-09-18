@@ -24,6 +24,7 @@ using System.Collections.Generic;
 using DOL.GS.SalvageCalc;
 using System.Collections;
 using System.Linq;
+using DOL.Events;
 
 namespace DOL.GS
 {
@@ -244,8 +245,9 @@ namespace DOL.GS
 			if (levelIncrease > 0)
             {
                 player.Out.SendMessage($"You have successfully improved the power of the {weapon.Name} by {levelIncrease} levels.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-            } 
+            }
 
+            player.Notify(GamePlayerEvent.EnhanceItem, player, new EnhanceEventArgs(weapon));
 
 
             return true;

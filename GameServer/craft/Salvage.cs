@@ -22,6 +22,7 @@ using System.Collections.Generic;
 using System.Reflection;
 
 using DOL.Database;
+using DOL.Events;
 using DOL.GS.PacketHandler;
 using DOL.GS.SalvageCalc;
 using DOL.Language;
@@ -447,7 +448,7 @@ namespace DOL.GS
 			{
                 //if (player.GetCraftingSkillValue(skill) < (0.75 * CraftingMgr.GetItemCraftLevel(item)))
                 int min = (int)(0.75 * CraftingMgr.GetItemCraftLevel(itemToSalvage));
-				int max = itemToSalvage.Level * 15;
+				int max = itemToSalvage.Level * 25;
 				if (player.GetCraftingSkillValue(skill) < max)
 				{
 					player.GainCraftingSkill(skill, 1);
@@ -461,7 +462,10 @@ namespace DOL.GS
             player.Inventory.CommitChanges();
 			player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "Salvage.Proceed.GetBackMaterial", materialCount, rawMaterial.Name, itemToSalvage.Name), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 
-			if (itemList == null) return 0;
+            player.Notify(GamePlayerEvent.SalvageItem, player, new SalvageEventArgs(itemToSalvage));
+
+
+            if (itemList == null) return 0;
 			player.CraftTimer?.Stop();
 			player.CraftTimer = null;
 			if (itemList.Count > 0)
