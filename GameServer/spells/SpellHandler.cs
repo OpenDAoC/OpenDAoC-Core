@@ -3723,6 +3723,7 @@ namespace DOL.GS.Spells
 				}
 				dw.AddKeyValuePair("damage_type", (int)Spell.DamageType + addTo); // Damagetype not the same as dol
 			}
+			Console.WriteLine(Spell.Level.ToString());
 			if (Spell.Level > 0)
 			{
 				dw.AddKeyValuePair("level", Spell.Level);
@@ -4172,12 +4173,14 @@ namespace DOL.GS.Spells
 					break;
 				case eSpellType.Bolt:
 				case eSpellType.DamageAdd:
-				case eSpellType.DamageShield:
 				case eSpellType.DamageSpeedDecrease:
                 case eSpellType.DirectDamage:
                 case eSpellType.NightshadeNuke:
                     dw.AddKeyValuePair("damage", Spell.Damage);
                     break;
+                case eSpellType.DamageShield:
+                    dw.AddKeyValuePair("damage", Spell.Damage*10);
+					break;
                 case eSpellType.DirectDamageWithDebuff:
 				case eSpellType.Lifedrain:
 				case eSpellType.PetLifedrain:
@@ -4275,11 +4278,14 @@ namespace DOL.GS.Spells
 				case eSpellType.Disease:
 					dw.AddKeyValuePair("delve_string", "Inflicts a wasting disease on the target that slows target by 15 %, reduces strength by 7.5 % and inhibits healing by 50 %");
 					break;
-				//case eSpellType.DefensiveProc:
-				//case eSpellType.OffensiveProc:
-				//	dw.AddKeyValuePair("delve_spell", Spell.Value);
-				//	break;
-				case eSpellType.FatigueConsumptionBuff:
+                case eSpellType.DamageShield:
+                    dw.AddKeyValuePair("delve_string", Spell.Description);
+                    break;
+                //case eSpellType.DefensiveProc:
+                //case eSpellType.OffensiveProc:
+                //	dw.AddKeyValuePair("delve_spell", Spell.Value);
+                //	break;
+                case eSpellType.FatigueConsumptionBuff:
 					dw.AddKeyValuePair("delve_string", $"The target's actions require {(int)Spell.Value}% less endurance.");
 					break;
 				case eSpellType.FatigueConsumptionDebuff:
