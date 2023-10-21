@@ -3252,8 +3252,9 @@ namespace DOL.GS.Spells
 					var varianceMod = (speclevel - 1) / (double)Caster.Level;
 					if (varianceMod > 1) varianceMod = 1;
 					min = varianceMod;
-				} else {
-					var varianceMod = (speclevel - 1) / (double) target.Level;
+				} else 
+                {
+                    var varianceMod = (speclevel - 1) / (double) target.Level;
 					if (varianceMod > 1) varianceMod = 1;
 					min = varianceMod;
 				}
@@ -3631,8 +3632,8 @@ namespace DOL.GS.Spells
 			// Send animation before dealing damage else dying livings show no animation
 			if (showEffectAnimation)
 				SendEffectAnimation(ad.Target, 0, false, 1);
-
-			ad.Target.OnAttackedByEnemy(ad);
+				
+            ad.Target.OnAttackedByEnemy(ad);
 			ad.Attacker.DealDamage(ad);
 
 			if (ad.Damage == 0 && ad.Target is GameNPC targetNpc)

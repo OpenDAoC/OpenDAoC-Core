@@ -4,6 +4,7 @@ using DOL.Database;
 using DOL.GS;
 using DOL.GS.PacketHandler;
 using DOLGameServerConsole;
+using System.Collections.Generic;
 
 namespace DOL.Tests.Unit.Gameserver
 {
@@ -17,6 +18,7 @@ namespace DOL.Tests.Unit.Gameserver
         public int modifiedEffectiveLevel;
         public int modifiedSpellDamage = 0;
         public int baseStat;
+        public bool bolstered;
         private int totalConLostOnDeath;
         public int LastDamageDealt { get; private set; } = -1;
         public FakeRegion fakeRegion = new FakeRegion();
@@ -38,19 +40,40 @@ namespace DOL.Tests.Unit.Gameserver
             System.Diagnostics.Debug.WriteLine($"MoveToBind called");
             return true;
         }
+        public override bool Bolstered => this.bolstered;
 
         public override ICharacterClass CharacterClass { get { return fakeCharacterClass; } }
         public override byte Level { get; set; }
         public override Region CurrentRegion { get { return fakeRegion; } set { } }
         public override IPacketLib Out => new FakePacketLib();
         public override GameClient Client => new GameClient(GameServer.Instance) { Account = new Account() };
-        public override int GetBaseStat(eStat stat) => baseStat;
+      //  public override int GetBaseStat(eStat stat) => baseStat;
         public override int GetModifiedSpecLevel(string keyName) => modifiedSpecLevel;
+
+
+        public Dictionary<eStat, int> baseStats = new Dictionary<eStat, int>();
+        public override void ChangeBaseStat(eStat stat, short val)
+        {
+            if (!baseStats.ContainsKey(stat))
+            {
+                baseStats.Add(stat, 0);
+            }
+            baseStats[stat] += val;
+        }
+
+        public override int GetBaseStat(eStat stat)
+        {
+            if (baseStats.ContainsKey(stat))
+            {
+                return baseStats[stat];
+            }
+            return 0;
+        }
 
         public override int GetModified(eProperty property)
         {
             switch (property)
-            {
+            {/*
                 case eProperty.Intelligence:
                     return modifiedIntelligence;
                 case eProperty.SpellLevel:
@@ -60,7 +83,7 @@ namespace DOL.Tests.Unit.Gameserver
                 case eProperty.LivingEffectiveLevel:
                     return modifiedEffectiveLevel;
                 case eProperty.SpellDamage:
-                    return modifiedSpellDamage;
+                    return modifiedSpellDamage;(*/
                 case eProperty.MaxHealth:
                     return 2000;
                 default:
@@ -106,10 +129,9 @@ namespace DOL.Tests.Unit.Gameserver
         {
             switch (property)
             {
-                case eProperty.LivingEffectiveLevel:
-                    return modifiedEffectiveLevel;
+
                 case eProperty.MaxHealth:
-                    return 0;
+                    return 2000;
                 case eProperty.Intelligence:
                     return Intelligence;
                 default:

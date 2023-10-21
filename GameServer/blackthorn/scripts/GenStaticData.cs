@@ -261,6 +261,7 @@ FixBrokenWeapons();
                     case eCharacterClass.MaulerMid:
                         continue;
                 }
+                List<string> raceNames = charClass.EligibleRaces.Select(a => a.ID.ToString()).ToList();
                 classData.Add(new
                 {
                     name = charClass.Name,
@@ -270,6 +271,8 @@ FixBrokenWeapons();
                     primaryStat = charClass.PrimaryStat,
                     secondaryStat = charClass.SecondaryStat,   
                     tertiaryStat = charClass.TertiaryStat,
+                    playableRaces = raceNames
+
                 });
             }
 

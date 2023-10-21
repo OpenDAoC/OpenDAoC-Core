@@ -117,7 +117,8 @@ namespace DOL.GS.Scripts
                               "[Castle Sauvage] in Camelot Hills or \n[Snowdonia Fortress] in Black Mtns. North,\n" +
                               "[Avalon Marsh] wharf,\n" +
                               "[Camelot] our glorious capital,\n" +
-                              "[Entrance] to the areas of [Housing]\n\n" +
+                              "[Entrance] to the areas of [Housing]\n" +
+                              "Or perhaps you would like to fight for your realm in the [battlegrounds]\n\n" +
                               "or one of the many [towns] throughout Albion.";
                               //"For this event duration, I can send you to [Darkness Falls]";
                     break;
@@ -129,7 +130,8 @@ namespace DOL.GS.Scripts
                               "[Svasud Faste] in Mularn or \n[Vindsaul Faste] in West Svealand,\n" +
                               "Beaches of [Gotar] near Nailiten,\n" +
                               "Our glorious city of [Jordheim],\n" +
-                              "[Entrance] to the areas of [Housing]\n\n" +
+                              "[Entrance] to the areas of [Housing]\n" +
+                              "Or perhaps you would like to fight for your realm in the [battlegrounds]\n\n" +
                               "or one of the many [towns] throughout Midgard.";
                     break;
 
@@ -140,7 +142,8 @@ namespace DOL.GS.Scripts
                               "[Druim Ligen] in Connacht or \n[Druim Cain] in Bri Leith,\n" +
                               "[Shannon Estuary] watchtower,\n" +
                               "[Tir na Nog] our glorious capital,\n" +
-                              "[Entrance] to the areas of [Housing]\n\n" +
+                              "[Entrance] to the areas of [Housing]\n" +
+                              "Or perhaps you would like to fight for your realm in the [battlegrounds]\n\n" +
                               "or one of the many [towns] throughout Hibernia.";
                     break;
 
@@ -172,6 +175,49 @@ namespace DOL.GS.Scripts
 
         protected virtual bool GetTeleportLocation(GamePlayer player, string text)
         {
+            if (text == "battlegrounds") {
+                switch (player.Realm) {
+                    case eRealm.Albion:
+                        {
+                            Teleport teleport = new Teleport();
+                            teleport.TeleportID = "Thidranki";
+                            teleport.Realm = (int)eRealm.Albion;
+                            teleport.RegionID = 238;
+                            teleport.X = 553892;
+                            teleport.Y = 634713;
+                            teleport.Z = 5450;
+                            teleport.Heading = 1006;
+                            OnDestinationPicked(player, teleport);
+                            return true;
+                        }
+                    case eRealm.Midgard:
+                        {
+                            Teleport teleport = new Teleport();
+                            teleport.TeleportID = "Thidranki";
+                            teleport.Realm = (int)eRealm.Midgard;
+                            teleport.RegionID = 238;
+                            teleport.X = 570686;
+                            teleport.Y = 605950;
+                            teleport.Z = 5760;
+                            teleport.Heading = 605;
+                            OnDestinationPicked(player, teleport);
+                            return true;
+                        }
+                    case eRealm.Hibernia:
+                        {
+                            Teleport teleport = new Teleport();
+                            teleport.TeleportID = "Thidranki";
+                            teleport.Realm = (int)eRealm.Hibernia;
+                            teleport.RegionID = 238;
+                            teleport.X = 533992;
+                            teleport.Y = 599676;
+                            teleport.Z = 5799;
+                            teleport.Heading = 3517;
+                            OnDestinationPicked(player, teleport);
+                            return true;
+                        }
+                }
+            }
             switch (Realm) // Only offer locations based on what realm i am set at.
             {
                 case eRealm.Albion:
