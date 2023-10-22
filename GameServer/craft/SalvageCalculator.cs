@@ -206,7 +206,7 @@ namespace DOL.GS.SalvageCalc
                     SubTier = Item.Level -5;
                     break;
                 case 2:
-                    SubTier = SubTier = Item.Level - 10;
+                    SubTier = Item.Level - 10;
                     break;
                 case 3:
                     SubTier = Item.Level - 15;

@@ -252,7 +252,7 @@ namespace DOL.GS.Scripts
                                     PortLocation = new GameLocation("Caer Berkstead", 1, 584271, 390681,  5848, 2160);
                                     break;
                                 case BattlegroundsID:
-                                {
+                                
                                     // if (player.Level is >= 15 and <= 19)
                                     // {
                                     //     if (player.RealmPoints >= 125)
@@ -263,15 +263,15 @@ namespace DOL.GS.Scripts
                                     //     PortLocation = new GameLocation("Abermenai Alb", 253, 38113, 53507, 4160, 3268);
                                     // }
                                     // else 
-                                    if (player.Level is >= 20 and <= 24)
-                                    {
-                                        if (player.RealmPoints >= 7125)
-                                        {
-                                            break;
-                                        }
-
-                                        PortLocation = new GameLocation("Thidranki Alb", 252, 38113, 53507, 4160, 3268);
-                                    }
+                                    //if (player.Level is >= 20 and <= 24)
+                                    //{
+                                    //    if (player.RealmPoints >= 7125)
+                                    //    {
+                                    //        break;
+                                    //    }
+                                    //
+                                    //    PortLocation = new GameLocation("Thidranki Alb", 252, 38113, 53507, 4160, 3268);
+                                    //}
                                     // else if (player.Level is >= 25 and <= 29)
                                     // {
                                     //     if (player.RealmPoints >= 1375)
@@ -282,7 +282,7 @@ namespace DOL.GS.Scripts
                                     //     PortLocation = new GameLocation("Murdaigean Alb", 251, 38113, 53507, 4160,
                                     //         3268);
                                     // }
-                                    else if (player.Level is >= 34 and <= 39)
+                                    /*else if (player.Level is >= 34 and <= 39)
                                     {
                                         if (player.RealmPoints >= 122500)
                                         {
@@ -290,16 +290,17 @@ namespace DOL.GS.Scripts
                                         }
 
                                         PortLocation = new GameLocation("Caledonia Alb", 250, 38113, 53507, 4160, 3268);
+                                    }*/
+                                    if (player.Level is >= 10 and <= 35)
+                                    {
+                                        PortLocation = new GameLocation("Old Thidranki Alb", 238, 554222, 635086, 5466, 2069);
                                     }
-
                                     break;
-                                }
                                 case DarknessFallsID:
                                     PortLocation = new GameLocation("DF Alb", 249, 31670, 27908, 22893);
                                     break;
                                 case AlbionHousingEntID:
                                     PortLocation = new GameLocation("Housing Entrance Alb", 2, 584736, 561341, 3576, 2268);
-                                    
                                     break;
                                 case PersonalHouseID:
                                     House house = HouseMgr.GetHouseByPlayer(player);
@@ -411,7 +412,6 @@ namespace DOL.GS.Scripts
                                     PortLocation = new GameLocation("Glenlock Faste", 100, 707024, 657565, 5184, 2050);
                                     break;
                                 case BattlegroundsID:
-                                {
                                     // if (player.Level >= 15 && player.Level <= 19)
                                     // {
                                     //     if (player.RealmPoints >= 125)
@@ -422,7 +422,7 @@ namespace DOL.GS.Scripts
                                     //     PortLocation = new GameLocation("Abermenai Mid", 253, 53568, 23643, 4530);
                                     // }
                                     // else 
-                                    if (player.Level >= 20 && player.Level <= 24)
+                                   /* if (player.Level >= 20 && player.Level <= 24)
                                     {
                                         if (player.RealmPoints >= 7125)
                                         {
@@ -440,6 +440,7 @@ namespace DOL.GS.Scripts
                                     //
                                     //     PortLocation = new GameLocation("Murdaigean Mid", 251, 53568, 23643, 4530);
                                     // }
+                                    
                                     else if (player.Level is >= 34 and <= 39)
                                     {
                                         if (player.RealmPoints >= 122500)
@@ -448,10 +449,12 @@ namespace DOL.GS.Scripts
                                         }
 
                                         PortLocation = new GameLocation("Caledonia Mid", 250, 53568, 23643, 4530);
-                                    }
-
+                                    }*/
+                                   if (player.Level is >= 10 and <= 35)
+                                   {
+                                       PortLocation = new GameLocation("Old Thidranki Mid", 238, 570761, 605899, 5760, 649);
+                                   }
                                     break;
-                                }
                                 case DarknessFallsID:
                                     PortLocation = new GameLocation("DF Mid", 249, 18584, 18887, 22892);
                                     break;
@@ -568,7 +571,7 @@ namespace DOL.GS.Scripts
                                     PortLocation = new GameLocation("Dun nGed", 200, 397316, 399496, 4328,3030);
                                     break;
                                 case BattlegroundsID:
-                                {
+                                
                                     // if (player.Level >= 15 && player.Level <= 19)
                                     // {
                                     //     if (player.RealmPoints >= 125)
@@ -579,7 +582,7 @@ namespace DOL.GS.Scripts
                                     //     PortLocation = new GameLocation("Abermenai Hib", 253, 17367, 18248, 4320);
                                     // }
                                     // else 
-                                    if (player.Level >= 20 && player.Level <= 24)
+                                   /*if (player.Level >= 20 && player.Level <= 24)
                                     {
                                         if (player.RealmPoints >= 7125)
                                         {
@@ -605,10 +608,12 @@ namespace DOL.GS.Scripts
                                         }
 
                                         PortLocation = new GameLocation("Caledonia Hib", 250, 17367, 18248, 4320);
+                                    }*/
+                                    if (player.Level is >= 10 and <= 35)
+                                    {
+                                        PortLocation = new GameLocation("Old Thidranki Hib", 238, 533604, 599349, 5808, 3530);
                                     }
-
                                     break;
-                                }
                                 case DarknessFallsID:
                                     PortLocation = new GameLocation("DF Hib", 249, 46385, 40298, 21357);
                                     break;
