@@ -56,6 +56,23 @@ namespace DOL.GS
             if (!CanCastSpell(Owner))
                 return false;
 
+            if (Owner is GamePlayer player)
+            {
+                if (player.Bolstered && player.BolsterSpellMap.ContainsKey(spell.ID))
+                {
+                    Spell bolsteredSpell = null;
+                    player.BolsterSpellMap.TryGetValue(spell.ID, out bolsteredSpell);
+                    Spell spellToCast = new Spell(bolsteredSpell, bolsteredSpell.SpellType);
+                    spellToCast.Name = spell.Name;
+                    _startCastSpellRequests.Enqueue(new StartCastSpellRequest(spellToCast, spellLine, spellCastingAbilityHandler, target));
+                    EntityManager.Add(this);
+                    return true;
+                } else
+                {
+                    //player.Say($"wooo non bolstered spell");
+
+                }
+            }
             _startCastSpellRequests.Enqueue(new StartCastSpellRequest(spell, spellLine, spellCastingAbilityHandler, target));
             EntityManager.Add(this);
             return true;

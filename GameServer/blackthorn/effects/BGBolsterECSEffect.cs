@@ -3,6 +3,7 @@ using DOL.GS.PacketHandler;
 using DOL.Language;
 using log4net.Core;
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -20,7 +21,7 @@ namespace DOL.GS
         }
 
 
-        public override ushort Icon { get { return 480; } }
+        public override ushort Icon { get { return 2044; } }
         public override string Name { get { return LanguageMgr.GetTranslation(OwnerPlayer.Client, "Thidranki Bolster"); } }
 
         public override bool HasPositiveEffect { get { return true; } }
@@ -39,11 +40,12 @@ namespace DOL.GS
 
         List<eProperty> toaProperties = new List<eProperty>()
         {
-            eProperty.SpellDamage,
-            eProperty.RangedDamage,
+         //   eProperty.SpellDamage,
+            //eProperty.RangedDamage,
           //  eProperty.MeleeDamage,
-            eProperty.HealingEffectiveness,
-            eProperty.BuffEffectiveness
+          //  eProperty.HealingEffectiveness,
+           // eProperty.SpellDuration,
+            //eProperty.BuffEffectiveness
         };
 
 
@@ -60,14 +62,20 @@ namespace DOL.GS
                 givenBonuses.Add(property, amount);
             }
         }
-        int toaMult = 12;
+        int toaMult = 8;
 
-
+        Dictionary<eProperty, int> TOA_MULTS = new Dictionary<eProperty, int>()
+        {
+            { eProperty.SpellDuration, 5 },
+            { eProperty.HealingEffectiveness, 8 },
+            { eProperty.BuffEffectiveness, 8 }
+        };
         public override void OnStartEffect()
         {
             givenBonuses.Clear();
             if (OwnerPlayer != null)
             {
+                System.Diagnostics.Debug.WriteLine($"Starting bolster");
                 // "You go into a berserker frenzy!"
                 OwnerPlayer.Out.SendMessage("dood we need a msg for this! bolstttttering", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 // "{0} goes into a berserker frenzy!"
@@ -75,6 +83,93 @@ namespace DOL.GS
 
                 OwnerPlayer.Emote(eEmote.Drink);
 
+                ConcurrentDictionary<int, Spell> spellMapping = new ConcurrentDictionary<int, Spell>();
+
+                foreach (var spellLine in OwnerPlayer.GetSpellLines()) 
+                {
+                    double mult = 0;
+                    if (spellLine.IsBaseLine)
+                    {
+                        mult = 1;
+                    } else
+                    {
+                        mult = (double)(spellLine.Level / OwnerPlayer.Level);
+                    }
+
+                    double maxSpellLevel = mult * 35;
+
+
+                    Console.WriteLine($"player has {spellLine.KeyName} with {spellLine.Level} maxSpellLevel {maxSpellLevel}");
+
+
+                    List<Spell> allSpells = SkillBase.GetSpellList(spellLine.KeyName);
+                    List<Spell> availableSpells = allSpells.Where(a => a.Level <= Math.Floor(maxSpellLevel)).ToList();
+                    List<Spell> currentSpells = allSpells.Where(a => a.Level <= OwnerPlayer.Level).ToList();
+
+                    Console.WriteLine($"allSpells:");
+                    foreach (var spell in allSpells)
+                    {
+                      //  Console.WriteLine($"has {spell.Name} at {spell.Level}");
+                        //spell.Group
+                    }
+                    Console.WriteLine($" ");
+                    foreach (var spell in availableSpells)
+                    {
+                       // Console.WriteLine($"available {spell.Name} at {spell.Level}");
+
+                    }
+                    Console.WriteLine($" ");
+                    Console.WriteLine($" ");
+                    Console.WriteLine($" ");
+
+
+                    var currentSpellGrps = currentSpells.GroupBy(item => new { item.SpellType, item.Target, item.IsAoE, item.IsInstantCast, item.HasSubSpell });
+                    var availableSpellGrps = availableSpells.GroupBy(item => new { item.SpellType, item.Target, item.IsAoE, item.IsInstantCast, item.HasSubSpell });
+                    int index = 0;
+                    
+                    foreach (var grp in availableSpellGrps)
+                    {
+                        
+                        Console.WriteLine($"Grp");
+                        foreach (var item in grp.ToList().OrderBy(a => a.Level))
+                        {
+                            Console.WriteLine($"{item.Level} {item.Name} - {item.SpellType}");
+                        }
+
+                        var grpAvailableSpells = grp.ToList().OrderBy(a => a.Level).ToList();
+                        var grpCurrentSpells = currentSpells.Where(a => a.SpellType == grp.Key.SpellType && a.Target == grp.Key.Target && a.IsAoE == grp.Key.IsAoE && a.IsInstantCast == grp.Key.IsInstantCast && a.HasSubSpell == grp.Key.HasSubSpell).ToList();
+                        Console.WriteLine($"grpCurrentSpells.Count {grpCurrentSpells.Count}");
+                        Console.WriteLine($"grpAvailableSpells.Count {grpAvailableSpells.Count}");
+                        for (int i = 0; i < grpCurrentSpells.Count; i++)
+                        {
+                            var spell = grpCurrentSpells[i];
+                            //available = 5
+                            //current = 3
+
+                            //current 0 should become [2]
+                            //current 1 should be [3]
+                            //current 2 should become [4]
+                            var upgradedSpell = grpAvailableSpells[(grpAvailableSpells.Count - grpCurrentSpells.Count) + i];
+                            //var upgradedSpell = grpAvailableSpells[grpAvailableSpells.Count - (i + 1)];
+                            Console.WriteLine($"({spell.Level}) {spell.Name} upgraded to ({upgradedSpell.Level}) {upgradedSpell.Name}");
+                            OwnerPlayer.Say($"({spell.Level}) {spell.Name} upgraded to ({upgradedSpell.Level}) {upgradedSpell.Name}");
+                            spellMapping.TryAdd(spell.ID, upgradedSpell);
+                        }
+                        
+                        Console.WriteLine($" ");
+
+
+                        index += 1;
+                    }/*
+                    for (int i = 0; i < currentSpellGrps.Count(); i++)
+                    {
+                        var currentGrp = currentSpellGrps[i];
+                        var availableGrp = availableSpellGrps[i];
+
+                    }*/
+                    Console.WriteLine($" ");
+                }
+                OwnerPlayer.BolsterSpellMap = spellMapping;
 
 
 
@@ -88,15 +183,20 @@ namespace DOL.GS
                     OwnerPlayer.AbilityBonus[(int)property] += toGive;
                     AddGivenBonus(property, toGive);
                 }
-                int toaToGive = (GamePlayer.BOLSTER_LEVEL - OwnerPlayer.Level) * toaMult;
-                OwnerPlayer.Say("Woah +" + toaToGive + "% spell dmg");
                 foreach (eProperty property in toaProperties)
                 {
+                    double mult = toaMult;
+                    if (TOA_MULTS.ContainsKey(property))
+                    {
+                        mult = TOA_MULTS[property];
+                    }
+
+                    int toaToGive = (int)((GamePlayer.BOLSTER_LEVEL - OwnerPlayer.Level) * mult);
+                    OwnerPlayer.Say("Woah +" + toaToGive + "% spell dmg" + mult);
                     OwnerPlayer.AbilityBonus[(int)property] += toaToGive;
                     AddGivenBonus(property, toaToGive);
                 }
 
-                AddGivenBonus(eProperty.SpellDuration, (toaToGive / 2));
 
                 int prim = 0;
                 for (int i = OwnerPlayer.LevelToUse; i > Math.Max((int)OwnerPlayer.Level, (int)5); i--)
@@ -242,7 +342,6 @@ namespace DOL.GS
                     if (af > itemAFCap)
                         af = itemAFCap;
 
-                    Console.WriteLine($"Slot {slot} {af}");
 
                     double quality = 98;
                     double condition = 100;

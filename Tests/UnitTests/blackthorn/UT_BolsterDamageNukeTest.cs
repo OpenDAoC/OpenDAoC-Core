@@ -22,19 +22,19 @@ namespace DOL.Tests.Unit.Gameserver
         {
             FakeServer.Load();
             LanguageMgr.LoadTestDouble(new FakeLanguageMgr());
+            GameLiving.LoadCalculators();
+            Properties.PVP_SPELL_DAMAGE = 1;
         }
 
         [Test]
         public void TestDirectDamages()
         {
-            GameLiving.LoadCalculators();
-            Properties.PVP_SPELL_DAMAGE = 1;
 
-            var level10Wizard = CreatePlayerWithLevel(10);
+            var level10Wizard = CreatePlayerWithLevel(23);
             var level35Wizard = CreatePlayerWithLevel(35);
             level35Wizard.Realm = eRealm.Hibernia;
 
-            var level10Dd = NewDirectDamageWithDamage(46);
+            var level10Dd = NewDirectDamageWithDamage(108);
             var level30Dd = NewDirectDamageWithDamage(137);
 
             var mob = CreateNPCWithLevel(35);
@@ -161,6 +161,7 @@ namespace DOL.Tests.Unit.Gameserver
         }
 
         private SpellLine NewBasecSpellLine() => new SpellLine("", "", "", true);
-        private SpellLine NewFireDDSpellLine() => new SpellLine("Pyromancy", "Pyromancy", "Fire Magic", false);
+        private SpellLine NewFireDDSpellLine() => new SpellLine("Pyromancy", "Pyromancy", "Fire Magic", true);
+        private SpellLine NewSpellLine(bool baseLine) => new SpellLine("Pyromancy", "Pyromancy", "Fire Magic", baseLine);
     }
 }

@@ -15362,7 +15362,7 @@ namespace DOL.GS
         }
         #endregion
 
-        public bool Bolstered
+        public virtual bool Bolstered
         {
             get
             {
@@ -15383,5 +15383,6 @@ namespace DOL.GS
         }
 
         public long MovementUpdates { get; internal set; }
+        public ConcurrentDictionary<int, Spell> BolsterSpellMap { get; set; }
     }
 }
