@@ -1288,8 +1288,15 @@ namespace DOL.GS
                 int zonePos = 0;
                 foreach (Zone zone in Zones)
                 {
-                    if (area.IsIntersectingZone(zone))
-                    	m_ZoneAreas[zonePos][m_ZoneAreasCount[zonePos]++] = area.ID;
+                    try
+                    {
+                        if (area.IsIntersectingZone(zone))
+                            m_ZoneAreas[zonePos][m_ZoneAreasCount[zonePos]++] = area.ID;
+                    }
+                    catch (Exception ex)
+                    {
+                        log.Error($"Failed adding area to zone {zone.Description}");
+                    }
                     
                     zonePos++;
                 }
