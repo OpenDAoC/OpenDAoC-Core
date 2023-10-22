@@ -895,6 +895,7 @@ namespace DOL.GS
             log.Info($"Adding bindpoints");
             foreach (BindPoint point in bindPoints)
             {
+                log.Info($"Adding bindpoint {point.ObjectId}");
                 AddArea(new Area.BindArea("bind point", point));
             }
             log.Info($"Added bindpoints");
