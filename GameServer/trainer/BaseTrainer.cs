@@ -17,9 +17,11 @@
  *
  */
 using System;
+using System.Collections.Generic;
 using DOL.Database;
 using DOL.GS.PacketHandler;
 using DOL.Language;
+using static DOL.GS.LootGeneratorUniqueItem;
 
 namespace DOL.GS.Trainer
 {
@@ -184,6 +186,11 @@ namespace DOL.GS.Trainer
 			if (!base.Interact(player)) return false;
 
             string _MasterText = $"Hello {player.Name}, would you like to get more information about Crafting and choose your interest?\n\n[Order of Weaponcrafters]\n[Order of Armorcrafters]\n[Order of Tailors]\n[Order of Spellcrafters]\n[Order of Alchemists]\n[Order of Siegecrafters]\n[Order of Fletchers]";
+
+            if (player.Level < 5)
+            {
+                _MasterText += "\n\nFor this beta period we are also offering players the ability to instantly level to Level 10, do you wish to [proceed]?";
+            }
             player.Out.SendMessage(_MasterText, eChatType.CT_Say, eChatLoc.CL_PopupWindow);
             return true;
 		}
@@ -196,6 +203,51 @@ namespace DOL.GS.Trainer
                 return true;
 
             GamePlayer player = (GamePlayer)source;
+            if (text == "proceed")
+            {
+                if (player.Level >= 10)
+                {
+                    player.Out.SendMessage("You are already Level 10!", eChatType.CT_Say, eChatLoc.CL_PopupWindow);
+                    return true;
+                }
+                byte newLevel = 5;
+                int curLevel = player.Level;
+
+                if (newLevel > curLevel)
+                {
+                    bool curSecondStage = player.IsLevelSecondStage;
+                    if (newLevel > curLevel && curSecondStage)
+                    {
+                        player.GainExperience(eXPSource.Other, player.GetExperienceValueForLevel(++curLevel));
+                    }
+                    if (newLevel != curLevel || !curSecondStage)
+                        player.Level = newLevel;
+
+                    // If new level is more than 40, then we have
+                    // to add the skill points from half-levels
+                    if (newLevel > 40)
+                    {
+                        if (curLevel < 40)
+                            curLevel = 40;
+                        for (int i = curLevel; i < newLevel; i++)
+                        {
+                            // we skip the first add if was in level 2nd stage
+                            if (curSecondStage)
+                                curSecondStage = false;
+                        }
+                    }
+
+
+                    player.Out.SendUpdatePlayer();
+                    player.Out.SendUpdatePoints();
+                    player.Out.SendCharStatsUpdate();
+                    player.UpdatePlayerStatus();
+                    player.SaveIntoDatabase();
+
+                    player.Out.SendMessage($"Please now visit your Advanced Trainer and ask to [proceed].", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+                }
+                return true;
+            }
 
             var playerSkills = player.GetCraftingSkillValue(eCraftingSkill.BasicCrafting);
 

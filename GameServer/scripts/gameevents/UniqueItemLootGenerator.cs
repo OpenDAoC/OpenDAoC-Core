@@ -287,7 +287,7 @@ namespace DOL.GS
             return false;
         }
 
-        private static eObjectType GetArmorType(eRealm realm, eCharacterClass charClass, byte level)
+        public static eObjectType GetArmorType(eRealm realm, eCharacterClass charClass, byte level)
         {
             switch (realm)
             {
@@ -301,8 +301,8 @@ namespace DOL.GS
 
             return eObjectType.Cloth;
         }
-        
-         private static List<eObjectType> GenerateWeaponsForClass(eCharacterClass charClass, GameLiving player) {
+
+        public static List<eObjectType> GenerateWeaponsForClass(eCharacterClass charClass, GameLiving player) {
 			List<eObjectType> weapons = new List<eObjectType>();
 
             switch (charClass) {
@@ -518,8 +518,8 @@ namespace DOL.GS
 
 			return weapons;
 		}
-         
-         private static void GenerateWeapon(GameLiving player, eCharacterClass charClass, eObjectType type, eInventorySlot invSlot)
+
+        public static void GenerateWeapon(GameLiving player, eCharacterClass charClass, eObjectType type, eInventorySlot invSlot)
         {
 			//need to figure out shield size
 			eColor color = eColor.White;
@@ -542,7 +542,7 @@ namespace DOL.GS
                 for (int i = 0; i < shieldSize; i++)
                 {
 					GeneratedUniqueItem item = null;
-					item = new GeneratedUniqueItem(realm, charClass, (byte)(81), type, invSlot, (eDamageType)i+1);
+					item = new GeneratedUniqueItem(realm, charClass, player.Level, type, invSlot, (eDamageType)i+1);
 					item.AllowAdd = true;
 					item.IsTradable = false;
 					item.Price = 1;
@@ -556,7 +556,7 @@ namespace DOL.GS
 			else if (type == eObjectType.Flexible)
             {
 				//slash flex
-				GeneratedUniqueItem dmgTypeItem = new GeneratedUniqueItem(realm, charClass, (byte)(81), type, invSlot, eDamageType.Slash);
+				GeneratedUniqueItem dmgTypeItem = new GeneratedUniqueItem(realm, charClass, player.Level, type, invSlot, eDamageType.Slash);
 				dmgTypeItem.AllowAdd = true;
 				dmgTypeItem.IsTradable = false;
 				dmgTypeItem.Price = 1;
@@ -566,7 +566,7 @@ namespace DOL.GS
 				player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, tempItem);
 
 				//crush flex
-				GeneratedUniqueItem dmgTypeItem2 = new GeneratedUniqueItem(realm, charClass, (byte)(81), type, invSlot, eDamageType.Crush);
+				GeneratedUniqueItem dmgTypeItem2 = new GeneratedUniqueItem(realm, charClass, player.Level, type, invSlot, eDamageType.Crush);
 				dmgTypeItem2.AllowAdd = true;
 				dmgTypeItem2.IsTradable = false;
 				dmgTypeItem2.Price = 1;
@@ -586,7 +586,7 @@ namespace DOL.GS
 				//one for each damage type
                 for (int i = 1; i < endDmgType; i++)
                 {
-					GeneratedUniqueItem dmgTypeItem = new GeneratedUniqueItem(realm, charClass, (byte)(81), type, invSlot, (eDamageType) i);
+					GeneratedUniqueItem dmgTypeItem = new GeneratedUniqueItem(realm, charClass, player.Level, type, invSlot, (eDamageType) i);
 					dmgTypeItem.AllowAdd = true;
 					dmgTypeItem.IsTradable = false;
 					dmgTypeItem.Price = 1;
@@ -598,7 +598,7 @@ namespace DOL.GS
 			} else
             {
 				GeneratedUniqueItem item = null;
-				item = new GeneratedUniqueItem(realm, charClass, (byte)(81), type, invSlot);
+				item = new GeneratedUniqueItem(realm, charClass, player.Level, type, invSlot);
 				item.AllowAdd = true;
 				item.IsTradable = false;
 				item.Price = 1;
@@ -609,7 +609,7 @@ namespace DOL.GS
 			}	
 		}
 
-        private static int GetShieldSizeFromClass(eCharacterClass charClass)
+        public static int GetShieldSizeFromClass(eCharacterClass charClass)
         {
 			//shield size is based off of damage type
 			//1 = small shield

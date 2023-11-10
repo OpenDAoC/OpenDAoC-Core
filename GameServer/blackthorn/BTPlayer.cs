@@ -111,7 +111,56 @@ namespace DOL.GS
             return false;
         }
 
+        public override void GainExperience(eXPSource xpSource, long expTotal, long expCampBonus, long expGroupBonus, long expOutpostBonus, long blackthornBonus, bool sendMessage, bool allowMultiply, bool notify)
+        {
+            if (Level >= 35)
+            {
+                Out.SendMessage($"You have reached the maximum level for this test phase!", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                return;
+            }
 
+            base.GainExperience(xpSource, expTotal, expCampBonus, expGroupBonus, expOutpostBonus, blackthornBonus, sendMessage, allowMultiply, notify);
+        }
+        public override void OnRevive(DOLEvent e, object sender, EventArgs args)
+        {
+            base.OnRevive(e, sender, args);
+            IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler("Blackthorn_Bolster");
+            if (handler != null)
+            {
+                handler.Execute(null, this);
+            }
+            RefreshWorld();
+        }
+        public override void OnLevelUp(int previouslevel)
+        {
+            base.OnLevelUp(previouslevel);
+
+            if (Bolstered)
+            {
+                ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(this, eEffect.BGBolster);
+                if (bolsterEffect != null)
+                    EffectService.RequestImmediateCancelEffect(bolsterEffect);
+
+                IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler("Blackthorn_Bolster");
+                if (handler != null)
+                {
+                    handler.Execute(null, this);
+                }
+                RefreshWorld();
+            }
+        }
+        public override void Release(eReleaseType releaseCommand, bool forced)
+        {
+            base.Release(releaseCommand, forced);
+            if (Bolstered)
+            {
+                IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler("Blackthorn_Bolster");
+                if (handler != null)
+                {
+                    handler.Execute(null, this);
+                }
+            }
+        }
         public virtual void OnChangeRegion(ushort newRegionId)
         {
             if (newRegionId == 238)

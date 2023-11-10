@@ -11,3 +11,4 @@ frontiers/zones/zone299/ter299.mpk|4|100
 frontiers/zones/zone299/tex299.mpk|4|100
 frontiers/frontiers.mpk|4|100
 frontiers/nf.mpk|4|100
+frontiers/NIFS/archive.zip|4|100

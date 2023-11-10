@@ -44,7 +44,7 @@ namespace DOL.GS
 		protected readonly int m_frequency = 0;
 		protected readonly int m_pulse = 0;
 		protected readonly int m_pulse_power = 0;
-		protected readonly int m_power = 0;
+		protected int m_power = 0;
 		protected int m_casttime = 0;
 		protected readonly int m_recastdelay = 0;
 		protected readonly int m_reshealth = 0;
@@ -159,6 +159,10 @@ namespace DOL.GS
 					return 0;
 				else
 					return m_power;
+			}
+			set
+			{
+				m_power = value;
 			}
 		}
 

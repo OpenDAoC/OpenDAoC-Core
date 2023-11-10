@@ -1,4 +1,6 @@
 using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
 using DOL.AI.Brain;
 using DOL.GS.PacketHandler;
 using DOL.Language;
@@ -28,6 +30,142 @@ namespace DOL.GS
                                                 GetName(0, true, player.Client.Account.Language, this), GetPronoun(0, true, player.Client.Account.Language),
                                                 GetAggroLevelString(player, false)));
             return list;
+        }
+        public void ClearChat(GamePlayer player)
+        {
+            GameObject obj = player.TargetObject;
+            player.Out.SendChangeTarget(player);
+            player.Out.SendMessage("", eChatType.CT_System, eChatLoc.CL_PopupWindow);
+            player.Out.SendChangeTarget(obj);
+        }
+        public void SendReply(GamePlayer player, string msg)
+        {
+            player.Out.SendMessage(msg, eChatType.CT_System, eChatLoc.CL_PopupWindow);
+        }
+
+        bool hasCraftMasters = false;
+        bool hasTrainers = false;
+        public override bool Interact(GamePlayer player)
+        {
+            if (base.Interact(player))
+            {
+                if (m_NearCache == null)
+                {
+                    m_NearCache = WorldMgr.GetNPCsCloseToSpot(this.CurrentRegionID, this.X, this.Y, this.Z, 15000).OrderBy(a => a.Name).ToList();
+                    hasCraftMasters = m_NearCache.Where(A => A is CraftNPC).ToList().Count > 0;
+                    hasTrainers = m_NearCache.Where(A => A is GameTrainer).ToList().Count > 0;
+                }
+                string msg = $"Hello {player.Name}";
+
+                if (hasCraftMasters || hasTrainers)
+                {
+                    msg += ", what are you interested in finding?\n";
+                }
+                if (hasCraftMasters)
+                {
+                    msg += "-Craft Masters-\n";
+                    foreach (GameNPC npc in m_NearCache.OrderBy(a => a.Name))
+                    {
+                        if (msg.Contains(npc.GuildName)) continue;
+                        if (npc is CraftNPC == false) continue;
+                        msg += $"[{npc.GuildName}]\n";
+                    }
+                }
+                if (hasCraftMasters && hasTrainers)
+                {
+                    msg += "\n";
+                }
+                if (hasTrainers)
+                {
+                    msg += "-Class Trainers-\n";
+                    foreach (GameNPC npc in m_NearCache.OrderBy(a => a.Name))
+                    {
+                        if (msg.Contains(npc.GuildName)) continue;
+                        if (npc is GameTrainer == false) continue;
+                        msg += $"[{npc.GuildName}]\n";
+                    }
+                }
+                msg += "\n\n";
+                ClearChat(player);
+                SendReply(player, msg);
+                return true;
+            }
+            return false;
+        }
+
+        List<GameNPC> m_NearCache = null;
+        public override bool WhisperReceive(GameLiving source, string str)
+        {
+            if (!base.WhisperReceive(source, str)) return false;
+            if (!(source is GamePlayer)) return false;
+            GamePlayer player = (GamePlayer)source;
+            TurnTo(player.X, player.Y);
+            ClearChat(player);
+            if (m_NearCache == null) return true;
+
+            if (str == "Class Trainers")
+            {
+                string msg = $"Which {str} are you interested in finding?\n";
+                foreach (GameNPC npc in m_NearCache)
+                {
+                    if (msg.Contains(npc.GuildName)) continue;
+                    if (npc is GameTrainer == false) continue;
+                    msg += $"[{npc.GuildName}]\n";
+                }
+                SendReply(player, msg);
+            }
+            else if (str == "Craft Masters")
+            {
+                string msg = $"Which {str} are you interested in finding?\n";
+                foreach (GameNPC npc in m_NearCache)
+                {
+                    if (msg.Contains(npc.GuildName)) continue;
+                    if (npc is CraftNPC == false) continue;
+                    msg += $"[{npc.GuildName}]\n";
+                }
+                SendReply(player, msg);
+            }
+            else
+            {
+                foreach (GameNPC npc in m_NearCache)
+                {
+                    if (npc.GuildName == str)
+                    {
+                        ushort heading = this.GetHeading(npc);
+                        string directionstring = GetDirectionFromHeading(heading);
+                        this.SayTo(player, eChatLoc.CL_SystemWindow, npc.Name + " is in the " + directionstring);
+                        this.TurnTo(npc, 10000);
+                        this.Emote(eEmote.Point);
+                        break;
+                    }
+                }
+            }
+
+
+            return true;
+        }
+
+        public string GetDirectionFromHeading(ushort heading)
+        {
+            if (heading < 0)
+                heading += 4096;
+            if (heading >= 3840 || heading <= 256)
+                return "South";
+            else if (heading > 256 && heading < 768)
+                return "South West";
+            else if (heading >= 768 && heading <= 1280)
+                return "West";
+            else if (heading > 1280 && heading < 1792)
+                return "North West";
+            else if (heading >= 1792 && heading <= 2304)
+                return "North";
+            else if (heading > 2304 && heading < 2816)
+                return "North East";
+            else if (heading >= 2816 && heading <= 3328)
+                return "East";
+            else if (heading > 3328 && heading < 3840)
+                return "South East";
+            return "";
         }
 
         public override void FireAmbientSentence(eAmbientTrigger trigger, GameObject living)

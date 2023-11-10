@@ -230,7 +230,16 @@ namespace DOL.GS.Spells
 						casterPlayer.Out.SendMessage("You thus get no realm points for the resurrect.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 					}
 				}
-			}
+				if (player.Bolstered)
+				{
+					IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler("Blackthorn_Bolster");
+					if (handler != null)
+					{
+						handler.Execute(null, player);
+					}
+
+				}
+            }
 		}
 
 		/// <summary>
