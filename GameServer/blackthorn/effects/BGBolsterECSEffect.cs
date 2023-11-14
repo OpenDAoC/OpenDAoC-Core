@@ -77,7 +77,7 @@ namespace DOL.GS
             {
                 System.Diagnostics.Debug.WriteLine($"Starting bolster");
                 // "You go into a berserker frenzy!"
-                OwnerPlayer.Out.SendMessage($"Your stats and abilities have been enhanced to that of a power greater than your own!",, eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+                OwnerPlayer.Out.SendMessage($"Your stats and abilities have been enhanced to that of a power greater than your own!", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
                 // "{0} goes into a berserker frenzy!"
 
                 OwnerPlayer.Emote(eEmote.Drink);
