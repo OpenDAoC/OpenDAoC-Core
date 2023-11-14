@@ -1641,9 +1641,9 @@ namespace DOL.GS
                         break;
                     }
 
-                    foreach (AbstractGameKeep keep in GameServer.KeepManager.GetKeepsOfRegion(CurrentRegionID))
+                    foreach (AbstractGameKeep keep in GameServer.KeepManager.GetPortalKeepsOfRegion(CurrentRegionID))
                     {
-                        if (keep.IsPortalKeep && keep.OriginalRealm == Realm)
+                        if (keep.OriginalRealm == Realm)
                         {
                             relRegion = keep.CurrentRegion.ID;
                             relX = keep.X;
@@ -4393,14 +4393,6 @@ namespace DOL.GS
                 {
                     amount += (amount * rpBonus) / 100;
                 }
-
-                #region Kill Streak
-
-                int killBonus = (int)((0.05 * (KillStreak > 10 ? 10 : KillStreak)) * amount);
-                this.Out.SendMessage($"{KillStreak} kill streak! ({killBonus} RPs)", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                amount += killBonus;
-
-                #endregion
             }
 
             if (notify)
@@ -4755,7 +4747,7 @@ namespace DOL.GS
                 // new 1.81D formula
                 // Realm point value = (level - 20)squared + (realm rank level x 5) + (champion level x 10) + (master level (squared)x 5)
                 //we use realm level 1L0 = 0, mythic uses 1L0 = 10, so we + 10 the realm level
-                int level = Math.Max(0, Level - 20);
+                int level = Math.Max(0, LevelToUse - 20);
                 if (level == 0)
                     return Math.Max(1, (RealmLevel + 10) * 5);
 
@@ -6619,6 +6611,11 @@ namespace DOL.GS
         /// </summary>
         public override int WeaponSpecLevel(InventoryItem weapon)
         {
+            if (Bolstered)
+            {
+                return BOLSTER_LEVEL;
+            }
+
             if (weapon == null)
                 return 0;
             // use axe spec if left hand axe is not in the left hand slot

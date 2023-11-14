@@ -15,6 +15,7 @@ using DOL.GS.ServerProperties;
 using DOL.Language;
 using ECS.Debug;
 using log4net;
+using log4net.Core;
 
 namespace DOL.GS.ServerRules
 {
@@ -1254,6 +1255,12 @@ namespace DOL.GS.ServerRules
 			
 			highestConValue = highestPlayer != null ? highestPlayer.GetConLevel(killedNPC) : living.GetConLevel(killedNPC);
 
+			if (player != null && player.Bolstered)
+			{
+				highestConValue = living.GetConLevel(killedNPC);
+				npcExpValue = player.GetExperienceValueForLevel(player.Level);
+            }
+
 			if (living is NecromancerPet)
 			{
 				NecromancerPet necroPet = living as NecromancerPet;
@@ -1836,7 +1843,9 @@ namespace DOL.GS.ServerRules
 			
 			long playerExpValue = killedPlayer.ExperienceValue;
 			playerExpValue = (long)(playerExpValue * ServerProperties.Properties.XP_RATE);
-			int playerRPValue = killedPlayer.RealmPointsValue;
+			playerExpValue = (long)(playerExpValue * 1.5);
+
+            int playerRPValue = killedPlayer.RealmPointsValue;
 			int playerBPValue = 0;
 
 			bool BG = false;
@@ -1890,11 +1899,6 @@ namespace DOL.GS.ServerRules
 
 				double damagePercent = (float)de.Value / totalDamage;
 
-				if (expGainPlayer?.GetConLevel(killedPlayer) > -3)
-				{
-					expGainPlayer.KillStreak++;
-					expGainPlayer.Out.SendMessage($"Kill Streak: {expGainPlayer.KillStreak}", eChatType.CT_ScreenCenterSmaller, eChatLoc.CL_SystemWindow);
-				}
 
 				// realm points
 				int rpCap = living.RealmPointsValue * 2;

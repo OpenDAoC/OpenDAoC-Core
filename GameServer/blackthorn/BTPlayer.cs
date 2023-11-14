@@ -20,6 +20,20 @@ namespace DOL.GS
         {
         }
 
+
+        public override byte GetDisplayLevel(GamePlayer player)
+        {
+            if (player.Bolstered)
+            {
+                //Player lvltouse = 35, this level = 33
+                //diff is 2
+                int diff = (int)player.LevelToUse - (int)this.Level;
+                //Console.WriteLine($"{ player.Name} - {Name} Diff is {diff}  lvl: {this.Level}  lvl:{player.LevelToUse}");
+                return (byte)(player.Level - diff);
+            }
+            return base.GetDisplayLevel(player);
+        }
+
         private ECSGameTimer m_LootObjectTimer;
 
         /// <summary>
@@ -179,5 +193,6 @@ namespace DOL.GS
                     EffectService.RequestImmediateCancelEffect(bolsterEffect);
             }
         }
+
     }
 }

@@ -413,18 +413,35 @@ namespace DOL.GS.Keeps
 			}
 
 			return regionKeeps;
-		}
+        }
 
-		/// <summary>
-		///  get list of keep close to spot
-		/// </summary>
-		/// <param name="regionid"></param>
-		/// <param name="x"></param>
-		/// <param name="y"></param>
-		/// <param name="z"></param>
-		/// <param name="radius"></param>
-		/// <returns></returns>
-		public virtual ICollection<AbstractGameKeep> GetKeepsCloseToSpot(ushort regionid, int x, int y, int z, int radius)
+        public virtual ICollection<AbstractGameKeep> GetPortalKeepsOfRegion(ushort region)
+        {
+            List<AbstractGameKeep> regionKeeps = new List<AbstractGameKeep>();
+            foreach (AbstractGameKeep keep in m_keepList.Values)
+            {
+                if (keep.CurrentRegion.ID != region)
+                    continue;
+
+                if (!keep.Name.Contains("Portal"))
+                    continue;
+
+                regionKeeps.Add(keep);
+            }
+
+            return regionKeeps;
+        }
+
+        /// <summary>
+        ///  get list of keep close to spot
+        /// </summary>
+        /// <param name="regionid"></param>
+        /// <param name="x"></param>
+        /// <param name="y"></param>
+        /// <param name="z"></param>
+        /// <param name="radius"></param>
+        /// <returns></returns>
+        public virtual ICollection<AbstractGameKeep> GetKeepsCloseToSpot(ushort regionid, int x, int y, int z, int radius)
 		{
 			List<AbstractGameKeep> closeKeeps = new List<AbstractGameKeep>();
 			long radiussqrt = radius * radius;

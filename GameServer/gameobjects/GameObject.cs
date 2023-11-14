@@ -998,7 +998,7 @@ namespace DOL.GS
 		/// &gt;=3 = violet
 		/// </summary>
 		/// <returns>conlevel</returns>
-		public double GetConLevel(GameObject compare)
+		public virtual double GetConLevel(GameObject compare)
 		{
 			return GetConLevel(EffectiveLevel, compare.EffectiveLevel);
 			//			return (compare.Level - Level) / ((double)(Level / 10 + 1));

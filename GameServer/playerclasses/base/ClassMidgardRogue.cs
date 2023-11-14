@@ -21,7 +21,7 @@ using DOL.GS.Realm;
 
 namespace DOL.GS.PlayerClass
 {
-	[CharacterClass((int)eCharacterClass.MidgardRogue, "Rogue", "Rogue")]
+	[CharacterClass((int)eCharacterClass.MidgardRogue, "MidgardRogue", "MidgardRogue")]
 	public class ClassMidgardRogue : CharacterClassBase
 	{
 		public ClassMidgardRogue()

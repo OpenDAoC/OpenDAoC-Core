@@ -61,7 +61,9 @@ namespace DOL.GS.Keeps
 		AbstractGameKeep GetBGPK(GamePlayer player);
 		ICollection<AbstractGameKeep> GetFrontierKeeps();
 		ICollection<AbstractGameKeep> GetKeepsOfRegion(ushort region);
-		ICollection<AbstractGameKeep> GetKeepsCloseToSpot(ushort regionid, int x, int y, int z, int radius);
+		ICollection<AbstractGameKeep> GetPortalKeepsOfRegion(ushort region);
+
+        ICollection<AbstractGameKeep> GetKeepsCloseToSpot(ushort regionid, int x, int y, int z, int radius);
 		AbstractGameKeep GetKeepCloseToSpot(ushort regionid, int x, int y, int z, int radius);
 		int GetTowerCountByRealm(eRealm realm);
 		Dictionary<eRealm, int> GetTowerCountAllRealm();

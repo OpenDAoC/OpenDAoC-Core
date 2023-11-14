@@ -741,7 +741,7 @@ namespace DOL.GS
 			if (!charClass.HasAdvancedFromBaseClass())
 			{
 				Console.WriteLine($"hasnt advanced yet {id}");
-				return charClass;
+				return charClass;	
 			}
 
 			try
@@ -755,7 +755,7 @@ namespace DOL.GS
 						if (baseClass != null && !baseClass.HasAdvancedFromBaseClass())
 							return baseClass;
 					} else {
-						Console.WriteLine($"Nope {attrib.Name} vs  {charClass.BaseName}");
+						Console.WriteLine($"Nope {attrib.Name} vs  {charClass.BaseName} atttr {attrib.BaseName}");
 					}
 				}
 			}

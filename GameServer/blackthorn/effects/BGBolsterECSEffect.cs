@@ -77,9 +77,8 @@ namespace DOL.GS
             {
                 System.Diagnostics.Debug.WriteLine($"Starting bolster");
                 // "You go into a berserker frenzy!"
-                OwnerPlayer.Out.SendMessage("dood we need a msg for this! bolstttttering", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                OwnerPlayer.Out.SendMessage($"Your stats and abilities have been enhanced to that of a power greater than your own!",, eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
                 // "{0} goes into a berserker frenzy!"
-                Message.SystemToArea(OwnerPlayer, "boioooolster", eChatType.CT_System, OwnerPlayer);
 
                 OwnerPlayer.Emote(eEmote.Drink);
 
@@ -99,47 +98,23 @@ namespace DOL.GS
                     double maxSpellLevel = mult * 35;
 
 
-                    Console.WriteLine($"player has {spellLine.KeyName} with {spellLine.Level} maxSpellLevel {maxSpellLevel}");
+                    //Console.WriteLine($"player has {spellLine.KeyName} with {spellLine.Level} maxSpellLevel {maxSpellLevel}");
 
 
                     List<Spell> allSpells = SkillBase.GetSpellList(spellLine.KeyName);
                     List<Spell> availableSpells = allSpells.Where(a => a.Level <= Math.Floor(maxSpellLevel)).ToList();
                     List<Spell> currentSpells = allSpells.Where(a => a.Level <= OwnerPlayer.Level).ToList();
 
-                    Console.WriteLine($"allSpells:");
-                    foreach (var spell in allSpells)
-                    {
-                      //  Console.WriteLine($"has {spell.Name} at {spell.Level}");
-                        //spell.Group
-                    }
-                    Console.WriteLine($" ");
-                    foreach (var spell in availableSpells)
-                    {
-                       // Console.WriteLine($"available {spell.Name} at {spell.Level}");
-
-                    }
-                    Console.WriteLine($" ");
-                    Console.WriteLine($" ");
-                    Console.WriteLine($" ");
-
-
+                 
                     var currentSpellGrps = currentSpells.GroupBy(item => new { item.SpellType, item.Target, item.IsAoE, item.IsInstantCast, item.HasSubSpell });
                     var availableSpellGrps = availableSpells.GroupBy(item => new { item.SpellType, item.Target, item.IsAoE, item.IsInstantCast, item.HasSubSpell });
                     int index = 0;
                     
                     foreach (var grp in availableSpellGrps)
                     {
-                        
-                        Console.WriteLine($"Grp");
-                        foreach (var item in grp.ToList().OrderBy(a => a.Level))
-                        {
-                            Console.WriteLine($"{item.Level} {item.Name} - {item.SpellType}");
-                        }
-
                         var grpAvailableSpells = grp.ToList().OrderBy(a => a.Level).ToList();
                         var grpCurrentSpells = currentSpells.Where(a => a.SpellType == grp.Key.SpellType && a.Target == grp.Key.Target && a.IsAoE == grp.Key.IsAoE && a.IsInstantCast == grp.Key.IsInstantCast && a.HasSubSpell == grp.Key.HasSubSpell).ToList();
-                        Console.WriteLine($"grpCurrentSpells.Count {grpCurrentSpells.Count}");
-                        Console.WriteLine($"grpAvailableSpells.Count {grpAvailableSpells.Count}");
+
                         for (int i = 0; i < grpCurrentSpells.Count; i++)
                         {
                             var spell = grpCurrentSpells[i];
@@ -151,13 +126,9 @@ namespace DOL.GS
                             //current 2 should become [4]
                             var upgradedSpell = grpAvailableSpells[(grpAvailableSpells.Count - grpCurrentSpells.Count) + i];
                             //var upgradedSpell = grpAvailableSpells[grpAvailableSpells.Count - (i + 1)];
-                            Console.WriteLine($"({spell.Level}) {spell.Name} upgraded to ({upgradedSpell.Level}) {upgradedSpell.Name}");
-                            OwnerPlayer.Say($"({spell.Level}) {spell.Name} upgraded to ({upgradedSpell.Level}) {upgradedSpell.Name}");
                             spellMapping.TryAdd(spell.ID, upgradedSpell);
                         }
                         
-                        Console.WriteLine($" ");
-
 
                         index += 1;
                     }/*
@@ -167,7 +138,6 @@ namespace DOL.GS
                         var availableGrp = availableSpellGrps[i];
 
                     }*/
-                    Console.WriteLine($" ");
                 }
                 OwnerPlayer.BolsterSpellMap = spellMapping;
 
@@ -177,7 +147,6 @@ namespace DOL.GS
                 int currentItemBonus = (int)(OwnerPlayer.Level * 1.5);
                 int toGive = maxItemBonus - currentItemBonus;
 
-                OwnerPlayer.Say("Woah " + toGive);
                 foreach (eProperty property in statProperties)
                 {
                     OwnerPlayer.AbilityBonus[(int)property] += toGive;
@@ -192,7 +161,6 @@ namespace DOL.GS
                     }
 
                     int toaToGive = (int)((GamePlayer.BOLSTER_LEVEL - OwnerPlayer.Level) * mult);
-                    OwnerPlayer.Say("Woah +" + toaToGive + "% spell dmg" + mult);
                     OwnerPlayer.AbilityBonus[(int)property] += toaToGive;
                     AddGivenBonus(property, toaToGive);
                 }
@@ -218,7 +186,6 @@ namespace DOL.GS
                         AddGivenBonus((eProperty)OwnerPlayer.CharacterClass.TertiaryStat, 1);
                     }
                 }
-                OwnerPlayer.Say($"Received +{prim} {OwnerPlayer.CharacterClass.PrimaryStat}");
 
 
 
@@ -231,7 +198,6 @@ namespace DOL.GS
 
                 int afBuff = GetLevelAFCap(OwnerPlayer, OwnerPlayer.LevelToUse) - GetLevelAFCap(OwnerPlayer, OwnerPlayer.Level);
                 OwnerPlayer.BuffBonusCategory4[(int)eProperty.ArmorFactor] += afBuff;
-                OwnerPlayer.Say($"Gained {afBuff} AF");
                 AddGivenBonus(eProperty.ArmorFactor, afBuff);
 
 
@@ -361,14 +327,12 @@ namespace DOL.GS
                 case ArmorLevel.Plate: abs = 34; break;
             }
 
-            player.Say($"AF: for {level} it was {eaf} before cap");
 
             //   eaf += BaseBuffBonusCategory[(int)eProperty.ArmorFactor]; // base buff before cap
             int eafcap = (int)(10 * level * (1 + abs * 0.01));
             if (eaf > eafcap)
                 eaf = eafcap;
 
-            player.Say($"AF: for level {level} its {eaf}");
             return eaf;
         }
     }
