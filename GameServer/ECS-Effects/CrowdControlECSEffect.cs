@@ -23,16 +23,16 @@ namespace DOL.GS
             }
         }
 
-        protected void OnHardCCStart()
+        protected bool OnHardCCStart()
         {
+            if (Owner.effectListComponent.GetAllEffects().FirstOrDefault(x => x.GetType() == typeof(SpeedOfSoundECSEffect)) != null) return false;
             Owner.attackComponent.StopAttack();
             Owner.StopCurrentSpellcast();
             Owner.DisableTurning(true);
             if (Owner is GameNPC npc)
                 npc.StopMoving();
-            if(Owner.effectListComponent.GetAllEffects().FirstOrDefault(x => x.GetType() == typeof(SpeedOfSoundECSEffect)) == null)
-                UpdatePlayerStatus();
-
+            UpdatePlayerStatus();
+            return true;
         }
 
         protected void OnHardCCStop()
@@ -80,8 +80,9 @@ namespace DOL.GS
 
         public override void OnStartEffect()
         {
+            bool success = OnHardCCStart();
+            if(!success) return;
             Owner.IsStunned = true;
-            OnHardCCStart();
             UpdatePlayerStatus();
             
             // "You are stunned!"
@@ -124,8 +125,9 @@ namespace DOL.GS
 
         public override void OnStartEffect()
         {
+            bool success = OnHardCCStart();
+            if(!success) return;
             Owner.IsMezzed = true;
-            OnHardCCStart();
             UpdatePlayerStatus();
             
             // "You are entranced!"
