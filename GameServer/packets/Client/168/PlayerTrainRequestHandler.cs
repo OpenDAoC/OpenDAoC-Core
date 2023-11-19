@@ -163,7 +163,8 @@ namespace DOL.GS.PacketHandler.Client.v168
 								client.Out.SendMessage("You don't have that many realm ability points left to get this.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 								return;
 							}
-							if (!ra.CheckRequirement(client.Player))
+							
+							if (!ra.CheckRequirement(client.Player, ra.Level))
 							{
 								client.Out.SendMessage("You do not have required pre-requisites to train " + ra.Name + " now. Come back later.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 								return;
@@ -298,6 +299,12 @@ namespace DOL.GS.PacketHandler.Client.v168
 						if (!ra.CheckRequirement(client.Player))
 						{
 							client.Out.SendMessage("You are not experienced enough to get " + ra.Name + " now. Come back later.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+							continue;
+						}
+						
+						if (!ra.CheckRequirement(client.Player, (int) kv.Value))
+						{
+							client.Out.SendMessage("You require a higher tier of stat augmentation in order to train " + ra.Name + " further.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 							continue;
 						}
 						
