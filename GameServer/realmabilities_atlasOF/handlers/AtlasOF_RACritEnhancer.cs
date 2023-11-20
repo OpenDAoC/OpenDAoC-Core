@@ -72,7 +72,7 @@ namespace DOL.GS.RealmAbilities
     {
         public AtlasOF_FalconsEye(DBAbility dba, int level) : base(dba, level, eProperty.CriticalArcheryHitChance) { }
         public override bool CheckRequirement(GamePlayer player, int level) { return AtlasRAHelpers.HasBlackthornPrerequirements(player, level, eStat.DEX); }
-        public override int GetAmountForLevel(int level) { return AtlasRAHelpers.GetPropertyEnhancer5AmountForLevel(level); }
+        public override int GetAmountForLevel(int level) { return AtlasRAHelpers.BlackthornMasteryHelperHighScaling(level); }
         public override int CostForUpgrade(int level) { return AtlasRAHelpers.GetNNFUpgradeCostFor9LevelRA(level); }
     }
 }
