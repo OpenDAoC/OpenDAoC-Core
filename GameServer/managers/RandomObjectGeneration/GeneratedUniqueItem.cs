@@ -173,7 +173,7 @@ namespace DOL.GS {
             this.IsTradable = true;
             if (utilityMinimum < Level)
             {
-                utilityMinimum = (double)(Level * 1.1);
+                utilityMinimum = (double)(Level * 0.7);
             }
             this.CapUtility(this.Level, utilityMinimum);
 
@@ -4789,7 +4789,7 @@ namespace DOL.GS {
                 cap = (int)Math.Floor(cap * .7); //proc items generate with lower utility
 
 
-            cap = (int)(mobLevel * 1.3);
+            cap = (int)(mobLevel * 1.1);
 
             double diff = cap - utilityMinimum;
 
@@ -5934,7 +5934,19 @@ namespace DOL.GS {
                     return eObjectType.Cloth;
             }
         }
-
+        public static eObjectType GetWeaponType(eRealm realm, eCharacterClass charClass)
+        {
+            switch (realm)
+            {
+                case eRealm.Albion:
+                    return GetAlbionWeapon(charClass);
+                case eRealm.Midgard:
+                    return GetMidgardWeapon(charClass);
+                case eRealm.Hibernia:
+                    return GetHiberniaWeapon(charClass);
+            }
+            return eObjectType.AlchemyTincture;
+        }
         public static eObjectType GetMidgardWeapon(eCharacterClass charClass)
         {
 

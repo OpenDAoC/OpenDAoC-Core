@@ -78,6 +78,17 @@ namespace DOL.GS
 			}
 		}
 
+		public override bool IsOwner(GameObject testOwner)
+		{
+			//so lazy
+			if (this.Name == "ethereal orbs")
+			{
+				return true;
+			}
+
+            return base.IsOwner(testOwner);
+		}
+
 		/// <summary>
 		/// Creates a new GameInventoryItem based on an
 		/// InventoryTemplateID. Will disappear after 3 minutes if

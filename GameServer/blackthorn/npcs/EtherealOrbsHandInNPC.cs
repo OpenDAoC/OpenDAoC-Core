@@ -1,0 +1,73 @@
+using System;
+using System.Collections;
+using DOL.AI.Brain;
+using DOL.Database;
+using DOL.Events;
+using DOL.GS.API;
+using DOL.GS.PacketHandler;
+using DOL.Language;
+using static DOL.GS.LootGeneratorUniqueItem;
+
+namespace DOL.GS;
+
+public class EtherealOrbsHandInNPC : GameNPC
+{
+
+    public override bool Interact(GamePlayer player)
+    {
+        SayTo(player, $"Hello {player.Name}, do ya have any of those fancy orbs for me?");
+        if (base.Interact(player))
+        {
+         
+            return true;
+        }
+        return false;
+    }
+
+    public override bool ReceiveItem(GameLiving source, InventoryItem item)
+    {
+        if (source is GamePlayer player)
+        {
+            eObjectType objectType = eObjectType.AlchemyTincture;
+
+            switch (item.Id_nb)
+            {
+                case "ethereal_orb_jewelry":
+                    objectType = eObjectType.Magical;
+                    break;
+                case "ethereal_orb_armor":
+                    objectType = LootGeneratorUniqueItem.GetArmorType(player.Realm, (eCharacterClass)player.CharacterClass.ID, player.Level);
+                    //objectType = eObjectType.ar;
+                    break;
+                case "ethereal_orb_weaponry":
+                    objectType = GeneratedUniqueItem.GetWeaponType(player.Realm, (eCharacterClass)player.CharacterClass.ID);
+                    break;
+                default:
+                    SayTo(player, "I don't know what that item is...");
+                    return false;
+            }
+
+            if (objectType == eObjectType.AlchemyTincture)
+            {
+                SayTo(player, $"Something went wrong");
+                return false;
+            }
+            GeneratedUniqueItem rogItem = null;
+            rogItem = new GeneratedUniqueItem(player.Realm, (eCharacterClass)player.CharacterClass.ID, player.Level, objectType);
+            rogItem.AllowAdd = true;
+            rogItem.IsTradable = true;
+            rogItem.Price = 1;
+            GameServer.Database.AddObject(rogItem);
+            InventoryItem invitem = GameInventoryItem.Create<ItemUnique>(rogItem);
+
+            player.Inventory.RemoveCountFromStack(item, 1);
+
+            player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, invitem);
+            SayTo(player, $"Here's {invitem.Name}");
+
+
+            return true;
+        }
+        return false;
+    }
+}

@@ -41,7 +41,7 @@ namespace DOL.GS.SkillHandler
         /// <summary>
         /// The effect duration in milliseconds
         /// </summary>
-        public const int DURATION = 20 * 60 * 60 * 1000;
+        public const int DURATION = 200 * 60 * 60 * 1000;
 
         /// <summary>
         /// Execute the ability
