@@ -2277,6 +2277,11 @@ namespace DOL.GS
 				}
             }
 
+            if (effectListComponent.Effects.TryGetValue(eEffect.SpeedOfSound, out var effect) && isAttacker)
+            {
+	            EffectService.RequestImmediateCancelEffect(effect.First()); //cancel SoS when attacking
+            }
+
 			if (this is GameNPC npc && npc.Brain is ControlledNpcBrain || this is GameSummonedPet)
             {
 				List<ECSGameSpellEffect> ownerEffects;

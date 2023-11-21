@@ -91,7 +91,7 @@ namespace DOL.GS.PacketHandler
 					pak.WriteByte((byte)i++);
 					pak.WriteByte((byte)level);
 					pak.WriteByte((byte)ra.CostForUpgrade(level));
-					bool canBeUsed = ra.CheckRequirement(player);
+					bool canBeUsed = ra.CheckRequirement(player, level);
 					pak.WritePascalString(canBeUsed ? ra.Name : string.Format("[{0}]", ra.Name));
 				}
 				SendTCP(pak);

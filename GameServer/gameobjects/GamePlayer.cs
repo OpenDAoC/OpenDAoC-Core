@@ -3403,6 +3403,7 @@ namespace DOL.GS
             Level = 1;
             Experience = 0;
             RespecAllLines();
+            RespecRealm();
 
             if (Level < originalLevel && originalLevel > 5)
             {

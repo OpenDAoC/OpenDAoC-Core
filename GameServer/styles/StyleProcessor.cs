@@ -98,21 +98,21 @@ namespace DOL.GS.Styles
 							//Back Styles
 							//60 degree since 1.62 patch
 							case Style.eOpeningPosition.Back:
-								if (!(angle > 150 && angle < 210))
+								if (!(angle > 142 && angle < 218))
 									return false;
 								break;
 							// Side Styles  
 							//105 degree since 1.62 patch
 							// Atlas change: 90 degrees
 							case Style.eOpeningPosition.Side:
-								if (!(angle >= 60 && angle <= 150) && !(angle >= 210 && angle <= 300))
+								if (!(angle >= 38 && angle <= 142) && !(angle >= 218 && angle <= 322))
 									return false;
 								break;
 							// Front Styles
 							// 90 degree
 							// Atlas change: 120 degrees
 							case Style.eOpeningPosition.Front:
-								if (!(angle > 300 || angle < 60))
+								if (!(angle > 322 || angle < 38))
 									return false;
 								break;
 						}

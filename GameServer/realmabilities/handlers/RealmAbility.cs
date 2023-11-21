@@ -47,6 +47,11 @@ namespace DOL.GS.RealmAbilities
 		{
 			return true;
 		}
+		
+		public virtual bool CheckRequirement(GamePlayer player, int level)
+		{
+			return true;
+		}
 
 		/// <summary>
 		/// max level this RA can reach
