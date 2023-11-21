@@ -434,7 +434,7 @@ namespace DOL.GS
 		/// </summary>
 		/// <param name="testOwner">the owner to test for</param>
 		/// <returns>true if this object owns this item</returns>
-		public bool IsOwner(GameObject testOwner)
+		public virtual bool IsOwner(GameObject testOwner)
 		{
 			lock(m_owners)
 			{

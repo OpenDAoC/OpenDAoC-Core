@@ -10,6 +10,7 @@ using DOL.GS.Keeps;
 using DOL.Database;
 using ECS.Debug;
 using DOL.GS.API;
+using System.Linq;
 
 namespace DOL.GS
 {
@@ -20,18 +21,63 @@ namespace DOL.GS
         {
         }
 
-
-        public override byte GetDisplayLevel(GamePlayer player)
+        public override void Die(GameObject killer)
         {
-            if (player.Bolstered)
+            base.Die(killer);
+
+            bool killedByPlayer = killer is GamePlayer || killer is GameSummonedPet;
+            if (killedByPlayer || true)
+            {
+                foreach (InventoryItem item in this.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
+                {
+                    if (item.Id_nb.StartsWith("ethereal_orb")) //lazy but screw it 
+                    {
+                        this.Out.SendMessage($"Your {item.Name} has fallen out of your inventory!", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+
+                        this.Inventory.RemoveItem(item);
+
+
+                        WorldInventoryItem loot = new WorldInventoryItem(item);
+                        loot.X = X;
+                        loot.Y = Y;
+                        loot.Z = Z;
+                        loot.Heading = Heading;
+                        loot.CurrentRegion = CurrentRegion;
+                        loot.Name = $"ethereal orbs";
+                        (loot as WorldInventoryItem).Item.IsCrafted = false;
+                        (loot as WorldInventoryItem).Item.Creator = Name;
+                        if (((WorldInventoryItem)loot).Item.PackSize > 1 && ((WorldInventoryItem)loot).Item.MaxCount >= ((WorldInventoryItem)loot).Item.PackSize)
+                        {
+                            ((WorldInventoryItem)loot).Item.Count = ((WorldInventoryItem)loot).Item.PackSize;
+                        }
+                        loot.AddToWorld();
+
+                    }
+                }
+            }
+        }
+
+
+        public override byte GetDisplayLevel(GamePlayer viewer)
+        {
+            if (viewer.Bolstered)
             {
                 //Player lvltouse = 35, this level = 33
                 //diff is 2
-                int diff = (int)player.LevelToUse - (int)this.Level;
-                //Console.WriteLine($"{ player.Name} - {Name} Diff is {diff}  lvl: {this.Level}  lvl:{player.LevelToUse}");
-                return (byte)(player.Level - diff);
+                /*
+                int diff = (int)viewer.LevelToUse - (int)this.Level;
+                int ret = (int)viewer.Level - diff;
+                Console.WriteLine($"GamePlayer GetDisplayLevel {viewer.Name} - {Name} Diff is {diff}  lvl: {this.Level}  lvl:{viewer.LevelToUse} ret:{ret}");
+                */
+
+                if (viewer.Name == this.Name) base.GetDisplayLevel(viewer);
+                return Math.Min((byte)50, viewer.Level);
+
+                /*
+                return base.GetDisplayLevel(viewer);
+                return (byte)ret;*/
             }
-            return base.GetDisplayLevel(player);
+            return base.GetDisplayLevel(viewer);
         }
 
         private ECSGameTimer m_LootObjectTimer;
