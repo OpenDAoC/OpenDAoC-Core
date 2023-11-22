@@ -201,6 +201,18 @@ namespace DOL.GS.Scripts
                                 SayTo(player, "Greetings, " + player.Name + ", there are other missions for experienced knights in Old Frontiers, we need everyone to fight for glory.");
                                 return true;
                             }
+                            else if (player.Client.Account.PrivLevel > 1)
+                            {
+                                Teleport teleport = new Teleport();
+                                teleport.TeleportID = "Thidranki";
+                                teleport.Realm = (int)eRealm.Albion;
+                                teleport.RegionID = 238;
+                                teleport.X = 554222;
+                                teleport.Y = 635086;
+                                teleport.Z = 5466;
+                                teleport.Heading = 2069;
+                                OnDestinationPicked(player, teleport);
+                            }
 
                             return true;
                         }
@@ -228,7 +240,19 @@ namespace DOL.GS.Scripts
                                 SayTo(player, "Greetings, " + player.Name + ", there are other missions for experienced warriors in Old Frontiers, we need everyone to fight for glory.");
                                 return true;
                             }
-
+                            else if (player.Client.Account.PrivLevel > 1)
+                            {
+                                Teleport teleport = new Teleport();
+                                teleport.TeleportID = "Thidranki";
+                                teleport.Realm = (int)eRealm.Albion;
+                                teleport.RegionID = 238;
+                                teleport.X = 554222;
+                                teleport.Y = 635086;
+                                teleport.Z = 5466;
+                                teleport.Heading = 2069;
+                                OnDestinationPicked(player, teleport);
+                            }
+                            
                             return true;
                         }
                     case eRealm.Hibernia:
@@ -244,19 +268,30 @@ namespace DOL.GS.Scripts
                                 teleport.Z = 5808;
                                 teleport.Heading = 3530;
                                 OnDestinationPicked(player, teleport);
-                                return true;
                             }
-                            if (player.Level < 10)
+                            else if (player.Level < 10)
                             {
                                 SayTo(player, "Greetings, " + player.Name + ", please come back when you are strong enough to help your realm in the battlegrounds.");
                                 return true;
                             }
-                            if (player.Level > 35)
+                            else if (player.Level > 35)
                             {
                                 SayTo(player, "Greetings, " + player.Name + ", there are other missions for experienced guardians in Old Frontiers, we need everyone to fight for glory.");
                                 return true;
                             }
-
+                            else if (player.Client.Account.PrivLevel > 1)
+                            {
+                                Teleport teleport = new Teleport();
+                                teleport.TeleportID = "Thidranki";
+                                teleport.Realm = (int)eRealm.Albion;
+                                teleport.RegionID = 238;
+                                teleport.X = 554222;
+                                teleport.Y = 635086;
+                                teleport.Z = 5466;
+                                teleport.Heading = 2069;
+                                OnDestinationPicked(player, teleport);
+                            }
+                            
                             return true;
                         }
                 }
