@@ -118,8 +118,8 @@ namespace DOL.GS.Scripts
                               "[Avalon Marsh] wharf,\n" +
                               "[Camelot] our glorious capital,\n" +
                               "[Entrance] to the areas of [Housing]\n" +
-                              "Or perhaps you would like to fight for your realm in the [battlegrounds]\n\n" +
-                              "or one of the many [towns] throughout Albion.";
+                              "Or perhaps you would like to fight for your realm in the [battlegrounds]\n" +
+                              "\nor one of the many [towns] throughout Albion.";
                               //"For this event duration, I can send you to [Darkness Falls]";
                     break;
 
@@ -131,8 +131,8 @@ namespace DOL.GS.Scripts
                               "Beaches of [Gotar] near Nailiten,\n" +
                               "Our glorious city of [Jordheim],\n" +
                               "[Entrance] to the areas of [Housing]\n" +
-                              "Or perhaps you would like to fight for your realm in the [battlegrounds]\n\n" +
-                              "or one of the many [towns] throughout Midgard.";
+                              "Or perhaps you would like to fight for your realm in the [battlegrounds]\n" +
+                              "\nor one of the many [towns] throughout Midgard.";
                     break;
 
                 case eRealm.Hibernia:
@@ -143,8 +143,8 @@ namespace DOL.GS.Scripts
                               "[Shannon Estuary] watchtower,\n" +
                               "[Tir na Nog] our glorious capital,\n" +
                               "[Entrance] to the areas of [Housing]\n" +
-                              "Or perhaps you would like to fight for your realm in the [battlegrounds]\n\n" +
-                              "or one of the many [towns] throughout Hibernia.";
+                              "Or perhaps you would like to fight for your realm in the [battlegrounds]\n" +
+                              "\nor one of the many [towns] throughout Hibernia.";
                     break;
 
                 default:
@@ -179,41 +179,84 @@ namespace DOL.GS.Scripts
                 switch (player.Realm) {
                     case eRealm.Albion:
                         {
-                            Teleport teleport = new Teleport();
-                            teleport.TeleportID = "Thidranki";
-                            teleport.Realm = (int)eRealm.Albion;
-                            teleport.RegionID = 238;
-                            teleport.X = 553892;
-                            teleport.Y = 634713;
-                            teleport.Z = 5450;
-                            teleport.Heading = 1006;
-                            OnDestinationPicked(player, teleport);
+                            if (player.Level is >= 10 and <= 35)
+                            {
+                                Teleport teleport = new Teleport();
+                                teleport.TeleportID = "Thidranki";
+                                teleport.Realm = (int)eRealm.Albion;
+                                teleport.RegionID = 238;
+                                teleport.X = 554222;
+                                teleport.Y = 635086;
+                                teleport.Z = 5466;
+                                teleport.Heading = 2069;
+                                OnDestinationPicked(player, teleport);
+                            }
+                            else if (player.Level < 10)
+                            {
+                                SayTo(player, "Greetings, " + player.Name + ", please come back when you are strong enough to help your realm in the battlegrounds.");
+                                return true;
+                            }
+                            else if (player.Level > 35)
+                            {
+                                SayTo(player, "Greetings, " + player.Name + ", there are other missions for experienced knights in Old Frontiers, we need everyone to fight for glory.");
+                                return true;
+                            }
+
                             return true;
                         }
                     case eRealm.Midgard:
                         {
-                            Teleport teleport = new Teleport();
-                            teleport.TeleportID = "Thidranki";
-                            teleport.Realm = (int)eRealm.Midgard;
-                            teleport.RegionID = 238;
-                            teleport.X = 570686;
-                            teleport.Y = 605950;
-                            teleport.Z = 5760;
-                            teleport.Heading = 605;
-                            OnDestinationPicked(player, teleport);
+                            if (player.Level is >= 10 and <= 35)
+                            {
+                                Teleport teleport = new Teleport();
+                                teleport.TeleportID = "Thidranki";
+                                teleport.Realm = (int)eRealm.Midgard;
+                                teleport.RegionID = 238;
+                                teleport.X = 570761;
+                                teleport.Y = 605899;
+                                teleport.Z = 5760;
+                                teleport.Heading = 649;
+                                OnDestinationPicked(player, teleport);
+                            }
+                            else if (player.Level < 10)
+                            {
+                                SayTo(player, "Greetings, " + player.Name + ", please come back when you are strong enough to help your realm in the battlegrounds.");
+                                return true;
+                            }
+                            else if (player.Level > 35)
+                            {
+                                SayTo(player, "Greetings, " + player.Name + ", there are other missions for experienced warriors in Old Frontiers, we need everyone to fight for glory.");
+                                return true;
+                            }
+
                             return true;
                         }
                     case eRealm.Hibernia:
                         {
-                            Teleport teleport = new Teleport();
-                            teleport.TeleportID = "Thidranki";
-                            teleport.Realm = (int)eRealm.Hibernia;
-                            teleport.RegionID = 238;
-                            teleport.X = 533992;
-                            teleport.Y = 599676;
-                            teleport.Z = 5799;
-                            teleport.Heading = 3517;
-                            OnDestinationPicked(player, teleport);
+                            if (player.Level is >= 10 and <= 35)
+                            {
+                                Teleport teleport = new Teleport();
+                                teleport.TeleportID = "Thidranki";
+                                teleport.Realm = (int)eRealm.Hibernia;
+                                teleport.RegionID = 238;
+                                teleport.X = 533604;
+                                teleport.Y = 599349;
+                                teleport.Z = 5808;
+                                teleport.Heading = 3530;
+                                OnDestinationPicked(player, teleport);
+                                return true;
+                            }
+                            if (player.Level < 10)
+                            {
+                                SayTo(player, "Greetings, " + player.Name + ", please come back when you are strong enough to help your realm in the battlegrounds.");
+                                return true;
+                            }
+                            if (player.Level > 35)
+                            {
+                                SayTo(player, "Greetings, " + player.Name + ", there are other missions for experienced guardians in Old Frontiers, we need everyone to fight for glory.");
+                                return true;
+                            }
+
                             return true;
                         }
                 }
@@ -221,7 +264,7 @@ namespace DOL.GS.Scripts
             switch (Realm) // Only offer locations based on what realm i am set at.
             {
                 case eRealm.Albion:
-                    
+                    /*
                     if (text.ToLower() == "shrouded isles")
                     {
                         String reply = String.Format("The isles of Avalon are an excellent choice. {0} {1}",
@@ -230,7 +273,7 @@ namespace DOL.GS.Scripts
                         SayTo(player, reply);
                         return false;
                     }
-                    
+                    */
                     if (text.ToLower() == "housing")
                     {
                         SayTo(player,
@@ -270,7 +313,7 @@ namespace DOL.GS.Scripts
                     break;
                 
                 case eRealm.Midgard:
-                    
+                    /*
                     if (text.ToLower() == "shrouded isles")
                     {
                         String reply = String.Format("The isles of Aegir are an excellent choice. {0} {1}",
@@ -279,7 +322,7 @@ namespace DOL.GS.Scripts
                         SayTo(player, reply);
                         
                         return false;
-                    }
+                    }*/
 
                     if (text.ToLower() == "housing")
                     {
@@ -304,13 +347,13 @@ namespace DOL.GS.Scripts
                     break;
                 
                 case eRealm.Hibernia:
-                    
+                    /*
                     if (text.ToLower() == "shrouded isles")
                     {
                         SayTo(player,
                             "The isles of Hy Brasil are an excellent choice. Would you prefer the grove of [Domnann] or perhaps one of the outlying towns like [Droighaid], [Aalid Feie], or [Necht]?");
                         return false;
-                    }
+                    }*/
 
                     if (text.ToLower() == "housing")
                     {
