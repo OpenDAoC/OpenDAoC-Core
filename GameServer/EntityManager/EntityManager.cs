@@ -21,6 +21,7 @@ namespace DOL.GS
             CraftComponent,
             ObjectChangingSubZone,
             LivingBeingKilled,
+            Participant,
             Timer,
             AuxTimer
         }
