@@ -481,16 +481,16 @@ namespace DOL.GS
                         switch ((ammo.SPD_ABS) & 0x3)
                         {
                             case 0:
-                                damageCap *= 0.85;
-                                break; // Blunt (light) -15%.
+                                damageCap *= 0.90;
+                                break; // Blunt (light) -10%.
                             case 1:
                                 break; // Bodkin (medium) 0%.
                             case 2:
-                                damageCap *= 1.15;
+                                damageCap *= 1.20;
                                 break; // Doesn't exist on live.
                             case 3:
-                                damageCap *= 1.25;
-                                break; // Broadhead (X-heavy) +25%.
+                                damageCap *= 1.35;
+                                break; // Broadhead (X-heavy) +35%.
                         }
                     }
 
@@ -1766,8 +1766,11 @@ namespace DOL.GS
                 double upperLimit = Math.Min(Math.Max(1.25 + (3.0 * (spec - 1) / (target.EffectiveLevel + 1) - 2) * 0.25, 1.25), 1.50);
                 
                 if (playerOwner.Bolstered) {
-                    lowerLimit = 1.0;
-                    upperLimit = 1.0;
+                    if (lowerLimit < 1.0)
+                    {
+                        lowerLimit = 1.0;
+                    }
+                    //upperLimit = 1.0;
                 }
                 
                 int varianceRange = (int) (upperLimit * 100 - lowerLimit * 100);

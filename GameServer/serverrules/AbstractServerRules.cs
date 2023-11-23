@@ -1842,6 +1842,10 @@ namespace DOL.GS.ServerRules
 			}
 			
 			long playerExpValue = killedPlayer.ExperienceValue;
+			if (killedPlayer.Bolstered && killer is GamePlayer kPlayer)
+			{
+				playerExpValue = kPlayer.ExperienceValue;
+			}
 			playerExpValue = (long)(playerExpValue * ServerProperties.Properties.XP_RATE);
 			playerExpValue = (long)(playerExpValue * 1.5);
 

@@ -3752,6 +3752,13 @@ namespace DOL.GS
             if (spec != null)
             {
                 level = spec.Level;
+                if (Bolstered)
+                {
+                    double percentage = (double)level / (double)Level;
+
+                    level = (int)(BOLSTER_LEVEL * percentage);
+                    if (level < 1) level = 1;
+                }
                 // TODO: should be all in calculator later, right now
                 // needs specKey -> eProperty conversion to find calculator and then
                 // needs eProperty -> specKey conversion to find how much points player has spent

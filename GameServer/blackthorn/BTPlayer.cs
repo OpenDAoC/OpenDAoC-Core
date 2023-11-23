@@ -30,7 +30,7 @@ namespace DOL.GS
             {
                 foreach (InventoryItem item in this.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
                 {
-                    if (item.Id_nb.StartsWith("ethereal_orb")) //lazy but screw it 
+                    if (item.Id_nb.Contains("ethereal_orb_")) //lazy but screw it 
                     {
                         this.Out.SendMessage($"Your {item.Name} has fallen out of your inventory!", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
 
