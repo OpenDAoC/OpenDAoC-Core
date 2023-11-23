@@ -64,7 +64,7 @@ namespace DOL.GS
                 if (hasCraftMasters)
                 {
                     msg += "-Craft Masters-\n";
-                    foreach (GameNPC npc in m_NearCache.OrderBy(a => a.Name))
+                    foreach (GameNPC npc in m_NearCache.OrderBy(a => a.GuildName))
                     {
                         if (msg.Contains(npc.GuildName)) continue;
                         if (npc is CraftNPC == false) continue;
@@ -78,7 +78,7 @@ namespace DOL.GS
                 if (hasTrainers)
                 {
                     msg += "-Class Trainers-\n";
-                    foreach (GameNPC npc in m_NearCache.OrderBy(a => a.Name))
+                    foreach (GameNPC npc in m_NearCache.OrderBy(a => a.GuildName))
                     {
                         if (msg.Contains(npc.GuildName)) continue;
                         if (npc is GameTrainer == false) continue;

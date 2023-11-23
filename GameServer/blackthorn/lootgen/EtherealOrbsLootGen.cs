@@ -6,6 +6,7 @@ using DOL.Database;
 using DOL.Events;
 using log4net;
 using System.Reflection;
+using DOL.GS.SpamMob;
 
 namespace DOL.GS
 {
@@ -22,7 +23,7 @@ namespace DOL.GS
         {
             Orbs = GameServer.Database
                 .SelectObjects<ItemTemplate>(DB.Column("PackageID").IsEqualTo("ethereal_orbs"))
-                .ToList();
+                .ToList().Where(A => !A.Id_nb.StartsWith("rare_")).ToList();
         }
 
         /// <summary>
@@ -56,15 +57,15 @@ namespace DOL.GS
                     return loot;
                 }
 
-                int chance = 20;
+                int chance = 5;
 
                 switch (killedcon)
                 {
                     case -2: //green
-                        chance = 10;
+                        chance = 7;
                         break;
                     case -1: //blue
-                        chance = 20;
+                        chance = 15;
                         break;
                     case 0: //yellow
                         chance = 20;

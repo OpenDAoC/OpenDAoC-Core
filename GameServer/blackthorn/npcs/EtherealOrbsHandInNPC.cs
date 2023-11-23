@@ -33,13 +33,16 @@ public class EtherealOrbsHandInNPC : GameNPC
             switch (item.Id_nb)
             {
                 case "ethereal_orb_jewelry":
+                case "rare_ethereal_orb_jewelry":
                     objectType = eObjectType.Magical;
                     break;
                 case "ethereal_orb_armor":
+                case "rare_ethereal_orb_armor":
                     objectType = LootGeneratorUniqueItem.GetArmorType(player.Realm, (eCharacterClass)player.CharacterClass.ID, player.Level);
                     //objectType = eObjectType.ar;
                     break;
                 case "ethereal_orb_weaponry":
+                case "rare_ethereal_orb_weaponry":
                     objectType = GeneratedUniqueItem.GetWeaponType(player.Realm, (eCharacterClass)player.CharacterClass.ID);
                     break;
                 default:
@@ -52,11 +55,20 @@ public class EtherealOrbsHandInNPC : GameNPC
                 SayTo(player, $"Something went wrong");
                 return false;
             }
+            //This shiny magical orb can be exchanged for an item of high quality at your Portal Keep
             GeneratedUniqueItem rogItem = null;
             rogItem = new GeneratedUniqueItem(player.Realm, (eCharacterClass)player.CharacterClass.ID, player.Level, objectType);
             rogItem.AllowAdd = true;
             rogItem.IsTradable = true;
             rogItem.Price = 1;
+            if (item.Id_nb.StartsWith("rare_"))
+            {
+                rogItem.Quality = Util.Random(94, 98);
+            } 
+            else
+            {
+                rogItem.Quality = Util.Random(90, 93);
+            }
             GameServer.Database.AddObject(rogItem);
             InventoryItem invitem = GameInventoryItem.Create<ItemUnique>(rogItem);
 

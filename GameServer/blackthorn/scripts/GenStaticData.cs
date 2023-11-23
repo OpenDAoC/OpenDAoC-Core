@@ -169,7 +169,49 @@ namespace DOL.GS.GameEvents
             }
 
         }
-                /// <summary>
+
+
+        //Focus level issue
+        public static void FixBrokenStaffs()
+        {
+
+            List<ItemTemplate> items = GameServer.Database.SelectAllObjects<ItemTemplate>().ToList();
+
+            List<ItemTemplate> brokenItems = items.Where(a => a.Object_Type == (int)eObjectType.Staff).ToList();
+            Console.WriteLine($"Going through {brokenItems.Count} staffs");
+
+
+            int fixeditems = 0;
+            foreach (ItemTemplate brokenItem in brokenItems)
+            {
+                for (int i = 0; i < 10; i++)
+                {
+                    int statType = brokenItem.GetBonusType2(i);
+
+                    bool fix = statType >= 120 && statType <= 144;
+                    if (statType == 165)
+                    {
+                        fix = true;
+                    }
+                    if (fix)
+                    {
+                        int amount = brokenItem.GetBonusAmount(i);
+                        int max = Math.Min(50, brokenItem.Level);
+                        if (amount < max)
+                        {
+                            Console.WriteLine($"{brokenItem.Name} has {amount} {statType} but needs to be {brokenItem.Level}");
+
+                            GameServer.Database.ExecuteNonQuery($"update itemtemplate set Bonus{(i + 1)} = {max} where Id_nb = '{GameServer.Database.Escape(brokenItem.Id_nb)}'");
+                            fixeditems += 1;
+                        }
+                    }
+                }
+            }
+            Console.WriteLine($"Fixed {fixeditems} focus staffs");
+
+
+        }
+        /// <summary>
         /// Register Character Creation Events
         /// </summary>
         /// <param name="e"></param>
@@ -181,7 +223,7 @@ namespace DOL.GS.GameEvents
             log.Info("Generating static data");
 
 
-FixBrokenWeapons();
+FixBrokenStaffs();
 
 
             List<ClassXRealmAbility> classxra = GameServer.Database.SelectAllObjects<ClassXRealmAbility>().ToList();

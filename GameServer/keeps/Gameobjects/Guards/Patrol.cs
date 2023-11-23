@@ -77,6 +77,11 @@ namespace DOL.GS.Keeps
 		/// </summary>
 		public void InitialiseGuards()
 		{
+			if (Component.Keep.Patrols.ContainsKey(PatrolID))
+			{
+				Component.Keep.Patrols.Remove(PatrolID);
+
+            }
 			Component.Keep.Patrols.Add(PatrolID, this);
 
 			//need this here becuase it's checked in add to world
