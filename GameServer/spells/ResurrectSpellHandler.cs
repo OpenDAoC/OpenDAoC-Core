@@ -262,8 +262,13 @@ namespace DOL.GS.Spells
 		/// <param name="target"></param>
 		/// <returns></returns>
 		public override bool CheckBeginCast(GameLiving target)
-		{
-			if (!base.CheckBeginCast(target))
+        {
+			if (target == null && Caster.TargetObject != null && Caster.TargetObject is GameLiving)
+			{
+				Console.WriteLine("Resettingt target to caster target");
+				target = Caster.TargetObject as GameLiving;
+			}
+            if (!base.CheckBeginCast(target))
 				return false;
 
             //Lifeflight, the base call to Checkbegincast uses its own power check, which is bad for rez spells
