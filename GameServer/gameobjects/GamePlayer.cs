@@ -4181,7 +4181,7 @@ namespace DOL.GS
         /// Called by trainer when specialization points were added to a skill
         /// </summary>
         /// <param name="skill"></param>
-        public void OnSkillTrained(Specialization skill)
+        public virtual void OnSkillTrained(Specialization skill)
         {
             Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnSkillTrained.YouSpend", skill.Level, skill.Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
             Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnSkillTrained.YouHave", SkillSpecialtyPoints), eChatType.CT_System, eChatLoc.CL_SystemWindow);
