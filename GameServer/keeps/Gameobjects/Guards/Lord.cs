@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.GS.PacketHandler;
@@ -200,6 +201,11 @@ namespace DOL.GS.Keeps
                         log.Error("KeepCaptureLog Exception", ex);
                     }
                 }
+            }
+            
+            foreach (var player in XPGainers.Keys.OfType<GamePlayer>().ToList())
+            {
+                ParticipationService.PlayerKillsLord(player); //register participation
             }
 
             base.Die(killer);
