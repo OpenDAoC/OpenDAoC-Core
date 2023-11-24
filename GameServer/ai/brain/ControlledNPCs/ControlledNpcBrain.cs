@@ -1108,7 +1108,7 @@ namespace DOL.AI.Brain
 				{
 					if (living.effectListComponent == null) continue;
 
-					foreach (ECSGameEffect effect in living.effectListComponent.GetAllEffects().Where(x => x.SpellHandler != null && a.SpellHandler.Caster != null && x.SpellHandler.Caster == Body))
+					foreach (ECSGameEffect effect in living.effectListComponent.GetAllEffects().Where(x => x.SpellHandler != null && x.SpellHandler.Caster != null && x.SpellHandler.Caster == Body))
 						EffectService.RequestCancelEffect(effect);
 				}
 
