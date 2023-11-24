@@ -1130,7 +1130,7 @@ namespace DOL.GS.SalvageCalc
             eCraftingSkill craftSkill = (eCraftingSkill)data.Item1;
 
             int secondarySkill = Player.GetCraftingSkillValue(craftSkill);
-            Player.Say($"For trashloot we're basing it on {secondarySkill} skill");
+            //Player.Say($"For trashloot we're basing it on {secondarySkill} skill");
             double itemLevelToBaseOn = secondarySkill / 20;
             if (itemLevelToBaseOn < 1)
                 itemLevelToBaseOn = 1;
