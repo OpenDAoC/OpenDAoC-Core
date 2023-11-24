@@ -306,6 +306,7 @@ namespace DOL.GS
         {
             LootList loot = base.GenerateLoot(mob, killer);
 
+            if (mob.BodyType == (ushort)NpcTemplateMgr.eBodyType.None) return loot;
             try
             {
                 GamePlayer player = killer as GamePlayer;
