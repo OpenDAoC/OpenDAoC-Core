@@ -1176,7 +1176,7 @@ namespace DOL.GS.ServerRules
 				{
 					var player = living as GamePlayer;
 					
-					if(player is {CurrentZone.IsRvR: true}) ParticipationService.PlayerKillsMob(player); //register participation
+					if(player is {CurrentZone.ID: 299}) ParticipationService.PlayerKillsMob(player); //register participation
 
 					if (player != null)
 					{
