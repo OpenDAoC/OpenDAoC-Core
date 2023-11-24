@@ -379,12 +379,22 @@ namespace DOL.GS
 				player.Out.SendMessage("Error finding the item to salvage!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 				return 0;
             }*/
-            if (!player.Inventory.RemoveCountFromStack(itemToSalvage, 1)) // clean the free of the item to salvage
-            {
-                player.Out.SendMessage("Error finding the item to salvage!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                return 0;
-            }
 
+			if (itemToSalvage.Count <= 1)
+			{
+                if (!player.Inventory.RemoveItem(itemToSalvage)) // clean the free of the item to salvage
+                {
+                    player.Out.SendMessage("Error finding the item to salvage!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    return 0;
+                }
+            } else
+			{
+                if (!player.Inventory.RemoveCountFromStack(itemToSalvage, 1)) // clean the free of the item to salvage
+                {
+                    player.Out.SendMessage("Error finding the item to salvage!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    return 0;
+                }
+            }
             InventoryLogging.LogInventoryAction(player, "(salvage)", eInventoryActionType.Craft, itemToSalvage.Template, itemToSalvage.Count);
 
 			Dictionary<int, int> changedSlots = new Dictionary<int, int>(5); // value: < 0 = new item count; > 0 = add to old

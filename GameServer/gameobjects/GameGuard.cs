@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using DOL.AI.Brain;
 using DOL.GS.PacketHandler;
+using DOL.GS.Scripts;
 using DOL.Language;
 
 namespace DOL.GS
@@ -71,6 +72,26 @@ namespace DOL.GS
                         msg += $"[{npc.GuildName}]\n";
                     }
                 }
+
+                List<GameNPC> utilityNPCs = m_NearCache.Where(npc => 
+                    !msg.Contains(npc.GuildName)
+                    && (
+                    npc is Recharger
+                    || npc is GameMerchant
+                    || npc is EtherealOrbsHandInNPC
+                    || npc is InlandTeleporter
+                    || npc is LiveTeleporter
+                    || npc is Enchanter
+                    || npc is Blacksmith
+                    || npc is GameHealer
+                    || npc is AccountVaultKeeper
+                    || npc is GameVaultKeeper
+                    ) 
+                    && npc.GuildName != "Merchant"
+                    && !string.IsNullOrEmpty(npc.GuildName)
+                ).OrderBy(a => a.GuildName).ToList();
+
+               
                 if (hasCraftMasters && hasTrainers)
                 {
                     msg += "\n";
@@ -82,6 +103,16 @@ namespace DOL.GS
                     {
                         if (msg.Contains(npc.GuildName)) continue;
                         if (npc is GameTrainer == false) continue;
+                        msg += $"[{npc.GuildName}]\n";
+                    }
+                }
+                if (utilityNPCs.Count > 0)
+                {
+                    msg += "\n";
+                    msg += "-Utility-\n";
+                    foreach (GameNPC npc in utilityNPCs.OrderBy(a => a.GuildName))
+                    {
+                        if (msg.Contains(npc.GuildName)) continue;
                         msg += $"[{npc.GuildName}]\n";
                     }
                 }
