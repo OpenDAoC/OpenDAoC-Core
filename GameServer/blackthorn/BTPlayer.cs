@@ -221,12 +221,15 @@ namespace DOL.GS
         public override void OnRevive(DOLEvent e, object sender, EventArgs args)
         {
             base.OnRevive(e, sender, args);
-            IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler("Blackthorn_Bolster");
-            if (handler != null)
+            if (Bolstered)
             {
-                handler.Execute(null, this);
+                IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler("Blackthorn_Bolster");
+                if (handler != null)
+                {
+                    handler.Execute(null, this);
+                }
+                RefreshWorld();
             }
-            RefreshWorld();
         }
         public override void OnLevelUp(int previouslevel)
         {

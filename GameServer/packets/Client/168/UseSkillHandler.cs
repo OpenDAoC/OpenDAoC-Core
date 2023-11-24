@@ -49,7 +49,6 @@ namespace DOL.GS.PacketHandler.Client.v168
 			int flagSpeedData = packet.ReadShort();
 			int index = packet.ReadByte();
 			int type = packet.ReadByte();
-			Console.WriteLine($"UseSkill {index} {type}");
 			// new UseSkillAction(client.Player, flagSpeedData, index, type).Start(1);
 
 			ProcessPacket(client.Player, flagSpeedData, index, type);
@@ -77,15 +76,8 @@ namespace DOL.GS.PacketHandler.Client.v168
 				player.GroundTargetInView = ((flagSpeedData & 0x1000) != 0);
 
 				List<Tuple<Skill, Skill>> snap = player.GetAllUsableSkills();
-				Console.WriteLine($"Cached list");
-				int ind = 0;
-				foreach (var result in snap)
-				{
-					Console.WriteLine($"[{ind}] {result.Item1.Level} {result.Item1.Name} - {result.Item2.Name}");
-					ind += 1;
-				}
 
-            Skill sk = null;
+            	Skill sk = null;
 				Skill sksib = null;
 				
 				// we're not using a spec !
@@ -95,16 +87,13 @@ namespace DOL.GS.PacketHandler.Client.v168
 					// find the first non-specialization index.
 					int begin = Math.Max(0, snap.FindIndex(it => (it.Item1 is Specialization) == false));
 
-					Console.WriteLine($"Begin index {begin}");
 					// are we in list ?
 					if (index + begin < snap.Count)
 					{
 						sk = snap[index + begin].Item1;
-						Console.WriteLine($"In list");
 						sksib = snap[index + begin].Item2;
 					} else
 					{
-						Console.WriteLine($"Out of list");
 					}
 					
 				}

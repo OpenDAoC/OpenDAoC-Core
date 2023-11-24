@@ -95,18 +95,19 @@ namespace DOL.GS
                         mult = 1;
                     } else
                     {
-                        mult = (double)(spellLine.Level / OwnerPlayer.Level);
+                        mult = (double)((double)spellLine.Level / (double)OwnerPlayer.Level);
+                        //mult = (double)(spellLine.Level / OwnerPlayer.Level);
                     }
 
                     double maxSpellLevel = mult * 35;
 
 
-                    //Console.WriteLine($"player has {spellLine.KeyName} with {spellLine.Level} maxSpellLevel {maxSpellLevel}");
+                    Console.WriteLine($"player has {spellLine.KeyName} with {spellLine.Level} maxSpellLevel {maxSpellLevel} mult {mult}");
 
 
                     List<Spell> allSpells = SkillBase.GetSpellList(spellLine.KeyName);
                     List<Spell> availableSpells = allSpells.Where(a => a.Level <= Math.Floor(maxSpellLevel)).ToList();
-                    List<Spell> currentSpells = allSpells.Where(a => a.Level <= OwnerPlayer.Level).ToList();
+                    List<Spell> currentSpells = allSpells.Where(a => a.Level <= spellLine.Level).ToList();
 
                  
                     var currentSpellGrps = currentSpells.GroupBy(item => new { item.SpellType, item.Target, item.IsAoE, item.IsInstantCast, item.HasSubSpell });
@@ -128,6 +129,7 @@ namespace DOL.GS
                             //current 1 should be [3]
                             //current 2 should become [4]
                             var upgradedSpell = grpAvailableSpells[(grpAvailableSpells.Count - grpCurrentSpells.Count) + i];
+                            //OwnerPlayer.Say($"{spell.Name} upgraded to {upgradedSpell.Name}");
                             //var upgradedSpell = grpAvailableSpells[grpAvailableSpells.Count - (i + 1)];
                             spellMapping.TryAdd(spell.ID, upgradedSpell);
                         }
