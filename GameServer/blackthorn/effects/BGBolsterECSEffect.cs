@@ -64,17 +64,20 @@ namespace DOL.GS
         }
         int toaMult = 8;
 
+
         Dictionary<eProperty, int> TOA_MULTS = new Dictionary<eProperty, int>()
         {
-            { eProperty.SpellDuration, 5 },
-            { eProperty.HealingEffectiveness, 8 },
-            { eProperty.BuffEffectiveness, 8 }
         };
         public override void OnStartEffect()
         {
             givenBonuses.Clear();
             if (OwnerPlayer != null)
             {
+
+                if (OwnerPlayer.Level > GamePlayer.BOLSTER_LEVEL)
+                {
+                    return;
+                }
                 System.Diagnostics.Debug.WriteLine($"Starting bolster");
                 // "You go into a berserker frenzy!"
                 OwnerPlayer.Out.SendMessage($"Your stats and abilities have been enhanced to that of a power greater than your own!", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);

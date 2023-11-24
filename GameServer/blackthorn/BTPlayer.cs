@@ -30,7 +30,7 @@ namespace DOL.GS
             {
                 foreach (InventoryItem item in this.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
                 {
-                    if (item.Id_nb.StartsWith("ethereal_orb")) //lazy but screw it 
+                    if (item.Id_nb.Contains("ethereal_orb_")) //lazy but screw it 
                     {
                         this.Out.SendMessage($"Your {item.Name} has fallen out of your inventory!", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
 
@@ -54,6 +54,26 @@ namespace DOL.GS
 
                     }
                 }
+            }
+        }
+
+        
+        public override void OnSkillTrained(Specialization skill)
+        {
+            base.OnSkillTrained(skill);
+
+            if (Bolstered)
+            {
+                ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(this, eEffect.BGBolster);
+                if (bolsterEffect != null)
+                    EffectService.RequestImmediateCancelEffect(bolsterEffect);
+
+                IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler("Blackthorn_Bolster");
+                if (handler != null)
+                {
+                    handler.Execute(null, this);
+                }
+                RefreshWorld();
             }
         }
 
@@ -151,6 +171,9 @@ namespace DOL.GS
             }
         }
 
+
+        //yesss lets write some lazy code
+        bool receivedEntryMessage = false;
         public override bool AddToWorld()
         {
             if (base.AddToWorld())
@@ -165,6 +188,20 @@ namespace DOL.GS
                         PlayerID = this.DBCharacter.ObjectId,
                         Dirty = true
                     });
+                }
+
+
+                if (!receivedEntryMessage)
+                {
+                    receivedEntryMessage = true;
+                    Out.SendMessage($"Welcome to Blackthorn's Alpha Play Test!", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    Out.SendMessage($"For this play test the whole Level 1 - 35 experience is available, however you will not gain experience past level 35.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    Out.SendMessage($"We are mostly looking for feedback on our Battleground system", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    Out.SendMessage($"You can talk to your class trainer to get Instant Level 10 and free gear to get you started, you will then be able to go directly to the Battleground!", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    Out.SendMessage($"We are using a modified Old Thidranki which is level 10 - 35, once you enter the zone you will receive a Bolster Buff", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    Out.SendMessage($"The Bolster Buff enhances your character - as a level 10 you will be almost as strong as a level 35, and everyone cons yellow to each other.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    Out.SendMessage($"If you have any feedback or bug reports please post them in our Discord", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    Out.SendMessage($"Most importantly, please have fun!", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                 }
                 return true;
             }

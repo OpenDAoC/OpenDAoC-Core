@@ -3752,6 +3752,13 @@ namespace DOL.GS
             if (spec != null)
             {
                 level = spec.Level;
+                if (Bolstered)
+                {
+                    double percentage = (double)level / (double)Level;
+
+                    level = (int)(BOLSTER_LEVEL * percentage);
+                    if (level < 1) level = 1;
+                }
                 // TODO: should be all in calculator later, right now
                 // needs specKey -> eProperty conversion to find calculator and then
                 // needs eProperty -> specKey conversion to find how much points player has spent
@@ -4174,7 +4181,7 @@ namespace DOL.GS
         /// Called by trainer when specialization points were added to a skill
         /// </summary>
         /// <param name="skill"></param>
-        public void OnSkillTrained(Specialization skill)
+        public virtual void OnSkillTrained(Specialization skill)
         {
             Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnSkillTrained.YouSpend", skill.Level, skill.Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
             Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnSkillTrained.YouHave", SkillSpecialtyPoints), eChatType.CT_System, eChatLoc.CL_SystemWindow);

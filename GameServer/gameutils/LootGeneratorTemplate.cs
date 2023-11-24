@@ -292,7 +292,10 @@ namespace DOL.GS
                 {
                     player = player.Group.Leader;
                 }
-
+                if (mob.LootListID == null)
+                {
+                    mob.LootListID = "";
+                }
                 if (player != null)
                 {
                     List<MobXLootTemplate> killedMobXLootTemplates = null;
