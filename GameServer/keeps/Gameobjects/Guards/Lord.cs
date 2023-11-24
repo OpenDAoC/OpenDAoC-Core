@@ -203,10 +203,11 @@ namespace DOL.GS.Keeps
                 }
             }
             
-            foreach (var player in XPGainers.Keys.OfType<GamePlayer>().ToList())
-            {
-                ParticipationService.PlayerKillsLord(player); //register participation
-            }
+            if(CurrentZone is {ID: 299})
+                foreach (var player in XPGainers.Keys.OfType<GamePlayer>().ToList())
+                {
+                    ParticipationService.PlayerKillsLord(player); //register participation
+                }
 
             base.Die(killer);
 
