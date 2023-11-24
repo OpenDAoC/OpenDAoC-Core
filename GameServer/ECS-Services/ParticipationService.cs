@@ -75,7 +75,7 @@ namespace DOL.GS
         private static void ProcessAward(Participant part)
         {
             GamePlayer participant = part.Participator;
-            if (part.TotalEffort < 1) return;
+            if (participant == null || part.TotalEffort < 1) return;
             
             var awardXP = (int)Math.Round((participant.ExperienceForNextLevel - participant.ExperienceForCurrentLevel) * 0.3 * (1 - participant.Level/100.0));
             var awardRP = (int)Math.Round(300 * (participant.Level/35.0));
