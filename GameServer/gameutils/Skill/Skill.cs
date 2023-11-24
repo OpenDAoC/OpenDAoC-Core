@@ -36,6 +36,7 @@ namespace DOL.GS
 		public virtual int ID
 		{
 			get { return m_id; }
+			set {  m_id = value; }
 		}
 
 		/// <summary>
