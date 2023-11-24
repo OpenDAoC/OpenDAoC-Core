@@ -43,7 +43,7 @@ namespace DOL.GS
 
             if (lastAwardTick + TICK_INTERVAL <= GameLoop.GameLoopTime)
             {
-                Console.WriteLine($"PROCESSING PARTICIPATION AWARDS");
+                //Console.WriteLine($"PROCESSING PARTICIPATION AWARDS");
                 List<Participant> list = EntityManager.UpdateAndGetAll<Participant>(EntityManager.EntityType.Participant, out int lastValidIndex);
             
                 // Remove objects from one sub zone, and add them to another.
@@ -129,7 +129,7 @@ namespace DOL.GS
 
         private static void AddPlayerParticipation(Participant part, eParticipationType partType)
         {
-            Console.WriteLine($"Calculating participation for {part.Participator.Name} for type {partType} | totalEffort before {part.TotalEffort}");
+            //Console.WriteLine($"Calculating participation for {part.Participator.Name} for type {partType} | totalEffort before {part.TotalEffort}");
             switch (partType)
             {
                 case eParticipationType.Player:
@@ -170,7 +170,7 @@ namespace DOL.GS
                     break;
             }
             
-            Console.WriteLine($"calculate value for {currentKills} previous kills of {type}: {value}");
+            //Console.WriteLine($"calculate value for {currentKills} previous kills of {type}: {value}");
 
             return Math.Max(0, value);
         }
