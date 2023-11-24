@@ -58,7 +58,7 @@ namespace DOL.GS
 
             if (Owner is GamePlayer player)
             {
-                if (player.Bolstered && player.BolsterSpellMap.ContainsKey(spell.ID))
+                if (player.Bolstered && player.BolsterSpellMap != null && player.BolsterSpellMap.ContainsKey(spell.ID))
                 {
                     Spell bolsteredSpell = null;
                     player.BolsterSpellMap.TryGetValue(spell.ID, out bolsteredSpell);
