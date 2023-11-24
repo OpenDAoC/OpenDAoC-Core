@@ -68,22 +68,18 @@ namespace DOL.GS.GameEvents
 		/// <param name="args"></param>
 		public static void OnCharacterCreation(DOLEvent e, object sender, EventArgs args)
 		{
-			Console.WriteLine("OnCharacterCreation called");
 			// Only act if enabled.
 			if (!START_AS_BASE_CLASS)
 				return;
 			
-			Console.WriteLine("OnCharacterCreation called 2");
 			// Check Args
 			var chArgs = args as CharacterEventArgs;
 			
 			if (chArgs == null)
 				return;
 			
-			Console.WriteLine("OnCharacterCreation called 3");
 			DOLCharacters ch = chArgs.Character;
 
-			Console.WriteLine("OnCharacterCreation called 4 "  + ch.Class);
 			// Revert to Base Class.
 			var chClass = ScriptMgr.FindCharacterBaseClass(ch.Class);
 			
@@ -91,7 +87,6 @@ namespace DOL.GS.GameEvents
 				ch.Class = chClass.ID;
 			else {
 				
-				Console.WriteLine("OnCharacterCreation could not find " + ch.Class);
 			}
 		}
 		
