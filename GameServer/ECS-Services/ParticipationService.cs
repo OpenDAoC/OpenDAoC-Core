@@ -188,7 +188,7 @@ namespace DOL.GS
 
         private static Participant GetParticipantForPlayer(GamePlayer player)
         {
-            var participant = AllParticipants.FirstOrDefault(p => p.Participator.Equals(player));
+            var participant = AllParticipants.FirstOrDefault(p => p.Participator != null && p.Participator.Equals(player));
             if(participant == null) participant = Participant.Create(player);
             return participant;
         }
