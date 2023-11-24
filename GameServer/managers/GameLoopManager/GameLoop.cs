@@ -65,6 +65,7 @@ namespace DOL.GS
                 CraftingService.Tick(GameLoopTime);
                 TimerService.Tick(GameLoopTime);
                 ReaperService.Tick();
+                ParticipationService.Tick();
                 //DailyQuestService.Tick();
                 //WeeklyQuestService.Tick();
                 BountyService.Tick(GameLoopTime);

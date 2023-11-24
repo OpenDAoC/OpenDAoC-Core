@@ -1,12 +1,15 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
 using DOL.Database;
 using DOL.GS.API;
+using DOL.GS.PacketHandler;
 using ECS.Debug;
 using log4net;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace DOL.GS
 {
@@ -22,37 +25,49 @@ namespace DOL.GS
     {
         private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
         private const string SERVICE_NAME = nameof(ParticipationService);
+        private static long lastAwardTick = 0;
 
         private const int PLAYER_KILL_CONTRIBUTION = 20;
         private const int LORD_KILL_CONTRIBUTION = 10;
         private const int GUARD_KILL_CONTRIBUTION = 5;
         private const int MOB_KILL_CONTRIBUTION = 3;
 
+        private const long TICK_INTERVAL = 60000; // 5 minutes = 300000 ms
+
+        public static HashSet<Participant> AllParticipants = new HashSet<Participant>();
+
         public static void Tick()
         {
             GameLoop.CurrentServiceTick = SERVICE_NAME;
             Diagnostics.StartPerfCounter(SERVICE_NAME);
 
-            List<Participant> list = EntityManager.UpdateAndGetAll<Participant>(EntityManager.EntityType.Participant, out int lastValidIndex);
-            
-            // Remove objects from one sub zone, and add them to another.
-            Parallel.For(0, lastValidIndex + 1, i =>
+            if (lastAwardTick + TICK_INTERVAL <= GameLoop.GameLoopTime)
             {
-                Participant participant = list[i];
-
-                if (participant?.EntityManagerId.IsSet != true)
-                    return;
-
-                try
+                Console.WriteLine($"PROCESSING PARTICIPATION AWARDS");
+                List<Participant> list = EntityManager.UpdateAndGetAll<Participant>(EntityManager.EntityType.Participant, out int lastValidIndex);
+            
+                // Remove objects from one sub zone, and add them to another.
+                Parallel.For(0, lastValidIndex + 1, i =>
                 {
-                    ProcessAward(participant);
-                    DecayParticipation(participant);
-                }
-                catch (Exception e)
-                {
-                    ServiceUtils.HandleServiceException(e, SERVICE_NAME, participant, participant.Participator);
-                }
-            });
+                    Participant participant = list[i];
+
+                    if (participant?.EntityManagerId.IsSet != true)
+                        return;
+
+                    try
+                    {
+                        ProcessAward(participant);
+                        DecayParticipation(participant);
+                        AllParticipants.Add(participant);
+                    }
+                    catch (Exception e)
+                    {
+                        ServiceUtils.HandleServiceException(e, SERVICE_NAME, participant, participant.Participator);
+                    }
+                });
+
+                lastAwardTick = GameLoop.GameLoopTime;
+            }
 
             Diagnostics.StopPerfCounter(SERVICE_NAME);
         }
@@ -97,7 +112,8 @@ namespace DOL.GS
                     awardGold = (int)Math.Round(awardGold * .1);
                     break;
             }
-            
+
+            if(awardXP > 0 || awardRP > 0 || awardGold > 0) participant.Out.SendMessage("Your realm awards you for your efforts.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             if(awardXP > 0) participant.GainExperience(eXPSource.Task, awardXP, false);
             if(awardRP > 0) participant.GainRealmPoints(awardRP, false);
             if(awardGold > 0) participant.AddMoney(Money.GetMoney(0,0,awardGold,Util.Random(99),Util.Random(99)));
@@ -107,32 +123,35 @@ namespace DOL.GS
         {
             if (part.TotalEffort == 100) part.TotalEffort += 50; //add bonus award for being max participation
             part.TotalEffort /= 2;
+            
+            part.ResetKills();
         }
 
         private static void AddPlayerParticipation(Participant part, eParticipationType partType)
         {
+            Console.WriteLine($"Calculating participation for {part.Participator.Name} for type {partType} | totalEffort before {part.TotalEffort}");
             switch (partType)
             {
                 case eParticipationType.Player:
-                    part.TotalEffort += CalculateParticipationValue(part.PlayerKills, partType);
+                    part.TotalEffort += CalculateAwardFromParticipation(part.PlayerKills, partType);
                     part.PlayerKills++;
                     break;
                 case eParticipationType.Lord:
-                    part.TotalEffort += CalculateParticipationValue(part.LordKills, partType);
+                    part.TotalEffort += CalculateAwardFromParticipation(part.LordKills, partType);
                     part.LordKills++;
                     break;
                 case eParticipationType.Guard:
-                    part.TotalEffort += CalculateParticipationValue(part.GuardKills, partType);
+                    part.TotalEffort += CalculateAwardFromParticipation(part.GuardKills, partType);
                     part.GuardKills++;
                     break;
                 case eParticipationType.Mob:
-                    part.TotalEffort += CalculateParticipationValue(part.MobKills, partType);
+                    part.TotalEffort += CalculateAwardFromParticipation(part.MobKills, partType);
                     part.MobKills++;
                     break;
             }
         }
 
-        private static int CalculateParticipationValue(int currentKills, eParticipationType type)
+        private static int CalculateAwardFromParticipation(int currentKills, eParticipationType type)
         {
             int value = 0;
             switch (type)
@@ -150,6 +169,8 @@ namespace DOL.GS
                     value = MOB_KILL_CONTRIBUTION - (int)Math.Round((MOB_KILL_CONTRIBUTION/10.0) * currentKills);
                     break;
             }
+            
+            Console.WriteLine($"calculate value for {currentKills} previous kills of {type}: {value}");
 
             return Math.Max(0, value);
         }
@@ -163,6 +184,37 @@ namespace DOL.GS
         {
             part.TotalEffort = 0;
             EntityManager.Remove(part);
+        }
+
+        private static Participant GetParticipantForPlayer(GamePlayer player)
+        {
+            var participant = AllParticipants.FirstOrDefault(p => p.Participator.Equals(player));
+            if(participant == null) participant = Participant.Create(player);
+            return participant;
+        }
+
+        public static void PlayerKillsPlayer(GamePlayer killer)
+        {
+            var participant = GetParticipantForPlayer(killer);
+            AddPlayerParticipation(participant, eParticipationType.Player);
+        }
+        
+        public static void PlayerKillsGuard(GamePlayer killer)
+        {
+            var participant = GetParticipantForPlayer(killer);
+            AddPlayerParticipation(participant, eParticipationType.Guard);
+        }
+        
+        public static void PlayerKillsLord(GamePlayer killer)
+        {
+            var participant = GetParticipantForPlayer(killer);
+            AddPlayerParticipation(participant, eParticipationType.Lord);
+        }
+        
+        public static void PlayerKillsMob(GamePlayer killer)
+        {
+            var participant = GetParticipantForPlayer(killer);
+            AddPlayerParticipation(participant, eParticipationType.Mob);
         }
     }
 
@@ -182,7 +234,7 @@ namespace DOL.GS
             Initialize(participant);
         }
 
-        public static void Create(GamePlayer participator)
+        public static Participant Create(GamePlayer participator)
         {
             if (EntityManager.TryReuse(EntityManager.EntityType.Participant, out Participant participant))
                 participant.Initialize(participator);
@@ -190,7 +242,10 @@ namespace DOL.GS
             {
                 participant = new(participator);
                 EntityManager.Add(participant);
+                ParticipationService.AllParticipants.Add(participant);
             }
+            
+            return participant;
         }
 
         private void Initialize(GamePlayer participator)
@@ -206,6 +261,14 @@ namespace DOL.GS
         public void ResetParticipation()
         {
             TotalEffort = 0;
+            PlayerKills = 0;
+            LordKills = 0;
+            GuardKills = 0;
+            MobKills = 0;
+        }
+
+        public void ResetKills()
+        {
             PlayerKills = 0;
             LordKills = 0;
             GuardKills = 0;

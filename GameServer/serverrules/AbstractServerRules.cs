@@ -1175,6 +1175,8 @@ namespace DOL.GS.ServerRules
 				if (de.Key is GameLiving living)
 				{
 					var player = living as GamePlayer;
+					
+					if(player is {CurrentZone.IsRvR: true}) ParticipationService.PlayerKillsMob(player); //register participation
 
 					if (player != null)
 					{
@@ -1896,6 +1898,8 @@ namespace DOL.GS.ServerRules
 						killedPlayer.GainRealmPoints(reward);
 					}
 				}
+				
+				ParticipationService.PlayerKillsPlayer(expGainPlayer); //register rvr participation
 
 				double damagePercent = (float)de.Value / totalDamage;
 
