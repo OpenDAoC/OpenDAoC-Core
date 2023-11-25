@@ -219,6 +219,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 
 			private static void CheckBGLevelCapForPlayerAndMoveIfNecessary(GamePlayer player)
 			{
+				/*
 				if (player.Client.Account.PrivLevel == 1 && player.CurrentRegion.IsRvR && player.CurrentRegionID != 163)
 				{
 					ICollection<AbstractGameKeep> list = GameServer.KeepManager.GetKeepsOfRegion(player.CurrentRegionID);
@@ -239,7 +240,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 							break;
 						}
 					}
-				}
+				}*/
 			}
 
 			private static void CheckIfPlayerLogsNearEnemyKeepAndMoveIfNecessary(GamePlayer player)

@@ -77,8 +77,8 @@ namespace DOL.GS
 					foreach (DBNpcTemplate dbTemplate in objs)
 					{
 						try
-						{
-							AddTemplate(new NpcTemplate(dbTemplate));
+                        {
+                            AddTemplate(new NpcTemplate(dbTemplate));
 						}
 						catch (Exception ex)
 						{
@@ -111,14 +111,28 @@ namespace DOL.GS
 					// remove all the db templates
 					foreach (DBNpcTemplate dbTemplate in objs)
 					{
-						RemoveTemplate(new NpcTemplate(dbTemplate));
+                        try
+                        {
+                            RemoveTemplate(new NpcTemplate(dbTemplate));
+                        }
+                        catch (Exception ex)
+                        {
+                            log.Error("Error removing npctemplate " + dbTemplate.Name, ex);
+                        }
 					}
 
 					// add them back in
 					foreach (DBNpcTemplate dbTemplate in objs)
 					{
-						AddTemplate(new NpcTemplate(dbTemplate));
-					}
+                        try
+                        {
+                            AddTemplate(new NpcTemplate(dbTemplate));
+                        }
+                        catch (Exception ex)
+                        {
+                            log.Error("Error (re)loading npctemplate " + dbTemplate.Name, ex);
+                        }
+                    }
 
 					return true;
 				}
@@ -160,13 +174,13 @@ namespace DOL.GS
 					m_mobTemplates[template.TemplateId] = template;
 				}
 				else if (entry is ArrayList)
-				{
-					ArrayList array = (ArrayList)entry;
+                {
+                    ArrayList array = (ArrayList)entry;
 					array.Add(template);
 				}
 				else
-				{
-					ArrayList arr = new ArrayList(2);
+                {
+                    ArrayList arr = new ArrayList(2);
 					arr.Add(entry);
 					arr.Add(template);
 					m_mobTemplates[template.TemplateId] = arr;

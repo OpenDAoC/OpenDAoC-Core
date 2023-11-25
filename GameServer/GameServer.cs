@@ -47,6 +47,7 @@ using log4net;
 using log4net.Config;
 using log4net.Core;
 //using WebSocketSharp.Server;
+//using WebSocketSharp.Server;
 
 namespace DOL.GS
 {
@@ -580,9 +581,10 @@ namespace DOL.GS
 
         #endregion
 
-        //public WebSocketServer WebSocketServer = null;
-        #region Start
+       // public WebSocketServer WebSocketServer = null;
+		#region Start
 
+		DOL.GS.API.ApiHost WebServer = null;
         /// <summary>
         /// Starts the server
         /// </summary>
@@ -877,7 +879,7 @@ namespace DOL.GS
 
 				if (Properties.ATLAS_API)
 				{
-					var webserver = new DOL.GS.API.ApiHost();
+					WebServer = new DOL.GS.API.ApiHost();
 					log.Info("Game WebAPI open for connections.");
 				}
 				

@@ -723,6 +723,16 @@ namespace DOL.GS.Keeps
 				GuildName = "Orb Merchant";
 				return;
 			}
+			if (this is GuardOrbConjurer)
+			{
+				if (IsAlive)
+				{
+					BroadcastLivingEquipmentUpdate();
+				}
+
+				GuildName = "Orb Conjurer";
+				return;
+			}
 			Guild guild = Component.Keep.Guild;
 			string guildname = "";
 			if (guild != null)
@@ -928,6 +938,10 @@ namespace DOL.GS.Keeps
 			else if ((Component.Keep.Guild == null || Component.Keep.Guild != null) && this is GuardCurrencyMerchant)
 			{
 				GuildName = "Orb Merchant";
+			}
+			else if ((Component.Keep.Guild == null || Component.Keep.Guild != null)&& this is GuardOrbConjurer)
+			{
+				GuildName = "Orb Conjurer";
 			}
 			else
 			{
