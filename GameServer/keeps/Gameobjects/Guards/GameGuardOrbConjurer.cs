@@ -32,7 +32,7 @@ namespace DOL.GS
             }
             else
             {
-                SayTo(player, $"{player.Race}, go away! I dont want your offer!");
+                SayTo(player, $"{player.RaceName}, go away! I dont want your offer!");
             }
             return false;
         }
