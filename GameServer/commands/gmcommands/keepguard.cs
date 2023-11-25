@@ -222,6 +222,13 @@ namespace DOL.GS.Commands
                                     break;
                                 }
                             #endregion GateKeeper
+							#region OrbConjurer
+							case "orbconjurer":
+							{
+								guard = new GuardOrbConjurer();
+								break;
+							}
+							#endregion GateKeeper
 						}
 
 						if (guard == null)
