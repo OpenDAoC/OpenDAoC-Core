@@ -59,6 +59,7 @@ namespace DOL.GS.Keeps
 		public static GameNpcInventoryTemplate Albion_Stealther = new GameNpcInventoryTemplate();
 		public static GameNpcInventoryTemplate Albion_Lord = new GameNpcInventoryTemplate();
 		public static GameNpcInventoryTemplate Albion_Merchant = new GameNpcInventoryTemplate();
+		public static GameNpcInventoryTemplate Albion_OrbConjurer = new GameNpcInventoryTemplate();
 		public static GameNpcInventoryTemplate Relic_Albion_Lord = new GameNpcInventoryTemplate();
 		public static GameNpcInventoryTemplate Albion_FighterPK = new GameNpcInventoryTemplate();
 		public static GameNpcInventoryTemplate Albion_ArcherPK = new GameNpcInventoryTemplate();
@@ -70,6 +71,7 @@ namespace DOL.GS.Keeps
 		public static GameNpcInventoryTemplate Midgard_Fighter = new GameNpcInventoryTemplate();
         public static GameNpcInventoryTemplate Midgard_Commander = new GameNpcInventoryTemplate();
         public static GameNpcInventoryTemplate Midgard_Merchant = new GameNpcInventoryTemplate();
+        public static GameNpcInventoryTemplate Midgard_OrbConjurer = new GameNpcInventoryTemplate();
         public static GameNpcInventoryTemplate Midgard_Healer = new GameNpcInventoryTemplate();
         public static GameNpcInventoryTemplate Midgard_Hastener = new GameNpcInventoryTemplate();
 		public static GameNpcInventoryTemplate Midgard_Stealther = new GameNpcInventoryTemplate();
@@ -85,6 +87,7 @@ namespace DOL.GS.Keeps
 		public static GameNpcInventoryTemplate Hibernia_Fighter = new GameNpcInventoryTemplate();
         public static GameNpcInventoryTemplate Hibernia_Commander = new GameNpcInventoryTemplate();
         public static GameNpcInventoryTemplate Hibernia_Merchant = new GameNpcInventoryTemplate();
+        public static GameNpcInventoryTemplate Hibernia_OrbConjurer = new GameNpcInventoryTemplate();
         public static GameNpcInventoryTemplate Hibernia_Healer = new GameNpcInventoryTemplate();
 		public static GameNpcInventoryTemplate Hibernia_Stealther = new GameNpcInventoryTemplate();
 		public static GameNpcInventoryTemplate Hibernia_Lord = new GameNpcInventoryTemplate();
@@ -178,6 +181,20 @@ namespace DOL.GS.Keeps
 	            Albion_Merchant.AddNPCEquipment(eInventorySlot.RightHandWeapon, 5);
 	            Albion_Merchant = Albion_Merchant.CloseTemplate();
 	            Albion_Merchant.GetItem(eInventorySlot.RightHandWeapon).Object_Type = (int) eObjectType.SlashingWeapon;
+            }
+            #endregion
+            #region Orb Conjurer
+            if (!Albion_OrbConjurer.LoadFromDatabase("albion_guard_orbconjurer"))
+            {
+	            
+	            Albion_OrbConjurer.AddNPCEquipment(eInventorySlot.TorsoArmor, 51, 0);
+	            Albion_OrbConjurer.AddNPCEquipment(eInventorySlot.LegsArmor, 52, 0);
+	            Albion_OrbConjurer.AddNPCEquipment(eInventorySlot.ArmsArmor, 53, 0);
+	            Albion_OrbConjurer.AddNPCEquipment(eInventorySlot.HandsArmor, 80, 0);
+	            Albion_OrbConjurer.AddNPCEquipment(eInventorySlot.FeetArmor, 54, 0);
+	            Albion_OrbConjurer.AddNPCEquipment(eInventorySlot.TwoHandWeapon, 67);
+	            Albion_OrbConjurer = Albion_OrbConjurer.CloseTemplate();
+	            Albion_OrbConjurer.GetItem(eInventorySlot.TwoHandWeapon).Object_Type = (int) eObjectType.TwoHandedWeapon;
             }
             #endregion
             #region Relic Lord
@@ -338,6 +355,20 @@ namespace DOL.GS.Keeps
 	            Midgard_Merchant.AddNPCEquipment(eInventorySlot.RightHandWeapon, 312);
 	            Midgard_Merchant = Midgard_Merchant.CloseTemplate();
 	            Midgard_Merchant.GetItem(eInventorySlot.RightHandWeapon).Object_Type = (int) eObjectType.Sword;
+            }
+            #endregion
+            #region Orb Conjurer
+            if (!Midgard_OrbConjurer.LoadFromDatabase("midgard_guard_orbconjurer"))
+            {
+	            
+	            Midgard_OrbConjurer.AddNPCEquipment(eInventorySlot.TorsoArmor, 181, 0);
+	            Midgard_OrbConjurer.AddNPCEquipment(eInventorySlot.LegsArmor, 182, 0);
+	            Midgard_OrbConjurer.AddNPCEquipment(eInventorySlot.ArmsArmor, 183, 0);
+	            Midgard_OrbConjurer.AddNPCEquipment(eInventorySlot.HandsArmor, 184, 0);
+	            Midgard_OrbConjurer.AddNPCEquipment(eInventorySlot.FeetArmor, 185, 0);
+	            Midgard_OrbConjurer.AddNPCEquipment(eInventorySlot.TwoHandWeapon, 332);
+	            Midgard_OrbConjurer = Midgard_OrbConjurer.CloseTemplate();
+	            Midgard_OrbConjurer.GetItem(eInventorySlot.TwoHandWeapon).Object_Type = (int) eObjectType.TwoHandedWeapon;
             }
             #endregion
             #region Lord
@@ -517,6 +548,20 @@ namespace DOL.GS.Keeps
 	            Hibernia_Merchant.GetItem(eInventorySlot.RightHandWeapon).Object_Type = (int) eObjectType.Blades;
             }
             #endregion
+            #region Orb Conjurer
+            if (!Hibernia_OrbConjurer.LoadFromDatabase("hibernia_guard_orbconjurer"))
+            {
+	            
+	            Hibernia_OrbConjurer.AddNPCEquipment(eInventorySlot.TorsoArmor, 388, 0);
+	            Hibernia_OrbConjurer.AddNPCEquipment(eInventorySlot.LegsArmor, 389, 0);
+	            Hibernia_OrbConjurer.AddNPCEquipment(eInventorySlot.ArmsArmor, 390, 0);
+	            Hibernia_OrbConjurer.AddNPCEquipment(eInventorySlot.HandsArmor, 391, 0);
+	            Hibernia_OrbConjurer.AddNPCEquipment(eInventorySlot.FeetArmor, 185, 0);
+	            Hibernia_OrbConjurer.AddNPCEquipment(eInventorySlot.TwoHandWeapon, 475);
+	            Hibernia_OrbConjurer = Hibernia_OrbConjurer.CloseTemplate();
+	            Hibernia_OrbConjurer.GetItem(eInventorySlot.TwoHandWeapon).Object_Type = (int) eObjectType.TwoHandedWeapon;
+            }
+            #endregion
             #region Lord
             if (!Hibernia_Lord.LoadFromDatabase("hibernia_lord"))
             {
@@ -644,6 +689,8 @@ namespace DOL.GS.Keeps
 							guard.Inventory = ClothingMgr.Albion_Merchant.CloneTemplate();
 						else if (guard is GuardCurrencyMerchant)
 							guard.Inventory = ClothingMgr.Albion_Merchant.CloneTemplate();
+						else if (guard is GuardOrbConjurer)
+							guard.Inventory = ClothingMgr.Albion_OrbConjurer.CloneTemplate();
 						else if (guard is GuardHealer)
 							guard.Inventory = ClothingMgr.Albion_Healer.CloneTemplate();
 						else if (guard is GuardArcher)
@@ -680,6 +727,8 @@ namespace DOL.GS.Keeps
 							guard.Inventory = ClothingMgr.Midgard_Merchant.CloneTemplate();
 						else if (guard is GuardCurrencyMerchant)
 							guard.Inventory = ClothingMgr.Midgard_Merchant.CloneTemplate();
+						else if (guard is GuardOrbConjurer)
+							guard.Inventory = ClothingMgr.Midgard_OrbConjurer.CloneTemplate();
 						else if (guard is GuardHealer)
 							guard.Inventory = ClothingMgr.Midgard_Healer.CloneTemplate();
 						else if (guard is GuardArcher)
@@ -716,6 +765,8 @@ namespace DOL.GS.Keeps
 							guard.Inventory = ClothingMgr.Hibernia_Merchant.CloneTemplate();
 						else if (guard is GuardCurrencyMerchant)
 							guard.Inventory = ClothingMgr.Hibernia_Merchant.CloneTemplate();
+						else if (guard is GuardOrbConjurer)
+							guard.Inventory = ClothingMgr.Hibernia_OrbConjurer.CloneTemplate();
 						else if (guard is GuardHealer)
 							guard.Inventory = ClothingMgr.Hibernia_Healer.CloneTemplate();
 						else if (guard is GuardArcher)
