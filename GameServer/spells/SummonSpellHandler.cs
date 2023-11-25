@@ -174,7 +174,9 @@ namespace DOL.GS.Spells
 			if (m_isSilent)
 				m_pet.IsSilent = true;
 
-			m_pet.AddToWorld();
+
+            m_pet.SetPetLevel();
+            m_pet.AddToWorld();
 			
 			// Check for buffs
 			if (brain is ControlledNpcBrain)
@@ -182,8 +184,6 @@ namespace DOL.GS.Spells
 
 			AddHandlers();
 			SetBrainToOwner(brain);
-
-			m_pet.SetPetLevel();
 			m_pet.Health = m_pet.MaxHealth;
 			m_pet.Spells = template.Spells; // Have to sort spells again now that the pet level has been assigned.
 

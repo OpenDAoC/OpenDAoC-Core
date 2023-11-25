@@ -164,9 +164,11 @@ namespace DOL.GS
 			
 			player.TempProperties.SetProperty("RecipeToCraft", recipe);
 
+			Console.WriteLine("Product id_nb " + recipe.Product.Id_nb);
             if (!GameServer.ServerRules.IsAllowedToCraft(player, recipe.Product))
-			{
-				return false;
+            {
+                Console.WriteLine("not allowed to craft");
+                return false;
 			}
 			if (!CheckForTools(player, recipe))
             {
@@ -174,13 +176,13 @@ namespace DOL.GS
 			}
 
             if (!CheckSecondCraftingSkillRequirement(player, recipe))
-			{
-				return false;
+            {
+                return false;
 			}
 
             if (!CheckRawMaterials(player, recipe))
-			{
-				return false;
+            {
+                return false;
             }
 
             if (player.IsMoving || player.IsStrafing)
