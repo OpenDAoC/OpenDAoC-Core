@@ -81,10 +81,11 @@ namespace DOL.GS.Keeps
 
 		public override void ProcessDeath(GameObject killer)
 		{
-			foreach (var player in XPGainers.Keys.OfType<GamePlayer>().ToList())
-			{
-				ParticipationService.PlayerKillsGuard(player); //register participation
-			}
+			if(CurrentZone is {ID: 299})
+				foreach (var player in XPGainers.Keys.OfType<GamePlayer>().ToList())
+				{
+					ParticipationService.PlayerKillsGuard(player); //register participation
+				}
 			base.ProcessDeath(killer);
 		}
 

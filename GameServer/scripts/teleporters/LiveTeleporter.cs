@@ -179,7 +179,7 @@ namespace DOL.GS.Scripts
                 switch (player.Realm) {
                     case eRealm.Albion:
                         {
-                            if (player.Level is >= 10 and <= 35)
+                            if (player.Level is >= 10 and <= 35 || player.Client.Account.PrivLevel > 1)
                             {
                                 Teleport teleport = new Teleport();
                                 teleport.TeleportID = "Thidranki";
@@ -201,24 +201,13 @@ namespace DOL.GS.Scripts
                                 SayTo(player, "Greetings, " + player.Name + ", there are other missions for experienced knights in Old Frontiers, we need everyone to fight for glory.");
                                 return true;
                             }
-                            else if (player.Client.Account.PrivLevel > 1)
-                            {
-                                Teleport teleport = new Teleport();
-                                teleport.TeleportID = "Thidranki";
-                                teleport.Realm = (int)eRealm.Albion;
-                                teleport.RegionID = 238;
-                                teleport.X = 554222;
-                                teleport.Y = 635086;
-                                teleport.Z = 5466;
-                                teleport.Heading = 2069;
-                                OnDestinationPicked(player, teleport);
-                            }
+                            
 
                             return true;
                         }
                     case eRealm.Midgard:
                         {
-                            if (player.Level is >= 10 and <= 35)
+                            if (player.Level is >= 10 and <= 35 || player.Client.Account.PrivLevel > 1)
                             {
                                 Teleport teleport = new Teleport();
                                 teleport.TeleportID = "Thidranki";
@@ -240,24 +229,12 @@ namespace DOL.GS.Scripts
                                 SayTo(player, "Greetings, " + player.Name + ", there are other missions for experienced warriors in Old Frontiers, we need everyone to fight for glory.");
                                 return true;
                             }
-                            else if (player.Client.Account.PrivLevel > 1)
-                            {
-                                Teleport teleport = new Teleport();
-                                teleport.TeleportID = "Thidranki";
-                                teleport.Realm = (int)eRealm.Albion;
-                                teleport.RegionID = 238;
-                                teleport.X = 554222;
-                                teleport.Y = 635086;
-                                teleport.Z = 5466;
-                                teleport.Heading = 2069;
-                                OnDestinationPicked(player, teleport);
-                            }
-                            
+
                             return true;
                         }
                     case eRealm.Hibernia:
                         {
-                            if (player.Level is >= 10 and <= 35)
+                            if (player.Level is >= 10 and <= 35 || player.Client.Account.PrivLevel > 1)
                             {
                                 Teleport teleport = new Teleport();
                                 teleport.TeleportID = "Thidranki";
@@ -279,19 +256,7 @@ namespace DOL.GS.Scripts
                                 SayTo(player, "Greetings, " + player.Name + ", there are other missions for experienced guardians in Old Frontiers, we need everyone to fight for glory.");
                                 return true;
                             }
-                            else if (player.Client.Account.PrivLevel > 1)
-                            {
-                                Teleport teleport = new Teleport();
-                                teleport.TeleportID = "Thidranki";
-                                teleport.Realm = (int)eRealm.Albion;
-                                teleport.RegionID = 238;
-                                teleport.X = 554222;
-                                teleport.Y = 635086;
-                                teleport.Z = 5466;
-                                teleport.Heading = 2069;
-                                OnDestinationPicked(player, teleport);
-                            }
-                            
+
                             return true;
                         }
                 }
