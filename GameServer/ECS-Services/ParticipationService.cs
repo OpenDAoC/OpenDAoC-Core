@@ -28,11 +28,14 @@ namespace DOL.GS
         private static long lastAwardTick = 0;
 
         private const int PLAYER_KILL_CONTRIBUTION = 20;
-        private const int LORD_KILL_CONTRIBUTION = 10;
+        private const int LORD_KILL_CONTRIBUTION = 50;
         private const int GUARD_KILL_CONTRIBUTION = 5;
         private const int MOB_KILL_CONTRIBUTION = 3;
 
-        private const long TICK_INTERVAL = 60000; // 5 minutes = 300000 ms
+        private const int DIE_TO_PLAYER_CONTRIBUTION = 10;
+        private const int DIE_TO_GUARD_CONTRIBUTION = 3;
+
+        private const long TICK_INTERVAL = 300000; // 5 minutes = 300000 ms
 
         public static HashSet<Participant> AllParticipants = new HashSet<Participant>();
 
