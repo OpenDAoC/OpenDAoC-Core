@@ -120,6 +120,7 @@ namespace DOL.GS.RealmAbilities
 			//m_expireTimerID.Start();
 			EndCast();
 		}
+		public override bool CheckRequirement(GamePlayer player) { return player.Level >= 40; }
 
 		protected virtual int EndCast()
 		{
