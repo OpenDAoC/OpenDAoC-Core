@@ -3942,26 +3942,7 @@ namespace DOL.GS
             if (!update)
             {
                 if (m_usableSkills.Count > 0)
-                {
                     results = new List<Tuple<Skill, Skill>>(m_usableSkills);
-                    results = results.OrderBy(a =>
-                    {
-                        if (a.Item1 is Spell spell == false)
-                        {
-                            return 0;
-                        }
-                        return spell.Group;
-
-                    }).ThenBy(a =>
-                    {
-                        if (a.Item1 is Spell == false)
-                        {
-                            return 0;
-                        }
-                        return a.Item1.Level;
-
-                    }).ToList();
-                }
 
                 // return results if cache is valid.
                 if (results.Count > 0)
@@ -3973,7 +3954,7 @@ namespace DOL.GS
 
                 IList<Specialization> specs = GetSpecList();
                 List<Tuple<Skill, Skill>> copylist = new List<Tuple<Skill, Skill>>(innerList);
-                
+
                 // Add Spec
                 foreach (Specialization spec in specs.Where(item => item.Trainable))
                 {
@@ -4035,14 +4016,12 @@ namespace DOL.GS
                             if (index < 0 || index >= innerList.Count)
                             {
                                 // add
-                                Console.WriteLine($"adding {sp.Name} at {index}");
                                 innerList.Add(new Tuple<Skill, Skill>(sp, sl.Key));
                                 // disable replace
                                 index = innerList.Count;
                             }
                             else
                             {
-                                Console.WriteLine($"Removing {sp.Name} at {index}");
                                 copylist.Remove(innerList[index]);
                                 // replace
                                 innerList[index] = new Tuple<Skill, Skill>(sp, sl.Key);
@@ -4055,7 +4034,7 @@ namespace DOL.GS
                 int songIndex = -1;
                 foreach (Specialization spec in specs.Where(item => item.HybridSpellList))
                 {
-                    foreach(KeyValuePair<SpellLine, List<Skill>> sl in spec.GetLinesSpellsForLiving(this))
+                    foreach (KeyValuePair<SpellLine, List<Skill>> sl in spec.GetLinesSpellsForLiving(this))
                     {
                         foreach (Spell sp in sl.Value.Where(it => (it is Spell) && ((Spell)it).NeedInstrument).Cast<Spell>())
                         {
@@ -4082,7 +4061,7 @@ namespace DOL.GS
                 // Add Styles
                 foreach (Specialization spec in specs)
                 {
-                    foreach(Style st in spec.GetStylesForLiving(this))
+                    foreach (Style st in spec.GetStylesForLiving(this))
                     {
                         int index = innerList.FindIndex(e => (e.Item1 is Style) && e.Item1.ID == st.ID);
                         if (index < 0)
@@ -4107,37 +4086,8 @@ namespace DOL.GS
 
                 foreach (Tuple<Skill, Skill> el in innerList)
                     results.Add(el);
-
-
-                results = results.OrderBy(a =>
-                {
-                    if (a.Item1 is Spell spell == false)
-                    {
-                        return 0;
-                    }
-                    return spell.Group;
-
-                }).ThenBy(a =>
-                {
-                    if (a.Item1 is Spell == false)
-                    {
-                        return 0;
-                    }
-                    return a.Item1.Level;
-
-                }).ToList();
-
             });
 
-            //results = results.OrderBy(a => a.Item1.Level).ToList();
-            
-            
-            int ind = 0;
-            foreach (var result in results)
-            {
-                Console.WriteLine($"[{ind}] {result.Item1.Level} {result.Item1.Name} - {result.Item2.Name}");
-                ind += 1;
-            }
             return results;
         }
 

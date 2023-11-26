@@ -49,28 +49,35 @@ namespace DOL.GS
         };
 
 
-        Dictionary<eProperty, int> givenBonuses = new Dictionary<eProperty, int>();
+        Dictionary<eProperty, int> givenAbilityBonuses = new Dictionary<eProperty, int>();
+        Dictionary<eProperty, int> givenBuffBonus4Bonuses = new Dictionary<eProperty, int>();
 
-        public void AddGivenBonus(eProperty property, int amount)
+        public void AddGivenAbilityBonus(eProperty property, int amount)
         {
-            if (givenBonuses.ContainsKey(property))
+            if (givenAbilityBonuses.ContainsKey(property))
             {
-                givenBonuses[property] += amount;
+                givenAbilityBonuses[property] += amount;
             }
             else
             {
-                givenBonuses.Add(property, amount);
+                givenAbilityBonuses.Add(property, amount);
             }
         }
-        int toaMult = 8;
-
-
-        Dictionary<eProperty, int> TOA_MULTS = new Dictionary<eProperty, int>()
+        public void AddGivenBuffBonus4Bonus(eProperty property, int amount)
         {
-        };
+            if (givenBuffBonus4Bonuses.ContainsKey(property))
+            {
+                givenBuffBonus4Bonuses[property] += amount;
+            }
+            else
+            {
+                givenBuffBonus4Bonuses.Add(property, amount);
+            }
+        }
         public override void OnStartEffect()
         {
-            givenBonuses.Clear();
+            givenAbilityBonuses.Clear();
+            givenBuffBonus4Bonuses.Clear();
             if (OwnerPlayer != null)
             {
 
@@ -155,19 +162,7 @@ namespace DOL.GS
                 foreach (eProperty property in statProperties)
                 {
                     OwnerPlayer.AbilityBonus[(int)property] += toGive;
-                    AddGivenBonus(property, toGive);
-                }
-                foreach (eProperty property in toaProperties)
-                {
-                    double mult = toaMult;
-                    if (TOA_MULTS.ContainsKey(property))
-                    {
-                        mult = TOA_MULTS[property];
-                    }
-
-                    int toaToGive = (int)((GamePlayer.BOLSTER_LEVEL - OwnerPlayer.Level) * mult);
-                    OwnerPlayer.AbilityBonus[(int)property] += toaToGive;
-                    AddGivenBonus(property, toaToGive);
+                    AddGivenAbilityBonus(property, toGive);
                 }
 
 
@@ -177,18 +172,18 @@ namespace DOL.GS
                     if (OwnerPlayer.CharacterClass.PrimaryStat != eStat.UNDEFINED)
                     {
                         OwnerPlayer.AbilityBonus[(int)OwnerPlayer.CharacterClass.PrimaryStat] += 1;
-                        AddGivenBonus((eProperty)OwnerPlayer.CharacterClass.PrimaryStat, 1);
+                        AddGivenAbilityBonus((eProperty)OwnerPlayer.CharacterClass.PrimaryStat, 1);
                         prim += 1;
                     }
                     if (OwnerPlayer.CharacterClass.SecondaryStat != eStat.UNDEFINED && ((i - 6) % 2 == 0))
                     {
                         OwnerPlayer.AbilityBonus[(int)OwnerPlayer.CharacterClass.SecondaryStat] += 1;
-                        AddGivenBonus((eProperty)OwnerPlayer.CharacterClass.SecondaryStat, 1);
+                        AddGivenAbilityBonus((eProperty)OwnerPlayer.CharacterClass.SecondaryStat, 1);
                     }
                     if (OwnerPlayer.CharacterClass.TertiaryStat != eStat.UNDEFINED && ((i - 6) % 3 == 0))
                     {
                         OwnerPlayer.AbilityBonus[(int)OwnerPlayer.CharacterClass.TertiaryStat] += 1;
-                        AddGivenBonus((eProperty)OwnerPlayer.CharacterClass.TertiaryStat, 1);
+                        AddGivenAbilityBonus((eProperty)OwnerPlayer.CharacterClass.TertiaryStat, 1);
                     }
                 }
 
@@ -203,9 +198,11 @@ namespace DOL.GS
 
                 int afBuff = GetLevelAFCap(OwnerPlayer, OwnerPlayer.LevelToUse) - GetLevelAFCap(OwnerPlayer, OwnerPlayer.Level);
                 OwnerPlayer.BuffBonusCategory4[(int)eProperty.ArmorFactor] += afBuff;
-                AddGivenBonus(eProperty.ArmorFactor, afBuff);
+                AddGivenBuffBonus4Bonus(eProperty.ArmorFactor, afBuff);
 
 
+                OwnerPlayer.Say("now has " + OwnerPlayer.BuffBonusCategory4[(int)eProperty.ArmorFactor] + " AF");
+                OwnerPlayer.Say("now has " + OwnerPlayer.GetModified(eProperty.ArmorFactor ) + " AF voerall");
 
                 OwnerPlayer.Out.SendUpdatePlayer();
 
@@ -215,10 +212,13 @@ namespace DOL.GS
 
         public override void OnStopEffect()
         {
-            foreach (var kvp in givenBonuses)
+            foreach (var kvp in givenAbilityBonuses)
             {
                 OwnerPlayer.AbilityBonus[(int)kvp.Key] -= kvp.Value;
-
+            }
+            foreach (var kvp in givenBuffBonus4Bonuses)
+            {
+                OwnerPlayer.BuffBonusCategory4[(int)kvp.Key] -= kvp.Value;
             }
             /*
             int maxItemBonus = (int)(GamePlayer.BOLSTER_LEVEL * 1.5);
