@@ -505,7 +505,7 @@ namespace DOL.GS
 		/// <returns></returns>
 		public static bool IsAllowedToBeginWork(GamePlayer player, InventoryItem item, bool mute = false)
 		{
-			/*
+            /*
 			if (player.InCombat && !player.IsSitting)
 			{
 				if (!mute)
@@ -513,7 +513,88 @@ namespace DOL.GS
 				return false;
 			}*/
 
-			if (item.IsNotLosingDur || item.IsIndestructible)
+            SalvageYield salvageYield = null;
+
+            var whereClause = WhereClause.Empty;
+
+
+            if (item.SalvageYieldID > 0)
+            {
+                // salvageYield = new SalvageYield();
+                whereClause = DB.Column("ID").IsEqualTo(item.SalvageYieldID);
+
+                salvageYield = DOLDB<SalvageYield>.SelectObject(whereClause);
+                ItemTemplate material = null;
+
+                if (salvageYield != null && string.IsNullOrEmpty(salvageYield.MaterialId_nb) == false)
+                {
+                    material = GameServer.Database.FindObjectByKey<ItemTemplate>(salvageYield.MaterialId_nb);
+
+                    if (material == null)
+                    {
+                        player.Out.SendMessage("Can't find material (" + material.Id_nb + ") needed to salvage this item!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                        log.ErrorFormat("Salvage Error for ID: {0}:  Material not found: {1}", salvageYield.ID, material.Id_nb);
+                    }
+                }
+
+                if (material == null)
+                {
+                    if (salvageYield == null && item.SalvageYieldID > 0)
+                    {
+                        player.Out.SendMessage("This items salvage recipe (" + item.SalvageYieldID + ") not implemented yet.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                        log.ErrorFormat("SalvageYield ID {0} not found for item: {1}", item.SalvageYieldID, item.Name);
+                    }
+                    else if (salvageYield == null)
+                    {
+                        player.Out.SendMessage("Salvage recipe not found for this item.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        log.ErrorFormat("Salvage Lookup Error: ObjectType: {0}, Item: {1}", item.Object_Type, item.Name);
+                    }
+                    return false;
+                }
+                if (string.IsNullOrEmpty(salvageYield.MaterialId_nb))
+                {
+                    player.Out.SendMessage("MaterialId_nb is null for (" + item.Name + ") salvageYield ID!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    log.ErrorFormat("Salvage Error for item: {0}:  MaterialId_nb is null", salvageYield.ID);
+                    return false;
+                }
+                material = GameServer.Database.FindObjectByKey<ItemTemplate>(salvageYield.MaterialId_nb);
+                if (material == null)
+                {
+                    player.Out.SendMessage("Can't find material (" + salvageYield.MaterialId_nb + ") needed to salvage this item!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    log.ErrorFormat("Salvage Error for ID: {0}:  Material not found", salvageYield.ID);
+                    return false;
+                }
+                if (player.Client.Account.PrivLevel != 1)
+                {
+                    player.Out.SendDebugMessage("DATABASE: SALVAGEYIELD ID " + salvageYield.ID);
+                }
+            }
+            else
+            {
+                var sCalc = new SalvageCalculator();
+
+                var ReturnSalvage = sCalc.GetSalvage(player.Realm, item);
+                if (item.PackageID == "trashloot")
+                {
+                    ReturnSalvage = new TrashLootSalvageCalculator().GetSalvage(player, item);
+                }
+                salvageYield = new SalvageYield();
+                salvageYield.Count = ReturnSalvage.Count;
+                salvageYield.MaterialId_nb = (string)ReturnSalvage.ID;
+            }
+
+            if (salvageYield.MaterialId_nb == "")
+            {
+                player.Out.SendMessage("No material set for " + item.Name, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+            salvageYield.Count = salvageYield.Count < 1 ? 0 : GetYieldPenalty(player, item, salvageYield.Count);
+            if (salvageYield.Count < 1)
+            {
+				return false;
+            }
+
+            if (item.IsNotLosingDur || item.IsIndestructible)
 			{
 				if (!mute)
 					player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "Salvage.BeginWork.NoSalvage", item.Name + ".  This item is indestructible"), eChatType.CT_System, eChatLoc.CL_SystemWindow);

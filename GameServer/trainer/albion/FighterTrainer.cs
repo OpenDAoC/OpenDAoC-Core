@@ -27,7 +27,7 @@ namespace DOL.GS.Trainer
 	/// Fighter Trainer
 	/// </summary>
 	[NPCGuildScript("Fighter Trainer", eRealm.Albion)]		// this attribute instructs DOL to use this script for all "Fighter Trainer" NPC's in Albion (multiple guilds are possible for one script)
-	public class FighterTrainer : GameTrainer
+	public class FighterTrainer : BaseTrainer
 	{
 		public override eCharacterClass TrainedClass
 		{

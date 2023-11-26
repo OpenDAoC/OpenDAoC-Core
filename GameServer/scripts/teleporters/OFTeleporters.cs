@@ -291,7 +291,7 @@ namespace DOL.GS.Scripts
 
                                         PortLocation = new GameLocation("Caledonia Alb", 250, 38113, 53507, 4160, 3268);
                                     }*/
-                                    if (player.Level is >= 10 and <= 35)
+                                    if (player.Level is >= 10 and <= 35 || player.Client.Account.PrivLevel > 1)
                                     {
                                         PortLocation = new GameLocation("Old Thidranki Alb", 238, 554222, 635086, 5466, 2069);
                                     }
@@ -450,7 +450,7 @@ namespace DOL.GS.Scripts
 
                                         PortLocation = new GameLocation("Caledonia Mid", 250, 53568, 23643, 4530);
                                     }*/
-                                   if (player.Level is >= 10 and <= 35)
+                                   if (player.Level is >= 10 and <= 35 || player.Client.Account.PrivLevel > 1)
                                    {
                                        PortLocation = new GameLocation("Old Thidranki Mid", 238, 570761, 605899, 5760, 649);
                                    }
@@ -609,7 +609,7 @@ namespace DOL.GS.Scripts
 
                                         PortLocation = new GameLocation("Caledonia Hib", 250, 17367, 18248, 4320);
                                     }*/
-                                    if (player.Level is >= 10 and <= 35)
+                                    if (player.Level is >= 10 and <= 35 || player.Client.Account.PrivLevel > 1)
                                     {
                                         PortLocation = new GameLocation("Old Thidranki Hib", 238, 533604, 599349, 5808, 3530);
                                     }

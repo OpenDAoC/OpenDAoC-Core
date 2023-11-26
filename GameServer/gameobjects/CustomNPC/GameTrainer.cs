@@ -304,6 +304,7 @@ namespace DOL.GS
                         player.Out.SendUpdatePoints();
                         player.Out.SendCharStatsUpdate();
                         player.Out.SendInventoryItemsUpdate(newItems);
+                        player.BroadcastLivingEquipmentUpdate();
                         player.UpdatePlayerStatus();
                         player.SaveIntoDatabase();
 
@@ -333,6 +334,7 @@ namespace DOL.GS
 					player.Out.SendUpdatePoints();
 					player.Out.SendUpdatePlayer();
 					player.Out.SendTrainerWindow();
+					player.BroadcastLivingEquipmentUpdate();
 					player.SaveIntoDatabase();
 				}
 
