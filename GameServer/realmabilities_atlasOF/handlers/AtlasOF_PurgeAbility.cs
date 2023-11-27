@@ -25,7 +25,7 @@ namespace DOL.GS.RealmAbilities
 
         public override int MaxLevel { get { return 1; } }
         public override int GetReUseDelay(int level) { return 1200; } // 20 min
-        public override int CostForUpgrade(int level) { return 10; }
+        public override int CostForUpgrade(int level) { return 5; }
     }
 
     /// <summary>
@@ -35,7 +35,7 @@ namespace DOL.GS.RealmAbilities
     public class AtlasOF_PurgeAbilityReduced : AtlasOF_PurgeAbility
     {
         public AtlasOF_PurgeAbilityReduced(DBAbility dba, int level) : base(dba, level) { }
-        public override int CostForUpgrade(int level) { return 4; }
+        public override int CostForUpgrade(int level) { return 5; }
     }
 
     /// <summary>
@@ -48,6 +48,7 @@ namespace DOL.GS.RealmAbilities
         public override int MaxLevel { get { return 1; } }
         public override int GetReUseDelay(int level) { return 1800; } // 30 min
         public override int CostForUpgrade(int level) { return 14; }
+        public override bool CheckRequirement(GamePlayer player) { return player.Level >= 40; }
 
         int m_range = 1500;
 

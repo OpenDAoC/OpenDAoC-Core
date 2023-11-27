@@ -18,7 +18,9 @@ namespace DOL.GS
         Player,
         Lord,
         Guard,
-        Mob
+        Mob,
+        PlayerDeath,
+        GuardDeath
     }
     
     public class ParticipationService
@@ -28,11 +30,14 @@ namespace DOL.GS
         private static long lastAwardTick = 0;
 
         private const int PLAYER_KILL_CONTRIBUTION = 20;
-        private const int LORD_KILL_CONTRIBUTION = 10;
+        private const int LORD_KILL_CONTRIBUTION = 50;
         private const int GUARD_KILL_CONTRIBUTION = 5;
         private const int MOB_KILL_CONTRIBUTION = 3;
 
-        private const long TICK_INTERVAL = 60000; // 5 minutes = 300000 ms
+        private const int DIE_TO_PLAYER_CONTRIBUTION = 10;
+        private const int DIE_TO_GUARD_CONTRIBUTION = 3;
+
+        private const long TICK_INTERVAL = 300000; // 5 minutes = 300000 ms
 
         public static HashSet<Participant> AllParticipants = new HashSet<Participant>();
 
@@ -148,7 +153,15 @@ namespace DOL.GS
                     part.TotalEffort += CalculateAwardFromParticipation(part.MobKills, partType);
                     part.MobKills++;
                     break;
+                case eParticipationType.PlayerDeath:
+                    part.TotalEffort += CalculateAwardFromParticipation(0, eParticipationType.PlayerDeath);
+                    break;
+                case eParticipationType.GuardDeath:
+                    part.TotalEffort += CalculateAwardFromParticipation(0, eParticipationType.GuardDeath);
+                    break;
             }
+
+            if (part.TotalEffort > 100) part.TotalEffort = 100;
         }
 
         private static int CalculateAwardFromParticipation(int currentKills, eParticipationType type)
@@ -167,6 +180,12 @@ namespace DOL.GS
                     break;
                 case eParticipationType.Mob:
                     value = MOB_KILL_CONTRIBUTION - (int)Math.Round((MOB_KILL_CONTRIBUTION/10.0) * currentKills);
+                    break;
+                case eParticipationType.PlayerDeath:
+                    value = DIE_TO_PLAYER_CONTRIBUTION;
+                    break;
+                case eParticipationType.GuardDeath:
+                    value = DIE_TO_GUARD_CONTRIBUTION;
                     break;
             }
             
@@ -215,6 +234,18 @@ namespace DOL.GS
         {
             var participant = GetParticipantForPlayer(killer);
             AddPlayerParticipation(participant, eParticipationType.Mob);
+        }
+
+        public static void DiesToPlayer(GamePlayer deadGuy)
+        {
+            var participant = GetParticipantForPlayer(deadGuy);
+            AddPlayerParticipation(participant, eParticipationType.PlayerDeath);
+        }
+
+        public static void DiesToGuard(GamePlayer deadGuy)
+        {
+            var participant = GetParticipantForPlayer(deadGuy);
+            AddPlayerParticipation(participant, eParticipationType.GuardDeath);
         }
     }
 

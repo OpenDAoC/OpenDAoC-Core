@@ -15,14 +15,7 @@ namespace DOL.GS.RealmAbilities
         protected override int GetPowerHealAmount() { return 100; }
 
         // MCL 2 pre-req.
-        public override bool CheckRequirement(GamePlayer player)
-        {
-            AtlasOF_MysticCrystalLoreAbility MCL = player.GetAbility<AtlasOF_MysticCrystalLoreAbility>();
-            if (MCL == null)
-                return false;
-
-            return player.CalculateSkillLevel(MCL) > 1;
-        }
+        public override bool CheckRequirement(GamePlayer player) { return true; }
 
         public override void AddEffectsInfo(IList<string> list)
         {
