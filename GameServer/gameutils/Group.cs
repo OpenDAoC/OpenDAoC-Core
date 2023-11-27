@@ -189,7 +189,7 @@ namespace DOL.GS
 		/// <returns>true if added successfully</returns>
 		public virtual bool AddMember(GameLiving living) 
 		{
-			if (!m_groupMembers.FreezeWhile<bool>(l => { if (l.Count >= ServerProperties.Properties.GROUP_MAX_MEMBER || l.Count >= (byte.MaxValue - 1))
+			if (!m_groupMembers.FreezeWhile<bool>(l => { if (l.Count >= GameServer.ServerRules.GetGroupCap(null, living) || l.Count >= (byte.MaxValue - 1))
 															return false;
 													
 														if (l.Contains(living))

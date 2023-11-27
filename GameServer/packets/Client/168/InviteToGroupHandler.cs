@@ -65,7 +65,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 					return 0;
 				}
 
-				if (player.Group != null && player.Group.MemberCount >= ServerProperties.Properties.GROUP_MAX_MEMBER)
+				if (player.Group != null && player.Group.MemberCount >= GameServer.ServerRules.GetGroupCap(player, target))
 				{
 					ChatUtil.SendSystemMessage(player, "The group is full.");
 					return 0;

@@ -471,5 +471,7 @@ namespace DOL.GS.ServerRules
 		/// </summary>
 		void OnPlayerLevelUp(GamePlayer player, int previousLevel);
 
+		int GetGroupCap(GameLiving leader, GameLiving playerToInvite);
+
 	}
 }

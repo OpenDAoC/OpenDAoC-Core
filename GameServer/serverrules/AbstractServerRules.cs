@@ -40,18 +40,25 @@ namespace DOL.GS.ServerRules
 			m_invExpiredCallback = new GamePlayer.InvulnerabilityExpiredCallback(ImmunityExpiredCallback);
 		}
 
-		/// <summary>
-		/// Allows or denies a client from connecting to the server ...
-		/// NOTE: The client has not been fully initialized when this method is called.
-		/// For example, no account or character data has been loaded yet.
-		/// </summary>
-		/// <param name="client">The client that sent the login request</param>
-		/// <param name="username">The username of the client wanting to connect</param>
-		/// <returns>true if connection allowed, false if connection should be terminated</returns>
-		/// <remarks>You can only send ONE packet to the client and this is the
-		/// LoginDenied packet before returning false. Trying to send any other packet
-		/// might result in unexpected behaviour on server and client!</remarks>
-		public virtual bool IsAllowedToConnect(GameClient client, string username)
+		public virtual int GetGroupCap(GameLiving leader, GameLiving playerToInvite)
+		{
+			if (leader != null && leader.CurrentRegionID == 238) return 5;
+            if (playerToInvite != null && playerToInvite.CurrentRegionID == 238) return 5;
+
+			return ServerProperties.Properties.GROUP_MAX_MEMBER;
+        }
+        /// <summary>
+        /// Allows or denies a client from connecting to the server ...
+        /// NOTE: The client has not been fully initialized when this method is called.
+        /// For example, no account or character data has been loaded yet.
+        /// </summary>
+        /// <param name="client">The client that sent the login request</param>
+        /// <param name="username">The username of the client wanting to connect</param>
+        /// <returns>true if connection allowed, false if connection should be terminated</returns>
+        /// <remarks>You can only send ONE packet to the client and this is the
+        /// LoginDenied packet before returning false. Trying to send any other packet
+        /// might result in unexpected behaviour on server and client!</remarks>
+        public virtual bool IsAllowedToConnect(GameClient client, string username)
 		{
 			if (!client.Socket.Connected)
 				return false;

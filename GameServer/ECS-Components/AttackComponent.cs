@@ -1807,7 +1807,7 @@ namespace DOL.GS
 
         public double CalculateTargetArmor(GameLiving target, eArmorSlot armorSlot, out double bonusArmorFactor, out double armorFactor, out double absorb)
         {
-            bonusArmorFactor = owner is GamePlayer && target is not GamePlayer ? 2 : target.LevelToUse * ARMOR_FACTOR_LEVEL_SCALAR / 50.0;
+            bonusArmorFactor = owner is GamePlayer && target is not GamePlayer ? 0 : target.LevelToUse * ARMOR_FACTOR_LEVEL_SCALAR / 50.0;
             armorFactor = bonusArmorFactor + target.GetArmorAF(armorSlot);
             absorb = target.GetArmorAbsorb(armorSlot);
             return absorb >= 1 ? double.MaxValue : armorFactor / (1 - absorb);

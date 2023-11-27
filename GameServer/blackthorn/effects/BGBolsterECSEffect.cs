@@ -90,7 +90,6 @@ namespace DOL.GS
                 OwnerPlayer.Out.SendMessage($"Your stats and abilities have been enhanced to that of a power greater than your own!", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
                 // "{0} goes into a berserker frenzy!"
 
-                OwnerPlayer.Emote(eEmote.Drink);
 
                 ConcurrentDictionary<int, Spell> spellMapping = new ConcurrentDictionary<int, Spell>();
 
@@ -201,10 +200,9 @@ namespace DOL.GS
                 AddGivenBuffBonus4Bonus(eProperty.ArmorFactor, afBuff);
 
 
-                OwnerPlayer.Say("now has " + OwnerPlayer.BuffBonusCategory4[(int)eProperty.ArmorFactor] + " AF");
-                OwnerPlayer.Say("now has " + OwnerPlayer.GetModified(eProperty.ArmorFactor ) + " AF voerall");
 
                 OwnerPlayer.Out.SendUpdatePlayer();
+              
 
 
             }
