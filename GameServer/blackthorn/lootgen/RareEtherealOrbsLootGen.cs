@@ -7,6 +7,7 @@ using DOL.Events;
 using log4net;
 using System.Reflection;
 using DOL.GS.SpamMob;
+using DOL.GS.Keeps;
 
 namespace DOL.GS
 {
@@ -84,6 +85,15 @@ namespace DOL.GS
                 if (mob is GameGuard)
                 {
                     chance += 20;
+                }
+                if (mob is GuardLord)
+                {
+                    chance = 100;
+                    foreach (var orb in Orbs)
+                    {
+                        ItemTemplate item2 = Orbs.OrderBy(a => System.Guid.NewGuid().ToString()).FirstOrDefault();
+                        loot.AddFixed(item2, Util.Random(1, 2));
+                    }
                 }
                 if (!Util.Chance(chance))
                     return loot;

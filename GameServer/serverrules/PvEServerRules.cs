@@ -33,8 +33,7 @@ namespace DOL.GS.ServerRules
 		{
 			return "standard PvE server rules";
 		}
-
-		public override bool IsAllowedToAttack(GameLiving attacker, GameLiving defender, bool quiet)
+        public override bool IsAllowedToAttack(GameLiving attacker, GameLiving defender, bool quiet)
 		{
 			if (!base.IsAllowedToAttack(attacker, defender, quiet))
 				return false;

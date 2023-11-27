@@ -12,3 +12,6 @@ frontiers/zones/zone299/tex299.mpk|4|100
 frontiers/frontiers.mpk|4|100
 frontiers/nf.mpk|4|100
 frontiers/NIFS/archive.zip|4|100
+gamedata.mpk|4|100
+ui/maps/z299.dds|4|100
+ifd.mpk|4|100

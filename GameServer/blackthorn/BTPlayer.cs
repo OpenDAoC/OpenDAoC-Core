@@ -271,9 +271,24 @@ namespace DOL.GS
                     handler.Execute(null, this);
                 }
                 RefreshWorld();*/
+
+
+               
+                foreach (ECSGameEffect effect in this.effectListComponent.GetAllEffects())
+                {
+                    if (effect is Blackthorn_BGBolsterECSEffect) continue;
+                    EffectService.RequestCancelEffect(effect);
+                }
             }
             else
             {
+                //note this will strip buffs for every zone change
+                foreach (ECSGameEffect effect in this.effectListComponent.GetAllEffects())
+                {
+                    if (effect is Blackthorn_BGBolsterECSEffect) continue;
+                    EffectService.RequestCancelEffect(effect);
+                }
+
                 ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(this, eEffect.BGBolster);
                 if (bolsterEffect != null)
                     EffectService.RequestImmediateCancelEffect(bolsterEffect);

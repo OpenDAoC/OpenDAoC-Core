@@ -15,7 +15,7 @@ public class EtherealOrbsHandInNPC : GameNPC
 
     public override bool Interact(GamePlayer player)
     {
-        SayTo(player, $"Hello {player.Name}, do ya have any of those fancy orbs for me?");
+        SayTo(player, $"Hello {player.Name}, do ya have any of those fancy orbs for me?\n\nIf you have any of those fancy shiny orbs you can drop an orb onto an existing item in order to conjure a new item as long as you are in my presence!");
         if (base.Interact(player))
         {
          

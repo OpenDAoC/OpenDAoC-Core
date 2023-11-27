@@ -38,19 +38,18 @@ namespace DOL.GS.ServerRules
 		{
 			return "standard PvP server rules";
 		}
+        //release city
+        //alb=26315, 21177, 8256, dir=0
+        //mid=24664, 21402, 8759, dir=0
+        //hib=15780, 22727, 7060, dir=0
+        //0,"You will now release automatically to your home city in 8 more seconds!"
 
-		//release city
-		//alb=26315, 21177, 8256, dir=0
-		//mid=24664, 21402, 8759, dir=0
-		//hib=15780, 22727, 7060, dir=0
-		//0,"You will now release automatically to your home city in 8 more seconds!"
+        //TODO: 2min immunity after release if killed by player
 
-		//TODO: 2min immunity after release if killed by player
-
-		/// <summary>
-		/// TempProperty set if killed by player
-		/// </summary>
-		protected const string KILLED_BY_PLAYER_PROP = "PvP killed by player";
+        /// <summary>
+        /// TempProperty set if killed by player
+        /// </summary>
+        protected const string KILLED_BY_PLAYER_PROP = "PvP killed by player";
 
 		public override void ImmunityExpiredCallback(GamePlayer player)
 		{

@@ -284,6 +284,13 @@ namespace DOL.GS.RealmAbilities
 		public virtual bool CheckPreconditions(GameLiving living, long bitmask)
 		{
 			GamePlayer player = living as GamePlayer;
+			if (!CheckRequirement(player))
+            {
+                player.Out.SendMessage($"You do not meet the requirements to use this realm ability!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return false;
+
+            }
+
 			if ((bitmask & DEAD) != 0 && !living.IsAlive)
 			{
 				if (player != null)

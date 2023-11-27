@@ -1397,6 +1397,8 @@ namespace DOL.GS
                     catch (Exception e)
                     {
                         log.Error("GetArea exception.Area count " + m_ZoneAreasCount[zoneIndex], e);
+                        log.Error($"zoneIndex: {zoneIndex}, zoneId: {zone.ID}, regionId: {zone.ZoneRegion}, m_ZoneAreas.length {m_ZoneAreas.Length}  p: {p.ToString()}");
+                        log.Error($"m_ZoneAreas[zoneIndex] {m_ZoneAreas[zoneIndex].Length}");
                     }
                 }
 
@@ -1425,8 +1427,11 @@ namespace DOL.GS
                     catch (Exception e)
                     {
                         log.Error("GetArea exception.Area count " + m_ZoneAreasCount[zoneIndex], e);
+                        log.Error($"zoneIndex: {zoneIndex}, zoneId: {zone.ID}, regionId: {zone.ZoneRegion}, m_ZoneAreas.length {m_ZoneAreas.Length}");
+                        log.Error($"m_ZoneAreas[zoneIndex] {m_ZoneAreas[zoneIndex].Length}");
                     }
                 }
+                
                 return areas;
             }
         }
