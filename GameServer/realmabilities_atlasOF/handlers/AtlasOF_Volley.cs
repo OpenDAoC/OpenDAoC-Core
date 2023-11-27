@@ -67,6 +67,12 @@ namespace DOL.GS.RealmAbilities
             if (CheckPreconditions(_player, DEAD | SITTING | MEZZED | STUNNED))
                 return;
 
+            if (living.Level < 40)
+            {
+                _player.Out.SendMessage("You are too low level to use this ability!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
             if (_player.CurrentRegion.IsDungeon)
             {
                 _player.Out.SendMessage("You can't use Volley in dungeons!", eChatType.CT_System, eChatLoc.CL_SystemWindow);

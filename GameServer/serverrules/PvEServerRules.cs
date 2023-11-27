@@ -33,13 +33,6 @@ namespace DOL.GS.ServerRules
 		{
 			return "standard PvE server rules";
 		}
-        public virtual int GetGroupCap(GameLiving leader, GameLiving playerToInvite)
-        {
-            if (leader != null && leader.CurrentRegionID == 238) return 5;
-            if (playerToInvite != null && playerToInvite.CurrentRegionID == 238) return 5;
-
-            return ServerProperties.Properties.GROUP_MAX_MEMBER;
-        }
         public override bool IsAllowedToAttack(GameLiving attacker, GameLiving defender, bool quiet)
 		{
 			if (!base.IsAllowedToAttack(attacker, defender, quiet))

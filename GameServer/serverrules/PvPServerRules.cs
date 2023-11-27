@@ -38,13 +38,6 @@ namespace DOL.GS.ServerRules
 		{
 			return "standard PvP server rules";
 		}
-        public virtual int GetGroupCap(GameLiving leader, GameLiving playerToInvite)
-        {
-            if (leader != null && leader.CurrentRegionID == 238) return 5;
-            if (playerToInvite != null && playerToInvite.CurrentRegionID == 238) return 5;
-
-            return ServerProperties.Properties.GROUP_MAX_MEMBER;
-        }
         //release city
         //alb=26315, 21177, 8256, dir=0
         //mid=24664, 21402, 8759, dir=0
