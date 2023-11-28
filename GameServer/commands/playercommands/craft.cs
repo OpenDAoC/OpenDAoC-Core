@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using DOL.Database;
 using DOL.GS.Keeps;
 
@@ -115,14 +116,17 @@ namespace DOL.GS.Commands
                             
                             foreach (var ingredient in recipeIngredients)
                             {
+                                bool bought = false;
                                 foreach (var items in merchantitems)
                                 {
+                                    if(bought) continue;
                                     var item =
                                         GameServer.Database.FindObjectByKey<ItemTemplate>(items.ItemTemplateID);
                                     if (item.Id_nb == "beetle_carapace") continue;
                                     if (item != ingredient.Material) continue;
                                     merchant.OnPlayerBuy(client.Player, items.SlotPosition, items.PageNumber,
                                         ingredient.Count * amount);
+                                    bought = true;
                                 }
                             }
 
@@ -142,14 +146,17 @@ namespace DOL.GS.Commands
                             
                             foreach (var ingredient in recipeIngredients)
                             {
+                                bool bought = false;
                                 foreach (var items in merchantitems)
                                 {
+                                    if (bought) continue;
                                     var item =
                                         GameServer.Database.FindObjectByKey<ItemTemplate>(items.ItemTemplateID);
                                     if (item.Id_nb == "beetle_carapace") continue;
                                     if (item != ingredient.Material) continue;
                                     guardMerchant.OnPlayerBuy(client.Player, items.SlotPosition, items.PageNumber,
                                         ingredient.Count * amount);
+                                    bought = true;
                                 }
                             }
 
@@ -169,14 +176,17 @@ namespace DOL.GS.Commands
                             
                             foreach (var ingredient in recipeIngredients)
                             {
+                                bool bought = false;
                                 foreach (var items in merchantitems)
                                 {
+                                    if (bought) continue;
                                     var item =
                                         GameServer.Database.FindObjectByKey<ItemTemplate>(items.ItemTemplateID);
                                     if (item.Id_nb == "beetle_carapace") continue;
                                     if (item != ingredient.Material) continue;
                                     guardCurrencyMerchant.OnPlayerBuy(client.Player, items.SlotPosition, items.PageNumber,
                                         ingredient.Count * amount);
+                                    bought = true;
                                 }
                             }
 
@@ -244,8 +254,10 @@ namespace DOL.GS.Commands
                             
                             foreach (var ingredient in recipeIngredients)
                             {
+                                bool bought = false;
                                 foreach (var items in merchantitems)
                                 {
+                                    if(bought) continue;
                                     var item =
                                         GameServer.Database.FindObjectByKey<ItemTemplate>(items.ItemTemplateID);
                                     if (item.Id_nb == "beetle_carapace") continue;
@@ -260,6 +272,7 @@ namespace DOL.GS.Commands
 
                                     merchant.OnPlayerBuy(client.Player, items.SlotPosition, items.PageNumber,
                                         (ingredient.Count * amount) - playerAmount);
+                                    bought = true;
                                 }
                             }
 
