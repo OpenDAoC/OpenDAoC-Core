@@ -23,6 +23,8 @@ namespace DOL.GS.RealmAbilities
         {
             return 1800; // 30 mins
         }
+        
+        public override bool CheckRequirement(GamePlayer player) { return player.Level >= 40; }
 
         public override ushort Icon => 4268;
 
