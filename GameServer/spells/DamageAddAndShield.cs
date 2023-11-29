@@ -82,7 +82,7 @@ namespace DOL.GS.Spells
 			double maxVariance;
 			CalculateDamageVariance(target, out minVariance, out maxVariance);
 			//spread += Util.Random(50);
-			double dpsCap = DPSCap(attacker.Level);
+			double dpsCap = DPSCap(attacker.LevelToUse);
 			double dps = IgnoreDamageCap ? Spell.Damage : Math.Min(Spell.Damage, dpsCap);
 			double damage = Util.Random((int)(minVariance * dps * atkArgs.AttackData.WeaponSpeed * 0.1), (int)(maxVariance * dps * atkArgs.AttackData.WeaponSpeed * 0.1)); ; // attack speed is 10 times higher (2.5spd=25)
 			double damageResisted = damage * target.GetResist(Spell.DamageType) * -0.01;

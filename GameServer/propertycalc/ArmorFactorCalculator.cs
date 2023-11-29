@@ -62,9 +62,9 @@ namespace DOL.GS.PropertyCalc
         private static int CalculatePlayerArmorFactor(GameLiving living, eProperty property)
         {
             // Base AF buffs are calculated in the item's armor calc since they have the same cap.
-            int armorFactor = Math.Min((int) (living.Level * 1.875), living.SpecBuffBonusCategory[(int) property]);
+            int armorFactor = Math.Min((int) (living.LevelToUse * 1.875), living.SpecBuffBonusCategory[(int) property]);
             armorFactor -= Math.Abs(living.DebuffCategory[(int) property]);
-            armorFactor += Math.Min(living.Level, living.ItemBonus[(int) property]);
+            armorFactor += Math.Min(living.LevelToUse, living.ItemBonus[(int) property]);
             armorFactor += living.BuffBonusCategory4[(int) property];
             armorFactor /= 6;
             return Math.Max(1, armorFactor);

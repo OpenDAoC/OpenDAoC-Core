@@ -42,9 +42,9 @@ namespace DOL.GS.Spells
 			min = 0.5;
 			max = 1.0;
 
-			if (target.Level > 0)
+			if (target.LevelToUse > 0)
 			{
-				min = 0.75 + (speclevel - 1) / (double)target.Level * 0.5;
+				min = 0.75 + (speclevel - 1) / (double)target.LevelToUse * 0.5;
 			}
 
 			/*

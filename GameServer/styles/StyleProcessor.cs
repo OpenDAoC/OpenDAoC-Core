@@ -346,7 +346,7 @@ namespace DOL.GS.Styles
 
 					if (staticGrowth)
 					{
-						int spec = Math.Min(living.Level, living.GetModifiedSpecLevel(style.Spec));
+						int spec = Math.Min(living.LevelToUse, living.GetModifiedSpecLevel(style.Spec));
 
 						switch (style.ID)
 						{

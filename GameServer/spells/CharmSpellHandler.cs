@@ -366,7 +366,7 @@ namespace DOL.GS.Spells
                 {
                     // Check first if the target mob's level surpasses the Caster's level
                     // Mob level cannot exceed the Caster's level
-                    if (charmMob.Level > Caster.Level)
+                    if (charmMob.LevelToUse > Caster.LevelToUse)
                     {
                         // Message: {0} is too strong for you to charm!
                         MessageToCaster(LanguageMgr.GetTranslation(casterPlayer.Client, "CharmSpell.EndCast.Fail.TooStrong", charmMob.GetName(0, true)), eChatType.CT_SpellResisted);
@@ -419,8 +419,8 @@ namespace DOL.GS.Spells
             if (playerCaster != null)
             {
                 // base resists for all charm spells
-                double resistChance = (short) (100 - (85 + (Caster.Level - target.Level) / 2));
-
+                double resistChance = (short) (100 - (85 + (Caster.LevelToUse - target.LevelToUse) / 2));
+                playerCaster.Out.SendMessage($"Hi {resistChance}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                 if (Spell.Pulse != 0) // not permanent
                 {
                     /*
@@ -434,7 +434,8 @@ namespace DOL.GS.Spells
                      */
 
                     // double diffLevel = (Caster.Level / 1.5 + Caster.GetModifiedSpecLevel(m_spellLine.Spec) / 3) - target.Level;
-                    double sweetSpot = Caster.Level * 0.66 + Caster.GetModifiedSpecLevel(m_spellLine.Spec) * 0.33 - target.Level;
+                    double sweetSpot = Caster.LevelToUse * 0.66 + Caster.GetModifiedSpecLevel(m_spellLine.Spec) * 0.33 - target.LevelToUse;
+                    playerCaster.Out.SendMessage($"Hi sweetSpot {sweetSpot}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
 
                     if (sweetSpot >= 0)
                     {

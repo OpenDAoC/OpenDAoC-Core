@@ -1739,10 +1739,10 @@ namespace DOL.GS
             if (owner is GamePlayer)
                 return baseWeaponSkill * relicBonus * specModifier;
 
-            baseWeaponSkill += target.Level * 65 / 50.0;
+            baseWeaponSkill += target.LevelToUse * 65 / 50.0;
 
-            if (owner.Level < 10)
-                baseWeaponSkill *= 1 - 0.05 * (10 - owner.Level);
+            if (owner.LevelToUse < 10)
+                baseWeaponSkill *= 1 - 0.05 * (10 - owner.LevelToUse);
 
             return baseWeaponSkill;
         }
@@ -2728,7 +2728,7 @@ namespace DOL.GS
             missChance -= ad.Attacker.GetModified(eProperty.ToHitBonus);
 
             // PVE group miss rate.
-            if (owner is GameNPC && ad.Attacker is GamePlayer playerAttacker && playerAttacker.Group != null && (int) (0.90 * playerAttacker.Group.Leader.Level) >= ad.Attacker.Level && ad.Attacker.IsWithinRadius(playerAttacker.Group.Leader, 3000))
+            if (owner is GameNPC && ad.Attacker is GamePlayer playerAttacker && playerAttacker.Group != null && (int) (0.90 * playerAttacker.Group.Leader.LevelToUse) >= ad.Attacker.LevelToUse && ad.Attacker.IsWithinRadius(playerAttacker.Group.Leader, 3000))
                 missChance -= (int) (5 * playerAttacker.Group.Leader.GetConLevel(owner));
             else if (owner is GameNPC || ad.Attacker is GameNPC)
             {

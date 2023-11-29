@@ -179,7 +179,7 @@ namespace DOL.GS.SkillHandler
 		/// <returns>true if object prevents player from hiding</returns>
 		private bool IsObjectTooClose(GameObject obj, GamePlayer player)
 		{
-			float enemyLevel = Math.Max(1f, obj.Level);
+			float enemyLevel = Math.Max(1f, obj.LevelToUse);
 			float stealthLevel = player.GetModifiedSpecLevel(Specs.Stealth);
 			if(stealthLevel > 50)
 				stealthLevel = 50;

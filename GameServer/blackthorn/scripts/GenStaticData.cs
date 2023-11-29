@@ -81,7 +81,7 @@ namespace DOL.GS.GameEvents
             foreach (ItemTemplate brokenItem in aiGeneratedItems)
             {
                 if (brokenItem.Realm == 0) continue;
-                bool needsFix = brokenItem.Weight <= 0 || brokenItem.Price == 0 || brokenItem.Price == 100;
+                bool needsFix = brokenItem.Weight <= 0 || brokenItem.Price == 0 || brokenItem.Price == 100 || brokenItem.IsTradable == false;
                 if (!needsFix) continue;
 
                 int attempts = 0;
@@ -96,7 +96,7 @@ namespace DOL.GS.GameEvents
                     {
                         Console.WriteLine($"Updated weight/price of {brokenItem.Id_nb} after {attempts} attempts");
 
-                        GameServer.Database.ExecuteNonQuery($"update itemtemplate set Weight = {gennedItem.Weight}, Price = {gennedItem.Price} where Id_nb = '{GameServer.Database.Escape(brokenItem.Id_nb)}'");
+                        GameServer.Database.ExecuteNonQuery($"update itemtemplate set Weight = {gennedItem.Weight}, Price = {gennedItem.Price}, IsTradable = 1 where Id_nb = '{GameServer.Database.Escape(brokenItem.Id_nb)}'");
                         //GameServer.Database.SaveObject(brokenItem);
                         fixeditems += 1;
                         break;
@@ -159,6 +159,8 @@ namespace DOL.GS.GameEvents
             Console.WriteLine($"Completed weight/price fixes");
             Console.WriteLine($"Completed weight/price fixes");
             Console.WriteLine($"Completed weight/price fixes");
+
+
 
             List<ItemTemplate> brokenDescriptionItems = items.Where(a => a.Description != null && a.Description.Contains("Generated using")).ToList();
 
@@ -223,7 +225,8 @@ namespace DOL.GS.GameEvents
             log.Info("Generating static data");
 
 
-FixBrokenStaffs();
+            FixBrokenStaffs();
+            FixBrokenWeapons();
 
 
             List<ClassXRealmAbility> classxra = GameServer.Database.SelectAllObjects<ClassXRealmAbility>().ToList();

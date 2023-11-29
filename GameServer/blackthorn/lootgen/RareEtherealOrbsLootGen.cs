@@ -91,8 +91,7 @@ namespace DOL.GS
                     chance = 100;
                     foreach (var orb in Orbs)
                     {
-                        ItemTemplate item2 = Orbs.OrderBy(a => System.Guid.NewGuid().ToString()).FirstOrDefault();
-                        loot.AddFixed(item2, Util.Random(1, 2));
+                        loot.AddFixed(orb, Util.Random(1, 2));
                     }
                 }
                 if (!Util.Chance(chance))

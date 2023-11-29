@@ -53,14 +53,14 @@ namespace DOL.GS.Spells
 			min = 1.25;
 			max = 1.25;
 
-			if (target.Level > 0)
+			if (target.LevelToUse > 0)
 			{
-				min = 0.75 + (speclevel - 1) / (double)target.Level * 0.5;
+				min = 0.75 + (speclevel - 1) / (double)target.LevelToUse * 0.5;
 			}
 
-			if (speclevel - 1 > target.Level)
+			if (speclevel - 1 > target.LevelToUse)
 			{
-				double overspecBonus = (speclevel - 1 - target.Level) * 0.005;
+				double overspecBonus = (speclevel - 1 - target.LevelToUse) * 0.005;
 				min += overspecBonus;
 				max += overspecBonus;
 			}

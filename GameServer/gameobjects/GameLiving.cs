@@ -547,24 +547,24 @@ namespace DOL.GS
 
 			if (this is NecromancerPet nPet)
 			{
-				if (nPet.Owner.Level == 50)
+				if (nPet.Owner.LevelToUse == 50)
 					baseAbsorb = 0.5;
-				else if (nPet.Owner.Level >= 40)
+				else if (nPet.Owner.LevelToUse >= 40)
 					baseAbsorb = 0.40;
-				else if (nPet.Owner.Level >= 30)
+				else if (nPet.Owner.LevelToUse >= 30)
 					baseAbsorb = 0.27;
-				else if (nPet.Owner.Level >= 20)
+				else if (nPet.Owner.LevelToUse >= 20)
 					baseAbsorb = 0.19;
-				else if (nPet.Owner.Level >= 10)
+				else if (nPet.Owner.LevelToUse >= 10)
 					baseAbsorb = 0.10;
 			}
 			else
 			{
-				if (Level >= 30)
+				if (LevelToUse >= 30)
 					baseAbsorb = 0.27;
-				else if (Level >= 20)
+				else if (LevelToUse >= 20)
 					baseAbsorb = 0.19;
-				else if (Level >= 10)
+				else if (LevelToUse >= 10)
 					baseAbsorb = 0.10;
 			}
 

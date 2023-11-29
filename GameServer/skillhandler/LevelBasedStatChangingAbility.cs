@@ -37,14 +37,14 @@ namespace DOL.GS.SkillHandler
 			{
 				// Report Max Value if no living assigned to trigger the ability override
 				if (m_activeLiving != null)
-					return m_activeLiving.Level;
+					return m_activeLiving.LevelToUse;
 				
 				return int.MaxValue;
 			}
 			set
 			{
 				// Override Setter to have Living Level Updated if available.
-				base.Level = m_activeLiving == null ? value : m_activeLiving.Level;
+				base.Level = m_activeLiving == null ? value : m_activeLiving.LevelToUse;
 			}
 		}
 		
@@ -64,7 +64,7 @@ namespace DOL.GS.SkillHandler
 		public override void Activate(GameLiving living, bool sendUpdates)
 		{
 			// Set Base level Before Living is set.
-			Level = living.Level;
+			Level = living.LevelToUse;
 			base.Activate(living, sendUpdates);
 		}
 		

@@ -83,7 +83,7 @@ namespace DOL.GS.Spells
 					cumulativeLevel += petBrain != null && petBrain.Body != null ? petBrain.Body.Level : 0;
 				}
 
-				byte newpetlevel = (byte)(Caster.Level * m_spell.Damage * -0.01);
+				byte newpetlevel = (byte)(Caster.LevelToUse * m_spell.Damage * -0.01);
 				if (newpetlevel > m_spell.Value)
 					newpetlevel = (byte)m_spell.Value;
 

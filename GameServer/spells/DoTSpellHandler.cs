@@ -114,9 +114,9 @@ namespace DOL.GS.Spells
 					min = 1;
 					max = 1;
 
-					if (target.Level > 0)
+					if (target.LevelToUse > 0)
 					{
-						min = 0.25 + (speclevel - 1) / (double)target.Level;
+						min = 0.25 + (speclevel - 1) / (double)target.LevelToUse;
 					}
 				}
 
@@ -129,9 +129,9 @@ namespace DOL.GS.Spells
 				{
 					speclevel = ((GamePlayer)m_caster).GetModifiedSpecLevel(m_spellLine.Spec);
 
-					if (target.Level > 0)
+					if (target.LevelToUse > 0)
 					{
-						min = 0.25 + (speclevel - 1) / (double)target.Level;
+						min = 0.25 + (speclevel - 1) / (double)target.LevelToUse;
 					}
 				}
 			}

@@ -182,7 +182,7 @@ namespace DOL.GS.PropertyCalc
 
 				// adjust hit points based on constitution difference from base con
 				// modified from http://www.btinternet.com/~challand/hp_calculator.htm
-				int conhp = hp + (conmod * living.Level * (living.GetModified(eProperty.Constitution) - basecon) / 250);
+				int conhp = hp + (conmod * living.LevelToUse * (living.GetModified(eProperty.Constitution) - basecon) / 250);
 
 				// 50% buff / debuff cap
 				if (conhp > hp * 1.5)
@@ -254,9 +254,9 @@ namespace DOL.GS.PropertyCalc
 			}
             else
             {
-                if (living.Level < 10)
+                if (living.LevelToUse < 10)
                 {
-                    return living.Level * 20 + 20 + living.GetBaseStat(eStat.CON) /*living.BaseBuffBonusCategory[(int)property]*/;	// default
+                    return living.LevelToUse * 20 + 20 + living.GetBaseStat(eStat.CON) /*living.BaseBuffBonusCategory[(int)property]*/;	// default
                 }
                 else
                 {

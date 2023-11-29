@@ -2660,10 +2660,10 @@ namespace DOL.GS.Spells
 			int hitChance = m_caster.GetModified(eProperty.ToHitBonus);
 
 			if (m_caster is GameNPC)
-				hitChance += (int)(87.5 - (target.Level - m_caster.Level));
+				hitChance += (int)(87.5 - (target.LevelToUse - m_caster.LevelToUse));
 			else
 			{
-				hitChance += 88 + (spellLevel - target.Level) / 2;
+				hitChance += 88 + (spellLevel - target.LevelToUse) / 2;
 
 				if (target is GameNPC)
 				{
@@ -2710,7 +2710,7 @@ namespace DOL.GS.Spells
 				if (Caster is GamePlayer playerCaster)
 				{
 					int itemSpellLevel = m_spellItem.Template.LevelRequirement > 0 ? m_spellItem.Template.LevelRequirement : Math.Min(playerCaster.MaxLevel, m_spellItem.Level);
-					return 100 - (85 + (itemSpellLevel - target.Level) / 2);
+					return 100 - (85 + (itemSpellLevel - target.LevelToUse) / 2);
 				}
 			}
 
@@ -3228,7 +3228,7 @@ namespace DOL.GS.Spells
 			if (m_caster is GameSummonedPet)
 			{
 				IControlledBrain brain = (m_caster as GameNPC).Brain as IControlledBrain;
-				speclevel = brain.GetLivingOwner().Level;
+				speclevel = brain.GetLivingOwner().LevelToUse;
 			}
 			else if (m_caster is GamePlayer)
 			{

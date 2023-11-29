@@ -42,7 +42,7 @@ namespace DOL.GS.PropertyCalc
               - All health and power regeneration aids are now twice as effective.
              */
 
-			double regen = living.Level / 10 + (living.Level / 2.75);
+			double regen = living.LevelToUse / 10 + (living.LevelToUse / 2.75);
 
 			if (living is GameNPC && living.InCombat)
 				regen /= 2.0;
