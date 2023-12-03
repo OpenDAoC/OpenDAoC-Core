@@ -116,14 +116,16 @@ namespace DOL.GS
                     List<Spell> currentSpells = allSpells.Where(a => a.Level <= spellLine.Level).ToList();
 
                  
-                    var currentSpellGrps = currentSpells.GroupBy(item => new { item.SpellType, item.Target, item.IsAoE, item.IsInstantCast, item.HasSubSpell });
-                    var availableSpellGrps = availableSpells.GroupBy(item => new { item.SpellType, item.Target, item.IsAoE, item.IsInstantCast, item.HasSubSpell });
+                    var currentSpellGrps = currentSpells.GroupBy(item => new { item.SpellType, item.Target, item.Group, item.IsAoE, item.IsInstantCast, item.HasSubSpell });
+                    var availableSpellGrps = availableSpells.GroupBy(item => new { item.SpellType, item.Target, item.Group, item.IsAoE, item.IsInstantCast, item.HasSubSpell });
                     int index = 0;
+
+                    //Console.WriteLine($"Current " + currentSpellGrps.ToList().Count + " available " + availableSpellGrps.ToList().Count);
                     
                     foreach (var grp in availableSpellGrps)
                     {
                         var grpAvailableSpells = grp.ToList().OrderBy(a => a.Level).ToList();
-                        var grpCurrentSpells = currentSpells.Where(a => a.SpellType == grp.Key.SpellType && a.Target == grp.Key.Target && a.IsAoE == grp.Key.IsAoE && a.IsInstantCast == grp.Key.IsInstantCast && a.HasSubSpell == grp.Key.HasSubSpell).ToList();
+                        var grpCurrentSpells = currentSpells.Where(a => a.SpellType == grp.Key.SpellType && a.Target == grp.Key.Target && a.Group == grp.Key.Group && a.IsAoE == grp.Key.IsAoE && a.IsInstantCast == grp.Key.IsInstantCast && a.HasSubSpell == grp.Key.HasSubSpell).ToList();
 
                         for (int i = 0; i < grpCurrentSpells.Count; i++)
                         {
@@ -134,6 +136,7 @@ namespace DOL.GS
                             //current 0 should become [2]
                             //current 1 should be [3]
                             //current 2 should become [4]
+                            //Console.WriteLine("loop " + i + " " + grp.Key.SpellType + " grp: " + grp.Key.Group + "  -- grpAvailableSpells:" + grpAvailableSpells.ToList().Count + " available grpCurrentSpells:" + grpCurrentSpells.ToList().Count);
                             var upgradedSpell = grpAvailableSpells[(grpAvailableSpells.Count - grpCurrentSpells.Count) + i];
                             //OwnerPlayer.Say($"{spell.Name} upgraded to {upgradedSpell.Name}");
                             //var upgradedSpell = grpAvailableSpells[grpAvailableSpells.Count - (i + 1)];
