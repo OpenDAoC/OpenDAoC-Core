@@ -352,16 +352,7 @@ namespace DOL.GS
 							int skillValue = m_owner.GetCraftingSkillValue(craftskill);
 							if (skillValue > 0)
 							{
-								int req = CraftingMgr.GetItemCraftLevel(i);
-								if (skillValue < req / 2)
-								{
-									m_owner.Out.SendMessage($"You are not powerful enough to upgrade the {i.Name}, you need {req} {CraftingMgr.GetSkillFriendlyName(craftskill)}!", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
-								}
-								else
-								{
-									skill = CraftingMgr.getSkillbyEnum(craftskill);
-									Console.WriteLine($"yippeee {i.Name}");
-								}
+								skill = CraftingMgr.getSkillbyEnum(craftskill);
 							}
 							else
 							{

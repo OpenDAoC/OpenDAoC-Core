@@ -48,6 +48,47 @@ namespace DOL.GS
 		_Last = 15,
 	}
 
+	public class SalvageMaterial
+	{
+		public SalvageMaterial(eRealm realm, SalvageMaterialType type, string id_nb, int tier)
+		{
+			this.Realm = realm;
+			this.Id_nb = id_nb;
+			this.Tier = tier;
+			this.Type = type;
+		}
+        public eRealm Realm
+		{
+			get;
+			set;
+		}
+		public string Id_nb
+		{
+			get;
+			set;
+		}
+		public int Tier
+		{
+			get;
+			set;
+		}
+
+		public SalvageMaterialType Type
+		{
+			get;
+			set;
+		}
+    }
+	public enum SalvageMaterialType
+	{
+		Cloth = 0,
+		Leather = 1,
+		Strips = 2,
+		Wood = 3,
+		Metal = 4,
+
+
+	}
 	/// <summary>
 	/// Description r�sum�e de CraftingMgr.
 	/// </summary>
@@ -83,6 +124,8 @@ namespace DOL.GS
                     return "Weapon Crafting";
                 case eCraftingSkill.SpellCrafting:
                     return "Spell Crafting";
+                case eCraftingSkill.Tailoring:
+                    return "Tailoring";
                 default:
 					return skill.ToString();
 			}

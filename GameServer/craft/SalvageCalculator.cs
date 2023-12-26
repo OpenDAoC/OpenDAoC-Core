@@ -134,6 +134,8 @@ namespace DOL.GS.SalvageCalc
         /// The name of the material used in text form
         /// </summary>
         public string Material;
+
+        public int MaterialType;
         /// <summary>
         /// The maximum material count return to player
         /// </summary>
@@ -2281,6 +2283,7 @@ namespace DOL.GS.SalvageCalc
             Yield.Skill = (Yield.Tier * 100) + 15;
 
             //Make underscores in to spaces
+            Yield.MaterialType = MaterialType;
             Yield.Material = Yield.ID.Replace("_", " ");
             //Strip out any special character or number
             Yield.Material = Regex.Replace(Yield.Material,@"[\d-]",string.Empty);
