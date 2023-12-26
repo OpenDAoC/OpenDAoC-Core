@@ -21,6 +21,128 @@ namespace DOL.GS
         private static readonly ILog log = LogManager.GetLogger(
             MethodBase.GetCurrentMethod().DeclaringType
         );
+
+        public static Dictionary<string, int> TrashlootTier = new Dictionary<string, int>()
+        {
+            //leather
+            { "scrap of skin", 10 },
+            { "tattered backpack", 9 },
+            { "rabbit foot", 8 },
+            { "worn baldric", 7 },
+            { "rotting human hand", 6 },
+            { "severed human leg", 5 },
+            { "torn wing", 4 },
+            { "scarred paw", 3 },
+            { "sliced tail", 2 },
+            { "chopped toe", 1 },
+            { "torn ear", 10 },
+            { "sliced ear", 9 },
+            { "reptile scales", 8 },
+            { "bark skin", 7 },
+            { "animal pelt", 6 },
+            { "decomposing head", 5 },
+            { "small fish", 4 },
+            { "large fish", 3 },
+
+            //cloth squares
+            { "dried dandelion", 10 },
+            { "forget-me-not", 9 },
+            { "wilted poppy", 8 },
+            { "four leaf clover", 7 },
+            { "tattered rope", 6 },
+            { "spool of wire", 5 },
+            { "worn bag", 4 },  
+            { "wild herbs", 3 },
+            { "patch of hair", 2 },
+            { "scrap of cloth", 1 },
+            { "silken thread", 10 },
+            { "fresh mushroom", 9 },
+
+            //wooden
+            { "entangled vine",  10 },
+            { "twig bundle",  9 },
+            { "scroll tube",  8 },
+            { "wooden box",  7 },
+            { "charred torch",  6 },
+            { "humanoid figurine",  5 },
+            { "animal figurine",  4 },
+            { "old wand",  3 },
+            { "used plate",  2 },
+            { "old cask",  1 },
+            { "rotting branch",  10 },
+            { "old root",  9 },
+            { "broken splinter",  8 },
+            { "wooden dice",  7 },
+            { "empty dye pot",  6 },
+            { "hardwood chest",  5 },
+            { "small basket",  4 },
+            { "driftwood totem",  3 },
+            { "scribbled note",  2 },
+            { "dusty scroll",  1 },
+            { "timeworn book", 10 },
+
+            //metal
+            { "silver coin", 10},
+              { "brass coin", 9 },
+              { "decorated brooch", 8 },
+              { "fishing hooks", 7 },
+              { "can of bait", 6 },
+              { "golden key", 5 },
+              { "silver key", 4 },
+              { "bronze key", 3 },
+              { "drinking horn", 2 },
+              { "polished mirror", 1 },
+              { "pile of old coins", 10 },
+              { "golden earring", 9 },
+              { "silver earring", 8 },
+              { "rusted animal trap", 7 },
+              { "chitin leg tip", 6 },
+              { "broken tusk", 5 },
+              { "damaged hoof", 4 },
+              { "dented carapace", 3 },
+              { "thick carapace", 2 },
+              { "red spinel", 1 },
+              { "amber nugget", 10 },
+              { "heliodor", 9 },
+              { "green emerald", 8 },
+              { "turquoise", 7 },
+              { "lapis lazuli", 6 },
+              { "cat eye's opal", 5 },
+              { "purple amethyst", 4 },
+              { "rough diamond", 3 },
+              { "black opal", 2 },
+              { "yellow tourmaline", 1 },
+              { "azurite", 10 },
+              { "topaz", 9 },
+              { "yellow topaz", 8 },
+              { "black diamond", 7 },
+              { "onyx", 6 },
+              { "obsidian", 5 },
+              { "moonstone", 4 },
+              { "jade", 3 },
+              { "green tourmaline", 2 },
+              { "chrysoprase", 1 },
+              { "malachite", 10 },
+              { "aventurine", 9 },
+              { "violet diamond", 8 },
+              { "red diamond", 7 },
+              { "blood red ruby", 6 },
+              { "polished onyx", 5 },
+              { "pearl", 4 },
+              { "cat eye's apatite", 3 },
+              { "water opal", 2 },
+              { "peridot", 1 },
+              { "kornerupine", 10 },
+              { "alexandrite", 9 },
+              { "carnelian", 8 },
+              { "rhodolite", 7 },
+              { "kunzite", 6 },
+              { "chrome diopside", 5 },
+              { "sphene", 4 },
+              { "zircon", 3 }
+        };
+
+
         public static List<Trashloot> Table = new List<Trashloot>()
         {
             new Trashloot()
@@ -305,15 +427,26 @@ namespace DOL.GS
         public override LootList GenerateLoot(GameNPC mob, GameObject killer)
         {
             LootList loot = base.GenerateLoot(mob, killer);
+            GamePlayer player = killer as GamePlayer;
+            if (killer is GameNPC && ((GameNPC)killer).Brain is IControlledBrain)
+            {
+                player = ((ControlledNpcBrain)((GameNPC)killer).Brain).GetPlayerOwner();
+            }
+            if (player == null) return loot;
+            // Makes sure all the items are correctly setup, hacky, but anyway, we'll be sure everythings done properly lol
 
-            if (mob.BodyType == (ushort)NpcTemplateMgr.eBodyType.None) return loot;
+            foreach (var kvp in TrashlootTier)
+            {
+                var item = Trashloot.Where(a => a.Name == kvp.Key).FirstOrDefault();
+                if (item == null)
+                {
+                    player.Debug($"{kvp.Key} trashloot hasn't been setup properly, inform a GM in Discord");
+                }
+            }
+
             try
             {
-                GamePlayer player = killer as GamePlayer;
-                if (killer is GameNPC && ((GameNPC)killer).Brain is IControlledBrain)
-                {
-                    player = ((ControlledNpcBrain)((GameNPC)killer).Brain).GetPlayerOwner();
-                }
+                
 
                 Console.WriteLine($"there are {Trashloot.Count} Trashloot items");
                 if (player == null)
@@ -369,46 +502,18 @@ namespace DOL.GS
                 if (!Util.Chance(chance))
                     return loot;
 
-                int itemBonus = 0;
 
-                Trashloot trashloot = null;
-                switch (mob.BodyType)
+                int tier = (int)(Math.Floor((double)mob.Level / 5)) + 1;
+                if (tier > 10) tier = 10;
+
+                var kvp = TrashlootTier.Where(A => A.Value == tier).OrderBy(a => System.Guid.NewGuid().ToString()).FirstOrDefault();
+                if (kvp.Key == null)
                 {
-                    case (ushort)NpcTemplateMgr.eBodyType.Humanoid:
-                        trashloot = Table.Where(t => t.MobBodyType == "Human").FirstOrDefault();
-                        break;
-                    case (ushort)NpcTemplateMgr.eBodyType.Giant:
-                        trashloot = Table.Where(t => t.MobBodyType == "Giant").FirstOrDefault();
-                        break;
-                    case (ushort)NpcTemplateMgr.eBodyType.Undead:
-                        trashloot = Table.Where(t => t.MobBodyType == "Undead").FirstOrDefault();
-                        break;
-                    case (ushort)NpcTemplateMgr.eBodyType.Demon:
-                        trashloot = Table.Where(t => t.MobBodyType == "Demon").FirstOrDefault();
-                        break;
-                    case (ushort)NpcTemplateMgr.eBodyType.Reptile:
-                        trashloot = Table.Where(t => t.MobBodyType == "Reptile").FirstOrDefault();
-                        break;
-                    case (ushort)NpcTemplateMgr.eBodyType.Animal:
-                        trashloot = Table.Where(t => t.MobBodyType == "Animal").FirstOrDefault();
-                        break;
-                    case (ushort)NpcTemplateMgr.eBodyType.Plant:
-                        trashloot = Table.Where(t => t.MobBodyType == "Plant").FirstOrDefault();
-                        break;
-                    case (ushort)NpcTemplateMgr.eBodyType.Elemental:
-                        trashloot = Table.Where(t => t.MobBodyType == "Elemental").FirstOrDefault();
-                        break;
-                    case (ushort)NpcTemplateMgr.eBodyType.Magical:
-                        trashloot = Table.Where(t => t.MobBodyType == "Magical").FirstOrDefault();
-                        break;
-                    case (ushort)NpcTemplateMgr.eBodyType.Dragon:
-                        trashloot = Table.Where(t => t.MobBodyType == "Dragon").FirstOrDefault();
-                        break;
-                    case (ushort)NpcTemplateMgr.eBodyType.Insect:
-                        trashloot = Table.Where(t => t.MobBodyType == "Insect").FirstOrDefault();
-                        break;
+                    log.Error($"{mob.BodyType.ToString()} trashloot not setup properly");
+                    return loot;
                 }
-                if (trashloot == null || trashloot.LootTable.Count == 0)
+                ItemTemplate item = Trashloot.Where(a => a.Name == kvp.Key).FirstOrDefault();
+                if (item == null)
                 {
                     player.Out.SendMessage(
                         $"{mob.BodyType.ToString()} trashloot not setup properly",
@@ -418,12 +523,8 @@ namespace DOL.GS
                     log.Error($"{mob.BodyType.ToString()} trashloot not setup properly");
                     return loot;
                 }
-                string idnb = trashloot.LootTable
-                    .OrderBy(a => System.Guid.NewGuid().ToString())
-                    .FirstOrDefault()
-                    .Item2;
 
-                ItemTemplate item = Trashloot.Where(A => A.Id_nb == idnb).FirstOrDefault();
+                //ItemTemplate item = Trashloot.Where(A => A.Id_nb == idnb).FirstOrDefault();
                 if (item == null)
                 {
                     log.Error($"Trashloot item null for body type {mob.BodyType}");
