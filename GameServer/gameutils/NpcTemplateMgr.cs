@@ -73,8 +73,8 @@ namespace DOL.GS
 				lock (m_mobTemplates.SyncRoot)
 				{
 					m_mobTemplates.Clear();
-					var objs = GameServer.Database.SelectAllObjects<DBNpcTemplate>();
-					foreach (DBNpcTemplate dbTemplate in objs)
+					var objs = GameServer.Database.SelectAllObjects<DbNpcTemplate>();
+					foreach (DbNpcTemplate dbTemplate in objs)
 					{
 						try
                         {
@@ -106,10 +106,10 @@ namespace DOL.GS
 			{
 				lock (m_mobTemplates.SyncRoot)
 				{
-					var objs = GameServer.Database.SelectAllObjects<DBNpcTemplate>();
+					var objs = GameServer.Database.SelectAllObjects<DbNpcTemplate>();
 
 					// remove all the db templates
-					foreach (DBNpcTemplate dbTemplate in objs)
+					foreach (DbNpcTemplate dbTemplate in objs)
 					{
                         try
                         {
@@ -122,7 +122,7 @@ namespace DOL.GS
 					}
 
 					// add them back in
-					foreach (DBNpcTemplate dbTemplate in objs)
+					foreach (DbNpcTemplate dbTemplate in objs)
 					{
                         try
                         {

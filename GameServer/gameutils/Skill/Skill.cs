@@ -167,7 +167,7 @@ namespace DOL.GS
 
 	public class Song : Spell
 	{
-		public Song(DBSpell spell, int requiredLevel)
+		public Song(DbSpell spell, int requiredLevel)
 			: base(spell, requiredLevel)
 		{
 		}

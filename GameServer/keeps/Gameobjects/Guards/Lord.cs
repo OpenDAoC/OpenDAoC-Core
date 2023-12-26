@@ -29,7 +29,7 @@ namespace DOL.GS.Keeps
             get
             {
                 // PvE Lords drop stacks of dreaded seals instead of giving RP directly
-                if (Realm == eRealm.None && GameServer.Instance.Configuration.ServerType == eGameServerType.GST_PvE)
+                if (Realm == eRealm.None && GameServer.Instance.Configuration.ServerType == EGameServerType.GST_PvE)
                     return 0;
 
                 long duration = (GameLoop.GameLoopTime - m_lastSpawnTime) / 1000L;
@@ -55,7 +55,7 @@ namespace DOL.GS.Keeps
             get
             {
                 // PvE Lords drop stacks of dreaded seals instead of giving RP directly
-                if (Realm == eRealm.None && GameServer.Instance.Configuration.ServerType == eGameServerType.GST_PvE)
+                if (Realm == eRealm.None && GameServer.Instance.Configuration.ServerType == EGameServerType.GST_PvE)
                     return 0;
 
                 long duration = (GameLoop.GameLoopTime - m_lastSpawnTime) / 1000L;
@@ -152,7 +152,7 @@ namespace DOL.GS.Keeps
                     {
                         if (this.Component != null)
                         {
-                            Database.KeepCaptureLog keeplog = new Database.KeepCaptureLog();
+                            Database.DbKeepCaptureLog keeplog = new Database.DbKeepCaptureLog();
                             keeplog.KeepName = Component.Keep.Name;
 
                             if (Component.Keep is GameKeep)
@@ -367,7 +367,7 @@ namespace DOL.GS.Keeps
 
         protected override KeepGuardBrain GetBrain() => new LordBrain();
 
-        public override void AutoSetStats(Mob dbMob = null)
+        public override void AutoSetStats(DbMob dbMob = null)
         {
             Strength = (short) (Properties.LORD_AUTOSET_STR_BASE + Level * Properties.LORD_AUTOSET_STR_MULTIPLIER);
             Constitution = (short) (Properties.LORD_AUTOSET_CON_BASE + Level * Properties.LORD_AUTOSET_CON_MULTIPLIER);
@@ -384,8 +384,8 @@ namespace DOL.GS.Keeps
             }
             else
             {
-                if (GameServer.Instance.Configuration.ServerType == eGameServerType.GST_PvE
-                    || GameServer.Instance.Configuration.ServerType == eGameServerType.GST_PvP)
+                if (GameServer.Instance.Configuration.ServerType == EGameServerType.GST_PvE
+                    || GameServer.Instance.Configuration.ServerType == EGameServerType.GST_PvP)
                 {
                     // In PvE & PvP servers, lords are really just mobs farmed for seals.
                     int iVariance = 1000 * Math.Abs(Properties.GUARD_RESPAWN_VARIANCE);

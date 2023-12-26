@@ -27,7 +27,7 @@ namespace DOL.GS.RealmAbilities
 	public class WildPowerAbility : RAPropertyEnhancer
 	{
 
-		public WildPowerAbility(DBAbility dba, int level)
+		public WildPowerAbility(DbAbility dba, int level)
 			: base(dba, level, eProperty.CriticalSpellHitChance)
 		{
 		}
@@ -74,7 +74,7 @@ namespace DOL.GS.RealmAbilities
 	/// </summary>
 	public class MasteryOfMageryAbility : RAPropertyEnhancer
 	{
-		public MasteryOfMageryAbility(DBAbility dba, int level)
+		public MasteryOfMageryAbility(DbAbility dba, int level)
 			: base(dba, level, eProperty.SpellDamage)
 		{
 		}
@@ -94,7 +94,7 @@ namespace DOL.GS.RealmAbilities
 	/// </summary>
 	public class WildHealingAbility : RAPropertyEnhancer
 	{
-		public WildHealingAbility(DBAbility dba, int level)
+		public WildHealingAbility(DbAbility dba, int level)
 			: base(dba, level, eProperty.CriticalHealHitChance)
 		{
 		}
@@ -140,7 +140,7 @@ namespace DOL.GS.RealmAbilities
 	/// </summary>
 	public class MasteryOfHealingAbility : RAPropertyEnhancer
 	{
-		public MasteryOfHealingAbility(DBAbility dba, int level)
+		public MasteryOfHealingAbility(DbAbility dba, int level)
 			: base(dba, level, eProperty.HealingEffectiveness)
 		{
 		}
@@ -159,7 +159,7 @@ namespace DOL.GS.RealmAbilities
 	/// </summary>
 	public class MasteryOfFocusAbility : RAPropertyEnhancer
 	{
-		public MasteryOfFocusAbility(DBAbility dba, int level) : base(dba, level, eProperty.SpellLevel) { }
+		public MasteryOfFocusAbility(DbAbility dba, int level) : base(dba, level, eProperty.SpellLevel) { }
 
 		public override int GetAmountForLevel(int level)
 		{

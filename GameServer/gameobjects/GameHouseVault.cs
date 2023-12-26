@@ -1,24 +1,5 @@
-/*
- * DAWN OF LIGHT - The first free open source DAoC server emulator
- * 
- * This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 2
- * of the License, or (at your option) any later version.
- * 
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- * 
- * You should have received a copy of the GNU General Public License
- * along with this program; if not, write to the Free Software
- * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
- *
- */
 using System;
 using System.Collections;
-using System.Collections.Generic;
 using DOL.Database;
 using DOL.GS.Housing;
 
@@ -34,13 +15,13 @@ namespace DOL.GS
 
 		private readonly string _templateID;
 		private readonly object _vaultLock = new object();
-		private DBHouseHookpointItem _hookedItem;
+		private DbHouseHookPointItem _hookedItem;
 
 		/// <summary>
 		/// Create a new house vault.
 		/// </summary>
 		/// <param name="vaultIndex"></param>
-		public GameHouseVault(ItemTemplate itemTemplate, int vaultIndex)
+		public GameHouseVault(DbItemTemplate itemTemplate, int vaultIndex)
 		{
 			if (itemTemplate == null)
 				throw new ArgumentNullException();
@@ -78,7 +59,7 @@ namespace DOL.GS
                 return false;
 
             // register vault in the DB.
-            var hookedItem = new DBHouseHookpointItem
+            var hookedItem = new DbHouseHookPointItem
             {
                 HouseNumber = house.HouseNumber,
                 HookpointID = hookpointID,
@@ -87,7 +68,7 @@ namespace DOL.GS
                 Index = (byte)Index
             };
 
-            var hpitem = DOLDB<DBHouseHookpointItem>.SelectObjects(DB.Column("HouseNumber").IsEqualTo(house.HouseNumber).And(DB.Column("HookpointID").IsEqualTo(hookpointID)));
+            var hpitem = DOLDB<DbHouseHookPointItem>.SelectObjects(DB.Column("HouseNumber").IsEqualTo(house.HouseNumber).And(DB.Column("HookpointID").IsEqualTo(hookpointID)));
 
 			// if there isn't anything already on this hookpoint then add it to the DB
 			if (hpitem.Count == 0)
@@ -105,7 +86,7 @@ namespace DOL.GS
 		/// <param name="house"></param>
 		/// <param name="hookedItem"></param>
 		/// <returns></returns>
-		public bool Attach(House house, DBHouseHookpointItem hookedItem)
+		public bool Attach(House house, DbHouseHookPointItem hookedItem)
 		{
 			if (house == null || hookedItem == null)
 				return false;
@@ -203,54 +184,6 @@ namespace DOL.GS
 			}
 
 			return true;
-		}
-
-		/// <summary>
-		/// Send inventory updates to all players actively viewing this vault;
-		/// players that are too far away will be considered inactive.
-		/// </summary>
-		/// <param name="updateItems"></param>
-		protected override void NotifyObservers(GamePlayer player, IDictionary<int, InventoryItem> updateItems)
-		{
-			var inactiveList = new List<string>();
-			bool hasUpdatedPlayer = false;
-
-			lock (_vaultLock)
-			{
-				foreach (GamePlayer observer in _observers.Values)
-				{
-					if (observer.ActiveInventoryObject != this)
-					{
-						inactiveList.Add(observer.Name);
-						continue;
-					}
-
-					if (!IsWithinRadius(observer, WorldMgr.INFO_DISTANCE))
-					{
-						observer.ActiveInventoryObject = null;
-						inactiveList.Add(observer.Name);
-
-						continue;
-					}
-
-					observer.Client.Out.SendInventoryItemsUpdate(updateItems, PacketHandler.eInventoryWindowType.Update);
-
-					if (observer == player)
-						hasUpdatedPlayer = true;
-				}
-
-				// now remove all inactive observers.
-				foreach (string observerName in inactiveList)
-				{
-					_observers.Remove(observerName);
-				}
-
-				// The above code is suspect, it seems to work 80% of the time, so let's make sure we update the player doing the move - Tolakram
-				if (hasUpdatedPlayer == false)
-				{
-					player.Client.Out.SendInventoryItemsUpdate(updateItems, PacketHandler.eInventoryWindowType.Update);
-				}
-			}
 		}
 
 		/// <summary>

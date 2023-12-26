@@ -8,7 +8,7 @@ namespace DOL.GS.RealmAbilities
 {
     public class AtlasOF_RuneOfDecimation : TimedRealmAbility
     {
-        public AtlasOF_RuneOfDecimation(DBAbility dba, int level) : base(dba, level) { }
+        public AtlasOF_RuneOfDecimation(DbAbility dba, int level) : base(dba, level) { }
 
         public const int m_duration = 1200000; // 20 minutes
         public override int MaxLevel { get { return 1; } }
@@ -16,7 +16,7 @@ namespace DOL.GS.RealmAbilities
         public override int CostForUpgrade(int level) { return 14; }
         public override bool CheckRequirement(GamePlayer player) { return player.Level >= 40; }
 
-        private DBSpell m_dbspell;
+        private DbSpell m_dbspell;
         private Spell m_spell = null;
         private SpellLine m_spellline;
         private GamePlayer m_player;

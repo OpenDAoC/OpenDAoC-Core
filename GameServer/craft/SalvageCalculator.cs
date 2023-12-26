@@ -160,7 +160,7 @@ namespace DOL.GS.SalvageCalc
 
     public class SalvageCalculator
     {
-        public SalvageReturn GetSalvage(eRealm realm, InventoryItem Item, GamePlayer player = null)
+        public SalvageReturn GetSalvage(GamePlayer Player, DbInventoryItem Item)
         {
             SalvageReturn Yield = new SalvageReturn();
 

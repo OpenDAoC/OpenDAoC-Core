@@ -1,22 +1,3 @@
-/*
- * DAWN OF LIGHT - The first free open source DAoC server emulator
- *
- * This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 2
- * of the License, or (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program; if not, write to the Free Software
- * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
- *
- */
-
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -175,7 +156,7 @@ namespace DOL.GS
 		/// <summary>
 		/// This variable holds the accountdata
 		/// </summary>
-		protected Account m_account;
+		protected DbAccount m_account;
 
 		/// <summary>
 		/// This variable holds the active charindex
@@ -217,17 +198,12 @@ namespace DOL.GS
 		/// <summary>
 		/// Holds the time of the last ping
 		/// </summary>
-		protected long m_pingTime = DateTime.Now.Ticks; // give ping time on creation
+		protected long m_pingTime = GameLoop.GetCurrentTime(); // give ping time on creation
 
 		/// <summary>
 		/// This variable holds all info about the active player
 		/// </summary>
 		protected GamePlayer m_player;
-
-		/// <summary>
-		/// This variable holds the sessionid
-		/// </summary>
-		protected int m_sessionID;
 
 		/// <summary>
 		/// This variable holds the UDP endpoint of this client
@@ -242,8 +218,8 @@ namespace DOL.GS
 		/// <summary>
 		/// Holds the time of the last UDP ping
 		/// </summary>
-		protected long m_udpPingTime = DateTime.Now.Ticks;
-		
+		protected long m_udpPingTime = GameLoop.GetCurrentTime();
+
 		/// <summary>
 		/// Custom Account Params
 		/// </summary>
@@ -310,7 +286,7 @@ namespace DOL.GS
 				if ((oldState != eClientState.Playing && value == eClientState.Playing) ||
 				    (oldState != eClientState.CharScreen && value == eClientState.CharScreen))
 				{
-					PingTime = DateTime.Now.Ticks;
+					PingTime = GameLoop.GetCurrentTime();
 				}
 
 				if (Player != null && value == eClientState.Playing)
@@ -363,14 +339,14 @@ namespace DOL.GS
 		/// <summary>
 		/// Gets or sets the account being used by this client
 		/// </summary>
-		public Account Account
+		public DbAccount Account
 		{
 			get { return m_account; }
 			set
 			{
 				m_account = value;
 				// Load Custom Params
-				this.InitFromCollection<AccountXCustomParam>(value.CustomParams, param => param.KeyName, param => param.Value);
+				this.InitFromCollection<DbAccountXCustomParam>(value.CustomParams, param => param.KeyName, param => param.Value);
 				GameEventMgr.Notify(GameClientEvent.AccountLoaded, this);
 			}
 		}
@@ -405,11 +381,7 @@ namespace DOL.GS
 		/// <summary>
 		/// Gets or sets the session ID for this client
 		/// </summary>
-		public int SessionID
-		{
-			get { return m_sessionID; }
-			internal set { m_sessionID = value; }
-		}
+		public int SessionID => EntityManagerId.Value + 1;
 
 		/// <summary>
 		/// Gets/Sets the time of last ping packet
@@ -504,7 +476,7 @@ namespace DOL.GS
 			get { return m_customParams; }
 			set
 			{
-				Account.CustomParams = value.SelectMany(kv => kv.Value.Select(val => new AccountXCustomParam(Account.Name, kv.Key, val))).ToArray();
+				Account.CustomParams = value.SelectMany(kv => kv.Value.Select(val => new DbAccountXCustomParam(Account.Name, kv.Key, val))).ToArray();
 				m_customParams = value;
 			}
 		}
@@ -586,28 +558,18 @@ namespace DOL.GS
 		/// </summary>
 		public override void OnDisconnect()
 		{
-			bool linkdead = false;
-
 			try
 			{
-				EntityManager.Remove(this);
-
-				if (PacketProcessor != null)
-					PacketProcessor.OnDisconnect();
-
 				//If we went linkdead and we were inside the game
 				//we don't let the player disappear!
 				if (ClientState == eClientState.Playing)
 				{
 					OnLinkdeath();
-					linkdead = true;
 					return;
 				}
 
 				if (ClientState == eClientState.WorldEnter && Player != null)
-				{
 					Player.SaveIntoDatabase();
-				}
 			}
 			catch (Exception e)
 			{
@@ -617,7 +579,7 @@ namespace DOL.GS
 			finally
 			{
 				// Make sure the client is disconnected even on errors but only if OnLinkDeath() wasn't called.
-				if(!linkdead)
+				if (ClientState != eClientState.Linkdead)
 					Quit();
 			}
 		}
@@ -627,7 +589,7 @@ namespace DOL.GS
 		/// </summary>
 		public override void OnConnect()
 		{
-			EntityManager.Add(this);
+			ClientService.OnClientConnect(this);
 			GameEventMgr.Notify(GameClientEvent.Connected, this);
 		}
 
@@ -635,7 +597,7 @@ namespace DOL.GS
 		{
 			LoadPlayer(accountindex, Properties.PLAYER_CLASS);
 		} 
-		public void LoadPlayer(DOLCharacters dolChar)
+		public void LoadPlayer(DbCoreCharacter dolChar)
 		{
 			LoadPlayer(dolChar, Properties.PLAYER_CLASS);
 		}
@@ -644,16 +606,15 @@ namespace DOL.GS
 		{
 			// refreshing Account to load any changes from the DB
 			GameServer.Database.FillObjectRelations(m_account);
-			DOLCharacters dolChar = m_account.Characters[accountindex];
+			DbCoreCharacter dolChar = m_account.Characters[accountindex];
 			LoadPlayer(dolChar, playerClass);
 		}
-
 
 		/// <summary>
 		/// Loads a player from the DB
 		/// </summary>
 		/// <param name="accountindex">Index of the character within the account</param>
-		public void LoadPlayer(DOLCharacters dolChar, string playerClass)
+		public void LoadPlayer(DbCoreCharacter dolChar, string playerClass)
 		{
 			m_activeCharIndex = 0;
 			foreach (var ch in Account.Characters)
@@ -720,7 +681,7 @@ namespace DOL.GS
 						//Time playing
 						var connectedtime = DateTime.Now.Subtract(m_account.LastLogin).TotalMinutes;
 						//Lets get our player from DB.
-						var getp = GameServer.Database.FindObjectByKey<DOLCharacters>(m_player.InternalID);
+						var getp = GameServer.Database.FindObjectByKey<DbCoreCharacter>(m_player.InternalID);
 						//Let get saved poistion from DB.
 						int[] oldloc = { getp.Xpos, getp.Ypos, getp.Zpos, getp.Direction, getp.Region };
 						//Lets get current player Gloc.
@@ -772,7 +733,7 @@ namespace DOL.GS
 
 			//If we have no sessionid we simply disconnect
 			GamePlayer curPlayer = Player;
-			if (m_sessionID == 0 || curPlayer == null)
+			if (SessionID == 0 || curPlayer == null)
 			{
 				Quit();
 			}
@@ -796,18 +757,14 @@ namespace DOL.GS
 				try
 				{
 					eClientState oldClientState = ClientState;
-					if (m_sessionID != 0)
+
+					if (SessionID != 0)
 					{
-						if (oldClientState == eClientState.Playing || oldClientState == eClientState.WorldEnter ||
-						    oldClientState == eClientState.Linkdead)
+						if (oldClientState is eClientState.Playing or eClientState.WorldEnter or eClientState.Linkdead)
 						{
 							try
 							{
-								if (Player != null)
-								{
-									Player.Quit(true); //calls delete
-								}
-								//m_player.Delete(true);
+								Player?.Quit(true); // Calls delete.
 							}
 							catch (Exception e)
 							{
@@ -817,8 +774,7 @@ namespace DOL.GS
 
 						try
 						{
-							//Now free our objid and sessionid again
-							WorldMgr.RemoveClient(this); //calls RemoveSessionID -> player.Delete
+							Player?.Delete();
 						}
 						catch (Exception e)
 						{
@@ -827,8 +783,6 @@ namespace DOL.GS
 					}
 
 					ClientState = eClientState.Disconnected;
-					//Player = null;
-
 					GameEventMgr.Notify(GameClientEvent.Disconnected, this);
 
 					if (Account != null)
@@ -837,17 +791,16 @@ namespace DOL.GS
 						{
 							if (m_udpEndpoint != null)
 							{
-								log.Info("(" + m_udpEndpoint.Address + ") " + Account.Name + " just disconnected!");
+								log.Info($"({m_udpEndpoint.Address}) {Account.Name} just disconnected.");
 							}
 							else
 							{
-								log.Info("(" + TcpEndpoint + ") " + Account.Name + " just disconnected!");
+								log.Info($"({TcpEndpoint}) {Account.Name} just disconnected.");
 							}
 						}
+
 						Account.LastDisconnected = DateTime.Now;
 						GameServer.Database.SaveObject(Account);
-
-						// log disconnect
 						AuditMgr.AddAuditEntry(this, AuditType.Account, AuditSubtype.AccountLogout, "", Account.Name);
 					}
 				}

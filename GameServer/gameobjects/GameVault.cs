@@ -1,29 +1,9 @@
-/*
- * DAWN OF LIGHT - The first free open source DAoC server emulator
- * 
- * This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 2
- * of the License, or (at your option) any later version.
- * 
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- * 
- * You should have received a copy of the GNU General Public License
- * along with this program; if not, write to the Free Software
- * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
- *
- */
-using System;
 using System.Collections.Generic;
 using DOL.Database;
 using DOL.GS.PacketHandler;
 
 namespace DOL.GS
 {
-
 	/// <summary>
 	/// A vault.
 	/// </summary>
@@ -128,11 +108,11 @@ namespace DOL.GS
 		/// <summary>
 		/// Inventory for this vault.
 		/// </summary>
-		public virtual Dictionary<int, InventoryItem> GetClientInventory(GamePlayer player)
+		public virtual Dictionary<int, DbInventoryItem> GetClientInventory(GamePlayer player)
 		{
-			var inventory = new Dictionary<int, InventoryItem>();
+			var inventory = new Dictionary<int, DbInventoryItem>();
 			int slotOffset = -FirstDBSlot + (int)(eInventorySlot.HousingInventory_First);
-			foreach (InventoryItem item in DBItems(player))
+			foreach (DbInventoryItem item in DBItems(player))
 			{
 				if (item != null)
 				{
@@ -180,10 +160,10 @@ namespace DOL.GS
 		/// <summary>
 		/// List of items in the vault.
 		/// </summary>
-		public IList<InventoryItem> DBItems(GamePlayer player = null)
+		public IList<DbInventoryItem> DBItems(GamePlayer player = null)
 		{
 			var filterBySlot = DB.Column("SlotPosition").IsGreaterOrEqualTo(FirstDBSlot).And(DB.Column("SlotPosition").IsLessOrEqualTo(LastDBSlot));
-			return DOLDB<InventoryItem>.SelectObjects(DB.Column("OwnerID").IsEqualTo(GetOwner(player)).And(filterBySlot));
+			return DOLDB<DbInventoryItem>.SelectObjects(DB.Column("OwnerID").IsEqualTo(GetOwner(player)).And(filterBySlot));
 		}
 
 		/// <summary>
@@ -218,7 +198,7 @@ namespace DOL.GS
 		/// <summary>
 		/// Move an item from, to or inside a house vault.  From IGameInventoryObject
 		/// </summary>
-		public virtual bool MoveItem(GamePlayer player, ushort fromSlot, ushort toSlot)
+		public virtual bool MoveItem(GamePlayer player, ushort fromSlot, ushort toSlot, ushort count)
 		{
 			if (fromSlot == toSlot)
 			{
@@ -253,8 +233,8 @@ namespace DOL.GS
 				return false;
 			}
 
-			InventoryItem itemInFromSlot = player.Inventory.GetItem((eInventorySlot)fromSlot);
-			InventoryItem itemInToSlot = player.Inventory.GetItem((eInventorySlot)toSlot);
+			DbInventoryItem itemInFromSlot = player.Inventory.GetItem((eInventorySlot)fromSlot);
+			DbInventoryItem itemInToSlot = player.Inventory.GetItem((eInventorySlot)toSlot);
 
 			// Check for a swap to get around not allowing non-tradables in a housing vault - Tolakram
 			if (fromHousing && itemInToSlot != null && itemInToSlot.IsTradable == false && !(this is AccountVault))
@@ -274,25 +254,9 @@ namespace DOL.GS
 				return false;
 			}
 
-			// let's move it
-
 			lock (m_vaultSync)
 			{
-				if (fromHousing)
-				{
-					if (toHousing)
-					{
-						NotifyObservers(player, this.MoveItemInsideObject(player, (eInventorySlot)fromSlot, (eInventorySlot)toSlot));
-					}
-					else
-					{
-						NotifyObservers(player, this.MoveItemFromObject(player, (eInventorySlot)fromSlot, (eInventorySlot)toSlot));
-					}
-				}
-				else if (toHousing)
-				{
-					NotifyObservers(player, this.MoveItemToObject(player, (eInventorySlot)fromSlot, (eInventorySlot)toSlot));
-				}
+				this.NotifyPlayers(this, player, _observers, this.MoveItem(player, (eInventorySlot) fromSlot, (eInventorySlot) toSlot, count));
 			}
 
 			return true;
@@ -301,17 +265,17 @@ namespace DOL.GS
 		/// <summary>
 		/// Add an item to this object
 		/// </summary>
-		public virtual bool OnAddItem(GamePlayer player, InventoryItem item)
+		public virtual bool OnAddItem(GamePlayer player, DbInventoryItem item)
 		{
-			return false;
+			return true;
 		}
 
 		/// <summary>
 		/// Remove an item from this object
 		/// </summary>
-		public virtual bool OnRemoveItem(GamePlayer player, InventoryItem item)
+		public virtual bool OnRemoveItem(GamePlayer player, DbInventoryItem item)
 		{
-			return false;
+			return true;
 		}
 
 
@@ -320,18 +284,7 @@ namespace DOL.GS
 		/// </summary>
 		public virtual bool SetSellPrice(GamePlayer player, ushort clientSlot, uint price)
 		{
-			return false;
-		}
-
-
-		/// <summary>
-		/// Send inventory updates to all players actively viewing this vault;
-		/// players that are too far away will be considered inactive.
-		/// </summary>
-		/// <param name="updateItems"></param>
-		protected virtual void NotifyObservers(GamePlayer player, IDictionary<int, InventoryItem> updateItems)
-		{
-			player.Client.Out.SendInventoryItemsUpdate(updateItems, eInventoryWindowType.Update);
+			return true;
 		}
 
 		/// <summary>

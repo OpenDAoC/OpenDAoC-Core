@@ -65,10 +65,7 @@ namespace DOL.GS.Spells
 			set { m_stage = value; }
 		}
 		protected int m_stage = 0;
-		/// <summary>
-		/// Use to store Time when the delayedcast started
-		/// </summary>
-		protected long m_started = 0;
+
 		/// <summary>
 		/// Shall we start the reuse timer
 		/// </summary>
@@ -105,7 +102,7 @@ namespace DOL.GS.Spells
 			get { return true; }
 		}
 		
-		protected InventoryItem m_spellItem = null;
+		protected DbInventoryItem m_spellItem = null;
 
 		/// <summary>
 		/// Ability that casts a spell
@@ -121,13 +118,6 @@ namespace DOL.GS.Spells
 		/// AttackData result for this spell, if any
 		/// </summary>
 		protected AttackData m_lastAttackData = null;
-		/// <summary>
-		/// AttackData result for this spell, if any
-		/// </summary>
-		public AttackData LastAttackData
-		{
-			get { return m_lastAttackData; }
-		}
 
 		/// <summary>
 		/// The property key for the interrupt timeout
@@ -294,7 +284,7 @@ namespace DOL.GS.Spells
 		/// <returns>true if right instrument</returns>
 		protected bool CheckInstrument()
 		{
-			InventoryItem instrument = Caster.ActiveWeapon;
+			DbInventoryItem instrument = Caster.ActiveWeapon;
 
 			if (instrument is not {Object_Type: (int)eObjectType.Instrument} || (instrument.DPS_AF != 4 && instrument.DPS_AF != m_spell.InstrumentRequirement))
 				return false;
@@ -347,69 +337,7 @@ namespace DOL.GS.Spells
 			return false;
 		}
 
-		/// <summary>
-		/// Cancels all pulsing spells
-		/// </summary>
-		/// <param name="living"></param>
-// 		public static void CancelAllPulsingSpells(GameLiving living)
-// 		{
-// 			//[Takii] I updated this method so things would compile but the only call to it is currently commented and its unclear if we want to keep it.
-// 
-// 			List<IConcentrationEffect> pulsingSpells = new List<IConcentrationEffect>();
-// 
-// 			GamePlayer player = living as GamePlayer;
-// 
-// 			lock (living.ConcentrationEffects)
-// 			{
-// 				for (int i = 0; i < living.ConcentrationEffects.Count; i++)
-// 				{
-// 					ECSPulseEffect effect = living.ConcentrationEffects[i] as ECSPulseEffect;
-// 					if (effect == null)
-// 						continue;
-// 
-// 					if (player != null && player.CharacterClass.MaxPulsingSpells > 1)
-// 						pulsingSpells.Add(effect);
-// 					else
-// 						EffectService.RequestCancelEffect(effect);
-// 				}
-// 			}
-// 
-// 			// Non-concentration spells are grouped at the end of GameLiving.ConcentrationEffects.
-// 			// The first one is added at the very end; successive additions are inserted just before the last element
-// 			// which results in the following ordering:
-// 			// Assume pulsing spells A, B, C, and D were added in that order; X, Y, and Z represent other spells
-// 			// ConcentrationEffects = { X, Y, Z, ..., B, C, D, A }
-// 			// If there are only ever 2 or less pulsing spells active, then the oldest one will always be at the end.
-// 			// However, if an update or modification allows more than 2 to be active, the goofy ordering of the spells
-// 			// will prevent us from knowing which spell is the oldest and should be canceled - we can go ahead and simply
-// 			// cancel the last spell in the list (which will result in inconsistent behavior) or change the code that adds
-// 			// spells to ConcentrationEffects so that it enforces predictable ordering.
-// 			if (pulsingSpells.Count > 1)
-// 			{
-// 				ECSPulseEffect effect = pulsingSpells[pulsingSpells.Count - 1] as ECSPulseEffect;
-// 				if (effect != null)
-// 				{
-// 					EffectService.RequestCancelEffect(effect);
-// 				}
-// 			}
-// 		}
-
 		#endregion
-
-		/// <summary>
-		/// Sets the target of the spell to the caster for beneficial effects when not selecting a valid target
-		///		ie. You're in the middle of a fight with a mob and want to heal yourself.  Rather than having to switch
-		///		targets to yourself to healm and then back to the target, you can just heal yourself
-		/// </summary>
-		/// <param name="target">The current target of the spell, changed to the player if appropriate</param>
-		protected virtual void AutoSelectCaster(ref GameLiving target)
-		{
-			GameNPC npc = target as GameNPC;
-			if (Spell.Target.ToUpper() == "REALM" && Caster is GamePlayer &&
-				(npc == null || npc.Realm != Caster.Realm || (npc.Flags & GameNPC.eFlags.PEACE) != 0))
-				target = Caster;
-		}
-
 
 		public virtual void CreateECSEffect(ECSGameEffectInitParams initParams)
 		{
@@ -423,7 +351,6 @@ namespace DOL.GS.Spells
 
 			new ECSPulseEffect(target, this, CalculateEffectDuration(target, effectiveness), freq, effectiveness, Spell.Icon);
 		}
-
 
 		/// <summary>
 		/// Is called when the caster moves
@@ -457,16 +384,21 @@ namespace DOL.GS.Spells
 				if (Spell.InstrumentRequirement == 0)
 				{
 					if (Caster is GamePlayer playerCaster)
+					{
 						// Message: You begin casting a {0} spell!
 						MessageToCaster(LanguageMgr.GetTranslation(playerCaster.Client, "SpellHandler.CastSpell.Msg.YouBeginCasting", Spell.Name), eChatType.CT_Spell);
+					}
 					if (Caster is NecromancerPet {Owner: GamePlayer casterOwner})
+					{
 						// Message: {0} begins casting a {1} spell!
 						casterOwner.Out.SendMessage(LanguageMgr.GetTranslation(casterOwner.Client.Account.Language, "SpellHandler.CastSpell.Msg.PetBeginsCasting", Caster.GetName(0, true), Spell.Name), eChatType.CT_Spell, eChatLoc.CL_SystemWindow);
+					}
 				}
-				else
-					if (Caster is GamePlayer songCaster)
-						// Message: You begin playing {0}!
-						MessageToCaster(LanguageMgr.GetTranslation(songCaster.Client, "SpellHandler.CastSong.Msg.YouBeginPlaying", Spell.Name), eChatType.CT_Spell);
+				else if (Caster is GamePlayer songCaster)
+				{
+					// Message: You begin playing {0}!
+					MessageToCaster(LanguageMgr.GetTranslation(songCaster.Client, "SpellHandler.CastSong.Msg.YouBeginPlaying", Spell.Name), eChatType.CT_Spell);
+				}
 			}
 		}
 
@@ -533,28 +465,39 @@ namespace DOL.GS.Spells
 
 			Target = selectedTarget;
 
-			if (Spell.Target == "Self")
-				// Self spells should ignore whatever we actually have selected.
-				Target = Caster;
-			else if (Spell.Target == "Pet")
+			switch (Spell.Target)
 			{
-				// Get the current target if we don't have one already.
-				if (Target == null)
-					Target = Caster?.TargetObject as GameLiving;
+				case eSpellTarget.SELF:
+				{
+					// Self spells should ignore whatever we actually have selected.
+					Target = Caster;
+					break;
+				}
+				case eSpellTarget.PET:
+				{
+					// Get the current target if we don't have one already.
+					if (Target == null)
+						Target = Caster?.TargetObject as GameLiving;
 
-				// Pet spells are automatically casted on the controlled NPC, but only if the current target isn't a subpet or a turret.
-				if (((Target as GameNPC)?.Brain as IControlledBrain)?.GetPlayerOwner() != Caster && Caster.ControlledBrain?.Body != null)
-					Target = Caster.ControlledBrain.Body;
-			}
-			else
-			{
-				// Get the current target if we don't have one already.
-				if (Target == null)
-					Target = Caster?.TargetObject as GameLiving;
+					// Pet spells are automatically casted on the controlled NPC, but only if the current target isn't a subpet or a turret.
+					if (((Target as GameNPC)?.Brain as IControlledBrain)?.GetPlayerOwner() != Caster && Caster.ControlledBrain?.Body != null)
+						Target = Caster.ControlledBrain.Body;
 
-				if (Target == null && Caster is NecromancerPet nPet)
-					Target = (nPet.Brain as NecromancerPetBrain).GetSpellTarget();
+					break;
+				}
+				default:
+				{
+					// Get the current target if we don't have one already.
+					if (Target == null)
+						Target = Caster?.TargetObject as GameLiving;
+
+					if (Target == null && Caster is NecromancerPet nPet)
+						Target = (nPet.Brain as NecromancerPetBrain).GetSpellTarget();
+
+					break;
+				}
 			}
+
 
 			// Initial LoS state.
 			HasLos = Caster.TargetInView;
@@ -610,7 +553,7 @@ namespace DOL.GS.Spells
 				if (playerCaster.Steed is GameSiegeRam)
 				{
 					if (!quiet)
-						MessageToCaster("You can't cast in a siegeram!", eChatType.CT_System);
+						MessageToCaster("You can't cast in a siege ram!", eChatType.CT_System);
 
 					return false;
 				}
@@ -720,129 +663,144 @@ namespace DOL.GS.Spells
 				}
 			}
 
-			string targetType = m_spell.Target.ToLower();
-
-			if (targetType == "pet")
+			switch (Spell.Target)
 			{
-				if (Target == null || ((Target as GameNPC)?.Brain as IControlledBrain)?.GetPlayerOwner() != Caster)
+				case eSpellTarget.PET:
 				{
-					if (!quiet)
-						MessageToCaster("You must cast this spell on a creature you are controlling.", eChatType.CT_System);
+					if (Target == null || ((Target as GameNPC)?.Brain as IControlledBrain)?.GetPlayerOwner() != Caster)
+					{
+						if (!quiet)
+							MessageToCaster("You must cast this spell on a creature you are controlling.", eChatType.CT_System);
 
-					return false;
+						return false;
+					}
+
+					break;
 				}
-			}
-			else if (targetType == "area")
-			{
-				if (!m_caster.IsWithinRadius(m_caster.GroundTarget, CalculateSpellRange()))
+				case eSpellTarget.AREA:
 				{
-					if (!quiet)
-						MessageToCaster("Your area target is out of range. Select a closer target.", eChatType.CT_SpellResisted);
+					if (!m_caster.IsWithinRadius(m_caster.GroundTarget, CalculateSpellRange()))
+					{
+						if (!quiet)
+							MessageToCaster("Your area target is out of range. Select a closer target.", eChatType.CT_SpellResisted);
 
-					return false;
+						return false;
+					}
+
+					break;
 				}
-			}
-			else if (targetType != "self" && targetType != "group" && targetType != "cone" && m_spell.Range > 0)
-			{
-				// All spells that need a target.
-
-				if (Target == null || Target.ObjectState != GameObject.eObjectState.Active)
+				case eSpellTarget.REALM:
+				case eSpellTarget.ENEMY:
+				case eSpellTarget.CORPSE:
 				{
-					if (!quiet)
-						MessageToCaster("You must select a target for this spell!", eChatType.CT_SpellResisted);
+					if (m_spell.Range <= 0)
+						break;
 
-					return false;
-				}
+					// All spells that need a target.
+					if (Target == null || Target.ObjectState != GameObject.eObjectState.Active)
+					{
+						if (!quiet)
+							MessageToCaster("You must select a target for this spell!", eChatType.CT_SpellResisted);
 
-				if (!m_caster.IsWithinRadius(Target, CalculateSpellRange()))
-				{
-					if (Caster is GamePlayer && !quiet)
-						MessageToCaster("That target is too far away!", eChatType.CT_SpellResisted);
+						return false;
+					}
 
-					Caster.Notify(GameLivingEvent.CastFailed, new CastFailedEventArgs(this, CastFailedEventArgs.Reasons.TargetTooFarAway));
+					if (!m_caster.IsWithinRadius(Target, CalculateSpellRange()))
+					{
+						if (Caster is GamePlayer && !quiet)
+							MessageToCaster("That target is too far away!", eChatType.CT_SpellResisted);
 
-					if (Caster is GameNPC npc)
-						npc.Follow(Target, Spell.Range - 100, GameNPC.STICK_MAXIMUM_RANGE);
+						Caster.Notify(GameLivingEvent.CastFailed, new CastFailedEventArgs(this, CastFailedEventArgs.Reasons.TargetTooFarAway));
 
-					return false;
-				}
+						if (Caster is GameNPC npc)
+							npc.Follow(Target, Spell.Range - 100, GameNPC.STICK_MAXIMUM_RANGE);
 
-				switch (m_spell.Target.ToLower())
-				{
-					case "enemy":
-						if (Target == m_caster)
+						return false;
+					}
+
+					switch (m_spell.Target)
+					{
+						case eSpellTarget.ENEMY:
 						{
-							if (!quiet)
-								MessageToCaster("You can't attack yourself! ", eChatType.CT_System);
+							if (Target == m_caster)
+							{
+								if (!quiet)
+									MessageToCaster("You can't attack yourself! ", eChatType.CT_System);
 
-							return false;
-						}
+								return false;
+							}
 
-						if (FindStaticEffectOnTarget(Target, typeof(NecromancerShadeEffect)) != null)
-						{
-							if (!quiet)
-								MessageToCaster("Invalid target.", eChatType.CT_System);
+							if (FindStaticEffectOnTarget(Target, typeof(NecromancerShadeEffect)) != null)
+							{
+								if (!quiet)
+									MessageToCaster("Invalid target.", eChatType.CT_System);
 
-							return false;
-						}
+								return false;
+							}
 
-						if (m_spell.SpellType == eSpellType.Charm && m_spell.CastTime == 0 && m_spell.Pulse != 0)
+							if (m_spell.SpellType == eSpellType.Charm && m_spell.CastTime == 0 && m_spell.Pulse != 0)
+								break;
+
+							if (Caster is TurretPet)
+								return true;
+
+							// Pet spells (shade) don't require the target to be in front.
+							if (!HasLos || m_spell.SpellType != eSpellType.PetSpell && !m_caster.IsObjectInFront(Target, 180))
+							{
+								if (!quiet)
+									MessageToCaster("Your target is not visible!", eChatType.CT_SpellResisted);
+
+								Caster.Notify(GameLivingEvent.CastFailed, new CastFailedEventArgs(this, CastFailedEventArgs.Reasons.TargetNotInView));
+								return false;
+							}
+
+							if (!GameServer.ServerRules.IsAllowedToAttack(Caster, Target, quiet))
+								return false;
+
 							break;
-
-						if (Caster is TurretPet)
-							return true;
-
-						// Pet spells (shade) don't require the target to be in front.
-						if (!HasLos || (m_spell.SpellType != eSpellType.PetSpell && !m_caster.IsObjectInFront(Target, 180)))
-						{
-							if (!quiet)
-								MessageToCaster("Your target is not visible!", eChatType.CT_SpellResisted);
-
-							Caster.Notify(GameLivingEvent.CastFailed, new CastFailedEventArgs(this, CastFailedEventArgs.Reasons.TargetNotInView));
-							return false;
 						}
-
-						if (!GameServer.ServerRules.IsAllowedToAttack(Caster, Target, quiet))
-							return false;
-
-						break;
-
-					case "corpse":
-						if (Target.IsAlive || !GameServer.ServerRules.IsSameRealm(Caster, Target, true))
+						case eSpellTarget.CORPSE:
 						{
-							if (!quiet)
-								MessageToCaster("This spell only works on dead members of your realm!", eChatType.CT_SpellResisted);
+							if (Target.IsAlive || !GameServer.ServerRules.IsSameRealm(Caster, Target, true))
+							{
+								if (!quiet)
+									MessageToCaster("This spell only works on dead members of your realm!", eChatType.CT_SpellResisted);
 
-							return false;
+								return false;
+							}
+
+							break;
 						}
+						case eSpellTarget.REALM:
+						{
+							if (!GameServer.ServerRules.IsSameRealm(Caster, Target, true))
+								return false;
 
-						break;
+							break;
+						}
+					}
 
-					case "realm":
-						if (!GameServer.ServerRules.IsSameRealm(Caster, Target, true))
-							return false;
+					if (!HasLos)
+					{
+						if (!quiet)
+							MessageToCaster("Your target is not visible!", eChatType.CT_SpellResisted);
 
-						break;
-				}
+						Caster.Notify(GameLivingEvent.CastFailed, new CastFailedEventArgs(this, CastFailedEventArgs.Reasons.TargetNotInView));
+						return false;
+					}
 
-				if (!HasLos && m_spell.Target.ToLower() != "pet")
-				{
-					if (!quiet)
-						MessageToCaster("Your target is not visible!", eChatType.CT_SpellResisted);
+					if (m_spell.Target != eSpellTarget.CORPSE && !Target.IsAlive)
+					{
+						if (!quiet)
+							MessageToCaster(Target.GetName(0, true) + " is dead!", eChatType.CT_SpellResisted);
 
-					Caster.Notify(GameLivingEvent.CastFailed, new CastFailedEventArgs(this, CastFailedEventArgs.Reasons.TargetNotInView));
-					return false;
-				}
+						return false;
+					}
 
-				if (m_spell.Target.ToLower() != "corpse" && !Target.IsAlive)
-				{
-					if (!quiet)
-						MessageToCaster(Target.GetName(0, true) + " is dead!", eChatType.CT_SpellResisted);
-
-					return false;
+					break;
 				}
 			}
-			
+
 			//Ryan: don't want mobs to have reductions in mana
 			if (Spell.Power != 0 && m_caster is GamePlayer && (m_caster as GamePlayer).CharacterClass.ID != (int)eCharacterClass.Savage && m_caster.Mana < PowerCost(Target) && EffectListService.GetAbilityEffectOnTarget(Caster, eEffect.QuickCast) == null && Spell.SpellType != eSpellType.Archery)
 			{
@@ -959,7 +917,7 @@ namespace DOL.GS.Spells
 				return false;
 			}
 
-			if (m_spell.Target.ToLower() == "area")
+			if (m_spell.Target == eSpellTarget.AREA)
 			{
 				if (!m_caster.IsWithinRadius(m_caster.GroundTarget, CalculateSpellRange()))
 				{
@@ -967,9 +925,9 @@ namespace DOL.GS.Spells
 					return false;
 				}
 			}
-			else if (m_spell.Target.ToLower() != "self" && m_spell.Target.ToLower() != "group" && m_spell.Target.ToLower() != "cone" && m_spell.Range > 0)
+			else if (m_spell.Target != eSpellTarget.SELF && m_spell.Target != eSpellTarget.GROUP && m_spell.Target != eSpellTarget.CONE && m_spell.Range > 0)
 			{
-				if (m_spell.Target.ToLower() != "pet")
+				if (m_spell.Target != eSpellTarget.PET)
 				{
 					// All other spells that need a target.
 					if (target == null || target.ObjectState != GameObject.eObjectState.Active)
@@ -991,7 +949,8 @@ namespace DOL.GS.Spells
 
 				switch (m_spell.Target)
 				{
-					case "Enemy":
+					case eSpellTarget.ENEMY:
+					{
 						if (m_spell.SpellType == eSpellType.Charm)
 							break;
 
@@ -1021,8 +980,9 @@ namespace DOL.GS.Spells
 							return false;
 
 						break;
-
-					case "Corpse":
+					}
+					case eSpellTarget.CORPSE:
+					{
 						if (target.IsAlive || !GameServer.ServerRules.IsSameRealm(Caster, target, true))
 						{
 							MessageToCaster("This spell only works on dead members of your realm!", eChatType.CT_SpellResisted);
@@ -1030,8 +990,9 @@ namespace DOL.GS.Spells
 						}
 
 						break;
-
-					case "Pet":
+					}
+					case eSpellTarget.PET:
+					{
 						if (!m_caster.IsWithinRadius(target, CalculateSpellRange()))
 						{
 							MessageToCaster("That target is too far away!", eChatType.CT_SpellResisted);
@@ -1039,6 +1000,7 @@ namespace DOL.GS.Spells
 						}
 
 						break;
+					}
 				}
 			}
 
@@ -1122,7 +1084,7 @@ namespace DOL.GS.Spells
 				return false;
 			}
 
-			if (m_spell.Target.ToLower() == "area")
+			if (m_spell.Target == eSpellTarget.AREA)
 			{
 				if (!m_caster.IsWithinRadius(m_caster.GroundTarget, CalculateSpellRange()))
 				{
@@ -1132,9 +1094,9 @@ namespace DOL.GS.Spells
 					return false;
 				}
 			}
-			else if (m_spell.Target.ToLower() != "self" && m_spell.Target.ToLower() != "group" && m_spell.Target.ToLower() != "cone" && m_spell.Range > 0)
+			else if (m_spell.Target is not eSpellTarget.SELF and not eSpellTarget.GROUP and not eSpellTarget.CONE && m_spell.Range > 0)
 			{
-				if (m_spell.Target.ToLower() != "pet")
+				if (m_spell.Target != eSpellTarget.PET)
 				{
 					//all other spells that need a target
 					if (target == null || target.ObjectState != GameObject.eObjectState.Active)
@@ -1156,15 +1118,17 @@ namespace DOL.GS.Spells
 					}
 				}
 
-				switch (m_spell.Target.ToLower())
+				switch (m_spell.Target)
 				{
-					case "enemy":
+					case eSpellTarget.ENEMY:
+					{
 						if (!GameServer.ServerRules.IsAllowedToAttack(Caster, target, quiet))
 							return false;
 
 						break;
-
-					case "corpse":
+					}
+					case eSpellTarget.CORPSE:
+					{
 						if (target.IsAlive || !GameServer.ServerRules.IsSameRealm(Caster, target, quiet))
 						{
 							if (!quiet)
@@ -1174,6 +1138,7 @@ namespace DOL.GS.Spells
 						}
 
 						break;
+					}
 				}
 			}
 
@@ -1226,13 +1191,11 @@ namespace DOL.GS.Spells
 			switch (CastState)
 			{
 				case eCastState.Precast:
+				{
 					if (CheckBeginCast(Target))
 					{
-						m_started = GameLoop.GameLoopTime;
 						_castStartTick = currentTick;
 
-						if (!Spell.IsInstantCast)
-							SendSpellMessages();
 						if (Spell.IsInstantCast)
 						{
 							if (!CheckEndCast(Target))
@@ -1251,6 +1214,7 @@ namespace DOL.GS.Spells
 						}
 						else
 						{
+							SendSpellMessages();
 							SendCastAnimation();
 							CastState = eCastState.Casting;
 						}
@@ -1262,8 +1226,11 @@ namespace DOL.GS.Spells
 						else
 							CastState = eCastState.Cleanup;
 					}
+
 					break;
+				}
 				case eCastState.Casting:
+				{
 					if (!CheckDuringCast(Target))
 						CastState = eCastState.Interrupted;
 					if (_castStartTick + _calculatedCastTime < currentTick)
@@ -1281,19 +1248,26 @@ namespace DOL.GS.Spells
 								CastState = eCastState.Finished;
 						}
 					}
+
 					break;
+				}
 				case eCastState.Interrupted:
+				{
 					InterruptCasting();
 					SendInterruptCastAnimation();
 					CastState = eCastState.Cleanup;
 					break;
+				}
 				case eCastState.Focusing:
+				{
 					if ((Caster is GamePlayer && (Caster as GamePlayer).IsStrafing) || Caster.IsMoving)
 					{
 						CasterMoves();
 						CastState = eCastState.Cleanup;
 					}
+
 					break;
+				}
 			}
 
 			//Process cast on same tick if finished.
@@ -1537,7 +1511,7 @@ namespace DOL.GS.Spells
 		public virtual void FinishSpellCast(GameLiving target)
 		{
 			GamePlayer playerCaster = Caster as GamePlayer;
-			InventoryItem playerWeapon = null;
+			DbInventoryItem playerWeapon = null;
 
 			if (playerCaster != null)
 			{
@@ -1558,17 +1532,26 @@ namespace DOL.GS.Spells
 			// Messages
 			if (Spell.InstrumentRequirement == 0 && Spell.ClientEffect != 0)
 			{
-				if (Spell.SpellType != eSpellType.PveResurrectionIllness && Spell.SpellType != eSpellType.RvrResurrectionIllness)
+				if (Spell.SpellType is not eSpellType.PveResurrectionIllness and not eSpellType.RvrResurrectionIllness)
 				{
+					GameLiving toExclude = null;
+
 					if (playerCaster != null)
+					{
 						// Message: You cast a {0} spell!
 						MessageToCaster(LanguageMgr.GetTranslation(playerCaster.Client, "SpellHandler.CastSpell.Msg.YouCastSpell", Spell.Name), eChatType.CT_Spell);
-					if (Caster is NecromancerPet {Owner: GamePlayer casterOwner})
+						toExclude = playerCaster;
+					}
+					else if (Caster is NecromancerPet pet && pet.Owner is GamePlayer casterOwner)
+					{
 						// Message: {0} cast a {1} spell!
 						casterOwner.Out.SendMessage(LanguageMgr.GetTranslation(casterOwner.Client.Account.Language, "SpellHandler.CastSpell.Msg.PetCastSpell", Caster.GetName(0, true), Spell.Name), eChatType.CT_Spell, eChatLoc.CL_SystemWindow);
+						toExclude = casterOwner;
+					}
+
 					foreach (GamePlayer player in m_caster.GetPlayersInRadius(WorldMgr.INFO_DISTANCE))
 					{
-						if (player != m_caster)
+						if (player != toExclude)
 							// Message: {0} casts a spell!
 							player.MessageFromArea(m_caster, LanguageMgr.GetTranslation(player.Client, "SpellHandler.CastSpell.Msg.LivingCastsSpell", Caster.GetName(0, true)), eChatType.CT_Spell, eChatLoc.CL_SystemWindow);
 					}
@@ -1675,15 +1658,15 @@ namespace DOL.GS.Spells
 		{
 			List<GameLiving> list = new(8);
 			GameLiving target = castTarget as GameLiving;
-			string modifiedTarget = Spell.Target.ToLower();
+			eSpellTarget modifiedTarget = Spell.Target;
 			ushort modifiedRadius = (ushort) Spell.Radius;
 
-			if (modifiedTarget == "pet" && !HasPositiveEffect)
-				modifiedTarget = "enemy";
+			if (modifiedTarget == eSpellTarget.PET && !HasPositiveEffect)
+				modifiedTarget = eSpellTarget.ENEMY;
 
 			switch (modifiedTarget)
 			{
-				case "area":
+				case eSpellTarget.AREA:
 				{
 					//Dinberg - fix for animists turrets, where before a radius of zero meant that no targets were ever selected!
 					if (Spell.SpellType == eSpellType.SummonAnimistPet || Spell.SpellType == eSpellType.SummonAnimistFnF)
@@ -1733,14 +1716,14 @@ namespace DOL.GS.Spells
 
 					break;
 				}
-				case "corpse":
+				case eSpellTarget.CORPSE:
 				{
 					if (target != null && !target.IsAlive)
 						list.Add(target);
 
 					break;
 				}
-				case "pet":
+				case eSpellTarget.PET:
 				{
 					// PBAE spells.
 					if (modifiedRadius > 0 && Spell.Range == 0)
@@ -1807,31 +1790,7 @@ namespace DOL.GS.Spells
 
 					break;
 				}
-				case "bdsubpet":
-				{ 
-					var player = Caster as GamePlayer;
-					if (player == null)
-						return null;
-					var petBody = player.ControlledBrain?.Body;
-					if (petBody != null)
-					{
-						foreach (var pet in petBody.GetNPCsInRadius(modifiedRadius))
-						{
-							if (pet is not BDSubPet {Brain: IControlledBrain brain} subpet ||
-								brain.GetPlayerOwner() != player) continue;
-							if (!Spell.IsHealing)
-								list.Add(subpet);
-						}
-
-						if (list.Count < 1)
-						{
-							player.Out.SendMessage("You don't have any subpet to cast this spell on!", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
-						}
-					}
-
-					break;
-				}
-				case "enemy":
+				case eSpellTarget.ENEMY:
 				{
 					if (modifiedRadius > 0)
 					{
@@ -1907,7 +1866,7 @@ namespace DOL.GS.Spells
 
 					break;
 				}
-				case "realm":
+				case eSpellTarget.REALM:
 				{
 					if (modifiedRadius > 0)
 					{
@@ -1967,7 +1926,7 @@ namespace DOL.GS.Spells
 
 					break;
 				}
-				case "self":
+				case eSpellTarget.SELF:
 				{
 					if (modifiedRadius > 0)
 					{
@@ -1998,7 +1957,7 @@ namespace DOL.GS.Spells
 
 					break;
 				}
-				case "group":
+				case eSpellTarget.GROUP:
 				{
 					Group group = m_caster.Group;
 						
@@ -2092,7 +2051,7 @@ namespace DOL.GS.Spells
 
 					break;
 				}
-				case "cone":
+				case eSpellTarget.CONE:
 				{
 					target = Caster;
 
@@ -2200,7 +2159,7 @@ namespace DOL.GS.Spells
 		/// Tries to start a spell attached to an item (/use with at least 1 charge)
 		/// Override this to do a CheckBeginCast if needed, otherwise spell will always cast and item will be used.
 		/// </summary>
-		public virtual bool StartSpell(GameLiving target, InventoryItem item)
+		public virtual bool StartSpell(GameLiving target, DbInventoryItem item)
 		{
 			m_spellItem = item;
 			return StartSpell(target);
@@ -2240,7 +2199,7 @@ namespace DOL.GS.Spells
 			}
 
 			IList<GameLiving> targets;
-			if (Spell.Target == "Realm"
+			if (Spell.Target == eSpellTarget.REALM
 				&& (Target == Caster || Caster is NecromancerPet nPet && Target == nPet.Owner)
 				&& !Spell.IsConcentration
 				&& !Spell.IsHealing
@@ -2301,9 +2260,9 @@ namespace DOL.GS.Spells
 					ApplyEffectOnTarget(targetInList);
 				else
 				{
-					if (Spell.Target.ToLower() == "area")
+					if (Spell.Target == eSpellTarget.AREA)
 						_distanceFallOff = CalculateDistanceFallOff(targetInList.GetDistanceTo(Caster.GroundTarget), Spell.Radius);
-					else if (Spell.Target.ToLower() == "cone")
+					else if (Spell.Target == eSpellTarget.CONE)
 						_distanceFallOff = CalculateDistanceFallOff(targetInList.GetDistanceTo(Caster), Spell.Range);
 					else
 						_distanceFallOff = CalculateDistanceFallOff(targetInList.GetDistanceTo(Target), Spell.Radius);
@@ -2313,12 +2272,6 @@ namespace DOL.GS.Spells
 
 				if (Spell.IsConcentration && Caster is GameNPC npc && npc.Brain is ControlledNpcBrain npcBrain && Spell.IsBuff)
 					npcBrain.AddBuffedTarget(Target);
-			}
-
-			if (Spell.Target.ToLower() == "ground")
-			{
-				Effectiveness = 1;
-				ApplyEffectOnTarget(null);
 			}
 
 			CastSubSpells(Target);
@@ -2345,7 +2298,7 @@ namespace DOL.GS.Spells
 			duration *= (1.0 + m_caster.GetModified(eProperty.SpellDuration) * 0.01);
 			if (Spell.InstrumentRequirement != 0)
 			{
-				InventoryItem instrument = Caster.ActiveWeapon;
+				DbInventoryItem instrument = Caster.ActiveWeapon;
 				if (instrument != null)
 				{
 					duration *= 1.0 + Math.Min(1.0, instrument.Level / (double)Caster.Level); // up to 200% duration for songs
@@ -2438,7 +2391,7 @@ namespace DOL.GS.Spells
 			if (Effectiveness <= 0)
 				return;
 
-			if ((Spell.Duration > 0 && Spell.Target.ToLower() != "area") || Spell.Concentration > 0)
+			if ((Spell.Duration > 0 && Spell.Target != eSpellTarget.AREA) || Spell.Concentration > 0)
 				OnDurationEffectApply(target);
 			else
 				OnDirectEffect(target);
@@ -3671,7 +3624,7 @@ namespace DOL.GS.Spells
 		#endregion
 
 		#region saved effects
-		public virtual PlayerXEffect GetSavedEffect(GameSpellEffect effect)
+		public virtual DbPlayerXEffect GetSavedEffect(GameSpellEffect effect)
 		{
 			return null;
 		}
@@ -4395,41 +4348,30 @@ namespace DOL.GS.Spells
 		/// <returns></returns>
 		protected virtual int GetSpellTargetType()
 		{
-			switch (Spell.Target)
+			return Spell.Target switch
 			{
-				case "Realm":
-					return 7;
-				case "Self":
-					return 0;
-				case "Enemy":
-					return 1;
-				case "Pet":
-					return 6;
-				case "Group":
-					return 3;
-				case "Area":
-					return 0; // TODO
-				default:
-					return 0;
-			}
+				eSpellTarget.REALM => 7,
+				eSpellTarget.SELF => 0,
+				eSpellTarget.ENEMY => 1,
+				eSpellTarget.PET => 6,
+				eSpellTarget.GROUP => 3,
+				eSpellTarget.AREA => 0,// TODO
+				_ => 0
+			};
 		}
 
 		protected virtual int GetDurationType()
 		{
-			//2-seconds,4-conc,5-focus
-			if (Spell.Duration>0)
-			{
+			//2-seconds, 4-conc, 5-focus
+			if (Spell.Duration > 0)
 				return 2;
-			}
-			if (Spell.IsConcentration)
-			{
-				return 4;
-			}
 
+			if (Spell.IsConcentration)
+				return 4;
 
 			return 0;
 		}
-		#endregion
 
+		#endregion
 	}
 }

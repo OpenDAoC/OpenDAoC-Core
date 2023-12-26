@@ -11,7 +11,7 @@ using System.Threading.Tasks;
 namespace DOL.GS {
     public static class AtlasROGManager {
 
-        private static ItemTemplate beadTemplate = null;
+        private static DbItemTemplate beadTemplate = null;
         
         private static string _currencyID = ServerProperties.Properties.ALT_CURRENCY_ID;
 
@@ -39,7 +39,7 @@ namespace DOL.GS {
 
                 GeneratedUniqueItem item = GetROG(UseEventColors, itemLevel, realm, charclass);
                 GameServer.Database.AddObject(item);
-                InventoryItem invitem = GameInventoryItem.Create<ItemUnique>(item);
+                DbInventoryItem invitem = GameInventoryItem.Create<DbItemUnique>(item);
                 invitem.IsROG = true;
                 player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, invitem);
                 player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GamePlayer.PickupObject.YouGet", invitem.Name), eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
@@ -90,7 +90,7 @@ namespace DOL.GS {
                 item.IsTradable = true;
 
                 GameServer.Database.AddObject(item);
-                InventoryItem invitem = GameInventoryItem.Create<ItemUnique>(item);
+                DbInventoryItem invitem = GameInventoryItem.Create<DbItemUnique>(item);
                 invitem.IsROG = true;
                 player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, invitem);
                 player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GamePlayer.PickupObject.YouGet", invitem.Name), eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
@@ -117,7 +117,7 @@ namespace DOL.GS {
                 item.IsTradable = true;
 
                 GameServer.Database.AddObject(item);
-                InventoryItem invitem = GameInventoryItem.Create<ItemUnique>(item);
+                DbInventoryItem invitem = GameInventoryItem.Create<DbItemUnique>(item);
                 invitem.IsROG = true;
                 player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, invitem);
                 player.Out.SendMessage(
@@ -150,12 +150,12 @@ namespace DOL.GS {
             
         }
 
-        public static ItemUnique GenerateBeadOfRegeneration()
+        public static DbItemUnique GenerateBeadOfRegeneration()
         {
             if(beadTemplate == null)
-                beadTemplate = GameServer.Database.FindObjectByKey<ItemTemplate>("Bead_Of_Regeneration");
+                beadTemplate = GameServer.Database.FindObjectByKey<DbItemTemplate>("Bead_Of_Regeneration");
             
-            ItemUnique item = new ItemUnique(beadTemplate);
+            DbItemUnique item = new DbItemUnique(beadTemplate);
             
             return item;
         }

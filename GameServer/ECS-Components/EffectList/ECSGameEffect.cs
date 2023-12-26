@@ -115,6 +115,6 @@ namespace DOL.GS
         public virtual void OnStopEffect() { }
         public virtual void OnEffectPulse() { }
 
-        public virtual PlayerXEffect getSavedEffect() { return null; }
+        public virtual DbPlayerXEffect getSavedEffect() { return null; }
     }
 }

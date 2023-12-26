@@ -65,7 +65,6 @@ namespace DOL.GS {
         /// </summary>
         /// <param name="change"></param>
         private static void _saveInstance(GamePlayer player, Dictionary<eCraftingSkill, int> change) {
-
             string cs = string.Empty;
             if (player.CraftingPrimarySkill != eCraftingSkill.NoCrafting) {
                 lock (_lockObject) {

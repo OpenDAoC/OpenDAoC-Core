@@ -27,7 +27,7 @@ namespace DOL.GS.RealmAbilities
     public class AtlasOF_WildPowerAbility : WildPowerAbility
     {
         public override int MaxLevel => 9;
-        public AtlasOF_WildPowerAbility(DBAbility dba, int level) : base(dba, level) { }
+        public AtlasOF_WildPowerAbility(DbAbility dba, int level) : base(dba, level) { }
         public override bool CheckRequirement(GamePlayer player, int level) { return AtlasRAHelpers.HasBlackthornPrerequirements(player, level, eStat.ACU); }
         public override int GetAmountForLevel(int level) { return AtlasRAHelpers.BlackthornMasteryHelperHighScaling(level); }
         public override int CostForUpgrade(int level) { return AtlasRAHelpers.GetNNFUpgradeCostFor9LevelRA(level); }
@@ -39,7 +39,7 @@ namespace DOL.GS.RealmAbilities
     public class AtlasOF_WildHealingAbility : WildHealingAbility
     {
         public override int MaxLevel => 9;
-        public AtlasOF_WildHealingAbility(DBAbility dba, int level) : base(dba, level) { }
+        public AtlasOF_WildHealingAbility(DbAbility dba, int level) : base(dba, level) { }
         public override bool CheckRequirement(GamePlayer player, int level) { return AtlasRAHelpers.HasBlackthornPrerequirements(player, level, eStat.ACU); }
         public override int GetAmountForLevel(int level) { return AtlasRAHelpers.BlackthornMasteryHelperHighScaling(level); }
         public override int CostForUpgrade(int level) { return AtlasRAHelpers.GetNNFUpgradeCostFor9LevelRA(level); }
@@ -51,7 +51,7 @@ namespace DOL.GS.RealmAbilities
          public class AtlasOF_WildArcanaAbility : RAPropertyEnhancer
          {
              public override int MaxLevel => 9;
-             public AtlasOF_WildArcanaAbility(DBAbility dba, int level) : base(dba, level, eProperty.CriticalDotHitChance) { }
+             public AtlasOF_WildArcanaAbility(DbAbility dba, int level) : base(dba, level, eProperty.CriticalDotHitChance) { }
              public override bool CheckRequirement(GamePlayer player, int level) { return AtlasRAHelpers.HasBlackthornPrerequirements(player, level, eStat.ACU); }
              public override int GetAmountForLevel(int level) { return AtlasRAHelpers.BlackthornMasteryHelperHighScaling(level); }
              public override int CostForUpgrade(int level) { return AtlasRAHelpers.GetNNFUpgradeCostFor9LevelRA(level); }
@@ -63,7 +63,7 @@ namespace DOL.GS.RealmAbilities
     public class AtlasOF_WildMinionAbility : RAPropertyEnhancer
     {
         public override int MaxLevel => 9;
-        public AtlasOF_WildMinionAbility(DBAbility dba, int level) : base(dba, level, eProperty.Undefined) { }
+        public AtlasOF_WildMinionAbility(DbAbility dba, int level) : base(dba, level, eProperty.Undefined) { }
         public override bool CheckRequirement(GamePlayer player, int level) { return AtlasRAHelpers.HasBlackthornPrerequirements(player, level, eStat.ACU); }
         public override int GetAmountForLevel(int level) { return AtlasRAHelpers.BlackthornMasteryHelperHighScaling(level); }
         public override int CostForUpgrade(int level) { return AtlasRAHelpers.GetNNFUpgradeCostFor9LevelRA(level); }
@@ -75,7 +75,7 @@ namespace DOL.GS.RealmAbilities
     public class AtlasOF_FalconsEye : RAPropertyEnhancer // We don't want to piggyback on the NF FalconsEye because it increases spell crit chance and not archery for some reason...
     {
         public override int MaxLevel => 9;
-        public AtlasOF_FalconsEye(DBAbility dba, int level) : base(dba, level, eProperty.CriticalArcheryHitChance) { }
+        public AtlasOF_FalconsEye(DbAbility dba, int level) : base(dba, level, eProperty.CriticalArcheryHitChance) { }
         public override bool CheckRequirement(GamePlayer player, int level) { return AtlasRAHelpers.HasBlackthornPrerequirements(player, level, eStat.DEX); }
         public override int GetAmountForLevel(int level) { return AtlasRAHelpers.BlackthornMasteryHelperHighScaling(level); }
         public override int CostForUpgrade(int level) { return AtlasRAHelpers.GetNNFUpgradeCostFor9LevelRA(level); }

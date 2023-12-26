@@ -1,22 +1,3 @@
-/*
- * DAWN OF LIGHT - The first free open source DAoC server emulator
- * 
- * This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 2
- * of the License, or (at your option) any later version.
- * 
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- * 
- * You should have received a copy of the GNU General Public License
- * along with this program; if not, write to the Free Software
- * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
- *
- */
-
 using System;
 using System.Collections.Generic;
 using System.Reflection;
@@ -121,31 +102,21 @@ namespace DOL.GS.PacketHandler.Client.v168
 				sl = snap[spellLineIndex].Item1;
 			}
 			
-			if (sk is Spell && sl != null)
+			if (sk is Spell spell && sl != null)
+				player.castingComponent.RequestStartCastSpell(spell, sl);
+			else if (sk is Styles.Style style)
+				player.styleComponent.ExecuteWeaponStyle(style);
+			else if (sk is Ability ability)
 			{
-				if (GameLoop.GameLoopTime > player.TempProperties.GetProperty<long>(sk.Name) + GameLoop.TICK_RATE)
-				{
-					//todo How to attach a spell to a player? Casting Service should in theory create spellHandler and add to the player -- not the component
-					//player.CastSpell((Spell)sk, sl);
-					player.castingComponent.RequestStartCastSpell((Spell)sk, sl);
-				}
+				IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler(ability.KeyName);
 
-				player.TempProperties.SetProperty(sk.Name, 75);
-			}
-			else if (sk is Styles.Style)
-			{
-				player.styleComponent.ExecuteWeaponStyle((Styles.Style)sk);
-			}
-			else if (sk is Ability)
-			{
-				Ability ab = (Ability)sk;
-				IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler(ab.KeyName);
 				if (handler != null)
 				{
-					handler.Execute(ab, player);
+					handler.Execute(ability, player);
+					return;
 				}
-				
-				ab.Execute(player);
+
+				ability.Execute(player);
 			}
 			else
 			{

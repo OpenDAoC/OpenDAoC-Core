@@ -1,22 +1,3 @@
-/*
- * DAWN OF LIGHT - The first free open source DAoC server emulator
- *
- * This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 2
- * of the License, or (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program; if not, write to the Free Software
- * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
- *
- */
-
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -37,13 +18,13 @@ namespace DOL.Language
 
         public virtual bool TryGetTranslationImpl(out string translation, ref string language, string translationId, ref object[] args)
         {
-            if (Util.IsEmpty(translationId))
+            if (string.IsNullOrEmpty(translationId))
             {
                 translation = TRANSLATION_ID_EMPTY;
                 return false;
             }
 
-            if (Util.IsEmpty(language))
+            if (string.IsNullOrEmpty(language))
                 language = DefaultLanguage;
 
             LanguageDataObject result = GetLanguageDataObject(language, translationId, LanguageDataObject.eTranslationIdentifier.eSystem);
@@ -55,8 +36,8 @@ namespace DOL.Language
             }
             else
             {
-                if (!Util.IsEmpty(((DBLanguageSystem) result).Text))
-                    translation = ((DBLanguageSystem) result).Text;
+                if (!string.IsNullOrEmpty(((DbLanguageSystem) result).Text))
+                    translation = ((DbLanguageSystem) result).Text;
                 else
                 {
                     translation = GetTranslationErrorText(language, translationId);
@@ -205,14 +186,14 @@ namespace DOL.Language
                 int newEntries = 0;
                 int updatedEntries = 0;
 
-                IList<DBLanguageSystem> dbos = GameServer.Database.SelectAllObjects<DBLanguageSystem>();
+                IList<DbLanguageSystem> dbos = GameServer.Database.SelectAllObjects<DbLanguageSystem>();
 
                 if (GS.ServerProperties.Properties.UPDATE_EXISTING_DB_SYSTEM_SENTENCES_FROM_FILES)
                 {
                     foreach (string[] sentence in fileSentences)
                     {
                         bool found = false;
-                        foreach (DBLanguageSystem dbo in dbos)
+                        foreach (DbLanguageSystem dbo in dbos)
                         {
                             if (dbo.TranslationId != sentence[ID])
                                 continue;
@@ -238,7 +219,7 @@ namespace DOL.Language
 
                         if (!found)
                         {
-                            DBLanguageSystem dbo = new()
+                            DbLanguageSystem dbo = new()
                             {
                                 TranslationId = sentence[ID],
                                 Text = sentence[TEXT],
@@ -259,7 +240,7 @@ namespace DOL.Language
                     foreach (string[] sentence in fileSentences)
                     {
                         bool found = false;
-                        foreach (DBLanguageSystem lngObj in dbos)
+                        foreach (DbLanguageSystem lngObj in dbos)
                         {
                             if (lngObj.TranslationId != sentence[ID])
                                 continue;
@@ -273,7 +254,7 @@ namespace DOL.Language
 
                         if (!found)
                         {
-                            DBLanguageSystem dbo = new()
+                            DbLanguageSystem dbo = new()
                             {
                                 TranslationId = sentence[ID],
                                 Text = sentence[TEXT],
@@ -296,7 +277,7 @@ namespace DOL.Language
                 // If a user adds new rows into the database without also adding those
                 // data into the language files, the above foreach loop just adds the
                 // sentences which have been added in the language files.
-                foreach (DBLanguageSystem dbo in dbos)
+                foreach (DbLanguageSystem dbo in dbos)
                     RegisterLanguageDataObject(dbo);
 
                 if (newEntries > 0)
@@ -315,7 +296,7 @@ namespace DOL.Language
             {
                 foreach (string[] sentence in fileSentences)
                 {
-                    DBLanguageSystem obj = new()
+                    DbLanguageSystem obj = new()
                     {
                         TranslationId = sentence[ID],
                         Text = sentence[TEXT],
@@ -333,10 +314,10 @@ namespace DOL.Language
                 log.Info("[Language-Manager] Loading object translations...");
 
             List<LanguageDataObject> lngObjs = new();
-            Util.AddRange(lngObjs, (IList<LanguageDataObject>) GameServer.Database.SelectAllObjects<DBLanguageArea>());
-            Util.AddRange(lngObjs, (IList<LanguageDataObject>) GameServer.Database.SelectAllObjects<DBLanguageGameObject>());
-            Util.AddRange(lngObjs, (IList<LanguageDataObject>) GameServer.Database.SelectAllObjects<DBLanguageNPC>());
-            Util.AddRange(lngObjs, (IList<LanguageDataObject>) GameServer.Database.SelectAllObjects<DBLanguageZone>());
+            Util.AddRange(lngObjs, (IList<LanguageDataObject>) GameServer.Database.SelectAllObjects<DbLanguageArea>());
+            Util.AddRange(lngObjs, (IList<LanguageDataObject>) GameServer.Database.SelectAllObjects<DbLanguageGameObject>());
+            Util.AddRange(lngObjs, (IList<LanguageDataObject>) GameServer.Database.SelectAllObjects<DbLanguageGameNpc>());
+            Util.AddRange(lngObjs, (IList<LanguageDataObject>) GameServer.Database.SelectAllObjects<DbLanguageZone>());
 
             foreach (LanguageDataObject lngObj in lngObjs)
                 RegisterLanguageDataObject(lngObj);
@@ -411,7 +392,7 @@ namespace DOL.Language
         #region GetLanguageDataObject
         public static LanguageDataObject GetLanguageDataObject(string language, string translationId, LanguageDataObject.eTranslationIdentifier translationIdentifier)
         {
-            if (Util.IsEmpty(translationId))
+            if (string.IsNullOrEmpty(translationId))
                 return null;
 
             if (!Translations.TryGetValue(language, out var languages) && language != DefaultLanguage)
@@ -493,7 +474,7 @@ namespace DOL.Language
                 return false;
             }
 
-            if (Util.IsEmpty(language) || language == DefaultLanguage /*Use the objects base data (e.g. NPC.Name)*/)
+            if (string.IsNullOrEmpty(language) || language == DefaultLanguage /*Use the objects base data (e.g. NPC.Name)*/)
             {
                 translation = null;
                 return false;

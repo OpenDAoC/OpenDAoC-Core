@@ -26,7 +26,7 @@ namespace DOL.GS.ServerRules
 	/// <summary>
 	/// Set of rules for "PvE" server type.
 	/// </summary>
-	[ServerRules(eGameServerType.GST_PvE)]
+	[ServerRules(EGameServerType.GST_PvE)]
 	public class PvEServerRules : AbstractServerRules
 	{
 		public override string RulesDescription()
@@ -145,7 +145,7 @@ namespace DOL.GS.ServerRules
 		/// <param name="player"></param>
 		/// <param name="item"></param>
 		/// <returns></returns>
-		public override bool IsAllowedToCraft(GamePlayer player, ItemTemplate item)
+		public override bool IsAllowedToCraft(GamePlayer player, DbItemTemplate item)
 		{
 			return player.Realm == (eRealm)item.Realm || (item.Realm == 0 && ServerProperties.Properties.ALLOW_CRAFT_NOREALM_ITEMS);
 		}

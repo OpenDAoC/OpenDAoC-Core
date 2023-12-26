@@ -16,8 +16,8 @@ namespace DOL.GS
     {
         protected readonly GameLiving m_owner;
         protected readonly GameObject m_target;
-        protected readonly InventoryItem m_attackWeapon;
-        protected readonly InventoryItem m_leftWeapon;
+        protected readonly DbInventoryItem m_attackWeapon;
+        protected readonly DbInventoryItem m_leftWeapon;
         protected readonly double m_effectiveness;
         protected readonly int m_interruptDuration;
         protected readonly Style m_combatStyle;
@@ -29,7 +29,7 @@ namespace DOL.GS
         public bool AttackFinished { get; set; }
         public eActiveWeaponSlot ActiveWeaponSlot { get; private set; }
 
-        public WeaponAction(GameLiving owner, GameObject target, InventoryItem attackWeapon, InventoryItem leftWeapon, double effectiveness, int interruptDuration, Style combatStyle)
+        public WeaponAction(GameLiving owner, GameObject target, DbInventoryItem attackWeapon, DbInventoryItem leftWeapon, double effectiveness, int interruptDuration, Style combatStyle)
         {
             m_owner = owner;
             m_target = target;
@@ -41,7 +41,7 @@ namespace DOL.GS
             ActiveWeaponSlot = owner.ActiveWeaponSlot;
         }
 
-        public WeaponAction(GameLiving owner, GameObject target, InventoryItem attackWeapon, double effectiveness, int interruptDuration, eRangedAttackType rangedAttackType)
+        public WeaponAction(GameLiving owner, GameObject target, DbInventoryItem attackWeapon, double effectiveness, int interruptDuration, eRangedAttackType rangedAttackType)
         {
             m_owner = owner;
             m_target = target;
@@ -64,8 +64,8 @@ namespace DOL.GS
             int leftHandSwingCount = 0;
             AttackData mainHandAD = null;
             AttackData leftHandAD = null;
-            InventoryItem mainWeapon = m_attackWeapon;
-            InventoryItem leftWeapon = m_leftWeapon;
+            DbInventoryItem mainWeapon = m_attackWeapon;
+            DbInventoryItem leftWeapon = m_leftWeapon;
             double leftHandEffectiveness = m_effectiveness;
             double mainHandEffectiveness = m_effectiveness;
 
@@ -144,8 +144,9 @@ namespace DOL.GS
 
             // Check if Reflex Attack RA should apply. This is checked once here and cached since it is used multiple times below (every swing triggers Reflex Attack).
             bool targetHasReflexAttackRA = false;
+            GamePlayer targetPlayer = mainHandAD.Target as GamePlayer;
 
-            if (mainHandAD.Target is GamePlayer targetPlayer && targetPlayer.effectListComponent != null && targetPlayer.effectListComponent.ContainsEffectForEffectType(eEffect.ReflexAttack))
+            if (targetPlayer != null && targetPlayer.effectListComponent.ContainsEffectForEffectType(eEffect.ReflexAttack))
                 targetHasReflexAttackRA = true;
 
             // Reflex Attack - Mainhand.
@@ -186,13 +187,7 @@ namespace DOL.GS
                 && (mainHandAD.AttackResult == eAttackResult.HitUnstyled || mainHandAD.AttackResult == eAttackResult.HitStyle))
             {
                 if (mainHandAD.Target.TargetObject == null)
-                {
-                    if (mainHandAD.Target is GamePlayer)
-                    {
-                        GameClient targetClient = WorldMgr.GetClientByPlayerID(mainHandAD.Target.InternalID, false, false);
-                        targetClient?.Out.SendChangeTarget(mainHandAD.Attacker);
-                    }
-                }
+                    targetPlayer?.Out.SendChangeTarget(mainHandAD.Attacker);
             }
 
             if (mainHandAD == null || mainHandAD.Target == null)
@@ -213,7 +208,7 @@ namespace DOL.GS
                     case eAttackResult.Missed:
                     case eAttackResult.Blocked:
                     case eAttackResult.Evaded:
-                    case eAttackResult.Fumbled: // Takii - Fumble should not prevent Offhand attack. https://www.atlasfreeshard.com/tickets/fumble-mainhand-lets-offhand-not-swing.1012/
+                    case eAttackResult.Fumbled: // Takii - Fumble should not prevent Offhand attack.
                     case eAttackResult.Parried:
                         for (int i = 0; i < leftHandSwingCount; i++)
                         {
@@ -388,7 +383,7 @@ namespace DOL.GS
             }
         }
 
-        public virtual void ShowAttackAnimation(AttackData ad, InventoryItem weapon)
+        public virtual void ShowAttackAnimation(AttackData ad, DbInventoryItem weapon)
         {
             bool showAnimation = false;
 
@@ -446,7 +441,7 @@ namespace DOL.GS
 
                         if (defender.Inventory != null)
                         {
-                            InventoryItem lefthand = defender.Inventory.GetItem(eInventorySlot.LeftHandWeapon);
+                            DbInventoryItem lefthand = defender.Inventory.GetItem(eInventorySlot.LeftHandWeapon);
 
                             if (lefthand != null && lefthand.Object_Type == (int) eObjectType.Shield)
                                 defendersWeapon = lefthand.Model;

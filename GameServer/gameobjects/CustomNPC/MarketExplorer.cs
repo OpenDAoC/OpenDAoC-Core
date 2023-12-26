@@ -46,7 +46,7 @@ namespace DOL.GS
 			return player.InternalID;
 		}
 
-		public virtual Dictionary<int, InventoryItem> GetClientInventory(GamePlayer player)
+		public virtual Dictionary<int, DbInventoryItem> GetClientInventory(GamePlayer player)
 		{
 			return null; // we don't have any inventory
 		}
@@ -54,7 +54,7 @@ namespace DOL.GS
 		/// <summary>
 		/// List of items in this objects inventory
 		/// </summary>
-		public virtual IList<InventoryItem> DBItems(GamePlayer player = null)
+		public virtual IList<DbInventoryItem> DBItems(GamePlayer player = null)
 		{
 			return MarketCache.Items;
 		}
@@ -193,21 +193,18 @@ namespace DOL.GS
 			//if (marketSearch.FindItemsInList(DBItems(), searchData).Where(
 			//	item => item.OwnerLot != 0 && GetRealmOfLot(item.OwnerLot) == player.Realm) is List<InventoryItem> items)
 			//	{
-			if (marketSearch.FindItemsInList(DBItems(), searchData) is List<InventoryItem> items)
+			if (marketSearch.FindItemsInList(DBItems(), searchData) is List<DbInventoryItem> items)
 			{
 				
 				int maxPerPage = 20;
 				byte maxPages = (byte)(Math.Ceiling((double)items.Count / (double)maxPerPage) - 1);
 				int first = (searchData.page) * maxPerPage;
 				int last = first + maxPerPage;
-				List<InventoryItem> list = new List<InventoryItem>();
+				List<DbInventoryItem> list = new List<DbInventoryItem>();
 				int index = 0;
 				
-				foreach (InventoryItem item in items)
+				foreach (DbInventoryItem item in items)
 				{
-					// Petrius custom change for Atlas freeshard
-					// we will control the return conditions within this loop
-					// and remove the where condition from the if above
 					if (index >= first && index <= last)
                     {
 						if (GetRealmOfLot(item.OwnerLot) != player.Realm)
@@ -287,11 +284,7 @@ namespace DOL.GS
 		/// <summary>
 		/// Move Item from MarketExplorer
 		/// </summary>
-		/// <param name="player"></param>
-		/// <param name="fromClientSlot"></param>
-		/// <param name="toClientSlot"></param>
-		/// <returns></returns>
-		public virtual bool MoveItem(GamePlayer player, ushort fromClientSlot, ushort toClientSlot)
+		public virtual bool MoveItem(GamePlayer player, ushort fromClientSlot, ushort toClientSlot, ushort count)
 		{
 			// this move represents a buy item request
 			if (fromClientSlot >= (ushort)eInventorySlot.MarketExplorerFirst && 
@@ -299,7 +292,7 @@ namespace DOL.GS
 				toClientSlot <= (ushort)eInventorySlot.LastBackpack &&
 				player.ActiveInventoryObject == this)
 			{
-				var list = player.TempProperties.GetProperty<List<InventoryItem>>(EXPLORER_ITEM_LIST, null);
+				var list = player.TempProperties.GetProperty<List<DbInventoryItem>>(EXPLORER_ITEM_LIST, null);
 				if (list == null)
 				{
 					return false;
@@ -307,7 +300,7 @@ namespace DOL.GS
 
 				int itemSlot = fromClientSlot - (int)eInventorySlot.MarketExplorerFirst;
 
-				InventoryItem item = list[itemSlot];
+				DbInventoryItem item = list[itemSlot];
 
 				BuyItem(item, player);
 				return true;
@@ -319,9 +312,9 @@ namespace DOL.GS
 		/// <summary>
 		/// Add an item to this object
 		/// </summary>
-		public virtual bool OnAddItem(GamePlayer player, InventoryItem item)
+		public virtual bool OnAddItem(GamePlayer player, DbInventoryItem item)
 		{
-			return false;
+			return true;
 		}
 
 		/// <summary>
@@ -329,18 +322,18 @@ namespace DOL.GS
 		/// </summary>
 		public virtual bool SetSellPrice(GamePlayer player, ushort clientSlot, uint price)
 		{
-			return false;
+			return true;
 		}
 
 		/// <summary>
 		/// Remove an item from this object
 		/// </summary>
-		public virtual bool OnRemoveItem(GamePlayer player, InventoryItem item)
+		public virtual bool OnRemoveItem(GamePlayer player, DbInventoryItem item)
 		{
-			return false;
+			return true;
 		}
 
-		public virtual void BuyItem(InventoryItem item, GamePlayer player)
+		public virtual void BuyItem(DbInventoryItem item, GamePlayer player)
         {
 			GameConsignmentMerchant cm = HouseMgr.GetConsignmentByHouseNumber((int)item.OwnerLot);
 

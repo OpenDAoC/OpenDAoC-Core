@@ -12,7 +12,7 @@ namespace DOL.GS.RealmAbilities
 {
     public class AtlasOF_ExcitedFrenzy : TimedRealmAbility
     {
-        public AtlasOF_ExcitedFrenzy(DBAbility dba, int level) : base(dba, level) { }
+        public AtlasOF_ExcitedFrenzy(DbAbility dba, int level) : base(dba, level) { }
 
         public const int duration = 60000; // 60 seconds
         public override int MaxLevel { get { return 1; } }
@@ -20,7 +20,7 @@ namespace DOL.GS.RealmAbilities
         public override int CostForUpgrade(int level) { return 6; }
         public override bool CheckRequirement(GamePlayer player) { return player.Level >= 40; }
         
-        private DBSpell m_dbspell;
+        private DbSpell m_dbspell;
         private Spell m_spell = null;
         private SpellLine m_spellline;
         private double m_damage = 0;
@@ -36,7 +36,7 @@ namespace DOL.GS.RealmAbilities
         
         public virtual void CreateSpell()
         {
-            m_dbspell = new DBSpell();
+            m_dbspell = new DbSpell();
             m_dbspell.Name = "Excited Frenzy";
             m_dbspell.Icon = 4246;
             m_dbspell.ClientEffect = 4246;

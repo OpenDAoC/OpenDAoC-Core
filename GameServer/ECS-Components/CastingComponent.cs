@@ -1,6 +1,8 @@
+using System;
 using System.Collections.Concurrent;
 using DOL.AI.Brain;
 using DOL.Events;
+using DOL.GS.Commands;
 using DOL.GS.PacketHandler;
 using DOL.GS.Spells;
 using DOL.Language;
@@ -12,48 +14,51 @@ namespace DOL.GS
     {
         private ConcurrentQueue<StartCastSpellRequest> _startCastSpellRequests = new(); // This isn't the actual spell queue.
 
-        public ISpellHandler SpellHandler { get; private set; }
-        public ISpellHandler QueuedSpellHandler { get; private set; }
         public GameLiving Owner { get; private set; }
+        public SpellHandler SpellHandler { get; protected set; }
+        public SpellHandler QueuedSpellHandler { get; private set; }
         public EntityManagerId EntityManagerId { get; set; } = new(EntityManager.EntityType.CastingComponent, false);
         public bool IsCasting => SpellHandler != null;
 
-        public CastingComponent(GameLiving owner)
+        protected CastingComponent(GameLiving owner)
         {
             Owner = owner;
         }
 
+        public static CastingComponent Create(GameLiving owner)
+        {
+            if (owner is GamePlayer playerOwner)
+                return new PlayerCastingComponent(playerOwner);
+            else
+                return new CastingComponent(owner);
+        }
+
         public void Tick(long time)
         {
-            StartCastSpellRequest startCastSpellRequest = null;
-
-            // Retrieve the first spell that was requested if we don't have a currently active spell handler, otherwise take the last one and discard the others.
-            if (SpellHandler == null)
-                _startCastSpellRequests.TryDequeue(out startCastSpellRequest);
-            else
-            {
-                while (_startCastSpellRequests.TryDequeue(out StartCastSpellRequest result))
-                {
-                    if (result != null)
-                        startCastSpellRequest = result;
-                }
-            }
-
-            if (startCastSpellRequest != null)
-                StartCastSpell(startCastSpellRequest);
-
             SpellHandler?.Tick(time);
+            ProcessStartCastSpellRequests();
 
-            if (SpellHandler == null && QueuedSpellHandler == null && _startCastSpellRequests.Count == 0)
+            if (SpellHandler == null && QueuedSpellHandler == null && _startCastSpellRequests.IsEmpty)
                 EntityManager.Remove(this);
         }
 
-        public bool RequestStartCastSpell(Spell spell, SpellLine spellLine, ISpellCastingAbilityHandler spellCastingAbilityHandler = null, GameLiving target = null)
+        public virtual bool RequestStartCastSpell(Spell spell, SpellLine spellLine, ISpellCastingAbilityHandler spellCastingAbilityHandler = null, GameLiving target = null)
+        {
+            if (RequestStartCastSpellInternal(new StartCastSpellRequest(spell, spellLine, spellCastingAbilityHandler, target)))
+            {
+                EntityManager.Add(this);
+                return true;
+            }
+
+            return false;
+        }
+
+        protected bool RequestStartCastSpellInternal(StartCastSpellRequest startCastSpellRequest)
         {
             if (Owner.IsStunned || Owner.IsMezzed)
                 Owner.Notify(GameLivingEvent.CastFailed, this, new CastFailedEventArgs(null, CastFailedEventArgs.Reasons.CrowdControlled));
 
-            if (!CanCastSpell(Owner))
+            if (!CanCastSpell())
                 return false;
 
             if (Owner is GamePlayer player)
@@ -75,29 +80,34 @@ namespace DOL.GS
 
                 }
             }
-            _startCastSpellRequests.Enqueue(new StartCastSpellRequest(spell, spellLine, spellCastingAbilityHandler, target));
             EntityManager.Add(this);
+            _startCastSpellRequests.Enqueue(startCastSpellRequest);
             return true;
         }
 
-        private void StartCastSpell(StartCastSpellRequest startCastSpellRequest)
+        protected virtual void ProcessStartCastSpellRequests()
         {
-            if (Owner is GamePlayer playerOwner)
-            {
-                // Unstealth when we start casting (NS/Ranger/Hunter).
-                if (playerOwner.IsStealthed)
-                    playerOwner.Stealth(false);
-            }
+            while (_startCastSpellRequests.TryDequeue(out StartCastSpellRequest startCastSpellRequest))
+                StartCastSpell(startCastSpellRequest);
+        }
 
-            ISpellHandler newSpellHandler = ScriptMgr.CreateSpellHandler(Owner, startCastSpellRequest.Spell, startCastSpellRequest.SpellLine);
+        protected SpellHandler CreateSpellHandler(StartCastSpellRequest startCastSpellRequest)
+        {
+            SpellHandler spellHandler = ScriptMgr.CreateSpellHandler(Owner, startCastSpellRequest.Spell, startCastSpellRequest.SpellLine) as SpellHandler;
 
             // 'GameLiving.TargetObject' is used by 'SpellHandler.Tick()' but is likely to change during LoS checks or for queued spells (affects NPCs only).
             // So we pre-initialize 'SpellHandler.Target' with the passed down target, if there's any.
             if (startCastSpellRequest.Target != null)
-                newSpellHandler.Target = startCastSpellRequest.Target;
+                spellHandler.Target = startCastSpellRequest.Target;
 
             // Abilities that cast spells (i.e. Realm Abilities such as Volcanic Pillar) need to set this so the associated ability gets disabled if the cast is successful.
-            newSpellHandler.Ability = startCastSpellRequest.SpellCastingAbilityHandler;
+            spellHandler.Ability = startCastSpellRequest.SpellCastingAbilityHandler;
+            return spellHandler;
+        }
+
+        protected virtual void StartCastSpell(StartCastSpellRequest startCastSpellRequest)
+        {
+            SpellHandler newSpellHandler = CreateSpellHandler(startCastSpellRequest);
 
             if (SpellHandler != null)
             {
@@ -106,7 +116,10 @@ namespace DOL.GS
                     if (newSpellHandler.Spell.IsInstantCast)
                         newSpellHandler.Tick(GameLoop.GameLoopTime);
                     else
+                    {
                         SpellHandler = newSpellHandler;
+                        SpellHandler.Tick(GameLoop.GameLoopTime);
+                    }
                 }
                 else if (newSpellHandler.Spell.IsInstantCast)
                     newSpellHandler.Tick(GameLoop.GameLoopTime);
@@ -114,11 +127,11 @@ namespace DOL.GS
                 {
                     if (Owner is GamePlayer player)
                     {
-                        if (startCastSpellRequest.Spell.CastTime > 0 && SpellHandler is not ChamberSpellHandler && startCastSpellRequest.Spell.SpellType != eSpellType.Chamber)
+                        if (newSpellHandler.Spell.CastTime > 0 && SpellHandler is not ChamberSpellHandler && newSpellHandler.Spell.SpellType != eSpellType.Chamber)
                         {
                             if (SpellHandler.Spell.InstrumentRequirement != 0)
                             {
-                                if (startCastSpellRequest.Spell.InstrumentRequirement != 0)
+                                if (newSpellHandler.Spell.InstrumentRequirement != 0)
                                     player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GamePlayer.CastSpell.AlreadyPlaySong"), eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
                                 else
                                     player.Out.SendMessage("You must wait " + ((SpellHandler.CastStartTick + SpellHandler.Spell.CastTime - GameLoop.GameLoopTime) / 1000 + 1).ToString() + " seconds to cast a spell!", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
@@ -144,7 +157,10 @@ namespace DOL.GS
                 if (newSpellHandler.Spell.IsInstantCast)
                     newSpellHandler.Tick(GameLoop.GameLoopTime);
                 else
+                {
                     SpellHandler = newSpellHandler;
+                    SpellHandler.Tick(GameLoop.GameLoopTime);
+                }
             }
         }
 
@@ -214,57 +230,12 @@ namespace DOL.GS
             }
         }
 
-        private static bool CanCastSpell(GameLiving living)
+        protected virtual bool CanCastSpell()
         {
-            GamePlayer player = living as GamePlayer;
-
-            if (player != null)
-            {
-                if (player.effectListComponent.ContainsEffectForEffectType(eEffect.Volley))
-                {
-                    player.Out.SendMessage("You can't cast spells while Volley is active!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    return false;
-                }
-
-                if (player.IsCrafting)
-                {
-                    player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GamePlayer.Attack.InterruptedCrafting"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    player.craftComponent.StopCraft();
-                    player.CraftTimer = null;
-                    player.Out.SendCloseTimerWindow();
-                }
-
-                if (player.IsSalvagingOrRepairing)
-                {
-                    player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GamePlayer.Attack.InterruptedCrafting"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    player.CraftTimer.Stop();
-                    player.CraftTimer = null;
-                    player.Out.SendCloseTimerWindow();
-                }
-            }
-
-            if (living.IsStunned)
-            {
-                player?.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GamePlayer.CastSpell.CantCastStunned"), eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
-                return false;
-            }
-
-            if (living.IsMezzed)
-            {
-                player?.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GamePlayer.CastSpell.CantCastMezzed"), eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
-                return false;
-            }
-
-            if (living.IsSilenced)
-            {
-                player?.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GamePlayer.CastSpell.CantCastFumblingWords"), eChatType.CT_Spell, eChatLoc.CL_SystemWindow);
-                return false;
-            }
-
-            return true;
+            return !Owner.IsStunned && !Owner.IsMezzed && !Owner.IsSilenced;
         }
 
-        private class StartCastSpellRequest
+        public class StartCastSpellRequest
         {
             public Spell Spell { get; private set; }
             public SpellLine SpellLine { get; private set ; }
@@ -277,6 +248,24 @@ namespace DOL.GS
                 SpellLine = spellLine;
                 SpellCastingAbilityHandler = spellCastingAbilityHandler;
                 Target = target;
+            }
+        }
+
+        public class ChainedSpell : ChainedAction<Func<StartCastSpellRequest, bool>>
+        {
+            private StartCastSpellRequest _startCastSpellRequest;
+            public override Skill Skill => Spell;
+            public Spell Spell => _startCastSpellRequest.Spell;
+            public SpellLine SpellLine => _startCastSpellRequest.SpellLine;
+
+            public ChainedSpell(StartCastSpellRequest startCastSpellRequest, GamePlayer player) : base(player.castingComponent.RequestStartCastSpellInternal)
+            {
+                _startCastSpellRequest = startCastSpellRequest;
+            }
+
+            public override void Execute()
+            {
+                Handler.Invoke(_startCastSpellRequest);
             }
         }
     }

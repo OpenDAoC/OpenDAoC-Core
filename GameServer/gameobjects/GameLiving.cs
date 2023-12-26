@@ -1,22 +1,3 @@
-/*
- * DAWN OF LIGHT - The first free open source DAoC server emulator
- *
- * This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 2
- * of the License, or (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program; if not, write to the Free Software
- * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
- *
- */
-
 using System;
 using System.Collections;
 using System.Collections.Concurrent;
@@ -48,6 +29,7 @@ namespace DOL.GS
 	public abstract class GameLiving : GameObject
 	{
 		private static readonly log4net.ILog log = log4net.LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
+		public static int IN_COMBAT_DURATION = 10000;
 
 		public int UsedConcentration;
 
@@ -422,7 +404,7 @@ namespace DOL.GS
         /// Gets the current attackspeed of this living in milliseconds
         /// </summary>
         /// <returns>effective speed of the attack. average if more than one weapon.</returns>
-        public virtual int AttackSpeed(InventoryItem mainWeapon, InventoryItem leftWeapon = null)
+        public virtual int AttackSpeed(DbInventoryItem mainWeapon, DbInventoryItem leftWeapon = null)
         {
 			return attackComponent.AttackSpeed(mainWeapon, leftWeapon);
         }
@@ -523,7 +505,7 @@ namespace DOL.GS
         /// </summary>
         /// <param name="weapon"></param>
         /// <returns></returns>
-        public virtual int GetWeaponStat(InventoryItem weapon)
+        public virtual int GetWeaponStat(DbInventoryItem weapon)
 		{
 			return GetModified(eProperty.Strength);
 		}
@@ -578,18 +560,18 @@ namespace DOL.GS
 		/// <summary>
 		/// Gets the weaponskill of weapon
 		/// </summary>
-		public virtual double GetWeaponSkill(InventoryItem weapon)
+		public virtual double GetWeaponSkill(DbInventoryItem weapon)
 		{
 			// Needs to be overridden.
 			return 0;
 		}
 
-		private (InventoryItem item, long time) m_cachedActiveWeapon;
+		private (DbInventoryItem item, long time) m_cachedActiveWeapon;
 
         /// <summary>
         /// Returns the currently active weapon, null=natural
         /// </summary>
-        public virtual InventoryItem ActiveWeapon
+        public virtual DbInventoryItem ActiveWeapon
         {
             get
             {
@@ -677,7 +659,7 @@ namespace DOL.GS
 		/// <summary>
 		/// determines the spec level for current AttackWeapon
 		/// </summary>
-		public virtual int WeaponSpecLevel(InventoryItem weapon)
+		public virtual int WeaponSpecLevel(DbInventoryItem weapon)
 		{
 			if (weapon == null) return 0;
 
@@ -688,7 +670,7 @@ namespace DOL.GS
 		/// Gets the weapondamage of currently used weapon
 		/// </summary>
 		/// <param name="weapon">the weapon used for attack</param>
-		public virtual double WeaponDamage(InventoryItem weapon)
+		public virtual double WeaponDamage(DbInventoryItem weapon)
 		{
 			return 0;
 		}
@@ -750,112 +732,40 @@ namespace DOL.GS
 		/// <summary>
 		/// Check this flag to see if this living is involved in combat
 		/// </summary>
-		public virtual bool InCombat
-		{
-			get
-			{
-				if ((InCombatPvE || InCombatPvP))
-				{
-					return true;
-				}
-				
-				if (attackComponent.Attackers.Count > 0)
-				{
-					attackComponent.Attackers.Clear();
-				}
-
-				return false;
-			}
-		}
+		public virtual bool InCombat => InCombatPvE || InCombatPvP;
 
 		/// <summary>
 		/// Check this flag to see if this living has been involved in combat in the given milliseconds
 		/// </summary>
 		public virtual bool InCombatInLast(int milliseconds)
 		{
-			if ((InCombatPvEInLast(milliseconds) || InCombatPvPInLast(milliseconds)) == false)
-			{
-				if (attackComponent.Attackers.Count > 0)
-				{
-					attackComponent.Attackers.Clear();
-				}
-
-				return false;
-			}
-
-			return true;
+			return InCombatPvEInLast(milliseconds) || InCombatPvPInLast(milliseconds);
 		}
 
 		/// <summary>
 		/// checks if the living is involved in pvp combat
 		/// </summary>
-		public virtual bool InCombatPvP
-		{
-			get
-			{
-				Region region = CurrentRegion;
-				if (region == null)
-					return false;
-
-				if (LastCombatTickPvP == 0)
-					return false;
-
-				return LastCombatTickPvP + 10000 >= GameLoop.GameLoopTime;
-			}
-		}
+		public virtual bool InCombatPvP => LastCombatTickPvP > 0 && LastCombatTickPvP + IN_COMBAT_DURATION >= GameLoop.GameLoopTime;
 
 		/// <summary>
 		/// checks if the living is involved in pvp combat in the given milliseconds
 		/// </summary>
 		public virtual bool InCombatPvPInLast(int milliseconds)
 		{
-			Region region = CurrentRegion;
-			if (region == null)
-				return false;
-
-			if (LastCombatTickPvP == 0)
-				return false;
-
-			return LastCombatTickPvP + milliseconds >= GameLoop.GameLoopTime;
+			return LastCombatTickPvP > 0 && LastCombatTickPvP + milliseconds >= GameLoop.GameLoopTime;
 		}
 
 		/// <summary>
 		/// checks if the living is involved in pve combat
 		/// </summary>
-		public virtual bool InCombatPvE
-		{
-			get
-			{
-				Region region = CurrentRegion;
-				if (region == null)
-					return false;
-
-				if (LastCombatTickPvE == 0)
-					return false;
-
-				//if (LastCombatTickPvE + 10000 - region.Time > 0 && this is GameNPC && (this as GameNPC).Brain is IControlledBrain)
-				//	log.Debug(Name + " in combat " + (LastCombatTickPvE + 10000 - region.Time));
-
-				return LastCombatTickPvE + 10000 >= GameLoop.GameLoopTime;
-			}
-		}
+		public virtual bool InCombatPvE => LastCombatTickPvE > 0 && LastCombatTickPvE + IN_COMBAT_DURATION >= GameLoop.GameLoopTime;
 
 		/// <summary>
 		/// checks if the living is involved in pve combat in the given milliseconds
 		/// </summary>
 		public virtual bool InCombatPvEInLast(int milliseconds)
 		{
-			Region region = CurrentRegion;
-			if (region == null)
-				return false;
-
-			if (LastCombatTickPvE == 0)
-				return false;
-
-			//if (LastCombatTickPvE + 10000 - region.Time > 0 && this is GameNPC && (this as GameNPC).Brain is IControlledBrain)
-			//	log.Debug(Name + " in combat " + (LastCombatTickPvE + 10000 - region.Time));
-
-			return LastCombatTickPvE + milliseconds >= GameLoop.GameLoopTime;
+			return LastCombatTickPvE > 0 && LastCombatTickPvE + milliseconds >= GameLoop.GameLoopTime;
 		}
 
 		/// <summary>
@@ -1164,6 +1074,7 @@ namespace DOL.GS
 			// Dont't replace the current interrut with a shorter one.
 			// Otherwise a slow melee hit's interrupt duration will be made shorter by a proc for example.
 			InterruptTime = Math.Max(InterruptTime, GameLoop.GameLoopTime + duration);
+			LastInterrupter = attacker;
 
 			if (castingComponent?.SpellHandler != null)
 				castingComponent.SpellHandler.CasterIsAttacked(attacker);
@@ -1185,6 +1096,8 @@ namespace DOL.GS
 		{
 			return true;
 		}
+
+		public GameObject LastInterrupter { get; private set; }
 
 		protected long m_interruptTime = 0;
 		public long InterruptTime
@@ -1282,7 +1195,7 @@ namespace DOL.GS
 		/// <param name="ad"></param>
 		/// <param name="weapon"></param>
 		/// <returns></returns>
-		public virtual bool AllowWeaponMagicalEffect(AttackData ad, InventoryItem weapon, Spell weaponSpell)
+		public virtual bool AllowWeaponMagicalEffect(AttackData ad, DbInventoryItem weapon, Spell weaponSpell)
 		{
 			if (weapon.Flags == 10) //Itemtemplates with "Flags" set to 10 will not proc on living (ex. Bruiser)
 				return false;
@@ -1294,7 +1207,7 @@ namespace DOL.GS
 		/// </summary>
 		/// <param name="ad"></param>
 		/// <param name="weapon"></param>
-		public virtual void CheckWeaponMagicalEffect(AttackData ad, InventoryItem weapon)
+		public virtual void CheckWeaponMagicalEffect(AttackData ad, DbInventoryItem weapon)
 		{
 			if (weapon == null || (ad.AttackResult != eAttackResult.HitStyle && ad.AttackResult != eAttackResult.HitUnstyled))
 				return;
@@ -1366,7 +1279,7 @@ namespace DOL.GS
 		/// Will assume spell is in GlobalSpellsLines.Item_Effects even if it's not and use the weapons LevelRequirement
 		/// Item_Effects must be used here because various spell handlers recognize this line to alter variance and other spell parameters
 		/// </summary>
-		protected virtual void StartWeaponMagicalEffect(InventoryItem weapon, AttackData ad, SpellLine spellLine, int spellID, bool ignoreLevel)
+		protected virtual void StartWeaponMagicalEffect(DbInventoryItem weapon, AttackData ad, SpellLine spellLine, int spellID, bool ignoreLevel)
 		{
 			if (weapon == null)
 				return;
@@ -1400,10 +1313,10 @@ namespace DOL.GS
 						}
 
 						ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(ad.Attacker, procSpell, spellLine);
-												
+
 						if (spellHandler != null)
 						{
-							bool rangeCheck = spellHandler.Spell.Target.ToLower().Equals("enemy") && spellHandler.Spell.Range > 0;
+							bool rangeCheck = spellHandler.Spell.Target == eSpellTarget.ENEMY && spellHandler.Spell.Range > 0;
 
 							if (!rangeCheck || ad.Attacker.IsWithinRadius(ad.Target, spellHandler.CalculateSpellRange()))
 								spellHandler.StartSpell(ad.Target, weapon);
@@ -1644,7 +1557,7 @@ namespace DOL.GS
 			//your friend is most likely using a player crafted shield. The quality of the player crafted item will make a significant difference  try it and see.
 
 			double blockChance = 0;
-			InventoryItem leftHand = Inventory?.GetItem(eInventorySlot.LeftHandWeapon);
+			DbInventoryItem leftHand = Inventory?.GetItem(eInventorySlot.LeftHandWeapon);
 
 			if (leftHand != null && leftHand.Object_Type != (int) eObjectType.Shield)
 				leftHand = null;
@@ -1656,7 +1569,7 @@ namespace DOL.GS
 				if (player != null)
 				{
 					if (player.HasAbility(Abilities.Shield) && leftHand != null && (player.ActiveWeapon == null || player.ActiveWeapon.Item_Type == Slot.RIGHTHAND || player.ActiveWeapon.Item_Type == Slot.LEFTHAND))
-						blockChance = GetModified(eProperty.BlockChance) * leftHand.Quality * 0.01 * leftHand.Condition / leftHand.MaxCondition;
+						blockChance = GetModified(eProperty.BlockChance) * (leftHand.Quality * 0.01) * (leftHand.Condition / (double) leftHand.MaxCondition);
 				}
 				else
 					blockChance = GetModified(eProperty.BlockChance);
@@ -1683,19 +1596,17 @@ namespace DOL.GS
 
 				if (blockChance < 0.01)
 					blockChance = 0.01;
-				else if (blockChance > Properties.BLOCK_CAP && ad.Attacker is GamePlayer)
+				else if (blockChance > Properties.BLOCK_CAP && ad.Attacker is GamePlayer && ad.Target is GamePlayer)
 					blockChance = Properties.BLOCK_CAP;
-				
-				if (ad.Attacker is not GamePlayer)
-				{
-					if (shieldSize == 1 && blockChance > .8)
-						blockChance = .8;
-					else if (shieldSize == 2 && blockChance > .9)
-						blockChance = .9;
-					else if (shieldSize == 3 && blockChance > .99)
-						blockChance = .99;
-				}
-				
+
+				// Possibly intended to be applied in RvR only.
+				if (shieldSize == 1 && blockChance > 0.8)
+					blockChance = 0.8;
+				else if (shieldSize == 2 && blockChance > 0.9)
+					blockChance = 0.9;
+				else if (shieldSize == 3 && blockChance > 0.99)
+					blockChance = 0.99;
+
 				if (IsEngaging)
 				{
 					EngageECSGameEffect engage = (EngageECSGameEffect) EffectListService.GetEffectOnTarget(this, eEffect.Engage);
@@ -1716,10 +1627,10 @@ namespace DOL.GS
 						}
 					}
 				}
-			}
 
-			if (ad.AttackType == eAttackType.MeleeDualWield)
-				blockChance = Math.Max(blockChance * 0.5, 0);
+				if (ad.AttackType == eAttackType.MeleeDualWield)
+					blockChance *= 0.5;
+			}
 
 			// Infiltrator RR5.
 			if (player != null)
@@ -1733,7 +1644,7 @@ namespace DOL.GS
 			return blockChance;
 		}
 
-		public double GetAttackerDefensePenetration(GameLiving living, InventoryItem weapon)
+		public double GetAttackerDefensePenetration(GameLiving living, DbInventoryItem weapon)
 		{
 			double totalReduction = 0.0;
 
@@ -2041,7 +1952,7 @@ namespace DOL.GS
 				if (this is GameNPC gameNpc && ActiveWeaponSlot == eActiveWeaponSlot.Distance && IsWithinRadius(ad.Attacker, 150))
 					gameNpc.SwitchToMelee(ad.Attacker);
 
-				attackComponent.AddAttacker( ad.Attacker );
+				attackComponent.AddAttacker(ad.Attacker);
 
 				if (ad.SpellHandler == null || (ad.SpellHandler != null && ad.SpellHandler is not DoTSpellHandler))
 				{
@@ -2266,7 +2177,7 @@ namespace DOL.GS
 						continue;
 
 					var spellEffect = effects[i];
-					if (spellEffect != null && spellEffect.SpellHandler.Spell.Target == "Pet")
+					if (spellEffect != null && spellEffect.SpellHandler.Spell.Target == eSpellTarget.PET)
 					{
 						if (spellEffect.SpellHandler.Spell.ID is 305 // Whip of Encouragement
 							or (>= 895 and <= 897)) // Tracker, Chaser, Pursuer Enhancement
@@ -2295,7 +2206,7 @@ namespace DOL.GS
 
 				for (int i = 0; i < ownerEffects.Count; i++)
 				{
-					if (isAttacker || ownerEffects[i] is not ECSGameSpellEffect spellEffect || spellEffect.SpellHandler.Spell.Target != "Self")
+					if (isAttacker || ownerEffects[i] is not ECSGameSpellEffect spellEffect || spellEffect.SpellHandler.Spell.Target != eSpellTarget.SELF)
 						EffectService.RequestImmediateCancelEffect(ownerEffects[i]);
 				}				
             }
@@ -2347,19 +2258,17 @@ namespace DOL.GS
 			//natural regeneration, this allows for aggro on healers!
 			if (healthChanged > 0 && healthChangeType != eHealthChangeType.Regenerate)
 			{
-				IList<GameObject> attackers;
-				lock (attackComponent.Attackers) { attackers = new List<GameObject>(attackComponent.Attackers); }
-				EnemyHealedEventArgs args = new EnemyHealedEventArgs(this, changeSource, healthChangeType, healthChanged);
-				foreach (GameObject attacker in attackers)
+				EnemyHealedEventArgs args = new(this, changeSource, healthChangeType, healthChanged);
+
+				foreach (GameLiving attacker in attackComponent.Attackers.Keys)
 				{
-					if (attacker is GameLiving)
-					{
-						(attacker as GameLiving).Notify(GameLivingEvent.EnemyHealed, attacker, args);
-						// Desactivate XPGainer, Heal Rps implentation.
-						//(attacker as GameLiving).AddXPGainer(changeSource, healthChanged);
-					}
+					if (attacker is not GameLiving attackerLiving)
+						continue;
+
+					attackerLiving.Notify(GameLivingEvent.EnemyHealed, attacker, args);
 				}
 			}
+
 			return healthChanged;
 		}
 
@@ -2417,121 +2326,94 @@ namespace DOL.GS
 
 		public virtual void ProcessDeath(GameObject killer)
 		{
-            try
-            {
-
-			if (this is GameNPC == false && this is GamePlayer == false)
+			try
 			{
-				// deal out exp and realm points based on server rules
-				GameServer.ServerRules.OnLivingKilled(this, killer);
-			}
-
-			attackComponent.StopAttack();
-
-			List<GameObject> clone;
-			lock (attackComponent.Attackers)
-			{
-				if (attackComponent.Attackers.Contains(killer) == false)
-                    attackComponent.Attackers.Add(killer);
-				clone = new List<GameObject>(attackComponent.Attackers);
-			}
-			List<GamePlayer> playerAttackers = null;
-
-			foreach (GameObject obj in clone)
-			{
-				if (obj is GameLiving)
+				if (this is not GameNPC and not GamePlayer)
 				{
-					GamePlayer player = obj as GamePlayer;
+					// deal out exp and realm points based on server rules
+					GameServer.ServerRules.OnLivingKilled(this, killer);
+				}
 
-					if (obj as GameNPC != null && (obj as GameNPC).Brain is IControlledBrain)
+				attackComponent.StopAttack();
+
+				if (killer is GameLiving livingKiller)
+					attackComponent.Attackers.TryAdd(livingKiller, long.MaxValue);
+
+				List<GamePlayer> playerAttackers = new();
+
+				foreach (GameObject attacker in attackComponent.Attackers.Keys)
+				{
+					if (attacker is not GameLiving livingAttacker)
+						continue;
+
+					GamePlayer player = attacker as GamePlayer;
+
+					if (attacker is GameNPC npcAttacker && npcAttacker.Brain is IControlledBrain npcAttackerBrain)
 					{
 						// Ok, we're a pet - if our Player owner isn't in the attacker list, let's make them a 'virtual' attacker
-						player = ((obj as GameNPC).Brain as IControlledBrain).GetPlayerOwner();
+						player = npcAttackerBrain.GetPlayerOwner();
+
 						if (player != null)
 						{
-							if (clone.Contains(player) == false)
+							if (!attackComponent.Attackers.ContainsKey(player))
 							{
-								if (playerAttackers == null)
-									playerAttackers = new List<GamePlayer>();
-
-								if (playerAttackers.Contains(player) == false)
+								if (!playerAttackers.Contains(player))
 									playerAttackers.Add(player);
 							}
 
 							// Pet gets the killed message as well
-							((GameLiving)obj).EnemyKilled(this);
+							livingAttacker.EnemyKilled(this);
 						}
 					}
 
 					if (player != null)
 					{
-						if (playerAttackers == null)
-							playerAttackers = new List<GamePlayer>();
-
-						if (playerAttackers.Contains(player) == false)
-						{
+						if (!playerAttackers.Contains(player))
 							playerAttackers.Add(player);
-						}
 
 						if (player.Group != null)
 						{
 							foreach (GamePlayer groupPlayer in player.Group.GetPlayersInTheGroup())
 							{
 								if (groupPlayer.IsWithinRadius(this, WorldMgr.MAX_EXPFORKILL_DISTANCE) && playerAttackers.Contains(groupPlayer) == false)
-								{
 									playerAttackers.Add(groupPlayer);
-								}
 							}
 						}
 					}
 					else
-					{
-						((GameLiving)obj).EnemyKilled(this);
-					}
+						livingAttacker.EnemyKilled(this);
 				}
-			}
 
-			if (playerAttackers != null)
-			{
 				foreach (GamePlayer player in playerAttackers)
-				{
 					player.EnemyKilled(this);
-				}
-			}
 
-			foreach (DOL.GS.Quests.DataQuest q in DataQuestList)
-			{
-				q.Notify(GamePlayerEvent.Dying, this, new DyingEventArgs(killer, playerAttackers));
-			}
+				foreach (Quests.DataQuest q in DataQuestList)
+					q.Notify(GameLivingEvent.Dying, this, new DyingEventArgs(killer, playerAttackers));
 
-            attackComponent.Attackers.Clear();
+				attackComponent.Attackers.Clear();
 
-			// cancel all concentration effects
-			//ConcentrationEffects.CancelAll();
+				// clear all of our targets
+				rangeAttackComponent.AutoFireTarget = null;
+				TargetObject = null;
 
-            // clear all of our targets
-            rangeAttackComponent.AutoFireTarget = null;
-			TargetObject = null;
+				// cancel all left effects
+				EffectList.CancelAll();
+				effectListComponent.CancelAll();
 
-			// cancel all left effects
-			EffectList.CancelAll();
-			effectListComponent.CancelAll();
+				// Stop the regeneration timers
+				StopHealthRegeneration();
+				StopPowerRegeneration();
+				StopEnduranceRegeneration();
 
-			// Stop the regeneration timers
-			StopHealthRegeneration();
-			StopPowerRegeneration();
-			StopEnduranceRegeneration();
+				//Reduce health to zero
+				Health = 0;
 
-			//Reduce health to zero
-			Health = 0;
+				// Remove all last attacked times
+				LastAttackedByEnemyTickPvE = 0;
+				LastAttackedByEnemyTickPvP = 0;
 
-			// Remove all last attacked times
-			
-			LastAttackedByEnemyTickPvE = 0;
-			LastAttackedByEnemyTickPvP = 0;
-			
-			//Let's send the notification at the end
-			Notify(GameLivingEvent.Dying, this, new DyingEventArgs(killer));
+				//Let's send the notification at the end
+				Notify(GameLivingEvent.Dying, this, new DyingEventArgs(killer));
 			}
 			catch(Exception e)
 			{
@@ -2555,7 +2437,8 @@ namespace DOL.GS
 		/// <param name="allowMultiply">should the xp amount be multiplied</param>
 		public virtual void GainExperience(eXPSource xpSource, long expTotal, long expCampBonus, long expGroupBonus, long expOutpostBonus, long blackthornBonus, bool sendMessage, bool allowMultiply, bool notify)
 		{
-			if (expTotal > 0 && notify) Notify(GameLivingEvent.GainedExperience, this, new GainedExperienceEventArgs(expTotal, expCampBonus, expGroupBonus, expOutpostBonus, sendMessage, allowMultiply, xpSource));
+			if (expTotal > 0 && notify)
+				Notify(GameLivingEvent.GainedExperience, this, new GainedExperienceEventArgs(expTotal, expCampBonus, expGroupBonus, expOutpostBonus, sendMessage, allowMultiply, xpSource));
 		}
 		/// <summary>
 		/// Called when this living gains realm points
@@ -2579,7 +2462,7 @@ namespace DOL.GS
 		/// <param name="exp">base amount of xp to gain</param>
 		public void GainExperience(eXPSource xpSource, long exp)
 		{
-			GainExperience(xpSource, exp, 0, 0, 0, 0, true, false, true);
+			GainExperience(xpSource, exp, 0, 0, 0, true, false, true);
 		}
 
 		/// <summary>
@@ -2589,7 +2472,7 @@ namespace DOL.GS
 		/// <param name="allowMultiply">Do we allow the xp to be multiplied</param>
 		public void GainExperience(eXPSource xpSource, long exp, bool allowMultiply)
 		{
-			GainExperience(xpSource, exp, 0, 0, 0, 0, true, allowMultiply, true);
+			GainExperience(xpSource, exp, 0, 0, 0, true, allowMultiply, true);
 		}
 
 		/// <summary>
@@ -2598,7 +2481,6 @@ namespace DOL.GS
 		/// <param name="enemy">enemy killed</param>
 		public virtual void EnemyKilled(GameLiving enemy)
 		{
-            attackComponent.RemoveAttacker(enemy);
 			Notify(GameLivingEvent.EnemyKilled, this, new EnemyKilledEventArgs(enemy));
 		}
 
@@ -2672,10 +2554,10 @@ namespace DOL.GS
             rangeAttackComponent.RangedAttackState = eRangedAttackState.None;
             rangeAttackComponent.RangedAttackType = eRangedAttackType.Normal;
 
-			InventoryItem rightHandSlot = Inventory.GetItem(eInventorySlot.RightHandWeapon);
-			InventoryItem leftHandSlot = Inventory.GetItem(eInventorySlot.LeftHandWeapon);
-			InventoryItem twoHandSlot = Inventory.GetItem(eInventorySlot.TwoHandWeapon);
-			InventoryItem distanceSlot = Inventory.GetItem(eInventorySlot.DistanceWeapon);
+			DbInventoryItem rightHandSlot = Inventory.GetItem(eInventorySlot.RightHandWeapon);
+			DbInventoryItem leftHandSlot = Inventory.GetItem(eInventorySlot.LeftHandWeapon);
+			DbInventoryItem twoHandSlot = Inventory.GetItem(eInventorySlot.TwoHandWeapon);
+			DbInventoryItem distanceSlot = Inventory.GetItem(eInventorySlot.DistanceWeapon);
 
 			// simple active slot logic:
 			// 0=right hand, 1=left hand, 2=two-hand, 3=range, F=none
@@ -3026,26 +2908,6 @@ namespace DOL.GS
 		public virtual int GetResistBase(eDamageType damageType)
 		{
 			return GetModifiedBase(GetResistTypeForDamage(damageType));
-		}
-
-		/// <summary>
-		/// Get the resistance to damage by resist type
-		/// </summary>
-		/// <param name="property">one of the Resist_XXX properties</param>
-		/// <returns>the resist value</returns>
-		public virtual int GetDamageResist(eProperty property)
-		{
-			return SkillBase.GetRaceResist( m_race, (eResist)property );
-		}
-
-		/// <summary>
-		/// Gets the Damage Resist for a damage type
-		/// </summary>
-		/// <param name="damageType"></param>
-		/// <returns></returns>
-		public virtual int GetDamageResist(eDamageType damageType)
-		{
-			return GetDamageResist(GetResistTypeForDamage(damageType));
 		}
 
 		/// <summary>
@@ -4073,7 +3935,7 @@ namespace DOL.GS
 		/// <param name="source">Source from where to get the item</param>
 		/// <param name="item">Item to get</param>
 		/// <returns>true if the item was successfully received</returns>
-		public override bool ReceiveItem(GameLiving source, InventoryItem item)
+		public override bool ReceiveItem(GameLiving source, DbInventoryItem item)
 		{
 			if (source == null || item == null) return false;
 
@@ -4362,7 +4224,7 @@ namespace DOL.GS
 		/// </summary>
 		/// <param name="item"></param>
 		/// <returns>true if living has ability to use item</returns>
-		public virtual bool HasAbilityToUseItem(ItemTemplate item)
+		public virtual bool HasAbilityToUseItem(DbItemTemplate item)
 		{
 			return GameServer.ServerRules.CheckAbilityToUseItem(this, item);
 		}
@@ -4503,15 +4365,16 @@ namespace DOL.GS
 				return false;
 
 			attackComponent.StopAttack();
-			List<GameObject> temp;
 
-			lock (attackComponent.Attackers)
+			foreach (GameObject attacker in attackComponent.Attackers.Keys)
 			{
-				temp = new List<GameObject>(attackComponent.Attackers);
-				attackComponent.Attackers.Clear();
+				if (attacker is not GameLiving attackerLiving)
+					continue;
+
+				attackerLiving.EnemyKilled(this);
 			}
 
-			Util.ForEach(temp.OfType<GameLiving>(), o => o.EnemyKilled(this));
+			attackComponent.Attackers.Clear();
 			StopHealthRegeneration();
 			StopPowerRegeneration();
 			StopEnduranceRegeneration();
@@ -4803,7 +4666,7 @@ namespace DOL.GS
 			attackComponent = new AttackComponent(this);
 			rangeAttackComponent = new RangeAttackComponent(this);
 			styleComponent = new StyleComponent(this);
-			castingComponent = new CastingComponent(this);
+			castingComponent = CastingComponent.Create(this);
 			effectListComponent = new EffectListComponent(this);
 			movementComponent = MovementComponent.Create(this);
 			healthComponent = new HealthComponent(this);

@@ -1,22 +1,3 @@
-/*
- * DAWN OF LIGHT - The first free open source DAoC server emulator
- *
- * This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 2
- * of the License, or (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program; if not, write to the Free Software
- * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
- *
- */
-
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -1012,7 +993,7 @@ namespace DOL.GS.ServerProperties
 		/// <summary>
 		/// The highest possible Block Rate against an Enemy (Hard Cap)
 		/// </summary>
-		[ServerProperty("rates", "block_cap", "Block Rate Cap Modifier - Edit this to change the highest possible block rate against an enemy (Hard Cap) in game e.g .60 = 60%", 0.60)]
+		[ServerProperty("rates", "block_cap", "Block Rate Cap Modifier - Edit this to change the highest possible block rate against an enemy (Hard Cap) in game e.g .60 = 60%", 1.00)]
 		public static double BLOCK_CAP;
 
 		///<summary>
@@ -2914,12 +2895,15 @@ namespace DOL.GS.ServerProperties
 
 		[ServerProperty("controls_automation", "auto_select_opening_style", "Automatically perform the opening style of the currently selected style if conditions are not met (recursive).", false)]
 		public static bool AUTO_SELECT_OPENING_STYLE;
-        
-		[ServerProperty("controls_automation", "allow_auto_backup_styles", "Allow players to set a style to be used automatically with /backupstyle", false)]
+
+		[ServerProperty("controls_automation", "allow_auto_backup_styles", "Allow players to set a style to be used automatically with /backupstyle.", false)]
 		public static bool ALLOW_AUTO_BACKUP_STYLES;
-        
-        [ServerProperty("controls_automation", "allow_non_anytime_backup_styles", "If /backupstyle is enabled, can players set a non-anytime style as their backup?", false)] 
-        public static bool ALLOW_NON_ANYTIME_BACKUP_STYLES;
+
+		[ServerProperty("controls_automation", "allow_non_anytime_backup_styles", "If /backupstyle is enabled, can players set a non-anytime style as their backup?", false)] 
+		public static bool ALLOW_NON_ANYTIME_BACKUP_STYLES;
+
+		[ServerProperty("controls_automation", "allow_chained_actions", "Allow players to chain actions with /chainactions. They will be executed consecutively.", false)] 
+		public static bool ALLOW_CHAINED_ACTIONS;
 
 		#endregion
 
@@ -2933,12 +2917,12 @@ namespace DOL.GS.ServerProperties
 		/// Returns the ServerPropertyAttribute, the Static Field with current Value, and the according DataObject
 		/// Create a default dataObject if value wasn't found in Database
 		/// </summary>
-		public static IDictionary<string, Tuple<ServerPropertyAttribute, FieldInfo, ServerProperty>> AllDomainProperties
+		public static IDictionary<string, Tuple<ServerPropertyAttribute, FieldInfo, DbServerProperty>> AllDomainProperties
 		{
 			get
 			{
-				var result = new Dictionary<string, Tuple<ServerPropertyAttribute, FieldInfo, ServerProperty>>();
-				var allProperties = GameServer.Database.SelectAllObjects<ServerProperty>();
+				var result = new Dictionary<string, Tuple<ServerPropertyAttribute, FieldInfo, DbServerProperty>>();
+				var allProperties = GameServer.Database.SelectAllObjects<DbServerProperty>();
 				
 				foreach (Assembly asm in AppDomain.CurrentDomain.GetAssemblies())
 				{
@@ -2957,12 +2941,12 @@ namespace DOL.GS.ServerProperties
 							
 							ServerPropertyAttribute att = (ServerPropertyAttribute)attribs[0];
 							
-							ServerProperty serverProp = allProperties.Where(p => p.Key.Equals(att.Key, StringComparison.OrdinalIgnoreCase)).FirstOrDefault();
+							DbServerProperty serverProp = allProperties.Where(p => p.Key.Equals(att.Key, StringComparison.OrdinalIgnoreCase)).FirstOrDefault();
 							
 							if (serverProp == null)
 							{
 								// Init DB Object
-								serverProp = new ServerProperty();
+								serverProp = new DbServerProperty();
 								serverProp.Category = att.Category;
 								serverProp.Key = att.Key;
 								serverProp.Description = att.Description;
@@ -2979,7 +2963,7 @@ namespace DOL.GS.ServerProperties
 								serverProp.Value = serverProp.DefaultValue;
 							}
 							
-							result[att.Key] = new Tuple<ServerPropertyAttribute, FieldInfo, ServerProperty>(att, field, serverProp);
+							result[att.Key] = new Tuple<ServerPropertyAttribute, FieldInfo, DbServerProperty>(att, field, serverProp);
 						}
 					}
 				}
@@ -2995,7 +2979,7 @@ namespace DOL.GS.ServerProperties
 		/// </summary>
 		/// <param name="attrib">The attribute</param>
 		/// <returns>The real property value</returns>
-		public static void Load(ServerPropertyAttribute attrib, FieldInfo field, ServerProperty prop)
+		public static void Load(ServerPropertyAttribute attrib, FieldInfo field, DbServerProperty prop)
 		{
 			string key = attrib.Key;
 			

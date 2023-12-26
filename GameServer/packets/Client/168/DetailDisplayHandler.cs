@@ -1,21 +1,3 @@
-/*
- * DAWN OF LIGHT - The first free open source DAoC server emulator
- *
- * This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 2
- * of the License, or (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program; if not, write to the Free Software
- * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
- *
- */
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -70,8 +52,8 @@ namespace DOL.GS.PacketHandler.Client.v168
 
 			ChatUtil.SendDebugMessage(client, $"Delve objectType={objectType}, objectID={objectId}, extraID={extraId}");
 
-			ItemTemplate item = null;
-			InventoryItem invItem = null;
+			DbItemTemplate item = null;
+			DbInventoryItem invItem = null;
 
 			var snapSkills = client.Player.GetAllUsableSkills();
 			var snapLists = client.Player.GetAllUsableListSpells();
@@ -101,10 +83,10 @@ namespace DOL.GS.PacketHandler.Client.v168
 						}
 						else if (objectType == 10)
 						{
-							List<InventoryItem> list = client.Player.TempProperties.GetProperty<List<InventoryItem>>(MarketExplorer.EXPLORER_ITEM_LIST, null);
+							List<DbInventoryItem> list = client.Player.TempProperties.GetProperty<List<DbInventoryItem>>(MarketExplorer.EXPLORER_ITEM_LIST, null);
 							if (list == null)
 							{
-								list = client.Player.TempProperties.GetProperty<List<InventoryItem>>("TempSearchKey", null);
+								list = client.Player.TempProperties.GetProperty<List<DbInventoryItem>>("TempSearchKey", null);
 								if (list == null)
 									return;
 							}
@@ -381,7 +363,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 								if (!(q is RewardQuest))
 									return; // this is not new quest
 
-								List<ItemTemplate> rewards = null;
+								List<DbItemTemplate> rewards = null;
 								if (index < 8)
 									rewards = (q as RewardQuest).Rewards.BasicItems;
 								else
@@ -398,7 +380,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 							{
 								DataQuest dq = null;
 
-								foreach (DBDataQuest d in GameObject.DataQuestCache)
+								foreach (DbDataQuest d in GameObject.DataQuestCache)
 								{
 									if (d.ID == questID - DataQuest.DATAQUEST_CLIENTOFFSET)
 									{
@@ -409,7 +391,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 
 								if (dq != null && dq.StartType == DataQuest.eStartType.RewardQuest)
 								{
-									List<ItemTemplate> rewards = null;
+									List<DbItemTemplate> rewards = null;
 									if (index < 8)
 										rewards = dq.FinalRewards;
 									else
@@ -510,7 +492,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 
 							DataQuest dq = null;
 							questID = (ushort)(objectId >> 4);
-							foreach (DBDataQuest d in GameObject.DataQuestCache)
+							foreach (DbDataQuest d in GameObject.DataQuestCache)
 							{
 								if (d.ID == questID)
 								{
@@ -521,7 +503,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 
 							if (dq != null && dq.StartType == DataQuest.eStartType.RewardQuest)
 							{
-								List<ItemTemplate> rewards = null;
+								List<DbItemTemplate> rewards = null;
 								if (index < 8)
 									rewards = dq.FinalRewards;
 								else
@@ -611,7 +593,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 							return;
 
 						if (playerTradeWindow.PartnerTradeItems != null && objectId < playerTradeWindow.PartnerItemsCount)
-							invItem = (InventoryItem)playerTradeWindow.PartnerTradeItems[objectId];
+							invItem = (DbInventoryItem)playerTradeWindow.PartnerTradeItems[objectId];
 
 						if (invItem == null)
 							return;
@@ -1068,12 +1050,12 @@ namespace DOL.GS.PacketHandler.Client.v168
 			}
 		}
 
-        public void WriteTechnicalInfo(IList<string> output, GameClient client, InventoryItem item)
+        public void WriteTechnicalInfo(IList<string> output, GameClient client, DbInventoryItem item)
 		{
             WriteTechnicalInfo(output, client, item, item.Durability, item.Condition);
 		}
 
-		public void WriteTechnicalInfo(IList<string> output, GameClient client, InventoryItem item, int dur, int con)
+		public void WriteTechnicalInfo(IList<string> output, GameClient client, DbInventoryItem item, int dur, int con)
 		{
 			output.Add(" ");
 			output.Add("--- Item Technical Information ---");
@@ -1143,7 +1125,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 			output.Add("        PackageID: " + item.PackageID);
 		}
 
-		protected string GetShortItemInfo(InventoryItem item, GameClient client)
+		protected string GetShortItemInfo(DbInventoryItem item, GameClient client)
 		{
 			// TODO: correct info format if anyone is interested...
 			/*
@@ -1220,7 +1202,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 		/// Effective Damage:
 		/// - X.X DPS
 		/// </summary>
-		public void WriteClassicWeaponInfos(IList<string> output, InventoryItem item, GameClient client)
+		public void WriteClassicWeaponInfos(IList<string> output, DbInventoryItem item, GameClient client)
 		{
 			double itemDPS = item.DPS_AF / 10.0;
 			double clampedDPS = Math.Min(itemDPS, 1.2 + 0.3 * client.Player.Level);
@@ -1261,13 +1243,13 @@ namespace DOL.GS.PacketHandler.Client.v168
 			}
 		}
 
-		public void WriteUsableClasses(IList<string> output, InventoryItem item, GameClient client)
+		public void WriteUsableClasses(IList<string> output, DbInventoryItem item, GameClient client)
 		{
 			WriteUsableClasses(output, item.Template, client);
 		}
-		public void WriteUsableClasses(IList<string> output, ItemTemplate item, GameClient client)
+		public void WriteUsableClasses(IList<string> output, DbItemTemplate item, GameClient client)
 		{
-			if (Util.IsEmpty(item.AllowedClasses, true))
+			if (string.IsNullOrEmpty(item.AllowedClasses))
 				return;
 
 			output.Add(LanguageMgr.GetTranslation(client.Account.Language, "DetailDisplayHandler.WriteUsableClasses.UsableBy"));
@@ -1287,11 +1269,11 @@ namespace DOL.GS.PacketHandler.Client.v168
 		/// - X.X Clamped DPS
 		/// - XX Shield Speed
 		/// </summary>
-		public void WriteClassicShieldInfos(IList<string> output, InventoryItem item, GameClient client)
+		public void WriteClassicShieldInfos(IList<string> output, DbInventoryItem item, GameClient client)
 		{
 			WriteClassicShieldInfos(output, item.Template, client);
 		}
-		public void WriteClassicShieldInfos(IList<string> output, ItemTemplate item, GameClient client)
+		public void WriteClassicShieldInfos(IList<string> output, DbItemTemplate item, GameClient client)
 		{
 			double itemDPS = item.DPS_AF / 10.0;
 			double clampedDPS = Math.Min(itemDPS, 1.2 + 0.3 * client.Player.Level);
@@ -1332,7 +1314,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 		/// Effective Armor:
 		/// - X.X Factor
 		/// </summary>
-		public void WriteClassicArmorInfos(IList<string> output, InventoryItem item, GameClient client)
+		public void WriteClassicArmorInfos(IList<string> output, DbInventoryItem item, GameClient client)
 		{
 			output.Add(" ");
 			output.Add(" ");
@@ -1378,12 +1360,12 @@ namespace DOL.GS.PacketHandler.Client.v168
 
 		}
 
-		public void WriteMagicalBonuses(IList<string> output, ItemTemplate item, GameClient client, bool shortInfo)
+		public void WriteMagicalBonuses(IList<string> output, DbItemTemplate item, GameClient client, bool shortInfo)
 		{
 			WriteMagicalBonuses(output, GameInventoryItem.Create(item), client, shortInfo);
 		}
 
-		public void WriteMagicalBonuses(IList<string> output, InventoryItem item, GameClient client, bool shortInfo)
+		public void WriteMagicalBonuses(IList<string> output, DbInventoryItem item, GameClient client, bool shortInfo)
 		{
 			int oldCount = output.Count;
 
@@ -1785,12 +1767,12 @@ namespace DOL.GS.PacketHandler.Client.v168
 			}
 		}
 
-		protected void WriteHorseInfo(IList<string> list, InventoryItem item, GameClient client, string horseName)
+		protected void WriteHorseInfo(IList<string> list, DbInventoryItem item, GameClient client, string horseName)
 		{
 			WriteHorseInfo(list, item.Template, client, horseName);
 		}
 		
-		protected void WriteHorseInfo(IList<string> list, ItemTemplate item, GameClient client, string horseName)
+		protected void WriteHorseInfo(IList<string> list, DbItemTemplate item, GameClient client, string horseName)
 		{
 			list.Add(" ");
 			list.Add(" ");
@@ -1822,12 +1804,12 @@ namespace DOL.GS.PacketHandler.Client.v168
 			list.Add(LanguageMgr.GetTranslation(client.Account.Language, "DetailDisplayHandler.WriteHorseInfo.Food"));
 		}
 
-		protected void WritePoisonInfo(IList<string> list, ItemTemplate item, GameClient client)
+		protected void WritePoisonInfo(IList<string> list, DbItemTemplate item, GameClient client)
 		{
 			WritePoisonInfo(list, GameInventoryItem.Create(item), client);
 		}
 
-		protected void WritePoisonInfo(IList<string> list, InventoryItem item, GameClient client)
+		protected void WritePoisonInfo(IList<string> list, DbInventoryItem item, GameClient client)
 		{
 			if (item.PoisonSpellID != 0)
 			{
@@ -1871,12 +1853,12 @@ namespace DOL.GS.PacketHandler.Client.v168
 		/// <param name="list"></param>
 		/// <param name="item"></param>
 		/// <param name="client"></param>
-		private static void WritePotionInfo(IList<string> list, ItemTemplate item, GameClient client)
+		private static void WritePotionInfo(IList<string> list, DbItemTemplate item, GameClient client)
 		{
 			WritePotionInfo(list, GameInventoryItem.Create(item), client);
 		}
 
-		private static void WritePotionInfo(IList<string> list, InventoryItem item, GameClient client)
+		private static void WritePotionInfo(IList<string> list, DbInventoryItem item, GameClient client)
 		{
 			if (item.SpellID != 0)
 			{
@@ -2139,7 +2121,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 				//.Value("TwoHandedIcon", 10, style.TwoHandAnimation > 0)
 				//.Value("Skill",43)
 				if (style.GrowthRate>0)
-					dw.AddKeyValuePair("OpeningDamage",style.GrowthRate*100);
+					dw.AddKeyValuePair("OpeningDamage",style.GrowthRate * 200);
                 //.Value("SpecialValue", GetSpecialValue(style),GetSpecialValue(style)!=0)
                 //.Value("FollowupStyle",style.DelveFollowUpStyles,!string.IsNullOrEmpty(style.DelveFollowUpStyles))
                 if (style.Procs != null && style.Procs.Count > 0)

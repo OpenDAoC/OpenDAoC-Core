@@ -52,7 +52,7 @@ namespace DOL.GS.Quests
 		/// </summary>
 		/// <param name="taskPlayer">The player doing the task</param>
 		/// <param name="dbTask">The database object</param>
-		public CraftTask(GamePlayer taskPlayer, DBTask dbTask)
+		public CraftTask(GamePlayer taskPlayer, DbTask dbTask)
 			: base(taskPlayer, dbTask)
 		{
 		}
@@ -137,7 +137,7 @@ namespace DOL.GS.Quests
 			{
 				GiveItemEventArgs gArgs = (GiveItemEventArgs)args;
 				GameLiving target = gArgs.Target as GameLiving;
-				InventoryItem item = gArgs.Item;
+				DbInventoryItem item = gArgs.Item;
 
 				if (player.Task.ReceiverName == target.Name && item.Name == player.Task.ItemName)
 				{
@@ -161,27 +161,16 @@ namespace DOL.GS.Quests
 		/// </summary>
 		/// <param name="player">Level of Generated Item</param>
 		/// <returns>A Generated NPC Item</returns>
-		public static ItemTemplate GenerateNPCItem(GamePlayer player)
+		public static DbItemTemplate GenerateNPCItem(GamePlayer player)
 		{
 			int mediumCraftingLevel = player.GetCraftingSkillValue(player.CraftingPrimarySkill) + 20;
 			int lowLevel = mediumCraftingLevel - 30;
 			int highLevel = mediumCraftingLevel + 30;
 
-			var craftitems = DOLDB<DBCraftedItem>.SelectObjects(DB.Column("CraftingSkillType").IsEqualTo((int)player.CraftingPrimarySkill)
+			var craftitem = DOLDB<DbCraftedItem>.SelectObjects(DB.Column("CraftingSkillType").IsEqualTo((int)player.CraftingPrimarySkill)
 				.And(DB.Column("CraftingLevel").IsGreatherThan(lowLevel).And(DB.Column("CraftingLevel").IsLessThan(highLevel))));
 
-			foreach (var ci in craftitems.ToList()) { 
-				ItemTemplate ciTemplate = GameServer.Database.FindObjectByKey<ItemTemplate>(ci.Id_nb);
-				if (ciTemplate == null || (int)player.Realm != ciTemplate.Realm) {
-					craftitems.Remove(ci);
-				}
-			}
-			if (craftitems.Count == 0) return null;
-			int craftrnd = Util.Random(craftitems.Count);
-			
-
-			ItemTemplate template = GameServer.Database.FindObjectByKey<ItemTemplate>(craftitems[craftrnd].Id_nb);
-
+			DbItemTemplate template = GameServer.Database.FindObjectByKey<DbItemTemplate>(craftitem[craftrnd].Id_nb);
 			return template;
 		}
 
@@ -202,7 +191,7 @@ namespace DOL.GS.Quests
 				return false;
 			}
 
-			ItemTemplate taskItem = GenerateNPCItem(player);
+			DbItemTemplate taskItem = GenerateNPCItem(player);
 
 			if (taskItem == null)
 			{

@@ -61,7 +61,7 @@ Scripts.Players.Appeal.StaffChangedStatus:		{0} [TEAM] has changed the status of
 Scripts.Players.Appeal.CanceledYourAppeal:		You have canceled your appeal.
 Scripts.Players.Appeal.LoginMessage:			If you need in-game assistance from server staff (such as stuck character) please use /appeal.
 Scripts.Players.Appeal.YouHavePendingAppeal:	You have a pending appeal in the queue, please use /checkappeal to see its status or to cancel the appeal.
-Scripts.Players.Appeal.CurrentStaffAvailable:	There are currently {0} Atlas team members available and {1} appeals in queue.
+Scripts.Players.Appeal.CurrentStaffAvailable:	There are currently {0} staff members available and {1} appeals in queue.
 Scripts.Players.Appeal.SystemDisabled:			The appeal system is currently disabled.
 
 ## /assist
