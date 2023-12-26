@@ -4,9 +4,12 @@ using System.Dynamic;
 using System.IO;
 using System.Reflection;
 using System.Reflection.Emit;
+using System.Security.Cryptography;
 using DOL.Database;
 using DOL.GS.PacketHandler.Client.v168;
 using DOL.GS.ServerProperties;
+using JWT.Algorithms;
+using JWT.Builder;
 using log4net;
 using log4net.Core;
 using Microsoft.AspNetCore.Builder;
@@ -21,15 +24,43 @@ namespace DOL.GS.API
     internal class ApiHost
     {
         private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
+
+        public void ConfigureServices(IServiceCollection services)
+        {
+            services.AddCors(options =>
+            {
+                options.AddDefaultPolicy(
+                    builder =>
+                    {
+                        builder.AllowAnyOrigin()
+                                     .AllowAnyMethod()
+                                     .AllowAnyHeader()
+                                     .AllowCredentials();
+                    });
+            });
+
+            services.AddControllers();
+        }
         public ApiHost()
+
         {
             #region Config
 
             var builder = WebApplication.CreateBuilder();
 
             var contentRoot = Directory.GetCurrentDirectory();
-
-             //builder.WebHost.ConfigureKestrel(options => options.ListenLocalhost(9874));
+            builder.Services.AddCors(options =>
+            {
+                options.AddPolicy("AllowAll",
+                    builder =>
+                    {
+                        builder
+                        .AllowAnyOrigin()
+                        .AllowAnyMethod()
+                        .AllowAnyHeader();
+                    });
+            });
+            //builder.WebHost.ConfigureKestrel(options => options.ListenLocalhost(9874));
             builder.WebHost.UseUrls("http://0.0.0.0:5000/");
 
             var webRoot = Path.Combine(contentRoot, "wwwroot", "docs");
@@ -37,7 +68,6 @@ namespace DOL.GS.API
             builder.Services.AddSpaStaticFiles(configuration => { configuration.RootPath = webRoot; });
 
             var api = builder.Build();
-
             var _player = new Player();
             var _guild = new Guild();
             var _utils = new Utils();
@@ -49,6 +79,7 @@ namespace DOL.GS.API
 
             #region API Docs
 
+            api.UseCors("AllowAll");
             api.UseStaticFiles();
 
             api.UseStaticFiles(new StaticFileOptions()
@@ -113,9 +144,44 @@ namespace DOL.GS.API
                     });
                     return;
                 }
+                var privRSA = RSA.Create();
+                privRSA.ImportFromEncryptedPem("-----BEGIN ENCRYPTED PRIVATE KEY-----\r\nMIIFNTBfBgkqhkiG9w0BBQ0wUjAxBgkqhkiG9w0BBQwwJAQQI8vNjiiIoO2bu50q\r\nHgo+1QICCAAwDAYIKoZIhvcNAgkFADAdBglghkgBZQMEASoEEBkB+AVirGKp2vSq\r\neXp6P0QEggTQhUAIAawwOXnodGHOfRNSfV0rLsJea9ZcGLW3ERBYkkLP7ACt0AW9\r\nZNE+jLynUlXsX/vLpey/3ZXLknLU/KkSV2cWWFneaQzMhxvBMX4KI03SbPBtFqPu\r\n9sz/DmGu16fjIvtQEOTsOEcRdq/RZwK7B89MnSuE9TWlCuw8RFzePf7AWX+zstt5\r\nlDl3dHmwEH2o7kRoRm6QUAZH/Akl7LhnluBldMg6XROYqA0rqGeE1uef7gKaFU/D\r\nH98Vxi1/j+jY9fca9BfGNuzbXemUR3BgGL+UlV21jBswnyetw2SJDvyjpE9JQWON\r\nBi2ME5iKrRy1MzgARFN677FppMSWBVGUYjUYv1jRy+Sxcd+q8n/IoqYYoNEhg5ub\r\nRi0BHJPIMkdNxTEsBn/9vSBPc61rJNd/fLC/s/huDERUjFBjfscQ+Ca7CuDAysib\r\njiiV0c7uBBNMs6280DNtt8epDJY5daQ/WhhBuDwmRUiJS8tMN0abdHmJVt4wbb5v\r\nMxuqyErgeuqEQ/rGk9QYmD1P46jc9y83eo3EQsSkGKw7MMoWtnIrTJmhM9Ei+fPs\r\nA1s1D8FUs+r4nSfrdppMEMtR450NP5CQnMkGvxxTZkqMLBYf4kICzqE8cHu7JyeT\r\nEhwON0YK+bqPsdIDCKpslIil8/B5U9SySjvYiGEVRfizZilBy9hcNz5IUKaorDmp\r\nEHGzBQjE2byLxp1D8e6nQYB5gnUQDup9suf1KA6wBYOxoAjFN7V8M+mAaLyhRre8\r\nMeCHWgUZBgsjn4xrZfOKQhS3rVz0SYdnDNmfGPO7O/PIzRWhwsM50tD3PJZD0lpr\r\n89CgbzwIgXVzdqfbjsVtAGCQkp4yz7Z4MKrekNf0plaRMnkp8c/nkLLVXOKXNmvu\r\n6XOI/7UNwTDAbvABbhr7P5irh7qRxyMAiXfQWTSY3wWEDTFG7hkJmKCLByINFgqf\r\nlrKaPRBRu3hNQnTgtVolXkHYa8XYZE16Wv9aV4soHMvT5Uj0s2WKQeNVbKYDM1oe\r\n+F1EHYfC+Z/R0oDdflZ6duOPZysV34w869wmWnAZ5OzuD7L6EOowP/vpmEh5Jd85\r\nMfWjyl2KNPLOsETmYFhJEl9IXW+E+SXg4cuVD7m/AJwMOW5DhAj3L+xlinEBxp+2\r\njU3YOnO4KdgrM5buN2tsi4mp3q2M3ndNIaatSZ7Q5OG7StTxCLVfEOXZ+qbp9Vn8\r\nMpWkgrsntgq/L7S1du0HmRB+zLTyU5mijxO1A7whwrvFgCnTKZUnoegbMcuZYLGb\r\neWYRDo5esQ13DuZA3ap2o6iK+qXCWIwlHVzit2rK0U6eU1D7jOCYsNOGIpmFNyQx\r\nBGmYSI54WpiZ9i6ncIkJT7V70uZpYj2VU7DPYHvdepUhUWqovyS4WLVwWa/5dqjC\r\noETe+Vsf20m2Mt1rNmJSe/4jY5wblSYtuCgJi1ixyTwTban+EUAEw7YrVcktdMSu\r\nvijd/j5yXa++DOCkT2xI/jdsL2J2DzZb/z5um/heQWFeBy/pQXxbyokM/IT1kKnj\r\nNT0/DPhWJPqdEF6pp2ioS1/jCS0R08jeBxGmtj8TL9PBjqmJKcOB4a96EJPxtBxg\r\n5zt1b3QqArAYwV/dgrgxZI7SJIfgf3WllglPyH9fjnngmgW7msHMzDM=\r\n-----END ENCRYPTED PRIVATE KEY-----\r\n", "blackthorn");
+
+                var pubRSA = RSA.Create();
+                pubRSA.ImportFromPem("-----BEGIN PUBLIC KEY-----\r\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAlGlQsfCnBpQMOrRlqtDS\r\nyWKXJX7zAz3cE2sIT/gplJxZP8B7ClGEdY92897IxvB+g02fitpgvyodeNF9FTRu\r\nzDwdeoQ6ARhOg+/wVkNhVZb7stSlOBFJ6pHsJWJaGuNeAJX4NPvvlKfsEHrzgCsl\r\nx/o8wnApkJZEVreO6ELqc44XsCgL4687huJ/4bVn1y4runmozqgBZsDUFIyyEs2r\r\n03IBk+S5El/8Odq0hUqS/zZMakhRZkf9oev8k5pg6MGCBt0en16ytrwSmQ8Ce9SL\r\naZb0z4eBssr6m+/tI2V18VFNw7fBSix566CCWbJ7FpQ+rnWM/tGvCZbotgxrkMAd\r\nIwIDAQAB\r\n-----END PUBLIC KEY-----\r\n");
+                var token = JwtBuilder.Create()
+                      .WithAlgorithm(new RS256Algorithm(pubRSA, privRSA))
+                      .AddClaim("exp", DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeSeconds())
+                      .AddClaim("account", playerAccount.Name)
+                      .AddClaim("claim2", "claim2-value")
+                      .Encode();
+
+                Console.WriteLine($"Generated token {token}");
+
                 await c.Response.WriteAsJsonAsync(new
                 {
                     success = true,
+                    token
+                });
+            });
+            api.MapPost("/searchmarket", async c =>
+            {
+                using var reader = new StreamReader(c.Request.Body);
+                var body = await reader.ReadToEndAsync();
+
+                // As well as a bound model
+                MarketSearchDto request = JsonConvert.DeserializeObject<MarketSearchDto>(body);
+                string searchTerm = request.searchTerm;
+                string searchType = request.searchType;
+
+       
+                log.Info($"API search Attempt");
+                var items = MarketExplorer.SearchMarket(null, searchTerm, searchType);
+                log.Info($"Got {items.Count} items for market");
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = true,
+                    items
                 });
             });
 
@@ -300,6 +366,19 @@ namespace DOL.GS.API
             
 
             api.Run();
+        }
+        public class MarketSearchDto
+        {
+            public string searchTerm
+            {
+                get;
+                set;
+            }
+            public string searchType
+            {
+                get;
+                set;
+            }
         }
     }
 }

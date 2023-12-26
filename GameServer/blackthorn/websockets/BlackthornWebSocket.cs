@@ -1,7 +1,11 @@
-﻿/*
+﻿
+using DOL.Database;
+using DOL.GS;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Net.Sockets;
 using System.Net.WebSockets;
 using WebSocketSharp;
 using WebSocketSharp.Server;
@@ -18,20 +22,22 @@ namespace BlackthornLauncher
         }
 
 
-        public static void SendInspect(string name)
+        public static void SendInspect(GamePlayer target)
         {
-            /d*
-            MyWebSocket client = connectedClients.Find(c => c.ID == clientId);
-            if (client != null && client.Context.WebSocket != null && client.Context.WebSocket.IsAlive)
-            {
-                client.Send(message);
-            }*d/
-            Console.WriteLine($"We have {connectedClients.Count} clients"); 
             foreach (var socket in connectedClients)
             {
                 WebSocketMessageDto_PlayerInspect iii = new WebSocketMessageDto_PlayerInspect()
                 {
-                    PlayerName = name,
+                    PlayerName = target.Name,
+                    Items = target.Inventory.VisibleItems.Select(a => new InspectItem()
+                    {
+                        Slot = (eInventorySlot)a.SlotPosition,
+                        Model = a.Model,
+                        Name = a.Name,
+                        Bonuses = new List<int>(),
+                        SPD_ABS = a.SPD_ABS,
+                        DPS_AF  = a.DPS_AF
+                    }).ToList()
                 };
 
                 dynamic msg = new
@@ -43,6 +49,13 @@ namespace BlackthornLauncher
 
                 socket.Send(str);
             }
+        }
+        public static void SendMarketResults(IList<InventoryItem> items)
+        {/*
+            foreach (var socket in connectedClients)
+            {
+                
+            }*/
         }
 
 
@@ -79,7 +92,12 @@ namespace BlackthornLauncher
                     WebSocketMessageHandler handler = handlers[baseMessage.Type];
                     try
                     {
-                        handler.Handle(baseMessage.Data);
+                        string toSend = handler.Handle(baseMessage.Data);
+                        if (toSend != null)
+                        {
+                            Console.WriteLine($"Sending to user: {toSend}");
+                            Send(toSend);
+                        }
                     }
                     catch (Exception ex)
                     {
@@ -111,7 +129,8 @@ namespace BlackthornLauncher
     public enum WebSocketMessageType: int
     {
         Login = 1,
-        PlayerInspect = 2
+        PlayerInspect = 2,
+        MarketResults = 3
     }
     public class WebSocketBaseMessage
     {
@@ -126,17 +145,42 @@ namespace BlackthornLauncher
 
     public class WebSocketMessageHandler
     {
-        public virtual void Handle(string data)
+        public virtual string Handle(string data)
         {
 
+            return null;
         }
     }
     public class WebSocketMessageHandler_Login : WebSocketMessageHandler
     {
-        public override void Handle(string data)
+        public override string Handle(string data)
         {
             WebSocketMessageDto_Login type = Newtonsoft.Json.JsonConvert.DeserializeObject<WebSocketMessageDto_Login>(data);
             Console.WriteLine($"hello {type.Username}");
+            return null;
+        }
+
+    }
+    public class WebSocketMessageHandler_SearchMarket : WebSocketMessageHandler
+    {
+        public override string Handle(string data)
+        {
+            WebSocketMessageDto_SearchMarket type = Newtonsoft.Json.JsonConvert.DeserializeObject<WebSocketMessageDto_SearchMarket>(data);
+            Console.WriteLine($"searching market {type.SearchTerm}  - {type.SearchType}");
+
+            var items = MarketExplorer.SearchMarket(null, type.SearchTerm, type.SearchType);
+            WebSocketMessageDto_MarketResults iii = new WebSocketMessageDto_MarketResults()
+            {
+                Items = items.ToList(),
+            };
+
+            dynamic msg = new
+            {
+                Type = WebSocketMessageType.MarketResults,
+                Data = JsonConvert.SerializeObject(iii)
+            };
+            return JsonConvert.SerializeObject(msg);
+
         }
 
     }
@@ -151,6 +195,19 @@ namespace BlackthornLauncher
             set;
         }
     }
+    public class WebSocketMessageDto_SearchMarket : WebSocketMessageDto
+    {
+        public string SearchTerm
+        {
+            get;
+            set;
+        }
+        public string SearchType
+        {
+            get;
+            set;
+        }
+    }
     public class WebSocketMessageDto_PlayerInspect : WebSocketMessageDto
     {
         public string PlayerName
@@ -158,6 +215,53 @@ namespace BlackthornLauncher
             get;
             set;
         }
+        public List<InspectItem> Items
+        {
+            get;
+            set;
+        }
+    }
+    public class InspectItem
+    {
+        public eInventorySlot Slot
+        {
+            get;
+            set;
+        }
+        public string Name
+        {
+            get;
+            set;
+        }
+        public int Model
+        {
+            get;
+            set;
+        }
+        public List<int> Bonuses
+        {
+            get;
+            set;
+        }
+        public double DPS_AF
+        {
+            get;
+            set;
+        }
+        public double SPD_ABS
+        {
+            get;
+            set;
+        }
     }
 
-}*/
+    public class WebSocketMessageDto_MarketResults : WebSocketMessageDto
+    {
+        public List<InventoryItem> Items
+        {
+            get;
+            set;
+        }
+    }
+
+}

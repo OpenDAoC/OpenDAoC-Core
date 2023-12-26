@@ -17,6 +17,8 @@ using DOL.GS.SalvageCalc;
 using DOL.GS.PacketHandler;
 using System.Net.Sockets;
 using System.Text.RegularExpressions;
+using Microsoft.Extensions.Primitives;
+using System.IO;
 
 namespace DOL.GS.GameEvents
 {
@@ -228,6 +230,219 @@ namespace DOL.GS.GameEvents
             FixBrokenStaffs();
             FixBrokenWeapons();
 
+            string[] ClothSalvageList = new string[30];
+            #region Cloth Squares
+            //Albion
+            ClothSalvageList[0] = "woolen_cloth_squares";
+            ClothSalvageList[1] = "linen_cloth_squares";
+            ClothSalvageList[2] = "brocade_cloth_squares";
+            ClothSalvageList[3] = "silk_cloth_squares";
+            ClothSalvageList[4] = "gossamer_cloth_squares";
+            ClothSalvageList[5] = "sylvan_cloth_squares";
+            ClothSalvageList[6] = "seamist_cloth_squares";
+            ClothSalvageList[7] = "nightshade_cloth_squares";
+            ClothSalvageList[8] = "wyvernskin_cloth_squares";
+            ClothSalvageList[9] = "silksteel_cloth_squares";
+            //Midgard
+            ClothSalvageList[10] = "woolen_cloth_squares";
+            ClothSalvageList[11] = "linen_cloth_squares";
+            ClothSalvageList[12] = "brocade_cloth_squares";
+            ClothSalvageList[13] = "silk_cloth_squares";
+            ClothSalvageList[14] = "gossamer_cloth_squares";
+            ClothSalvageList[15] = "sylvan_cloth_squares";
+            ClothSalvageList[16] = "seamist_cloth_squares";
+            ClothSalvageList[17] = "nightshade_cloth_squares";
+            ClothSalvageList[18] = "wyvernskin_cloth_squares";
+            ClothSalvageList[19] = "silksteel_cloth_squares";
+            //Hibernia
+            ClothSalvageList[20] = "woolen_cloth_squares";
+            ClothSalvageList[21] = "linen_cloth_squares";
+            ClothSalvageList[22] = "brocade_cloth_squares";
+            ClothSalvageList[23] = "silk_cloth_squares";
+            ClothSalvageList[24] = "gossamer_cloth_squares";
+            ClothSalvageList[25] = "sylvan_cloth_squares";
+            ClothSalvageList[26] = "seamist_cloth_squares";
+            ClothSalvageList[27] = "nightshade_cloth_squares";
+            ClothSalvageList[28] = "wyvernskin_cloth_squares";
+            ClothSalvageList[29] = "silksteel_cloth_squares";
+            #endregion
+            string[] LeatherSalvageList = new string[30];
+            #region Leather Squares
+            //Albion
+            LeatherSalvageList[0] = "rawhide_leather_squares";
+            LeatherSalvageList[1] = "tanned_leather_squares";
+            LeatherSalvageList[2] = "cured_leather_squares";
+            LeatherSalvageList[3] = "hard_leather_squares";
+            LeatherSalvageList[4] = "rigid_leather_squares";
+            LeatherSalvageList[5] = "embossed_leather_squares";
+            LeatherSalvageList[6] = "imbued_leather_squares";
+            LeatherSalvageList[7] = "runed_leather_squares";
+            LeatherSalvageList[8] = "eldritch_leather_squares";
+            LeatherSalvageList[9] = "tempered_leather_squares";
+            //Midgard
+            LeatherSalvageList[10] = "rawhide_leather_squares";
+            LeatherSalvageList[11] = "tanned_leather_squares";
+            LeatherSalvageList[12] = "cured_leather_squares";
+            LeatherSalvageList[13] = "hard_leather_squares";
+            LeatherSalvageList[14] = "rigid_leather_squares";
+            LeatherSalvageList[15] = "embossed_leather_squares";
+            LeatherSalvageList[16] = "imbued_leather_squares";
+            LeatherSalvageList[17] = "runed_leather_squares";
+            LeatherSalvageList[18] = "eldritch_leather_squares";
+            LeatherSalvageList[19] = "tempered_leather_squares";
+            //Hibernia
+            LeatherSalvageList[20] = "rawhide_leather_squares";
+            LeatherSalvageList[21] = "tanned_leather_squares";
+            LeatherSalvageList[22] = "cured_leather_squares";
+            LeatherSalvageList[23] = "hard_leather_squares";
+            LeatherSalvageList[24] = "rigid_leather_squares";
+            LeatherSalvageList[25] = "embossed_leather_squares";
+            LeatherSalvageList[26] = "imbued_leather_squares";
+            LeatherSalvageList[27] = "runed_leather_squares";
+            LeatherSalvageList[28] = "eldritch_leather_squares";
+            LeatherSalvageList[29] = "tempered_leather_squares";
+            #endregion
+            string[] StripsSalvageList = new string[30];
+            #region Strips Metal Combo
+            //Albion
+            StripsSalvageList[0] = "bronze_metal_bars";
+            StripsSalvageList[1] = "iron_metal_bars";
+            StripsSalvageList[2] = "steel_metal_bars";
+            StripsSalvageList[3] = "alloy_metal_bars";
+            StripsSalvageList[4] = "fine_alloy_metal_bars";
+            StripsSalvageList[5] = "mithril_metal_bars";
+            StripsSalvageList[6] = "adamantium_metal_bars";
+            StripsSalvageList[7] = "asterite_metal_bars";
+            StripsSalvageList[8] = "netherium_metal_bars";
+            StripsSalvageList[9] = "arcanium_metal_bars";
+            //Midgard
+            StripsSalvageList[10] = "bronze_metal_bars";
+            StripsSalvageList[11] = "iron_metal_bars";
+            StripsSalvageList[12] = "steel_metal_bars";
+            StripsSalvageList[13] = "alloy_metal_bars";
+            StripsSalvageList[14] = "fine_alloy_metal_bars";
+            StripsSalvageList[15] = "mithril_metal_bars";
+            StripsSalvageList[16] = "adamantium_metal_bars";
+            StripsSalvageList[17] = "asterite_metal_bars";
+            StripsSalvageList[18] = "netherium_metal_bars";
+            StripsSalvageList[19] = "arcanium_metal_bars";
+            //Hibernia
+            StripsSalvageList[20] = "leaf_strips";
+            StripsSalvageList[21] = "bone_strips";
+            StripsSalvageList[22] = "vine_strips";
+            StripsSalvageList[23] = "shell_strips";
+            StripsSalvageList[24] = "fossil_strips";
+            StripsSalvageList[25] = "amber_strips";
+            StripsSalvageList[26] = "coral_strips";
+            StripsSalvageList[27] = "chitin_strips";
+            StripsSalvageList[28] = "petrified_strips";
+            StripsSalvageList[29] = "crystalized_strips";
+
+            #endregion
+            string[] WoodSalvageList = new string[30];
+            #region Wooden Boards
+            //Albion
+            WoodSalvageList[0] = "rowan_wooden_boards";
+            WoodSalvageList[1] = "elm_wooden_boards";
+            WoodSalvageList[2] = "oaken_wooden_boards";
+            WoodSalvageList[3] = "ironwood_wooden_boards";
+            WoodSalvageList[4] = "heartwood_wooden_boards";
+            WoodSalvageList[5] = "runewood_wooden_boards";
+            WoodSalvageList[6] = "stonewood_wooden_boards";
+            WoodSalvageList[7] = "ebonwood_wooden_boards";
+            WoodSalvageList[8] = "dyrwood_wooden_boards";
+            WoodSalvageList[9] = "duskwood_wooden_boards";
+            //Midgard
+            WoodSalvageList[10] = "rowan_wooden_boards";
+            WoodSalvageList[11] = "elm_wooden_boards";
+            WoodSalvageList[12] = "oaken_wooden_boards";
+            WoodSalvageList[13] = "ironwood_wooden_boards";
+            WoodSalvageList[14] = "heartwood_wooden_boards";
+            WoodSalvageList[15] = "runewood_wooden_boards";
+            WoodSalvageList[16] = "stonewood_wooden_boards";
+            WoodSalvageList[17] = "ebonwood_wooden_boards";
+            WoodSalvageList[18] = "dyrwood_wooden_boards";
+            WoodSalvageList[19] = "duskwood_wooden_boards";
+            //Hibernia
+            WoodSalvageList[20] = "rowan_wooden_boards";
+            WoodSalvageList[21] = "elm_wooden_boards";
+            WoodSalvageList[22] = "oaken_wooden_boards";
+            WoodSalvageList[23] = "ironwood_wooden_boards";
+            WoodSalvageList[24] = "heartwood_wooden_boards";
+            WoodSalvageList[25] = "runewood_wooden_boards";
+            WoodSalvageList[26] = "stonewood_wooden_boards";
+            WoodSalvageList[27] = "ebonwood_wooden_boards";
+            WoodSalvageList[28] = "dyrwood_wooden_boards";
+            WoodSalvageList[29] = "duskwood_wooden_boards";
+            #endregion
+            string[] MetalSalvageList = new string[30];
+            #region Metal Bars
+            //Albion
+            MetalSalvageList[0] = "bronze_metal_bars";
+            MetalSalvageList[1] = "iron_metal_bars";
+            MetalSalvageList[2] = "steel_metal_bars";
+            MetalSalvageList[3] = "alloy_metal_bars";
+            MetalSalvageList[4] = "fine_alloy_metal_bars";
+            MetalSalvageList[5] = "mithril_metal_bars";
+            MetalSalvageList[6] = "adamantium_metal_bars";
+            MetalSalvageList[7] = "asterite_metal_bars";
+            MetalSalvageList[8] = "netherium_metal_bars";
+            MetalSalvageList[9] = "arcanium_metal_bars";
+            //Midgard
+            MetalSalvageList[10] = "bronze_metal_bars";
+            MetalSalvageList[11] = "iron_metal_bars";
+            MetalSalvageList[12] = "steel_metal_bars";
+            MetalSalvageList[13] = "alloy_metal_bars";
+            MetalSalvageList[14] = "fine_alloy_metal_bars";
+            MetalSalvageList[15] = "mithril_metal_bars";
+            MetalSalvageList[16] = "adamantium_metal_bars";
+            MetalSalvageList[17] = "asterite_metal_bars";
+            MetalSalvageList[18] = "netherium_metal_bars";
+            MetalSalvageList[19] = "arcanium_metal_bars";
+            //Hibernia
+            MetalSalvageList[20] = "copper_metal_bars";
+            MetalSalvageList[21] = "ferrite_metal_bars";
+            MetalSalvageList[22] = "quartz_metal_bars";
+            MetalSalvageList[23] = "dolomite_metal_bars";
+            MetalSalvageList[24] = "cobalt_metal_bars";
+            MetalSalvageList[25] = "carbide_metal_bars";
+            MetalSalvageList[26] = "sapphire_metal_bars";
+            MetalSalvageList[27] = "diamond_metal_bars";
+            MetalSalvageList[28] = "netherite_metal_bars";
+            MetalSalvageList[29] = "arcanite_metal_bars";
+            #endregion
+
+
+            
+
+            string salvageMatsOutput = "";
+            for (int i = 0; i < 29; i++)
+            {
+                string realmName = "Albion";
+                int tier = i;
+
+                if (i < 10)
+                {
+                    realmName = "Albion";
+                    tier = i - 0;
+                } else if (i < 20)
+                {
+                    realmName = "Midgard";
+                    tier = i - 10;
+                } else
+                {
+                    realmName = "Hibernia";
+                    tier = i - 20;
+                }
+                tier += 1;
+
+                salvageMatsOutput += $"new SalvageMaterial(eRealm.{realmName}, SalvageMaterialType.Cloth, \"{ClothSalvageList[i]}\", {tier}),\n";
+                salvageMatsOutput += $"new SalvageMaterial(eRealm.{realmName}, SalvageMaterialType.Leather, \"{LeatherSalvageList[i]}\", {tier}),\n";
+                salvageMatsOutput += $"new SalvageMaterial(eRealm.{realmName}, SalvageMaterialType.Wood, \"{WoodSalvageList[i]}\", {tier}),\n";
+                salvageMatsOutput += $"new SalvageMaterial(eRealm.{realmName}, SalvageMaterialType.Metal, \"{MetalSalvageList[i]}\", {tier}),\n";
+                salvageMatsOutput += $"new SalvageMaterial(eRealm.{realmName}, SalvageMaterialType.Strips, \"{StripsSalvageList[i]}\", {tier}),\n";
+            }
+            File.WriteAllText($"salvagemats.txt", salvageMatsOutput);
 
             List<ClassXRealmAbility> classxra = GameServer.Database.SelectAllObjects<ClassXRealmAbility>().ToList();
             List<DBAbility> abilities = GameServer.Database.SelectAllObjects<DBAbility>().ToList();

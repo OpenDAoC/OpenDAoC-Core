@@ -975,7 +975,10 @@ namespace DOL.GS
 		private string m_lootListID;
         public string LootListID
         {
-            get { return m_lootListID; }
+            get {
+				if (m_lootListID == null) m_lootListID = "";
+
+                return m_lootListID; }
             set
             {
                 m_lootListID = value;

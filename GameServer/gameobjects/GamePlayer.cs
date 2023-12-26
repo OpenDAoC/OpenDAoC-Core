@@ -53,6 +53,11 @@ namespace DOL.GS
                 return PlayerSimType != ePlayerSimType.NONE;
             }
         }
+
+        public void Debug(string msg)
+        {
+            Out.SendMessage($"[TESTING]: {msg}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+        }
         public override eGameObjectType GameObjectType => eGameObjectType.PLAYER;
         private readonly object m_LockObject = new object();
         public int Regen { get; set; }

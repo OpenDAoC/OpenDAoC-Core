@@ -46,6 +46,7 @@ using JNogueira.Discord.Webhook.Client;
 using log4net;
 using log4net.Config;
 using log4net.Core;
+using WebSocketSharp.Server;
 //using WebSocketSharp.Server;
 //using WebSocketSharp.Server;
 
@@ -581,7 +582,7 @@ namespace DOL.GS
 
         #endregion
 
-       // public WebSocketServer WebSocketServer = null;
+        public WebSocketServer WebSocketServer = null;
 		#region Start
 
 		DOL.GS.API.ApiHost WebServer = null;
@@ -866,13 +867,13 @@ namespace DOL.GS
 
 					client.SendToDiscord(message);
 				}
-/*
+
 				WebSocketServer = new WebSocketServer("ws://localhost");
 
                 WebSocketServer.AddWebSocketService<BlackthornLauncher.BlackthornWebSocket>("/launcher");
 
                 WebSocketServer.Start();
-                log.Info($"WebSocketServer created");*/
+                log.Info($"WebSocketServer created");
 
 				if (log.IsInfoEnabled)
 					log.Info("GameServer is now open for connections!");

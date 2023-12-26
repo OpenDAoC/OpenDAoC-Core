@@ -1,0 +1,422 @@
+﻿using DOL.Database;
+using DOL.Events;
+using DOL.GS.PacketHandler;
+using DOL.GS.SalvageCalc;
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace DOL.GS
+{
+    public  class EnhancementManager
+    {
+        public static readonly List<SalvageMaterial> SALVAGE_MATERIALS = new List<SalvageMaterial>()
+        {
+            new SalvageMaterial(eRealm.Albion, SalvageMaterialType.Cloth, "woolen_cloth_squares", 1),
+            new SalvageMaterial(eRealm.Albion, SalvageMaterialType.Leather, "rawhide_leather_squares", 1),
+            new SalvageMaterial(eRealm.Albion, SalvageMaterialType.Wood, "rowan_wooden_boards", 1),
+            new SalvageMaterial(eRealm.Albion, SalvageMaterialType.Metal, "bronze_metal_bars", 1),
+            new SalvageMaterial(eRealm.Albion, SalvageMaterialType.Strips, "bronze_metal_bars", 1),
+            new SalvageMaterial(eRealm.Albion, SalvageMaterialType.Cloth, "linen_cloth_squares", 2),
+            new SalvageMaterial(eRealm.Albion, SalvageMaterialType.Leather, "tanned_leather_squares", 2),
+            new SalvageMaterial(eRealm.Albion, SalvageMaterialType.Wood, "elm_wooden_boards", 2),
+            new SalvageMaterial(eRealm.Albion, SalvageMaterialType.Metal, "iron_metal_bars", 2),
+            new SalvageMaterial(eRealm.Albion, SalvageMaterialType.Strips, "iron_metal_bars", 2),
+            new SalvageMaterial(eRealm.Albion, SalvageMaterialType.Cloth, "brocade_cloth_squares", 3),
+            new SalvageMaterial(eRealm.Albion, SalvageMaterialType.Leather, "cured_leather_squares", 3),
+            new SalvageMaterial(eRealm.Albion, SalvageMaterialType.Wood, "oaken_wooden_boards", 3),
+            new SalvageMaterial(eRealm.Albion, SalvageMaterialType.Metal, "steel_metal_bars", 3),
+            new SalvageMaterial(eRealm.Albion, SalvageMaterialType.Strips, "steel_metal_bars", 3),
+            new SalvageMaterial(eRealm.Albion, SalvageMaterialType.Cloth, "silk_cloth_squares", 4),
+            new SalvageMaterial(eRealm.Albion, SalvageMaterialType.Leather, "hard_leather_squares", 4),
+            new SalvageMaterial(eRealm.Albion, SalvageMaterialType.Wood, "ironwood_wooden_boards", 4),
+            new SalvageMaterial(eRealm.Albion, SalvageMaterialType.Metal, "alloy_metal_bars", 4),
+            new SalvageMaterial(eRealm.Albion, SalvageMaterialType.Strips, "alloy_metal_bars", 4),
+            new SalvageMaterial(eRealm.Albion, SalvageMaterialType.Cloth, "gossamer_cloth_squares", 5),
+            new SalvageMaterial(eRealm.Albion, SalvageMaterialType.Leather, "rigid_leather_squares", 5),
+            new SalvageMaterial(eRealm.Albion, SalvageMaterialType.Wood, "heartwood_wooden_boards", 5),
+            new SalvageMaterial(eRealm.Albion, SalvageMaterialType.Metal, "fine_alloy_metal_bars", 5),
+            new SalvageMaterial(eRealm.Albion, SalvageMaterialType.Strips, "fine_alloy_metal_bars", 5),
+            new SalvageMaterial(eRealm.Albion, SalvageMaterialType.Cloth, "sylvan_cloth_squares", 6),
+            new SalvageMaterial(eRealm.Albion, SalvageMaterialType.Leather, "embossed_leather_squares", 6),
+            new SalvageMaterial(eRealm.Albion, SalvageMaterialType.Wood, "runewood_wooden_boards", 6),
+            new SalvageMaterial(eRealm.Albion, SalvageMaterialType.Metal, "mithril_metal_bars", 6),
+            new SalvageMaterial(eRealm.Albion, SalvageMaterialType.Strips, "mithril_metal_bars", 6),
+            new SalvageMaterial(eRealm.Albion, SalvageMaterialType.Cloth, "seamist_cloth_squares", 7),
+            new SalvageMaterial(eRealm.Albion, SalvageMaterialType.Leather, "imbued_leather_squares", 7),
+            new SalvageMaterial(eRealm.Albion, SalvageMaterialType.Wood, "stonewood_wooden_boards", 7),
+            new SalvageMaterial(eRealm.Albion, SalvageMaterialType.Metal, "adamantium_metal_bars", 7),
+            new SalvageMaterial(eRealm.Albion, SalvageMaterialType.Strips, "adamantium_metal_bars", 7),
+            new SalvageMaterial(eRealm.Albion, SalvageMaterialType.Cloth, "nightshade_cloth_squares", 8),
+            new SalvageMaterial(eRealm.Albion, SalvageMaterialType.Leather, "runed_leather_squares", 8),
+            new SalvageMaterial(eRealm.Albion, SalvageMaterialType.Wood, "ebonwood_wooden_boards", 8),
+            new SalvageMaterial(eRealm.Albion, SalvageMaterialType.Metal, "asterite_metal_bars", 8),
+            new SalvageMaterial(eRealm.Albion, SalvageMaterialType.Strips, "asterite_metal_bars", 8),
+            new SalvageMaterial(eRealm.Albion, SalvageMaterialType.Cloth, "wyvernskin_cloth_squares", 9),
+            new SalvageMaterial(eRealm.Albion, SalvageMaterialType.Leather, "eldritch_leather_squares", 9),
+            new SalvageMaterial(eRealm.Albion, SalvageMaterialType.Wood, "dyrwood_wooden_boards", 9),
+            new SalvageMaterial(eRealm.Albion, SalvageMaterialType.Metal, "netherium_metal_bars", 9),
+            new SalvageMaterial(eRealm.Albion, SalvageMaterialType.Strips, "netherium_metal_bars", 9),
+            new SalvageMaterial(eRealm.Albion, SalvageMaterialType.Cloth, "silksteel_cloth_squares", 10),
+            new SalvageMaterial(eRealm.Albion, SalvageMaterialType.Leather, "tempered_leather_squares", 10),
+            new SalvageMaterial(eRealm.Albion, SalvageMaterialType.Wood, "duskwood_wooden_boards", 10),
+            new SalvageMaterial(eRealm.Albion, SalvageMaterialType.Metal, "arcanium_metal_bars", 10),
+            new SalvageMaterial(eRealm.Albion, SalvageMaterialType.Strips, "arcanium_metal_bars", 10),
+            new SalvageMaterial(eRealm.Midgard, SalvageMaterialType.Cloth, "woolen_cloth_squares", 1),
+            new SalvageMaterial(eRealm.Midgard, SalvageMaterialType.Leather, "rawhide_leather_squares", 1),
+            new SalvageMaterial(eRealm.Midgard, SalvageMaterialType.Wood, "rowan_wooden_boards", 1),
+            new SalvageMaterial(eRealm.Midgard, SalvageMaterialType.Metal, "bronze_metal_bars", 1),
+            new SalvageMaterial(eRealm.Midgard, SalvageMaterialType.Strips, "bronze_metal_bars", 1),
+            new SalvageMaterial(eRealm.Midgard, SalvageMaterialType.Cloth, "linen_cloth_squares", 2),
+            new SalvageMaterial(eRealm.Midgard, SalvageMaterialType.Leather, "tanned_leather_squares", 2),
+            new SalvageMaterial(eRealm.Midgard, SalvageMaterialType.Wood, "elm_wooden_boards", 2),
+            new SalvageMaterial(eRealm.Midgard, SalvageMaterialType.Metal, "iron_metal_bars", 2),
+            new SalvageMaterial(eRealm.Midgard, SalvageMaterialType.Strips, "iron_metal_bars", 2),
+            new SalvageMaterial(eRealm.Midgard, SalvageMaterialType.Cloth, "brocade_cloth_squares", 3),
+            new SalvageMaterial(eRealm.Midgard, SalvageMaterialType.Leather, "cured_leather_squares", 3),
+            new SalvageMaterial(eRealm.Midgard, SalvageMaterialType.Wood, "oaken_wooden_boards", 3),
+            new SalvageMaterial(eRealm.Midgard, SalvageMaterialType.Metal, "steel_metal_bars", 3),
+            new SalvageMaterial(eRealm.Midgard, SalvageMaterialType.Strips, "steel_metal_bars", 3),
+            new SalvageMaterial(eRealm.Midgard, SalvageMaterialType.Cloth, "silk_cloth_squares", 4),
+            new SalvageMaterial(eRealm.Midgard, SalvageMaterialType.Leather, "hard_leather_squares", 4),
+            new SalvageMaterial(eRealm.Midgard, SalvageMaterialType.Wood, "ironwood_wooden_boards", 4),
+            new SalvageMaterial(eRealm.Midgard, SalvageMaterialType.Metal, "alloy_metal_bars", 4),
+            new SalvageMaterial(eRealm.Midgard, SalvageMaterialType.Strips, "alloy_metal_bars", 4),
+            new SalvageMaterial(eRealm.Midgard, SalvageMaterialType.Cloth, "gossamer_cloth_squares", 5),
+            new SalvageMaterial(eRealm.Midgard, SalvageMaterialType.Leather, "rigid_leather_squares", 5),
+            new SalvageMaterial(eRealm.Midgard, SalvageMaterialType.Wood, "heartwood_wooden_boards", 5),
+            new SalvageMaterial(eRealm.Midgard, SalvageMaterialType.Metal, "fine_alloy_metal_bars", 5),
+            new SalvageMaterial(eRealm.Midgard, SalvageMaterialType.Strips, "fine_alloy_metal_bars", 5),
+            new SalvageMaterial(eRealm.Midgard, SalvageMaterialType.Cloth, "sylvan_cloth_squares", 6),
+            new SalvageMaterial(eRealm.Midgard, SalvageMaterialType.Leather, "embossed_leather_squares", 6),
+            new SalvageMaterial(eRealm.Midgard, SalvageMaterialType.Wood, "runewood_wooden_boards", 6),
+            new SalvageMaterial(eRealm.Midgard, SalvageMaterialType.Metal, "mithril_metal_bars", 6),
+            new SalvageMaterial(eRealm.Midgard, SalvageMaterialType.Strips, "mithril_metal_bars", 6),
+            new SalvageMaterial(eRealm.Midgard, SalvageMaterialType.Cloth, "seamist_cloth_squares", 7),
+            new SalvageMaterial(eRealm.Midgard, SalvageMaterialType.Leather, "imbued_leather_squares", 7),
+            new SalvageMaterial(eRealm.Midgard, SalvageMaterialType.Wood, "stonewood_wooden_boards", 7),
+            new SalvageMaterial(eRealm.Midgard, SalvageMaterialType.Metal, "adamantium_metal_bars", 7),
+            new SalvageMaterial(eRealm.Midgard, SalvageMaterialType.Strips, "adamantium_metal_bars", 7),
+            new SalvageMaterial(eRealm.Midgard, SalvageMaterialType.Cloth, "nightshade_cloth_squares", 8),
+            new SalvageMaterial(eRealm.Midgard, SalvageMaterialType.Leather, "runed_leather_squares", 8),
+            new SalvageMaterial(eRealm.Midgard, SalvageMaterialType.Wood, "ebonwood_wooden_boards", 8),
+            new SalvageMaterial(eRealm.Midgard, SalvageMaterialType.Metal, "asterite_metal_bars", 8),
+            new SalvageMaterial(eRealm.Midgard, SalvageMaterialType.Strips, "asterite_metal_bars", 8),
+            new SalvageMaterial(eRealm.Midgard, SalvageMaterialType.Cloth, "wyvernskin_cloth_squares", 9),
+            new SalvageMaterial(eRealm.Midgard, SalvageMaterialType.Leather, "eldritch_leather_squares", 9),
+            new SalvageMaterial(eRealm.Midgard, SalvageMaterialType.Wood, "dyrwood_wooden_boards", 9),
+            new SalvageMaterial(eRealm.Midgard, SalvageMaterialType.Metal, "netherium_metal_bars", 9),
+            new SalvageMaterial(eRealm.Midgard, SalvageMaterialType.Strips, "netherium_metal_bars", 9),
+            new SalvageMaterial(eRealm.Midgard, SalvageMaterialType.Cloth, "silksteel_cloth_squares", 10),
+            new SalvageMaterial(eRealm.Midgard, SalvageMaterialType.Leather, "tempered_leather_squares", 10),
+            new SalvageMaterial(eRealm.Midgard, SalvageMaterialType.Wood, "duskwood_wooden_boards", 10),
+            new SalvageMaterial(eRealm.Midgard, SalvageMaterialType.Metal, "arcanium_metal_bars", 10),
+            new SalvageMaterial(eRealm.Midgard, SalvageMaterialType.Strips, "arcanium_metal_bars", 10),
+            new SalvageMaterial(eRealm.Hibernia, SalvageMaterialType.Cloth, "woolen_cloth_squares", 1),
+            new SalvageMaterial(eRealm.Hibernia, SalvageMaterialType.Leather, "rawhide_leather_squares", 1),
+            new SalvageMaterial(eRealm.Hibernia, SalvageMaterialType.Wood, "rowan_wooden_boards", 1),
+            new SalvageMaterial(eRealm.Hibernia, SalvageMaterialType.Metal, "copper_metal_bars", 1),
+            new SalvageMaterial(eRealm.Hibernia, SalvageMaterialType.Strips, "leaf_strips", 1),
+            new SalvageMaterial(eRealm.Hibernia, SalvageMaterialType.Cloth, "linen_cloth_squares", 2),
+            new SalvageMaterial(eRealm.Hibernia, SalvageMaterialType.Leather, "tanned_leather_squares", 2),
+            new SalvageMaterial(eRealm.Hibernia, SalvageMaterialType.Wood, "elm_wooden_boards", 2),
+            new SalvageMaterial(eRealm.Hibernia, SalvageMaterialType.Metal, "ferrite_metal_bars", 2),
+            new SalvageMaterial(eRealm.Hibernia, SalvageMaterialType.Strips, "bone_strips", 2),
+            new SalvageMaterial(eRealm.Hibernia, SalvageMaterialType.Cloth, "brocade_cloth_squares", 3),
+            new SalvageMaterial(eRealm.Hibernia, SalvageMaterialType.Leather, "cured_leather_squares", 3),
+            new SalvageMaterial(eRealm.Hibernia, SalvageMaterialType.Wood, "oaken_wooden_boards", 3),
+            new SalvageMaterial(eRealm.Hibernia, SalvageMaterialType.Metal, "quartz_metal_bars", 3),
+            new SalvageMaterial(eRealm.Hibernia, SalvageMaterialType.Strips, "vine_strips", 3),
+            new SalvageMaterial(eRealm.Hibernia, SalvageMaterialType.Cloth, "silk_cloth_squares", 4),
+            new SalvageMaterial(eRealm.Hibernia, SalvageMaterialType.Leather, "hard_leather_squares", 4),
+            new SalvageMaterial(eRealm.Hibernia, SalvageMaterialType.Wood, "ironwood_wooden_boards", 4),
+            new SalvageMaterial(eRealm.Hibernia, SalvageMaterialType.Metal, "dolomite_metal_bars", 4),
+            new SalvageMaterial(eRealm.Hibernia, SalvageMaterialType.Strips, "shell_strips", 4),
+            new SalvageMaterial(eRealm.Hibernia, SalvageMaterialType.Cloth, "gossamer_cloth_squares", 5),
+            new SalvageMaterial(eRealm.Hibernia, SalvageMaterialType.Leather, "rigid_leather_squares", 5),
+            new SalvageMaterial(eRealm.Hibernia, SalvageMaterialType.Wood, "heartwood_wooden_boards", 5),
+            new SalvageMaterial(eRealm.Hibernia, SalvageMaterialType.Metal, "cobalt_metal_bars", 5),
+            new SalvageMaterial(eRealm.Hibernia, SalvageMaterialType.Strips, "fossil_strips", 5),
+            new SalvageMaterial(eRealm.Hibernia, SalvageMaterialType.Cloth, "sylvan_cloth_squares", 6),
+            new SalvageMaterial(eRealm.Hibernia, SalvageMaterialType.Leather, "embossed_leather_squares", 6),
+            new SalvageMaterial(eRealm.Hibernia, SalvageMaterialType.Wood, "runewood_wooden_boards", 6),
+            new SalvageMaterial(eRealm.Hibernia, SalvageMaterialType.Metal, "carbide_metal_bars", 6),
+            new SalvageMaterial(eRealm.Hibernia, SalvageMaterialType.Strips, "amber_strips", 6),
+            new SalvageMaterial(eRealm.Hibernia, SalvageMaterialType.Cloth, "seamist_cloth_squares", 7),
+            new SalvageMaterial(eRealm.Hibernia, SalvageMaterialType.Leather, "imbued_leather_squares", 7),
+            new SalvageMaterial(eRealm.Hibernia, SalvageMaterialType.Wood, "stonewood_wooden_boards", 7),
+            new SalvageMaterial(eRealm.Hibernia, SalvageMaterialType.Metal, "sapphire_metal_bars", 7),
+            new SalvageMaterial(eRealm.Hibernia, SalvageMaterialType.Strips, "coral_strips", 7),
+            new SalvageMaterial(eRealm.Hibernia, SalvageMaterialType.Cloth, "nightshade_cloth_squares", 8),
+            new SalvageMaterial(eRealm.Hibernia, SalvageMaterialType.Leather, "runed_leather_squares", 8),
+            new SalvageMaterial(eRealm.Hibernia, SalvageMaterialType.Wood, "ebonwood_wooden_boards", 8),
+            new SalvageMaterial(eRealm.Hibernia, SalvageMaterialType.Metal, "diamond_metal_bars", 8),
+            new SalvageMaterial(eRealm.Hibernia, SalvageMaterialType.Strips, "chitin_strips", 8),
+            new SalvageMaterial(eRealm.Hibernia, SalvageMaterialType.Cloth, "wyvernskin_cloth_squares", 9),
+            new SalvageMaterial(eRealm.Hibernia, SalvageMaterialType.Leather, "eldritch_leather_squares", 9),
+            new SalvageMaterial(eRealm.Hibernia, SalvageMaterialType.Wood, "dyrwood_wooden_boards", 9),
+            new SalvageMaterial(eRealm.Hibernia, SalvageMaterialType.Metal, "netherite_metal_bars", 9),
+            new SalvageMaterial(eRealm.Hibernia, SalvageMaterialType.Strips, "petrified_strips", 9),
+
+        };
+
+
+        public static bool HandleGenericEnhancement(GamePlayer player, InventoryItem weapon, eCraftingSkill craftSkill, List<eCraftingSkill> secondarySkills)
+        {
+            if (!EnhancementManager.CanEnhanceItem(player, weapon, craftSkill))
+            {
+                return false;
+            }
+
+
+
+            SalvageCalculator calc = new SalvageCalculator();
+            SalvageReturn salvage = calc.GetSalvage(player.Realm, weapon);
+
+            List<InventoryItem> tradeItems = new List<InventoryItem>();
+            foreach (InventoryItem item in (ArrayList)player.TradeWindow.TradeItems.Clone())
+            {
+                tradeItems.Add(item);
+            }
+
+            List<SalvageMaterial> validSalvageMats = EnhancementManager.SALVAGE_MATERIALS.Where(A => A.Realm == player.Realm && (int)A.Type == salvage.MaterialType).ToList();
+
+            InventoryItem bars = tradeItems.Where(a => validSalvageMats.Where(b => b.Id_nb == a.Id_nb).FirstOrDefault() != null && a.Count >= salvage.Count).FirstOrDefault();
+            if (bars == null)
+            {
+                Console.WriteLine($"Missing {salvage.ID}");
+                string str = $"You are missing materials, you can use one of the following:\n";
+                foreach (var mat in validSalvageMats)
+                {
+                    ItemTemplate item = GameServer.Database.FindObjectByKey<ItemTemplate>(mat.Id_nb);
+                    str += $"  {item.Name}\n";
+                }
+                player.Out.SendMessage(str, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+
+            //SalvageMaterial salvageMat = EnhancementManager.SALVAGE_MATERIALS.Where(a => a.Realm == player.Realm && a.Id_nb == bars.Id_nb).FirstOrDefault();
+            SalvageMaterial salvageMat = EnhancementManager.SALVAGE_MATERIALS.Where(a => a.Realm == player.Realm && a.Id_nb == bars.Id_nb).FirstOrDefault();
+            if (salvageMat == null)
+            {
+                player.Out.SendMessage($"Something went wrong with using {bars.Id_nb}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+
+
+            player.Inventory.RemoveItem(weapon);
+            player.Inventory.RemoveCountFromStack(bars, salvage.Count);
+            ItemUnique unique = new ItemUnique(weapon.Template);
+
+            int tierGap;
+            bool canImproveItem = EnhancementManager.CanImproveItem(player, weapon, craftSkill, out tierGap);
+
+
+            int itemCraftSkill = weapon.Level * 20;
+            int itemTier = EnhancementManager.GetSkillTier(itemCraftSkill);
+
+            int gap = (itemTier - salvageMat.Tier);
+            int points = (10 - (gap * 2));
+            player.Debug($"materialTier: {salvageMat.Tier}, itemTier: {tierGap}, points {points}, gap {gap}");
+
+            if (points > 10)
+            {
+                player.Out.SendMessage($"[Tip] You can use lower value materials in order to gain more craft skill points!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                points = 10;
+            }
+
+            if (points < 0)
+            {
+                player.Out.SendMessage($"Your {CraftingMgr.GetSkillFriendlyName(craftSkill)} skills are too powerful to gain crafting skill points for enhancing {weapon.Name}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
+            else
+            {
+                player.GainCraftingSkill(player.CraftingPrimarySkill, points);
+
+                foreach (eCraftingSkill skill in secondarySkills)
+                {
+                    int secondaryPoints = (int)(points);
+                    player.GainCraftingSkill(skill, secondaryPoints);
+                }
+                player.Out.SendUpdateCraftingSkills();
+            }
+
+            if (unique.Description == null)
+            {
+                unique.Description = "";
+            }
+            unique.Description += "\nUpgraded by " + player.Name;
+
+
+            if (canImproveItem)
+            {
+                unique.Quality += tierGap;
+                unique.Level += tierGap;
+                if (unique.Quality > 100) unique.Quality = 100;
+                if (unique.Level > 50) unique.Quality = 50;
+            }
+
+            int qualIncrease = unique.Quality - weapon.Quality;
+            int levelIncrease = unique.Level - weapon.Level;
+            for (int i = 0; i < 10; i++)
+            {
+                eProperty iProp = (eProperty)unique.GetBonusType2(i);
+                Console.WriteLine($"{i} is {iProp.ToString()}");
+                if (iProp.ToString().StartsWith("Focus_") || iProp == eProperty.AllFocusLevels)
+                {
+                    player.Debug($"Prop {i} has focus");
+                    switch (i)
+                    {
+                        case 0:
+                            unique.Bonus1 = unique.Level;
+                            break;
+                        case 1:
+                            unique.Bonus2 = unique.Level;
+                            break;
+                        case 2:
+                            unique.Bonus3 = unique.Level;
+                            break;
+                        case 3:
+                            unique.Bonus4 = unique.Level;
+                            break;
+                        case 4:
+                            unique.Bonus5 = unique.Level;
+                            break;
+                        case 5:
+                            unique.Bonus6 = unique.Level;
+                            break;
+                        case 6:
+                            unique.Bonus7 = unique.Level;
+                            break;
+                        case 7:
+                            unique.Bonus8 = unique.Level;
+                            break;
+                        case 8:
+                            unique.Bonus9 = unique.Level;
+                            break;
+                        case 9:
+                            unique.Bonus10 = unique.Level;
+                            break;
+                    }
+                }
+            }
+
+            GameServer.Database.AddObject(unique);
+            InventoryItem newInventoryItem = GameInventoryItem.Create(unique as ItemTemplate);
+            if (weapon.IsCrafted)
+                newInventoryItem.IsCrafted = true;
+            if (weapon.Creator != "")
+                newInventoryItem.Creator = weapon.Creator;
+            newInventoryItem.Count = 1;
+
+            player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, newInventoryItem);
+            player.Out.SendInventoryItemsUpdate(new InventoryItem[] { newInventoryItem });
+
+            player.Notify(GamePlayerEvent.EnhanceItem, player, new EnhanceEventArgs(weapon));
+
+            long xp = CraftingMgr.GetXPGainForRecipe(weapon.Level * 20, player.Level);
+
+            if (player.Group == null)
+            {
+                player.GainExperience(eXPSource.Crafting, xp);
+            }
+            else
+            {
+                xp = xp / player.Group.GetPlayersInTheGroup().Count;
+                foreach (GamePlayer p in player.Group.GetPlayersInTheGroup())
+                {
+                    p.GainExperience(eXPSource.Crafting, xp);
+                }
+            }
+
+            player.SaveIntoDatabase();
+            if (qualIncrease > 0)
+            {
+                player.Out.SendMessage($"You have successfully improved the quality of the {weapon.Name} by {qualIncrease}%.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
+            if (levelIncrease > 0)
+            {
+                player.Out.SendMessage($"You have successfully improved the power of the {weapon.Name} by {levelIncrease} levels.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
+            return true;
+        }
+        public static bool CanEnhanceItem(GamePlayer player, InventoryItem item, eCraftingSkill craftSkill)
+        {
+            if (item.Level > player.Level + 5)
+            {
+                player.Out.SendMessage($"This item is too powerful for you to enhance!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+
+            eCraftingSkill itemCraftSkill = CraftingMgr.GetCraftingSkill(item);
+            if (itemCraftSkill != player.CraftingPrimarySkill)
+            {
+                player.Debug($"You need {itemCraftSkill} to enhance this item");
+                player.Out.SendMessage($"You are not trained to enhance this item!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+
+
+            int itemCraftSkillLevel = item.Level * 20;
+            int playerCraftSkillLevel = player.GetCraftingSkillValue(itemCraftSkill);
+            player.Debug($"itemCraftraft: {itemCraftSkillLevel}, playerCraft: {playerCraftSkillLevel}");
+
+            int itemTier = GetSkillTier(itemCraftSkillLevel);
+            int playerTier = GetSkillTier(playerCraftSkillLevel);
+            int diff = 5 - (itemTier - playerTier);
+            player.Debug($"itemTier: {itemTier}, playerTier: {playerTier}, diff: {diff}");
+
+            //Level 25 item = 500
+            //Player has 300 
+
+            //Item = 500 (lvl 25), Player = 500.   Gap  = 5
+            //Item = 500 (lvl 25), Player = 300.   Gap = 3
+            //Item = 1000 (lvl 50), Player = 50.   Gap = (5 - (10 - 0)) =  (5 - 10) = -5
+
+
+            //Gap = 5 - (Item - Player)
+
+
+            return true;
+        }
+
+        public static bool CanImproveItem(GamePlayer player, InventoryItem item, eCraftingSkill craftSkill, out int tierGap)
+        {
+            int itemCraftSkillLevel = item.Level * 20;
+            int playerCraftSkillLevel = player.GetCraftingSkillValue(craftSkill);
+            player.Debug($"itemCraftraft: {itemCraftSkillLevel}, playerCraft: {playerCraftSkillLevel}");
+
+            int itemTier = GetSkillTier(itemCraftSkillLevel);
+            int playerTier = GetSkillTier(playerCraftSkillLevel);
+            tierGap  = 5 - (itemTier - playerTier);
+            player.Debug($"itemTier: {itemTier}, playerTier: {playerTier}, diff: {tierGap}");
+
+            //Level 25 item = 500
+            //Player has 300 
+
+            //Item = 500 (lvl 25), Player = 500.   Gap  = 5
+            //Item = 500 (lvl 25), Player = 300.   Gap = 3
+            //Item = 1000 (lvl 50), Player = 50.   Gap = (5 - (10 - 0)) =  (5 - 10) = -5
+
+            if (tierGap <= 0)
+            {
+                player.Out.SendMessage($"Your {CraftingMgr.GetSkillFriendlyName(craftSkill)} skills are too weak to improve this item's quality", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+
+            if (tierGap > 5) tierGap = 5;
+
+            return true;
+        }
+
+        public static int GetSkillTier(int skillLevel)
+        {
+            return (int)Math.Floor((double)skillLevel / 100d);
+        }
+
+
+    }
+}

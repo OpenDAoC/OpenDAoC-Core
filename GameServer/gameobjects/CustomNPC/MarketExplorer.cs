@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using DOL.Database;
 using DOL.GS.Housing;
 using DOL.GS.PacketHandler;
@@ -110,6 +111,76 @@ namespace DOL.GS
 			return eRealm.None;
 		}
 
+
+		public static  List<InventoryItem> SearchMarket(GamePlayer player, string searchTerm, eMarketSearchType searchType)
+		{
+
+            List<InventoryItem> items = new List<InventoryItem>();
+			foreach (InventoryItem item in MarketCache.Items.ToList())
+			{
+				if (!string.IsNullOrEmpty(searchTerm) && !item.Name.ToLower().Contains(searchTerm.ToLower()))
+				{
+					Console.WriteLine($"{item.Name} does not match term {searchTerm}");
+					continue;
+				}
+				if (searchType != eMarketSearchType.None)
+                {
+					switch (searchType)
+					{
+						case eMarketSearchType.AllWeapons:
+							if (item.Object_Type < (int)eObjectType._FirstWeapon)
+                            {
+                                Console.WriteLine($"{item.Name} {item.Object_Type} doesn't match weapon");
+                                continue;
+							}
+                            if (item.Object_Type > (int)eObjectType._LastWeapon)
+                            {
+                                Console.WriteLine($"{item.Name} {item.Object_Type} doesn't match weapon");
+                                continue;
+							}
+							break;
+
+                        case eMarketSearchType.Swords:
+                            if (item.Object_Type != (int)eObjectType.Sword)
+                            {
+                                Console.WriteLine($"{item.Name} {item.Object_Type} doesn't match sword");
+                                continue;
+                            }
+                            break;
+                        case eMarketSearchType.Axes:
+                            if (item.Object_Type != (int)eObjectType.Axe  && item .Object_Type != (int)eObjectType.LeftAxe)
+                            {
+                                Console.WriteLine($"{item.Name} {item.Object_Type} doesn't match sword");
+                                continue;
+                            }
+                            break;
+                        case eMarketSearchType.Hammers:
+                            if (item.Object_Type != (int)eObjectType.Hammer)
+                            {
+                                Console.WriteLine($"{item.Name} {item.Object_Type} doesn't match sword");
+                                continue;
+                            }
+                            break;
+                        case eMarketSearchType.AllArmor:
+                            if (item.Object_Type < (int)eObjectType._FirstArmor)
+                            {
+                                Console.WriteLine($"{item.Name} {item.Object_Type} doesn't match armor");
+                                continue;
+                            }
+                            if (item.Object_Type > (int)eObjectType._LastArmor)
+                            {
+                                Console.WriteLine($"{item.Name} {item.Object_Type} doesn't match armor");
+                                continue;
+                            }
+                            break;
+                    }
+				}
+				Console.WriteLine($"{item.Name} matches :)");
+				items.Add(item);
+
+            }
+			return items;
+        }
 
 		/// <summary>
 		/// Search the MarketCache
