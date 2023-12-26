@@ -338,7 +338,7 @@ namespace DOL.GS
 					}
 					else
 					{
-						foreach (InventoryItem i in (ArrayList)m_owner.TradeWindow.PartnerTradeItems.Clone())
+						foreach (DbInventoryItem i in (ArrayList)m_owner.TradeWindow.PartnerTradeItems.Clone())
 						{
 							if (i.Description.Contains("Upgraded by"))
 							{

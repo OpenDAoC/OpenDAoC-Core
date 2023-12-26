@@ -164,7 +164,7 @@ namespace DOL.GS
         };
 
 
-        public static bool HandleGenericEnhancement(GamePlayer player, InventoryItem weapon, eCraftingSkill craftSkill, List<eCraftingSkill> secondarySkills)
+        public static bool HandleGenericEnhancement(GamePlayer player, DbInventoryItem weapon, eCraftingSkill craftSkill, List<eCraftingSkill> secondarySkills)
         {
             if (!EnhancementManager.CanEnhanceItem(player, weapon, craftSkill))
             {
@@ -174,24 +174,24 @@ namespace DOL.GS
 
 
             SalvageCalculator calc = new SalvageCalculator();
-            SalvageReturn salvage = calc.GetSalvage(player.Realm, weapon);
+            SalvageReturn salvage = calc.GetSalvage(player, weapon);
 
-            List<InventoryItem> tradeItems = new List<InventoryItem>();
-            foreach (InventoryItem item in (ArrayList)player.TradeWindow.TradeItems.Clone())
+            List<DbInventoryItem> tradeItems = new List<DbInventoryItem>();
+            foreach (DbInventoryItem item in (ArrayList)player.TradeWindow.TradeItems.Clone())
             {
                 tradeItems.Add(item);
             }
 
             List<SalvageMaterial> validSalvageMats = EnhancementManager.SALVAGE_MATERIALS.Where(A => A.Realm == player.Realm && (int)A.Type == salvage.MaterialType).ToList();
 
-            InventoryItem bars = tradeItems.Where(a => validSalvageMats.Where(b => b.Id_nb == a.Id_nb).FirstOrDefault() != null && a.Count >= salvage.Count).FirstOrDefault();
+            DbInventoryItem bars = tradeItems.Where(a => validSalvageMats.Where(b => b.Id_nb == a.Id_nb).FirstOrDefault() != null && a.Count >= salvage.Count).FirstOrDefault();
             if (bars == null)
             {
                 Console.WriteLine($"Missing {salvage.ID}");
                 string str = $"You are missing materials, you can use one of the following:\n";
                 foreach (var mat in validSalvageMats)
                 {
-                    ItemTemplate item = GameServer.Database.FindObjectByKey<ItemTemplate>(mat.Id_nb);
+                    DbItemTemplate item = GameServer.Database.FindObjectByKey<DbItemTemplate>(mat.Id_nb);
                     str += $"  {item.Name}\n";
                 }
                 player.Out.SendMessage(str, eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -209,7 +209,7 @@ namespace DOL.GS
 
             player.Inventory.RemoveItem(weapon);
             player.Inventory.RemoveCountFromStack(bars, salvage.Count);
-            ItemUnique unique = new ItemUnique(weapon.Template);
+            DbItemUnique unique = new DbItemUnique(weapon.Template);
 
             int tierGap;
             bool canImproveItem = EnhancementManager.CanImproveItem(player, weapon, craftSkill, out tierGap);
@@ -305,7 +305,7 @@ namespace DOL.GS
             }
 
             GameServer.Database.AddObject(unique);
-            InventoryItem newInventoryItem = GameInventoryItem.Create(unique as ItemTemplate);
+            DbInventoryItem newInventoryItem = GameInventoryItem.Create(unique as DbItemTemplate);
             if (weapon.IsCrafted)
                 newInventoryItem.IsCrafted = true;
             if (weapon.Creator != "")
@@ -313,7 +313,7 @@ namespace DOL.GS
             newInventoryItem.Count = 1;
 
             player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, newInventoryItem);
-            player.Out.SendInventoryItemsUpdate(new InventoryItem[] { newInventoryItem });
+            player.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { newInventoryItem });
 
             player.Notify(GamePlayerEvent.EnhanceItem, player, new EnhanceEventArgs(weapon));
 
@@ -343,7 +343,7 @@ namespace DOL.GS
             }
             return true;
         }
-        public static bool CanEnhanceItem(GamePlayer player, InventoryItem item, eCraftingSkill craftSkill)
+        public static bool CanEnhanceItem(GamePlayer player, DbInventoryItem item, eCraftingSkill craftSkill)
         {
             if (item.Level > player.Level + 5)
             {
@@ -383,7 +383,7 @@ namespace DOL.GS
             return true;
         }
 
-        public static bool CanImproveItem(GamePlayer player, InventoryItem item, eCraftingSkill craftSkill, out int tierGap)
+        public static bool CanImproveItem(GamePlayer player, DbInventoryItem item, eCraftingSkill craftSkill, out int tierGap)
         {
             int itemCraftSkillLevel = item.Level * 20;
             int playerCraftSkillLevel = player.GetCraftingSkillValue(craftSkill);

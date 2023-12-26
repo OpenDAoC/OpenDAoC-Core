@@ -150,7 +150,7 @@ namespace DOL.GS.Keeps
 		/// <summary>
 		/// Gets a copy of all intems
 		/// </summary>
-		/// <returns>A list where key is the slot position and value is the ItemTemplate</returns>
+		/// <returns>A list where key is the slot position and value is the DbItemTemplate</returns>
 		public virtual ArrayList GetAllItems()
 		{
 			return hookpointItemList;

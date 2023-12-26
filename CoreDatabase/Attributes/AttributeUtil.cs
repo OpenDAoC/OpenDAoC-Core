@@ -77,10 +77,10 @@ namespace DOL.Database.Attributes
 			// basically, a view must exist and is created with the following:
 			//
 			//	[DataTable(TableName="InventoryItem",ViewName = "MarketItem")]
-			//	public class SomeMarketItems : InventoryItem {};
+			//	public class SomeMarketItems : DbInventoryItem {};
 			//
 			//  here, we rely on the view called MarketItem,
-			//  based on the InventoryItem table. We have to tell to the code
+			//  based on the DbInventoryItem table. We have to tell to the code
 			//  only to bypass the id generated with FROM by the above
 			//  code.
 			return GetViewName(type) ?? GetTableName(type);

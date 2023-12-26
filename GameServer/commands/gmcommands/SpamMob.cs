@@ -649,7 +649,7 @@ namespace DOL.GS.SpamMob
 
             if (dbspells == null)
             {
-                dbspells = GameServer.Database.SelectObjects<DBSpell>(DB.Column("Type").IsEqualTo("DirectDamage").Or(DB.Column("Type").IsEqualTo("Bolt")).Or(DB.Column("Type").IsEqualTo("DamageOverTime"))).ToList();
+                dbspells = GameServer.Database.SelectObjects<DbSpell>(DB.Column("Type").IsEqualTo("DirectDamage").Or(DB.Column("Type").IsEqualTo("Bolt")).Or(DB.Column("Type").IsEqualTo("DamageOverTime"))).ToList();
             }
             var toAdd = dbspells.OrderBy(a => System.Guid.NewGuid().ToString()).Take(10).ToList();
 
@@ -660,7 +660,7 @@ namespace DOL.GS.SpamMob
             }
 
         }
-        static List<DBSpell> dbspells = null;
+        static List<DbSpell> dbspells = null;
         public override bool IsBeingInterrupted => false;
         public override bool CastSpell(Spell spell, SpellLine line)
         {

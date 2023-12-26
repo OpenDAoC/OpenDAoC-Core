@@ -16,13 +16,13 @@ namespace DOL.GS
         private static readonly ILog log = LogManager.GetLogger(
             MethodBase.GetCurrentMethod().DeclaringType
         );
-        public static List<ItemTemplate> Orbs = new List<ItemTemplate>();
+        public static List<DbItemTemplate> Orbs = new List<DbItemTemplate>();
 
         [ScriptLoadedEvent]
         public static async void OnScriptLoaded(DOLEvent e, object sender, EventArgs args)
         {
             Orbs = GameServer.Database
-                .SelectObjects<ItemTemplate>(DB.Column("PackageID").IsEqualTo("ethereal_orbs"))
+                .SelectObjects<DbItemTemplate>(DB.Column("PackageID").IsEqualTo("ethereal_orbs"))
                 .ToList().Where(A => !A.Id_nb.StartsWith("rare_")).ToList();
         }
 
@@ -84,7 +84,7 @@ namespace DOL.GS
                 if (!Util.Chance(chance))
                     return loot;
 
-                ItemTemplate item = Orbs.OrderBy(a => System.Guid.NewGuid().ToString()).FirstOrDefault();
+                DbItemTemplate item = Orbs.OrderBy(a => System.Guid.NewGuid().ToString()).FirstOrDefault();
                 loot.AddFixed(item, 1);
             }
             catch

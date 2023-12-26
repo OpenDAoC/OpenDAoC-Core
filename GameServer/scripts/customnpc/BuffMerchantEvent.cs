@@ -711,7 +711,7 @@ namespace DOL.GS.Scripts
 			{
 				if (m_powereg == null)
 				{
-					DBSpell spell = new DBSpell();
+					DbSpell spell = new DbSpell();
 					spell.AllowAdd = false;
 					spell.CastTime = 0;
 					spell.Concentration = 1;
@@ -740,7 +740,7 @@ namespace DOL.GS.Scripts
 			{
 				if (m_dmgadd == null)
 				{
-					DBSpell spell = new DBSpell();
+					DbSpell spell = new DbSpell();
 					spell.AllowAdd = false;
 					spell.CastTime = 0;
 					spell.Concentration = 1;
@@ -770,7 +770,7 @@ namespace DOL.GS.Scripts
 			{
 				if (m_hpRegen == null)
 				{
-					DBSpell spell = new DBSpell();
+					DbSpell spell = new DbSpell();
 					spell.AllowAdd = false;
 					spell.CastTime = 0;
 					spell.Concentration = 1;
@@ -799,7 +799,7 @@ namespace DOL.GS.Scripts
 			{
 				if (m_heal == null)
 				{
-					DBSpell spell = new DBSpell();
+					DbSpell spell = new DbSpell();
 					spell.AllowAdd = false;
 					spell.CastTime = 0;
 					spell.Concentration = 1;

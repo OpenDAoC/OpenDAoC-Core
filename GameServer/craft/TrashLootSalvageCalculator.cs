@@ -1068,7 +1068,7 @@ namespace DOL.GS.SalvageCalc
 
         };
 
-        public static eCraftingSkill GetCraftSkillForLoot(InventoryItem item)
+        public static eCraftingSkill GetCraftSkillForLoot(DbInventoryItem item)
         {
             var data = StaticSalvageData.Where(a => a.Item3 == item.Id_nb).FirstOrDefault();
 
@@ -1094,7 +1094,7 @@ namespace DOL.GS.SalvageCalc
         }
 
         private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
-        public SalvageReturn GetSalvage(GamePlayer Player, InventoryItem Item)
+        public SalvageReturn GetSalvage(GamePlayer Player, DbInventoryItem Item)
         {
             SalvageReturn Yield = new SalvageReturn();
 

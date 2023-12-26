@@ -6,7 +6,7 @@ using log4net;
 namespace DOL.Database
 {
     /// <summary>
-    /// The InventoryItem table holds all Items of the SkinVendor
+    /// The DbInventoryItem table holds all Items of the SkinVendor
     /// </summary>
 
     [DataTable(TableName = "SkinVendorItems")]

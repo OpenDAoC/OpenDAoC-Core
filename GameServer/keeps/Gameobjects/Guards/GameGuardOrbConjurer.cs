@@ -37,7 +37,7 @@ namespace DOL.GS
             return false;
         }
 
-        public override bool ReceiveItem(GameLiving source, InventoryItem item)
+        public override bool ReceiveItem(GameLiving source, DbInventoryItem item)
         {
             if (source is GamePlayer player && source.Realm == Realm)
             {
@@ -82,7 +82,7 @@ namespace DOL.GS
                     rogItem.Quality = Util.Random(90, 93);
                 }
                 GameServer.Database.AddObject(rogItem);
-                InventoryItem inv = GameInventoryItem.Create<ItemUnique>(rogItem);
+                DbInventoryItem inv = GameInventoryItem.Create<DbItemUnique>(rogItem);
 
                 player.Inventory.RemoveCountFromStack(item, 1);
 

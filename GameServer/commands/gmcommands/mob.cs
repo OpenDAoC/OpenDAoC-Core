@@ -2026,8 +2026,8 @@ namespace DOL.GS.Commands
 				}
 				else
 				{
-					DbItemTemplate itemtemplate = GameServer.Database.FindObjectByKey<DbItemTemplate>(lootTemplateID);
-					if (itemtemplate == null)
+					DbItemTemplate itemTemplate = GameServer.Database.FindObjectByKey<DbItemTemplate>(lootTemplateID);
+					if (itemTemplate == null)
 					{
 						DisplayMessage(client, "ItemTemplate " + lootTemplateID + " not found!");
 						return;
@@ -2098,8 +2098,8 @@ namespace DOL.GS.Commands
 				}
 				else
 				{
-					DbItemTemplate itemtemplate = GameServer.Database.FindObjectByKey<DbItemTemplate>(itemTemplateID);
-					if (itemtemplate == null)
+					DbItemTemplate itemTemplate = GameServer.Database.FindObjectByKey<DbItemTemplate>(itemTemplateID);
+					if (itemTemplate == null)
 					{
 						DisplayMessage(client, "ItemTemplate " + itemTemplateID + " not found!");
 						return;
@@ -2107,7 +2107,7 @@ namespace DOL.GS.Commands
 
 					DbLootOtd loot = new DbLootOtd();
 					loot.MobName = mobName;
-					loot.ItemTemplateID = itemtemplate.Id_nb;
+					loot.ItemTemplateID = itemTemplate.Id_nb;
 					loot.MinLevel = minlevel;
 					GameServer.Database.AddObject(loot);
 					refreshloot(client, targetMob, null);
@@ -2190,15 +2190,15 @@ namespace DOL.GS.Commands
 					text.Add("+ Default: ");
 				text.AddRange(
 					from loot in template
-					let drop = GameServer.Database.FindObjectByKey<ItemTemplate>(loot.ItemTemplateID)
+					let drop = GameServer.Database.FindObjectByKey<DbItemTemplate>(loot.ItemTemplateID)
 					select "- " + (drop == null ? "(Template Not Found)" : drop.Name) +
 					" (" + loot.ItemTemplateID + ") Count: " + loot.Count + " Chance: " + loot.Chance*/
 
 
 				var lootList = LootGeneratorTemplate.GetLootTemplatesForName(targetMob.LootListID);
-                foreach (LootTemplate lootTemplate in lootList.Values)
+                foreach (DbLootTemplate lootTemplate in lootList.Values)
                 {
-                    ItemTemplate drop = GameServer.Database.FindObjectByKey<ItemTemplate>(lootTemplate.ItemTemplateID);
+                    DbItemTemplate drop = GameServer.Database.FindObjectByKey<DbItemTemplate>(lootTemplate.ItemTemplateID);
                     if (drop == null)
                         text.Add($"Item not found {lootTemplate.ItemTemplateID}");
                     else
@@ -2212,9 +2212,9 @@ namespace DOL.GS.Commands
                 if (targetMob.NPCTemplate == null)
 				{
 					var lootList = LootGeneratorTemplate.GetLootTemplatesForName(targetMob.Name);
-                    foreach (LootTemplate lootTemplate in lootList.Values)
+                    foreach (DbLootTemplate lootTemplate in lootList.Values)
                     {
-                        ItemTemplate drop = GameServer.Database.FindObjectByKey<ItemTemplate>(lootTemplate.ItemTemplateID);
+                        DbItemTemplate drop = GameServer.Database.FindObjectByKey<DbItemTemplate>(lootTemplate.ItemTemplateID);
 						if (drop == null)
 							text.Add($"Item not found {lootTemplate.ItemTemplateID}");
 						else
@@ -2227,9 +2227,9 @@ namespace DOL.GS.Commands
 				} else
                 {
                     var lootList = LootGeneratorTemplate.GetLootTemplatesForName(targetMob.NPCTemplate.TemplateId.ToString());
-                    foreach (LootTemplate lootTemplate in lootList.Values)
+                    foreach (DbLootTemplate lootTemplate in lootList.Values)
                     {
-                        ItemTemplate drop = GameServer.Database.FindObjectByKey<ItemTemplate>(lootTemplate.ItemTemplateID);
+                        DbItemTemplate drop = GameServer.Database.FindObjectByKey<DbItemTemplate>(lootTemplate.ItemTemplateID);
                         if (drop == null)
                             text.Add($"Item not found {lootTemplate.ItemTemplateID}");
                         else

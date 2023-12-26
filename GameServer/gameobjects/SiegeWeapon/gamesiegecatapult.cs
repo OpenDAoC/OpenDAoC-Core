@@ -215,7 +215,7 @@ namespace DOL.GS
 
 		public override void DoDamage()
 		{
-			//			InventoryItem ammo = this.Ammo[AmmoSlot] as InventoryItem;
+			//			InventoryItem ammo = this.Ammo[AmmoSlot] as DbInventoryItem;
 			//todo remove ammo + spell in db and uncomment
 			//m_spellHandler.StartSpell(player);
 			base.DoDamage();//anim mut be called after damage

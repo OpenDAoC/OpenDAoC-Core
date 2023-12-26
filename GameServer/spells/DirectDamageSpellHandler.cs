@@ -68,7 +68,7 @@ namespace DOL.GS.Spells
 
 		protected override double CalculateDistanceFallOff(int distance, int radius)
 		{
-			if (Spell.Target.ToLower() == "area") return 0; //custom Blackthorn change for gtaoes to have no falloff
+			if (Spell.Target.ToString().ToLower() == "area") return 0; //custom Blackthorn change for gtaoes to have no falloff
 			
 			return base.CalculateDistanceFallOff(distance, radius);
 		}
@@ -157,14 +157,14 @@ namespace DOL.GS.Spells
 			SendDamageMessages(ad);
 			DamageTarget(ad, true);
 
-			if (Spell.Target.ToLower() == "area" && target.effectListComponent.GetAllEffects().FirstOrDefault(effect => effect is GTAoEInterruptImmunityECSEffect) != null)
+			if (Spell.Target.ToString().ToLower() == "area" && target.effectListComponent.GetAllEffects().FirstOrDefault(effect => effect is GTAoEInterruptImmunityECSEffect) != null)
 			{
 				//do not interrupt
 			}
 			else
 			{
 				target.StartInterruptTimer(target.SpellInterruptDuration, ad.AttackType, Caster);
-				if (Spell.Target.ToLower() == "area") new GTAoEInterruptImmunityECSEffect(target, this, 20000, 0, 1, Spell.Icon);
+				if (Spell.Target.ToString().ToLower() == "area") new GTAoEInterruptImmunityECSEffect(target, this, 20000, 0, 1, Spell.Icon);
 			}
 			
 		}

@@ -63,6 +63,7 @@ namespace DOL.GS
 
             if (Owner is GamePlayer player)
             {
+                var spell = startCastSpellRequest.Spell;
                 if (player.Bolstered && player.BolsterSpellMap != null && player.BolsterSpellMap.ContainsKey(spell.ID))
                 {
                     Spell bolsteredSpell = null;
@@ -71,7 +72,7 @@ namespace DOL.GS
                     spellToCast.Name = spell.Name;
                     spellToCast.Power = spell.Power;
                     spellToCast.ID = spell.ID;
-                    _startCastSpellRequests.Enqueue(new StartCastSpellRequest(spellToCast, spellLine, spellCastingAbilityHandler, target));
+                    _startCastSpellRequests.Enqueue(new StartCastSpellRequest(spellToCast, startCastSpellRequest.SpellLine, startCastSpellRequest.SpellCastingAbilityHandler, startCastSpellRequest.Target));
                     EntityManager.Add(this);
                     return true;
                 } else

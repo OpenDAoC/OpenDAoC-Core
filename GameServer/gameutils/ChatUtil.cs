@@ -462,14 +462,21 @@ namespace DOL.GS
 			if (target.Account.PrivLevel > (int)ePrivLevel.Player)
 				target.Out.SendMessage(translatedMsg, eChatType.CT_Staff, eChatLoc.CL_SystemWindow);
 		}
-		
-		/// <summary>
-		/// Used to send translated messages to all clients on a server
-		/// </summary>
-		/// <param name="target">The player receiving the error/alert (e.g., "client")</param>
-		/// <param name="translationID">The translation ID for the message (e.g., "AdminCommands.Command.Err.NoPlayerFound")</param>
-		/// <param name="args">Any argument values to include in the message, such as "client.Player" (if no args, then use "null")</param>
-		public static void SendServerMessage(GameClient target, string translationID, params object[] args)
+        public static void SendDebugMessage(GamePlayer target, string translationID, params object[] args)
+        {
+            var translatedMsg = LanguageMgr.GetTranslation(target.Client, translationID, args);
+
+            if (target.Client.Account.PrivLevel > (int)ePrivLevel.Player)
+                target.Out.SendMessage(translatedMsg, eChatType.CT_Staff, eChatLoc.CL_SystemWindow);
+        }
+
+        /// <summary>
+        /// Used to send translated messages to all clients on a server
+        /// </summary>
+        /// <param name="target">The player receiving the error/alert (e.g., "client")</param>
+        /// <param name="translationID">The translation ID for the message (e.g., "AdminCommands.Command.Err.NoPlayerFound")</param>
+        /// <param name="args">Any argument values to include in the message, such as "client.Player" (if no args, then use "null")</param>
+        public static void SendServerMessage(GameClient target, string translationID, params object[] args)
 		{
 			var translatedMsg = LanguageMgr.GetTranslation(target, translationID, args);
 

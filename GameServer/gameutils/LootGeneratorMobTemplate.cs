@@ -36,7 +36,7 @@ namespace DOL.GS
 		private static readonly log4net.ILog log = log4net.LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
 		/// <summary>
-		/// Map holding a list of ItemTemplateIDs for each TemplateName
+		/// Map holding a list of DbItemTemplateIDs for each TemplateName
 		/// 1:n mapping between loottemplateName and loottemplate entries
 		/// </summary>
 		protected static Dictionary<string, Dictionary<string, DbDropTemplateXItemTemplate>> m_lootTemplates;
@@ -78,7 +78,7 @@ namespace DOL.GS
 
 					try
 					{
-						// TemplateName (typically the mob name), ItemTemplateID, Chance
+						// TemplateName (typically the mob name), DbItemTemplateID, Chance
 						dbLootTemplates = GameServer.Database.SelectAllObjects<DbDropTemplateXItemTemplate>();
 					}
 					catch (Exception e)
@@ -253,7 +253,7 @@ namespace DOL.GS
 				// MobDropTemplate contains a loot template name and the max number of drops allowed for that template.
 				// We don't need an entry in MobDropTemplate in order to drop loot, only to control the max number of drops.
 
-				// DropTemplateXItemTemplate contains a template name and an itemtemplateid (id_nb).
+				// DropTemplateXItemTemplate contains a template name and an DbItemTemplateid (id_nb).
 				// TemplateName usually equals Mob name, so if you want to know what drops for a mob:
 				// select * from DropTemplateXItemTemplate where templatename = 'mob name';
 				// It is possible to have TemplateName != MobName but this works only if there is an entry in MobDropTemplate for the MobName.
@@ -311,7 +311,7 @@ namespace DOL.GS
 		/// If the item has a 100% drop chance add it as a fixed drop to the loot list.  
 		/// </summary>
 		/// <param name="mobXLootTemplate">Entry in MobDropTemplate.</param>
-		/// <param name="lootTemplates">List of all itemtemplates this mob can drop and the chance to drop</param>
+		/// <param name="lootTemplates">List of all DbItemTemplates this mob can drop and the chance to drop</param>
 		/// <param name="lootList">List to hold loot.</param>
 		/// <param name="player">Player used to determine realm</param>
 		/// <returns>lootList (for readability)</returns>

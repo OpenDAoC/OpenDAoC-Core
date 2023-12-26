@@ -505,7 +505,7 @@ namespace DOL.GS
 		/// <summary>
 		/// Overridden. Inventory template cannot be modified.
 		/// </summary>
-		/// <param name="template">The ItemTemplate</param>
+		/// <param name="template">The DbItemTemplate</param>
 		/// <param name="count">The count of items to add</param>
 		/// <param name="minSlot">The first slot</param>
 		/// <param name="maxSlot">The last slot</param>
@@ -518,7 +518,7 @@ namespace DOL.GS
 		/// <summary>
 		/// Overridden. Inventory template cannot be modified.
 		/// </summary>
-		/// <param name="templateID">The ItemTemplate ID</param>
+		/// <param name="templateID">The DbItemTemplate ID</param>
 		/// <param name="count">The count of items to add</param>
 		/// <param name="minSlot">The first slot</param>
 		/// <param name="maxSlot">The last slot</param>

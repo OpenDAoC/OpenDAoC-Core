@@ -130,7 +130,7 @@ namespace DOL.GS
 			return removed;
 		}
 
-		public static bool HasItem(InventoryItem item)
+		public static bool HasItem(DbInventoryItem item)
 		{
 			bool hasitem = false;
 

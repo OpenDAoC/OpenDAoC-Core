@@ -140,7 +140,7 @@ namespace DOL.AI.Brain
 		{
 			if (Util.Chance(40) && ad != null /*&& !CanAddJunk*/ && ad.Attacker is GamePlayer && ad.Attacker != null)
 			{
-				//ItemTemplate sackJunk = GameServer.Database.FindObjectByKey<ItemTemplate>("sack_of_decaying_junk");
+				//ItemTemplate sackJunk = GameServer.Database.FindObjectByKey<DbItemTemplate>("sack_of_decaying_junk");
 				//InventoryItem item = GameInventoryItem.Create(sackJunk);
 
 				//foreach (GamePlayer player in Body.GetPlayersInRadius(500))

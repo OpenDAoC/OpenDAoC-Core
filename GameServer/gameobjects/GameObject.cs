@@ -1233,7 +1233,7 @@ namespace DOL.GS
 			if (template == null)
 			{
 				if (log.IsErrorEnabled)
-					log.Error("Item Creation: ItemTemplate not found ID=" + templateID);
+					log.Error("Item Creation: DbItemTemplate not found ID=" + templateID);
 				return false;
 			}
 

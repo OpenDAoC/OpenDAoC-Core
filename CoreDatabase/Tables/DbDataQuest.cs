@@ -200,7 +200,7 @@ namespace DOL.Database
 		}
 
 		/// <summary>
-		/// ItemTemplate id_nb to be collected to finish the current step
+		/// DbItemTemplate id_nb to be collected to finish the current step
 		/// Format: id_nb|id_nb||  steps with no item to collect should be blank
 		/// </summary>
 		[DataElement(AllowDbNull = true)]
@@ -296,7 +296,7 @@ namespace DOL.Database
 		}
 
 		/// <summary>
-		/// The ItemTemplate id_nb(s) to give as a optional rewards
+		/// The DbItemTemplate id_nb(s) to give as a optional rewards
 		/// Format:  #id_nb1|id_nb2 with first character being the number of choices
 		/// </summary>
 		[DataElement(AllowDbNull = true)]
@@ -307,7 +307,7 @@ namespace DOL.Database
 		}
 
 		/// <summary>
-		/// The ItemTemplate id_nb(s) to give as a final reward
+		/// The DbItemTemplate id_nb(s) to give as a final reward
 		/// Format:  id_nb1|id_nb2
 		/// </summary>
 		[DataElement(AllowDbNull = true)]

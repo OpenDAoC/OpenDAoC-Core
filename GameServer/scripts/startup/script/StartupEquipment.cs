@@ -95,7 +95,7 @@ namespace DOL.GS.GameEvents
 							catch (Exception e)
 							{
 								if (log.IsWarnEnabled)
-									log.WarnFormat("Could not Add Starter Equipement for Record - ID: {0}, ClassID(s): {1}, Itemtemplate: {2}, while parsing {3}\n{4}",
+									log.WarnFormat("Could not Add Starter Equipement for Record - ID: {0}, ClassID(s): {1}, DbItemTemplate: {2}, while parsing {3}\n{4}",
 									               equipclass.StarterEquipmentID, equipclass.Class, equipclass.TemplateID, classID, e);
 							}
 						}
@@ -104,7 +104,7 @@ namespace DOL.GS.GameEvents
 				else
 				{
 					if (log.IsWarnEnabled)
-						log.WarnFormat("Cannot Find Item Template for Record - ID: {0}, ClassID(s): {1}, Itemtemplate: {2}", equipclass.StarterEquipmentID, equipclass.Class, equipclass.TemplateID);
+						log.WarnFormat("Cannot Find Item Template for Record - ID: {0}, ClassID(s): {1}, DbItemTemplate: {2}", equipclass.StarterEquipmentID, equipclass.Class, equipclass.TemplateID);
 				}
 			}
 		}

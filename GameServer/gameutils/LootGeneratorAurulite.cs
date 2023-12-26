@@ -44,7 +44,7 @@ namespace DOL.GS
 		{
 			LootList loot = base.GenerateLoot(mob, killer);
 			
-			// ItemTemplate aurulite = new ItemTemplate(m_aurulite);  Creating a new ItemTemplate throws an exception later
+			// DbItemTemplate aurulite = new DbItemTemplate(m_aurulite);  Creating a new DbItemTemplate throws an exception later
 			DbItemTemplate aurulite = GameServer.Database.FindObjectByKey<DbItemTemplate>(m_aurulite.Id_nb);
 			
 			

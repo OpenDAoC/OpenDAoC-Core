@@ -169,8 +169,8 @@ namespace DOL.GS.Quests
 
 			var craftitem = DOLDB<DbCraftedItem>.SelectObjects(DB.Column("CraftingSkillType").IsEqualTo((int)player.CraftingPrimarySkill)
 				.And(DB.Column("CraftingLevel").IsGreatherThan(lowLevel).And(DB.Column("CraftingLevel").IsLessThan(highLevel))));
-
-			DbItemTemplate template = GameServer.Database.FindObjectByKey<DbItemTemplate>(craftitem[craftrnd].Id_nb);
+            int craftrnd = Util.Random(craftitem.Count);
+            DbItemTemplate template = GameServer.Database.FindObjectByKey<DbItemTemplate>(craftitem[craftrnd].Id_nb);
 			return template;
 		}
 

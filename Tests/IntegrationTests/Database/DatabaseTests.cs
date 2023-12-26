@@ -1006,7 +1006,7 @@ namespace DOL.Tests.Integration.Database
 		
 		/// <summary>
 		/// Test Table with Primary Key and Precache Enabled
-		/// Similar to ItemTemplate Table...
+		/// Similar to DbItemTemplate Table...
 		/// </summary>
 		[Test]
 		public void TestTablePrimaryKeyWithPrecache()

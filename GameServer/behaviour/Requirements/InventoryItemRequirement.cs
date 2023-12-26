@@ -33,8 +33,8 @@ namespace DOL.GS.Behaviour.Requirements
 	/// Level of player, Step of Quest, Class of Player, etc... There are also some variables to add
 	/// additional parameters. To fire a QuestAction ALL requirements must be fulfilled.         
 	/// </summary>
-    [RequirementAttribute(RequirementType=eRequirementType.InventoryItem, DefaultValueV = 1)]
-	public class InventoryItemRequirement : AbstractRequirement<DbItemTemplate,int>
+    [RequirementAttribute(RequirementType=eRequirementType.DbInventoryItem, DefaultValueV = 1)]
+	public class DbInventoryItemRequirement : AbstractRequirement<DbItemTemplate,int>
 	{
 		private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
 
@@ -45,8 +45,8 @@ namespace DOL.GS.Behaviour.Requirements
 		/// <param name="n"></param>
 		/// <param name="v"></param>
 		/// <param name="comp"></param>
-        public InventoryItemRequirement(GameNPC defaultNPC,  Object n, Object v, eComparator comp)
-            : base(defaultNPC, eRequirementType.InventoryItem, n, v, comp)
+        public DbInventoryItemRequirement(GameNPC defaultNPC,  Object n, Object v, eComparator comp)
+            : base(defaultNPC, eRequirementType.DbInventoryItem, n, v, comp)
 		{   			
 		}
 
@@ -57,7 +57,7 @@ namespace DOL.GS.Behaviour.Requirements
 		/// <param name="n">First Requirement Variable, meaning depends on RequirementType</param>
 		/// <param name="v">Second Requirement Variable, meaning depends on RequirementType</param>
 		/// <param name="comp">Comparator used if some values are veeing compared</param>
-        public InventoryItemRequirement(GameNPC defaultNPC, DbItemTemplate n, int v, eComparator comp)
+        public DbInventoryItemRequirement(GameNPC defaultNPC, DbItemTemplate n, int v, eComparator comp)
             : this(defaultNPC,  (object)n, (object)v, comp)
 		{   			
 		}

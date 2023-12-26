@@ -32,11 +32,11 @@ namespace DOL.GS.GameEvents
         public static async Task Detect()
         {
             return;
-            List<DBCraftedItem> craftedItems = GameServer.Database.SelectAllObjects<DBCraftedItem>().ToList();
-            List<DBCraftedXItem> craftedItemIngredients = GameServer.Database.SelectAllObjects<DBCraftedXItem>().ToList();
-            List<ItemTemplate> items = GameServer.Database.SelectAllObjects<ItemTemplate>().ToList();
-            List<MerchantItem> merchantItems = GameServer.Database.SelectAllObjects<MerchantItem>().ToList();
-            List<LootTemplate> lootTemplates = GameServer.Database.SelectAllObjects<LootTemplate>().ToList();
+            List<DbCraftedItem> craftedItems = GameServer.Database.SelectAllObjects<DbCraftedItem>().ToList();
+            List<DbCraftedXItem> craftedItemIngredients = GameServer.Database.SelectAllObjects<DbCraftedXItem>().ToList();
+            List<DbItemTemplate> items = GameServer.Database.SelectAllObjects<DbItemTemplate>().ToList();
+            List<DbMerchantItem> merchantItems = GameServer.Database.SelectAllObjects<DbMerchantItem>().ToList();
+            List<DbLootTemplate> lootTemplates = GameServer.Database.SelectAllObjects<DbLootTemplate>().ToList();
 
             log.Info($"[CraftingDetector] got {craftedItems.Count} craftedItems");
             List<string> itemIdnbs = items.Select(A => A.Id_nb.ToLower()).ToList();
@@ -50,8 +50,8 @@ namespace DOL.GS.GameEvents
                     log.Error($"[CraftingDetector] Could not find ingredient item {ingredient.IngredientId_nb} in database for craftedItem!");
                     continue;
                 }
-                MerchantItem merchantItem = merchantItems.Where(a => a.ItemTemplateID.ToLower() == ingredient.IngredientId_nb.ToLower()).FirstOrDefault();
-                LootTemplate loottemplate = lootTemplates.Where(a => a.ItemTemplateID.ToLower() == ingredient.IngredientId_nb.ToLower()).FirstOrDefault();
+                DbMerchantItem merchantItem = merchantItems.Where(a => a.ItemTemplateID.ToLower() == ingredient.IngredientId_nb.ToLower()).FirstOrDefault();
+                DbLootTemplate loottemplate = lootTemplates.Where(a => a.ItemTemplateID.ToLower() == ingredient.IngredientId_nb.ToLower()).FirstOrDefault();
                 if (merchantItem == null && loottemplate == null)
                 {
                     log.Error($"[CraftingDetector] Ingredient {ingredient.IngredientId_nb} does not drop anywhere and is not sold anywhere!");

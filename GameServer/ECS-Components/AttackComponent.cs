@@ -437,7 +437,7 @@ namespace DOL.GS
 
         /// <summary>
         /// Gets the speed of a NPC's weapon, based on its ActiveWeaponSlot.
-        /// InventoryItem.SPD_ABS isn't set for NPCs, so this method must be used instead.
+        /// DbInventoryItem.SPD_ABS isn't set for NPCs, so this method must be used instead.
         /// </summary>
         public int NpcWeaponSpeed()
         {

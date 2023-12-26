@@ -79,14 +79,14 @@ namespace DOL.GS.Commands
 	     "/item classes <csv_allowed_classes> <slot> - Set and replace the Allowed Classes field (0 for everybody)",
 	     "/item salvageid <SalvageYield ID> <slot> - Set the SalvageYieldID for this item",
 	     "/item salvageinfo <SalvageYield ID> <slot> - Show the salvage yield for this item",
-	     "/item update <slot> - Changes to this item will also be made to the ItemTemplate and can be saved in the DB.",
+	     "/item update <slot> - Changes to this item will also be made to the DbItemTemplate and can be saved in the DB.",
 	     "/item save <TemplateID> [slot #]' - Create a new template or save an existing one",
 	     "/item addunique <id_nb> <slot> - save item as an unique one",
 	     "/item saveunique <id_nb> <slot> - update a unique item",
 	     "GMCommands.Item.Usage.FindID",
 	     "GMCommands.Item.Usage.FindName",
-	     "/item load <id_nb> - Load an item from the DB and replace or add item to the ItemTemplate cache",
-	     "/item loadpackage <packageid> | **all** - Load all the items in a package from the DB and replace or add to the ItemTemplate cache. **all** is loading all items [! SLOW !]",
+	     "/item load <id_nb> - Load an item from the DB and replace or add item to the DbItemTemplate cache",
+	     "/item loadpackage <packageid> | **all** - Load all the items in a package from the DB and replace or add to the DbItemTemplate cache. **all** is loading all items [! SLOW !]",
 	     "/item loadspells - Read each item spell from the database and update the global spell list")]
 	public class ItemCommandHandler : AbstractCommandHandler, ICommandHandler
 	{
@@ -1768,7 +1768,7 @@ namespace DOL.GS.Commands
 							{
 								if (args[1].ToLower() == "save" && item.Template is DbItemUnique)
 								{
-									DisplayMessage(client, "You need to provide a new id_nb to save this ItemUnique as an ItemTemplate.  Use saveunique to save this ItemUnique.");
+									DisplayMessage(client, "You need to provide a new id_nb to save this ItemUnique as an DbItemTemplate.  Use saveunique to save this ItemUnique.");
 									return;
 								}
 
@@ -1839,8 +1839,8 @@ namespace DOL.GS.Commands
 
 								if (item.Template is DbItemTemplate && (item.Template as DbItemTemplate).AllowUpdate)
 								{
-									Log.Debug("Updated ItemTemplate: " + item.Template.Id_nb);
-									DisplayMessage(client, "++ Source ItemTemplate Updated!");
+									Log.Debug("Updated DbItemTemplate: " + item.Template.Id_nb);
+									DisplayMessage(client, "++ Source DbItemTemplate Updated!");
 								}
 							}
 
@@ -1884,8 +1884,8 @@ namespace DOL.GS.Commands
 						{
 							if (GameServer.Database.UpdateInCache<DbItemTemplate>(args[2]))
 							{
-								Log.DebugFormat("Item {0} updated or added to ItemTemplate cache.", args[2]);
-								DisplayMessage(client, "Item {0} updated or added to ItemTemplate cache.", args[2]);
+								Log.DebugFormat("Item {0} updated or added to DbItemTemplate cache.", args[2]);
+								DisplayMessage(client, "Item {0} updated or added to DbItemTemplate cache.", args[2]);
 							}
 							else
 							{
@@ -1909,8 +1909,8 @@ namespace DOL.GS.Commands
 										count++;
 									}
 								}
-								Log.DebugFormat("{0} items updated or added to the ItemTemplate cache.", count);
-								DisplayMessage(client, "{0} items updated or added to the ItemTemplate cache.", count);
+								Log.DebugFormat("{0} items updated or added to the DbItemTemplate cache.", count);
+								DisplayMessage(client, "{0} items updated or added to the DbItemTemplate cache.", count);
 							}
 							break;
 						}
@@ -1936,8 +1936,8 @@ namespace DOL.GS.Commands
 										}
 									}
 
-									Log.DebugFormat("{0} items updated or added to the ItemTemplate cache.", count);
-									DisplayMessage(client, "{0} items updated or added to the ItemTemplate cache.", count);
+									Log.DebugFormat("{0} items updated or added to the DbItemTemplate cache.", count);
+									DisplayMessage(client, "{0} items updated or added to the DbItemTemplate cache.", count);
 								}
 								else
 								{
@@ -1988,14 +1988,14 @@ namespace DOL.GS.Commands
 		{
 			if (item.Template is DbItemUnique)
 			{
-				DisplayMessage(client, "This command is only applicable for items based on an ItemTemplate");
+				DisplayMessage(client, "This command is only applicable for items based on an DbItemTemplate");
 				return;
 			}
 			else
 			{
 				(item.Template as DbItemTemplate).AllowUpdate = true;
-				client.Out.SendMessage("** When this item is saved all changes will also be made to the source ItemTemplate: " + item.Template.Id_nb, eChatType.CT_Staff, eChatLoc.CL_SystemWindow);
-				DisplayMessage(client, "** When this item is saved all changes will also be made to the source ItemTemplate: " + item.Template.Id_nb);
+				client.Out.SendMessage("** When this item is saved all changes will also be made to the source DbItemTemplate: " + item.Template.Id_nb, eChatType.CT_Staff, eChatLoc.CL_SystemWindow);
+				DisplayMessage(client, "** When this item is saved all changes will also be made to the source DbItemTemplate: " + item.Template.Id_nb);
 			}
 		}
 		

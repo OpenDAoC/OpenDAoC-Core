@@ -50,7 +50,7 @@ namespace BlackthornLauncher
                 socket.Send(str);
             }
         }
-        public static void SendMarketResults(IList<InventoryItem> items)
+        public static void SendMarketResults(IList<DbInventoryItem> items)
         {/*
             foreach (var socket in connectedClients)
             {
@@ -167,8 +167,9 @@ namespace BlackthornLauncher
         {
             WebSocketMessageDto_SearchMarket type = Newtonsoft.Json.JsonConvert.DeserializeObject<WebSocketMessageDto_SearchMarket>(data);
             Console.WriteLine($"searching market {type.SearchTerm}  - {type.SearchType}");
+            eMarketSearchType searchType = (eMarketSearchType)Enum.Parse(typeof(eMarketSearchType), type.SearchType, true);
 
-            var items = MarketExplorer.SearchMarket(null, type.SearchTerm, type.SearchType);
+            var items = MarketExplorer.SearchMarket(null, type.SearchTerm, searchType);
             WebSocketMessageDto_MarketResults iii = new WebSocketMessageDto_MarketResults()
             {
                 Items = items.ToList(),
@@ -257,7 +258,7 @@ namespace BlackthornLauncher
 
     public class WebSocketMessageDto_MarketResults : WebSocketMessageDto
     {
-        public List<InventoryItem> Items
+        public List<DbInventoryItem> Items
         {
             get;
             set;

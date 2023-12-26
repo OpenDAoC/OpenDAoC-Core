@@ -24,7 +24,7 @@ using DOL.GS.ServerProperties;
 using DOL.GS.Styles;
 using log4net;
 using Microsoft.AspNetCore.Http;
-using static DOL.Database.ArtifactBonus;
+using static DOL.Database.DbArtifactBonus;
 
 namespace DOL.GS.PacketHandler.Client.v168
 {

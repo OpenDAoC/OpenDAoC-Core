@@ -111,7 +111,7 @@ namespace DOL.GS
         /// <param name="vaultNPC">NPC controlling the interaction between player and vault</param>
         /// <param name="vaultOwner">ID of vault owner (can be anything unique, if it's the account name then all toons on account can access the items)</param>
         /// <param name="vaultNumber">Valid vault IDs are 0-3</param>
-        /// <param name="dummyTemplate">An ItemTemplate to satisfy the base class's constructor</param>
+        /// <param name="dummyTemplate">An DbItemTemplate to satisfy the base class's constructor</param>
         public AccountVault(GamePlayer player, GameNPC vaultNPC, string vaultOwner, int vaultNumber, DbItemTemplate dummyTemplate)
             : base(dummyTemplate, vaultNumber)
         {

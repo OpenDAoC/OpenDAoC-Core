@@ -50,7 +50,7 @@ namespace DOL.GS.Commands
                 return;
             }
             var sCalc = new SalvageCalculator();
-            var ReturnSalvage = sCalc.GetSalvage(client.Player.Realm, item);
+            var ReturnSalvage = sCalc.GetSalvage(client.Player, item);
 
             var oldprice = item.Price;
             

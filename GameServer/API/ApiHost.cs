@@ -124,7 +124,7 @@ namespace DOL.GS.API
                 log.Info($"API Login Attempt from {username}");
                 System.Diagnostics.Debug.WriteLine($"{request.username} logged in with password {request.password}");
 
-                Account playerAccount = GameServer.Database.FindObjectByKey<Account>(username);
+                DbAccount playerAccount = GameServer.Database.FindObjectByKey<DbAccount>(username);
                 if (playerAccount == null)
                 {
                     log.Info($"API Login Attempt - New account {username}");
@@ -172,10 +172,11 @@ namespace DOL.GS.API
                 // As well as a bound model
                 MarketSearchDto request = JsonConvert.DeserializeObject<MarketSearchDto>(body);
                 string searchTerm = request.searchTerm;
-                string searchType = request.searchType;
+                string searchTypeStr = request.searchType;
 
        
                 log.Info($"API search Attempt");
+                eMarketSearchType searchType = (eMarketSearchType)Enum.Parse(typeof(eMarketSearchType), searchTypeStr, true);
                 var items = MarketExplorer.SearchMarket(null, searchTerm, searchType);
                 log.Info($"Got {items.Count} items for market");
                 await c.Response.WriteAsJsonAsync(new

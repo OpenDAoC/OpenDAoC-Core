@@ -24,7 +24,7 @@ public class EtherealOrbsHandInNPC : GameNPC
         return false;
     }
 
-    public override bool ReceiveItem(GameLiving source, InventoryItem item)
+    public override bool ReceiveItem(GameLiving source, DbInventoryItem item)
     {
         if (source is GamePlayer player)
         {
@@ -70,7 +70,7 @@ public class EtherealOrbsHandInNPC : GameNPC
                 rogItem.Quality = Util.Random(90, 93);
             }
             GameServer.Database.AddObject(rogItem);
-            InventoryItem invitem = GameInventoryItem.Create<ItemUnique>(rogItem);
+            DbInventoryItem invitem = GameInventoryItem.Create<DbItemUnique>(rogItem);
 
             player.Inventory.RemoveCountFromStack(item, 1);
 

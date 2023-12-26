@@ -28,7 +28,7 @@
 *   The epic armour should now have the correct durability and condition
 *   The armour will now be correctly rewarded with all peices
 *   The items used in the quest cannot be traded or dropped
-*   The items / itemtemplates / NPCs are created if they are not found
+*   The items / DbItemTemplates / NPCs are created if they are not found
 *   Add bonuses to epic items
 *ToDo:
 *   Add correct Text

@@ -336,7 +336,7 @@ namespace DOL.GS
 		/// Called when a player sells something
 		/// </summary>
 		/// <param name="player">Player making the sale</param>
-		/// <param name="item">The InventoryItem to be sold</param>
+		/// <param name="item">The DbInventoryItem to be sold</param>
 		/// <returns>true if selling is allowed, false if it should be prevented</returns>
 		public virtual void OnPlayerSell(GamePlayer player, DbInventoryItem item)
 		{
@@ -732,7 +732,7 @@ namespace DOL.GS
 	}
 	public class GameAtlasGuardMerchant : GameItemCurrencyGuardMerchant
 	{
-		//Atlas Orbs itemtemplate = token_many
+		//Atlas Orbs itemTemplate = token_many
 		public override string MoneyKey { get; } = ServerProperties.Properties.ALT_CURRENCY_ID; // remember to set this in server properties
 
 		public override void OnPlayerBuy(GamePlayer player, int item_slot, int number)

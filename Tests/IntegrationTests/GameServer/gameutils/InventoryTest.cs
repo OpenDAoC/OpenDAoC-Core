@@ -60,7 +60,7 @@ namespace DOL.Tests.Integration.Server
 		public void InventoryFromIT()
 		{
 			InventoryTestCreation();
-			Console.WriteLine("Creation of Ghost Inventory entry based on ItemTemplate");
+			Console.WriteLine("Creation of Ghost Inventory entry based on DbItemTemplate");
 
 			DbInventoryItem ii = GameInventoryItem.Create(itemt);
 			player.Inventory.AddItem(eInventorySlot.FirstBackpack, ii);
@@ -99,7 +99,7 @@ namespace DOL.Tests.Integration.Server
 		public void InventoryFromNull()
 		{
 			InventoryTestCreation();
-			Console.WriteLine("Creation of Ghost Inventory entry based on ItemTemplate");
+			Console.WriteLine("Creation of Ghost Inventory entry based on DbItemTemplate");
 
 			DbInventoryItem ii = new DbInventoryItem();
 			player.Inventory.AddItem(eInventorySlot.FirstBackpack, ii);

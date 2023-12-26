@@ -151,7 +151,7 @@ namespace DOL.Tests.Unit.Gameserver
         }
         private Spell NewDirectDamageWithDamage(int dmg)
         {
-            var dbSpell = new DBSpell();
+            var dbSpell = new DbSpell();
             dbSpell.Target = "Enemy";
             dbSpell.CastTime = 0;
             dbSpell.Damage = dmg;

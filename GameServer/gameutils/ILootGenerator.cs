@@ -44,11 +44,11 @@ namespace DOL.GS
 		void Refresh(GameNPC mob);
 
 		/// <summary>
-		/// Generates a list of ItemTemplates that this mob should drop
+		/// Generates a list of DbItemTemplates that this mob should drop
 		/// </summary>		
 		/// <param name="mob">Mob that drops loot</param>
 		/// <param name="killer"></param>
-		/// <returns>List of ItemTemplates</returns>
+		/// <returns>List of DbItemTemplates</returns>
 		LootList GenerateLoot(GameNPC mob, GameObject killer);
 	}
 }

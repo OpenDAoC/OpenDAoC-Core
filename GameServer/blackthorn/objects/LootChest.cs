@@ -66,7 +66,7 @@ namespace DOL.GS
             mob.DropLoot(player);
 
             var lootTemplates = LootMgr.GetLoot(mob, player);
-            foreach (ItemTemplate lootTemplate in lootTemplates)
+            foreach (DbItemTemplate lootTemplate in lootTemplates)
             {
                 if (lootTemplate == null) continue;
 

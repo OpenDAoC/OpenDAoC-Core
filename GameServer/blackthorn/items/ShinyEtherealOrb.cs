@@ -38,24 +38,24 @@ namespace DOL.GS
             : base()
         {
         }
-        public ShinyEtherealOrb(ItemTemplate template)
+        public ShinyEtherealOrb(DbItemTemplate template)
             : base(template)
         {
         }
 
-        public ShinyEtherealOrb(ItemUnique template)
+        public ShinyEtherealOrb(DbItemUnique template)
             : base(template)
         {
         }
 
-        public ShinyEtherealOrb(InventoryItem item)
+        public ShinyEtherealOrb(DbInventoryItem item)
             : base(item)
         {
             OwnerID = item.OwnerID;
             ObjectId = item.ObjectId;
         }
 
-        public override bool Combine(GamePlayer player, InventoryItem targetItem)
+        public override bool Combine(GamePlayer player, DbInventoryItem targetItem)
         {
 
             GameNPC nearbyConjurer = null ;
@@ -127,7 +127,7 @@ namespace DOL.GS
                 rogItem.Quality = Util.Random(90, 93);
             }
             GameServer.Database.AddObject(rogItem);
-            InventoryItem invitem = GameInventoryItem.Create<ItemUnique>(rogItem);
+            DbInventoryItem invitem = GameInventoryItem.Create<DbItemUnique>(rogItem);
 
             player.Inventory.RemoveCountFromStack(this, 1);
 

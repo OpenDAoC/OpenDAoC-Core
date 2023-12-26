@@ -180,7 +180,7 @@ namespace DOL.GS
             DbItemTemplate product = GameServer.Database.FindObjectByKey<DbItemTemplate>(dbRecipe.Id_nb);
             if (product == null)
             {
-                craftingDebug = "[CRAFTING] ItemTemplate " + dbRecipe.Id_nb + " for Recipe with ID " + dbRecipe.CraftedItemID + " does not exist.";
+                craftingDebug = "[CRAFTING] DbItemTemplate " + dbRecipe.Id_nb + " for Recipe with ID " + dbRecipe.CraftedItemID + " does not exist.";
                 log.Warn(craftingDebug);
                 return null;
                 //throw new ArgumentException(craftingDebug);
@@ -204,7 +204,7 @@ namespace DOL.GS
 
                 if (template == null)
                 {
-                    craftingDebug = "[CRAFTING] Cannot find raw material ItemTemplate: " + material.IngredientId_nb + ") needed for recipe: " + dbRecipe.CraftedItemID + "\n";
+                    craftingDebug = "[CRAFTING] Cannot find raw material DbItemTemplate: " + material.IngredientId_nb + ") needed for recipe: " + dbRecipe.CraftedItemID + "\n";
                     isRecipeValid = false;
                 }
                 ingredients.Add(new Ingredient(material.Count, template));

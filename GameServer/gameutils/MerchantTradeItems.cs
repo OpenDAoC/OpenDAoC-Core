@@ -239,7 +239,7 @@ namespace DOL.GS
 		/// <summary>
 		/// Gets a copy of all intems in trade window
 		/// </summary>
-		/// <returns>A list where key is the slot position and value is the ItemTemplate</returns>
+		/// <returns>A list where key is the slot position and value is the DbItemTemplate</returns>
 		public virtual IDictionary GetAllItems()
 		{
 			try

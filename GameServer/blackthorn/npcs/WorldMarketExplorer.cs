@@ -45,7 +45,7 @@ namespace DOL.GS
 			return player.InternalID;
 		}
 
-		public virtual Dictionary<int, InventoryItem> GetClientInventory(GamePlayer player)
+		public virtual Dictionary<int, DbInventoryItem> GetClientInventory(GamePlayer player)
 		{
 			return null; // we don't have any inventory
 		}
@@ -53,7 +53,7 @@ namespace DOL.GS
 		/// <summary>
 		/// List of items in this objects inventory
 		/// </summary>
-		public virtual IList<InventoryItem> DBItems(GamePlayer player = null)
+		public virtual IList<DbInventoryItem> DBItems(GamePlayer player = null)
 		{
 			return MarketCache.Items;
 		}
@@ -120,19 +120,19 @@ namespace DOL.GS
 
 			// [
 			//if (marketSearch.FindItemsInList(DBItems(), searchData).Where(
-			//	item => item.OwnerLot != 0 && GetRealmOfLot(item.OwnerLot) == player.Realm) is List<InventoryItem> items)
+			//	item => item.OwnerLot != 0 && GetRealmOfLot(item.OwnerLot) == player.Realm) is List<DbInventoryItem> items)
 			//	{
-			if (marketSearch.FindItemsInList(DBItems(), searchData) is List<InventoryItem> items)
+			if (marketSearch.FindItemsInList(DBItems(), searchData) is List<DbInventoryItem> items)
 			{
 				
 				int maxPerPage = 20;
 				byte maxPages = (byte)(Math.Ceiling((double)items.Count / (double)maxPerPage) - 1);
 				int first = (searchData.page) * maxPerPage;
 				int last = first + maxPerPage;
-				List<InventoryItem> list = new List<InventoryItem>();
+				List<DbInventoryItem> list = new List<DbInventoryItem>();
 				int index = 0;
 				
-				foreach (InventoryItem item in items)
+				foreach (DbInventoryItem item in items)
 				{
 					// Petrius custom change for Atlas freeshard
 					// we will control the return conditions within this loop
@@ -220,7 +220,7 @@ namespace DOL.GS
 		/// <param name="fromClientSlot"></param>
 		/// <param name="toClientSlot"></param>
 		/// <returns></returns>
-		public virtual bool MoveItem(GamePlayer player, ushort fromClientSlot, ushort toClientSlot)
+		public virtual bool MoveItem(GamePlayer player, ushort fromClientSlot, ushort toClientSlot, ushort count)
 		{
 			// this move represents a buy item request
 			if (fromClientSlot >= (ushort)eInventorySlot.MarketExplorerFirst && 
@@ -228,7 +228,7 @@ namespace DOL.GS
 				toClientSlot <= (ushort)eInventorySlot.LastBackpack &&
 				player.ActiveInventoryObject == this)
 			{
-				var list = player.TempProperties.GetProperty<List<InventoryItem>>(MarketExplorer.EXPLORER_ITEM_LIST, null);
+				var list = player.TempProperties.GetProperty<List<DbInventoryItem>>(MarketExplorer.EXPLORER_ITEM_LIST, null);
 				if (list == null)
 				{
 					return false;
@@ -240,7 +240,7 @@ namespace DOL.GS
 
 				int itemSlot = fromClientSlot - (int)eInventorySlot.MarketExplorerFirst;
 
-				InventoryItem item = list[itemSlot];
+				DbInventoryItem item = list[itemSlot];
 
 				BuyItem(item, player);
 				return true;
@@ -252,7 +252,7 @@ namespace DOL.GS
 		/// <summary>
 		/// Add an item to this object
 		/// </summary>
-		public virtual bool OnAddItem(GamePlayer player, InventoryItem item)
+		public virtual bool OnAddItem(GamePlayer player, DbInventoryItem item)
 		{
 			return false;
 		}
@@ -268,13 +268,13 @@ namespace DOL.GS
 		/// <summary>
 		/// Remove an item from this object
 		/// </summary>
-		public virtual bool OnRemoveItem(GamePlayer player, InventoryItem item)
+		public virtual bool OnRemoveItem(GamePlayer player, DbInventoryItem item)
 		{
 			return false;
 		}
 
         public const string CONSIGNMENT_BUY_ITEM = "WorldConsignmentBuyItem";
-        public virtual void BuyItem(InventoryItem item, GamePlayer player)
+        public virtual void BuyItem(DbInventoryItem item, GamePlayer player)
         {
             //GameConsignmentMerchant cm = HouseMgr.GetConsignmentByHouseNumber((int)item.OwnerLot);
 
@@ -324,7 +324,7 @@ namespace DOL.GS
 
         protected virtual void OnBuyItem(GamePlayer player, bool usingMarketExplorer = false)
         {
-            InventoryItem item = player.TempProperties.GetProperty<InventoryItem>(CONSIGNMENT_BUY_ITEM);
+            DbInventoryItem item = player.TempProperties.GetProperty<DbInventoryItem>(CONSIGNMENT_BUY_ITEM);
             player.TempProperties.RemoveProperty(CONSIGNMENT_BUY_ITEM);
 
             lock (LockObject())

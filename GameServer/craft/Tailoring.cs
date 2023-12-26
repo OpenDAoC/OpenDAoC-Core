@@ -111,17 +111,17 @@ namespace DOL.GS
             }
 
 
-            InventoryItem weapon = (InventoryItem)player.TradeWindow.PartnerTradeItems[0];
+            DbInventoryItem weapon = (DbInventoryItem)player.TradeWindow.PartnerTradeItems[0];
 			SalvageCalculator calc = new SalvageCalculator();
-			SalvageReturn salvage = calc.GetSalvage(player.Realm, weapon);
+			SalvageReturn salvage = calc.GetSalvage(player, weapon);
 
-			List<InventoryItem> tradeItems = new List<InventoryItem>();
-			foreach (InventoryItem item in (ArrayList)player.TradeWindow.TradeItems.Clone())
+			List<DbInventoryItem> tradeItems = new List<DbInventoryItem>();
+			foreach (DbInventoryItem item in (ArrayList)player.TradeWindow.TradeItems.Clone())
             {
                 tradeItems.Add(item);
             }
 
-			InventoryItem bars = tradeItems.Where(a => a.Id_nb == salvage.ID && a.Count >= salvage.Count).FirstOrDefault();
+			DbInventoryItem bars = tradeItems.Where(a => a.Id_nb == salvage.ID && a.Count >= salvage.Count).FirstOrDefault();
 			if (bars == null)
 			{
 				Console.WriteLine($"Missing {salvage.ID}");
@@ -132,7 +132,7 @@ namespace DOL.GS
 
             player.Inventory.RemoveItem(weapon);
 			player.Inventory.RemoveCountFromStack(bars, salvage.Count);
-            ItemUnique unique = new ItemUnique(weapon.Template);
+            DbItemUnique unique = new DbItemUnique(weapon.Template);
 
 
             int points = 10;
@@ -227,7 +227,7 @@ namespace DOL.GS
 			int levelIncrease = unique.Level - weapon.Level;
 
             GameServer.Database.AddObject(unique);
-            InventoryItem newInventoryItem = GameInventoryItem.Create(unique as ItemTemplate);
+            DbInventoryItem newInventoryItem = GameInventoryItem.Create(unique as DbItemTemplate);
             if (weapon.IsCrafted)
                 newInventoryItem.IsCrafted = true;
             if (weapon.Creator != "")
@@ -235,7 +235,7 @@ namespace DOL.GS
             newInventoryItem.Count = 1;
 
             player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, newInventoryItem);
-            player.Out.SendInventoryItemsUpdate(new InventoryItem[] { newInventoryItem });
+            player.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { newInventoryItem });
 
 			player.SaveIntoDatabase();
 			if (qualIncrease > 0)
@@ -253,7 +253,7 @@ namespace DOL.GS
             return true;
         }
 
-        protected override void ApplyMagicalEffect(GamePlayer player, InventoryItem item)
+        protected override void ApplyMagicalEffect(GamePlayer player, DbInventoryItem item)
         {
         }
     }

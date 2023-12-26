@@ -261,7 +261,7 @@ namespace DOL.GS.Keeps
 		/// <returns></returns>
 		public override bool AllowWeaponMagicalEffect(AttackData ad, DbInventoryItem weapon, Spell weaponSpell)
 		{
-			if (weapon.Flags == 10) //Bruiser or any other item needs Itemtemplate "Flags" set to 10 to proc on keep components
+			if (weapon.Flags == 10) //Bruiser or any other item needs DbItemTemplate "Flags" set to 10 to proc on keep components
 				return true;
 			else return false; // special code goes here
 		}

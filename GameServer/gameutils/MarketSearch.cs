@@ -525,7 +525,7 @@ namespace DOL.GS
 			m_searchPlayer = player;
 		}
 
-		public virtual List<DbInventoryItem> FindItemsInList(IList<DbInventoryItem> inventoryItems, SearchData search)
+		public virtual List<DbInventoryItem> FindItemsInList(IList<DbInventoryItem> DbInventoryItems, SearchData search)
 		{
 			List<DbInventoryItem> items = new List<DbInventoryItem>();
 
@@ -537,7 +537,7 @@ namespace DOL.GS
 				log.DebugFormat("MarketSearch: [{0}:{1}] SEARCHING MARKET: {2}", m_searchPlayer.Name, m_searchPlayer.Client.Account.Name, search);
 			}
 
-			foreach (DbInventoryItem item in inventoryItems)
+			foreach (DbInventoryItem item in DbInventoryItems)
 			{
 				
 				if (ServerProperties.Properties.MARKET_ENABLE_LOG)

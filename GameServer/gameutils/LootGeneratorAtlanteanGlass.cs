@@ -56,7 +56,7 @@ namespace DOL.GS
 					return loot;			
 			
 				DbItemTemplate atlanteanGlass = GameServer.Database.FindObjectByKey<DbItemTemplate>(m_atlanteanglass.Id_nb);
-				// ItemTemplate atlanteanGlass = new ItemTemplate(m_atlanteanglass);  Creating a new ItemTemplate throws an exception later
+				// DbItemTemplate atlanteanGlass = new DbItemTemplate(m_atlanteanglass);  Creating a new DbItemTemplate throws an exception later
 
 				int killedcon = (int)player.GetConLevel(mob)+3;
 				

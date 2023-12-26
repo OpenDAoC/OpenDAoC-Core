@@ -27,7 +27,7 @@ namespace DOL.Events
 {
     class EnhanceEventArgs : EventArgs
     {
-        public EnhanceEventArgs(InventoryItem item)
+        public EnhanceEventArgs(DbInventoryItem item)
         {
             this.Item = item;
         }
@@ -35,7 +35,7 @@ namespace DOL.Events
         /// <summary>
         /// ID of the NPC that gave the quest.
         /// </summary>
-        public InventoryItem Item
+        public DbInventoryItem Item
         {
             get;
             set;

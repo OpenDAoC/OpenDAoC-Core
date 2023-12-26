@@ -24,7 +24,7 @@ namespace DOL.GS
 {
 	/// <summary>
 	/// LootGeneratorRandom
-	/// This implementation uses ItemTemplates to fetch a random item in the range of LEVEL_RANGE to moblevel   
+	/// This implementation uses DbItemTemplates to fetch a random item in the range of LEVEL_RANGE to moblevel   
 	/// </summary>
 	public class LootGeneratorRandom : LootGeneratorBase
 	{
@@ -66,7 +66,7 @@ namespace DOL.GS
 				catch (Exception e)
 				{
 					if (log.IsErrorEnabled)
-						log.Error("LootGeneratorRandom: ItemTemplates could not be loaded", e);
+						log.Error("LootGeneratorRandom: DbItemTemplates could not be loaded", e);
 					return;
 				}
 

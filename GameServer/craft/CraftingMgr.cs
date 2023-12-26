@@ -299,7 +299,7 @@ namespace DOL.GS
 		/// <summary>
 		/// Return the approximative craft level of the item
 		/// </summary>
-		public static int GetItemCraftLevel(InventoryItem item)
+		public static int GetItemCraftLevel(DbInventoryItem item)
         {
             return Math.Max(1, (item.Level * 20) - 100);
             switch (item.Object_Type)

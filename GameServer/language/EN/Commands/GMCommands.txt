@@ -174,7 +174,7 @@ GMCommands.Heal.Usage:						/heal
 GMCommands.Item.Description:				Various Item commands!
 GMCommands.Item.Information:				Slot numbers are optional, if not included the default is 79 (the last backpack slot). Names with spaces are given in quotes "<name>".
 GMCommands.Item.Usage.Blank:				'/item blank' - Create a blank item
-GMCommands.Item.Usage.Info:					'/item info <ItemTemplateName>' - Get Info on a ItemTemplate
+GMCommands.Item.Usage.Info:					'/item info <ItemTemplateName>' - Get Info on a DbItemTemplate
 GMCommands.Item.Usage.Create:				'/item create <ItemTemplateName> [count]' - Create a new item from a template
 GMCommands.Item.Usage.Count:				'/item count <Amount> [slot #]' - Change item count
 GMCommands.Item.Usage.MaxCount:				'/item maxcount <Amount> [slot #]' - Change max amount allowed in one slot
@@ -233,7 +233,7 @@ GMCommands.Item.mBonus.TypeShouldBeInRange:	Bonus type should be in range from 0
 GMCommands.Item.mBonus.NonSetBonusType:		Not set bonus type!
 GMCommands.Item.mBonus.NotSetBonusValue:	Not set bonus value!
 GMCommands.Item.mBonus.UnknownBonusNumber:	Unknown bonus number: {0}
-GMCommands.Item.SaveTemplate.ItemSaved:		The ItemTemplate {0} was successfully saved.
+GMCommands.Item.SaveTemplate.ItemSaved:		The DbItemTemplate {0} was successfully saved.
 GMCommands.Item.FindID.MatchingIDsForX:		Matching ID's for {0} count {1}.
 GMCommands.Item.FindName.MatchingNamesForX:	Matching Names for {0} count {1}.
 

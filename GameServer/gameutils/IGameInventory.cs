@@ -166,7 +166,7 @@ namespace DOL.GS
 		void			ClearInventory();
 
 		int				CountSlots(bool countUsed, eInventorySlot minSlot, eInventorySlot maxSlot);
-		int				CountItemTemplate(string itemtemplateID, eInventorySlot minSlot, eInventorySlot maxSlot);
+		int				CountItemTemplate(string itemTemplateID, eInventorySlot minSlot, eInventorySlot maxSlot);
 		bool			IsSlotsFree(int count, eInventorySlot minSlot, eInventorySlot maxSlot);
 		
 		eInventorySlot	FindFirstEmptySlot(eInventorySlot first, eInventorySlot last);

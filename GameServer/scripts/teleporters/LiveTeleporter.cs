@@ -178,7 +178,7 @@ namespace DOL.GS.Scripts
                         {
                             if (player.Level is >= 10 and <= 35 || player.Client.Account.PrivLevel > 1)
                             {
-                                Teleport teleport = new Teleport();
+                                DbTeleport teleport = new DbTeleport();
                                 teleport.TeleportID = "Thidranki";
                                 teleport.Realm = (int)eRealm.Albion;
                                 teleport.RegionID = 238;
@@ -206,7 +206,7 @@ namespace DOL.GS.Scripts
                         {
                             if (player.Level is >= 10 and <= 35 || player.Client.Account.PrivLevel > 1)
                             {
-                                Teleport teleport = new Teleport();
+                                DbTeleport teleport = new DbTeleport();
                                 teleport.TeleportID = "Thidranki";
                                 teleport.Realm = (int)eRealm.Midgard;
                                 teleport.RegionID = 238;
@@ -233,7 +233,7 @@ namespace DOL.GS.Scripts
                         {
                             if (player.Level is >= 10 and <= 35 || player.Client.Account.PrivLevel > 1)
                             {
-                                Teleport teleport = new Teleport();
+                                DbTeleport teleport = new DbTeleport();
                                 teleport.TeleportID = "Thidranki";
                                 teleport.Realm = (int)eRealm.Hibernia;
                                 teleport.RegionID = 238;

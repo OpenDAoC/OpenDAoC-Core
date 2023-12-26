@@ -3431,7 +3431,7 @@ namespace DOL.GS
 					(loot as WorldInventoryItem).Item.Creator = Name;
 
 					// This may seem like an odd place for this code, but loot-generating code further up the line
-					// is dealing strictly with ItemTemplate objects, while you need the InventoryItem in order
+					// is dealing strictly with DbItemTemplate objects, while you need the DbInventoryItem in order
 					// to be able to set the Count property.
 					// Converts single drops of loot with PackSize > 1 (and MaxCount >= PackSize) to stacks of Count = PackSize
 					if (((WorldInventoryItem)loot).Item.PackSize > 1 && ((WorldInventoryItem)loot).Item.MaxCount >= ((WorldInventoryItem)loot).Item.PackSize)

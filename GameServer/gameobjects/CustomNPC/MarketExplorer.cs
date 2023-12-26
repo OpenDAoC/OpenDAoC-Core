@@ -112,11 +112,11 @@ namespace DOL.GS
 		}
 
 
-		public static  List<InventoryItem> SearchMarket(GamePlayer player, string searchTerm, eMarketSearchType searchType)
+		public static  List<DbInventoryItem> SearchMarket(GamePlayer player, string searchTerm, eMarketSearchType searchType)
 		{
 
-            List<InventoryItem> items = new List<InventoryItem>();
-			foreach (InventoryItem item in MarketCache.Items.ToList())
+            List<DbInventoryItem> items = new List<DbInventoryItem>();
+			foreach (DbInventoryItem item in MarketCache.Items.ToList())
 			{
 				if (!string.IsNullOrEmpty(searchTerm) && !item.Name.ToLower().Contains(searchTerm.ToLower()))
 				{
@@ -191,7 +191,7 @@ namespace DOL.GS
 
 			// [
 			//if (marketSearch.FindItemsInList(DBItems(), searchData).Where(
-			//	item => item.OwnerLot != 0 && GetRealmOfLot(item.OwnerLot) == player.Realm) is List<InventoryItem> items)
+			//	item => item.OwnerLot != 0 && GetRealmOfLot(item.OwnerLot) == player.Realm) is List<DbInventoryItem> items)
 			//	{
 			if (marketSearch.FindItemsInList(DBItems(), searchData) is List<DbInventoryItem> items)
 			{

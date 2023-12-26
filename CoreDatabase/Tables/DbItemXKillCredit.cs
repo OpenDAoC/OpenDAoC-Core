@@ -39,7 +39,7 @@ namespace DOL.Database
 		}
 		
 		[DataElement(AllowDbNull = false, Index = false)]
-		public string ItemTemplate
+		public string DbItemTemplate
 		{
 			get { return m_itemTemplate; }
 			set

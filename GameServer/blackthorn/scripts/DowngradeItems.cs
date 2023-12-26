@@ -36,8 +36,8 @@ namespace DOL.GS.GameEvents
             double downgradeMultLower = 0.65; //dont go below this util
 
             int done = 0;
-            List<ItemTemplate> items = GameServer.Database.SelectAllObjects<ItemTemplate>().ToList();
-            foreach (ItemTemplate item in items)
+            List<DbItemTemplate> items = GameServer.Database.SelectAllObjects<DbItemTemplate>().ToList();
+            foreach (DbItemTemplate item in items)
             {
                 double startUtil = item.GetTotalUtility();
                 if (startUtil == 0) continue;
@@ -45,7 +45,7 @@ namespace DOL.GS.GameEvents
            
                 for (int bonusAttempt = 1; bonusAttempt <= 1000; bonusAttempt++)
                 {
-                    ItemTemplate edited = item;
+                    DbItemTemplate edited = item;
                     int randomBonusType = Util.Random(0, 9);
                     int bonusNow = edited.GetBonusAmount(randomBonusType);
                     if (bonusNow <= 1) continue;
@@ -57,7 +57,7 @@ namespace DOL.GS.GameEvents
 
                     if (endUtil >= startUtil * downgradeMultLower && endUtil <= startUtil * downgradeMult)
                     {
-                        GameServer.Database.ExecuteNonQuery($"update itemtemplate set Bonus1 = {edited.Bonus1}, Bonus2 = {edited.Bonus2}, Bonus3 = {edited.Bonus3}, Bonus4 = {edited.Bonus4}, Bonus5 = {edited.Bonus5}, Bonus6 = {edited.Bonus6}, Bonus7 = {edited.Bonus7}, Bonus8 = {edited.Bonus8}, Bonus9 = {edited.Bonus9}, Bonus10 = {edited.Bonus10} where Id_nb = '{GameServer.Database.Escape(edited.Id_nb)}'");
+                        GameServer.Database.ExecuteNonQuery($"update DbItemTemplate set Bonus1 = {edited.Bonus1}, Bonus2 = {edited.Bonus2}, Bonus3 = {edited.Bonus3}, Bonus4 = {edited.Bonus4}, Bonus5 = {edited.Bonus5}, Bonus6 = {edited.Bonus6}, Bonus7 = {edited.Bonus7}, Bonus8 = {edited.Bonus8}, Bonus9 = {edited.Bonus9}, Bonus10 = {edited.Bonus10} where Id_nb = '{GameServer.Database.Escape(edited.Id_nb)}'");
 
                         System.Diagnostics.Debug.WriteLine($"Downgraded {item.Name} from {startUtil} to {endUtil} :) on attempt {bonusAttempt}");
                         break;

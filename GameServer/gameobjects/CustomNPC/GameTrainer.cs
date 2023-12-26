@@ -248,7 +248,7 @@ namespace DOL.GS
                         eRealm realm = player.Realm;
                         eCharacterClass charclass = (eCharacterClass)player.CharacterClass.ID;
                         eObjectType armorType = LootGeneratorUniqueItem.GetArmorType(realm, charclass, (byte)(player.Level));
-                        List<InventoryItem> newItems = new List<InventoryItem>();
+                        List<DbInventoryItem> newItems = new List<DbInventoryItem>();
                         foreach (eInventorySlot islot in bodySlots)
                         {
                             GeneratedUniqueItem item = null;
@@ -258,7 +258,7 @@ namespace DOL.GS
                             item.Price = 1;
                             //item.CapUtility(81);
                             GameServer.Database.AddObject(item);
-                            InventoryItem invitem = GameInventoryItem.Create<ItemUnique>(item);
+                            DbInventoryItem invitem = GameInventoryItem.Create<DbItemUnique>(item);
                             newItems.Add(invitem);
                             if (player.Inventory.GetItem(islot) == null)
                             {
@@ -284,7 +284,7 @@ namespace DOL.GS
                             item.Price = 1;
                             //item.CapUtility(81);
                             GameServer.Database.AddObject(item);
-                            InventoryItem invitem = GameInventoryItem.Create<ItemUnique>(item);
+                            DbInventoryItem invitem = GameInventoryItem.Create<DbItemUnique>(item);
                             newItems.Add(invitem);
                             if (player.Inventory.GetItem(islot) == null)
                             {

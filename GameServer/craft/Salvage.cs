@@ -152,7 +152,7 @@ namespace DOL.GS
 			{
 				var sCalc = new SalvageCalculator();
 				
-				var ReturnSalvage = sCalc.GetSalvage(player.Realm, item);
+				var ReturnSalvage = sCalc.GetSalvage(player, item);
 				if (item.PackageID == "trashloot")
 				{
 					ReturnSalvage = new TrashLootSalvageCalculator().GetSalvage(player, item);
@@ -513,7 +513,7 @@ namespace DOL.GS
 				return false;
 			}*/
 
-            SalvageYield salvageYield = null;
+            DbSalvageYield salvageYield = null;
 
             var whereClause = WhereClause.Empty;
 
@@ -523,12 +523,12 @@ namespace DOL.GS
                 // salvageYield = new SalvageYield();
                 whereClause = DB.Column("ID").IsEqualTo(item.SalvageYieldID);
 
-                salvageYield = DOLDB<SalvageYield>.SelectObject(whereClause);
-                ItemTemplate material = null;
+                salvageYield = DOLDB<DbSalvageYield>.SelectObject(whereClause);
+                DbItemTemplate material = null;
 
                 if (salvageYield != null && string.IsNullOrEmpty(salvageYield.MaterialId_nb) == false)
                 {
-                    material = GameServer.Database.FindObjectByKey<ItemTemplate>(salvageYield.MaterialId_nb);
+                    material = GameServer.Database.FindObjectByKey<DbItemTemplate>(salvageYield.MaterialId_nb);
 
                     if (material == null)
                     {
@@ -557,7 +557,7 @@ namespace DOL.GS
                     log.ErrorFormat("Salvage Error for item: {0}:  MaterialId_nb is null", salvageYield.ID);
                     return false;
                 }
-                material = GameServer.Database.FindObjectByKey<ItemTemplate>(salvageYield.MaterialId_nb);
+                material = GameServer.Database.FindObjectByKey<DbItemTemplate>(salvageYield.MaterialId_nb);
                 if (material == null)
                 {
                     player.Out.SendMessage("Can't find material (" + salvageYield.MaterialId_nb + ") needed to salvage this item!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
@@ -573,12 +573,12 @@ namespace DOL.GS
             {
                 var sCalc = new SalvageCalculator();
 
-                var ReturnSalvage = sCalc.GetSalvage(player.Realm, item);
+                var ReturnSalvage = sCalc.GetSalvage(player, item);
                 if (item.PackageID == "trashloot")
                 {
                     ReturnSalvage = new TrashLootSalvageCalculator().GetSalvage(player, item);
                 }
-                salvageYield = new SalvageYield();
+                salvageYield = new DbSalvageYield();
                 salvageYield.Count = ReturnSalvage.Count;
                 salvageYield.MaterialId_nb = (string)ReturnSalvage.ID;
             }

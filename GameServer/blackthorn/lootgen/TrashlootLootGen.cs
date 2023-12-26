@@ -408,13 +408,13 @@ namespace DOL.GS
             },
         };
 
-        public static List<ItemTemplate> Trashloot = new List<ItemTemplate>();
+        public static List<DbItemTemplate> Trashloot = new List<DbItemTemplate>();
 
         [ScriptLoadedEvent]
         public static async void OnScriptLoaded(DOLEvent e, object sender, EventArgs args)
         {
             Trashloot = GameServer.Database
-                .SelectObjects<ItemTemplate>(DB.Column("PackageID").IsEqualTo("trashloot"))
+                .SelectObjects<DbItemTemplate>(DB.Column("PackageID").IsEqualTo("trashloot"))
                 .ToList();
         }
 
@@ -512,7 +512,7 @@ namespace DOL.GS
                     log.Error($"{mob.BodyType.ToString()} trashloot not setup properly");
                     return loot;
                 }
-                ItemTemplate item = Trashloot.Where(a => a.Name == kvp.Key).FirstOrDefault();
+                DbItemTemplate item = Trashloot.Where(a => a.Name == kvp.Key).FirstOrDefault();
                 if (item == null)
                 {
                     player.Out.SendMessage(

@@ -6,7 +6,7 @@ namespace DOL.GS.Commands
 {
     [Cmd(
         "&adviceteam",
-         new [] { "&advt" },
+         new[] { "&advt" },
         ePrivLevel.GM,
         // Displays next to the command when '/cmd' is entered
         "Lists all flagged Advisors, sends advisors questions, and sends messages to the Advice channel as STAFF.")]
@@ -19,24 +19,11 @@ namespace DOL.GS.Commands
 
             string msg = "";
 
-			string msg = "";
-			if (args.Length >= 2)
-			{
-				for (int i = 1; i < args.Length; ++i)
-				{
-					msg += args[i] + " ";
-				}
-			}
-			foreach (GameClient playerClient in WorldMgr.GetAllClients())
-			{
-				if (playerClient.Player == null) continue;
-				if ((playerClient.Player.Realm == client.Player.Realm ||
-				     playerClient.Account.PrivLevel > 1) && !playerClient.Player.IsIgnoring(client.Player))
-				{
-					var name = "Blackthorn";
-					// Message: [ADVICE {0}] {1}: {2}
-					ChatUtil.SendAdviceMessage(playerClient, "Social.SendAdvice.Msg.Channel", getRealmString(client.Player.Realm), name, msg);
-				}
+            if (args.Length >= 2)
+            {
+                for (int i = 1; i < args.Length; ++i)
+                    msg += $"{args[i]} ";
+            }
 
             foreach (GamePlayer otherPlayer in ClientService.GetPlayersForRealmWideChatMessage(client.Player))
             {

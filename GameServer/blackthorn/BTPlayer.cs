@@ -17,7 +17,7 @@ namespace DOL.GS
     public class BTPlayer : GamePlayer
     {
 
-        public BTPlayer(GameClient client, DOLCharacters dbChar) : base(client, dbChar)
+        public BTPlayer(GameClient client, DbCoreCharacter dbChar) : base(client, dbChar)
         {
         }
 
@@ -28,7 +28,7 @@ namespace DOL.GS
             bool killedByPlayer = killer is GamePlayer || killer is GameSummonedPet;
             if (killedByPlayer || true)
             {
-                foreach (InventoryItem item in this.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
+                foreach (DbInventoryItem item in this.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
                 {
                     if (item.Id_nb.Contains("ethereal_orb_")) //lazy but screw it 
                     {

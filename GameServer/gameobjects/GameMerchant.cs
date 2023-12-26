@@ -288,7 +288,7 @@ namespace DOL.GS
 		/// Called when a player sells something
 		/// </summary>
 		/// <param name="player">Player making the sale</param>
-		/// <param name="item">The InventoryItem to be sold</param>
+		/// <param name="item">The DbInventoryItem to be sold</param>
 		/// <returns>true if selling is allowed, false if it should be prevented</returns>
 		public virtual void OnPlayerSell(GamePlayer player, DbInventoryItem item)
 		{

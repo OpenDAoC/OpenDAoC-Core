@@ -284,19 +284,19 @@ namespace DOL.GS.PacketHandler.Client.v168
                     {
                         GameServer.Instance.LogCheatAction(builder.ToString());
 
-						if (ServerProperties.Properties.ENABLE_MOVEDETECT)
-						{
-							if (ServerProperties.Properties.BAN_HACKERS && false) // banning disabled until this technique is proven accurate
-							{
-								DbBans b = new DbBans();
-								b.Author = "SERVER";
-								b.Ip = client.TcpEndpointAddress;
-								b.Account = client.Account.Name;
-								b.DateBan = DateTime.Now;
-								b.Type = "B";
-								b.Reason = string.Format("Autoban MOVEHACK:(CPS:{0}, JT:{1}) on player:{2}", coordsPerSec, jumpDetect, client.Player.Name);
-								GameServer.Database.AddObject(b);
-								GameServer.Database.SaveObject(b);
+                        if (ServerProperties.Properties.ENABLE_MOVEDETECT)
+                        {
+                            if (ServerProperties.Properties.BAN_HACKERS && false) // banning disabled until this technique is proven accurate
+                            {
+                                DbBans b = new DbBans();
+                                b.Author = "SERVER";
+                                b.Ip = client.TcpEndpointAddress;
+                                b.Account = client.Account.Name;
+                                b.DateBan = DateTime.Now;
+                                b.Type = "B";
+                                b.Reason = string.Format("Autoban MOVEHACK:(CPS:{0}, JT:{1}) on player:{2}", coordsPerSec, jumpDetect, client.Player.Name);
+                                GameServer.Database.AddObject(b);
+                                GameServer.Database.SaveObject(b);
 
                                 string message = "";
 
@@ -453,19 +453,19 @@ namespace DOL.GS.PacketHandler.Client.v168
                                     client.Out.SendMessage("SH: Player would have been banned!", eChatType.CT_Damaged, eChatLoc.CL_SystemWindow);
                             }
 
-							if ((client.Account.PrivLevel == 1) && SHcount >= ServerProperties.Properties.SPEEDHACK_TOLERANCE)
-							{
-								if (ServerProperties.Properties.BAN_HACKERS)
-								{
-									DbBans b = new DbBans();
-									b.Author = "SERVER";
-									b.Ip = client.TcpEndpointAddress;
-									b.Account = client.Account.Name;
-									b.DateBan = DateTime.Now;
-									b.Type = "B";
-									b.Reason = string.Format("Autoban SH:({0},{1}) on player:{2}", SHcount, environmentTick - SHlastTick, client.Player.Name);
-									GameServer.Database.AddObject(b);
-									GameServer.Database.SaveObject(b);
+                            if ((client.Account.PrivLevel == 1) && SHcount >= ServerProperties.Properties.SPEEDHACK_TOLERANCE)
+                            {
+                                if (ServerProperties.Properties.BAN_HACKERS)
+                                {
+                                    DbBans b = new DbBans();
+                                    b.Author = "SERVER";
+                                    b.Ip = client.TcpEndpointAddress;
+                                    b.Account = client.Account.Name;
+                                    b.DateBan = DateTime.Now;
+                                    b.Type = "B";
+                                    b.Reason = string.Format("Autoban SH:({0},{1}) on player:{2}", SHcount, environmentTick - SHlastTick, client.Player.Name);
+                                    GameServer.Database.AddObject(b);
+                                    GameServer.Database.SaveObject(b);
 
                                     string message = "";
 
@@ -491,47 +491,19 @@ namespace DOL.GS.PacketHandler.Client.v168
                                         client.Out.SendMessage(message, eChatType.CT_Help, eChatLoc.CL_ChatWindow);
                                     }
 
-			int state = ((speedData >> 10) & 7);
-			client.Player.IsClimbing = (state == 7);
-			client.Player.IsSwimming = (state == 1);
-			// debugFly on, but player not do /debug on (hack)
-			if (state == 3 && !client.Player.TempProperties.GetProperty(GamePlayer.DEBUG_MODE_PROPERTY, false) && !client.Player.IsAllowedToFly)
-			{
-				StringBuilder builder = new StringBuilder();
-				builder.Append("HACK_FLY");
-				builder.Append(": CharName=");
-				builder.Append(client.Player.Name);
-				builder.Append(" Account=");
-				builder.Append(client.Account.Name);
-				builder.Append(" IP=");
-				builder.Append(client.TcpEndpointAddress);
-				GameServer.Instance.LogCheatAction(builder.ToString());
-				{
-					if (ServerProperties.Properties.BAN_HACKERS)
-					{
-						DbBans b = new DbBans();
-						b.Author = "SERVER";
-						b.Ip = client.TcpEndpointAddress;
-						b.Account = client.Account.Name;
-						b.DateBan = DateTime.Now;
-						b.Type = "B";
-						b.Reason = string.Format("Autoban flying hack: on player:{0}", client.Player.Name);
-						GameServer.Database.AddObject(b);
-						GameServer.Database.SaveObject(b);
-					}
-					string message = "";
-					
-					message = "Client Hack Detected!";
-					for (int i = 0; i < 6; i++)
-					{
-						client.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
-						client.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_ChatWindow);
-					}
-					client.Out.SendPlayerQuit(true);
-					client.Disconnect();
-					return;
-				}
-			}
+                                    client.Out.SendPlayerQuit(true);
+                                    client.Player.SaveIntoDatabase();
+                                    client.Player.Quit(true);
+                                }
+                                client.Disconnect();
+                                return;
+                            }
+                        }
+                    }
+                    else
+                    {
+                        SHcount = 0;
+                    }
 
                     SHlastTick = environmentTick;
                 }
@@ -557,7 +529,7 @@ namespace DOL.GS.PacketHandler.Client.v168
                 {
                     if (ServerProperties.Properties.BAN_HACKERS)
                     {
-                        DBBannedAccount b = new DBBannedAccount();
+                        DbBans b = new DbBans();
                         b.Author = "SERVER";
                         b.Ip = client.TcpEndpointAddress;
                         b.Account = client.Account.Name;
@@ -715,16 +687,12 @@ namespace DOL.GS.PacketHandler.Client.v168
                 flagcontent |= 0x80;
             outpak.WriteByte(flagcontent);
 
-            byte playerHealthPercent = client.Player.HealthPercent;
-            byte playerManaPercent = client.Player.ManaPercent;
-            byte playerEndurancePercent = client.Player.EndurancePercent;
-
             // Write health + Attack
-            outpak.WriteByte((byte)(playerHealthPercent + (client.Player.attackComponent.AttackState ? 0x80 : 0)));
+            outpak.WriteByte((byte)(client.Player.HealthPercent + (client.Player.attackComponent.AttackState ? 0x80 : 0)));
 
             // Write Remainings.
-            outpak.WriteByte(playerManaPercent);
-            outpak.WriteByte(playerEndurancePercent);
+            outpak.WriteByte(client.Player.ManaPercent);
+            outpak.WriteByte(client.Player.EndurancePercent);
             var outpakArr = outpak.ToArray();
 
             var outpak190 = new GSUDPPacketOut(client.Out.GetPacketCode(eServerPackets.PlayerPosition));
@@ -766,9 +734,9 @@ namespace DOL.GS.PacketHandler.Client.v168
             outpak1124.WriteByte(playerAction);
             outpak1124.WriteByte((byte)(client.Player.RPFlag ? 1 : 0));
             outpak1124.WriteByte(0);
-            outpak1124.WriteByte((byte)(playerHealthPercent + (client.Player.attackComponent.AttackState ? 0x80 : 0)));
-            outpak1124.WriteByte(playerManaPercent);
-            outpak1124.WriteByte(playerEndurancePercent);
+            outpak1124.WriteByte((byte)(client.Player.HealthPercent + (client.Player.attackComponent.AttackState ? 0x80 : 0)));
+            outpak1124.WriteByte(client.Player.ManaPercent);
+            outpak1124.WriteByte(client.Player.EndurancePercent);
             outpak1124.WritePacketLength();
 
 
@@ -776,8 +744,6 @@ namespace DOL.GS.PacketHandler.Client.v168
             {
                 if (player == null || player == client.Player)
                     continue;
-
-                if (player.IsSimulatedPlayer) continue;
 
                 if ((client.Player.InHouse || player.InHouse) && player.CurrentHouse != client.Player.CurrentHouse)
                     continue;
@@ -831,8 +797,6 @@ namespace DOL.GS.PacketHandler.Client.v168
                 (client.ClientState != GameClient.eClientState.Playing))
                 return;
 
-
-            client.Player.MovementUpdates += 1;
             long environmentTick = GameLoop.GameLoopTime;
             int oldSpeed = client.Player.CurrentSpeed;
 
@@ -929,15 +893,15 @@ namespace DOL.GS.PacketHandler.Client.v168
                 string description = newZone.Description;
                 string screenDescription = description;
 
-				var translation = LanguageMgr.GetTranslation(client, newZone) as DbLanguageZone;
-				if (translation != null)
-				{
-					if (!string.IsNullOrEmpty(translation.Description))
-						description = translation.Description;
+                var translation = LanguageMgr.GetTranslation(client, newZone) as DbLanguageZone;
+                if (translation != null)
+                {
+                    if (!string.IsNullOrEmpty(translation.Description))
+                        description = translation.Description;
 
-					if (!string.IsNullOrEmpty(translation.ScreenDescription))
-						screenDescription = translation.ScreenDescription;
-				}
+                    if (!string.IsNullOrEmpty(translation.ScreenDescription))
+                        screenDescription = translation.ScreenDescription;
+                }
 
                 client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "PlayerPositionUpdateHandler.Entered", description),
                                        eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -1028,19 +992,19 @@ namespace DOL.GS.PacketHandler.Client.v168
                     {
                         GameServer.Instance.LogCheatAction(builder.ToString());
 
-						if (ServerProperties.Properties.ENABLE_MOVEDETECT)
-						{
-							if (ServerProperties.Properties.BAN_HACKERS && false) // banning disabled until this technique is proven accurate
-							{
-								DbBans b = new DbBans();
-								b.Author = "SERVER";
-								b.Ip = client.TcpEndpointAddress;
-								b.Account = client.Account.Name;
-								b.DateBan = DateTime.Now;
-								b.Type = "B";
-								b.Reason = string.Format("Autoban MOVEHACK:(CPS:{0}, JT:{1}) on player:{2}", coordsPerSec, jumpDetect, client.Player.Name);
-								GameServer.Database.AddObject(b);
-								GameServer.Database.SaveObject(b);
+                        if (ServerProperties.Properties.ENABLE_MOVEDETECT)
+                        {
+                            if (ServerProperties.Properties.BAN_HACKERS && false) // banning disabled until this technique is proven accurate
+                            {
+                                DbBans b = new DbBans();
+                                b.Author = "SERVER";
+                                b.Ip = client.TcpEndpointAddress;
+                                b.Account = client.Account.Name;
+                                b.DateBan = DateTime.Now;
+                                b.Type = "B";
+                                b.Reason = string.Format("Autoban MOVEHACK:(CPS:{0}, JT:{1}) on player:{2}", coordsPerSec, jumpDetect, client.Player.Name);
+                                GameServer.Database.AddObject(b);
+                                GameServer.Database.SaveObject(b);
 
                                 string message = "";
 
@@ -1155,33 +1119,33 @@ namespace DOL.GS.PacketHandler.Client.v168
             client.Player.IsClimbing = (state == 7);
             client.Player.IsSwimming = (state == 1);
 
-			//int status = (data & 0x1FF ^ data) >> 8;
-			//int fly = (flyingflag & 0x1FF ^ flyingflag) >> 8;
-			if (state == 3 && client.Player.TempProperties.GetProperty<bool>(GamePlayer.DEBUG_MODE_PROPERTY, false) == false && !client.Player.IsAllowedToFly) //debugFly on, but player not do /debug on (hack)
-			{
-				StringBuilder builder = new StringBuilder();
-				builder.Append("HACK_FLY");
-				builder.Append(": CharName=");
-				builder.Append(client.Player.Name);
-				builder.Append(" Account=");
-				builder.Append(client.Account.Name);
-				builder.Append(" IP=");
-				builder.Append(client.TcpEndpointAddress);
-				GameServer.Instance.LogCheatAction(builder.ToString());
-				{
-					if (ServerProperties.Properties.BAN_HACKERS)
-					{
-						DbBans b = new DbBans();
-						b.Author = "SERVER";
-						b.Ip = client.TcpEndpointAddress;
-						b.Account = client.Account.Name;
-						b.DateBan = DateTime.Now;
-						b.Type = "B";
-						b.Reason = string.Format("Autoban flying hack: on player:{0}", client.Player.Name);
-						GameServer.Database.AddObject(b);
-						GameServer.Database.SaveObject(b);
-					}
-					string message = "";
+            //int status = (data & 0x1FF ^ data) >> 8;
+            //int fly = (flyingflag & 0x1FF ^ flyingflag) >> 8;
+            if (state == 3 && client.Player.TempProperties.GetProperty<bool>(GamePlayer.DEBUG_MODE_PROPERTY, false) == false && !client.Player.IsAllowedToFly) //debugFly on, but player not do /debug on (hack)
+            {
+                StringBuilder builder = new StringBuilder();
+                builder.Append("HACK_FLY");
+                builder.Append(": CharName=");
+                builder.Append(client.Player.Name);
+                builder.Append(" Account=");
+                builder.Append(client.Account.Name);
+                builder.Append(" IP=");
+                builder.Append(client.TcpEndpointAddress);
+                GameServer.Instance.LogCheatAction(builder.ToString());
+                {
+                    if (ServerProperties.Properties.BAN_HACKERS)
+                    {
+                        DbBans b = new DbBans();
+                        b.Author = "SERVER";
+                        b.Ip = client.TcpEndpointAddress;
+                        b.Account = client.Account.Name;
+                        b.DateBan = DateTime.Now;
+                        b.Type = "B";
+                        b.Reason = string.Format("Autoban flying hack: on player:{0}", client.Player.Name);
+                        GameServer.Database.AddObject(b);
+                        GameServer.Database.SaveObject(b);
+                    }
+                    string message = "";
 
                     message = "Client Hack Detected!";
                     for (int i = 0; i < 6; i++)
@@ -1250,9 +1214,6 @@ namespace DOL.GS.PacketHandler.Client.v168
             }
 
             ushort steedSeatPosition = 0;
-            byte playerHealthPercent = client.Player.HealthPercent;
-            byte playerManaPercent = client.Player.ManaPercent;
-            byte playerEndurancePercent = client.Player.EndurancePercent;
 
             if (client.Player.Steed != null && client.Player.Steed.ObjectState == GameObject.eObjectState.Active)
             {
@@ -1290,9 +1251,9 @@ namespace DOL.GS.PacketHandler.Client.v168
             outpak1124.WriteByte(playerOutAction);
             outpak1124.WriteByte((byte)(client.Player.RPFlag ? 1 : 0));
             outpak1124.WriteByte(0);
-            outpak1124.WriteByte((byte)(playerHealthPercent + (client.Player.attackComponent.AttackState ? 0x80 : 0)));
-            outpak1124.WriteByte(playerManaPercent);
-            outpak1124.WriteByte(playerEndurancePercent);
+            outpak1124.WriteByte((byte)(client.Player.HealthPercent + (client.Player.attackComponent.AttackState ? 0x80 : 0)));
+            outpak1124.WriteByte(client.Player.ManaPercent);
+            outpak1124.WriteByte(client.Player.EndurancePercent);
             outpak1124.WritePacketLength();
 
             var outpak1127 = new GSUDPPacketOut(client.Out.GetPacketCode(eServerPackets.PlayerPosition));
@@ -1305,9 +1266,9 @@ namespace DOL.GS.PacketHandler.Client.v168
             outpak1127.WriteByte(playerOutAction);
             outpak1127.WriteByte((byte)(client.Player.RPFlag ? 1 : 0));
             outpak1127.WriteByte(0);
-            outpak1127.WriteByte((byte)(playerHealthPercent + (client.Player.attackComponent.AttackState ? 0x80 : 0)));
-            outpak1127.WriteByte(playerManaPercent);
-            outpak1127.WriteByte(playerEndurancePercent);
+            outpak1127.WriteByte((byte)(client.Player.HealthPercent + (client.Player.attackComponent.AttackState ? 0x80 : 0)));
+            outpak1127.WriteByte(client.Player.ManaPercent);
+            outpak1127.WriteByte(client.Player.EndurancePercent);
             outpak1127.WriteShort(0);
             outpak1127.WritePacketLength();
 
@@ -1323,9 +1284,9 @@ namespace DOL.GS.PacketHandler.Client.v168
             outpak190.WriteShort(newHeading);
             outpak190.WriteShort(steedSeatPosition);
             outpak190.WriteByte(playerAction);
-            outpak190.WriteByte((byte)(playerHealthPercent + (client.Player.attackComponent.AttackState ? 0x80 : 0)));
-            outpak190.WriteByte(playerManaPercent);
-            outpak190.WriteByte(playerEndurancePercent);
+            outpak190.WriteByte((byte)(client.Player.HealthPercent + (client.Player.attackComponent.AttackState ? 0x80 : 0)));
+            outpak190.WriteByte(client.Player.ManaPercent);
+            outpak190.WriteByte(client.Player.EndurancePercent);
 
             var outpak1112 = new GSUDPPacketOut(client.Out.GetPacketCode(eServerPackets.PlayerPosition));
             outpak1112.Write(outpak190.GetBuffer(), 5, (int)outpak190.Length - 5);
@@ -1338,31 +1299,27 @@ namespace DOL.GS.PacketHandler.Client.v168
             outpak190.WriteByte(0);
             outpak190.WritePacketLength();
 
-            if (true)//client.Player.MovementUpdates % 20 == 0)
+            foreach (GamePlayer player in client.Player.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
             {
-                foreach (GamePlayer player in client.Player.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+                if (player == null || player == client.Player)
+                    continue;
+
+                if ((client.Player.InHouse || player.InHouse) && player.CurrentHouse != client.Player.CurrentHouse)
+                    continue;
+
+                if (!client.Player.IsStealthed || player.CanDetect(client.Player))
                 {
-                    if (player == null || player == client.Player)
-                        continue;
-
-                    if ((client.Player.InHouse || player.InHouse) && player.CurrentHouse != client.Player.CurrentHouse)
-                        continue;
-
-                    if (player.IsSimulatedPlayer) continue;
-                    if (!client.Player.IsStealthed || player.CanDetect(client.Player))
-                    {
-                        if (player.Client.Version >= GameClient.eClientVersion.Version1127)
-                            player.Out.SendUDP(outpak1127);
-                        else if (player.Client.Version >= GameClient.eClientVersion.Version1124)
-                            player.Out.SendUDP(outpak1124);
-                        else if (player.Client.Version >= GameClient.eClientVersion.Version1112)
-                            player.Out.SendUDP(outpak1112);
-                        else
-                            player.Out.SendUDP(outpak190);
-                    }
+                    if (player.Client.Version >= GameClient.eClientVersion.Version1127)
+                        player.Out.SendUDP(outpak1127);
+                    else if (player.Client.Version >= GameClient.eClientVersion.Version1124)
+                        player.Out.SendUDP(outpak1124);
+                    else if (player.Client.Version >= GameClient.eClientVersion.Version1112)
+                        player.Out.SendUDP(outpak1112);
                     else
-                        player.Out.SendObjectDelete(client.Player); //remove the stealthed player from view
+                        player.Out.SendUDP(outpak190);
                 }
+                else
+                    player.Out.SendObjectDelete(client.Player); //remove the stealthed player from view
             }
 
             //handle closing of windows

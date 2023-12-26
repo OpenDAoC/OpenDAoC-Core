@@ -88,7 +88,7 @@ namespace DOL.GS
 		}
 
 		/// <summary>
-		/// Returns a list of ItemTemplates chosen from Random and Fixed loot.
+		/// Returns a list of DbItemTemplates chosen from Random and Fixed loot.
 		/// </summary>
 		/// <returns></returns>
 		public DbItemTemplate[] GetLoot()

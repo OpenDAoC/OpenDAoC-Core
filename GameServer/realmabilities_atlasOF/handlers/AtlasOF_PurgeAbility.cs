@@ -40,7 +40,7 @@ namespace DOL.GS.RealmAbilities
     
     public class AtlasOF_PurgeAbilityMainTank : AtlasOF_PurgeAbility
     {
-        public AtlasOF_PurgeAbilityMainTank(DBAbility dba, int level) : base(dba, level) { }
+        public AtlasOF_PurgeAbilityMainTank(DbAbility dba, int level) : base(dba, level) { }
         public override int CostForUpgrade(int level) { return 3; }
     }
 

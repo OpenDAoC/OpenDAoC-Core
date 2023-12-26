@@ -9,7 +9,7 @@ namespace DOL.Database
 	public class DbItemTemplate : DataObject
 	{
 		/// <summary>
-		/// Dirty flag is normally not working for itemtemplate
+		/// Dirty flag is normally not working for DbItemTemplate
 		/// but out of the scope of Dawn of Light, we could need to change it
 		/// in example for CreatorSuite
 		/// </summary>
@@ -1115,7 +1115,7 @@ namespace DOL.Database
         /// </summary>
         /// <param name="bonusID"></param>
         /// <returns></returns>
-        public int GetBonusType(ArtifactBonus.ID bonusID)
+        public int GetBonusType(DbArtifactBonus.ID bonusID)
 		{
 			switch ((int)bonusID)
 			{
@@ -1193,7 +1193,7 @@ namespace DOL.Database
         /// </summary>
         /// <param name="bonusID"></param>
         /// <returns></returns>
-        public void SetBonusAmount(ArtifactBonus.ID bonusID, int bonusAmount)
+        public void SetBonusAmount(DbArtifactBonus.ID bonusID, int bonusAmount)
 		{
 			switch ((int)bonusID)
 			{
@@ -1273,7 +1273,7 @@ namespace DOL.Database
         /// </summary>
         /// <param name="bonusID"></param>
         /// <returns></returns>
-        public void SetBonusType(ArtifactBonus.ID bonusID, int bonusType)
+        public void SetBonusType(DbArtifactBonus.ID bonusID, int bonusType)
 		{
 			switch ((int)bonusID)
 			{

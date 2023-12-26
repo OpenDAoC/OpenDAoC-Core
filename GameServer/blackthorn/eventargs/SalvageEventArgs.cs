@@ -27,7 +27,7 @@ namespace DOL.Events
 {
     class SalvageEventArgs : EventArgs
     {
-        public SalvageEventArgs(InventoryItem item)
+        public SalvageEventArgs(DbInventoryItem item)
         {
             this.Item = item;
         }
@@ -35,7 +35,7 @@ namespace DOL.Events
         /// <summary>
         /// ID of the NPC that gave the quest.
         /// </summary>
-        public InventoryItem Item
+        public DbInventoryItem Item
         {
             get;
             set;

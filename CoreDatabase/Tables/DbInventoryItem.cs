@@ -6,8 +6,8 @@ using log4net;
 namespace DOL.Database
 {
 	/// <summary>
-	/// The InventoryItem table holds all values from the
-	/// ItemTemplate table and also some more values that
+	/// The DbInventoryItem table holds all values from the
+	/// DbItemTemplate table and also some more values that
 	/// are neccessary to store the inventory position
 	/// </summary>
 	[DataTable(TableName = "Inventory")]
@@ -37,7 +37,7 @@ namespace DOL.Database
 			set{Dirty = true;m_ownerLot = value;}
 		}
 		
-		protected string m_itemplate_id;		// id for ItemTemplate
+		protected string m_itemplate_id;		// id for DbItemTemplate
 		[DataElement(AllowDbNull = true, Index = true)]
 		public string ITemplate_Id
 		{
@@ -106,7 +106,7 @@ namespace DOL.Database
 			set{Dirty = true;m_experience = value;}
 		}
 		
-		// Itemtemplate fields
+		// DbItemTemplate fields
 		// apparence fields
 		protected int m_color;
 		[DataElement(AllowDbNull = false)]
@@ -266,7 +266,7 @@ namespace DOL.Database
 		#endregion
 		
 		/// <summary>
-		/// Without parameter, the inventoryitem 'll never be saved
+		/// Without parameter, the DbInventoryItem 'll never be saved
 		/// </summary>
 		public DbInventoryItem()
 		{
@@ -285,9 +285,9 @@ namespace DOL.Database
 		}
 
 		/// <summary>
-		/// Creates a new Inventoryitem based on the given ItemTemplate
-		/// ItemTemplate table will never be affected
-		/// An Inventoryitem created on the basis of a new ItemTemplate()
+		/// Creates a new DbInventoryItem based on the given DbItemTemplate
+		/// DbItemTemplate table will never be affected
+		/// An DbInventoryItem created on the basis of a new DbItemTemplate()
 		/// or from an Artifact will never be saved too.
 		/// </summary>
 		/// <param name="itemTemplate"></param>
@@ -312,7 +312,7 @@ namespace DOL.Database
 		}
 		
 		/// <summary>
-		/// Creates a new Inventoryitem based on the given ItemUnique
+		/// Creates a new DbInventoryItem based on the given ItemUnique
 		/// ItemUnique will always be created in the ItemUnique table
 		/// </summary>
 		/// <param name="itemTemplate"></param>
@@ -338,7 +338,7 @@ namespace DOL.Database
 		}
 		
 		/// <summary>
-		/// Creates a new Inventoryitem based on the given InventoryItem
+		/// Creates a new DbInventoryItem based on the given DbInventoryItem
 		/// </summary>
 		/// <param name="inventoryItem"></param>
 		protected DbInventoryItem(DbInventoryItem template)
@@ -482,8 +482,8 @@ namespace DOL.Database
 			}
 		}
 		
-		#region ItemTemplate wrapper fields
-		// ItemTemplate wrapper, should be removed
+		#region DbItemTemplate wrapper fields
+		// DbItemTemplate wrapper, should be removed
 		// The proper use in the code must be (inventory).Template.Property, instead of (inventory).Property
 		public virtual int Level
 		{
@@ -833,7 +833,7 @@ namespace DOL.Database
 		
 		#endregion
 		
-		// Wrapped methods/accessors from ItemTemplate
+		// Wrapped methods/accessors from DbItemTemplate
 		public virtual byte DurabilityPercent
 		{
 			get

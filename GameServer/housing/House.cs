@@ -669,7 +669,7 @@ namespace DOL.GS.Housing
 		/// <summary>
 		/// Fill a hookpoint with an object, create it in the database.
 		/// </summary>
-		/// <param name="item">The itemtemplate of the item used to fill the hookpoint (can be null if templateid is filled)</param>
+		/// <param name="item">The DbItemTemplate of the item used to fill the hookpoint (can be null if templateid is filled)</param>
 		/// <param name="position">The position of the hookpoint</param>
 		/// <param name="templateID">The template id of the item (can be blank if item is filled)</param>
 		/// <param name="heading">The requested heading of this house item</param>

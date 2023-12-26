@@ -39,7 +39,7 @@ namespace DOL.GS
             log4net.LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         /// <summary>
-        /// Map holding a list of ItemTemplateIDs for each TemplateName
+        /// Map holding a list of DbItemTemplateIDs for each TemplateName
         /// 1:n mapping between loottemplateName and loottemplate entries
         /// </summary>
         protected static Dictionary<string, Dictionary<string, DbLootTemplate>> m_lootTemplates = null;
@@ -58,7 +58,7 @@ namespace DOL.GS
             PreloadLootTemplates();
         }
 
-        public static Dictionary<string, LootTemplate> GetLootTemplatesForName(string name)
+        public static Dictionary<string, DbLootTemplate> GetLootTemplatesForName(string name)
         {
             if (m_lootTemplates.ContainsKey(name)) return m_lootTemplates[name];
             return null;
@@ -87,7 +87,7 @@ namespace DOL.GS
 
                     try
                     {
-                        // TemplateName (typically the mob name), ItemTemplateID, Chance
+                        // TemplateName (typically the mob name), DbItemTemplateID, Chance
                         dbLootTemplates = GameServer.Database.SelectAllObjects<DbLootTemplate>();
                         itemtemplates = GameServer.Database.SelectAllObjects<DbItemTemplate>()
                             .ToDictionary(k => k.Id_nb.ToLower());
@@ -317,7 +317,7 @@ namespace DOL.GS
                     // MobXLootTemplate contains a loot template name and the max number of drops allowed for that template.
                     // We don't need an entry in MobXLootTemplate in order to drop loot, only to control the max number of drops.
 
-                    // LootTemplate contains a template name and an itemtemplateid (id_nb).
+                    // LootTemplate contains a template name and an DbItemTemplateid (id_nb).
                     // TemplateName usually equals Mob name, so if you want to know what drops for a mob:
                     // select * from LootTemplate where templatename = 'mob name';
                     // It is possible to have TemplateName != MobName but this works only if there is an entry in MobXLootTemplate for the MobName.
@@ -343,14 +343,14 @@ namespace DOL.GS
 
                         // If there is no MobXLootTemplate entry then every item in this mobs LootTemplate can drop.
                         // In addition, we can use LootTemplate.Count to determine how many of a fixed (100% chance) item can drop
-                        Dictionary<string, LootTemplate> lootTemplatesToDrop = null;
+                        Dictionary<string, DbLootTemplate> lootTemplatesToDrop = null;
                         if (m_lootTemplates.ContainsKey(mob.LootListID))
                         {
                             lootTemplatesToDrop = m_lootTemplates[mob.Name.ToLower()];
                         }
                         if (lootTemplatesToDrop != null)
                         {
-                            List<LootTemplate> timedDrops = new List<LootTemplate>();
+                            List<DbLootTemplate> timedDrops = new List<DbLootTemplate>();
 
                             if (lootTemplatesToDrop != null)
                             {
@@ -713,7 +713,7 @@ namespace DOL.GS
         /// If the item has a 100% drop chance add it as a fixed drop to the loot list.
         /// </summary>
         /// <param name="mobXLootTemplate">Entry in MobXLootTemplate.</param>
-        /// <param name="lootTemplates">List of all itemtemplates this mob can drop and the chance to drop</param>
+        /// <param name="lootTemplates">List of all DbItemTemplates this mob can drop and the chance to drop</param>
         /// <param name="lootList">List to hold loot.</param>
         /// <param name="player">Player used to determine realm</param>
         /// <returns>lootList (for readability)</returns>

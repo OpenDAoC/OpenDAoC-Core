@@ -121,7 +121,7 @@ namespace DOL.GS
                     {"dunshire_market", new GameLocation("", 202, 495494, 555646, 2960, 1057)},
                 };
 
-        public override bool ReceiveItem(GameLiving source, InventoryItem item)
+        public override bool ReceiveItem(GameLiving source, DbInventoryItem item)
         {
             GamePlayer player = source as GamePlayer;
 
@@ -179,26 +179,26 @@ namespace DOL.GS
         /// <summary>
         /// Inventory of the Consignment Merchant, mapped to client slots
         /// </summary>
-        public virtual Dictionary<int, InventoryItem> GetClientInventory(GamePlayer player)
+        public virtual Dictionary<int, DbInventoryItem> GetClientInventory(GamePlayer player)
         {
 			return this.GetClientItems(player);
         }
 
 
-		static List<InventoryItem> LOCKED_ITEMS = new List<InventoryItem> ();
+		static List<DbInventoryItem> LOCKED_ITEMS = new List<DbInventoryItem> ();
         /// <summary>
         /// List of items in the Consignment Merchants Inventory
         /// </summary>
-		public virtual IList<InventoryItem> DBItems(GamePlayer player = null)
+		public virtual IList<DbInventoryItem> DBItems(GamePlayer player = null)
         {
 			if (LOCKED_ITEMS.Count == 0)
 			{
-				LOCKED_ITEMS = new List<InventoryItem>();
+				LOCKED_ITEMS = new List<DbInventoryItem>();
 
                 for (int i = (int)FirstDBSlot + 10; i <= LastDBSlot; i++)
 				{
 					eInventorySlot slot = (eInventorySlot)i;
-                    InventoryItem item = new InventoryItem()
+                    DbInventoryItem item = new DbInventoryItem()
 					{
 						Model = 1338,
 						Name = "Locked Slot",
@@ -259,7 +259,7 @@ namespace DOL.GS
 
 			if (toClientSlot >= FirstClientSlot + 10) return false;
 
-			return this.CanHandleRequest(player, fromClientSlot, toClientSlot);
+			return this.CanHandleRequest(fromClientSlot, toClientSlot);
 		}
 
         /// <summary>
@@ -269,7 +269,7 @@ namespace DOL.GS
         /// <param name="fromClientSlot"></param>
         /// <param name="toClientSlot"></param>
         /// <returns></returns> 
-        public virtual bool MoveItem(GamePlayer player, ushort fromClientSlot, ushort toClientSlot)
+        public virtual bool MoveItem(GamePlayer player, ushort fromClientSlot, ushort toClientSlot, ushort count)
         {
             if (fromClientSlot == toClientSlot)
                 return false;
@@ -281,12 +281,12 @@ namespace DOL.GS
 
             lock (m_vaultSync)
             {
-                InventoryItem fromItem = player.Inventory.GetItem((eInventorySlot)fromClientSlot);
+                DbInventoryItem fromItem = player.Inventory.GetItem((eInventorySlot)fromClientSlot);
 				if (fromItem != null && fromItem.Id_nb.StartsWith("locked_cm_slot"))
 				{
 					return false;
                 }
-                Dictionary<int, InventoryItem> inventory = this.GetClientInventory(player);
+                Dictionary<int, DbInventoryItem> inventory = this.GetClientInventory(player);
 				if (inventory.ContainsKey(fromClientSlot))
 				{
 					fromItem = inventory[fromClientSlot];
@@ -309,9 +309,9 @@ namespace DOL.GS
 					{
 						// ... consignment merchant
 						if (HasPermissionToMove(player))
-						{
-							NotifyObservers(player, this.MoveItemInsideObject(player, (eInventorySlot)fromClientSlot, (eInventorySlot)toClientSlot));
-						}
+                        {
+                            this.NotifyPlayers(this, player, _observers, this.MoveItem(player, (eInventorySlot)fromClientSlot, (eInventorySlot)toClientSlot, count));
+                        }
 						else
 						{
 							return false;
@@ -321,7 +321,7 @@ namespace DOL.GS
 					{
 						// ... player
 
-						InventoryItem toItem = player.Inventory.GetItem((eInventorySlot)toClientSlot);
+						DbInventoryItem toItem = player.Inventory.GetItem((eInventorySlot)toClientSlot);
 
 						if (toItem != null)
 						{
@@ -336,10 +336,10 @@ namespace DOL.GS
 						}
 						else if (player.TargetObject == this)
 						{
-							// Allow a move only if the player with permission is standing in front of the CM.
-							// This prevents moves if player has owner permission but is viewing from the Market Explorer
-							NotifyObservers(player, this.MoveItemFromObject(player, (eInventorySlot)fromClientSlot, (eInventorySlot)toClientSlot));
-						}
+                            // Allow a move only if the player with permission is standing in front of the CM.
+                            // This prevents moves if player has owner permission but is viewing from the Market Explorer
+                            this.NotifyPlayers(this, player, _observers, this.MoveItem(player, (eInventorySlot)fromClientSlot, (eInventorySlot)toClientSlot, count));
+                        }
 						else
 						{
 							player.Client.Out.SendMessage("You can't buy items from yourself!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -352,7 +352,7 @@ namespace DOL.GS
 					// moving an item from the client to the consignment merchant
 					if (HasPermissionToMove(player))
 					{
-						InventoryItem toItem = player.Inventory.GetItem((eInventorySlot)toClientSlot);
+						DbInventoryItem toItem = player.Inventory.GetItem((eInventorySlot)toClientSlot);
 
 						if (toItem != null)
 						{
@@ -361,8 +361,8 @@ namespace DOL.GS
 							return false;
 						}
 
-						NotifyObservers(player, this.MoveItemToObject(player, (eInventorySlot)fromClientSlot, (eInventorySlot)toClientSlot));
-					}
+                        this.NotifyPlayers(this, player, _observers, this.MoveItem(player, (eInventorySlot)fromClientSlot, (eInventorySlot)toClientSlot, count));
+                    }
 					else
 					{
 						return false;
@@ -376,7 +376,7 @@ namespace DOL.GS
 		/// <summary>
 		/// Add an item to this object
 		/// </summary>
-		public virtual bool OnAddItem(GamePlayer player, InventoryItem item)
+		public virtual bool OnAddItem(GamePlayer player, DbInventoryItem item)
 		{
 			if (ServerProperties.Properties.MARKET_ENABLE_LOG)
 			{
@@ -388,7 +388,7 @@ namespace DOL.GS
 		/// <summary>
 		/// Remove an item from this object
 		/// </summary>
-		public virtual bool OnRemoveItem(GamePlayer player, InventoryItem item)
+		public virtual bool OnRemoveItem(GamePlayer player, DbInventoryItem item)
 		{
 			if (ServerProperties.Properties.MARKET_ENABLE_LOG)
 			{
@@ -397,16 +397,17 @@ namespace DOL.GS
 			item.OwnerLot = 0;
 			item.SellPrice = 0;
 			return MarketCache.RemoveItem(item);
-		}
+        }
+        private const string ITEM_BEING_ADDED = "ItemBeingAddedToObject";
 
-		/// <summary>
-		/// What to do after an item is added.  For consignment merchants this is called after price is set
-		/// </summary>
-		/// <param name="player"></param>
-		/// <param name="clientSlot"></param>
-		/// <param name="price"></param>
-		/// <returns></returns>
-		public virtual bool SetSellPrice(GamePlayer player, ushort clientSlot, uint price)
+        /// <summary>
+        /// What to do after an item is added.  For consignment merchants this is called after price is set
+        /// </summary>
+        /// <param name="player"></param>
+        /// <param name="clientSlot"></param>
+        /// <param name="price"></param>
+        /// <returns></returns>
+        public virtual bool SetSellPrice(GamePlayer player, ushort clientSlot, uint price)
 		{
 			WorldConsignmentMerchant conMerchant = player.ActiveInventoryObject as WorldConsignmentMerchant;
 			if (conMerchant == null)
@@ -416,7 +417,7 @@ namespace DOL.GS
 
 
 
-			InventoryItem item = player.TempProperties.GetProperty<InventoryItem>(GameInventoryObjectExtensions.ITEM_BEING_ADDED, null);
+            DbInventoryItem item = player.TempProperties.GetProperty<DbInventoryItem>(ITEM_BEING_ADDED, null);
 
 			if (item != null)
 			{
@@ -466,9 +467,9 @@ namespace DOL.GS
         /// <param name="toClientSlot"></param>
 		public virtual void OnPlayerBuy(GamePlayer player, eInventorySlot fromClientSlot, eInventorySlot toClientSlot, bool usingMarketExplorer = false)
         {
-			IDictionary<int, InventoryItem> clientInventory = GetClientInventory(player);
+			IDictionary<int, DbInventoryItem> clientInventory = GetClientInventory(player);
 
-			InventoryItem fromItem = null;
+            DbInventoryItem fromItem = null;
 
 			if (clientInventory.ContainsKey((int)fromClientSlot))
 			{
@@ -546,14 +547,14 @@ namespace DOL.GS
 			eInventorySlot fromClientSlot = player.TempProperties.GetProperty<eInventorySlot>(CONSIGNMENT_BUY_ITEM, eInventorySlot.Invalid);
 			player.TempProperties.RemoveProperty(CONSIGNMENT_BUY_ITEM);
 
-			InventoryItem item = null;
+			DbInventoryItem item = null;
 
 			lock (LockObject())
 			{
 
 				if (fromClientSlot != eInventorySlot.Invalid)
 				{
-					IDictionary<int, InventoryItem> clientInventory = GetClientInventory(player);
+					IDictionary<int, DbInventoryItem> clientInventory = GetClientInventory(player);
 
 					if (clientInventory.ContainsKey((int)fromClientSlot))
 					{
@@ -637,11 +638,13 @@ namespace DOL.GS
 						log.DebugFormat("WORLD_CM: {0}:{1} purchased '{2}' for {3} from consignment merchant on lot {4}.", player.Name, player.Client.Account.Name, item.Name, purchasePrice, HouseNumber);
 					}
 
-					NotifyObservers(player, this.MoveItemFromObject(player, fromClientSlot, toClientSlot));
+					//1 m,ight cause issues
+					NotifyObservers(player, this.MoveItem(player, fromClientSlot, toClientSlot, 1));
 				}
 			}
 		}
 
+		
 		public void HandleWithdraw(BTPlayer player)
 		{
             lock (this.LockObject())
@@ -696,7 +699,7 @@ namespace DOL.GS
 			settings.WorldCMMoney += incr;
             GameServer.Database.SaveObject(settings);
         }
-        public IDictionary<int, InventoryItem> MoveSoldItem(GamePlayer buyer, InventoryItem item, eInventorySlot toClientSlot)
+        public IDictionary<int, DbInventoryItem> MoveSoldItem(GamePlayer buyer, DbInventoryItem item, eInventorySlot toClientSlot)
         {
             // We will only allow moving to the backpack.
 
@@ -705,18 +708,18 @@ namespace DOL.GS
 
             lock (this.LockObject())
             {
-                
 
-                InventoryItem toItem = buyer.Inventory.GetItem(toClientSlot);
+
+                DbInventoryItem toItem = buyer.Inventory.GetItem(toClientSlot);
 
                 this.OnRemoveItem(buyer, item);
-                // Create the GameInventoryItem from this InventoryItem.  This simply wraps the InventoryItem, 
+                // Create the GameInventoryItem from this DbInventoryItem.  This simply wraps the DbInventoryItem, 
                 // which is still updated when this item is moved around
-                InventoryItem objectItem = GameInventoryItem.Create(item);
+                DbInventoryItem objectItem = GameInventoryItem.Create(item);
 
                 buyer.Inventory.AddTradeItem(toClientSlot, objectItem);
 
-                var updateItems = new Dictionary<int, InventoryItem>(1);
+                var updateItems = new Dictionary<int, DbInventoryItem>(1);
                 updateItems.Add((int)item.SlotPosition, toItem);
 
                 return updateItems;
@@ -751,7 +754,7 @@ namespace DOL.GS
         /// players that are too far away will be considered inactive.
         /// </summary>
         /// <param name="updateItems"></param>
-		protected virtual void NotifyObservers(GamePlayer player, IDictionary<int, InventoryItem> updateItems)
+		protected virtual void NotifyObservers(GamePlayer player, IDictionary<int, DbInventoryItem> updateItems)
         {
             var inactiveList = new List<string>();
 			bool hasUpdatedPlayer = false;
@@ -928,10 +931,10 @@ namespace DOL.GS
 
             if (house.DatabaseItem.GuildHouse)
             {
-            	var guild = DOLDB<DBGuild>.SelectObject(DB.Column("GuildName").IsEqualTo(house.DatabaseItem.GuildName));
+            	var guild = DOLDB<DbGuild>.SelectObject(DB.Column("GuildName").IsEqualTo(house.DatabaseItem.GuildName));
                 int emblem = guild.Emblem;
 
-                InventoryItem cloak = Inventory.GetItem(eInventorySlot.Cloak);
+                DbInventoryItem cloak = Inventory.GetItem(eInventorySlot.Cloak);
                 if (cloak != null)
                 {
                     cloak.Emblem = emblem;
@@ -939,7 +942,6 @@ namespace DOL.GS
                 }
             }
         }
-
 	}
 }
 

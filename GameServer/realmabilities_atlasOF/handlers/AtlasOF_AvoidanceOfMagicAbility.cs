@@ -10,7 +10,7 @@ namespace DOL.GS.RealmAbilities
 	public class AtlasOF_AvoidanceOfMagicAbility : AvoidanceOfMagicAbility
 	{
 		public override int MaxLevel => 9;
-		public AtlasOF_AvoidanceOfMagicAbility(DBAbility dba, int level) : base(dba, level) { }
+		public AtlasOF_AvoidanceOfMagicAbility(DbAbility dba, int level) : base(dba, level) { }
 		public override int GetAmountForLevel(int level) { 
 			if (level < 1) return 0;
 

@@ -37,9 +37,9 @@ namespace DOL.GS.GameEvents
 
         public static void FixBrokenWeapons() {
             
-            List<ItemTemplate> items = GameServer.Database.SelectAllObjects<ItemTemplate>().ToList();
+            List<DbItemTemplate> items = GameServer.Database.SelectAllObjects<DbItemTemplate>().ToList();
             
-            List<ItemTemplate> brokenItems = items.Where(a => a.SPD_ABS == 0 && ((a.Object_Type >= 2 && a.Object_Type <= 28) || a.Object_Type == 42)).ToList();
+            List<DbItemTemplate> brokenItems = items.Where(a => a.SPD_ABS == 0 && ((a.Object_Type >= 2 && a.Object_Type <= 28) || a.Object_Type == 42)).ToList();
             Console.WriteLine($"Fixing {brokenItems.Count} broken weapons");
 
             List<eCharacterClass> allClasses = new List<eCharacterClass>();
@@ -50,7 +50,7 @@ namespace DOL.GS.GameEvents
 
             //fix spd_abs
             int fixeditems = 0;
-            foreach (ItemTemplate brokenItem in brokenItems) {
+            foreach (DbItemTemplate brokenItem in brokenItems) {
                 int attempts = 0;
                 while (true) {
                     attempts += 1;
@@ -60,7 +60,7 @@ namespace DOL.GS.GameEvents
                         Console.WriteLine($"Fixed {brokenItem.Id_nb} after {attempts} attempts");
                         brokenItem.SPD_ABS = gennedItem.SPD_ABS;
                         brokenItem.Dirty = true;
-                        GameServer.Database.ExecuteNonQuery($"update itemtemplate set SPD_ABS = {gennedItem.SPD_ABS} where Id_nb = '{GameServer.Database.Escape(brokenItem.Id_nb)}'");
+                        GameServer.Database.ExecuteNonQuery($"update DbItemTemplate set SPD_ABS = {gennedItem.SPD_ABS} where Id_nb = '{GameServer.Database.Escape(brokenItem.Id_nb)}'");
                         //GameServer.Database.SaveObject(brokenItem);
                         fixeditems += 1;
                         break;
@@ -79,8 +79,8 @@ namespace DOL.GS.GameEvents
 
 
             fixeditems = 0;
-            List<ItemTemplate> aiGeneratedItems = items.Where(a => (a.Id_nb.StartsWith("BT_") || a.Id_nb.Contains("dbe_"))).ToList();
-            foreach (ItemTemplate brokenItem in aiGeneratedItems)
+            List<DbItemTemplate> aiGeneratedItems = items.Where(a => (a.Id_nb.StartsWith("BT_") || a.Id_nb.Contains("dbe_"))).ToList();
+            foreach (DbItemTemplate brokenItem in aiGeneratedItems)
             {
                 if (brokenItem.Realm == 0) continue;
                 bool needsFix = brokenItem.Weight <= 0 || brokenItem.Price == 0 || brokenItem.Price == 100 || brokenItem.IsTradable == false;
@@ -98,7 +98,7 @@ namespace DOL.GS.GameEvents
                     {
                         Console.WriteLine($"Updated weight/price of {brokenItem.Id_nb} after {attempts} attempts");
 
-                        GameServer.Database.ExecuteNonQuery($"update itemtemplate set Weight = {gennedItem.Weight}, Price = {gennedItem.Price}, IsTradable = 1 where Id_nb = '{GameServer.Database.Escape(brokenItem.Id_nb)}'");
+                        GameServer.Database.ExecuteNonQuery($"update DbItemTemplate set Weight = {gennedItem.Weight}, Price = {gennedItem.Price}, IsTradable = 1 where Id_nb = '{GameServer.Database.Escape(brokenItem.Id_nb)}'");
                         //GameServer.Database.SaveObject(brokenItem);
                         fixeditems += 1;
                         break;
@@ -119,7 +119,7 @@ namespace DOL.GS.GameEvents
 
             //now fix all normal items with no weight
             fixeditems = 0;
-            foreach (ItemTemplate brokenItem in items)
+            foreach (DbItemTemplate brokenItem in items)
             {
                 if (brokenItem.Realm == 0) continue;
                 bool needsFix = brokenItem.Weight <= 0;
@@ -140,7 +140,7 @@ namespace DOL.GS.GameEvents
                     {
                         Console.WriteLine($"Updated weight of {brokenItem.Id_nb} after {attempts} attempts");
 
-                        GameServer.Database.ExecuteNonQuery($"update itemtemplate set Weight = {gennedItem.Weight} where Id_nb = '{GameServer.Database.Escape(brokenItem.Id_nb)}'");
+                        GameServer.Database.ExecuteNonQuery($"update DbItemTemplate set Weight = {gennedItem.Weight} where Id_nb = '{GameServer.Database.Escape(brokenItem.Id_nb)}'");
                         //GameServer.Database.SaveObject(brokenItem);
                         fixeditems += 1;
                         break;
@@ -164,11 +164,11 @@ namespace DOL.GS.GameEvents
 
 
 
-            List<ItemTemplate> brokenDescriptionItems = items.Where(a => a.Description != null && a.Description.Contains("Generated using")).ToList();
+            List<DbItemTemplate> brokenDescriptionItems = items.Where(a => a.Description != null && a.Description.Contains("Generated using")).ToList();
 
-            foreach (ItemTemplate brokenItem in brokenItems)
+            foreach (DbItemTemplate brokenItem in brokenItems)
             {
-                 GameServer.Database.ExecuteNonQuery($"update itemtemplate set Description = '' where Id_nb = '{GameServer.Database.Escape(brokenItem.Id_nb)}'");
+                 GameServer.Database.ExecuteNonQuery($"update DbItemTemplate set Description = '' where Id_nb = '{GameServer.Database.Escape(brokenItem.Id_nb)}'");
 
             }
 
@@ -179,14 +179,14 @@ namespace DOL.GS.GameEvents
         public static void FixBrokenStaffs()
         {
 
-            List<ItemTemplate> items = GameServer.Database.SelectAllObjects<ItemTemplate>().ToList();
+            List<DbItemTemplate> items = GameServer.Database.SelectAllObjects<DbItemTemplate>().ToList();
 
-            List<ItemTemplate> brokenItems = items.Where(a => a.Object_Type == (int)eObjectType.Staff).ToList();
+            List<DbItemTemplate> brokenItems = items.Where(a => a.Object_Type == (int)eObjectType.Staff).ToList();
             Console.WriteLine($"Going through {brokenItems.Count} staffs");
 
 
             int fixeditems = 0;
-            foreach (ItemTemplate brokenItem in brokenItems)
+            foreach (DbItemTemplate brokenItem in brokenItems)
             {
                 for (int i = 0; i < 10; i++)
                 {
@@ -205,7 +205,7 @@ namespace DOL.GS.GameEvents
                         {
                             Console.WriteLine($"{brokenItem.Name} has {amount} {statType} but needs to be {brokenItem.Level}");
 
-                            GameServer.Database.ExecuteNonQuery($"update itemtemplate set Bonus{(i + 1)} = {max} where Id_nb = '{GameServer.Database.Escape(brokenItem.Id_nb)}'");
+                            GameServer.Database.ExecuteNonQuery($"update DbItemTemplate set Bonus{(i + 1)} = {max} where Id_nb = '{GameServer.Database.Escape(brokenItem.Id_nb)}'");
                             fixeditems += 1;
                         }
                     }
@@ -444,11 +444,11 @@ namespace DOL.GS.GameEvents
             }
             File.WriteAllText($"salvagemats.txt", salvageMatsOutput);
 
-            List<ClassXRealmAbility> classxra = GameServer.Database.SelectAllObjects<ClassXRealmAbility>().ToList();
-            List<DBAbility> abilities = GameServer.Database.SelectAllObjects<DBAbility>().ToList();
+            List<DbClassXRealmAbility> classxra = GameServer.Database.SelectAllObjects<DbClassXRealmAbility>().ToList();
+            List<DbAbility> abilities = GameServer.Database.SelectAllObjects<DbAbility>().ToList();
 
             List<object> output = new List<object>();
-            foreach (ClassXRealmAbility ra in classxra)
+            foreach (DbClassXRealmAbility ra in classxra)
             {
                 var ability = abilities.Where(a => a.KeyName == ra.AbilityKey).FirstOrDefault();
                 if (ability == null)
@@ -456,7 +456,7 @@ namespace DOL.GS.GameEvents
                     log.Info($"GenData couldn't find {ra.AbilityKey}");
                     continue;
                 }
-                var instance = SkillBase.GetNewAbilityInstance(ability) as RealmAbility;
+                var instance = SkillBase.GetNewAbilityInstance(ability.KeyName, 1) as RealmAbility;
                 if (instance == null)
                 {
                     log.Info($"{ability.Implementation} not found");
@@ -547,7 +547,7 @@ namespace DOL.GS.GameEvents
 
             Dictionary<string, object> properties = new Dictionary<string, object>();
             var sCalc = new SalvageCalculator();
-            List<ItemTemplate> items = GameServer.Database.SelectAllObjects<ItemTemplate>().ToList();
+            List<DbItemTemplate> items = GameServer.Database.SelectAllObjects<DbItemTemplate>().ToList();
             List<string> done = new List<string>();
 
             int itemsDone = 0;
@@ -665,7 +665,7 @@ namespace DOL.GS.GameEvents
                 foreach (var item in items.Where(a => a.Name.ToLower() == itemName))
                 {
                     item.Bonus = 4;
-                    GameServer.Database.ExecuteNonQuery($"update itemtemplate set `Bonus` = {item.Bonus} where Id_nb = '{item.Id_nb}'");
+                    GameServer.Database.ExecuteNonQuery($"update DbItemTemplate set `Bonus` = {item.Bonus} where Id_nb = '{item.Id_nb}'");
                     Console.WriteLine($"Item Name '{itemName}'");
                     Console.WriteLine($"Updated {item.Id_nb} to {item.Bonus}");
                 }
@@ -682,13 +682,13 @@ namespace DOL.GS.GameEvents
                     if (item.Realm == 0) continue;
                     if (item.Price == 0) continue;
 
-                    GameInventoryItem inventoryItem = new GameInventoryItem(item);
-                    int craftSkill = (int)CraftingMgr.GetSecondaryCraftingSkillToWorkOnItem(inventoryItem);
+                    GameInventoryItem DbInventoryItem = new GameInventoryItem(item);
+                    int craftSkill = (int)CraftingMgr.GetSecondaryCraftingSkillToWorkOnItem(DbInventoryItem);
                     string key = $"{item.Realm}_{item.Level}_{craftSkill}";
                     if (doneList.Contains(key)) continue;
 
 
-                    var response = sCalc.GetSalvage((eRealm)item.Realm, inventoryItem, null);
+                    var response = sCalc.GetSalvage((eRealm)item.Realm, DbInventoryItem, null);
 
                     //ggg += $"b:({item.Level}, {item.Realm}, {response.ID}, {response.Count}),\n";
                     if (item.Level >= 40)
@@ -697,12 +697,13 @@ namespace DOL.GS.GameEvents
                     }
                     ggg += $"({item.Level}, {item.Realm}, {craftSkill}, \"{response.ID}\", {response.Count}, \"{item.Id_nb}\"),\n";
 
-                    inventoryItem = null;
+                    DbInventoryItem = null;
                     doneList.Add(key);
 
                 }
             }*/
 
+            /*
             for (int level = 1; level <= 51; level++)
             {
 
@@ -710,51 +711,51 @@ namespace DOL.GS.GameEvents
                 {
                     for (int realm = 1; realm <= 3; realm++)
                     {
-                        GameInventoryItem inventoryItem = new GameInventoryItem();
-                        inventoryItem.Object_Type = objectType;
-                        inventoryItem.Level = level;
-                        inventoryItem.Price = 100;
-                        inventoryItem.SalvageYieldID = 0;
-                        inventoryItem.Item_Type = (int)eInventorySlot.HeadArmor;
-                        inventoryItem.Realm = realm;
-                        int craftSkill = (int)CraftingMgr.GetSecondaryCraftingSkillToWorkOnItem(inventoryItem);
+                        GameInventoryItem DbInventoryItem = new GameInventoryItem();
+                        DbInventoryItem.Object_Type = objectType;
+                        DbInventoryItem.Level = level;
+                        DbInventoryItem.Price = 100;
+                        DbInventoryItem.SalvageYieldID = 0;
+                        DbInventoryItem.Item_Type = (int)eInventorySlot.HeadArmor;
+                        DbInventoryItem.Realm = realm;
+                        int craftSkill = (int)CraftingMgr.GetSecondaryCraftingSkillToWorkOnItem(DbInventoryItem);
                         string key = $"{inventoryItem.Realm}_{inventoryItem.Level}_{craftSkill}";
                         if (doneList.Contains(key)) continue;
 
 
-                        var response = sCalc.GetSalvage((eRealm)inventoryItem.Realm, inventoryItem, null);
+                        var response = sCalc.GetSalvage((eRealm)inventoryItem.Realm, DbInventoryItem, null);
                         response.Count = (int)(response.Count / 2);
                         ggg += $"({inventoryItem.Level}, {inventoryItem.Realm}, {craftSkill}, \"{response.ID}\", {response.Count}, \"{inventoryItem.Id_nb}\"),\n";
 
-                        inventoryItem = null;
+                        DbInventoryItem = null;
                         doneList.Add(key);
                     }
 
                     for (int realm = 1; realm <= 3; realm++)
                     {
-                        GameInventoryItem inventoryItem = new GameInventoryItem();
-                        inventoryItem.Object_Type = (int)eObjectType.Staff;
-                        inventoryItem.Level = level;
-                        inventoryItem.Price = 100;
-                        inventoryItem.SalvageYieldID = 0;
-                        inventoryItem.Item_Type = (int)eInventorySlot.TwoHandWeapon;
-                        inventoryItem.Realm = realm;
-                        int craftSkill = (int)CraftingMgr.GetSecondaryCraftingSkillToWorkOnItem(inventoryItem);
+                        GameInventoryItem DbInventoryItem = new GameInventoryItem();
+                        DbInventoryItem.Object_Type = (int)eObjectType.Staff;
+                        DbInventoryItem.Level = level;
+                        DbInventoryItem.Price = 100;
+                        DbInventoryItem.SalvageYieldID = 0;
+                        DbInventoryItem.Item_Type = (int)eInventorySlot.TwoHandWeapon;
+                        DbInventoryItem.Realm = realm;
+                        int craftSkill = (int)CraftingMgr.GetSecondaryCraftingSkillToWorkOnItem(DbInventoryItem);
                         string key = $"{inventoryItem.Realm}_{inventoryItem.Level}_{craftSkill}";
                         if (doneList.Contains(key)) continue;
 
 
-                        var response = sCalc.GetSalvage((eRealm)inventoryItem.Realm, inventoryItem, null);
+                        var response = sCalc.GetSalvage((eRealm)inventoryItem.Realm, DbInventoryItem, null);
 
                         response.Count = (int)(response.Count / 2);
                         ggg += $"({inventoryItem.Level}, {inventoryItem.Realm}, {craftSkill}, \"{response.ID}\", {response.Count}, \"staff_{inventoryItem.Id_nb}\"),\n";
 
-                        inventoryItem = null;
+                        DbInventoryItem = null;
                         doneList.Add(key);
                     }
                 }
             }
-            System.IO.File.WriteAllText($"sssssssss.txt", ggg);
+            System.IO.File.WriteAllText($"sssssssss.txt", ggg);*/
             /*
             foreach (var item in items.OrderByDescending(a => a.Level))
             {
@@ -788,7 +789,7 @@ namespace DOL.GS.GameEvents
                 if (prior != item.GeneratedSalvage)
                 {
                     item.Dirty = true;
-                    GameServer.Database.ExecuteNonQuery($"update itemtemplate set GeneratedSalvage = '{item.GeneratedSalvage}' where Id_nb = '{item.Id_nb}'");
+                    GameServer.Database.ExecuteNonQuery($"update DbItemTemplate set GeneratedSalvage = '{item.GeneratedSalvage}' where Id_nb = '{item.Id_nb}'");
                     itemsDone += 1;
 
                     if (itemsDone % 50 == 0)
@@ -818,8 +819,8 @@ namespace DOL.GS.GameEvents
             }
 
 
-            List<MerchantItem> merchantItems = GameServer.Database.SelectAllObjects<MerchantItem>().ToList();
-            List<ItemTemplate> allItems = GameServer.Database.SelectAllObjects<ItemTemplate>().ToList();
+            List<DbMerchantItem> merchantItems = GameServer.Database.SelectAllObjects<DbMerchantItem>().ToList();
+            List<DbItemTemplate> allItems = GameServer.Database.SelectAllObjects<DbItemTemplate>().ToList();
             /*
             foreach (MerchantItem merchantItem in merchantItems)
             {
@@ -847,7 +848,7 @@ namespace DOL.GS.GameEvents
                 if (matchingItems.Count == 1)
                 {
                     Console.WriteLine($"Easy fix!");
-                    ItemTemplate item = matchingItems.FirstOrDefault();
+                    DbItemTemplate item = matchingItems.FirstOrDefault();
                     merchantItem.ItemTemplateID = item.Id_nb;
                     merchantItem.Dirty = true;
                     GameServer.Database.SaveObject(merchantItem);

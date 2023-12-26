@@ -2568,7 +2568,7 @@ namespace DOL.GS.ServerProperties
 		/// <summary>
 		/// The crafting sellback price control at each craft (calculate a percent of raw materials used)
 		/// </summary>
-		[ServerProperty("craft", "crafting_adjust_product_price", "Change price to recommended value in database for product itemtemplate", false)]
+		[ServerProperty("craft", "crafting_adjust_product_price", "Change price to recommended value in database for product DbItemTemplate", false)]
 		public static bool CRAFTING_ADJUST_PRODUCT_PRICE;
 		/// <summary>
 		/// The crafting price control for secondary craft (trinketing) modifier

@@ -24,7 +24,7 @@ namespace DOL.GS.RealmAbilities
         
         public override bool CheckRequirement(GamePlayer player) { return player.Level >= 40; }
         
-        private DBSpell m_dbspell;
+        private DbSpell m_dbspell;
         private Spell m_spell = null;
         private SpellLine m_spellline;
         private double m_damage = 0;

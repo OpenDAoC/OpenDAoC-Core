@@ -50,7 +50,7 @@ namespace DOL.Tests.Unit.Gameserver
 
         private Spell NewSpellWithValue(int value)
         {
-            var dbSpell = new DBSpell();
+            var dbSpell = new DbSpell();
             dbSpell.Target = "Enemy";
             dbSpell.CastTime = 0;
             dbSpell.Damage = 100;

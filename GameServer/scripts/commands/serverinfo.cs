@@ -1,4 +1,5 @@
 using System;
+using System.Reflection;
 using DOL.GS.PacketHandler;
 
 namespace DOL.GS.Commands
@@ -13,7 +14,6 @@ namespace DOL.GS.Commands
 		{
 			client.Out.SendMessage("Blackthorn", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 			var an = Assembly.GetAssembly(typeof(GameServer)).GetName();
-			client.Out.SendMessage("Online: " + WorldMgr.GetAllPlayingClientsCount(), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			if (client.Player == null) return;
 			var uptime = DateTime.Now.Subtract(GameServer.Instance.StartupTime);
 				

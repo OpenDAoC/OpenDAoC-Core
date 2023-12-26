@@ -176,7 +176,7 @@ namespace DOL.GS
 		/// <param name="minSlot">first slot</param>
 		/// <param name="maxSlot">last slot</param>
 		/// <returns>number of matched items found</returns>
-		public int CountItemTemplate(string itemtemplateID, eInventorySlot minSlot, eInventorySlot maxSlot)
+		public int CountItemTemplate(string itemTemplateID, eInventorySlot minSlot, eInventorySlot maxSlot)
 		{
 			lock (m_items) // Mannen 10:56 PM 10/30/2006 - Fixing every lock(this)
 			{
@@ -194,7 +194,7 @@ namespace DOL.GS
 
 				for (eInventorySlot i = minSlot; i <= maxSlot; i++)
 				{
-					if (m_items.TryGetValue(i, out item) && item.Id_nb == itemtemplateID)
+					if (m_items.TryGetValue(i, out item) && item.Id_nb == itemTemplateID)
 					{
 						count += item.Count;
 					}
@@ -1018,7 +1018,7 @@ namespace DOL.GS
 		/// Removes needed amount of items from inventory if
 		/// enough amount of items are in inventory
 		/// </summary>
-		/// <param name="templateID">The ItemTemplate ID</param>
+		/// <param name="templateID">The DbItemTemplate ID</param>
 		/// <param name="count">The count of items to add</param>
 		/// <param name="minSlot">The first slot</param>
 		/// <param name="maxSlot">The last slot</param>

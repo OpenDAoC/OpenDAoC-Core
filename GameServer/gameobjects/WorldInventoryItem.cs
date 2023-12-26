@@ -25,14 +25,14 @@ namespace DOL.GS
 	/// <summary>
 	/// This class represents an inventory item when it is
 	/// laying on the floor in the world! It is just a wraper
-	/// class around InventoryItem
+	/// class around DbInventoryItem
 	/// </summary>
 	public class WorldInventoryItem : GameStaticItemTimed
 	{
 		private static readonly log4net.ILog log = log4net.LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
 		/// <summary>
-		/// The InventoryItem that is contained within
+		/// The DbInventoryItem that is contained within
 		/// </summary>
 		private DbInventoryItem m_item;
 
@@ -57,10 +57,10 @@ namespace DOL.GS
 
 		/// <summary>
 		/// Constructs a GameInventoryItem based on an
-		/// InventoryItem. Will disappear after WORLD_ITEM_DECAY_TIME if
+		/// DbInventoryItem. Will disappear after WORLD_ITEM_DECAY_TIME if
 		/// added to the world
 		/// </summary>
-		/// <param name="item">the InventoryItem to put into this class</param>
+		/// <param name="item">the DbInventoryItem to put into this class</param>
 		public WorldInventoryItem(DbInventoryItem item) : this()
 		{
 			m_item = item;
@@ -94,7 +94,7 @@ namespace DOL.GS
 		/// InventoryTemplateID. Will disappear after 3 minutes if
 		/// added to the world
 		/// </summary>
-		/// <param name="item">The InventoryItem to load and create an item from</param>
+		/// <param name="item">The DbInventoryItem to load and create an item from</param>
 		/// <returns>Found item or null</returns>
 		public static WorldInventoryItem CreateFromTemplate(DbInventoryItem item)
 		{
@@ -125,7 +125,7 @@ namespace DOL.GS
 		}
 
 		/// <summary>
-		/// Creates a new GII handling an UniqueItem in the InventoryItem attached
+		/// Creates a new GII handling an UniqueItem in the DbInventoryItem attached
 		/// </summary>
 		/// <param name="templateID"></param>
 		/// <returns></returns>
@@ -144,7 +144,7 @@ namespace DOL.GS
 		}
 		
 		/// <summary>
-		/// Creates a new GameInventoryItem based on an ItemTemplate. Will disappear
+		/// Creates a new GameInventoryItem based on an DbItemTemplate. Will disappear
 		/// after 3 minutes after being added to the world.
 		/// </summary>
 		/// <param name="template">The template to load and create an item from.</param>
@@ -263,7 +263,7 @@ namespace DOL.GS
 		#endregion
 
 		/// <summary>
-		/// Gets the InventoryItem contained within this class
+		/// Gets the DbInventoryItem contained within this class
 		/// </summary>
 		public DbInventoryItem Item
 		{

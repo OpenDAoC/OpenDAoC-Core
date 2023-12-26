@@ -254,8 +254,8 @@ namespace DOL.GS.Commands
 					{
 						// Send twice for good measure
 						// Message: "The Blackthorn server is now closed to all incoming connections! The server will shut down in {0} seconds!"
-						ChatUtil.SendDebugMessage(client, "AdminCommands.Account.Msg.ServerClosed", secs);
-						ChatUtil.SendDebugMessage(client, "AdminCommands.Account.Msg.ServerClosed", secs);
+						ChatUtil.SendDebugMessage(player, "AdminCommands.Account.Msg.ServerClosed", secs);
+						ChatUtil.SendDebugMessage(player, "AdminCommands.Account.Msg.ServerClosed", secs);
 					}
 				}
 				
@@ -435,8 +435,8 @@ namespace DOL.GS.Commands
 					{
 						// Send twice for good measure
 						// Message: "The Blackthorn server is now closed to all incoming connections! The server will shut down in {0} seconds!"
-						ChatUtil.SendDebugMessage(client, "AdminCommands.Account.Msg.ServerClosed", secs);
-						ChatUtil.SendDebugMessage(client, "AdminCommands.Account.Msg.ServerClosed", secs);
+						ChatUtil.SendDebugMessage(player, "AdminCommands.Account.Msg.ServerClosed", secs);
+						ChatUtil.SendDebugMessage(player, "AdminCommands.Account.Msg.ServerClosed", secs);
 					}
 				}
 				

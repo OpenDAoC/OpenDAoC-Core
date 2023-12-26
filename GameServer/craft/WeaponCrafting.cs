@@ -103,7 +103,7 @@ namespace DOL.GS
 			}
 		}
 
-		protected override void ApplyMagicalEffect(GamePlayer player, InventoryItem item)
+		protected override void ApplyMagicalEffect(GamePlayer player, DbInventoryItem item)
 		{
 		}
 
@@ -115,7 +115,7 @@ namespace DOL.GS
                 return false;
             }
 
-            InventoryItem weapon = (InventoryItem)player.TradeWindow.PartnerTradeItems[0];
+            DbInventoryItem weapon = (DbInventoryItem)player.TradeWindow.PartnerTradeItems[0];
 
             List<eCraftingSkill> secondary = new List<eCraftingSkill>();
             secondary.Add(eCraftingSkill.MetalWorking);
