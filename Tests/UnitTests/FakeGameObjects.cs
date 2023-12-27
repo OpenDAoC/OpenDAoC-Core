@@ -47,7 +47,7 @@ namespace DOL.Tests.Unit.Gameserver
         public override Region CurrentRegion { get { return fakeRegion; } set { } }
         public override IPacketLib Out => new FakePacketLib();
         public override GameClient Client => new GameClient(GameServer.Instance) { Account = new DbAccount() };
-        public override int GetBaseStat(eStat stat) => baseStat;
+
         public override int GetModifiedSpecLevel(string keyName) => modifiedSpecLevel;
 
 
