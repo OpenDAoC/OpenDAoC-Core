@@ -352,7 +352,7 @@ namespace DOL.GS
             }
 
             eCraftingSkill itemCraftSkill = CraftingMgr.GetCraftingSkill(item);
-            if (itemCraftSkill != player.CraftingPrimarySkill)
+            if (itemCraftSkill != craftSkill)
             {
                 player.Debug($"You need {itemCraftSkill} to enhance this item");
                 player.Out.SendMessage($"You are not trained to enhance this item!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
