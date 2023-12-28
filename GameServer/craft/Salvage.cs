@@ -171,11 +171,6 @@ namespace DOL.GS
 			//Calculate a penalty based on players secondary crafting skill level
 			salvageYield.Count = salvageYield.Count < 1 ? 0 : GetYieldPenalty(player, item, salvageYield.Count);
 
-			if (player.IsMoving || player.IsStrafing)
-			{
-				player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "Salvage.BeginWork.InterruptSalvage"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-				return 0;
-			}
 
 			if (player.IsStealthed)
 			{
@@ -381,7 +376,8 @@ namespace DOL.GS
             }*/
 
 			if (itemToSalvage.Count <= 1)
-			{
+            {
+                Console.WriteLine("Removing item completely " + itemToSalvage.Count);
                 if (!player.Inventory.RemoveItem(itemToSalvage)) // clean the free of the item to salvage
                 {
                     player.Out.SendMessage("Error finding the item to salvage!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
@@ -389,6 +385,7 @@ namespace DOL.GS
                 }
             } else
 			{
+				Console.WriteLine("Removing item from stack " + itemToSalvage.Count);
                 if (!player.Inventory.RemoveCountFromStack(itemToSalvage, 1)) // clean the free of the item to salvage
                 {
                     player.Out.SendMessage("Error finding the item to salvage!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
@@ -486,7 +483,11 @@ namespace DOL.GS
 			player.CraftTimer = null;
 			if (itemList.Count > 0)
 			{
-				itemList.RemoveAt(0);
+				var firstItem = itemList[0];
+				if (firstItem.Count == 0 || firstItem.OwnerID == null)
+				{
+					itemList.RemoveAt(0);
+				}
 				BeginWorkList(player, itemList);
 			}
 
@@ -638,14 +639,17 @@ namespace DOL.GS
 				return false;
 			}
 
+            /*
+			 * https://linear.app/blackthorn/issue/BLA-365/crafting-salvaging-specification items can now always be salvagd
 			if (player.GetCraftingSkillValue(skill) < (0.75 * CraftingMgr.GetItemCraftLevel(item)) && item.PackageID != "trashloot")
             {
 				if (!mute)
 					player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "Salvage.IsAllowedToBeginWork.NotEnoughSkill", item.Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return false;
 			}
+			*/
 
-			return true;
+            return true;
 		}
 		
 		public static bool IsAllowedToBeginWorkSilent(GamePlayer player, DbInventoryItem item)
@@ -689,13 +693,16 @@ namespace DOL.GS
 				return false;
 			}
 
+            /*
+			 * https://linear.app/blackthorn/issue/BLA-365/crafting-salvaging-specification
 			if (player.GetCraftingSkillValue(skill) < (0.75 * CraftingMgr.GetItemCraftLevel(item)))
 			{
 				player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "Salvage.IsAllowedToBeginWork.NotEnoughSkill", item.Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return false;
 			}
+			*/
 
-			return true;
+            return true;
 		}
 		
 		#endregion

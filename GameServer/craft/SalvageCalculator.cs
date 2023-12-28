@@ -184,8 +184,11 @@ namespace DOL.GS.SalvageCalc
 
             //Determine Item Level
             //For weapons (DPS - 1.2) / .3 = level.
-            //For cloth, AF = level. 
+            //For cloth, AF = level.    
             //For other armors, AF/2 = level.
+
+            eCraftingSkill itemCraftSkill = CraftingMgr.GetSecondaryCraftingSkillToWorkOnItem(Item);
+            int playerCraftSkill = player.GetCraftingSkillValue(itemCraftSkill);
 
             int MaterialType = 0;
             int SubTier = 0;
@@ -194,6 +197,14 @@ namespace DOL.GS.SalvageCalc
 
             double iLevel = Item.Level / 5.1;
             Yield.Tier = (int)(Item.Level * 2 / 10);
+            int craftSkillTier = playerCraftSkill / 10;
+            if (craftSkillTier < Yield.Tier)
+            {
+                player.Debug($"craftSkillTier {craftSkillTier} - tier.was: {Yield.Tier}");
+                Yield.Tier = craftSkillTier;
+            }
+
+
 
             //Just incase the level of an item is set greater then 51
             Yield.Tier = Yield.Tier > 9 ? 9 : Yield.Tier;
