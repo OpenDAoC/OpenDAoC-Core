@@ -16,7 +16,9 @@
  * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
  *
  */
+using System;
 using System.Text;
+using DOL.GS.Finance;
 using DOL.GS.ServerProperties;
 using DOL.Language;
 
@@ -32,11 +34,11 @@ namespace DOL.GS
 		private Money()
 		{
 		}
+        // 11111111111
+        // 550000000   // 11111111111
 
-		// 11111111111
-		// 550000000   // 11111111111
 
-		public static int GetMithril(long money)
+        public static int GetMithril(long money)
 		{
 			return (int)(money / 100L / 100L / 1000L / 1000L % 1000L);
 		}

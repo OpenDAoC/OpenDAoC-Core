@@ -2387,7 +2387,7 @@ namespace DOL.GS
 				foreach (GamePlayer player in playerAttackers)
 					player.EnemyKilled(this);
 
-				foreach (Quests.DataQuest q in DataQuestList)
+				foreach (var q in DataQuestList)
 					q.Notify(GameLivingEvent.Dying, this, new DyingEventArgs(killer, playerAttackers));
 
 				attackComponent.Attackers.Clear();
@@ -3865,7 +3865,7 @@ namespace DOL.GS
 				
 				player.TempProperties.SetProperty("WHISPERDELAY", GameLoop.GameLoopTime);
 
-				foreach (DOL.GS.Quests.DataQuest q in DataQuestList)
+				foreach (var q in DataQuestList)
 				{
 					q.Notify(GamePlayerEvent.WhisperReceive, this, new WhisperReceiveEventArgs(player, this, str));
 				}

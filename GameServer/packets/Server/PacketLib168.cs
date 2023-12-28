@@ -6,6 +6,7 @@ using System.Net;
 using System.Reflection;
 using DOL.AI.Brain;
 using DOL.Database;
+using DOL.GS.Behaviour;
 using DOL.GS.Effects;
 using DOL.GS.Housing;
 using DOL.GS.Keeps;
@@ -1352,8 +1353,8 @@ namespace DOL.GS.PacketHandler
 				SendTCP(pak);
 			}
 		}
-
-		public virtual void SendGuildLeaveCommand(GamePlayer invitingPlayer, string inviteMessage)
+        private const ushort MAX_STORY_LENGTH = 1000;
+        public virtual void SendGuildLeaveCommand(GamePlayer invitingPlayer, string inviteMessage)
 		{
 			using (var pak = new GSTCPPacketOut(GetPacketCode(eServerPackets.Dialog)))
 			{
@@ -1368,35 +1369,22 @@ namespace DOL.GS.PacketHandler
 				pak.WriteByte(0x00);
 				SendTCP(pak);
 			}
-		}
-
-		public virtual void SendQuestOfferWindow(GameNPC questNPC, GamePlayer player, RewardQuest quest)
+        }
+        public virtual void SendQuestWindow(GameNPC questNPC, GamePlayer player, DQRewardQ quest, bool offer) // patch 0026
 		{
 		}
+        public virtual void SendQuestRewardWindow(GameNPC questNPC, GamePlayer player, DQRewardQ quest)
+        {
+        }
 
-		public virtual void SendQuestRewardWindow(GameNPC questNPC, GamePlayer player, RewardQuest quest)
-		{
-		}
+        public virtual void SendQuestOfferWindow(GameNPC questNPC, GamePlayer player, DQRewardQ quest)
+        {
+        }
 
-		public virtual void SendQuestOfferWindow(GameNPC questNPC, GamePlayer player, DataQuest quest)
-		{
-		}
 
-		public virtual void SendQuestRewardWindow(GameNPC questNPC, GamePlayer player, DataQuest quest)
-		{
-		}
-
-		protected virtual void SendQuestWindow(GameNPC questNPC, GamePlayer player, RewardQuest quest, bool offer)
-		{
-		}
-
-		protected virtual void SendQuestWindow(GameNPC questNPC, GamePlayer player, DataQuest quest, bool offer)
-		{
-		}
-
-		// i'm reusing the questsubscribe command for quest abort since its 99% the same, only different event dets fired
-		// data 3 defines wether it's subscribe or abort
-		public virtual void SendQuestSubscribeCommand(GameNPC invitingNPC, ushort questid, string inviteMessage)
+        // i'm reusing the questsubscribe command for quest abort since its 99% the same, only different event dets fired
+        // data 3 defines wether it's subscribe or abort
+        public virtual void SendQuestSubscribeCommand(GameNPC invitingNPC, ushort questid, string inviteMessage)
 		{
 			using (var pak = new GSTCPPacketOut(GetPacketCode(eServerPackets.Dialog)))
 			{

@@ -1642,8 +1642,14 @@ namespace DOL.GS
 			if (CanShowOneQuest(player))
 				return eQuestIndicator.Available;
 
-			// Finishing one ?
-			if (CanFinishOneQuest(player))
+            // Interact goal?
+            if (CanShowInteractIndicator(player))
+            {
+                return eQuestIndicator.Pending;
+            }
+
+            // Finishing one ?
+            if (CanFinishOneQuest(player))
 				return eQuestIndicator.Finish;
 
 			return eQuestIndicator.None;
@@ -1669,20 +1675,19 @@ namespace DOL.GS
 				}
 			}
 
-			// Data driven quests
-			lock (m_dataQuests)
-			{
-				foreach (DataQuest quest in DataQuestList)
-				{
-					if (quest.ShowIndicator &&
-						quest.CheckQuestQualification(player))
-					{
-						return true;
-					}
-				}
-			}
+            // Data driven reward quests 
+            lock (m_dqRewardQs)
+            {
+                foreach (DQRewardQ quest in DQRewardQList)
+                {
+                    if (quest.CheckQuestQualification(player))
+                    {
+                        return true;
+                    }
+                }
+            }
 
-			return false;
+            return false;
 		}
 
 		/// <summary>
@@ -1695,32 +1700,19 @@ namespace DOL.GS
 		{
 			foreach (AbstractQuest quest in player.QuestList.Keys)
 			{
-				// Handle Data Quest here.
-				if (quest is DataQuest dataQuest && dataQuest.TargetName == Name && (dataQuest.TargetRegion == 0 || dataQuest.TargetRegion == CurrentRegionID))
-				{
-					switch (dataQuest.StepType)
-					{
-						case DataQuest.eStepType.DeliverFinish:
-						case DataQuest.eStepType.InteractFinish:
-						case DataQuest.eStepType.KillFinish:
-						case DataQuest.eStepType.WhisperFinish:
-						case DataQuest.eStepType.CollectFinish:
-							return true;
-					}
-				}
+                // Handle Data Reward Quest here.
 
-				// Handle Reward Quest here.
-				if (quest is RewardQuest rewardQuest && rewardQuest.QuestGiver == this)
-				{
-					bool done = true;
+                DQRewardQ dqrQuest = null;
+                if (quest is DQRewardQ)
+                {
+                    dqrQuest = (DQRewardQ)quest;
 
-					foreach (RewardQuest.QuestGoal goal in rewardQuest.Goals)
-						done &= goal.IsAchieved;
-
-					if (done)
-						return true;
-				}
-			}
+                    if (dqrQuest != null && dqrQuest.CheckGoalsCompleted() && dqrQuest.FinishName == Name)
+                    {
+                        return true;
+                    }
+                }
+            }
 
 			return false;
 		}
@@ -2628,12 +2620,9 @@ namespace DOL.GS
 
 		public override bool ReceiveItem(GameLiving source, DbInventoryItem item)
 		{
-			if (this.DataQuestList.Count > 0)
+			foreach (var quest in DQRewardQList)
 			{
-				foreach (DataQuest quest in DataQuestList)
-				{
-					quest.Notify(GameLivingEvent.ReceiveItem, this, new ReceiveItemEventArgs(source, this, item));
-				}
+				quest.Notify(GameLivingEvent.ReceiveItem, this, new ReceiveItemEventArgs(source, this, item));
 			}
 			return base.ReceiveItem(source, item);
 		}
@@ -4597,6 +4586,31 @@ namespace DOL.GS
 			}
             return base.GetDisplayLevel(player);
         }
-		
-	}
+
+        /// <summary>
+        /// check if mob shows interact indicator for 
+        /// DQ reward quest
+        /// </summary>		
+        public bool CanShowInteractIndicator(GamePlayer player)
+        {
+            // browse Quests. // patch 0031
+            List<AbstractQuest> dqs = new List<AbstractQuest>(player.QuestList.Keys);
+
+            foreach (AbstractQuest q in dqs)
+            {
+                DQRewardQ dqrQuest = null;
+                if (q is DQRewardQ)
+                {
+                    dqrQuest = (DQRewardQ)q;
+
+                    if (dqrQuest != null && dqrQuest.CheckInteractPendingIcon(this))
+                    {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+    }
 }

@@ -334,62 +334,25 @@ namespace DOL.GS.PacketHandler.Client.v168
 							if (questID == 0)
 								return; // questID == 0, wrong ID ?
 							
-							if (questID <= DataQuest.DATAQUEST_CLIENTOFFSET)
+							if (questID <= DQRewardQ.DQREWARDQ_CLIENTOFFSET)
 							{
-								AbstractQuest q = client.Player.IsDoingQuest(QuestMgr.GetQuestTypeForID(questID));
-
-								if (q == null)
-								{
-									// player not doing quest, most likely on offer screen
-									if (questGiver != null)
-									{
-										try
-										{
-											q = (AbstractQuest)Activator.CreateInstance(QuestMgr.GetQuestTypeForID(questID), client.Player, 1);
-										}
-										catch
-										{
-											// we tried!
-										}
-									}
-
-									if (q == null)
-									{
-										ChatUtil.SendDebugMessage(client, "Can't find or create quest!");
-										return;
-									}
-								}
-
-								if (!(q is RewardQuest))
-									return; // this is not new quest
-
-								List<DbItemTemplate> rewards = null;
-								if (index < 8)
-									rewards = (q as RewardQuest).Rewards.BasicItems;
-								else
-								{
-									rewards = (q as RewardQuest).Rewards.OptionalItems;
-									index -= 8;
-								}
-								if (rewards != null && index >= 0 && index < rewards.Count)
-								{
-									item = rewards[index];
-								}
+								log.Error($"Quest ID below offset... bad! {questID}");
 							}
 							else // Data quest support, check for RewardQuest type
 							{
-								DataQuest dq = null;
+                                DQRewardQ dqrq = null;
+                                foreach (DBRewardQuest d in GameObject.DQRewardCache)
+                                {
+                                    if (d.ID == questID - DQRewardQ.DQREWARDQ_CLIENTOFFSET)
+                                    {
+                                        dqrq = new DQRewardQ(d);
+                                        break;
+                                    }
+                                }
+                                log.Error($"NewQuestSystem: Something went wrong error: 4H8SFH");
+                                /*
 
-								foreach (DbDataQuest d in GameObject.DataQuestCache)
-								{
-									if (d.ID == questID - DataQuest.DATAQUEST_CLIENTOFFSET)
-									{
-										dq = new DataQuest(d);
-										break;
-									}
-								}
-
-								if (dq != null && dq.StartType == DataQuest.eStartType.RewardQuest)
+								if (dqrq != null && dqrq.StartObject == DataQuest.eStartType.RewardQuest)
 								{
 									List<DbItemTemplate> rewards = null;
 									if (index < 8)
@@ -402,8 +365,8 @@ namespace DOL.GS.PacketHandler.Client.v168
 
 									if (rewards != null && index >= 0 && index < rewards.Count)
 										item = rewards[index];
-								}
-							}
+								}*/
+                            }
 
 						}
 
@@ -489,34 +452,32 @@ namespace DOL.GS.PacketHandler.Client.v168
 							if (questID == 0)
 								return;
 							questID = (ushort)(objectId >> 4);
+                            DQRewardQ dqrq = null;
+                            foreach (DBRewardQuest d in GameObject.DQRewardCache)
+                            {
+                                if (d.ID == questID)
+                                {
+                                    dqrq = new DQRewardQ(d);
+                                    break;
+                                }
+                            }
 
-							DataQuest dq = null;
-							questID = (ushort)(objectId >> 4);
-							foreach (DbDataQuest d in GameObject.DataQuestCache)
-							{
-								if (d.ID == questID)
-								{
-									dq = new DataQuest(d);
-									break;
-								}
-							}
-
-							if (dq != null && dq.StartType == DataQuest.eStartType.RewardQuest)
-							{
-								List<DbItemTemplate> rewards = null;
-								if (index < 8)
-									rewards = dq.FinalRewards;
-								else
-								{
-									rewards = dq.OptionalRewards;
-									index -= 8;
-								}
-								if (rewards != null && index >= 0 && index < rewards.Count)
-								{
-									item = rewards[index];
-								}
-							}
-						}
+                            if (dqrq != null)
+                            {
+                                List<DbItemTemplate> rewards = null;
+                                if (index < 8)
+                                    rewards = dqrq.FinalRewards;
+                                else
+                                {
+                                    rewards = dqrq.OptionalRewards;
+                                    index -= 8;
+                                }
+                                if (rewards != null && index >= 0 && index < rewards.Count)
+                                {
+                                    item = rewards[index];
+                                }
+                            }
+                        }
 
 						if (item == null)
 							return;

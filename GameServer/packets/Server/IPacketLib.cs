@@ -691,12 +691,10 @@ namespace DOL.GS.PacketHandler
 		void SendCheckLOS(GameObject source, GameObject target, CheckLOSMgrResponse callback);
 		void SendGuildLeaveCommand(GamePlayer invitingPlayer, string inviteMessage);
 		void SendGuildInviteCommand(GamePlayer invitingPlayer, string inviteMessage);
-		void SendQuestOfferWindow(GameNPC questNPC, GamePlayer player, RewardQuest quest);
-		void SendQuestRewardWindow(GameNPC questNPC, GamePlayer player, RewardQuest quest);
-		void SendQuestOfferWindow(GameNPC questNPC, GamePlayer player, DataQuest quest);
-		void SendQuestRewardWindow(GameNPC questNPC, GamePlayer player, DataQuest quest);
-		void SendQuestSubscribeCommand(GameNPC invitingNPC, ushort questid, string inviteMessage);
-		void SendQuestAbortCommand(GameNPC abortingNPC, ushort questid, string abortMessage);
+		void SendQuestOfferWindow(GameNPC questNPC, GamePlayer player, DQRewardQ quest); // added as patch 0026
+        void SendQuestRewardWindow(GameNPC questNPC, GamePlayer player, DQRewardQ quest); // added as patch 0026
+        void SendQuestSubscribeCommand(GameNPC invitingNPC, ushort questid, string inviteMessage);
+        void SendQuestAbortCommand(GameNPC abortingNPC, ushort questid, string abortMessage);
 		void SendGroupWindowUpdate();
 		void SendGroupMemberUpdate(bool updateIcons, bool updateMap, GameLiving living);
 		void SendGroupMembersUpdate(bool updateIcons, bool updateMap);

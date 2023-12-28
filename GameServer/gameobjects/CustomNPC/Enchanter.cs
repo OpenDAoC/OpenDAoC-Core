@@ -104,7 +104,7 @@ namespace DOL.GS
 
 			if (this.DataQuestList.Count > 0)
 			{
-				foreach (DataQuest quest in DataQuestList)
+				foreach (var quest in DataQuestList)
 				{
 					quest.Notify(GameLivingEvent.ReceiveItem, this, new ReceiveItemEventArgs(player, this, item));
 				}

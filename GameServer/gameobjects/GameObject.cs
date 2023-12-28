@@ -706,8 +706,8 @@ namespace DOL.GS
 
 			if (m_isDataQuestsLoaded == false)
 			{
-				LoadDataQuests();
-				m_isDataQuestsLoaded = true;
+                LoadDQRewardQs();
+                m_isDataQuestsLoaded = true;
 			}
 
 			return true;
@@ -808,14 +808,6 @@ namespace DOL.GS
 		#region Quests
 
 		/// <summary>
-		/// A cache of every DBDataQuest object
-		/// </summary>
-		protected static ILookup<ushort, DbDataQuest> m_dataQuestCache = null;
-
-		/// <summary>
-		/// List of DataQuests available for this object
-		/// </summary>
-		protected List<DataQuest> m_dataQuests = new List<DataQuest>();
 
 		/// <summary>
 		/// Flag to prevent loading quests on every respawn
@@ -825,99 +817,8 @@ namespace DOL.GS
 		/// <summary>
 		/// Fill the data quest cache with all DBDataQuest objects
 		/// </summary>
-		public static void FillDataQuestCache()
-		{
-			if (m_dataQuestCache != null)
-			{
-				m_dataQuestCache = null;
-			}
 
-			m_dataQuestCache = GameServer.Database.SelectAllObjects<DbDataQuest>()
-				.ToLookup(k => k.StartRegionID);
-		}
 
-		/// <summary>
-		/// Get a preloaded list of all data quests
-		/// </summary>
-		public static IList<DbDataQuest> DataQuestCache
-		{
-			get { return m_dataQuestCache.SelectMany(k => k).ToList(); }
-		}
-
-		/// <summary>
-		/// Load any data driven quests for this object
-		/// </summary>
-		public void LoadDataQuests(GamePlayer player = null)
-		{
-			if (m_dataQuestCache == null)
-			{
-				FillDataQuestCache();
-			}
-
-			m_dataQuests.Clear();
-			
-			try
-			{
-				foreach (DbDataQuest quest in m_dataQuestCache[CurrentRegionID])
-				{
-					if (quest.StartName == Name)
-					{
-						DataQuest dq = new DataQuest(quest, this);
-						AddDataQuest(dq);
-	
-	                    // if a player forced the reload report any errors
-	                    if (player != null && dq.LastErrorText != "")
-	                    {
-	                        ChatUtil.SendErrorMessage(player, dq.LastErrorText);
-	                    }
-					}
-				}
-			}
-			catch
-			{
-			}
-
-			try
-			{
-				foreach (DbDataQuest quest in m_dataQuestCache[0])
-				{
-					if (quest.StartName == Name)
-					{
-						DataQuest dq = new DataQuest(quest, this);
-						AddDataQuest(dq);
-	
-	                    // if a player forced the reload report any errors
-	                    if (player != null && dq.LastErrorText != "")
-	                    {
-	                        ChatUtil.SendErrorMessage(player, dq.LastErrorText);
-	                    }
-					}
-				}
-			}
-			catch
-			{
-			}
-		}
-
-		public void AddDataQuest(DataQuest quest)
-		{
-			if (m_dataQuests.Contains(quest) == false)
-				m_dataQuests.Add(quest);
-		}
-
-		public void RemoveDataQuest(DataQuest quest)
-		{
-			if (m_dataQuests.Contains(quest))
-				m_dataQuests.Remove(quest);
-		}
-
-		/// <summary>
-		/// All the data driven quests for this object
-		/// </summary>
-		public List<DataQuest> DataQuestList
-		{
-			get { return m_dataQuests; }
-		}
 
 		#endregion Quests
 
@@ -948,13 +849,15 @@ namespace DOL.GS
 			Notify(GameObjectEvent.Interact, this, new InteractEventArgs(player));
 			player.Notify(GameObjectEvent.InteractWith, player, new InteractWithEventArgs(this));
 
-			foreach (DataQuest q in DataQuestList)
-			{
-				// Notify all our potential quests of the interaction so we can check for quest offers
-				q.Notify(GameObjectEvent.Interact, this, new InteractEventArgs(player));
-			}
+			Console.WriteLine("gameobject.interact has " + DQRewardQList.Count + " quests");
+            foreach (DQRewardQ q in DQRewardQList)
+            {
+				Console.WriteLine($"Interact quest");
+                // Notify all our potential quests of the interaction so we can check for quest offers
+                q.Notify(GameObjectEvent.Interact, this, new InteractEventArgs(player));
+            }
 
-			return true;
+            return true;
 		}
 
 		#endregion
@@ -1207,10 +1110,11 @@ namespace DOL.GS
 		/// <returns>true if the item was successfully received</returns>
 		public virtual bool ReceiveItem(GameLiving source, DbInventoryItem item)
 		{
+			/*
 			foreach (DataQuest quest in DataQuestList)
 			{
 				quest.Notify(GameLivingEvent.ReceiveItem, this, new ReceiveItemEventArgs(source, this, item));
-			}
+			}*/
 
 			if (item == null || item.OwnerID == null)
 			{
@@ -1357,5 +1261,130 @@ namespace DOL.GS
 		}
 
 		public virtual void OnUpdateByPlayerService() { }
-	}
+
+        // some logic for new DQ reward quest system, needs refactoring
+        /// <summary>
+        /// A cache of every DBDataQuest object
+        /// </summary>
+        protected static ILookup<ushort, DBRewardQuest> m_dqRewardQCache = null;
+
+
+        /// <summary>
+        /// List of DataQuests available for this object
+        /// </summary>
+        protected List<DQRewardQ> m_dqRewardQs = new List<DQRewardQ>();
+
+        /// <summary>
+        /// Flag to prevent loading quests on every respawn
+        /// </summary>
+        protected bool m_isDQRewardQsLoaded = false;
+
+        /// <summary>
+        /// Fill the data quest cache with all DBDataQuest objects
+        /// </summary>
+        public static void FillDQRewardQCache()
+        {
+            if (m_dqRewardQCache != null)
+            {
+                m_dqRewardQCache = null;
+            }
+
+            m_dqRewardQCache = GameServer.Database.SelectAllObjects<DBRewardQuest>()
+                .ToLookup(k => k.StartRegionID);
+        }
+
+        /// <summary>
+        /// Get a preloaded list of all data quests
+        /// </summary>
+        public static IList<DBRewardQuest> DQRewardCache
+        {
+            get { return m_dqRewardQCache.SelectMany(k => k).ToList(); }
+        }
+
+        /// <summary>
+        /// Load any data driven quests for this object
+        /// </summary>
+        public void LoadDQRewardQs(GamePlayer player = null)
+        {
+            if (m_dqRewardQCache == null)
+            {
+                FillDQRewardQCache();
+            }
+
+            m_dqRewardQs.Clear();
+
+			Console.WriteLine(m_dqRewardQCache.Count + " m_dqRewardQCache");
+            try
+            {
+                foreach (DBRewardQuest quest in m_dqRewardQCache[CurrentRegionID])
+                {
+					Console.WriteLine($"Start is " + quest.StartNPC);
+                    if (quest.StartNPC == Name)
+                    {
+                        DQRewardQ dq = new DQRewardQ(quest, this);
+                        AddDQRewardq(dq);
+						Console.WriteLine($"Added quest to npc :)");
+
+                        // if a player forced the reload report any errors
+                        if (player != null && dq.LastErrorText != "")
+                        {
+                            ChatUtil.SendErrorMessage(player, dq.LastErrorText);
+                        }
+                    }
+                }
+            }
+            catch
+            {
+            }
+
+            try
+            {
+                foreach (DBRewardQuest quest in m_dqRewardQCache[0])
+                {
+                    if (quest.StartNPC == Name)
+                    {
+                        DQRewardQ dq = new DQRewardQ(quest, this);
+                        AddDQRewardq(dq);
+
+                        // if a player forced the reload report any errors
+                        if (player != null && dq.LastErrorText != "")
+                        {
+                            ChatUtil.SendErrorMessage(player, dq.LastErrorText);
+                        }
+                    }
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        public void AddDQRewardq(DQRewardQ quest)
+        {
+            if (!m_dqRewardQs.Contains(quest))
+                m_dqRewardQs.Add(quest);
+        }
+
+        public void RemoveDQRewardQ(DQRewardQ quest)
+        {
+            if (m_dqRewardQs.Contains(quest))
+                m_dqRewardQs.Remove(quest);
+        }
+
+        /// <summary>
+        /// All the data driven quests for this object
+        /// </summary>
+        public List<DQRewardQ> DQRewardQList
+        {
+            get { return m_dqRewardQs; }
+        }
+
+		public List<DQRewardQ> DataQuestList
+		{
+			get
+			{
+				return DQRewardQList;
+			}
+		}
+    }
 }

@@ -12607,6 +12607,13 @@ namespace DOL.GS
             get { return InternalID; }
         }
 
+        
+
+        private List<AbstractQuest> _questListFinished = new();
+        public virtual ConcurrentDictionary<AbstractQuest, byte> QuestList { get; private set; } = new(); // Value is the index to send to clients.
+        public ConcurrentQueue<byte> AvailableQuestIndexes { get; private set; } = new(); // If empty, 'QuestList.Count' will be used when adding a quest to 'QuestList'
+        public ECSGameTimer QuestActionTimer;
+
         /// <summary>
         /// Load all the ongoing or completed quests for this player
         /// </summary>
@@ -12630,7 +12637,7 @@ namespace DOL.GS
                 if (quest.Step < 0)
                     AddFinishedQuest(quest);
                 else
-                    QuestList.TryAdd(quest, (byte) activeQuestCount++);
+                    QuestList.TryAdd(quest, (byte)activeQuestCount++);
 
                 if (quest is Quests.DailyQuest dq)
                     dq.LoadQuestParameters();
@@ -12654,29 +12661,30 @@ namespace DOL.GS
                     aq.LoadQuestParameters();
             }
 
-            // Data driven quests for this player
-            var dataQuests = DOLDB<DbCharacterXDataQuest>.SelectObjects(DB.Column("Character_ID").IsEqualTo(QuestPlayerID));
-
-            foreach (DbCharacterXDataQuest quest in dataQuests)
+            // Reward data driven quests for this player 
+            var dqRewardQ = DOLDB<CharacterXRewardQuest>.SelectObjects(DB.Column(nameof(CharacterXRewardQuest.Character_ID)).IsEqualTo(QuestPlayerID));
+            foreach (CharacterXRewardQuest quest in dqRewardQ)
             {
-                DbDataQuest dbDataQuest = GameServer.Database.FindObjectByKey<DbDataQuest>(quest.DataQuestID);
-                if (dbDataQuest != null && dbDataQuest.StartType != (byte)DataQuest.eStartType.Collection)
+                DBRewardQuest dbDQRQ = GameServer.Database.FindObjectByKey<DBRewardQuest>(quest.DataQuestID);
+                if (dbDQRQ != null)
                 {
-                    DataQuest dataQuest = new DataQuest(this, dbDataQuest, quest);
+                    DQRewardQ dqrq = new DQRewardQ(this, dbDQRQ, quest);
 
                     if (quest.Step > 0)
-                        QuestList.TryAdd(dataQuest, (byte) activeQuestCount++);
+                    {
+                        if (!AvailableQuestIndexes.TryDequeue(out byte index))
+                            index = (byte)QuestList.Count;
+
+                        QuestList.TryAdd((AbstractQuest)dqrq, index);
+                    }
                     else if (quest.Count > 0)
-                        _questListFinished.Add(dataQuest);
+                    {
+                        _questListFinished.Add((AbstractQuest)dqrq);
+                    }
                 }
             }
+
         }
-
-        private List<AbstractQuest> _questListFinished = new();
-        public virtual ConcurrentDictionary<AbstractQuest, byte> QuestList { get; private set; } = new(); // Value is the index to send to clients.
-        public ConcurrentQueue<byte> AvailableQuestIndexes { get; private set; } = new(); // If empty, 'QuestList.Count' will be used when adding a quest to 'QuestList'
-        public ECSGameTimer QuestActionTimer;
-
         public List<AbstractQuest> GetFinishedQuests()
         {
             lock (_questListFinished)
@@ -12699,11 +12707,9 @@ namespace DOL.GS
             {
                 foreach (AbstractQuest quest in _questListFinished)
                 {
-                    if (quest is not DataQuest)
-                    {
-                        if (quest.GetType().Equals(questType))
-                            counter++;
-                    }
+                    if (quest.GetType().Equals(questType))
+                        counter++;
+                    
                 }
             }
 
@@ -12772,7 +12778,7 @@ namespace DOL.GS
                 {
                     AbstractQuest quest = _questListFinished[i];
 
-                    if (quest is not DataQuest && quest.GetType().Equals(questType) && quest.Step == -1)
+                    if (quest.GetType().Equals(questType) && quest.Step == -1)
                     {
                         _questListFinished.RemoveAt(i);
                         quest.DeleteFromDatabase();
@@ -12830,11 +12836,8 @@ namespace DOL.GS
         {
             foreach (AbstractQuest quest in QuestList.Keys)
             {
-                if (quest is not DataQuest)
-                {
-                    if (quest.GetType().Equals(questType))
-                        return quest;
-                }
+                if (quest.GetType().Equals(questType))
+                    return quest;
             }
 
             return null;
@@ -15237,6 +15240,10 @@ namespace DOL.GS
 
             return Math.Round(parryChance*10000)/100;
         }
+
+
+        public virtual void SendSystemMessage(string message)
+            => Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
         #endregion
 
         #region Bodyguard

@@ -33,7 +33,7 @@ namespace DOL.GS.Quests
 
         ushort m_regionId = 0;
 		Type m_questType;
-        DataQuest m_dataQuest = null;
+        DQRewardQ m_dataQuest = null;
 		int m_validStep;
 		int m_searchSeconds;
 		string m_popupText = "";
@@ -85,7 +85,7 @@ namespace DOL.GS.Quests
         /// <param name="y"></param>
         /// <param name="radius"></param>
         /// <param name="searchSeconds"></param>
-        public QuestSearchArea(DataQuest dataQuest, int validStep, string text, ushort regionId, int x, int y, int radius = DEFAULT_SEARCH_RADIUS, int searchSeconds = DEFAULT_SEARCH_SECONDS)
+        public QuestSearchArea(DQRewardQ dataQuest, int validStep, string text, ushort regionId, int x, int y, int radius = DEFAULT_SEARCH_RADIUS, int searchSeconds = DEFAULT_SEARCH_SECONDS)
             : base(text, x, y, 0, radius)
         {
             CreateArea(dataQuest, validStep, searchSeconds, text, regionId);
@@ -110,10 +110,10 @@ namespace DOL.GS.Quests
             }
 		}
 
-        protected void CreateArea(DataQuest dataQuest, int validStep, int searchSeconds, string text, ushort regionId)
+        protected void CreateArea(DQRewardQ dataQuest, int validStep, int searchSeconds, string text, ushort regionId)
         {
             m_regionId = regionId;
-            m_questType = typeof(DataQuest);
+            m_questType = typeof(DQRewardQ);
             m_dataQuest = dataQuest;
             m_validStep = validStep;
             m_searchSeconds = searchSeconds;
@@ -151,20 +151,20 @@ namespace DOL.GS.Quests
                 // first check active data quests
    			    foreach (AbstractQuest quest in player.QuestList.Keys)
 			    {
-				    if (quest is DataQuest)
+				    if (quest is DQRewardQ)
 				    {
-                        if ((quest as DataQuest).ID == m_dataQuest.ID && quest.Step == Step && m_popupText != string.Empty)
+                        if ((quest as DQRewardQ).ID == m_dataQuest.ID && quest.Step == Step && m_popupText != string.Empty)
                         {
                             showText = true;
                         }
 				    }
 			    }
-
+                /*
                 // next check for searches that start a dataquest
-                if (Step == 0 && DataQuest.CheckQuestQualification(player))
+                if (Step == 0 && DQRewardQ.CheckQuestQualification(player))
                 {
                     showText = true;
-                }
+                }*/
             }
             else
             {
@@ -188,7 +188,7 @@ namespace DOL.GS.Quests
 			get { return m_questType; }
 		}
 
-        public DataQuest DataQuest
+        public DQRewardQ DataQuest
         {
             get { return m_dataQuest; }
         }
