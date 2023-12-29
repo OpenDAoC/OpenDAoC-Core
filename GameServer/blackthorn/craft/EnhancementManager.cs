@@ -174,7 +174,7 @@ namespace DOL.GS
 
 
             SalvageCalculator calc = new SalvageCalculator();
-            SalvageReturn salvage = calc.GetSalvage(player, weapon);
+            SalvageReturn salvage = calc.GetSalvage(player, weapon, true);
 
             List<DbInventoryItem> tradeItems = new List<DbInventoryItem>();
             foreach (DbInventoryItem item in (ArrayList)player.TradeWindow.TradeItems.Clone())

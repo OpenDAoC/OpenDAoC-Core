@@ -346,7 +346,7 @@ namespace DOL.GS
                         Dictionary<string, DbLootTemplate> lootTemplatesToDrop = null;
                         if (m_lootTemplates.ContainsKey(mob.LootListID))
                         {
-                            lootTemplatesToDrop = m_lootTemplates[mob.Name.ToLower()];
+                            lootTemplatesToDrop = m_lootTemplates[mob.LootListID];
                         }
                         if (lootTemplatesToDrop != null)
                         {

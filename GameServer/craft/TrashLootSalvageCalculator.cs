@@ -32,6 +32,7 @@ using DOL.GS.ServerProperties;
 using System.Linq;
 using log4net;
 using System.Reflection;
+using System;
 
 namespace DOL.GS.SalvageCalc
 {
@@ -970,6 +971,7 @@ namespace DOL.GS.SalvageCalc
             { (14, "broken splinter", "dbe_71972") },
             { (14, "hardwood chest", "dbe_946325") },
             { (14, "rotting branch", "dbe_142358") },
+            { (14, "old cask", "dbe_72430") },
             { (6, "silver coin", "dbe_562730") },
             { (6, "brass coin", "dbe_402282") },
             { (6, "decorated brooch", "dbe_714006") },
@@ -1065,6 +1067,7 @@ namespace DOL.GS.SalvageCalc
             { (6, "chitin leg tip", "dbe_957420") },
             { (6, "dented carapace", "dbe_847487") },
             { (6, "thick carapace", "dbe_326415") },
+            { (6, "water opal", "dbe_904567") },
 
         };
 
@@ -1137,9 +1140,9 @@ namespace DOL.GS.SalvageCalc
 
             if (itemLevelToBaseOn > 51)
                 itemLevelToBaseOn = 51;
-
+            Console.WriteLine("Looking for Item3 " + craftSkill + " and Item1 " + itemLevelToBaseOn);
             var item = salvageData
-                .Where(A => A.Item3 == (int)craftSkill && A.Item1 == itemLevelToBaseOn)
+                .Where(A => A.Item1 == itemLevelToBaseOn && A.Item2 == (int)Player.Realm && A.Item3 == (int)craftSkill)
                 .FirstOrDefault();
             if (item.Item1 == 0)
             {

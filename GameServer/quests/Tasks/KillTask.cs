@@ -357,7 +357,7 @@ namespace DOL.GS.Quests
 		/// <returns>The GameMob Searched</returns>
 		public static GameNPC GetRandomMob(GamePlayer Player)
 		{
-			int minLevel = GameLiving.NoXPForLevel[Player.Level]+1;
+			int minLevel = GameLiving.NoXPForLevel[Player.Level]+2;
 			int maxLevel = Player.Level;
 			GameNPC npc = Player.CurrentZone.GetRandomNPC(eRealm.None, minLevel,maxLevel);
 			

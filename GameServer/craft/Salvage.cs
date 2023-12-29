@@ -234,9 +234,11 @@ namespace DOL.GS
 
             //Magic items cannot be salvaged so give them cloth value
             item.Object_Type = item.Object_Type == 41 ? 32 : item.Object_Type;
-            
+
+			/*
             int Percent = (int) player.GetCraftingSkillValue(CraftingMgr.GetSecondaryCraftingSkillToWorkOnItem(item)) * 100 / CraftingMgr.GetItemCraftLevel(item);
-            Percent = Percent > 99 ? 100 : Percent;
+            Percent = Percent > 99 ? 100 : Percent;*/
+			int Percent = 100;
 
             if (Percent < Multiplier) //Multiplier will never be below 0%
             {

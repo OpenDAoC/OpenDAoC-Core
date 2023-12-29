@@ -160,7 +160,7 @@ namespace DOL.GS.SalvageCalc
 
     public class SalvageCalculator
     {
-        public SalvageReturn GetSalvage(GamePlayer player, DbInventoryItem Item)
+        public SalvageReturn GetSalvage(GamePlayer player, DbInventoryItem Item, bool ignorePlayerSkill = false)
         {
             SalvageReturn Yield = new SalvageReturn();
 
@@ -198,7 +198,7 @@ namespace DOL.GS.SalvageCalc
             double iLevel = Item.Level / 5.1;
             Yield.Tier = (int)(Item.Level * 2 / 10);
             int craftSkillTier = playerCraftSkill / 10;
-            if (craftSkillTier < Yield.Tier)
+            if (craftSkillTier < Yield.Tier && ignorePlayerSkill == false)
             {
                 player.Debug($"craftSkillTier {craftSkillTier} - tier.was: {Yield.Tier}");
                 Yield.Tier = craftSkillTier;
