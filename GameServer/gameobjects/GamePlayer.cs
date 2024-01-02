@@ -12660,7 +12660,10 @@ namespace DOL.GS
                 DBRewardQuest dbDQRQ = GameServer.Database.FindObjectByKey<DBRewardQuest>(quest.DataQuestID);
                 if (dbDQRQ != null)
                 {
-                    DQRewardQ dqrq = new DQRewardQ(this, dbDQRQ, quest);
+                    Console.WriteLine("GameObject.DQRewardStepsCache " + GameObject.DQRewardStepsCache.Count);
+                    List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == dbDQRQ.ID).ToList();
+                    Console.WriteLine("Quest ID " + quest.ID + " has " + steps.Count + " steps");
+                    DQRewardQ dqrq = new DQRewardQ(this, steps, dbDQRQ, quest);
 
                     if (quest.Step > 0)
                     {

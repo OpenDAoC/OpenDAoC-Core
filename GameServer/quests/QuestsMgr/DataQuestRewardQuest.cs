@@ -194,19 +194,19 @@ namespace DOL.GS.Quests
         /// DQRewardQ object used for delving RewardItems or other information
         /// </summary>
         /// <param name="dataQuest"></param>
-        public DQRewardQ(DBRewardQuest dataQuest)
+        public DQRewardQ(DBRewardQuest dataQuest, List<DBRewardQuestStep> steps)
         {
             m_questPlayer = null;
             m_step = 1;
             m_dataQuest = dataQuest;
-            ParseQuestData();
+            ParseQuestData(steps);
         }
 
         /// <summary>
         /// DQRewardQ object assigned to an object or NPC that is used to start or offer the quest
         /// </summary>
         /// <param name="dbQuest"></param>
-        public DQRewardQ(DBRewardQuest dataQuest, GameObject startingObject)
+        public DQRewardQ(DBRewardQuest dataQuest, List<DBRewardQuestStep> steps, GameObject startingObject)
         {
             m_questPlayer = null;
             m_step = 1;
@@ -214,7 +214,7 @@ namespace DOL.GS.Quests
             m_startObject = startingObject;
             m_lastErrorText = "";
             //ParseSearchAreas();
-            ParseQuestData();
+            ParseQuestData(steps);
         }
 
         /// <summary>
@@ -252,17 +252,18 @@ namespace DOL.GS.Quests
         /// <param name="questingPlayer"></param>
         /// <param name="dataQuest"></param>
         /// <param name="charQuest"></param>
-        public DQRewardQ(GamePlayer questingPlayer, DBRewardQuest dataQuest, CharacterXRewardQuest charQuest)
+        public DQRewardQ(GamePlayer questingPlayer, List<DBRewardQuestStep> steps, DBRewardQuest dataQuest, CharacterXRewardQuest charQuest)
         {
             m_questPlayer = questingPlayer;
             m_step = 1;
             m_dataQuest = dataQuest;
             m_charQuest = charQuest;
-            ParseQuestData();
+            ParseQuestData(steps);
             ParseDQCustomProperties();
 
             firstGoals = m_goalStepPosition.Count(x => x == 1);
 
+            Console.WriteLine($"Stage 2 add has {m_DQcustomProperties.Count} m_DQcustomProperties");
             for (int i = 0; i < (m_DQcustomProperties.Count / 2); i++)
             {
                 if (i >= m_collectItems.Count) continue;
@@ -280,7 +281,7 @@ namespace DOL.GS.Quests
         /// <param name="questingPlayer"></param>
         /// <param name="dbQuest"></param>
         /// <param name="charQuest"></param>
-        public DQRewardQ(GamePlayer questingPlayer, GameObject sourceObject, DBRewardQuest dataQuest, CharacterXRewardQuest charQuest)
+        public DQRewardQ(GamePlayer questingPlayer, List<DBRewardQuestStep> steps, GameObject sourceObject, DBRewardQuest dataQuest, CharacterXRewardQuest charQuest)
         {
             m_questPlayer = questingPlayer;
             m_step = 1;
@@ -297,11 +298,16 @@ namespace DOL.GS.Quests
                 m_startObject = sourceObject;
             }
 
-            ParseQuestData();
+            ParseQuestData(steps);
             ParseDQCustomProperties();
 
             firstGoals = m_goalStepPosition.Count(x => x == 1);
 
+            Console.WriteLine($"Stage 3 has {m_goalStepPosition.Count} m_goalStepPosition firstGoals is {firstGoals}");
+            foreach (var num in m_goalStepPosition)
+            {
+                Console.WriteLine($"num is {num}");
+            }
             for (int i = 0; i < firstGoals; i++)
             {
                 if (m_collectItems.Count > 0 && m_collectItems[i] != null)
@@ -329,7 +335,7 @@ namespace DOL.GS.Quests
         /// It's important to remember that there must be an entry, even if empty, for each column for each step.
         /// For example; something|||something for a 4 part quest
         /// </summary>
-        protected void ParseQuestData()
+        protected void ParseQuestData(List<DBRewardQuestStep> steps)
         {
             if (m_dataQuest == null)
                 return;
@@ -340,82 +346,36 @@ namespace DOL.GS.Quests
             {
                 string[] parse1;
                 // quest goals
-                lastParse = m_dataQuest.QuestGoals;
-                if (!string.IsNullOrEmpty(lastParse))
+
+                Console.WriteLine("Parsing " + steps.Count + " quest steps");
+                foreach (DBRewardQuestStep step in steps.OrderBy(a => a.Index))
                 {
-                    parse1 = lastParse.Split('|');
-                    foreach (string str in parse1)
-                    {
-                        string[] parse2 = str.Split(';');
-                        m_questGoals.Add(parse2[0]);
-                        m_goalStepPosition.Add(Convert.ToUInt16(parse2[1]));
-                    }
+                    string[] parse2 = step.QuestGoal.Split(';');
+                    m_questGoals.Add(parse2[0]);
+                    m_goalStepPosition.Add(Convert.ToUInt16(parse2[1]));
+
+                    m_goalType.Add((DQRQuestGoal.GoalType)step.GoalType);
+                    m_goalRepeatNo.Add(step.GoalRepeatNo);
+
+                    m_goalTargetName.Add(step.GoalTargetName);
+                    m_goalTargetText.Add(step.GoalTargetText);
+
+                    m_advanceTexts.Add(step.AdvanceText);
+
+                    m_collectItems.Add(step.CollectItemTemplate);
+
+
+                    m_xOffset.Add(step.XOffset);
+                    m_yOffset.Add(step.YOffset);
+                    m_zoneID.Add(step.ZoneID);
                 }
-                // what type of goal this is? kill, interact
-                lastParse = m_dataQuest.GoalType;
-                if (!string.IsNullOrEmpty(lastParse))
-                {
-                    parse1 = lastParse.Split('|');
-                    foreach (string str in parse1)
-                    {
-                        m_goalType.Add((DQRQuestGoal.GoalType)Convert.ToByte(str));
-                    }
-                }
-                // target for the goal ie: (0/5)
-                lastParse = m_dataQuest.GoalRepeatNo;
-                if (!string.IsNullOrEmpty(lastParse))
-                {
-                    parse1 = lastParse.Split('|');
-                    foreach (string str in parse1)
-                    {
-                        m_goalRepeatNo.Add(Convert.ToUInt16(str));
-                    }
-                }
-                // the name of the target in the goal
-                lastParse = m_dataQuest.GoalTargetName;
-                if (!string.IsNullOrEmpty(lastParse))
-                {
-                    parse1 = lastParse.Split('|');
-                    foreach (string str in parse1)
-                    {
-                        m_goalTargetName.Add(str);
-                    }
-                }
-                // target text if this is a interact goaltype
-                lastParse = m_dataQuest.GoalTargetText;
-                if (!string.IsNullOrEmpty(lastParse))
-                {
-                    parse1 = lastParse.Split('|');
-                    foreach (string str in parse1)
-                    {
-                        m_goalTargetText.Add(str);
-                    }
-                }
-                // the text that must be whispered to the target to advance the quest
-                lastParse = m_dataQuest.AdvanceText;
-                if (!string.IsNullOrEmpty(lastParse))
-                {
-                    parse1 = lastParse.Split('|');
-                    foreach (string str in parse1)
-                    {
-                        m_advanceTexts.Add(str);
-                    }
-                }
-                // the dummy itemtemplates used to collect/deliver items in journal
-                lastParse = m_dataQuest.CollectItemTemplate;
-                if (!string.IsNullOrEmpty(lastParse))
-                {
-                    parse1 = lastParse.Split('|');
-                    foreach (string str in parse1)
-                    {
-                        m_collectItems.Add(str);
-                    }
-                }
+
+
                 // list of optional rewards for this quest
                 lastParse = m_dataQuest.OptionalRewardItemTemplates;
                 if (!string.IsNullOrEmpty(lastParse))
                 {
-                    m_numOptionalRewardsChoice = Convert.ToByte(lastParse.Substring(0, 1));
+                    m_numOptionalRewardsChoice = m_dataQuest.NumberOfOptionalRewards;
                     parse1 = lastParse.Substring(1).Split('|');
                     foreach (string str in parse1)
                     {
@@ -484,36 +444,7 @@ namespace DOL.GS.Quests
                 {
                     m_classType = lastParse;
                 }
-                // xloc for questgoal dot on map
-                lastParse = m_dataQuest.XOffset;
-                if (!string.IsNullOrEmpty(lastParse))
-                {
-                    parse1 = lastParse.Split('|');
-                    foreach (string str in parse1)
-                    {
-                        m_xOffset.Add(Convert.ToInt32(str));
-                    }
-                }
-                // yloc for questgoal dot on map
-                lastParse = m_dataQuest.YOffset;
-                if (!string.IsNullOrEmpty(lastParse))
-                {
-                    parse1 = lastParse.Split('|');
-                    foreach (string str in parse1)
-                    {
-                        m_yOffset.Add(Convert.ToInt32(str));
-                    }
-                }
-                // zoneid for questgoal dot on map
-                lastParse = m_dataQuest.ZoneID;
-                if (!string.IsNullOrEmpty(lastParse))
-                {
-                    parse1 = lastParse.Split('|');
-                    foreach (string str in parse1)
-                    {
-                        m_zoneID.Add(Convert.ToInt32(str));
-                    }
-                }
+  
             }
 
             catch (Exception ex)
@@ -1684,7 +1615,9 @@ namespace DOL.GS.Quests
                         if ((quest.ID + DQREWARDQ_CLIENTOFFSET) == qargs.QuestID)
                         {
                             CharacterXRewardQuest charQuest = GetCharacterQuest(player, quest.ID, true);
-                            var dq = new DQRewardQ(player, giver, quest, charQuest);
+                            List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == quest.ID).ToList();
+                            Console.WriteLine($"Accepted quest, has {steps.Count} steps for quest ID {quest.ID}");
+                            var dq = new DQRewardQ(player, steps, giver, quest, charQuest);
                             dq.Step = 1;
                             player.AddQuest(dq);
                             if (giver is GameNPC)

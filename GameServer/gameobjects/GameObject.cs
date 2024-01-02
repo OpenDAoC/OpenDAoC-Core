@@ -1267,6 +1267,7 @@ namespace DOL.GS
         /// A cache of every DBDataQuest object
         /// </summary>
         protected static ILookup<ushort, DBRewardQuest> m_dqRewardQCache = null;
+        protected static List<DBRewardQuestStep> m_dqRewardQStepsCache = null;
 
 
         /// <summary>
@@ -1291,6 +1292,8 @@ namespace DOL.GS
 
             m_dqRewardQCache = GameServer.Database.SelectAllObjects<DBRewardQuest>()
                 .ToLookup(k => k.StartRegionID);
+
+			m_dqRewardQStepsCache = GameServer.Database.SelectAllObjects<DBRewardQuestStep>().ToList();
         }
 
         /// <summary>
@@ -1300,6 +1303,11 @@ namespace DOL.GS
         {
             get { return m_dqRewardQCache.SelectMany(k => k).ToList(); }
         }
+        public static IList<DBRewardQuestStep> DQRewardStepsCache
+        {
+            get { return m_dqRewardQStepsCache; }
+        }
+
 
         /// <summary>
         /// Load any data driven quests for this object
@@ -1313,7 +1321,6 @@ namespace DOL.GS
 
             m_dqRewardQs.Clear();
 
-			Console.WriteLine(m_dqRewardQCache.Count + " m_dqRewardQCache");
             try
             {
                 foreach (DBRewardQuest quest in m_dqRewardQCache[CurrentRegionID])
@@ -1321,7 +1328,8 @@ namespace DOL.GS
 					Console.WriteLine($"Start is " + quest.StartNPC);
                     if (quest.StartNPC == Name)
                     {
-                        DQRewardQ dq = new DQRewardQ(quest, this);
+                        List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == quest.ID).ToList();
+                        DQRewardQ dq = new DQRewardQ(quest, steps, this);
                         AddDQRewardq(dq);
 						Console.WriteLine($"Added quest to npc :)");
 
@@ -1343,7 +1351,8 @@ namespace DOL.GS
                 {
                     if (quest.StartNPC == Name)
                     {
-                        DQRewardQ dq = new DQRewardQ(quest, this);
+                        List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == quest.ID).ToList();
+                        DQRewardQ dq = new DQRewardQ(quest, steps, this);
                         AddDQRewardq(dq);
 
                         // if a player forced the reload report any errors

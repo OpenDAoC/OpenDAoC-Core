@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -345,7 +346,8 @@ namespace DOL.GS.PacketHandler.Client.v168
                                 {
                                     if (d.ID == questID - DQRewardQ.DQREWARDQ_CLIENTOFFSET)
                                     {
-                                        dqrq = new DQRewardQ(d);
+                                        List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == d.ID).ToList();
+                                        dqrq = new DQRewardQ(d, steps);
                                         break;
                                     }
                                 }
@@ -456,8 +458,9 @@ namespace DOL.GS.PacketHandler.Client.v168
                             foreach (DBRewardQuest d in GameObject.DQRewardCache)
                             {
                                 if (d.ID == questID)
-                                {
-                                    dqrq = new DQRewardQ(d);
+								{
+                                    List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == d.ID).ToList();
+                                    dqrq = new DQRewardQ(d, steps);
                                     break;
                                 }
                             }

@@ -35,15 +35,8 @@ namespace DOL.Database
         private string m_storyText;
         private string m_summary;
         private string m_acceptText;
-        private string m_questGoals;
-        private string m_goalType;
-        private string m_goalRepeatNo;
-        private string m_goaltargetName;
-        private string m_goaltargetText;
         private int m_stepCount;
         private string m_finishNPC; // maybe dont need		
-        private string m_goaladvanceText;
-        private string m_collectItemTemplate;
         private ushort m_maxCount;
         private byte m_minLevel;
         private byte m_maxLevel;
@@ -58,9 +51,7 @@ namespace DOL.Database
         private string m_questDependency;
         private string m_allowedClasses;
         private string m_classType;
-        private string m_xOffset;
-        private string m_yOffset;
-        private string m_zoneID;
+        private byte m_numberOfOptionalRewards;
 
         public DBRewardQuest()
         {
@@ -132,58 +123,6 @@ namespace DOL.Database
             get { return m_acceptText; }
             set { m_acceptText = value; Dirty = true; }
         }
-
-        /// <summary>
-        /// Goal description and what step it is given. 
-        /// Format: kill two bandits;1
-        /// </summary>
-        [DataElement(AllowDbNull = true)]
-        public string QuestGoals
-        {
-            get { return m_questGoals; }
-            set { m_questGoals = value; Dirty = true; }
-        }
-
-        /// <summary>
-        /// Type of each step (kill, give, collect, etc)		
-        /// </summary>
-        [DataElement(AllowDbNull = true)]
-        public string GoalType
-        {
-            get { return m_goalType; }
-            set { m_goalType = value; Dirty = true; }
-        }
-
-        /// <summary>
-        /// how many times goal must be repeated to be achieved
-        /// </summary>
-        [DataElement(AllowDbNull = true)]
-        public string GoalRepeatNo
-        {
-            get { return m_goalRepeatNo; }
-            set { m_goalRepeatNo = value; Dirty = true; }
-        }
-
-        /// <summary>
-        /// Name of the target for each step		
-        /// </summary>
-        [DataElement(AllowDbNull = true)]
-        public string GoalTargetName
-        {
-            get { return m_goaltargetName; }
-            set { m_goaltargetName = value; Dirty = true; }
-        }
-
-        /// <summary>
-        /// Text a target will say to player 		
-        /// </summary>
-        [DataElement(AllowDbNull = true)]
-        public string GoalTargetText
-        {
-            get { return m_goaltargetText; }
-            set { m_goaltargetText = value; Dirty = true; }
-        }
-
         /// <summary>
         /// How many steps in this quest? used to display goals at certain stages of quest
         /// </summary>
@@ -204,27 +143,6 @@ namespace DOL.Database
             set { m_finishNPC = value; Dirty = true; }
         }
 
-        /// <summary>
-        /// Text required to advance to the next step
-        /// Format: Step 1 Text|Step 2 Text
-        /// </summary>
-        [DataElement(AllowDbNull = true)]
-        public string AdvanceText
-        {
-            get { return m_goaladvanceText; }
-            set { m_goaladvanceText = value; Dirty = true; }
-        }
-
-        /// <summary>
-        /// ItemTemplate id_nb to be collected to finish the current step
-        /// Format: id_nb|id_nb||  steps with no item to collect should be blank
-        /// </summary>
-        [DataElement(AllowDbNull = true)]
-        public string CollectItemTemplate
-        {
-            get { return m_collectItemTemplate; }
-            set { m_collectItemTemplate = value; Dirty = true; }
-        }
 
         /// <summary>
         /// Max number of times a player can do this quest
@@ -305,7 +223,12 @@ namespace DOL.Database
             get { return m_rewardBP; }
             set { m_rewardBP = value; Dirty = true; }
         }
-
+        [DataElement(AllowDbNull = true)]
+        public byte NumberOfOptionalRewards
+        {
+            get { return m_numberOfOptionalRewards; }
+            set { m_numberOfOptionalRewards = value; Dirty = true; }
+        }
         /// <summary>
         /// The ItemTemplate id_nb(s) to give as a optional rewards
         /// Format:  #id_nb1|id_nb2 with first character being the number of choices
@@ -369,41 +292,5 @@ namespace DOL.Database
             set { m_classType = value; Dirty = true; }
         }
 
-        //the following is used for adding the quest marker on the map // patch 0026
-        /// <summary>
-        /// Xloc of a goal target. Used to display red dot on map
-        /// Value is from the /loc command
-        /// Format: value1|value2|value3
-        /// can be 0 for the interactFinish goal
-        /// </summary>
-        [DataElement(AllowDbNull = true)]
-        public string XOffset
-        {
-            get { return m_xOffset; }
-            set { m_xOffset = value; Dirty = true; }
-        }
-        /// <summary>
-        /// Yloc of a goal target. Used to display red dot on map
-        /// Value is from the /loc command
-        /// Format: value1|value2|value3
-        /// can be 0 for the interactFinish goal
-        /// </summary>
-        [DataElement(AllowDbNull = true)]
-        public string YOffset
-        {
-            get { return m_yOffset; }
-            set { m_yOffset = value; Dirty = true; }
-        }
-        /// <summary>
-        /// ZoneID (not RegionID!) of a goal target. Used to display red dot on map        
-        /// Format: value1|value2|value3
-        /// can be 0 for the interactFinish goal
-        /// </summary>
-        [DataElement(AllowDbNull = true)]
-        public string ZoneID
-        {
-            get { return m_zoneID; }
-            set { m_zoneID = value; Dirty = true; }
-        }
     }
 }

@@ -14,16 +14,17 @@ namespace DOL.Database
 		private string m_text;
 		private ushort m_chance;
 		private string m_voice;
+        private int m_requiredQuestStep;
 
-		/// <summary>
-		/// Constructor
-		/// </summary>
-		/// <param name="name">Mob's name</param>
-		/// <param name="type">The type of trigger to act on (eAmbientTrigger)</param>
-		/// <param name="text">The formatted text for the trigger. You can use [targetclass],[targetname],[sourcename]
-		/// and supply formatting stuff: [b] for broadcast, [y] for yell</param>
-		/// <param name="action">the desired emote</param>
-		public DbMobXAmbientBehavior()
+        /// <summary>
+        /// Constructor
+        /// </summary>
+        /// <param name="name">Mob's name</param>
+        /// <param name="type">The type of trigger to act on (eAmbientTrigger)</param>
+        /// <param name="text">The formatted text for the trigger. You can use [targetclass],[targetname],[sourcename]
+        /// and supply formatting stuff: [b] for broadcast, [y] for yell</param>
+        /// <param name="action">the desired emote</param>
+        public DbMobXAmbientBehavior()
 		{
 			m_source = string.Empty;
 			m_trigger =string.Empty;
@@ -84,5 +85,12 @@ namespace DOL.Database
 			get { return m_voice; }
 			set { m_voice = value; }
 		}
-	}
+
+        [DataElement(AllowDbNull = true)]
+        public int RequiredQuestStep
+        {
+            get { return m_requiredQuestStep; }
+            set { m_requiredQuestStep = value; }
+        }
+    }
 }

@@ -1,0 +1,195 @@
+﻿/*
+ * DAWN OF LIGHT - The first free open source DAoC server emulator
+ * 
+ * This program is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU General Public License
+ * as published by the Free Software Foundation; either version 2
+ * of the License, or (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program; if not, write to the Free Software
+ * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
+ *
+ */
+
+using DOL.Database.Attributes;
+
+namespace DOL.Database
+{
+    /// <summary>
+    /// Holds all the DQRewardquest steps
+    /// </summary>
+    [DataTable(TableName = "RewardQuestStep")]
+
+    public class DBRewardQuestStep : DataObject
+    {
+        private int m_id;
+        private int m_questId;
+
+        private string m_questGoal;
+        private byte m_goalType;
+        private ushort m_goalRepeatNo;
+        private string m_goaltargetName;
+        private string m_goaltargetText;
+        private string m_goaladvanceText;
+        private string m_collectItemTemplate;
+        private string m_classType;
+        private int m_xOffset;
+        private int m_yOffset;
+        private int m_zoneID;
+
+        public DBRewardQuestStep()
+        {
+        }
+
+        [PrimaryKey(AutoIncrement = true)]
+        public int ID
+        {
+            get { return m_id; }
+            set { m_id = value; }
+        }
+
+        [DataElement(AllowDbNull = false)]
+        public int QuestID
+        {
+            get { return m_questId; }
+            set { m_questId = value; }
+        }
+
+        /// <summary>
+        /// Goal description and what step it is given. 
+        /// </summary>
+        [DataElement(AllowDbNull = true)]
+        public string QuestGoal
+        {
+            get { return m_questGoal; }
+            set { m_questGoal = value; Dirty = true; }
+        }
+
+        /// <summary>
+        /// Type of each step (kill, give, collect, etc)		
+        /// </summary>
+        [DataElement(AllowDbNull = true)]
+        public byte GoalType
+        {
+            get { return m_goalType; }
+            set { m_goalType = value; Dirty = true; }
+        }
+
+        /// <summary>
+        /// how many times goal must be repeated to be achieved
+        /// </summary>
+        [DataElement(AllowDbNull = true)]
+        public ushort GoalRepeatNo
+        {
+            get { return m_goalRepeatNo; }
+            set { m_goalRepeatNo = value; Dirty = true; }
+        }
+
+        /// <summary>
+        /// Name of the target for each step		
+        /// </summary>
+        [DataElement(AllowDbNull = true)]
+        public string GoalTargetName
+        {
+            get { return m_goaltargetName; }
+            set { m_goaltargetName = value; Dirty = true; }
+        }
+
+        /// <summary>
+        /// Text a target will say to player 		
+        /// </summary>
+        [DataElement(AllowDbNull = true)]
+        public string GoalTargetText
+        {
+            get { return m_goaltargetText; }
+            set { m_goaltargetText = value; Dirty = true; }
+        }
+
+        /// <summary>
+        /// Text required to advance to the next step
+        /// Format: Step 1 Text|Step 2 Text
+        /// </summary>
+        [DataElement(AllowDbNull = true)]
+        public string AdvanceText
+        {
+            get { return m_goaladvanceText; }
+            set { m_goaladvanceText = value; Dirty = true; }
+        }
+
+        /// <summary>
+        /// ItemTemplate id_nb to be collected to finish the current step
+        /// </summary>
+        [DataElement(AllowDbNull = true)]
+        public string CollectItemTemplate
+        {
+            get { return m_collectItemTemplate; }
+            set { m_collectItemTemplate = value; Dirty = true; }
+        }
+
+      
+
+        /// <summary>
+        /// Code that can be used for various quest activities		
+        /// </summary>
+        [DataElement(AllowDbNull = true)]
+        public string ClassType
+        {
+            get { return m_classType; }
+            set { m_classType = value; Dirty = true; }
+        }
+
+        //the following is used for adding the quest marker on the map // patch 0026
+        /// <summary>
+        /// Xloc of a goal target. Used to display red dot on map
+        /// Value is from the /loc command
+        /// Format: value1|value2|value3
+        /// can be 0 for the interactFinish goal
+        /// </summary>
+        [DataElement(AllowDbNull = true)]
+        public int XOffset
+        {
+            get { return m_xOffset; }
+            set { m_xOffset = value; Dirty = true; }
+        }
+        /// <summary>
+        /// Yloc of a goal target. Used to display red dot on map
+        /// Value is from the /loc command
+        /// Format: value1|value2|value3
+        /// can be 0 for the interactFinish goal
+        /// </summary>
+        [DataElement(AllowDbNull = true)]
+        public int YOffset
+        {
+            get { return m_yOffset; }
+            set { m_yOffset = value; Dirty = true; }
+        }
+        /// <summary>
+        /// ZoneID (not RegionID!) of a goal target. Used to display red dot on map        
+        /// Format: value1|value2|value3
+        /// can be 0 for the interactFinish goal
+        /// </summary>
+        [DataElement(AllowDbNull = true)]
+        public int ZoneID
+        {
+            get { return m_zoneID; }
+            set { m_zoneID = value; Dirty = true; }
+        }
+
+
+        /// <summary>
+        /// Used for sorting
+        /// </summary>
+        [DataElement(AllowDbNull = true)]
+        public int Index
+        {
+            get { return m_Sorting; }
+            set { m_Sorting = value; Dirty = true; }
+        }
+    }
+}
