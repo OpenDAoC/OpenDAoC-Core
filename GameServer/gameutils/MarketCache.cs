@@ -88,8 +88,8 @@ namespace DOL.GS
 			bool added = false;
 
 			if (item != null && item.OwnerID != null)
-			{
-				lock (CacheLock)
+            {
+                lock (CacheLock)
 				{
 					if (m_itemCache.ContainsKey(item.ObjectId) == false)
 					{

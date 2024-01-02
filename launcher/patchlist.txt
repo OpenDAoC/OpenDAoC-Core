@@ -15,3 +15,4 @@ frontiers/NIFS/archive.zip|4|100
 gamedata.mpk|4|100
 ui/maps/z299.dds|4|100
 data/ifd.mpk|4|100
+pregame/pregame.mpk|4|100

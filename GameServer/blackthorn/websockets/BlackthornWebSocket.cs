@@ -3,6 +3,7 @@ using DOL.Database;
 using DOL.GS;
 using Newtonsoft.Json;
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net.Sockets;
@@ -15,7 +16,28 @@ namespace BlackthornLauncher
     public class BlackthornWebSocket : WebSocketBehavior
     {
         private static List<BlackthornWebSocket> connectedClients = new List<BlackthornWebSocket>();
+        public static ConcurrentDictionary<string, string> AccountTokens = new ConcurrentDictionary<string, string>()
+        {
+            };
 
+        public static string GetAccountToken(string accountName)
+        {
+            AccountTokens.TryGetValue(accountName, out string token);
+            return token;
+        }
+        public static string GetPlayerToken(GamePlayer player)
+        {
+            return GetAccountToken(player.Client.Account.Name);
+        }
+        public static GamePlayer GetPlayerFromToken(string token)
+        {
+            foreach (var player in ClientService.GetPlayers())
+            {
+                string playerToken = GetPlayerToken(player);
+                if (playerToken != null && playerToken == token) return player;
+            }
+            return null;
+        }
         protected override void OnOpen()
         {
             connectedClients.Add(this);
@@ -130,7 +152,8 @@ namespace BlackthornLauncher
     {
         Login = 1,
         PlayerInspect = 2,
-        MarketResults = 3
+        MarketResults = 3,
+        OpenWindow = 4
     }
     public class WebSocketBaseMessage
     {
@@ -264,5 +287,12 @@ namespace BlackthornLauncher
             set;
         }
     }
-
+    public class WebSocketMessageDto_OpenWindow : WebSocketMessageDto
+    {
+        public string WindowName
+        {
+            get;
+            set;
+        }
+    }
 }

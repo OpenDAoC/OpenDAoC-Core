@@ -2,9 +2,11 @@
 using System.Collections.Generic;
 using System.Dynamic;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
 using System.Security.Cryptography;
+using BlackthornLauncher;
 using DOL.Database;
 using DOL.GS.PacketHandler.Client.v168;
 using DOL.GS.ServerProperties;
@@ -18,6 +20,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace DOL.GS.API
 {
@@ -156,8 +159,10 @@ namespace DOL.GS.API
                       .AddClaim("claim2", "claim2-value")
                       .Encode();
 
-                Console.WriteLine($"Generated token {token}");
 
+                Console.WriteLine($"Generated token {token}");
+                BlackthornWebSocket.AccountTokens.AddOrUpdate(playerAccount.Name, token, (key, oldValue) => token);
+   
                 await c.Response.WriteAsJsonAsync(new
                 {
                     success = true,
@@ -174,11 +179,289 @@ namespace DOL.GS.API
                 string searchTerm = request.searchTerm;
                 string searchTypeStr = request.searchType;
 
+                string btToken = c.Request.Headers["BT"];
+                if (string.IsNullOrEmpty(btToken))
+                {
+                    await c.Response.WriteAsJsonAsync(new
+                    {
+                        success = false,
+                        error = "no auth"
+                    });
+                    return;
+                }
        
                 log.Info($"API search Attempt");
-                eMarketSearchType searchType = (eMarketSearchType)Enum.Parse(typeof(eMarketSearchType), searchTypeStr, true);
-                var items = MarketExplorer.SearchMarket(null, searchTerm, searchType);
+                eMarketSearchType searchType = eMarketSearchType.None;
+                if (!string.IsNullOrEmpty(searchTypeStr))
+                {
+                    searchType = (eMarketSearchType)Enum.Parse(typeof(eMarketSearchType), searchTypeStr, true);
+                }
+                var items = MarketExplorer.SearchMarket(null, searchTerm, searchType).Select(A => new AppInventoryItem(A)).OrderBy(a => a.secondsSinceList).ToList();
+
+
+                GamePlayer player = BlackthornWebSocket.GetPlayerFromToken(btToken);
+                if (player != null)
+                {
+                    player.TempProperties.SetProperty("MARKET_SEARCH_RESULTS", items);
+                }
                 log.Info($"Got {items.Count} items for market");
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = true,
+                    items
+                });
+            });
+            api.MapPost("/delveItem", async c =>
+            {
+                using var reader = new StreamReader(c.Request.Body);
+                var body = await reader.ReadToEndAsync();
+
+                string btToken = c.Request.Headers["BT"];
+                if (string.IsNullOrEmpty(btToken))
+                {
+                    await c.Response.WriteAsJsonAsync(new
+                    {
+                        success = false,
+                        error = "no auth"
+                    });
+                    return;
+                }
+
+                // As well as a bound model
+                DelveItemDto dto = JsonConvert.DeserializeObject<DelveItemDto>(body);
+
+                log.Info($"API delve item");
+                if (string.IsNullOrEmpty(dto.objectId))
+                {
+                    log.Info($"No dto objectId");
+                    await c.Response.WriteAsJsonAsync(new
+                    {
+                        success = false,
+                        error = "no objectid"
+                    });
+                    return;
+                }
+                GamePlayer player = BlackthornWebSocket.GetPlayerFromToken(btToken);
+                if (player == null)
+                {
+                    log.Info($"No player");
+                    await c.Response.WriteAsJsonAsync(new
+                    {
+                        success = false,
+                        error = "no player found"
+                    });
+                    return;
+                }
+                List<DbInventoryItem> items = player.TempProperties.GetProperty<List<DbInventoryItem>>("MARKET_SEARCH_RESULTS");
+                if (items == null)
+                {
+                    log.Info($"No market search results");
+                    await c.Response.WriteAsJsonAsync(new
+                    {
+                        success = false,
+                        error = "no item found"
+                    });
+                    return;
+                }
+                log.Info($"Got {items.Count} items for market");
+                DbInventoryItem item = items.Where(A => A.ObjectId == dto.objectId).FirstOrDefault();
+                if (item == null)
+                {
+                    log.Info($"No item");
+                    await c.Response.WriteAsJsonAsync(new
+                    {
+                        success = false,
+                        error = "no item found"
+                    });
+                    return;
+                }
+                List<string> delveList = new List<string>();
+                player.DelveItem(item, delveList);
+                if (delveList.Count > 0)
+                    player.Out.SendCustomTextWindow(item.Name, delveList);
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = true,
+                });
+            });
+
+            api.MapPost("/buyItem", async c => await BuyItem.Handle(c));
+            api.MapPost("/unlistItem", async c => await UnlistItem.Handle(c));
+
+
+            api.MapPost("/listItem", async c =>
+            {
+                using var reader = new StreamReader(c.Request.Body);
+                var body = await reader.ReadToEndAsync();
+
+                string btToken = c.Request.Headers["BT"];
+                if (string.IsNullOrEmpty(btToken))
+                {
+                    await c.Response.WriteAsJsonAsync(new
+                    {
+                        success = false,
+                        error = "no auth"
+                    });
+                    return;
+                }
+
+                // As well as a bound model
+                ListItemForSaleDto dto = JsonConvert.DeserializeObject<ListItemForSaleDto>(body);
+
+                log.Info($"API list item {dto.objectId} for {dto.price}");
+                if (string.IsNullOrEmpty(dto.objectId) || dto.price <= 0)
+                {
+                    await c.Response.WriteAsJsonAsync(new
+                    {
+                        success = false,
+                        error = "no objectid"
+                    });
+                    return;
+                }
+                GamePlayer player = BlackthornWebSocket.GetPlayerFromToken(btToken);
+                if (player == null)
+                {
+                    await c.Response.WriteAsJsonAsync(new
+                    {
+                        success = false,
+                        error = "no player found"
+                    });
+                    return;
+                }
+                DbInventoryItem item = GameServer.Database.SelectObject<DbInventoryItem>(DB.Column("Inventory_ID").IsEqualTo(dto.objectId));
+                if (item == null)
+                {
+                    await c.Response.WriteAsJsonAsync(new
+                    {
+                        success = false,
+                        error = $"Item not found",
+                    });
+                    return;
+                }
+                if (!item.IsTradable)
+                {
+                    await c.Response.WriteAsJsonAsync(new
+                    {
+                        success = false,
+                        error = $"This is not sellable",
+                    });
+                    return;
+                }
+                if (item.OwnerID != player.ObjectId)
+                {
+                    await c.Response.WriteAsJsonAsync(new
+                    {
+                        success = false,
+                        error = $"This is not your item",
+                    });
+                    return;
+                }
+                
+                if (!player.Inventory.RemoveTradeItem(item))
+                {
+                    await c.Response.WriteAsJsonAsync(new
+                    {
+                        success = false,
+                        error = $"Something went werong"
+                    });
+                    return;
+                }
+                item.SlotPosition = (int)eInventorySlot.Consignment_First;
+                item.OwnerID = player.ObjectId + "-forsale";
+                item.ListedTime =DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+                item.Dirty = true;
+                item.SellPrice = dto.price;
+
+                MarketCache.AddItem(item);
+                GameServer.Database.SaveObject(item);
+
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = true,
+                });
+            });
+
+
+            api.MapGet("/itemsForSale", async c =>
+            {
+                using var reader = new StreamReader(c.Request.Body);
+
+                string btToken = c.Request.Headers["BT"];
+                if (string.IsNullOrEmpty(btToken))
+                {
+                    await c.Response.WriteAsJsonAsync(new
+                    {
+                        success = false,
+                        error = "no auth"
+                    });
+                    return;
+                }
+
+
+                log.Info($"items for sale");
+                GamePlayer player = BlackthornWebSocket.GetPlayerFromToken(btToken);
+                if (player == null)
+                {
+                    await c.Response.WriteAsJsonAsync(new
+                    {
+                        success = false,
+                        error = "no player found"
+                    });
+                    return;
+                }
+                Console.WriteLine("MarketCache.Items " + MarketCache.Items.Count);
+                foreach (var item in MarketCache.Items)
+                {
+                    Console.WriteLine($"Item for sale {item.Name} - {item.OwnerID}");
+                }
+                List<AppInventoryItem> items = MarketCache.Items.Where(A => A.OwnerID == player.ObjectId + "-forsale").Select(A => new AppInventoryItem(A)).OrderBy(a => a.secondsSinceList).ToList();
+                
+
+
+                log.Info($"Got {items.Count} items for sale by player");
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = true,
+                    items
+                });
+            });
+
+            api.MapGet("/backpackItems", async c =>
+            {
+                using var reader = new StreamReader(c.Request.Body);
+
+                string btToken = c.Request.Headers["BT"];
+                if (string.IsNullOrEmpty(btToken))
+                {
+                    await c.Response.WriteAsJsonAsync(new
+                    {
+                        success = false,
+                        error = "no auth"
+                    });
+                    return;
+                }
+
+
+                log.Info($"items in backpack");
+                GamePlayer player = BlackthornWebSocket.GetPlayerFromToken(btToken);
+                if (player == null)
+                {
+                    Console.WriteLine($"BlackthornWebSocket.AccountTokens {BlackthornWebSocket.AccountTokens.Count}");
+                    foreach (var token in BlackthornWebSocket.AccountTokens)
+                    {
+                        Console.WriteLine($"{token.Key}");
+                        Console.WriteLine($"        {token.Value}");
+                    }
+                    await c.Response.WriteAsJsonAsync(new
+                    {
+                        success = false,
+                        error = "no player found"
+                    });
+                    return;
+                }
+                List<AppInventoryItem> items = player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack).Select(A => new AppInventoryItem(A)).ToList();
+
+                log.Info($"Got {items.Count} items in inventory");
                 await c.Response.WriteAsJsonAsync(new
                 {
                     success = true,
@@ -379,6 +662,82 @@ namespace DOL.GS.API
             {
                 get;
                 set;
+            }
+        }
+        public class DelveItemDto
+        {
+            public string objectId
+            {
+                get;
+                set;
+            }
+        }
+        public class ListItemForSaleDto
+        {
+            public string objectId
+            {
+                get;
+                set;
+            }
+            public int price
+            {
+                get;
+                set;
+            }
+        }
+
+        public class AppInventoryItem
+        {
+            public string name
+            {
+                get;
+                set;
+            }
+            public int model
+            {
+                get;
+                set;
+            }
+            public string objectId
+            {
+                get;
+                set;
+            }
+            public int price
+            {
+                get;
+                set;
+            }
+            public long secondsSinceList {
+                get;
+                set;
+            }
+            public int count
+            {
+                get;
+                set;
+            }
+            public int level
+            {
+                get;
+                set;
+            }
+            public bool isTradable
+            {
+                get;
+                set;
+            }
+            public AppInventoryItem(DbInventoryItem item)
+            {
+                this.name = item.Name;
+                this.model = item.Model;
+                this.objectId = item.ObjectId;
+                this.price = item.SellPrice;
+                this.secondsSinceList = DateTimeOffset.UtcNow.ToUnixTimeSeconds() - item.ListedTime;
+                this.count = item.Count;
+                this.level = item.Level;
+                this.isTradable = item.IsTradable;
+               // this.secondsSinceList = (ulong)DateTime.Now.Subtract(DateTime.UnixEpoch).TotalSeconds;
             }
         }
     }

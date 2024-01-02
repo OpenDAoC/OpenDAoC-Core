@@ -1,0 +1,140 @@
+﻿using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Threading.Tasks;
+using BlackthornLauncher;
+using DOL.Database;
+using log4net;
+using Microsoft.AspNetCore.Http;
+using Newtonsoft.Json;
+
+namespace DOL.GS
+{
+    public class BuyItem
+    {
+        private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
+        public static async Task Handle(HttpContext c)
+        {
+            using var reader = new StreamReader(c.Request.Body);
+            var body = await reader.ReadToEndAsync();
+
+            string btToken = c.Request.Headers["BT"];
+            if (string.IsNullOrEmpty(btToken))
+            {
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = "no auth"
+                });
+                return;
+            }
+
+            BuyItemDto dto = JsonConvert.DeserializeObject<BuyItemDto>(body);
+
+            log.Info($"API buy item {dto.objectId} for {dto.price}");
+            if (string.IsNullOrEmpty(dto.objectId) || dto.price <= 0)
+            {
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = "no objectid"
+                });
+                return;
+            }
+            GamePlayer player = BlackthornWebSocket.GetPlayerFromToken(btToken);
+            if (player == null)
+            {
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = "no player found"
+                });
+                return;
+            }
+           
+            DbInventoryItem item = DOL.GS.GameServer.Database.SelectObject<DbInventoryItem>(DB.Column("Inventory_ID").IsEqualTo(dto.objectId));
+            if (item == null)
+            {
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = $"Item not found",
+                });
+                return;
+            }
+            if (!item.IsTradable)
+            {
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = $"This is not sellable",
+                });
+                return;
+            }
+            if (!item.OwnerID.EndsWith("-forsale"))
+            {
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = $"This is not for sale"
+                });
+                return;
+            }
+            if (dto.price != item.SellPrice)
+            {
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = $"This item is listed for a different price"
+                });
+                return;
+            }
+            var emptySlot = player.Inventory.FindFirstEmptySlot(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+            if (emptySlot == eInventorySlot.Invalid)
+            {
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = $"Inventory full"
+                });
+                return;
+            }
+
+            if (!player.RemoveMoney(item.SellPrice))
+            {
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = $"You don't have enough money"
+                });
+                return;
+            }
+
+            item.SlotPosition = (int)emptySlot;
+            item.OwnerID = player.ObjectId;
+            item.SellPrice = 0;
+            player.Inventory.AddTradeItem(emptySlot, item);
+
+            MarketCache.RemoveItem(item);
+            DOL.GS.GameServer.Database.SaveObject(item);
+
+            await c.Response.WriteAsJsonAsync(new
+            {
+                success = true,
+            });
+        }
+    }
+    public class BuyItemDto
+    {
+        public string objectId
+        {
+            get;
+            set;
+        }
+        public int price
+        {
+            get;
+            set;
+        }
+    }
+}

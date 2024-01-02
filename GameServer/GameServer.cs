@@ -7,6 +7,7 @@ using System.Net.Http;
 using System.Net.Sockets;
 using System.Reflection;
 using System.Threading;
+using System.Threading.Tasks;
 using DOL.Config;
 using DOL.Database;
 using DOL.Database.Attributes;
@@ -561,12 +562,14 @@ namespace DOL.GS
 			}
 		}
 
-        #endregion
+		#endregion
 
-        public WebSocketServer WebSocketServer = null;
+		//  public WebSocketServer WebSocketServer = null;
 		#region Start
+		Task webServerTask = null;
 
-		DOL.GS.API.ApiHost WebServer = null;
+
+        DOL.GS.API.ApiHost WebServer = null;
         /// <summary>
         /// Starts the server
         /// </summary>
@@ -846,12 +849,14 @@ namespace DOL.GS
 
 					client.SendToDiscord(message);
 				}
-
+				webServerTask = new Task(() => WebSocketServer.StartWebSocketServer());
+				webServerTask.Start();
+				/*
 				WebSocketServer = new WebSocketServer("ws://localhost");
 
                 WebSocketServer.AddWebSocketService<BlackthornLauncher.BlackthornWebSocket>("/launcher");
 
-                WebSocketServer.Start();
+                WebSocketServer.Start();*/
                 log.Info($"WebSocketServer created");
 
 				if (log.IsInfoEnabled)

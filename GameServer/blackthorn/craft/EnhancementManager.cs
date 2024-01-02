@@ -224,7 +224,7 @@ namespace DOL.GS
 
             if (points > 10)
             {
-                player.Out.SendMessage($"[Tip] You can use lower value materials in order to gain more craft skill points!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage($"[Tip] You can use lower value materials in order to gain craft skill points!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 points = 10;
             }
 

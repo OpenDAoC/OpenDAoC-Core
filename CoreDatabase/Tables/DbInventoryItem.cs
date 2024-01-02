@@ -191,8 +191,17 @@ namespace DOL.Database
 			get { return m_charges1; }
 			set { Dirty = true;m_charges1 = value; }
 		}
-		
-		private DateTime m_lastUsedDateTime;	// last used DT
+
+        protected long m_ListedTime;
+        [DataElement(AllowDbNull = false)]
+        public virtual long ListedTime
+        {
+            get { return m_ListedTime; }
+            set { Dirty = true; m_ListedTime = value; }
+        }
+
+
+        private DateTime m_lastUsedDateTime;	// last used DT
 		public virtual int CanUseAgainIn
 		{
 			get
@@ -365,6 +374,7 @@ namespace DOL.Database
 			m_poisonSpellID = template.PoisonSpellID;
 			m_experience = template.Experience;
 			m_ownerLot = template.OwnerLot;
+			m_ListedTime = template.ListedTime;
 		}
 
         public int GetBonusAmount(int bonusID)
@@ -872,6 +882,8 @@ namespace DOL.Database
 
 			return str;
 		}
+
+
 
 	}
 }

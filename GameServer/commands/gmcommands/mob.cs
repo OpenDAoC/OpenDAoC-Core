@@ -2198,18 +2198,25 @@ namespace DOL.GS.Commands
 
 
 				var lootList = LootGeneratorTemplate.GetLootTemplatesForName(targetMob.LootListID);
-                foreach (DbLootTemplate lootTemplate in lootList.Values)
-                {
-                    DbItemTemplate drop = GameServer.Database.FindObjectByKey<DbItemTemplate>(lootTemplate.ItemTemplateID);
-                    if (drop == null)
-                        text.Add($"Item not found {lootTemplate.ItemTemplateID}");
-                    else
-                    {
-                        text.Add($"{drop.Id_nb}");
-                        text.Add($"		Count: {lootTemplate.Count} Chance: {lootTemplate.Chance}");
-                    }
+				if (lootList == null)
+				{
+					text.Add($"Loot list {targetMob.LootListID} not found");
+				}
+				else
+				{
+					foreach (DbLootTemplate lootTemplate in lootList.Values)
+					{
+						DbItemTemplate drop = GameServer.Database.FindObjectByKey<DbItemTemplate>(lootTemplate.ItemTemplateID);
+						if (drop == null)
+							text.Add($"Item not found {lootTemplate.ItemTemplateID}");
+						else
+						{
+							text.Add($"{drop.Id_nb}");
+							text.Add($"		Count: {lootTemplate.Count} Chance: {lootTemplate.Chance}");
+						}
 
-                }
+					}
+				}
 				/*
                 if (targetMob.NPCTemplate == null)
 				{

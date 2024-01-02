@@ -265,6 +265,7 @@ namespace DOL.GS.Quests
 
             for (int i = 0; i < (m_DQcustomProperties.Count / 2); i++)
             {
+                if (i >= m_collectItems.Count) continue;
                 if (m_collectItems.Count > 0 && m_collectItems[i] != null)
                 {
                     collectItem = m_collectItems[i];
