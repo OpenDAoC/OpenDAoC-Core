@@ -15,6 +15,7 @@ using log4net;
 using System.Collections.Specialized;
 using System.Text;
 using DOL.GS.Finance;
+using static DOL.GS.Quests.DQRQuestGoal;
 
 namespace DOL.GS.Quests
 {
@@ -41,12 +42,12 @@ namespace DOL.GS.Quests
 
         protected int m_step = 1;
         protected DBRewardQuest m_dataQuest = null;
+        protected List<DBRewardQuestStep> m_dataQuestSteps = new List<DBRewardQuestStep>();
         protected CharacterXRewardQuest m_charQuest = null;
         protected GameObject m_startObject = null;
         protected GameNPC m_startNPC = null;
         protected IDQRewardQStep m_customQuestStep = null;
         protected DQRQuestGoal newgoals = null;
-        protected string collectItem = "";
         protected string m_lastErrorText = "";
         protected int firstGoals = 0;
 
@@ -118,16 +119,23 @@ namespace DOL.GS.Quests
         /// An item given to a player when starting with a search.
         /// </summary>
 		/// 
-
+        /*
         protected List<string> m_questGoals = new List<string>(); // initial list of quest goals upon starting the quest
-        protected List<DQRQuestGoal.GoalType> m_goalType = new List<DQRQuestGoal.GoalType>(); // the quest goal types kill, interact etc
+        protected List<DQRQuestGoal.GoalType> m_goalType = new List<DQRQuestGoal.GoalType>(); // the quest goal types kill, interact etc*/
+
+        /*
         protected List<int> m_goalRepeatNo = new List<int>(); // how many times does goal need to be met ie (0/3)
         protected List<string> m_goalTargetName = new List<string>(); // the target object/NPC name for the goal		
         protected List<string> m_goalTargetText = new List<string>(); // target text, used for mob to say somethen when slain, or interact
+        */
+
+
         protected List<int> m_goalStepPosition = new List<int>(); // at what step is this goal created
-        protected List<string> m_advanceTexts = new List<string>(); // whisper text needed to advance an interact goal				
-        protected List<string> m_collectItems = new List<string>(); // the dummy itemtemplate a player must collect/deliver. Used for its icon image in journal
+        //protected List<string> m_advanceTexts = new List<string>(); // whisper text needed to advance an interact goal				
+        //protected List<string> m_collectItems = new List<string>(); // the dummy itemtemplate a player must collect/deliver. Used for its icon image in journal
         protected List<DQRQuestGoal> m_goals = new List<DQRQuestGoal>(); // list of all the goals for this quest
+        protected DQRQuestGoal m_currentStep = null;
+
         byte m_numOptionalRewardsChoice = 0; // how many optional rewards a player can choose at end of quest
         protected List<DbItemTemplate> m_optionalRewards = new List<DbItemTemplate>(); // itemtemplates of optional rewards
         protected List<DbItemTemplate> m_optionalRewardChoice = new List<DbItemTemplate>(); // itemtemplates of the chosen optional rewards upon completion
@@ -162,25 +170,6 @@ namespace DOL.GS.Quests
 
         #region Construction
 
-        /// <summary>
-        /// Add a goal for this quest. No unique indentifier
-        /// </summary>		
-        protected DQRQuestGoal AddGoal(string description, DQRQuestGoal.GoalType type, int targetNumber, string questItem, string targetObject)
-        {
-            var goal = new DQRQuestGoal("none", this, description, type, m_goals.Count + 1, targetNumber, questItem, targetObject);
-            m_goals.Add(goal);
-            return goal;
-        }
-
-        /// <summary>
-        /// Add a goal for this quest and give it a unique identifier
-        /// </summary>		
-        protected DQRQuestGoal AddGoal(string id, string description, DQRQuestGoal.GoalType type, int targetNumber, string questItem, string targetObject)
-        {
-            var goal = new DQRQuestGoal(id, this, description, type, m_goals.Count + 1, targetNumber, questItem, targetObject);
-            m_goals.Add(goal);
-            return goal;
-        }
 
         /// <summary>
         /// Create an empty Quest
@@ -257,22 +246,16 @@ namespace DOL.GS.Quests
             m_questPlayer = questingPlayer;
             m_step = 1;
             m_dataQuest = dataQuest;
+            m_dataQuestSteps = steps;
+
             m_charQuest = charQuest;
             ParseQuestData(steps);
             ParseDQCustomProperties();
 
+            //I don't understand what this does...
             firstGoals = m_goalStepPosition.Count(x => x == 1);
 
             Console.WriteLine($"Stage 2 add has {m_DQcustomProperties.Count} m_DQcustomProperties");
-            for (int i = 0; i < (m_DQcustomProperties.Count / 2); i++)
-            {
-                if (i >= m_collectItems.Count) continue;
-                if (m_collectItems.Count > 0 && m_collectItems[i] != null)
-                {
-                    collectItem = m_collectItems[i];
-                }
-                newgoals = AddGoal(m_questGoals[i], m_goalType[i], m_goalRepeatNo[i], collectItem, m_goalTargetName[i]);
-            }
         }
 
         /// <summary>
@@ -308,14 +291,6 @@ namespace DOL.GS.Quests
             {
                 Console.WriteLine($"num is {num}");
             }
-            for (int i = 0; i < firstGoals; i++)
-            {
-                if (m_collectItems.Count > 0 && m_collectItems[i] != null)
-                {
-                    collectItem = m_collectItems[i];
-                }
-                newgoals = AddGoal(m_questGoals[i], m_goalType[i], m_goalRepeatNo[i], collectItem, m_goalTargetName[i]);
-            }
         }
 
         [ScriptLoadedEvent]
@@ -327,6 +302,7 @@ namespace DOL.GS.Quests
 
 
         #endregion Construction
+
 
         #region Parse Quest Data
 
@@ -347,27 +323,41 @@ namespace DOL.GS.Quests
                 string[] parse1;
                 // quest goals
 
+                // protected DQRQuestGoal AddGoal(int dbStepId, string description, DQRQuestGoal.GoalType type, int targetNumber, string questItem, string targetObject)
+                //newgoals = AddGoal(dbStepId, m_questGoals[i], m_goalType[i], m_goalRepeatNo[i], collectItem, m_goalTargetName[i]);
+                // public DQRQuestGoal(int dbStepId, DQRewardQ quest, string description, GoalType type, int index, int target, string questItem, string targetobject)
+                // var goal = new DQRQuestGoal(dbStepId, this, description, type, m_goals.Count + 1, targetNumber, questItem, targetObject);
                 Console.WriteLine("Parsing " + steps.Count + " quest steps");
+                m_goals = new List<DQRQuestGoal>();
                 foreach (DBRewardQuestStep step in steps.OrderBy(a => a.Index))
                 {
                     string[] parse2 = step.QuestGoal.Split(';');
-                    m_questGoals.Add(parse2[0]);
+                    string stepGoal = parse2[0];
+                    //m_questGoals.Add(stepGoal);
                     m_goalStepPosition.Add(Convert.ToUInt16(parse2[1]));
 
-                    m_goalType.Add((DQRQuestGoal.GoalType)step.GoalType);
-                    m_goalRepeatNo.Add(step.GoalRepeatNo);
+                    //m_goalType.Add((DQRQuestGoal.GoalType)step.GoalType);
+                    //m_goalRepeatNo.Add(step.GoalRepeatNo);
 
-                    m_goalTargetName.Add(step.GoalTargetName);
-                    m_goalTargetText.Add(step.GoalTargetText);
+                   // m_goalTargetName.Add(step.GoalTargetName);
+                   // m_goalTargetText.Add(step.GoalTargetText);
 
-                    m_advanceTexts.Add(step.AdvanceText);
-
-                    m_collectItems.Add(step.CollectItemTemplate);
+                    //m_advanceTexts.Add(step.AdvanceText);
 
 
                     m_xOffset.Add(step.XOffset);
                     m_yOffset.Add(step.YOffset);
                     m_zoneID.Add(step.ZoneID);
+
+                    DQRQuestGoal goal = new DQRQuestGoal(step.ID, this, stepGoal, (DQRQuestGoal.GoalType)step.GoalType, step.Index, step.GoalRepeatNo, step.CollectItemTemplate, step.GoalTargetName);
+                    goal.AdvanceText = step.AdvanceText;
+                    goal.CollectionItemTemplate = step.CollectItemTemplate;
+                    goal.TargetText = step.GoalTargetText;
+                    goal.XOffset = step.XOffset;
+                    goal.YOffset = step.YOffset;
+                    goal.ZoneID = step.ZoneID;
+
+                    m_goals.Add(goal);
                 }
 
 
@@ -502,14 +492,7 @@ namespace DOL.GS.Quests
                     if (nextGoals == Step)
                     {
                         int index = m_goalStepPosition.IndexOf(nextGoals);
-                        collectItem = "";
-                        if (m_collectItems.Count > 0 && m_collectItems[index] != null)
-                        {
-                            collectItem = m_collectItems[index];
-                        }
-
-                        newgoals = AddGoal(m_questGoals[index], m_goalType[index], m_goalRepeatNo[index], collectItem, m_goalTargetName[index]);
-                        CurrentGoal = newgoals;// we do this , to check for an interactfinish goaltype
+                        CurrentGoal = Goals[index];// we do this , to check for an interactfinish goaltype
                     }
                 }
                 m_questPlayer.Out.SendQuestListUpdate();
@@ -744,28 +727,6 @@ namespace DOL.GS.Quests
             get { return m_dataQuest.Summary; }
         }
 
-        /// <summary>
-        /// ZoneID used for displaying quest dot on map
-        /// </summary>
-        public List<int> ZoneID
-        {
-            get { return m_zoneID; }
-        }
-
-        /// <summary>
-        /// xoffset used for displaying quest dot on map
-        /// </summary>
-        public List<int> XOffset
-        {
-            get { return m_xOffset; }
-        }
-        /// <summary>
-        /// yoffset used for displaying quest dot on map
-        /// </summary>
-        public List<int> YOffset
-        {
-            get { return m_yOffset; }
-        }
 
         /// <summary>
         /// Current step of this quest. Only used to determine if quest is completed or active. 0 = complete, 1 = active
@@ -945,7 +906,12 @@ namespace DOL.GS.Quests
             {
                 try
                 {
-                    return m_goalTargetText.Count > 0 ? m_goalTargetText[CurrentGoal.GoalIndex - 1] : string.Empty;
+                    if (CurrentGoal == null)
+                    {
+                        Console.WriteLine("GoalTargetText is null, no goal");
+                    }
+                    return CurrentGoal != null ? CurrentGoal.TargetText : string.Empty;
+                    //return m_goalTargetText.Count > 0 ? m_goalTargetText[CurrentGoal.GoalIndex - 1] : string.Empty;
                 }
                 catch (Exception ex)
                 {
@@ -965,9 +931,9 @@ namespace DOL.GS.Quests
             {
                 try
                 {
-                    if (m_advanceTexts.Count > 0 && CurrentGoal != null)
+                    if (CurrentGoal != null)
                     {
-                        return !string.IsNullOrEmpty(m_advanceTexts[CurrentGoal.GoalIndex]) ? m_advanceTexts[CurrentGoal.GoalIndex] : "";
+                        return CurrentGoal.AdvanceText;
                     }
                 }
                 catch (Exception ex)
@@ -1183,9 +1149,9 @@ namespace DOL.GS.Quests
             {
                 try
                 {
-                    if (m_collectItems.Count > 0)
+                    if (CurrentGoal != null)
                     {
-                        return m_collectItems[Step - 1];
+                        return CurrentGoal.CollectionItemTemplate;
                     }
                 }
                 catch (Exception ex)
@@ -1463,6 +1429,7 @@ namespace DOL.GS.Quests
                 }
             }
             m_charQuest.CustomPropertiesString = builder.ToString();
+            Console.WriteLine("m_charQuest.CustomPropertiesString " + m_charQuest.CustomPropertiesString);
             SaveIntoDatabase();
         }
         /// <summary>
@@ -1747,8 +1714,8 @@ namespace DOL.GS.Quests
 
             // Remove this quest from the players active quest list and either
             // Add or update the quest in the players finished list
-            m_questPlayer.Out.SendQuestListUpdate();
             m_questPlayer.QuestList.Remove(this, out byte qindex);
+            m_questPlayer.Out.SendQuestListUpdate();
 
             bool addq = true;
 
@@ -1915,12 +1882,18 @@ namespace DOL.GS.Quests
                     return false;
                 }
 
+                Console.WriteLine("Checking CheckTargetToGoalList with " + Goals.Count + " goals");
                 foreach (DQRQuestGoal goal in Goals)
                 {
-                    if (!goal.IsAchieved && goal.TargetObject.Equals(target.Name, StringComparison.OrdinalIgnoreCase) && goal.ZoneID1 == target.CurrentZone.ID)
+                    Console.WriteLine($"Goal -  IsAchieved:{goal.IsAchieved}  TargetObject:{goal.TargetObject} ZoneID1:{goal.ZoneID}");
+                    if (!goal.IsAchieved && goal.TargetObject.Equals(target.Name, StringComparison.OrdinalIgnoreCase) && goal.ZoneID == target.CurrentZone.ID)
                     {
+                        Console.WriteLine("fits");
                         CurrentGoal = goal;
                         return true;
+                    } else
+                    {
+                        Console.WriteLine("nop! index is " + goal.GoalIndex);
                     }
                 }
                 return false;
@@ -1994,7 +1967,7 @@ namespace DOL.GS.Quests
         /// </summary>		
         public virtual void OnPlayerWhisper(GamePlayer p, GameObject obj, string text)
         {
-            if (CurrentGoal != null && CurrentGoal.Type == DQRQuestGoal.GoalType.InteractWhisper && CurrentGoal.TargetObject == obj.Name && CurrentGoal.ZoneID1 == obj.CurrentZone.ID && text == CurrentGoal.AdvanceText)
+            if (CurrentGoal != null && CurrentGoal.Type == DQRQuestGoal.GoalType.InteractWhisper && CurrentGoal.TargetObject == obj.Name && CurrentGoal.ZoneID == obj.CurrentZone.ID && text == CurrentGoal.AdvanceText)
             {
                 AdvanceQuestStep(obj);
             }
@@ -2178,6 +2151,7 @@ namespace DOL.GS.Quests
     public class DQRQuestGoal
     {
         private DQRewardQ m_quest;
+        private int m_dbStepId;
         private string m_description;
         private int m_current, m_target;
         DbItemTemplate goalItem = null;
@@ -2196,8 +2170,9 @@ namespace DOL.GS.Quests
         /// <summary>
         /// Constructs a new QuestGoal.
         /// </summary>		
-        public DQRQuestGoal(string id, DQRewardQ quest, string description, GoalType type, int index, int target, string questItem, string targetobject)
+        public DQRQuestGoal(int dbStepId, DQRewardQ quest, string description, GoalType type, int index, int target, string questItem, string targetobject)
         {
+            m_dbStepId = dbStepId;
             m_quest = quest;
             m_description = description;
             Type = type;
@@ -2223,17 +2198,31 @@ namespace DOL.GS.Quests
         public GoalType Type { get; private set; }
 
         public int GoalIndex { get; }
+
+       
+
+
         /// <summary>
         /// Target object for this goal.
         /// </summary>
         public string TargetObject { get; } = "";
 
+        public string m_advanceText;
         /// <summary>
         /// Target object for this goal.
         /// </summary>
         public string AdvanceText
         {
-            get { return m_quest.AdvanceText; }
+            get { return m_advanceText; }
+            set { m_advanceText = value; }
+        }
+
+        public int DBStepID
+        {
+            get
+            {
+                return m_dbStepId;
+            }
         }
 
         /// <summary>
@@ -2254,12 +2243,14 @@ namespace DOL.GS.Quests
             {
                 if (m_quest.QuestPlayer == null)
                     return m_current;
-                String propertyValue = m_quest.GetDQCustomProperty(String.Format("goal{0}Current", GoalIndex));
+                String propertyValue = m_quest.GetDQCustomProperty(String.Format("step{0}Current", DBStepID));
                 if (propertyValue == null)
                 {
+                    Console.WriteLine("Resetting to 0, no proeprty value");
                     Current = 0;
                     return Current;
                 }
+                //Console.WriteLine("Current is " + propertyValue);
                 return Int16.Parse(propertyValue);
             }
             set
@@ -2268,7 +2259,7 @@ namespace DOL.GS.Quests
                     m_current = value;
                 else
                 {
-                    m_quest.SetDQCustomProperty(String.Format("goal{0}Current", GoalIndex), value.ToString());
+                    m_quest.SetDQCustomProperty(String.Format("step{0}Current", DBStepID), value.ToString());
                     m_quest.SaveIntoDatabase();
                 }
             }
@@ -2283,7 +2274,7 @@ namespace DOL.GS.Quests
             {
                 if (m_quest.QuestPlayer == null)
                     return m_current;
-                String propertyValue = m_quest.GetDQCustomProperty(String.Format("goal{0}Target", GoalIndex));
+                String propertyValue = m_quest.GetDQCustomProperty(String.Format("step{0}Target", DBStepID));
                 if (propertyValue == null)
                 {
                     Target = 0;
@@ -2297,7 +2288,7 @@ namespace DOL.GS.Quests
                     m_target = value;
                 else
                 {
-                    m_quest.SetDQCustomProperty(String.Format("goal{0}Target", GoalIndex), value.ToString());
+                    m_quest.SetDQCustomProperty(String.Format("step{0}Target", DBStepID), value.ToString());
                     m_quest.SaveIntoDatabase();
                 }
             }
@@ -2335,19 +2326,25 @@ namespace DOL.GS.Quests
             }
         }
         // goal location info to put red dot on map
-        public int ZoneID1
+        public int ZoneID
         {
-            get { return m_quest.ZoneID.ElementAtOrDefault(GoalIndex - 1); }
+            get;
+            set;
         }
 
-        public int XOffset1
+        public int XOffset
         {
-            get { return m_quest.XOffset.ElementAtOrDefault(GoalIndex - 1); }
+            get;
+            set;
         }
 
-        public int YOffset1
+        public int YOffset
         {
-            get { return m_quest.YOffset.ElementAtOrDefault(GoalIndex - 1); }
+            get;
+            set;
         }
+
+        public string CollectionItemTemplate { get; set; }
+        public string TargetText { get; set; }
     }
 }

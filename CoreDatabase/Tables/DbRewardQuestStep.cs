@@ -18,6 +18,7 @@
  */
 
 using DOL.Database.Attributes;
+using System;
 
 namespace DOL.Database
 {
@@ -42,6 +43,7 @@ namespace DOL.Database
         private int m_xOffset;
         private int m_yOffset;
         private int m_zoneID;
+        private int m_index;
 
         public DBRewardQuestStep()
         {
@@ -188,8 +190,8 @@ namespace DOL.Database
         [DataElement(AllowDbNull = true)]
         public int Index
         {
-            get { return m_Sorting; }
-            set { m_Sorting = value; Dirty = true; }
+            get { return m_index; }
+            set { m_index = value; Dirty = true; }
         }
     }
 }

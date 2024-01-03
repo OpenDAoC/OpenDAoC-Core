@@ -800,9 +800,9 @@ namespace DOL.GS.PacketHandler
                         pak.WriteShortLowEndian(0x00);  // unknown
                         pak.WriteShortLowEndian((ushort)goal.Type);
                         pak.WriteShortLowEndian(0x00);  // unknown
-                        pak.WriteShortLowEndian((ushort)goal.ZoneID1);
-                        pak.WriteShortLowEndian((ushort)goal.XOffset1);
-                        pak.WriteShortLowEndian((ushort)goal.YOffset1);
+                        pak.WriteShortLowEndian((ushort)goal.ZoneID);
+                        pak.WriteShortLowEndian((ushort)goal.XOffset);
+                        pak.WriteShortLowEndian((ushort)goal.YOffset);
                         pak.WriteByte((byte)((goal.IsAchieved) ? 0x01 : 0x00));
                         if (goal.QuestItem == null)
                         {
