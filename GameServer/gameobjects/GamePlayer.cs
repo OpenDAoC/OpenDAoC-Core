@@ -9259,6 +9259,7 @@ namespace DOL.GS
                     if (IsStealthed == false || player.CanDetect(this))
                     {
                         player.Out.SendPlayerCreate(this);
+                        player.Out.SendLivingEquipmentUpdate(this);
                     }
 
                     if (player.IsStealthed == false || CanDetect(player))
