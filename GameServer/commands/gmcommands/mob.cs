@@ -5,6 +5,7 @@ using System.Linq;
 using System.Net.Http;
 using System.Reflection;
 using System.Text;
+using System.Threading.Channels;
 using DOL.AI;
 using DOL.AI.Brain;
 using DOL.Database;
@@ -12,6 +13,8 @@ using DOL.GS.Housing;
 using DOL.GS.Movement;
 using DOL.GS.PacketHandler;
 using DOL.GS.Quests;
+using log4net;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace DOL.GS.Commands
 {
@@ -169,6 +172,7 @@ namespace DOL.GS.Commands
 						case "size": size(client, targetMob, args); break;
 						//case "translationid": translationid(client, targetMob, args); break;
 						case "name": name(client, targetMob, args); break;
+						case "lootlist": lootlist(client, targetMob, args); break;
 						case "suffix": suffix(client, targetMob, args); break;
 						case "guild": guild(client, targetMob, args); break;
 						case "examinearticle": examinearticle(client, targetMob, args); break;
@@ -745,7 +749,7 @@ namespace DOL.GS.Commands
 		//        GameNPC.RefreshTranslation(null, id);
 		//        targetMob.AddToWorld();
 
-		//        client.Out.SendMessage("Mob translation id changed to: " + id, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+		//        client.Out.SendMessage("Mob translation id changed to: " + id, eChatType.CT_System, eChatL	L_SystemWindow);
 		//    }
 		//    else
 		//        DisplaySyntax(client, args[1]);
@@ -770,8 +774,43 @@ namespace DOL.GS.Commands
 				DisplaySyntax(client, args[1]);
 			}
 		}
+        private void lootlist(GameClient client, GameNPC targetMob, string[] args)
+        {
+			string lootListId = args.Length >= 3 ? args[2] : "";
 
-		private void suffix(GameClient client, GameNPC targetMob, string[] args)
+            // /mob lootlist josh aoe
+            bool isAoe = args.Length >= 4 && args[3] == "aoe";
+
+            if (lootListId != "")
+            {
+				if (isAoe)
+				{
+					int changed = 0;
+					foreach (GameNPC npc in targetMob.GetNPCsInRadius(5000))
+					{
+						if (npc.Level == targetMob.Level && npc.Name == targetMob.Name)
+						{
+							npc.LootListID = lootListId;
+                            npc.SaveIntoDatabase();
+							changed += 1;
+						}
+                    }
+                    client.Out.SendMessage($"Changed {changed} mobs with name {targetMob.Name} and level {targetMob.Level} lootlistids to {lootListId}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                }
+				else
+				{
+
+                    targetMob.LootListID = lootListId;
+					targetMob.SaveIntoDatabase();
+                    client.Out.SendMessage($"Changed mob with name {targetMob.Name} and level {targetMob.Level} lootlistid to {lootListId}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                }
+            }
+            else
+            {
+                DisplaySyntax(client, args[1]);
+            }
+        }
+        private void suffix(GameClient client, GameNPC targetMob, string[] args)
 		{
 			if (targetMob.GetType().IsSubclassOf(typeof(GameMovingObject)))
 			{
@@ -2136,9 +2175,157 @@ namespace DOL.GS.Commands
 					targetMob.DropLoot(client.Player);
 					return;
 				}
+                // generated loots go in inventory
+                if (args.Length > 3 && args[3] == "invbulk")
+                {
+                    var lootList = LootGeneratorTemplate.GetLootTemplatesForName(targetMob.LootListID);
 
-				DbItemTemplate[] templates = LootMgr.GetLoot(targetMob, client.Player);
-				DisplayMessage(client, "[ " + targetMob.Name + "'s Loot Table ]\n\n");
+					List<string> mobLoot = new List<string>();
+					foreach (DbLootTemplate lootTemplate in lootList.Values)
+					{
+						DbItemTemplate drop = GameServer.Database.FindObjectByKey<DbItemTemplate>(lootTemplate.ItemTemplateID);
+						if (drop != null)
+						{
+							mobLoot.Add(drop.Name);
+
+                        }
+					}
+
+                    for (int i = 0; i < 100; i++)
+					{
+						targetMob.AddXPGainer(client.Player, 1);
+						targetMob.DropLoot(client.Player);
+                    }
+					
+                    client.Player.Out.SendMessage($" ", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    foreach (var grp in client.Player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack).GroupBy(a => a.Name))
+					{
+						if (!mobLoot.Contains(grp.Key)) continue;
+						client.Player.Out.SendMessage($"{grp.Key} x{grp.ToList().Count}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+					}
+                    return;
+                }
+                // generated loots go in inventory
+                if (args.Length > 3 && args[3] == "invbulk2")
+                {
+                    var lootList = LootGeneratorTemplate.GetLootTemplatesForName(targetMob.LootListID);
+                    List<DbItemTemplate> itemDrops = new List<DbItemTemplate>();
+                    foreach (DbLootTemplate lootTemplate in lootList.Values)
+                    {
+                        DbItemTemplate drop = GameServer.Database.FindObjectByKey<DbItemTemplate>(lootTemplate.ItemTemplateID);
+                        if (drop != null)
+                        {
+                            itemDrops.Add(drop);
+                        }
+                    
+					}
+
+					Dictionary<string, int> itemXCount = new Dictionary<string, int>();
+					for (int i = 1; i < 1000; i++)
+					{
+						foreach (var drop in itemDrops)
+						{
+							if (5 >= Util.Random(1, 100))
+							{
+								if (!itemXCount.ContainsKey(drop.Name))
+								{
+									itemXCount.Add(drop.Name, 0);
+								}
+								itemXCount[drop.Name] += 1;
+							}
+                        }
+					}
+                    client.Player.Out.SendMessage($" ", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    foreach (var kvp in itemXCount.OrderByDescending(a => a.Value))
+                    {
+                        client.Player.Out.SendMessage($"{kvp.Key} x{kvp.Value}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    }
+                    return;
+                }
+                // generated loots go in inventory
+                if (args.Length > 3 && args[3] == "invbulk3")
+                {
+                    var lootList = LootGeneratorTemplate.GetLootTemplatesForName(targetMob.LootListID);
+                    List<DbItemTemplate> dbitemDrops = new List<DbItemTemplate>();
+                    foreach (DbLootTemplate lootTemplate in lootList.Values)
+                    {
+                        DbItemTemplate drop = GameServer.Database.FindObjectByKey<DbItemTemplate>(lootTemplate.ItemTemplateID);
+                        if (drop != null)
+                        {
+                            dbitemDrops.Add(drop);
+                        }
+
+                    }
+					List<string> itemDropNames = dbitemDrops.Select(A => A.Name).ToList();
+
+                    Dictionary<string, int> itemXCount = new Dictionary<string, int>();
+                    for (int i = 1; i < 1000; i++)
+                    {
+                        DbItemTemplate[] itemDrops = LootMgr.GetLoot(targetMob, client.Player);
+                        foreach (var drop in itemDrops)
+                        {
+							if (!itemDropNames.Contains(drop.Name)) continue;
+    
+
+                            if (!itemXCount.ContainsKey(drop.Name))
+                            {
+                                itemXCount.Add(drop.Name, 0);
+                            }
+                            itemXCount[drop.Name] += 1;
+                            
+                        }
+                    }
+
+                    client.Player.Out.SendMessage($" ", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    foreach (var kvp in itemXCount.OrderByDescending(a => a.Value))
+                    {
+                        client.Player.Out.SendMessage($"{kvp.Key} x{kvp.Value}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    }
+                    return;
+                }
+                if (args.Length > 3 && args[3] == "invbulk4")
+                {
+                    var lootList = LootGeneratorTemplate.GetLootTemplatesForName(targetMob.LootListID);
+                    List<DbItemTemplate> dbitemDrops = new List<DbItemTemplate>();
+                    foreach (DbLootTemplate lootTemplate in lootList.Values)
+                    {
+                        DbItemTemplate drop = GameServer.Database.FindObjectByKey<DbItemTemplate>(lootTemplate.ItemTemplateID);
+                        if (drop != null)
+                        {
+                            dbitemDrops.Add(drop);
+                        }
+
+                    }
+                    List<string> itemDropNames = dbitemDrops.Select(A => A.Name).ToList();
+
+                    Dictionary<string, int> itemXCount = new Dictionary<string, int>();
+
+					double div = 1.0d / (double)dbitemDrops.Count;
+					client.Player.Say($"Div is {div}");
+                    for (int i = 1; i < 1000; i++)
+                    {
+						double gend = Util.RandomDouble();
+						int index = (int)Math.Floor((double)gend / (double)div);
+
+						DbItemTemplate drop = dbitemDrops[index];//.OrderBy(a => Util.Random(1, 10000)).FirstOrDefault();
+                        if (!itemDropNames.Contains(drop.Name)) continue;
+
+                        if (!itemXCount.ContainsKey(drop.Name))
+                        {
+                            itemXCount.Add(drop.Name, 0);
+                        }
+                        itemXCount[drop.Name] += 1;
+                    }
+
+                    client.Player.Out.SendMessage($" ", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    foreach (var kvp in itemXCount.OrderByDescending(a => a.Value))
+                    {
+                        client.Player.Out.SendMessage($"{kvp.Key} x{kvp.Value}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    }
+                    return;
+                }
+                DbItemTemplate[] templates = LootMgr.GetLoot(targetMob, client.Player);
+				DisplayMessage(client, "[ " + targetMob.Name + "'s Loot Table - (" + targetMob.LootListID + ")]\n\n");
 				foreach (DbItemTemplate temp in templates)
 				{
 					string message = string.Format("Name: {0}, Id_nb: {1}", temp.Name, temp.Id_nb);

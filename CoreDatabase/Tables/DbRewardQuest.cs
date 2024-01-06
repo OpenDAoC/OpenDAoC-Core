@@ -29,13 +29,12 @@ namespace DOL.Database
     public class DBRewardQuest : DataObject
     {
         private int m_id;
-        private string m_questName;
+        private string m_name;
         private string m_startNPC;
         private ushort m_startRegionID;
         private string m_storyText;
         private string m_summary;
         private string m_acceptText;
-        private int m_stepCount;
         private string m_finishNPC; // maybe dont need		
         private ushort m_maxCount;
         private byte m_minLevel;
@@ -68,10 +67,10 @@ namespace DOL.Database
         /// The name of this quest
         /// </summary>
         [DataElement(Varchar = 255, AllowDbNull = false)]
-        public string QuestName
+        public string Name
         {
-            get { return m_questName; }
-            set { m_questName = value; Dirty = true; }
+            get { return m_name; }
+            set { m_name = value; Dirty = true; }
         }
 
         /// <summary>
@@ -123,15 +122,7 @@ namespace DOL.Database
             get { return m_acceptText; }
             set { m_acceptText = value; Dirty = true; }
         }
-        /// <summary>
-        /// How many steps in this quest? used to display goals at certain stages of quest
-        /// </summary>
-        [DataElement(AllowDbNull = true)]
-        public int StepCount
-        {
-            get { return m_stepCount; }
-            set { m_stepCount = value; Dirty = true; }
-        }
+
 
         /// <summary>
         /// The NPC name who finishes the quest

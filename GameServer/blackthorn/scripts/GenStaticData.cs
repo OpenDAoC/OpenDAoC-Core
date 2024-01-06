@@ -227,8 +227,8 @@ namespace DOL.GS.GameEvents
             log.Info("Generating static data");
 
 
-            FixBrokenStaffs();
-            FixBrokenWeapons();
+            //FixBrokenStaffs();
+            //FixBrokenWeapons();
 
             string[] ClothSalvageList = new string[30];
             #region Cloth Squares
@@ -654,6 +654,7 @@ namespace DOL.GS.GameEvents
 517 thick carapace
 
             ";
+            /*
             var spll = clothSquareTrashloot.Split("\n");
             foreach (string ll in spll)
             {
@@ -671,7 +672,7 @@ namespace DOL.GS.GameEvents
                 }
 
             }
-
+            */
             string ggg = "";
             /*
             foreach (var item in items.OrderByDescending(a => a.Level))

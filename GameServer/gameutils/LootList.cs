@@ -18,6 +18,7 @@
  */
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using DOL.Database;
 
 namespace DOL.GS
@@ -86,12 +87,12 @@ namespace DOL.GS
 			if (list.DropCount > DropCount)
 				DropCount = list.DropCount;
 		}
-
-		/// <summary>
-		/// Returns a list of DbItemTemplates chosen from Random and Fixed loot.
-		/// </summary>
-		/// <returns></returns>
-		public DbItemTemplate[] GetLoot()
+        private static Random rng = new Random();
+        /// <summary>
+        /// Returns a list of DbItemTemplates chosen from Random and Fixed loot.
+        /// </summary>
+        /// <returns></returns>
+        public DbItemTemplate[] GetLoot()
 		{
 			List<DbItemTemplate> loot = new List<DbItemTemplate>(m_fixedItemDrops.Count + DropCount);
 			loot.AddRange(m_fixedItemDrops);
@@ -125,10 +126,14 @@ namespace DOL.GS
 
 				// new logic
 				var lootCandidates = new List<LootEntry>();
-				foreach (LootEntry lootEntry in m_randomItemDrops)
+				//Console.WriteLine("m_randomItemDrops.count " + m_randomItemDrops.Count);
+				foreach (LootEntry lootEntry in m_randomItemDrops.OrderBy(a => rng.Next()))
 				{
-					if (lootEntry.Chance >= Util.Random(1, 100))
-						lootCandidates.Add(lootEntry);
+					if (lootEntry.Chance >= Util.Random(1, 100) && loot.Count < DropCount)
+					{
+						//lootCandidates.Add(lootEntry);
+                        loot.Add(lootEntry.ItemTemplate);
+                    }
 				}
 				// At this point, the candidate list is filled with items that passed
 				// the %chance to drop, so we need to put DropCount of them into the return loot object.
@@ -141,14 +146,20 @@ namespace DOL.GS
 
 				if (lootCandidates.Count > 0)
 				{
+					for (int i = 0; i < DropCount && i < lootCandidates.Count; i++)
+					{
+                        loot.Add(lootCandidates[i].ItemTemplate);
+                    }
+					
+					/*
 					for (int i = 0; (i < DropCount && lootCandidates.Count != 0); i++)
 					{
 						int tmpidx = Util.Random(lootCandidates.Count - 1);
 						loot.Add(lootCandidates[tmpidx].ItemTemplate);
 						if (--(lootCandidates[tmpidx].Count) <= 0)
 							lootCandidates.RemoveAt(tmpidx);
-					}
-
+					}*/
+					
 				}
 			}
 

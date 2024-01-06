@@ -448,7 +448,7 @@ namespace DOL.GS
             {
                 
 
-                Console.WriteLine($"there are {Trashloot.Count} Trashloot items");
+                //Console.WriteLine($"there are {Trashloot.Count} Trashloot items");
                 if (player == null)
                 {
                     return loot;
@@ -498,7 +498,7 @@ namespace DOL.GS
                     chance += 20;
                 }
 
-                Console.WriteLine($"{chance} chance to drop");
+                //Console.WriteLine($"{chance} chance to drop");
                 if (!Util.Chance(chance))
                     return loot;
 

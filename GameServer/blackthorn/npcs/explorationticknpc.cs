@@ -18,8 +18,10 @@ public class ExplorationAreaControllerNPC : GameNPC
     public override bool AddToWorld()
     {
         bool added = base.AddToWorld();
-
-        AddArea();
+        if (added)
+        {
+            AddArea();
+        }
 
 
         return added;
@@ -73,6 +75,11 @@ public class ExplorationAreaControllerNPC : GameNPC
         area.controller = this;
         area.CanBroadcast = true;
         area.DisplayMessage = true;
+        if (area == null)
+        {
+            Console.WriteLine($"null area for exploration tick npc... " + this.Name);
+            return;
+        }
         region.AddArea(area);
     }
     public override bool RemoveFromWorld()

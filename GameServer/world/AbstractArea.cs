@@ -46,7 +46,7 @@ namespace DOL.GS
 		/// Constant holding max number of areas per zone, increase if more ares are needed,
 		/// this will slightly increase memory usage on server
 		/// </summary>
-		public const ushort MAX_AREAS_PER_ZONE = 50;
+		public const ushort MAX_AREAS_PER_ZONE = 100;
 
 		/// <summary>
 		/// The ID of the Area eg. 15 ( == index in Region.m_areas array)

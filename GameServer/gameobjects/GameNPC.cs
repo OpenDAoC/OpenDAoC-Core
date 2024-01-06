@@ -1,10 +1,3 @@
-using System;
-using System.Collections;
-using System.Collections.Concurrent;
-using System.Collections.Generic;
-using System.Collections.Specialized;
-using System.Linq;
-using System.Reflection;
 using DOL.AI;
 using DOL.AI.Brain;
 using DOL.Database;
@@ -18,6 +11,13 @@ using DOL.GS.ServerProperties;
 using DOL.GS.Styles;
 using DOL.Language;
 using ECS.Debug;
+using System;
+using System.Collections;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Collections.Specialized;
+using System.Linq;
+using System.Reflection;
 
 namespace DOL.GS
 {
@@ -4186,8 +4186,43 @@ namespace DOL.GS
 		{
 			if (IsSilent || ambientTexts == null || ambientTexts.Count == 0) return;
 			if (trigger == eAmbientTrigger.interact && living == null) return; // Do not trigger interact messages with a corpse
-			List<DbMobXAmbientBehavior> mxa = (from i in ambientTexts where i.Trigger == trigger.ToString() select i).ToList();
-			if (mxa.Count == 0) return;
+			//List<DbMobXAmbientBehavior> mxa = (from i in ambientTexts where i.Trigger == trigger.ToString() select i).ToList();
+			List<DbMobXAmbientBehavior> mxa = ambientTexts.Where(a => a.Trigger == trigger.ToString() ).ToList();
+
+            foreach (DbMobXAmbientBehavior behavior in mxa.ToList())
+			{
+				if (behavior.RequiredQuestStep != 0)
+				{
+					if (living is GamePlayer player)
+					{
+						if (player.QuestList.Keys.Count == 0)
+						{
+                            mxa.Remove(behavior);
+                        }
+						foreach (var quest in player.QuestList.Keys)
+						{
+							if (quest is DQRewardQ dq)
+							{
+								if (!dq.Goals.Exists(a => a.DBStepID == behavior.RequiredQuestStep))
+								{
+									Console.WriteLine($"Step does not exist! {behavior.RequiredQuestStep}");
+									mxa.Remove(behavior);
+								} else
+								{
+									Console.WriteLine($"Step exists :)");
+								}
+							}
+						}
+					}
+				}
+			}
+			
+
+            if (mxa.Count == 0) return;
+
+
+
+
 
 			// grab random sentence
 			var chosen = mxa[Util.Random(mxa.Count - 1)];

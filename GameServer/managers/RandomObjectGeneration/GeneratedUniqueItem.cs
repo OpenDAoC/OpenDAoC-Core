@@ -166,7 +166,6 @@ namespace DOL.GS {
             //if staff and magic..... focus
             this.GenerateMagicalBonuses(toa);
 
-            this.Color = GetRandomColorForRealm(realm);
 
             this.IsDropable = true;
             this.IsPickable = true;

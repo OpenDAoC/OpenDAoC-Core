@@ -49,7 +49,6 @@ namespace DOL.GS.Quests
         protected IDQRewardQStep m_customQuestStep = null;
         protected DQRQuestGoal newgoals = null;
         protected string m_lastErrorText = "";
-        protected int firstGoals = 0;
 
         /// <summary>
         /// In order to avoid conflicts with scripted quests data quest ID's are added to this number when sending a quest ID to the client
@@ -130,7 +129,6 @@ namespace DOL.GS.Quests
         */
 
 
-        protected List<int> m_goalStepPosition = new List<int>(); // at what step is this goal created
         //protected List<string> m_advanceTexts = new List<string>(); // whisper text needed to advance an interact goal				
         //protected List<string> m_collectItems = new List<string>(); // the dummy itemtemplate a player must collect/deliver. Used for its icon image in journal
         protected List<DQRQuestGoal> m_goals = new List<DQRQuestGoal>(); // list of all the goals for this quest
@@ -252,8 +250,6 @@ namespace DOL.GS.Quests
             ParseQuestData(steps);
             ParseDQCustomProperties();
 
-            //I don't understand what this does...
-            firstGoals = m_goalStepPosition.Count(x => x == 1);
 
             Console.WriteLine($"Stage 2 add has {m_DQcustomProperties.Count} m_DQcustomProperties");
         }
@@ -283,14 +279,6 @@ namespace DOL.GS.Quests
 
             ParseQuestData(steps);
             ParseDQCustomProperties();
-
-            firstGoals = m_goalStepPosition.Count(x => x == 1);
-
-            Console.WriteLine($"Stage 3 has {m_goalStepPosition.Count} m_goalStepPosition firstGoals is {firstGoals}");
-            foreach (var num in m_goalStepPosition)
-            {
-                Console.WriteLine($"num is {num}");
-            }
         }
 
         [ScriptLoadedEvent]
@@ -331,11 +319,6 @@ namespace DOL.GS.Quests
                 m_goals = new List<DQRQuestGoal>();
                 foreach (DBRewardQuestStep step in steps.OrderBy(a => a.Index))
                 {
-                    string[] parse2 = step.QuestGoal.Split(';');
-                    string stepGoal = parse2[0];
-                    //m_questGoals.Add(stepGoal);
-                    m_goalStepPosition.Add(Convert.ToUInt16(parse2[1]));
-
                     //m_goalType.Add((DQRQuestGoal.GoalType)step.GoalType);
                     //m_goalRepeatNo.Add(step.GoalRepeatNo);
 
@@ -349,10 +332,10 @@ namespace DOL.GS.Quests
                     m_yOffset.Add(step.YOffset);
                     m_zoneID.Add(step.ZoneID);
 
-                    DQRQuestGoal goal = new DQRQuestGoal(step.ID, this, stepGoal, (DQRQuestGoal.GoalType)step.GoalType, step.Index, step.GoalRepeatNo, step.CollectItemTemplate, step.GoalTargetName);
+                    DQRQuestGoal goal = new DQRQuestGoal(step.ID, this, step.Description, (DQRQuestGoal.GoalType)step.StepType, step.Index, step.RepeatNo, step.CollectItemTemplate, step.TargetName);
                     goal.AdvanceText = step.AdvanceText;
                     goal.CollectionItemTemplate = step.CollectItemTemplate;
-                    goal.TargetText = step.GoalTargetText;
+                    goal.TargetText = step.TargetText;
                     goal.XOffset = step.XOffset;
                     goal.YOffset = step.YOffset;
                     goal.ZoneID = step.ZoneID;
@@ -439,7 +422,7 @@ namespace DOL.GS.Quests
 
             catch (Exception ex)
             {
-                string errorText = "Error parsing quest data for " + m_dataQuest.QuestName + " (" + m_dataQuest.ID + "), last string to parse = '" + lastParse + "'.";
+                string errorText = "Error parsing quest data for " + m_dataQuest.Name + " (" + m_dataQuest.ID + "), last string to parse = '" + lastParse + "'.";
                 log.Error(errorText, ex);
                 m_lastErrorText += " " + errorText + " " + ex.Message;
             }
@@ -487,12 +470,20 @@ namespace DOL.GS.Quests
         {
             try
             {
+                /*
                 foreach (int nextGoals in m_goalStepPosition)
                 {
                     if (nextGoals == Step)
                     {
                         int index = m_goalStepPosition.IndexOf(nextGoals);
                         CurrentGoal = Goals[index];// we do this , to check for an interactfinish goaltype
+                    }
+                }*/
+                foreach (var goal in Goals)
+                {
+                    if (!goal.IsAchieved)
+                    {
+                        CurrentGoal = goal;
                     }
                 }
                 m_questPlayer.Out.SendQuestListUpdate();
@@ -520,7 +511,7 @@ namespace DOL.GS.Quests
         /// </summary>
         public override string Name
         {
-            get { return m_dataQuest.QuestName; }
+            get { return m_dataQuest.Name; }
         }
 
 
@@ -746,14 +737,6 @@ namespace DOL.GS.Quests
                     }
                 }
             }
-        }
-
-        /// <summary>
-        /// Current step of this quest. Only used to determine if quest is completed or active. 0 = complete, 1 = active
-        /// </summary>
-        public int StepCount
-        {
-            get { return m_dataQuest.StepCount; }
         }
 
         /// <summary>
@@ -1316,7 +1299,7 @@ namespace DOL.GS.Quests
             }
             ++Step;
             // all current goals are completed, increase step so we can see if there are more Steps
-            if (Step <= StepCount)
+            if (Step <= Goals.Count)
             {
                 AddNewGoals();
                 return false;
@@ -1463,6 +1446,29 @@ namespace DOL.GS.Quests
         {
             try
             {
+                GamePlayer player = sender as GamePlayer;
+                if (player != null)
+                {
+                    foreach (AbstractQuest quest in player.QuestList.Keys)
+                    {
+                        // Handle Data Reward Quest here.
+
+                        DQRewardQ dqrQuest = null;
+                        if (quest is DQRewardQ)
+                        {
+                            dqrQuest = (DQRewardQ)quest;
+                            if (dqrQuest == null) continue;
+                            foreach (var goal in dqrQuest.Goals)
+                            {
+                                if (goal.IsAchieved) continue;
+                                
+                            }
+                            
+                        }
+                    }
+
+                }
+
                 // Interact to check quest offer
                 if (e == GameObjectEvent.Interact)
                 {
@@ -1504,7 +1510,6 @@ namespace DOL.GS.Quests
                 if (e == GamePlayerEvent.EnemyKilled)
                 {
                     var a = args as EnemyKilledEventArgs;
-                    var player = sender as GamePlayer;
                     GameLiving killed = a.Target;
 
                     OnEnemyKilled(player, killed);

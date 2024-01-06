@@ -18,7 +18,6 @@
  */
 
 using DOL.Database.Attributes;
-using System;
 
 namespace DOL.Database
 {
@@ -32,19 +31,20 @@ namespace DOL.Database
         private int m_id;
         private int m_questId;
 
-        private string m_questGoal;
-        private byte m_goalType;
-        private ushort m_goalRepeatNo;
-        private string m_goaltargetName;
-        private string m_goaltargetText;
-        private string m_goaladvanceText;
+        private string m_Description;
+        private byte m_stepType;
+        private ushort m_repeatNo;
+        private string m_targetName;
+        private string m_targetText;
+        private string m_advanceText;
         private string m_collectItemTemplate;
         private string m_classType;
         private int m_xOffset;
         private int m_yOffset;
         private int m_zoneID;
         private int m_index;
-
+        private ushort m_TargetRegionID;
+        private object m_requirement;
         public DBRewardQuestStep()
         {
         }
@@ -64,53 +64,60 @@ namespace DOL.Database
         }
 
         /// <summary>
-        /// Goal description and what step it is given. 
+        /// step description and what step it is given. 
         /// </summary>
         [DataElement(AllowDbNull = true)]
-        public string QuestGoal
+        public string Description
         {
-            get { return m_questGoal; }
-            set { m_questGoal = value; Dirty = true; }
+            get { return m_Description; }
+            set { m_Description = value; Dirty = true; }
         }
 
         /// <summary>
         /// Type of each step (kill, give, collect, etc)		
         /// </summary>
         [DataElement(AllowDbNull = true)]
-        public byte GoalType
+        public byte StepType
         {
-            get { return m_goalType; }
-            set { m_goalType = value; Dirty = true; }
+            get { return m_stepType; }
+            set { m_stepType = value; Dirty = true; }
         }
 
         /// <summary>
         /// how many times goal must be repeated to be achieved
         /// </summary>
         [DataElement(AllowDbNull = true)]
-        public ushort GoalRepeatNo
+        public ushort RepeatNo
         {
-            get { return m_goalRepeatNo; }
-            set { m_goalRepeatNo = value; Dirty = true; }
+            get { return m_repeatNo; }
+            set { m_repeatNo = value; Dirty = true; }
         }
 
         /// <summary>
         /// Name of the target for each step		
         /// </summary>
         [DataElement(AllowDbNull = true)]
-        public string GoalTargetName
+        public string TargetName
         {
-            get { return m_goaltargetName; }
-            set { m_goaltargetName = value; Dirty = true; }
+            get { return m_targetName; }
+            set { m_targetName = value; Dirty = true; }
+        } 
+
+        [DataElement(AllowDbNull = false)]
+        public ushort TargetRegionID
+        {
+            get { return m_TargetRegionID; }
+            set { m_TargetRegionID = value; Dirty = true; }
         }
 
         /// <summary>
         /// Text a target will say to player 		
         /// </summary>
         [DataElement(AllowDbNull = true)]
-        public string GoalTargetText
+        public string TargetText
         {
-            get { return m_goaltargetText; }
-            set { m_goaltargetText = value; Dirty = true; }
+            get { return m_targetText; }
+            set { m_targetText = value; Dirty = true; }
         }
 
         /// <summary>
@@ -120,8 +127,8 @@ namespace DOL.Database
         [DataElement(AllowDbNull = true)]
         public string AdvanceText
         {
-            get { return m_goaladvanceText; }
-            set { m_goaladvanceText = value; Dirty = true; }
+            get { return m_advanceText; }
+            set { m_advanceText = value; Dirty = true; }
         }
 
         /// <summary>
@@ -192,6 +199,14 @@ namespace DOL.Database
         {
             get { return m_index; }
             set { m_index = value; Dirty = true; }
+        }
+
+
+        [DataElement(AllowDbNull = true)]
+        public object Requirement
+        {
+            get { return m_requirement; }
+            set { m_requirement = value; Dirty = true; }
         }
     }
 }

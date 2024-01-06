@@ -22,6 +22,7 @@ using System.Collections;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using System.Reflection;
 using System.Threading;
 using DOL.Database;
@@ -228,9 +229,9 @@ namespace DOL.GS
             m_graveStones = new Hashtable();
 
             m_zones = new List<Zone>();
-            m_ZoneAreas = new ushort[64][];
-            m_ZoneAreasCount = new ushort[64];
-            for (int i = 0; i < 64; i++)
+            m_ZoneAreas = new ushort[100][];
+            m_ZoneAreasCount = new ushort[100];
+            for (int i = 0; i < 100; i++)
             {
                 m_ZoneAreas[i] = new ushort[AbstractArea.MAX_AREAS_PER_ZONE];
             }
@@ -1386,7 +1387,11 @@ namespace DOL.GS
                     {
                         for (int i = 0; i < m_ZoneAreasCount[zoneIndex]; i++)
                         {
-                            IArea area = (IArea)m_Areas[m_ZoneAreas[zoneIndex][i]];
+                            var one = m_ZoneAreas[zoneIndex];
+
+                            ushort id = one[i];
+
+                            IArea area = (IArea)m_Areas[id];
                             if (area.IsContaining(p, checkZ))
                             {
                                 areas.Add(area);
@@ -1395,9 +1400,14 @@ namespace DOL.GS
                     }
                     catch (Exception e)
                     {
-                        log.Error("GetArea exception.Area count " + m_ZoneAreasCount[zoneIndex], e);
-                        log.Error($"zoneIndex: {zoneIndex}, zoneId: {zone.ID}, regionId: {zone.ZoneRegion}, m_ZoneAreas.length {m_ZoneAreas.Length}  p: {p.ToString()}");
-                        log.Error($"m_ZoneAreas[zoneIndex] {m_ZoneAreas[zoneIndex].Length}");
+                        log.Error("GetArea exception");
+                        log.Error($"m_ZoneAreasCount: {m_ZoneAreasCount.Length}");
+                        log.Error($"m_ZoneAreasCount[zoneIndex]: {m_ZoneAreasCount[zoneIndex]}");
+                        log.Error($"zoneIndex: {zoneIndex}, zoneId: {zone.ID}, regionId: {zone.ZoneRegion}  p: {p.ToString()}");
+                        log.Error("Exception", e);
+                        log.Error(" ");
+                        log.Error(" ");
+                        log.Error(" ");
                     }
                 }
 
@@ -1425,9 +1435,10 @@ namespace DOL.GS
                     }
                     catch (Exception e)
                     {
-                        log.Error("GetArea exception.Area count " + m_ZoneAreasCount[zoneIndex], e);
+                        log.Error("Onea GetArea exception.Area count " + m_ZoneAreasCount[zoneIndex], e);
                         log.Error($"zoneIndex: {zoneIndex}, zoneId: {zone.ID}, regionId: {zone.ZoneRegion}, m_ZoneAreas.length {m_ZoneAreas.Length}");
                         log.Error($"m_ZoneAreas[zoneIndex] {m_ZoneAreas[zoneIndex].Length}");
+                        log.Error(" ");
                     }
                 }
                 
