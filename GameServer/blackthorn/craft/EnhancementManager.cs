@@ -211,20 +211,53 @@ namespace DOL.GS
             player.Inventory.RemoveCountFromStack(bars, salvage.Count);
             DbItemUnique unique = new DbItemUnique(weapon.Template);
 
-            int tierGap;
-            bool canImproveItem = EnhancementManager.CanImproveItem(player, weapon, craftSkill, out tierGap);
+            //bool canImproveItem = EnhancementManager.CanImproveItem(player, weapon, craftSkill, out tierGap);
+
+            int playerCraftSkill = player.GetCraftingSkillValue(craftSkill);
+            int playerCraftSkillTier = (int)Math.Floor((double)playerCraftSkill / 100) + 1;
+
+            int combinedTier = (int)Math.Floor(((double)playerCraftSkillTier + (double)salvageMat.Tier) / 2);
+
 
 
             int itemCraftSkill = weapon.Level * 20;
             int itemTier = EnhancementManager.GetSkillTier(itemCraftSkill);
 
-            int gap = (itemTier - salvageMat.Tier);
-            int points = (10 - (gap * 2));
-            player.Debug($"materialTier: {salvageMat.Tier}, itemTier: {tierGap}, points {points}, gap {gap}");
+            int effectiveTierDifference =  combinedTier - itemTier;
+
+            /*
+             * 30 Weaponcraft, Item level 22
+             *      playerCraftTier: 1
+             *      itemTier: 4
+             *      combinedTier: 2
+             *      effectiveTierDifference: -2
+             *      oldpts: 8
+             *      pts: abs(effective) * 2
+             *      pts: 4
+             *      
+             * 250 Weaponcraft, Item level 22
+             *      playerCraftTier: 3
+             *      itemTier: 4
+             *      combinedTier: 3
+             *      effectiveTierDifference: -1
+             *      oldpts: 9
+             *      pts: abs(effective) * 2
+             *      pts: 2
+             * 
+             * 
+             * 
+             */
+            int points = (10 - Math.Abs(effectiveTierDifference));
+            if (itemTier < playerCraftSkillTier - 1)
+            {
+                points = 0;
+            }
+            int qualLevelBuff = (5 - Math.Abs(effectiveTierDifference));
+            player.Debug($"materialTier: {salvageMat.Tier}, itemTier: {itemTier}, points {points}, playerCraftSkillTier {playerCraftSkillTier}, combinedTier {combinedTier}, effectiveTierDifference {effectiveTierDifference}");
 
             if (points > 10)
             {
-                player.Out.SendMessage($"[Tip] You can use lower value materials in order to gain craft skill points!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage($"[Tip] You can use lower value materials in order to gain the same amount of craft skill points!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 points = 10;
             }
 
@@ -251,10 +284,10 @@ namespace DOL.GS
             unique.Description += "\nUpgraded by " + player.Name;
 
 
-            if (canImproveItem)
+            if (qualLevelBuff > 0)
             {
-                unique.Quality += tierGap;
-                unique.Level += tierGap;
+                unique.Quality += qualLevelBuff;
+                unique.Level += qualLevelBuff;
                 if (unique.Quality > 100) unique.Quality = 100;
                 if (unique.Level > 50) unique.Quality = 50;
             }
@@ -382,7 +415,7 @@ namespace DOL.GS
 
             return true;
         }
-
+        /*
         public static bool CanImproveItem(GamePlayer player, DbInventoryItem item, eCraftingSkill craftSkill, out int tierGap)
         {
             int itemCraftSkillLevel = item.Level * 20;
@@ -410,7 +443,7 @@ namespace DOL.GS
             if (tierGap > 5) tierGap = 5;
 
             return true;
-        }
+        }*/
 
         public static int GetSkillTier(int skillLevel)
         {

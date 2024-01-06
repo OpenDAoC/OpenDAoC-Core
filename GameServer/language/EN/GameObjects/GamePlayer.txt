@@ -95,7 +95,7 @@ Social.SendMessage.Err.NameNotUnique:                   {0} is not a unique char
 
 ## Crafting
 GamePlayer.CraftItem.DontHaveAbilityMake:		You do not have the ability to make this item.
-GamePlayer.GainCraftingSkill.GainSkill:			You gain skill in {0}! ({1})
+GamePlayer.GainCraftingSkill.GainSkill:			You gain +{0} skill in {1}! ({2})
 GamePlayer.OnPlayerMove.InterruptCrafting:		You move and interrupt your crafting.
 GamePlayer.OpenSelfCraft.AlreadySelfCrafting:	You are already selfcrafting.
 GamePlayer.OpenSelfCraft.CanOnlyCraftBackpack:	You can only self-craft items in your backpack!
