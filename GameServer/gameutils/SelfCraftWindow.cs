@@ -23,6 +23,9 @@ using DOL.GS;
 using DOL.Database;
 using DOL.GS.PacketHandler;
 using log4net;
+using System.Linq;
+using System.Collections.Generic;
+using DOL.GS.API;
 
 namespace DOL.GS
 {
@@ -42,9 +45,9 @@ namespace DOL.GS
 				throw new ArgumentNullException("owner");
 			
 			m_owner = owner;
-			m_tradeItems = new ArrayList(10);
+			m_tradeItems = new();
 
-			m_itemToCombine = new ArrayList(1);
+			m_itemToCombine = new();
 			m_itemToCombine.Add(item);
 		}
 
@@ -53,7 +56,7 @@ namespace DOL.GS
 		/// <summary>
 		/// Holds a list of items used to combine with
 		/// </summary>
-		protected ArrayList m_tradeItems;
+		protected List<DbInventoryItem> m_tradeItems;
 		/// <summary>
 		/// Holds the owner of this window and items in it
 		/// </summary>
@@ -61,7 +64,7 @@ namespace DOL.GS
 		/// <summary>
 		/// Holds the item used to combine on
 		/// </summary>
-		protected ArrayList m_itemToCombine;
+		protected List<DbInventoryItem> m_itemToCombine;
 		/// <summary>
 		/// Holds if we have accepted the trade or not
 		/// </summary>
@@ -78,7 +81,7 @@ namespace DOL.GS
 		/// <summary>
 		/// Returns the array of items used to combine with
 		/// </summary>
-		public ArrayList TradeItems
+		public List<DbInventoryItem> TradeItems
 		{
 			get { return m_tradeItems; }
 			set { m_tradeItems = value; }
@@ -87,7 +90,7 @@ namespace DOL.GS
 		/// <summary>
 		/// Returns the array of items the partner offer for trade
 		/// </summary>
-		public ArrayList PartnerTradeItems
+		public List<DbInventoryItem> PartnerTradeItems
 		{
 			get { return m_itemToCombine; }
 		}
@@ -200,8 +203,9 @@ namespace DOL.GS
 					TradeUpdate();
 					return false;
 				}
+				Console.WriteLine("Added TradeItems " + itemForTrade.Name);
 
-				TradeItems.Add(itemForTrade);
+                TradeItems.Add(itemForTrade);
 				TradeUpdate();
 				return true;
 			}
@@ -227,7 +231,8 @@ namespace DOL.GS
 
 			lock(Sync)
 			{
-				TradeItems.Remove(itemToRemove);
+                Console.WriteLine("remvoed TradeItems " + itemToRemove.Name);
+                TradeItems.Remove(itemToRemove);
 				if(!m_tradeAccept) TradeUpdate();
 			}
 		}
@@ -255,7 +260,7 @@ namespace DOL.GS
                 AbstractCraftingSkill skill = null;
                 lock (m_owner.TradeWindow.Sync)
                 {
-                    foreach (DbInventoryItem i in (ArrayList)m_owner.TradeWindow.TradeItems.Clone())
+                    foreach (DbInventoryItem i in m_owner.TradeWindow.TradeItems.ToList())
                     {
                         if (i.Object_Type == (int)eObjectType.AlchemyTincture)
                         {
@@ -276,10 +281,10 @@ namespace DOL.GS
                     }
                 }
                 // --------------------------------------------------------------
-				if(skill != null && skill is AdvancedCraftingSkill && itemToCombine != null)
+				if(skill != null && skill is AdvancedCraftingSkill advancedSkill && itemToCombine != null)
 				{
-					if(((AdvancedCraftingSkill)skill).IsAllowedToCombine(m_owner, itemToCombine))
-					{
+					if (advancedSkill.IsAllowedToCombine(m_owner, itemToCombine) && !advancedSkill.IsEnhancement(m_owner, itemToCombine))
+                    {
 						if(skill is SpellCrafting)
 							((SpellCrafting)skill).ShowSpellCraftingInfos(m_owner, itemToCombine);
 					}
@@ -309,7 +314,7 @@ namespace DOL.GS
                 AbstractCraftingSkill skill = null;
                 lock (m_owner.TradeWindow.Sync)
                 {
-                    foreach (DbInventoryItem i in (ArrayList)m_owner.TradeWindow.TradeItems.Clone())
+                    foreach (DbInventoryItem i in m_owner.TradeWindow.TradeItems.ToList())
                     {
                         if (i.Object_Type == (int)eObjectType.AlchemyTincture)
                         {
@@ -338,7 +343,7 @@ namespace DOL.GS
 					}
 					else
 					{
-						foreach (DbInventoryItem i in (ArrayList)m_owner.TradeWindow.PartnerTradeItems.Clone())
+						foreach (DbInventoryItem i in m_owner.TradeWindow.PartnerTradeItems.ToList())
 						{
 							if (i.Description.Contains("Upgraded by"))
 							{
@@ -346,10 +351,11 @@ namespace DOL.GS
 								continue;
 							}
 							Console.WriteLine($"Partner item {i.Name}");
-							eCraftingSkill craftskill = CraftingMgr.GetCraftingSkill(i);
+							//eCraftingSkill craftskill = CraftingMgr.GetCraftingSkill(i);
+							eCraftingSkill craftskill = m_owner.CraftingPrimarySkill;
 
 
-							int skillValue = m_owner.GetCraftingSkillValue(craftskill);
+                            int skillValue = m_owner.GetCraftingSkillValue(craftskill);
 							if (skillValue > 0)
 							{
 								skill = CraftingMgr.getSkillbyEnum(craftskill);
@@ -366,6 +372,10 @@ namespace DOL.GS
                 // --------------------------------------------------------------
                 if (skill != null && skill is AdvancedCraftingSkill)
 				{
+					foreach (var item in m_owner.TradeWindow.TradeItems.ToList())
+					{
+						m_owner.Say($"TradeWindow bars: {item.Name}");
+					}
 					((AdvancedCraftingSkill)skill).CombineItems(m_owner);
 				}
 			}

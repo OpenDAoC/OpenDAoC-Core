@@ -22,6 +22,9 @@ using System.Collections.Generic;
 using DOL.Database;
 using DOL.Language;
 using DOL.GS.PacketHandler;
+using DOL.Events;
+using DOL.GS.SalvageCalc;
+using System.Linq;
 
 namespace DOL.GS
 {
@@ -117,6 +120,20 @@ namespace DOL.GS
 
 		#endregion
 
+
+		public override bool IsEnhancement(GamePlayer player, DbInventoryItem item)
+		{
+            for (int i = 0; i < player.TradeWindow.ItemsCount; i++)
+            {
+                DbInventoryItem currentItem = (DbInventoryItem)player.TradeWindow.TradeItems[i];
+
+                if (currentItem.Object_Type == (int)eObjectType.SpellcraftGem)
+                {
+					return false;
+                }
+            }
+			return true;
+        }
 		#region Requirement check
 
 		/// <summary>
@@ -126,6 +143,10 @@ namespace DOL.GS
 		/// <param name="item"></param>
 		public override bool IsAllowedToCombine(GamePlayer player, DbInventoryItem item)
 		{
+
+
+			if (IsEnhancement(player, item)) return true;
+
 			if (!base.IsAllowedToCombine(player, item)) return false;
 
 			if (((DbInventoryItem)player.TradeWindow.TradeItems[0]).Model == 525) // first ingredient to combine is Dust => echantement
@@ -185,7 +206,8 @@ namespace DOL.GS
 						if (currentItem.Object_Type != (int)eObjectType.SpellcraftGem)
 						{
 							player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "SpellCrafting.IsAllowedToCombine.FalseItem"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-							return false;
+							continue;
+							//return false;
 						}
 
 						if (bonusToApply.Contains(currentItem.Bonus1Type))
@@ -241,9 +263,285 @@ namespace DOL.GS
 			}
 			else if (((DbInventoryItem)player.TradeWindow.TradeItems[0]).Object_Type == (int)eObjectType.SpellcraftGem) // Spellcraft item
 			{
-				ApplySpellcraftGems(player, item);
-			}
+				//make sure to keep this, or you'll be able to add SC gems to non crafted items :c
+                if (!item.IsCrafted)
+                {
+                    player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "AdvancedCraftingSkill.IsAllowedToCombine.CraftedItems"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return;
+                }
 
+                ApplySpellcraftGems(player, item);
+			} else
+            {
+                List<eCraftingSkill> secondarySkills = new List<eCraftingSkill>();
+                secondarySkills.Add(eCraftingSkill.GemCutting);
+				
+                GameInventoryItem weapon = new GameInventoryItem((DbInventoryItem)player.TradeWindow.PartnerTradeItems[0]);
+
+                SalvageCalculator calc = new SalvageCalculator();
+                SalvageReturn salvage = calc.GetSalvage(player, weapon, true);
+
+                List<DbInventoryItem> tradeItems = new List<DbInventoryItem>();
+                foreach (DbInventoryItem tradeItem in player.TradeWindow.TradeItems.ToList())
+                {
+                    tradeItems.Add(item);
+                }
+                foreach (DbInventoryItem ti in player.TradeWindow.PartnerTradeItems)
+                {
+
+                    player.Debug($"PartnerTradeItems {ti.Count}x {ti.Name}");
+                }
+                player.Debug($"{tradeItems.Count} tradeItems");
+				foreach (var ti in player.TradeWindow.TradeItems.ToList())
+				{
+					player.Debug($"TradeItems {ti.Count}x {ti.Name}");
+				}
+
+                List <SalvageMaterial> validSalvageMats = EnhancementManager.SALVAGE_MATERIALS.Where(A => A.Realm == player.Realm && (int)A.Type == salvage.MaterialType).ToList();
+
+                DbInventoryItem bars = player.TradeWindow.TradeItems.Where(a => validSalvageMats.Where(b => b.Id_nb == a.Id_nb).FirstOrDefault() != null && a.Count >= salvage.Count).FirstOrDefault();
+                if (bars == null)
+                {
+                    Console.WriteLine($"Missing {salvage.ID}");
+                    string str = $"You are missing materials, you can use one of the following:\n";
+                    foreach (var mat in validSalvageMats)
+                    {
+                        DbItemTemplate matItem = GameServer.Database.FindObjectByKey<DbItemTemplate>(mat.Id_nb);
+                        str += $" {salvage.Count} {matItem.Name} ({matItem.Id_nb})\n";
+                    }
+                    player.Out.SendMessage(str, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return;
+                }
+
+                //SalvageMaterial salvageMat = EnhancementManager.SALVAGE_MATERIALS.Where(a => a.Realm == player.Realm && a.Id_nb == bars.Id_nb).FirstOrDefault();
+                SalvageMaterial salvageMat = EnhancementManager.SALVAGE_MATERIALS.Where(a => a.Realm == player.Realm && a.Id_nb == bars.Id_nb).FirstOrDefault();
+                if (salvageMat == null)
+                {
+                    player.Out.SendMessage($"Something went wrong with using {bars.Id_nb}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return;
+                }
+
+
+                player.Inventory.RemoveItem(weapon);
+                player.Inventory.RemoveCountFromStack(bars, salvage.Count);
+                DbItemUnique unique = new DbItemUnique(weapon.Template);
+
+                //bool canImproveItem = EnhancementManager.CanImproveItem(player, weapon, craftSkill, out tierGap);
+
+                int playerCraftSkill = player.GetCraftingSkillValue(eCraftingSkill.SpellCrafting);
+                int playerCraftSkillTier = (int)Math.Floor((double)playerCraftSkill / 100) + 1;
+
+                int combinedTier = (int)Math.Floor(((double)playerCraftSkillTier + (double)salvageMat.Tier) / 2);
+
+
+
+                int itemCraftSkill = weapon.Level * 20;
+                int itemTier = EnhancementManager.GetSkillTier(itemCraftSkill);
+
+                int effectiveTierDifference = combinedTier - itemTier;
+
+            
+                int points = (10 - Math.Abs(effectiveTierDifference));
+                if (itemTier < playerCraftSkillTier - 1)
+                {
+                    points = 0;
+                }
+                player.Debug($"materialTier: {salvageMat.Tier}, itemTier: {itemTier}, points {points}, playerCraftSkillTier {playerCraftSkillTier}, combinedTier {combinedTier}, effectiveTierDifference {effectiveTierDifference}");
+
+                if (points > 10)
+                {
+                    player.Out.SendMessage($"[Tip] You can use lower value materials in order to gain the same amount of craft skill points!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    points = 10;
+                }
+
+                if (points < 0)
+                {
+                    player.Out.SendMessage($"Your {CraftingMgr.GetSkillFriendlyName(eCraftingSkill.SpellCrafting)} skills are too powerful to gain crafting skill points for enhancing {weapon.Name}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                }
+                else
+                {
+                    player.GainCraftingSkill(player.CraftingPrimarySkill, points);
+
+                    foreach (eCraftingSkill skill in secondarySkills)
+                    {
+                        int secondaryPoints = (int)(points);
+                        player.GainCraftingSkill(skill, secondaryPoints);
+                    }
+                    player.Out.SendUpdateCraftingSkills();
+                }
+
+                if (unique.Description == null)
+                {
+                    unique.Description = "";
+                }
+                unique.Description += "\nUpgraded by " + player.Name;
+
+                GamePlayer partner = player.TradeWindow.Partner;
+                if (player.TradeWindow is SelfCraftWindow)
+                {
+                    partner = player;
+                }
+
+                List<eProperty> validStatsToPick = new List<eProperty>() {
+
+					eProperty.MaxHealth,
+                    eProperty.Resist_Body,
+                    eProperty.Resist_Cold,
+                    eProperty.Resist_Crush,
+                    eProperty.Resist_Energy,
+                    eProperty.Resist_Heat,
+                    eProperty.Resist_Matter,
+                    eProperty.Resist_Slash,
+                    eProperty.Resist_Spirit,
+                    eProperty.Resist_Thrust,
+                };
+				for (int skill = (int)eProperty.Skill_First; skill <= (int)eProperty.Skill_Last; skill++)
+				{
+					eProperty prop = (eProperty)skill;
+					if (prop.SkillIsValidForMagical((eCharacterClass)partner.CharacterClass.ID))
+					{
+						validStatsToPick.Add((eProperty)skill);
+					}
+                }
+
+				eProperty propertyToAdd = eProperty.Undefined;
+
+                double div = (double)(4 + Math.Abs(effectiveTierDifference));
+                if (div > 8)
+                    div = 8;
+
+                if (div < 4)
+                    div = 4;
+
+				double wepUtil = weapon.GetTotalUtility();
+				if (item.IsCrafted || wepUtil == 0)
+				{
+					wepUtil = weapon.Level * 1;
+				}
+
+                double addedStatUtilityValue = wepUtil / div;
+
+                player.Debug($"addedStatUtilityValue {addedStatUtilityValue} for effectiveTierDifference {effectiveTierDifference} div {div}, wepUtil {wepUtil} level {weapon.Level}");
+
+				int addedStatValue = 0;
+                //idk why loop . i im tired
+                for (int i = 1; i < 100; i++)
+				{
+					if (propertyToAdd != eProperty.Undefined) break;
+					if (Util.Chance(60))
+					{
+						List<eProperty> playerMainProperties = new List<eProperty>()
+						{
+							partner.CharacterClass.PrimaryStat.StatToProperty(),
+							partner.CharacterClass.SecondaryStat.StatToProperty(),
+							partner.CharacterClass.TertiaryStat.StatToProperty(),
+						};
+						int maxStatForLevel = (int)((double)partner.Level * 1.5d);
+
+                        propertyToAdd = playerMainProperties.Where(a => partner.ItemBonus[a] < maxStatForLevel).FirstOrDefault();
+						if (propertyToAdd != eProperty.Undefined)
+						{
+							player.Debug($"Set stat to one of the main stats as it's below {maxStatForLevel}");
+                            addedStatValue = (int)(addedStatUtilityValue / 0.6667d);
+                            break;
+						}
+                    }
+					else
+                    {
+						validStatsToPick = validStatsToPick.OrderBy(a => System.Guid.NewGuid().ToString()).ToList();
+						foreach (var valid in validStatsToPick)
+						{
+							int maxForLevel = 0;
+							if (valid >= eProperty.Resist_First && valid <= eProperty.Resist_Last)
+							{
+								maxForLevel = (int)((double)partner.Level);
+								addedStatValue = (int)(addedStatUtilityValue / 2);
+							}
+                            else if (valid == eProperty.MaxHealth)
+                            {
+                                maxForLevel = (int)((double)partner.Level * 1.5);
+                                addedStatValue = (int)(addedStatUtilityValue / 0.25);
+                            }
+                            else if (valid >= eProperty.Skill_First && valid <= eProperty.Skill_Last)
+                            {
+                                maxForLevel = (int)((double)partner.Level * 1.1);
+                                addedStatValue = (int)(addedStatUtilityValue / 2);
+                            }
+							else
+							{
+								player.Debug($"Invalid stat found {valid.ToString()}");
+                            }
+
+							if (partner.ItemBonus[valid] < maxForLevel)
+							{
+								propertyToAdd = valid;
+
+                                player.Debug($"Set stat to random property ({propertyToAdd} as its below {maxForLevel}");
+
+								break;
+                            }
+                        }
+
+                    }
+				}
+
+				player.Debug($"property {propertyToAdd.ToString()} value {addedStatValue}");
+				for (int i = 0; i < 10; i++)
+				{
+					if (unique.GetBonusType2(i) == 0)
+					{
+						player.Debug($"{i} is empty, adding stat here");
+						unique.SetBonusAmount2(i, addedStatValue);
+						unique.SetBonusType(i, (int)propertyToAdd);
+
+                        break;
+					} else
+					{
+
+                        player.Debug($"{i} is not empty, cant add stat here");
+                    }
+				}
+
+                GameServer.Database.AddObject(unique);
+                DbInventoryItem newInventoryItem = GameInventoryItem.Create(unique as DbItemTemplate);
+                if (weapon.IsCrafted)
+                    newInventoryItem.IsCrafted = true;
+                if (weapon.Creator != "")
+                    newInventoryItem.Creator = weapon.Creator;
+                newInventoryItem.Count = 1;
+
+                player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, newInventoryItem);
+                player.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { newInventoryItem });
+
+                player.Notify(GamePlayerEvent.EnhanceItem, player, new EnhanceEventArgs(weapon));
+
+                long xp = CraftingMgr.GetXPGainForRecipe(weapon.Level * 20, player.Level);
+
+                if (player.Group == null)
+                {
+                    player.GainExperience(eXPSource.Crafting, xp);
+                }
+                else
+                {
+                    xp = xp / player.Group.GetPlayersInTheGroup().Count;
+                    foreach (GamePlayer p in player.Group.GetPlayersInTheGroup())
+                    {
+                        p.GainExperience(eXPSource.Crafting, xp);
+                    }
+                }
+
+                player.SaveIntoDatabase();
+                if (addedStatValue > 0)
+                {
+					string valueStr = addedStatValue.ToString();
+					if (propertyToAdd >= eProperty.Resist_First && propertyToAdd <= eProperty.Resist_Last)
+					{
+						valueStr += "%";
+					}
+                    player.Out.SendMessage($"You have successfully added {valueStr} {SkillBase.GetPropertyName(propertyToAdd)} to {weapon.Name}!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                }
+            }
+			/*
 			if (item.Template is DbItemUnique)
 			{
 				GameServer.Database.SaveObject(item);
@@ -253,7 +551,7 @@ namespace DOL.GS
 			{
 				ChatUtil.SendErrorMessage(player, "Spellcrafting error: Item was not an ItemUnique, crafting changes not saved to DB!");
 				log.ErrorFormat("Spellcrafting error: Item {0} was not an ItemUnique for player {1}, crafting changes not saved to DB!", item.Id_nb, player.Name);
-			}
+			}*/
 		}
 
 		/// <summary>
@@ -344,7 +642,7 @@ namespace DOL.GS
 				lock (player.TradeWindow.Sync)
 				{
 					player.Inventory.BeginChanges();
-					foreach (DbInventoryItem gem in (ArrayList)player.TradeWindow.TradeItems.Clone())
+					foreach (DbInventoryItem gem in player.TradeWindow.TradeItems.ToList())
 					{
 						if (item.Bonus1Type == 0)
 						{
@@ -387,7 +685,7 @@ namespace DOL.GS
 					player.Inventory.BeginChanges();
                     // Luhz Crafting Update:
                     // The base item is no longer lost when spellcrafting explodes - only gems are destroyed.
-                    foreach (DbInventoryItem gem in (ArrayList)player.TradeWindow.TradeItems.Clone())
+                    foreach (DbInventoryItem gem in player.TradeWindow.TradeItems.ToList())
                     {
                         if (gem.Object_Type == (int)eObjectType.SpellcraftGem)
 						{
@@ -437,7 +735,14 @@ namespace DOL.GS
 		{
 			if (((DbInventoryItem)player.TradeWindow.TradeItems[0]).Model == 525) return; // check if applying dust
 
-			ArrayList spellcraftInfos = new ArrayList(10);
+            List<DbInventoryItem> tradeItems = new List<DbInventoryItem>();
+            foreach (DbInventoryItem tradeItem in player.TradeWindow.TradeItems.ToList())
+            {
+				if (tradeItem.Object_Type != (int)eObjectType.SpellcraftGem)
+					return;
+            }
+
+            ArrayList spellcraftInfos = new ArrayList(10);
 
 			int totalItemCharges = GetItemMaxImbuePoints(item);
 			int totalGemmesCharges = GetTotalImbuePoints(player, item);

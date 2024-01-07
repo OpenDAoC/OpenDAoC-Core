@@ -19,6 +19,7 @@
 using System;
 using DOL.Database;
 using System.Collections;
+using System.Collections.Generic;
 
 namespace DOL.GS.PacketHandler.Client.v168
 {
@@ -44,7 +45,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 				if (trade.Repairing != (repair == 1)) trade.Repairing = (repair == 1);
 				if (trade.Combine != (combine == 1)) trade.Combine = (combine == 1);
 
-				ArrayList tradeSlots = new ArrayList(10);
+				List<DbInventoryItem> tradeSlots = new List<DbInventoryItem>();
 				for (int i = 0; i < 10; i++)
 				{
 					int slotPosition = packet.ReadByte();
@@ -54,10 +55,15 @@ namespace DOL.GS.PacketHandler.Client.v168
 						|| trade is SelfCraftWindow
 						|| (trade.Partner != null && trade.Partner.CanTradeAnyItem))))
 					{
+						Console.WriteLine("Add tradeslot " + item.Name);
 						tradeSlots.Add(item);
 					}
 				}
 				trade.TradeItems = tradeSlots;
+				foreach (DbInventoryItem item in tradeSlots)
+				{
+					Console.WriteLine($"tradeSlots -- {item.Name}");
+				}
 
 				packet.ReadShort();
 

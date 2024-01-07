@@ -176,11 +176,7 @@ namespace DOL.GS
             SalvageCalculator calc = new SalvageCalculator();
             SalvageReturn salvage = calc.GetSalvage(player, weapon, true);
 
-            List<DbInventoryItem> tradeItems = new List<DbInventoryItem>();
-            foreach (DbInventoryItem item in (ArrayList)player.TradeWindow.TradeItems.Clone())
-            {
-                tradeItems.Add(item);
-            }
+            List<DbInventoryItem> tradeItems = player.TradeWindow.TradeItems.ToList();
 
             List<SalvageMaterial> validSalvageMats = EnhancementManager.SALVAGE_MATERIALS.Where(A => A.Realm == player.Realm && (int)A.Type == salvage.MaterialType).ToList();
 
@@ -192,7 +188,7 @@ namespace DOL.GS
                 foreach (var mat in validSalvageMats)
                 {
                     DbItemTemplate item = GameServer.Database.FindObjectByKey<DbItemTemplate>(mat.Id_nb);
-                    str += $"  {item.Name}\n";
+                    str += $" {salvage.Count} {item.Name}\n";
                 }
                 player.Out.SendMessage(str, eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return false;

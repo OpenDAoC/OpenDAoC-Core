@@ -3226,6 +3226,9 @@ namespace DOL.GS.Spells
 			{
 				min += GetLevelModFactor() * (m_caster.LevelToUse - target.LevelToUse);
 				max += GetLevelModFactor() * (m_caster.LevelToUse - target.LevelToUse);
+				if (m_caster.Level < 5 && min < 0.5) {
+					min = 0.5;
+				}
 			}
 			else if (m_caster is GameNPC && ((GameNPC)m_caster).Brain is IControlledBrain)
 			{

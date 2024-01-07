@@ -1273,7 +1273,7 @@ namespace DOL.Database
         /// </summary>
         /// <param name="bonusID"></param>
         /// <returns></returns>
-        public void SetBonusType(DbArtifactBonus.ID bonusID, int bonusType)
+        public void SetBonusType(int bonusID, int bonusType)
 		{
 			switch ((int)bonusID)
 			{

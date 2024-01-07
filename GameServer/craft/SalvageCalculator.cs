@@ -116,6 +116,7 @@ Update databasename.itemtemplate set Extension = 3 where Id_nb like "%superior_w
  */
 
 
+using System;
 using System.Text.RegularExpressions;
 
 using DOL.Database;
@@ -197,11 +198,11 @@ namespace DOL.GS.SalvageCalc
 
             double iLevel = Item.Level / 5.1;
             Yield.Tier = (int)(Item.Level * 2 / 10);
-            int craftSkillTier = playerCraftSkill / 10;
-            if (craftSkillTier < Yield.Tier && ignorePlayerSkill == false)
+            int playerCraftSkillTier = (int)Math.Floor((double)playerCraftSkill / 100) + 1;
+            if (playerCraftSkillTier < Yield.Tier && ignorePlayerSkill == false)
             {
-                player.Debug($"craftSkillTier {craftSkillTier} - tier.was: {Yield.Tier}");
-                Yield.Tier = craftSkillTier;
+                player.Debug($"craftSkillTier {playerCraftSkillTier} - tier.was: {Yield.Tier}");
+                Yield.Tier = playerCraftSkillTier;
             }
 
 

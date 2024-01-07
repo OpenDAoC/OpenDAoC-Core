@@ -76,15 +76,20 @@ namespace DOL.GS
 
 		#endregion
 
-		#region Requirement check
+		public virtual bool IsEnhancement(GamePlayer player, DbInventoryItem item)
+		{
+			return true;
+        }
 
-		/// <summary>
+        #region Requirement check
+
+        /// <summary>
         /// Check if the player can enchant the item
-		/// </summary>
-		/// <param name="player"></param>
-		/// <param name="item"></param>
-		/// <returns></returns>
-		public virtual bool IsAllowedToCombine(GamePlayer player, DbInventoryItem item)
+        /// </summary>
+        /// <param name="player"></param>
+        /// <param name="item"></param>
+        /// <returns></returns>
+        public virtual bool IsAllowedToCombine(GamePlayer player, DbInventoryItem item)
 		{
 			if(item == null) return false;
 			
@@ -93,13 +98,13 @@ namespace DOL.GS
 				player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "AdvancedCraftingSkill.IsAllowedToCombine.Imbue", item.Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return false;	
 			}
-
+			
 			if(!item.IsCrafted)
 			{
 				player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "AdvancedCraftingSkill.IsAllowedToCombine.CraftedItems"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return false;
 			}
-
+			
 
             DbInventoryItem itemToCombine = (DbInventoryItem)player.TradeWindow.TradeItems[0];
 

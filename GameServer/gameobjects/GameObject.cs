@@ -1325,7 +1325,6 @@ namespace DOL.GS
             {
                 foreach (DBRewardQuest quest in m_dqRewardQCache[CurrentRegionID])
                 {
-					Console.WriteLine($"Start is " + quest.StartNPC);
                     if (quest.StartNPC == Name)
                     {
                         List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == quest.ID).ToList();

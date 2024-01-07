@@ -18,11 +18,13 @@
  */
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Reflection;
 using DOL.GS;
 using DOL.Database;
 using DOL.GS.PacketHandler;
 using log4net;
+using System.Linq;
 
 namespace DOL.GS
 {
@@ -44,7 +46,7 @@ namespace DOL.GS
 			
 			m_owner = owner;
 			m_tradeAccept = false;
-			m_tradeItems = new ArrayList(10);
+			m_tradeItems = new List<DbInventoryItem>();
 			m_tradeMoney = 0;
 			m_combine = false;
 			m_repair = false;
@@ -57,7 +59,7 @@ namespace DOL.GS
 		/// <summary>
 		/// Holds a list of tradeitems we offer to the other player
 		/// </summary>
-		protected ArrayList m_tradeItems;
+		protected List<DbInventoryItem> m_tradeItems;
 		/// <summary>
 		/// Holds money we offer to the other player
 		/// </summary>
@@ -102,7 +104,7 @@ namespace DOL.GS
 		/// <summary>
 		/// Returns the array of items we offer for trade
 		/// </summary>
-		public ArrayList TradeItems
+		public List<DbInventoryItem> TradeItems
 		{
 			get { return m_tradeItems; }
 			set { m_tradeItems = value; }
@@ -111,7 +113,7 @@ namespace DOL.GS
 		/// <summary>
 		/// Returns the array of items the partner offer for trade
 		/// </summary>
-		public ArrayList PartnerTradeItems
+		public List<DbInventoryItem> PartnerTradeItems
 		{
 			get { return m_partnerWindow.TradeItems; }
 		}
@@ -288,7 +290,7 @@ namespace DOL.GS
                 AbstractCraftingSkill skill = null;
                 lock (m_owner.TradeWindow.Sync)
                 {
-                    foreach (DbInventoryItem i in (ArrayList)m_owner.TradeWindow.TradeItems.Clone())
+                    foreach (DbInventoryItem i in m_owner.TradeWindow.TradeItems.ToList())
                     {
                         if (i.Object_Type == (int)eObjectType.AlchemyTincture)
                         {
@@ -309,10 +311,10 @@ namespace DOL.GS
 	                }
                 }
                 // --------------------------------------------------------------
-				if(skill != null && skill is AdvancedCraftingSkill)
+				if(skill != null && skill is AdvancedCraftingSkill advancedSkill)
 				{
-					if(((AdvancedCraftingSkill)skill).IsAllowedToCombine(m_owner, itemToCombine))
-					{
+					if (advancedSkill.IsAllowedToCombine(m_owner, itemToCombine) && !advancedSkill.IsEnhancement(m_owner, itemToCombine))
+                    {
 						if(skill is SpellCrafting)
 							((SpellCrafting)skill).ShowSpellCraftingInfos(m_owner, itemToCombine);
 
@@ -491,7 +493,7 @@ namespace DOL.GS
                     AbstractCraftingSkill skill = null;
                     lock (crafter.TradeWindow.Sync)
                     {
-                        foreach (DbInventoryItem i in (ArrayList)crafter.TradeWindow.TradeItems.Clone())
+                        foreach (DbInventoryItem i in crafter.TradeWindow.TradeItems.ToList())
                         {
                             if (i.Object_Type == (int)eObjectType.AlchemyTincture)
                             {
@@ -568,9 +570,9 @@ namespace DOL.GS
 					m_changesCount++;
 					m_partnerWindow.m_changesCount++;
 
-					// must be cloned because Inventory.RemoveItem removes it from trade window
-					ArrayList ownerTradeItems = (ArrayList) TradeItems.Clone();
-					ArrayList partnerTradeItems = (ArrayList) m_partnerWindow.TradeItems.Clone();
+                    // must be cloned because Inventory.RemoveItem removes it from trade window
+                    List<DbInventoryItem> ownerTradeItems = TradeItems.ToList();
+                    List<DbInventoryItem> partnerTradeItems = m_partnerWindow.TradeItems.ToList();
 
 					// remove all items first to make sure there is enough space
 					// if inventory is full but removed items count >= received count
