@@ -131,8 +131,13 @@ namespace DOL.GS
 				return;
 			}
 
-			int craftingTime = GetCraftingTime(player, recipe);
+			
 
+			int craftingTime = GetCraftingTime(player, recipe);
+            if (player.Client.Account.PrivLevel >= (uint)ePrivLevel.GM)
+            {
+				craftingTime = 0;
+            }
             var chanceToMakeItem = CalculateChanceToMakeItem(player, recipe.Level);
 			player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "AbstractCraftingSkill.CraftItem.BeginWork", recipe.Product.Name, chanceToMakeItem.ToString()), eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
 			player.Out.SendTimerWindow(LanguageMgr.GetTranslation(player.Client.Account.Language, "AbstractCraftingSkill.CraftItem.CurrentlyMaking", recipe.Product.Name), craftingTime);
