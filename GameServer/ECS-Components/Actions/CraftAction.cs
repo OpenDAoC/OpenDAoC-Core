@@ -89,9 +89,10 @@ namespace DOL.GS
 
             player.Out.SendCloseTimerWindow();
 
-            if (Util.Chance(skill.CalculateChanceToMakeItem(player, recipe.Level)))
+            bool isGM = player.Client.Account.PrivLevel >= (uint)ePrivLevel.GM;
+            if (isGM || Util.Chance(skill.CalculateChanceToMakeItem(player, recipe.Level)))
             {
-                if (!skill.RemoveUsedMaterials(player, recipe))
+                if (!isGM && !skill.RemoveUsedMaterials(player, recipe))
                 {
                     player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "AbstractCraftingSkill.MakeItem.NotAllMaterials"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
