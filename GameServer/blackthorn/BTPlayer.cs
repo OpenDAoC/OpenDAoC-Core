@@ -190,18 +190,16 @@ namespace DOL.GS
                     });
                 }
 
-
                 if (!receivedEntryMessage)
                 {
                     receivedEntryMessage = true;
                     Out.SendMessage($"Welcome to Blackthorn's Alpha Play Test!", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                    Out.SendMessage($"For this play test the whole Level 1 - 35 experience is available, however you will not gain experience past level 35.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                  /*  Out.SendMessage($"For this play test the whole Level 1 - 35 experience is available, however you will not gain experience past level 35.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                     Out.SendMessage($"We are mostly looking for feedback on our Battleground system", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                     Out.SendMessage($"You can talk to your class trainer to get Instant Level 10 and free gear to get you started, you will then be able to go directly to the Battleground!", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                     Out.SendMessage($"We are using a modified Old Thidranki which is level 10 - 35, once you enter the zone you will receive a Bolster Buff", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                    Out.SendMessage($"The Bolster Buff enhances your character - as a level 10 you will be almost as strong as a level 35, and everyone cons yellow to each other.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    Out.SendMessage($"The Bolster Buff enhances your character - as a level 10 you will be almost as strong as a level 35, and everyone cons yellow to each other.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);*/
                     Out.SendMessage($"If you have any feedback or bug reports please post them in our Discord", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                    Out.SendMessage($"Most importantly, please have fun!", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                 }
                 return true;
             }
@@ -210,11 +208,6 @@ namespace DOL.GS
 
         public override void GainExperience(eXPSource xpSource, long expTotal, long expCampBonus, long expGroupBonus, long expOutpostBonus, long blackthornBonus, bool sendMessage, bool allowMultiply, bool notify)
         {
-            if (Level >= 35)
-            {
-                Out.SendMessage($"You have reached the maximum level for this test phase!", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                return;
-            }
 
             base.GainExperience(xpSource, expTotal, expCampBonus, expGroupBonus, expOutpostBonus, blackthornBonus, sendMessage, allowMultiply, notify);
         }

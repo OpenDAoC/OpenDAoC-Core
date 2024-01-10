@@ -420,7 +420,6 @@ namespace DOL.GS.Spells
             {
                 // base resists for all charm spells
                 double resistChance = (short) (100 - (85 + (Caster.LevelToUse - target.LevelToUse) / 2));
-                playerCaster.Out.SendMessage($"Hi {resistChance}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                 if (Spell.Pulse != 0) // not permanent
                 {
                     /*

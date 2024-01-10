@@ -146,9 +146,6 @@ namespace DOL.GS.ServerRules
 					log.Info("Total Items: " + items);
 				}
 				
-				//Attach Loot Generator
-				LootMgr.RegisterLootGenerator(new LootGeneratorAurulite(), null, null, null, previousInstance.ID);
-				
 				// Player created new instance
             	// Destroy all other instance that should be...
             	List<Region> to_delete = new List<Region>();

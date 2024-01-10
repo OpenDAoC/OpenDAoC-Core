@@ -273,11 +273,15 @@ namespace DOL.GS
                 ApplySpellcraftGems(player, item);
 			} else
             {
+
                 List<eCraftingSkill> secondarySkills = new List<eCraftingSkill>();
                 secondarySkills.Add(eCraftingSkill.GemCutting);
 				
                 GameInventoryItem weapon = new GameInventoryItem((DbInventoryItem)player.TradeWindow.PartnerTradeItems[0]);
-
+                if (!EnhancementManager.CanEnhanceItem(player, weapon, eCraftingSkill.SpellCrafting))
+                {
+                    return;
+                }
                 SalvageCalculator calc = new SalvageCalculator();
                 SalvageReturn salvage = calc.GetSalvage(player, weapon, true);
 

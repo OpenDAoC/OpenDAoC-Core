@@ -12847,6 +12847,7 @@ namespace DOL.GS
             CharacterClass.Notify(e, sender, args);
             base.Notify(e, sender, args);
 
+
             foreach (AbstractQuest quest in QuestList.Keys)
             {
                 // player forwards every single notify message to all active quests

@@ -33,6 +33,7 @@ using System.Linq;
 using log4net;
 using System.Reflection;
 using System;
+using DOL.Events;
 
 namespace DOL.GS.SalvageCalc
 {
@@ -44,8 +45,6 @@ namespace DOL.GS.SalvageCalc
 
     public class TrashLootSalvageCalculator
     {
-        public (int, int) dogs = new(0, 1);
-
         public List<(int, int, int, string, int, string)> salvageData =
             new()
             {
@@ -1070,7 +1069,6 @@ namespace DOL.GS.SalvageCalc
             { (6, "water opal", "dbe_904567") },
 
         };
-
         public static eCraftingSkill GetCraftSkillForLoot(DbInventoryItem item)
         {
             var data = StaticSalvageData.Where(a => a.Item3 == item.Id_nb).FirstOrDefault();
@@ -1124,17 +1122,27 @@ namespace DOL.GS.SalvageCalc
 
 
             var data = StaticSalvageData.Where(a => a.Item3 == Item.Id_nb).FirstOrDefault();
-
-            if (data.Item1 == 0)
+            if (!TrashlootLootGen.TrashlootTier.ContainsKey(Item.Id_nb))
             {
                 log.Error($"Can not salvage {Item.Id_nb}");
                 return new SalvageReturn() { Count = 0, };
             }
+            int tier = TrashlootLootGen.TrashlootTier[Item.Id_nb] - 1;
+
             eCraftingSkill craftSkill = (eCraftingSkill)data.Item1;
 
-            int secondarySkill = Player.GetCraftingSkillValue(craftSkill);
+            //TrashlootLootGen
+
+            int playerCraftSkill = Player.GetCraftingSkillValue(craftSkill);
+            int playerCraftSkillTier = (int)Math.Floor((double)playerCraftSkill / 100) + 1;
+            if (playerCraftSkillTier < tier)
+            {
+                Player.Debug($"craftSkillTier {playerCraftSkillTier} - tier.was: {tier}");
+                tier = playerCraftSkillTier - 1; //subtract 1 because playerCraftSkillTier is 1-10
+            }
+
             //Player.Say($"For trashloot we're basing it on {secondarySkill} skill");
-            double itemLevelToBaseOn = secondarySkill / 20;
+            double itemLevelToBaseOn = ((tier - 1) * 5) + 1;
             if (itemLevelToBaseOn < 1)
                 itemLevelToBaseOn = 1;
 
@@ -1150,12 +1158,12 @@ namespace DOL.GS.SalvageCalc
                 Player.Say($"Item1 is 0 for itemLevelToBaseOn:{itemLevelToBaseOn}");
                 return new SalvageReturn() { Count = 0, };
             }
-            int tier = (int)(secondarySkill / 100);
+            //int tier = (int)Math.Floor((double)secondarySkill / 100) + 1;
             return new SalvageReturn()
             {
                 Count = item.Item5,
                 ID = item.Item4,
-                Skill = secondarySkill,
+                Skill = playerCraftSkill,
                 Level = Item.Level,
                 Material = item.Item4,
                 MSRP = 100,

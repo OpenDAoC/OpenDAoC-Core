@@ -83,7 +83,11 @@ namespace DOL.Database.Handlers
 			{
 				type = "DOUBLE";
 			}
-			else if (bind.ValueType == typeof(string))
+            else if (bind.ValueType == typeof(object))
+            {
+                type = "json";
+            }
+            else if (bind.ValueType == typeof(string))
 			{
 				if (bind.DataElement != null && bind.DataElement.Varchar > 0)
 				{

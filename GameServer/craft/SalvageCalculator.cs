@@ -122,6 +122,7 @@ using System.Text.RegularExpressions;
 using DOL.Database;
 using DOL.GS.API;
 using DOL.GS.ServerProperties;
+using log4net;
 
 namespace DOL.GS.SalvageCalc
 {
@@ -197,7 +198,7 @@ namespace DOL.GS.SalvageCalc
 
 
             double iLevel = Item.Level / 5.1;
-            Yield.Tier = (int)(Item.Level * 2 / 10);
+            Yield.Tier = (int)(Item.Level / 5);
             int playerCraftSkillTier = (int)Math.Floor((double)playerCraftSkill / 100) + 1;
             if (playerCraftSkillTier < Yield.Tier && ignorePlayerSkill == false)
             {
@@ -207,8 +208,13 @@ namespace DOL.GS.SalvageCalc
 
 
 
+
             //Just incase the level of an item is set greater then 51
             Yield.Tier = Yield.Tier > 9 ? 9 : Yield.Tier;
+            if (player.Client.Account.PrivLevel >= (uint)ePrivLevel.GM)
+            {
+                player.Debug($"Yield tier {Yield.Tier}");
+            }
 
             #region //Determine the Sub Tier
             switch (Yield.Tier)

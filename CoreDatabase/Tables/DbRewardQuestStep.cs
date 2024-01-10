@@ -45,6 +45,7 @@ namespace DOL.Database
         private int m_index;
         private ushort m_TargetRegionID;
         private object m_requirement;
+        private string m_requirementType;
         public DBRewardQuestStep()
         {
         }
@@ -201,6 +202,13 @@ namespace DOL.Database
             set { m_index = value; Dirty = true; }
         }
 
+
+        [DataElement(AllowDbNull = true)]
+        public string RequirementType
+        {
+            get { return m_requirementType; }
+            set { m_requirementType = value; Dirty = true; }
+        }
 
         [DataElement(AllowDbNull = true)]
         public object Requirement

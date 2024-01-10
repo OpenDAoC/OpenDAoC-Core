@@ -111,7 +111,7 @@ namespace DOL.GS
                     Console.WriteLine($"player has {spellLine.KeyName} with {spellLine.Level} maxSpellLevel {maxSpellLevel} mult {mult}");
 
 
-                    List<Spell> allSpells = SkillBase.GetSpellList(spellLine.KeyName);
+                    List<Spell> allSpells = SkillBase.GetSpellList(spellLine.KeyName).Where(a => a.SpellType.ToString().Contains("Summon") == false).ToList();
                     List<Spell> availableSpells = allSpells.Where(a => a.Level <= Math.Floor(maxSpellLevel)).ToList();
                     List<Spell> currentSpells = allSpells.Where(a => a.Level <= spellLine.Level).ToList();
 

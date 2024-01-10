@@ -16,6 +16,8 @@ using System.Collections.Specialized;
 using System.Text;
 using DOL.GS.Finance;
 using static DOL.GS.Quests.DQRQuestGoal;
+using Newtonsoft.Json.Linq;
+using Newtonsoft.Json;
 
 namespace DOL.GS.Quests
 {
@@ -336,6 +338,8 @@ namespace DOL.GS.Quests
                     goal.AdvanceText = step.AdvanceText;
                     goal.CollectionItemTemplate = step.CollectItemTemplate;
                     goal.TargetText = step.TargetText;
+                    goal.Requirement = step.Requirement;
+                    goal.RequirementType = step.RequirementType;
                     goal.XOffset = step.XOffset;
                     goal.YOffset = step.YOffset;
                     goal.ZoneID = step.ZoneID;
@@ -1485,6 +1489,7 @@ namespace DOL.GS.Quests
                     return;
                 }
 
+
                 // Interact when already doing quest
                 if (e == GamePlayerEvent.InteractWith)
                 {
@@ -1492,7 +1497,6 @@ namespace DOL.GS.Quests
                     var a = args as InteractWithEventArgs;
                     OnPlayerInteract(p, a.Target);
 
-                    return;
                 }
 
                 if (e == GamePlayerEvent.Whisper)
@@ -1513,8 +1517,40 @@ namespace DOL.GS.Quests
                     GameLiving killed = a.Target;
 
                     OnEnemyKilled(player, killed);
+                }
 
-                    return;
+                //New requirement json system
+                foreach (DQRQuestGoal goal in Goals)
+                {
+                    if (goal.IsAchieved) continue;
+                    if (goal.Requirement == null)
+                    {
+                        Console.WriteLine($"Goal step {goal.DBStepID} has no cstom requirements?");
+                        continue;
+                    }
+                    if (goal.RequirementType != e.Name)
+                    {
+                        Console.WriteLine($"Goal step RequirementType {goal.RequirementType} does not match {e.Name}");
+                        continue;
+                    }
+                    Console.WriteLine($"Checking step requirements :)");
+
+                    bool areGoalRequirementsFulfilled = goal.AreRequirementsFulfilled(args);
+                    Console.WriteLine($"Checked step ! {areGoalRequirementsFulfilled}");
+                    if (!areGoalRequirementsFulfilled) continue;
+
+                    CurrentGoal = goal;
+        
+                    //TryTurnTo(obj, player);
+                    if (!string.IsNullOrEmpty(GoalTargetText)) // TODO this might need to be changed to send a custommessage to allow for \n \r formatting
+                    {
+                        SendMessage(m_questPlayer, GoalTargetText, 0, eChatType.CT_System, eChatLoc.CL_PopupWindow);
+                    }
+                    AdvanceQuestStep(null);
+                }
+                foreach (GameNPC npc in m_questPlayer.GetNPCsInRadius(WorldMgr.VISIBILITY_DISTANCE))
+                {
+                    UpdateQuestIndicator(npc, m_questPlayer);
                 }
 
                 // Player completes a /search command in quest area
@@ -1919,6 +1955,8 @@ namespace DOL.GS.Quests
         {
             try
             {
+                
+
                 if (CheckInteractPending(obj))
                 {
                     if (CurrentGoal != null)
@@ -2160,7 +2198,8 @@ namespace DOL.GS.Quests
         private string m_description;
         private int m_current, m_target;
         DbItemTemplate goalItem = null;
-
+        private object m_Requirements = null;
+        private string m_RequirementType = null;
         public enum GoalType : byte
         {
             Search = 2,				// Search in a specified location to advance the goal.
@@ -2186,7 +2225,10 @@ namespace DOL.GS.Quests
             m_target = 0;
             Target = target;
             TargetObject = targetobject;
-            goalItem = GameServer.Database.FindObjectByKey<DbItemTemplate>(questItem);
+            if (!string.IsNullOrEmpty(questItem))
+            {
+                goalItem = GameServer.Database.FindObjectByKey<DbItemTemplate>(questItem);
+            }
         }
 
         /// <summary>
@@ -2351,5 +2393,97 @@ namespace DOL.GS.Quests
 
         public string CollectionItemTemplate { get; set; }
         public string TargetText { get; set; }
+
+        public object Requirement
+        {
+            get { return m_Requirements; }
+            set { m_Requirements = value;  }
+        }
+        public string RequirementType
+        {
+            get { return m_RequirementType; }
+            set { m_RequirementType = value; }
+        }
+        public bool AreRequirementsFulfilled(EventArgs eventArgs)
+        {
+            Console.WriteLine($"RequirementStr {Newtonsoft.Json.JsonConvert.SerializeObject(Requirement)}");
+            Console.WriteLine("REquirement " + JsonConvert.DeserializeObject(Requirement.ToString()));
+            JObject questJson = JObject.Parse(Requirement.ToString());
+        
+            return CheckPropertiesPayload(eventArgs, questJson["equalsOrOver"]);
+        }
+        static bool CheckPropertiesPayload(object payload, JToken questToken)
+        {
+            if (questToken.Type != JTokenType.Object)
+            {
+                return true; // Reached a leaf node, consider it as checked
+            }
+
+            foreach (JProperty property in questToken.Children<JProperty>())
+            {
+                var propName = property.Name;
+                var questValue = property.Value;
+
+                //var firstValue = firstJson[propName];
+                //Console.WriteLine($"Checking {property.Path}");
+                string pathToCheck = propName;// property.Path.Replace("equalsOrOver.", "");
+                object firstValue = GetPropValue(payload, pathToCheck);
+
+
+                if (firstValue == null)
+                {
+                    Console.WriteLine("Could not find " + pathToCheck + " hmmm: " + propName);
+                    Console.WriteLine(Newtonsoft.Json.JsonConvert.SerializeObject(payload));
+                    return false;
+                }
+                //Console.WriteLine("Its something.. " + Newtonsoft.Json.JsonConvert.SerializeObject(firstValue) + " vs " + questValue);
+
+
+                if (property.Value.Type == JTokenType.Object)
+                {
+                    //Console.WriteLine($"Checking {property.Name} object");
+                    if (!CheckPropertiesPayload(firstValue, questValue))
+                    {
+                        Console.WriteLine($"fail 1 on {firstValue} v {questValue}");
+                        return false;
+                    }
+                }
+                else
+                {
+                    //Console.WriteLine("hmm.. " + Newtonsoft.Json.JsonConvert.SerializeObject(firstValue) + " vs " + questValue);
+                    if (!IsValueEqualOrAbovePayload(firstValue, questValue))
+                    {
+                        Console.WriteLine($"fail... '{firstValue}' and '{questValue}' do not match");
+                        return false;
+                    }
+                }
+            }
+
+            return true;
+        }
+        static object GetPropValue(object obj, string path)
+        {
+            foreach (string propName in path.Split('.'))
+            {
+                PropertyInfo property = obj.GetType().GetProperty(propName);
+                if (property == null)
+                {
+                    return null;
+                }
+                obj = property.GetValue(obj);
+            }
+            return obj;
+        }
+
+        static bool IsValueEqualOrAbovePayload(object firstValue, JToken questValue)
+        {
+            if (questValue.Type == JTokenType.Integer || questValue.Type == JTokenType.Float)
+            {
+                // Console.WriteLine($"{double.Parse(firstValue.ToString())} v {double.Parse(questValue.ToString())}");
+                return double.Parse(firstValue.ToString()) >= double.Parse(questValue.ToString());
+            }
+            //Console.WriteLine($"COMPARING {firstValue} v {questValue}");
+            return firstValue.ToString().Equals(questValue.ToString()); // For other types like strings, booleans, etc.
+        }
     }
 }

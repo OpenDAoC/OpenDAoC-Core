@@ -250,11 +250,19 @@ namespace DOL.GS
 			
 			foreach (SpellLine sl in GetSpellLinesForLiving(living, level))
 			{
+
 				dict.Add(sl, SkillBase.GetSpellList(sl.KeyName)
-				         .Where(item => item.Level <= sl.Level)
-				         .OrderBy(item => item.Level)
-				         .ThenBy(item => item.ID).Cast<Skill>().ToList());
-			}
+						 .Where(item => {
+							 if (sl.IsBaseLine && living is GamePlayer player && player.Bolstered && item.SpellType.ToString().Contains("Summon"))
+							 {
+								 int maxLvl = GamePlayer.BOLSTER_LEVEL;
+								 return item.Level <= maxLvl;
+							 }
+							 return item.Level <= sl.Level;
+						  })
+						 .OrderBy(item => item.Level)
+						 .ThenBy(item => item.ID).Cast<Skill>().ToList()); ;
+            }
 			
 			return dict;
 		}

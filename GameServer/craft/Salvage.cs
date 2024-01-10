@@ -579,7 +579,7 @@ namespace DOL.GS
                 var ReturnSalvage = sCalc.GetSalvage(player, item);
                 if (item.PackageID == "trashloot")
                 {
-                    ReturnSalvage = new TrashLootSalvageCalculator().GetSalvage(player, item);
+					ReturnSalvage = new TrashLootSalvageCalculator().GetSalvage(player, item);
                 }
                 salvageYield = new DbSalvageYield();
                 salvageYield.Count = ReturnSalvage.Count;

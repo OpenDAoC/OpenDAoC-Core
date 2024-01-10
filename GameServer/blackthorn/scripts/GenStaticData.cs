@@ -674,7 +674,19 @@ namespace DOL.GS.GameEvents
             }
             */
             string ggg = "";
-            /*
+
+            DbAccount acc = new DbAccount()
+            {
+                Language = "EN",
+                Name = "test",
+                Password = "tt",
+                
+            };
+            GameClient client = new GameClient(null);
+            client.Out = new DummyPacketLib();
+            client.Account = acc;
+            client.Account.Characters = new List<DbCoreCharacter>().ToArray();
+            GamePlayer player = new GamePlayer(client, new DbCoreCharacter());
             foreach (var item in items.OrderByDescending(a => a.Level))
             {
                 if (item.Object_Type >= (int)eObjectType._FirstArmor && item.Object_Type <= (int)eObjectType._LastArmor)
@@ -688,23 +700,25 @@ namespace DOL.GS.GameEvents
                     string key = $"{item.Realm}_{item.Level}_{craftSkill}";
                     if (doneList.Contains(key)) continue;
 
+                    player.Realm = (eRealm)item.Realm;
 
-                    var response = sCalc.GetSalvage((eRealm)item.Realm, DbInventoryItem, null);
+                    var response = sCalc.GetSalvage(player, DbInventoryItem, true);
 
                     //ggg += $"b:({item.Level}, {item.Realm}, {response.ID}, {response.Count}),\n";
                     if (item.Level >= 40)
                     {
                         response.Count = (int)(response.Count / 2);
                     }
-                    ggg += $"({item.Level}, {item.Realm}, {craftSkill}, \"{response.ID}\", {response.Count}, \"{item.Id_nb}\"),\n";
+                    //ggg += $"({item.Level}, {item.Realm}, {craftSkill}, \"{response.ID}\", {response.Count}, \"{item.Id_nb}\"),\n";
+                    ggg += $"new SalvageInfoData({item.Level}, {item.Realm}, {craftSkill}, \"{response.ID}\", {response.Count}, \"{item.Id_nb}\"),\n";
 
                     DbInventoryItem = null;
                     doneList.Add(key);
 
                 }
-            }*/
+            }
 
-            /*
+            
             for (int level = 1; level <= 51; level++)
             {
 
@@ -719,14 +733,15 @@ namespace DOL.GS.GameEvents
                         DbInventoryItem.SalvageYieldID = 0;
                         DbInventoryItem.Item_Type = (int)eInventorySlot.HeadArmor;
                         DbInventoryItem.Realm = realm;
+                        player.Realm = (eRealm)DbInventoryItem.Realm;
                         int craftSkill = (int)CraftingMgr.GetSecondaryCraftingSkillToWorkOnItem(DbInventoryItem);
-                        string key = $"{inventoryItem.Realm}_{inventoryItem.Level}_{craftSkill}";
+                        string key = $"{DbInventoryItem.Realm}_{DbInventoryItem.Level}_{craftSkill}";
                         if (doneList.Contains(key)) continue;
 
 
-                        var response = sCalc.GetSalvage((eRealm)inventoryItem.Realm, DbInventoryItem, null);
+                        var response = sCalc.GetSalvage(player, DbInventoryItem, false);
                         response.Count = (int)(response.Count / 2);
-                        ggg += $"({inventoryItem.Level}, {inventoryItem.Realm}, {craftSkill}, \"{response.ID}\", {response.Count}, \"{inventoryItem.Id_nb}\"),\n";
+                        ggg += $"new SalvageInfoData({DbInventoryItem.Level}, {DbInventoryItem.Realm}, {craftSkill}, \"{response.ID}\", {response.Count}, \"{DbInventoryItem.Id_nb}\"),\n";
 
                         DbInventoryItem = null;
                         doneList.Add(key);
@@ -742,21 +757,22 @@ namespace DOL.GS.GameEvents
                         DbInventoryItem.Item_Type = (int)eInventorySlot.TwoHandWeapon;
                         DbInventoryItem.Realm = realm;
                         int craftSkill = (int)CraftingMgr.GetSecondaryCraftingSkillToWorkOnItem(DbInventoryItem);
-                        string key = $"{inventoryItem.Realm}_{inventoryItem.Level}_{craftSkill}";
+                        string key = $"{DbInventoryItem.Realm}_{DbInventoryItem.Level}_{craftSkill}";
                         if (doneList.Contains(key)) continue;
 
+                        player.Realm = (eRealm)DbInventoryItem.Realm;
 
-                        var response = sCalc.GetSalvage((eRealm)inventoryItem.Realm, DbInventoryItem, null);
+                        var response = sCalc.GetSalvage(player, DbInventoryItem, false);
 
                         response.Count = (int)(response.Count / 2);
-                        ggg += $"({inventoryItem.Level}, {inventoryItem.Realm}, {craftSkill}, \"{response.ID}\", {response.Count}, \"staff_{inventoryItem.Id_nb}\"),\n";
+                        ggg += $"new SalvageInfoData({DbInventoryItem.Level}, {DbInventoryItem.Realm}, {craftSkill}, \"{response.ID}\", {response.Count}, {response.Tier}, \"staff_{DbInventoryItem.Id_nb}\"),\n";
 
                         DbInventoryItem = null;
                         doneList.Add(key);
                     }
                 }
             }
-            System.IO.File.WriteAllText($"sssssssss.txt", ggg);*/
+            System.IO.File.WriteAllText($"sssssssss.txt", ggg);
             /*
             foreach (var item in items.OrderByDescending(a => a.Level))
             {

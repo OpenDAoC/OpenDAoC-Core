@@ -18,6 +18,7 @@
  */
 
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using DOL.AI.Brain;
@@ -26,6 +27,20 @@ using DOL.GS.PacketHandler;
 
 namespace DOL.GS
 {
+    public class StaticLootList
+    {
+        public string TemplateName
+        {
+            get;
+            set;
+        }
+        public double Probabilities
+        {
+            get;
+            set;
+        }
+
+    }
     /// <summary>
     /// TemplateLootGenerator
     /// This implementation uses LootTemplates to relate loots to a specific mob type.
@@ -35,6 +50,9 @@ namespace DOL.GS
     /// </summary>
     public class LootGeneratorTemplate : LootGeneratorBase
     {
+        static ConcurrentDictionary<string, StaticLootList> StaticLootLists = new();
+
+
         private static readonly log4net.ILog log =
             log4net.LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
@@ -267,6 +285,73 @@ namespace DOL.GS
             }
         }
 
+        public static double GetLootChanceMult(GamePlayer player, GameNPC mob)
+        {
+            if (player == null) return 0;
+            int con = (int)Math.Ceiling(player.GetConLevel(mob));
+            Console.WriteLine($"{player.Level} highestLevelKiller con is {con}");
+            double chanceMult = 1.0;
+      
+            switch (con)
+            {
+                case -3: //gray
+                    chanceMult = 0;
+                    break;
+                case -2: //green
+                    chanceMult = 0.25;
+                    break;
+                case -1: //blue
+                    chanceMult = 0.75;
+                    break;
+                case 0: //yellow
+                    chanceMult = 1.0;
+                    break;
+                case 1: //org
+                    chanceMult = 1.25;
+                    break;
+                case 2: //red
+                    chanceMult = 1.50;
+                    break;
+                case 3: //purple
+                    chanceMult = 2.0;
+                    break;
+            }
+            if (con > 2.0)
+            {
+                chanceMult = 2.5;
+            }
+            /*
+             * if (con <= -3) //gray
+            {
+                chanceMult = 0;
+            } 
+            else if (con <= -2) //green
+            {
+                chanceMult = 0.25;
+            }
+            else if (con <= -1) //blue
+            {
+                chanceMult = 0.75;
+            }
+            else if (con < 0.5) //yellow
+            {
+                chanceMult = 1.0;
+            }
+            else if (con <= 2.9) //orange
+            {
+                chanceMult = 1.25;
+            }
+            else if (con <= 2) //red
+            {
+                chanceMult = 1.50;
+            }
+            else if (con > 2) //purple
+            {
+                chanceMult = 2.0;
+            }
+            */
+            return chanceMult;
+        }
         public override LootList GenerateLoot(GameNPC mob, GameObject killer)
         {
             LootList loot = base.GenerateLoot(mob, killer);
@@ -292,6 +377,35 @@ namespace DOL.GS
                 {
                     player = player.Group.Leader;
                 }
+
+                GamePlayer highestLevelKiller = null;
+                lock (mob.XPGainers.SyncRoot)
+                {
+                    foreach (GameObject gainer in mob.XPGainers.Keys)
+                    {
+                        GamePlayer pp = null;
+
+                        if (gainer is GamePlayer)
+                        {
+                            pp = gainer as GamePlayer;
+                        }
+                        else if (gainer is GameNPC)
+                        {
+                            IControlledBrain brain = ((GameNPC)gainer).Brain as IControlledBrain;
+                            if (brain != null)
+                            {
+                                pp = brain.GetPlayerOwner();
+                            }
+                        }
+                        if (highestLevelKiller == null || pp.Level > highestLevelKiller.Level)
+                            highestLevelKiller = pp;
+                    }
+                }
+
+                double lootChanceMult = GetLootChanceMult(highestLevelKiller, mob);
+
+
+
                 if (mob.LootListID == null)
                 {
                     mob.LootListID = "";
@@ -368,6 +482,8 @@ namespace DOL.GS
                                                          player.CanUseCrossRealmItems))
                                     {
                                         int lootChance = lootTemplate.Chance;
+                                        lootChance = (int)((double)lootChance * lootChanceMult);
+                                        Console.WriteLine($"Was {lootTemplate.Chance}% now its {lootChance}%");
                                         
                                         if (player.Group != null)
                                         {

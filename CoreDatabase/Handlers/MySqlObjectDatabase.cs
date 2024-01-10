@@ -100,7 +100,11 @@ namespace DOL.Database.Handlers
 			{
 				type = "TINYINT(1)";
 			}
-			else if (bind.ValueType == typeof(string))
+            else if (bind.ValueType == typeof(object))
+            {
+                type = "JSON";
+            }
+            else if (bind.ValueType == typeof(string))
 			{
 				if (bind.DataElement != null && bind.DataElement.Varchar > 0)
 				{
@@ -593,8 +597,10 @@ namespace DOL.Database.Handlers
 				return MySqlDbType.Double;
 			if (typeof(double).IsAssignableFrom(type))
 				return MySqlDbType.Double;
-			
-			return MySqlDbType.Blob;
+            if (typeof(object).IsAssignableFrom(type))
+                return MySqlDbType.JSON;
+
+            return MySqlDbType.Blob;
 		}
 
 		protected override DbConnection CreateConnection(string connectionsString)

@@ -171,8 +171,6 @@ namespace DOL.GS
                 return false;
             }
 
-
-
             SalvageCalculator calc = new SalvageCalculator();
             SalvageReturn salvage = calc.GetSalvage(player, weapon, true);
 
@@ -374,6 +372,11 @@ namespace DOL.GS
         }
         public static bool CanEnhanceItem(GamePlayer player, DbInventoryItem item, eCraftingSkill craftSkill)
         {
+            if (item.OwnerID != player.ObjectId)
+            {
+                player.Out.SendMessage($"This item is no longer yours!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
+            }
             if (item.Level > player.Level + 5)
             {
                 player.Out.SendMessage($"This item is too powerful for you to enhance!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
