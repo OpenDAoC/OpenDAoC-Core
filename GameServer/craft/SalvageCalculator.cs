@@ -199,8 +199,8 @@ namespace DOL.GS.SalvageCalc
 
             double iLevel = Item.Level / 5.1;
             Yield.Tier = (int)(Item.Level / 5);
-            int playerCraftSkillTier = (int)Math.Floor((double)playerCraftSkill / 100) + 1;
-            if (playerCraftSkillTier < Yield.Tier && ignorePlayerSkill == false)
+            int playerCraftSkillTier = (int)Math.Floor((double)playerCraftSkill / 100);
+            if (playerCraftSkillTier >= 0 && playerCraftSkillTier < Yield.Tier && ignorePlayerSkill == false)
             {
                 player.Debug($"craftSkillTier {playerCraftSkillTier} - tier.was: {Yield.Tier}");
                 Yield.Tier = playerCraftSkillTier;

@@ -349,6 +349,12 @@ namespace DOL.GS
         {
         }
 
+        public Spell(string name, int spellId, ushort icon, int level, int tooltipId, eSpellType type)
+            : base(name, spellId, icon, level, tooltipId)
+        {
+			m_spelltype = type;
+        }
+
         public Spell(DbSpell dbspell, int requiredLevel, bool minotaur)
 			: base(dbspell.Name, dbspell.SpellID, (ushort)dbspell.Icon, requiredLevel, dbspell.TooltipId)
 		{

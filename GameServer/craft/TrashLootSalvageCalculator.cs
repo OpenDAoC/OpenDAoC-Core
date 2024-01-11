@@ -1128,13 +1128,14 @@ namespace DOL.GS.SalvageCalc
                 return new SalvageReturn() { Count = 0, };
             }
             int tier = TrashlootLootGen.TrashlootTier[Item.Id_nb] - 1;
+            int trashTier = TrashlootLootGen.TrashlootTier[Item.Id_nb] - 1;
 
             eCraftingSkill craftSkill = (eCraftingSkill)data.Item1;
 
             //TrashlootLootGen
 
             int playerCraftSkill = Player.GetCraftingSkillValue(craftSkill);
-            int playerCraftSkillTier = (int)Math.Floor((double)playerCraftSkill / 100) + 1;
+            int playerCraftSkillTier = (int)Math.Floor((double)playerCraftSkill / 100);
             if (playerCraftSkillTier < tier)
             {
                 Player.Debug($"craftSkillTier {playerCraftSkillTier} - tier.was: {tier}");
@@ -1142,7 +1143,8 @@ namespace DOL.GS.SalvageCalc
             }
 
             //Player.Say($"For trashloot we're basing it on {secondarySkill} skill");
-            double itemLevelToBaseOn = ((tier - 1) * 5) + 1;
+            double itemLevelToBaseOn = ((tier) * 5) + 1;
+            Player.Debug($"Salvaging this {trashTier} trashTier based on itemLevel {itemLevelToBaseOn}");
             if (itemLevelToBaseOn < 1)
                 itemLevelToBaseOn = 1;
 

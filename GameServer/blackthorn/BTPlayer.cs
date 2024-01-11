@@ -254,6 +254,47 @@ namespace DOL.GS
                 }
             }
         }
+
+        public List<DBMacro> Macros = new List<DBMacro>();
+        public List<Spell> SpellMacros = new List<Spell>();
+        public MacroSpecialization MacroSpecialization = null;
+        public override void LoadFromDatabase(DataObject obj)
+        {
+            base.LoadFromDatabase(obj);
+
+            Macros = GameServer.Database.SelectObjects<DBMacro>(DB.Column("PlayerID").IsEqualTo(ObjectId)).ToList();
+            LoadMacroData();
+
+
+        }
+        public void LoadMacroData()
+        {
+            SpellMacros = new List<Spell>();
+            foreach (var macro in Macros)
+            {
+                MacroSpell spell = new MacroSpell(macro.Name, 100000 + SpellMacros.Count, (ushort)macro.Icon, 1, 0, eSpellType.Macro);
+                spell.Macro = macro;
+                SpellMacros.Add(spell);
+
+            }
+            if (Macros.Count > 0)
+            {
+                MacroSpecialization = new MacroSpecialization("Macros", "Macros", 1);
+            }
+
+            Console.WriteLine($"Player loaded, has {Macros.Count} macros {SpellMacros.Count} SpellMacros");
+        }
+        public override IList<Specialization> GetSpecList()
+        {
+            var basebase = base.GetSpecList();
+            if (MacroSpecialization != null)
+            {
+                Console.WriteLine($"             Added macro spec");
+                basebase.Add(MacroSpecialization);
+            }
+            return basebase;
+
+        }
         public virtual void OnChangeRegion(ushort newRegionId)
         {
             if (newRegionId == 238)
@@ -286,6 +327,12 @@ namespace DOL.GS
                 if (bolsterEffect != null)
                     EffectService.RequestImmediateCancelEffect(bolsterEffect);
             }
+        }
+
+        public override List<Tuple<Skill, Skill>> GetAllUsableSkills(bool update = false)
+        {
+            var baseSkills = base.GetAllUsableSkills(update);
+            return baseSkills;
         }
 
     }

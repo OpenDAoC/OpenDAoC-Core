@@ -29,12 +29,12 @@ namespace BlackthornLauncher
         {
             return GetAccountToken(player.Client.Account.Name);
         }
-        public static GamePlayer GetPlayerFromToken(string token)
+        public static BTPlayer GetPlayerFromToken(string token)
         {
             foreach (var player in ClientService.GetPlayers())
             {
                 string playerToken = GetPlayerToken(player);
-                if (playerToken != null && playerToken == token) return player;
+                if (playerToken != null && playerToken == token) return player as BTPlayer;
             }
             return null;
         }

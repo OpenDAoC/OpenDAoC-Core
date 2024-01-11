@@ -340,8 +340,10 @@ namespace DOL.GS
         ZoSummon =333,
         ZoAura =334,
 
+        Macro = 336,
 
 
-Null = 335
+
+Null = 337
     }
 }

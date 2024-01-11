@@ -285,11 +285,11 @@ namespace DOL.GS.API
                 });
             });
 
-            api.MapPost("/buyItem", async c => await BuyItem.Handle(c));
-            api.MapPost("/unlistItem", async c => await UnlistItem.Handle(c));
+            api.MapPost("/market/buy", async c => await BuyItem.Handle(c));
+            api.MapPost("/market/unlist", async c => await UnlistItem.Handle(c));
 
 
-            api.MapPost("/listItem", async c =>
+            api.MapPost("/market/list", async c =>
             {
                 using var reader = new StreamReader(c.Request.Body);
                 var body = await reader.ReadToEndAsync();
@@ -468,6 +468,12 @@ namespace DOL.GS.API
                     items
                 });
             });
+
+
+            api.MapGet("/macros/get", async c => await GetMacros.Handle(c));
+            api.MapPost("/macros/create", async c => await CreateMacro.Handle(c));
+
+
 
             api.MapGet("/internal_gen_rog/{realm}/{level}/{class}", async c => {
                 Console.WriteLine($"gen rog level    {c.Request.RouteValues["level"].ToString()}");

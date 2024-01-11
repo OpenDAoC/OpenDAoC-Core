@@ -3892,9 +3892,11 @@ namespace DOL.GS
                 foreach (Specialization spec in GetSpecList().Where(item => !item.HybridSpellList))
                 {
                     var spells = spec.GetLinesSpellsForLiving(this);
+                    Console.WriteLine($"GetAllUseableListSpells spec {spec.Name} ({spec.KeyName})  ( {spells.Count} spells )");
 
                     foreach (SpellLine sl in spec.GetSpellLinesForLiving(this))
                     {
+                        Console.WriteLine($"Loop {sl.Name} - {sl.KeyName}");
                         List<Tuple<SpellLine, List<Skill>>> working;
                         if (sl.IsBaseLine)
                         {
@@ -3946,6 +3948,7 @@ namespace DOL.GS
         /// <returns></returns>
         public virtual List<Tuple<Skill, Skill>> GetAllUsableSkills(bool update = false)
         {
+            Console.WriteLine("GetAllUsableSkills");
             List<Tuple<Skill, Skill>> results = new List<Tuple<Skill, Skill>>();
 
             if (!update)
@@ -3958,6 +3961,7 @@ namespace DOL.GS
                     return results;
             }
 
+            Console.WriteLine("GetAllUsableSkills");
             // need to lock for all update.
             m_usableSkills.FreezeWhile(innerList => {
 
@@ -3984,6 +3988,7 @@ namespace DOL.GS
 
                 // Add Abilities (Realm ability should be a custom spec)
                 // Abilities order should be saved to db and loaded each time
+                Console.WriteLine("------GetAllUsableSkills specs");
                 foreach (Specialization spec in specs)
                 {
                     foreach (Ability abv in spec.GetAbilitiesForLiving(this))
@@ -4010,6 +4015,7 @@ namespace DOL.GS
                     }
                 }
 
+                Console.WriteLine("------GetAllUsableSkills hybridSpells");
                 // Add Hybrid spells
                 foreach (Specialization spec in specs.Where(item => item.HybridSpellList))
                 {
@@ -4019,6 +4025,8 @@ namespace DOL.GS
 
                         foreach (Spell sp in sl.Value.Where(it => (it is Spell) && !((Spell)it).NeedInstrument).Cast<Spell>())
                         {
+
+                            Console.WriteLine($"Hybrid spell {sp.Name}");
                             if (index < innerList.Count)
                                 index = innerList.FindIndex(index + 1, e => (e.Item2 is SpellLine spellLine) && spellLine.ID == sl.Key.ID && (e.Item1 is Spell spell) && !spell.NeedInstrument);
 
@@ -4039,6 +4047,7 @@ namespace DOL.GS
                     }
                 }
 
+                Console.WriteLine("------GetAllUsableSkills songs");
                 // Add Songs
                 int songIndex = -1;
                 foreach (Specialization spec in specs.Where(item => item.HybridSpellList))
@@ -4047,6 +4056,7 @@ namespace DOL.GS
                     {
                         foreach (Spell sp in sl.Value.Where(it => (it is Spell) && ((Spell)it).NeedInstrument).Cast<Spell>())
                         {
+                            Console.WriteLine($"song spell? spell {sp.Name}");
                             if (songIndex < innerList.Count)
                                 songIndex = innerList.FindIndex(songIndex + 1, e => (e.Item1 is Spell) && ((Spell)e.Item1).NeedInstrument);
 
@@ -4067,6 +4077,7 @@ namespace DOL.GS
                     }
                 }
 
+                Console.WriteLine("------GetAllUsableSkills styles");
                 // Add Styles
                 foreach (Specialization spec in specs)
                 {

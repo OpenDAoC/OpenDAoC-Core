@@ -687,6 +687,10 @@ namespace DOL.GS.GameEvents
             client.Account = acc;
             client.Account.Characters = new List<DbCoreCharacter>().ToArray();
             GamePlayer player = new GamePlayer(client, new DbCoreCharacter());
+            player.AddCraftingSkill(eCraftingSkill.MetalWorking, 500);
+            player.AddCraftingSkill(eCraftingSkill.ClothWorking, 500);
+            player.AddCraftingSkill(eCraftingSkill.WoodWorking, 500);
+            /*
             foreach (var item in items.OrderByDescending(a => a.Level))
             {
                 if (item.Object_Type >= (int)eObjectType._FirstArmor && item.Object_Type <= (int)eObjectType._LastArmor)
@@ -771,7 +775,7 @@ namespace DOL.GS.GameEvents
                         doneList.Add(key);
                     }
                 }
-            }
+            }*/
             System.IO.File.WriteAllText($"sssssssss.txt", ggg);
             /*
             foreach (var item in items.OrderByDescending(a => a.Level))

@@ -27,8 +27,10 @@ namespace DOL.GS.PacketHandler
 			if (m_gameClient.Player == null)
 				return;
 
-			// Get Skills as "Usable Skills" which are in network order ! (with forced update)
-			List<Tuple<Skill, Skill>> usableSkills = m_gameClient.Player.GetAllUsableSkills(true);
+			Console.WriteLine($"1112 SendUpdatePlayerSkills");
+
+            // Get Skills as "Usable Skills" which are in network order ! (with forced update)
+            List <Tuple<Skill, Skill>> usableSkills = m_gameClient.Player.GetAllUsableSkills(true);
 
 			bool sent = false; // set to true once we can't send packet anymore !
 			int index = 0; // index of our position in the list !
@@ -196,13 +198,15 @@ namespace DOL.GS.PacketHandler
 			if (player == null)
 				return;
 
+			Console.WriteLine("SendNonHybridSpellLines");
 			List<Tuple<SpellLine, List<Skill>>> spellsXLines = player.GetAllUsableListSpells(true);
 
 			int lineIndex = 0;
 			foreach (var spXsl in spellsXLines)
 			{
-				// Prepare packet
-				using (var pak = new GSTCPPacketOut(GetPacketCode(eServerPackets.VariousUpdate)))
+				Console.WriteLine($"spxsl {spXsl.Item1.Name}");
+                // Prepare packet
+                using (var pak = new GSTCPPacketOut(GetPacketCode(eServerPackets.VariousUpdate)))
 				{
 					// Add Line Header
 					pak.WriteByte(0x02); //subcode
@@ -221,7 +225,8 @@ namespace DOL.GS.PacketHandler
 						if (sk is Spell)
 						{
 							Spell sp = (Spell)sk;
-							pak.WriteShortLowEndian((byte)sp.Level);
+                            Console.WriteLine("Spell nonhybridspellline " + sp.Name);
+                            pak.WriteShortLowEndian((byte)sp.Level);
 							pak.WriteShort((ushort)sp.InternalID); //new 1.112
 							pak.WriteShort(sp.Icon);
 							pak.WritePascalString(sp.Name);
