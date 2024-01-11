@@ -370,7 +370,7 @@ namespace DOL.GS
             }
             return true;
         }
-        public static bool CanEnhanceItem(GamePlayer player, DbInventoryItem item, eCraftingSkill craftSkill)
+        public static bool CanEnhanceItem(GamePlayer player, DbInventoryItem item, eCraftingSkill craftSkill, bool ignoreCraftCheck = false)
         {
             if (item.OwnerID != player.ObjectId)
             {
@@ -384,7 +384,7 @@ namespace DOL.GS
             }
 
             eCraftingSkill itemCraftSkill = CraftingMgr.GetCraftingSkill(item);
-            if (itemCraftSkill != craftSkill)
+            if (itemCraftSkill != craftSkill && ignoreCraftCheck == false)
             {
                 player.Debug($"You need {itemCraftSkill} to enhance this item");
                 player.Out.SendMessage($"You are not trained to enhance this item!", eChatType.CT_System, eChatLoc.CL_SystemWindow);

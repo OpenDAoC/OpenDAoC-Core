@@ -199,11 +199,17 @@ namespace DOL.GS.SalvageCalc
 
             double iLevel = Item.Level / 5.1;
             Yield.Tier = (int)(Item.Level / 5);
+            Console.WriteLine($"Stage1 Tier: {Yield.Tier}, Item.Level {Item.Level}");
             int playerCraftSkillTier = (int)Math.Floor((double)playerCraftSkill / 100);
+            Console.WriteLine($"playerCraftSkillTier {playerCraftSkillTier} ({playerCraftSkill}skill)  needs: {playerCraftSkill.ToString()}  itemCraftSkill: {itemCraftSkill.ToString()}");
             if (playerCraftSkillTier >= 0 && playerCraftSkillTier < Yield.Tier && ignorePlayerSkill == false)
             {
                 player.Debug($"craftSkillTier {playerCraftSkillTier} - tier.was: {Yield.Tier}");
+                Console.WriteLine($"Set to {playerCraftSkillTier} instead");
                 Yield.Tier = playerCraftSkillTier;
+            } else if (playerCraftSkillTier == -1 && ignorePlayerSkill == false)
+            {
+                Yield.Tier = 0;
             }
 
 
@@ -215,6 +221,7 @@ namespace DOL.GS.SalvageCalc
             {
                 player.Debug($"Yield tier {Yield.Tier}");
             }
+            Console.WriteLine($"now {Yield.Tier}");
 
             #region //Determine the Sub Tier
             switch (Yield.Tier)
@@ -2151,13 +2158,14 @@ namespace DOL.GS.SalvageCalc
 
                 #endregion
             
-
+            
             bool DropPenalty = false;
+            /*
             //Non crafted items do not have the same worth as crafted in metal bars
             if (!Item.IsCrafted && Yield.Tier > 0 && Item.Level < 49)
             {
                 --Yield.Tier; DropPenalty = true;
-            }
+            }*/
 
             switch (MaterialType)
             {

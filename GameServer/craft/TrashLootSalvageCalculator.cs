@@ -1136,15 +1136,19 @@ namespace DOL.GS.SalvageCalc
 
             int playerCraftSkill = Player.GetCraftingSkillValue(craftSkill);
             int playerCraftSkillTier = (int)Math.Floor((double)playerCraftSkill / 100);
-            if (playerCraftSkillTier < tier)
+            if (playerCraftSkillTier == -1)
             {
-                Player.Debug($"craftSkillTier {playerCraftSkillTier} - tier.was: {tier}");
-                tier = playerCraftSkillTier - 1; //subtract 1 because playerCraftSkillTier is 1-10
+                Player.Debug($"No craftskill, reset tier to 0 skill: {craftSkill.ToString()}");
+                tier = 0;
+            } else if (playerCraftSkillTier < tier)
+            {
+                Player.Debug($"craftSkillTier {playerCraftSkillTier} - tier.was: {tier} has {playerCraftSkill} of {craftSkill.ToString()}");
+                tier = playerCraftSkillTier; //subtract 1 because playerCraftSkillTier is 1-10
             }
 
             //Player.Say($"For trashloot we're basing it on {secondarySkill} skill");
             double itemLevelToBaseOn = ((tier) * 5) + 1;
-            Player.Debug($"Salvaging this {trashTier} trashTier based on itemLevel {itemLevelToBaseOn}");
+            Player.Debug($"Salvaging this {trashTier} trashTier based on itemLevel {itemLevelToBaseOn} tier: {tier}");
             if (itemLevelToBaseOn < 1)
                 itemLevelToBaseOn = 1;
 

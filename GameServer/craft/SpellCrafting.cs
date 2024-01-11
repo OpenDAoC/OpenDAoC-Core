@@ -278,7 +278,7 @@ namespace DOL.GS
                 secondarySkills.Add(eCraftingSkill.GemCutting);
 				
                 GameInventoryItem weapon = new GameInventoryItem((DbInventoryItem)player.TradeWindow.PartnerTradeItems[0]);
-                if (!EnhancementManager.CanEnhanceItem(player, weapon, eCraftingSkill.SpellCrafting))
+                if (!EnhancementManager.CanEnhanceItem(player, weapon, eCraftingSkill.SpellCrafting, true))
                 {
                     return;
                 }

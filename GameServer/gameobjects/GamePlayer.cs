@@ -13112,6 +13112,37 @@ namespace DOL.GS
             }
             return false;
         }
+        public virtual bool ChangeCraftingSkill(eCraftingSkill skill, int newValue)
+        {
+            if (skill == eCraftingSkill.NoCrafting) return false;
+
+            if (CraftingPrimarySkill == eCraftingSkill.NoCrafting)
+                CraftingPrimarySkill = eCraftingSkill.BasicCrafting;
+
+            lock (CraftingLock)
+            {
+                if (m_craftingSkills.ContainsKey(skill))
+                {
+                    AbstractCraftingSkill craftingSkill = CraftingMgr.getSkillbyEnum(skill);
+                    if (craftingSkill != null)
+                    {
+                        m_craftingSkills[skill] = newValue;
+                        CraftingProgressMgr.TrackChange(this, m_craftingSkills);
+                        Console.WriteLine("Changed to " + newValue);
+                        Out.SendMessage("You gain skill in " + craftingSkill.Name + "! (" + newValue + ").", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                        return true;
+                    }
+                } else
+                {
+                    m_craftingSkills.Add(skill, newValue);
+                    Console.WriteLine("added to " + newValue);
+                    CraftingProgressMgr.TrackChange(this, m_craftingSkills);
+                    return true;
+                }
+            }
+            Console.WriteLine("nahh to " + newValue);
+            return false;
+        }
 
         /// <summary>
         /// This is the timer used to count time when a player craft
