@@ -3892,11 +3892,9 @@ namespace DOL.GS
                 foreach (Specialization spec in GetSpecList().Where(item => !item.HybridSpellList))
                 {
                     var spells = spec.GetLinesSpellsForLiving(this);
-                    Console.WriteLine($"GetAllUseableListSpells spec {spec.Name} ({spec.KeyName})  ( {spells.Count} spells )");
 
                     foreach (SpellLine sl in spec.GetSpellLinesForLiving(this))
                     {
-                        Console.WriteLine($"Loop {sl.Name} - {sl.KeyName}");
                         List<Tuple<SpellLine, List<Skill>>> working;
                         if (sl.IsBaseLine)
                         {
@@ -3948,7 +3946,6 @@ namespace DOL.GS
         /// <returns></returns>
         public virtual List<Tuple<Skill, Skill>> GetAllUsableSkills(bool update = false)
         {
-            Console.WriteLine("GetAllUsableSkills");
             List<Tuple<Skill, Skill>> results = new List<Tuple<Skill, Skill>>();
 
             if (!update)
@@ -3961,7 +3958,6 @@ namespace DOL.GS
                     return results;
             }
 
-            Console.WriteLine("GetAllUsableSkills");
             // need to lock for all update.
             m_usableSkills.FreezeWhile(innerList => {
 

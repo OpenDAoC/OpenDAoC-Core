@@ -126,13 +126,17 @@ namespace DOL.GS
 
 				// new logic
 				var lootCandidates = new List<LootEntry>();
+				//Console.WriteLine($"We have {m_randomItemDrops.Count} m_randomItemDrops, loot: {loot.Count} and DropCount {DropCount}");
 				//Console.WriteLine("m_randomItemDrops.count " + m_randomItemDrops.Count);
-				foreach (LootEntry lootEntry in m_randomItemDrops.OrderBy(a => rng.Next()))
+
+				int lootCount = 0;
+                foreach (LootEntry lootEntry in m_randomItemDrops.OrderBy(a => rng.Next()))
 				{
-					if (lootEntry.Chance >= Util.Random(1, 100) && loot.Count < DropCount)
+					if (lootEntry.Chance >= Util.Random(1, 100) && lootCount < DropCount)
 					{
 						//lootCandidates.Add(lootEntry);
                         loot.Add(lootEntry.ItemTemplate);
+						lootCount += 1;
                     }
 				}
 				// At this point, the candidate list is filled with items that passed
@@ -144,6 +148,7 @@ namespace DOL.GS
 
 				// copy random winners to returned loot list
 
+				/*
 				if (lootCandidates.Count > 0)
 				{
 					for (int i = 0; i < DropCount && i < lootCandidates.Count; i++)
@@ -151,16 +156,16 @@ namespace DOL.GS
                         loot.Add(lootCandidates[i].ItemTemplate);
                     }
 					
-					/*
+					
 					for (int i = 0; (i < DropCount && lootCandidates.Count != 0); i++)
 					{
 						int tmpidx = Util.Random(lootCandidates.Count - 1);
 						loot.Add(lootCandidates[tmpidx].ItemTemplate);
 						if (--(lootCandidates[tmpidx].Count) <= 0)
 							lootCandidates.RemoveAt(tmpidx);
-					}*/
+					}
 					
-				}
+				}*/
 			}
 
 			return loot.ToArray();
