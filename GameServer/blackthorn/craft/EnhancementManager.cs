@@ -291,10 +291,8 @@ namespace DOL.GS
             for (int i = 0; i < 10; i++)
             {
                 eProperty iProp = (eProperty)unique.GetBonusType2(i);
-                Console.WriteLine($"{i} is {iProp.ToString()}");
                 if (iProp.ToString().StartsWith("Focus_") || iProp == eProperty.AllFocusLevels)
                 {
-                    player.Debug($"Prop {i} has focus");
                     switch (i)
                     {
                         case 0:

@@ -3684,7 +3684,6 @@ namespace DOL.GS.Spells
 				}
 				dw.AddKeyValuePair("damage_type", (int)Spell.DamageType + addTo); // Damagetype not the same as dol
 			}
-			Console.WriteLine(Spell.Level.ToString());
 			if (Spell.Level > 0)
 			{
 				dw.AddKeyValuePair("level", Spell.Level);

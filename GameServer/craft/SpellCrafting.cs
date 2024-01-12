@@ -303,7 +303,8 @@ namespace DOL.GS
 
                 List <SalvageMaterial> validSalvageMats = EnhancementManager.SALVAGE_MATERIALS.Where(A => A.Realm == player.Realm && (int)A.Type == salvage.MaterialType).ToList();
 
-                DbInventoryItem bars = player.TradeWindow.TradeItems.Where(a => validSalvageMats.Where(b => b.Id_nb == a.Id_nb).FirstOrDefault() != null && a.Count >= salvage.Count).FirstOrDefault();
+				int requiredBars = salvage.Count * 2;
+                DbInventoryItem bars = player.TradeWindow.TradeItems.Where(a => validSalvageMats.Where(b => b.Id_nb == a.Id_nb).FirstOrDefault() != null && a.Count >= requiredBars).FirstOrDefault();
                 if (bars == null)
                 {
                     Console.WriteLine($"Missing {salvage.ID}");
@@ -327,7 +328,7 @@ namespace DOL.GS
 
 
                 player.Inventory.RemoveItem(weapon);
-                player.Inventory.RemoveCountFromStack(bars, salvage.Count);
+                player.Inventory.RemoveCountFromStack(bars, requiredBars);
                 DbItemUnique unique = new DbItemUnique(weapon.Template);
 
                 //bool canImproveItem = EnhancementManager.CanImproveItem(player, weapon, craftSkill, out tierGap);
@@ -425,6 +426,10 @@ namespace DOL.GS
 
                 double addedStatUtilityValue = wepUtil / div;
 
+				if (addedStatUtilityValue < 2)
+					addedStatUtilityValue = 2;
+
+
                 player.Debug($"addedStatUtilityValue {addedStatUtilityValue} for effectiveTierDifference {effectiveTierDifference} div {div}, wepUtil {wepUtil} level {weapon.Level}");
 
 				int addedStatValue = 0;
@@ -439,7 +444,9 @@ namespace DOL.GS
 							partner.CharacterClass.PrimaryStat.StatToProperty(),
 							partner.CharacterClass.SecondaryStat.StatToProperty(),
 							partner.CharacterClass.TertiaryStat.StatToProperty(),
-						};
+                            partner.CharacterClass.ManaStat.StatToProperty(),
+							eProperty.Constitution
+                        };
 						int maxStatForLevel = (int)((double)partner.Level * 1.5d);
 
                         propertyToAdd = playerMainProperties.Where(a => partner.ItemBonus[a] < maxStatForLevel).FirstOrDefault();
@@ -488,8 +495,9 @@ namespace DOL.GS
 
                     }
 				}
+				if (addedStatValue <= 0) addedStatValue = 1;
 
-				player.Debug($"property {propertyToAdd.ToString()} value {addedStatValue}");
+                player.Debug($"property {propertyToAdd.ToString()} value {addedStatValue}");
 				for (int i = 0; i < 10; i++)
 				{
 					if (unique.GetBonusType2(i) == 0)

@@ -3984,7 +3984,6 @@ namespace DOL.GS
 
                 // Add Abilities (Realm ability should be a custom spec)
                 // Abilities order should be saved to db and loaded each time
-                Console.WriteLine("------GetAllUsableSkills specs");
                 foreach (Specialization spec in specs)
                 {
                     foreach (Ability abv in spec.GetAbilitiesForLiving(this))
@@ -4011,7 +4010,6 @@ namespace DOL.GS
                     }
                 }
 
-                Console.WriteLine("------GetAllUsableSkills hybridSpells");
                 // Add Hybrid spells
                 foreach (Specialization spec in specs.Where(item => item.HybridSpellList))
                 {
@@ -4021,8 +4019,6 @@ namespace DOL.GS
 
                         foreach (Spell sp in sl.Value.Where(it => (it is Spell) && !((Spell)it).NeedInstrument).Cast<Spell>())
                         {
-
-                            Console.WriteLine($"Hybrid spell {sp.Name}");
                             if (index < innerList.Count)
                                 index = innerList.FindIndex(index + 1, e => (e.Item2 is SpellLine spellLine) && spellLine.ID == sl.Key.ID && (e.Item1 is Spell spell) && !spell.NeedInstrument);
 
@@ -4043,7 +4039,6 @@ namespace DOL.GS
                     }
                 }
 
-                Console.WriteLine("------GetAllUsableSkills songs");
                 // Add Songs
                 int songIndex = -1;
                 foreach (Specialization spec in specs.Where(item => item.HybridSpellList))
@@ -4073,7 +4068,6 @@ namespace DOL.GS
                     }
                 }
 
-                Console.WriteLine("------GetAllUsableSkills styles");
                 // Add Styles
                 foreach (Specialization spec in specs)
                 {
@@ -12668,9 +12662,7 @@ namespace DOL.GS
                 DBRewardQuest dbDQRQ = GameServer.Database.FindObjectByKey<DBRewardQuest>(quest.DataQuestID);
                 if (dbDQRQ != null)
                 {
-                    Console.WriteLine("GameObject.DQRewardStepsCache " + GameObject.DQRewardStepsCache.Count);
                     List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == dbDQRQ.ID).ToList();
-                    Console.WriteLine("Quest ID " + quest.ID + " has " + steps.Count + " steps");
                     DQRewardQ dqrq = new DQRewardQ(this, steps, dbDQRQ, quest);
 
                     if (quest.Step > 0)
@@ -13124,19 +13116,16 @@ namespace DOL.GS
                     {
                         m_craftingSkills[skill] = newValue;
                         CraftingProgressMgr.TrackChange(this, m_craftingSkills);
-                        Console.WriteLine("Changed to " + newValue);
                         Out.SendMessage("You gain skill in " + craftingSkill.Name + "! (" + newValue + ").", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                         return true;
                     }
                 } else
                 {
                     m_craftingSkills.Add(skill, newValue);
-                    Console.WriteLine("added to " + newValue);
                     CraftingProgressMgr.TrackChange(this, m_craftingSkills);
                     return true;
                 }
             }
-            Console.WriteLine("nahh to " + newValue);
             return false;
         }
 
@@ -15335,7 +15324,6 @@ namespace DOL.GS
             {
                 if (Bolstered)
                 {
-                    //   Console.WriteLine($"Bolstered effective level :)");
                     return 35;
                 }
                 return this.Level;

@@ -483,7 +483,7 @@ namespace DOL.GS
                                     {
                                         int lootChance = lootTemplate.Chance;
                                         lootChance = (int)((double)lootChance * lootChanceMult);
-                                        Console.WriteLine($"Was {lootTemplate.Chance}% now its {lootChance}%");
+                                        
                                         
                                         if (player.Group != null)
                                         {

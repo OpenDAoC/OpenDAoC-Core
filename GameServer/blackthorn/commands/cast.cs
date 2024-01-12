@@ -69,40 +69,13 @@ namespace DOL.GS.Commands
                 }
                 if (spell != null) break;
             }
-            Console.WriteLine($"nice");
             if (spell == null || spellLine == null)
             {
                 player.Out.SendMessage($"You don't have access to a spell named '{name}'", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                 return;
             }
             player.castingComponent.RequestStartCastSpell(spell, spellLine);
-            /*
-            List<Tuple<Skill, Skill>> snap = player.GetAllUsableSkills();
-            Skill sk = null;
-            Skill sksib = null;
-
-            foreach (var tup in snap)
-            {
-                if (tup.Item1 is Specialization)
-                {
-                    Console.WriteLine($"Item1 is specialisation");
-                }
-                if (tup.Item1 is Spell)
-                {
-                    Console.WriteLine($"Item1 is Spell");
-                }
-                if (tup.Item2 is Specialization)
-                {
-                    Console.WriteLine($"Item2 is specialisation");
-                }
-                if (tup.Item2 is Spell)
-                {
-                    Console.WriteLine($"Item2 is Spell");
-                }
-            }
-            */
-
-
+           
         }
     }
 }

@@ -545,7 +545,6 @@ namespace DOL.GS.PacketHandler
 
                 pak.WriteShort(QuestID);
                 pak.WriteByte((byte)quest.Goals.Count); // #goals count
-                Console.WriteLine("Quest has " + quest.Goals.Count + " goals");
                 foreach (DQRQuestGoal goal in quest.Goals)
                 {
                     pak.WritePascalString(String.Format("{0}\r", goal.Description));
@@ -775,7 +774,6 @@ namespace DOL.GS.PacketHandler
             else if (quest is DQRewardQ)
             {
                 DQRewardQ rquest = quest as DQRewardQ;
-				Console.WriteLine("Quest has " + rquest.Goals.Count + " goals");
                 using (GSTCPPacketOut pak = new GSTCPPacketOut(GetPacketCode(eServerPackets.QuestEntry)))
                 {
                     pak.WriteByte((byte)index);

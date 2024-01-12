@@ -849,10 +849,8 @@ namespace DOL.GS
 			Notify(GameObjectEvent.Interact, this, new InteractEventArgs(player));
 			player.Notify(GameObjectEvent.InteractWith, player, new InteractWithEventArgs(this));
 
-			Console.WriteLine("gameobject.interact has " + DQRewardQList.Count + " quests");
             foreach (DQRewardQ q in DQRewardQList)
             {
-				Console.WriteLine($"Interact quest");
                 // Notify all our potential quests of the interaction so we can check for quest offers
                 q.Notify(GameObjectEvent.Interact, this, new InteractEventArgs(player));
             }

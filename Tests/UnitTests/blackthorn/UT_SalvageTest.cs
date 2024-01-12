@@ -26,6 +26,7 @@ namespace Blackthorn.Unit
             LanguageMgr.LoadTestDouble(new FakeLanguageMgr());
             GameLiving.LoadCalculators();
             Properties.PVP_SPELL_DAMAGE = 1;
+            SalvageCalculator.Init();
             CraftingMgr.Init();
         }
 
@@ -133,6 +134,7 @@ namespace Blackthorn.Unit
             salvageReturn = calculator.GetSalvage(salvager, item);
             //Should be set to 5, as the player has 500 Metalworking (tier 5)
             Assert.AreEqual(5, salvageReturn.Tier);
+            Assert.AreEqual("sylvan cloth squares", salvageReturn.Material);
 
             Console.WriteLine(" ");
             Console.WriteLine(" ");
@@ -150,6 +152,7 @@ namespace Blackthorn.Unit
             salvageReturn = calculator.GetSalvage(salvager, item);
             //Should be set to 9, as the player has max Metalworking (tier 9)
             Assert.AreEqual(9, salvageReturn.Tier);
+            Assert.AreEqual("silksteel cloth squares", salvageReturn.Material);
 
 
         }

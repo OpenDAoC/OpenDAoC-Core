@@ -27,7 +27,6 @@ namespace DOL.GS.PacketHandler
 			if (m_gameClient.Player == null)
 				return;
 
-			Console.WriteLine($"1112 SendUpdatePlayerSkills");
 
             // Get Skills as "Usable Skills" which are in network order ! (with forced update)
             List <Tuple<Skill, Skill>> usableSkills = m_gameClient.Player.GetAllUsableSkills(true);
@@ -198,13 +197,11 @@ namespace DOL.GS.PacketHandler
 			if (player == null)
 				return;
 
-			Console.WriteLine("SendNonHybridSpellLines");
 			List<Tuple<SpellLine, List<Skill>>> spellsXLines = player.GetAllUsableListSpells(true);
 
 			int lineIndex = 0;
 			foreach (var spXsl in spellsXLines)
 			{
-				Console.WriteLine($"spxsl {spXsl.Item1.Name}");
                 // Prepare packet
                 using (var pak = new GSTCPPacketOut(GetPacketCode(eServerPackets.VariousUpdate)))
 				{
@@ -225,7 +222,6 @@ namespace DOL.GS.PacketHandler
 						if (sk is Spell)
 						{
 							Spell sp = (Spell)sk;
-                            Console.WriteLine("Spell nonhybridspellline " + sp.Name);
                             pak.WriteShortLowEndian((byte)sp.Level);
 							pak.WriteShort((ushort)sp.InternalID); //new 1.112
 							pak.WriteShort(sp.Icon);
