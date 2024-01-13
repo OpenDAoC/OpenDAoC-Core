@@ -2293,13 +2293,15 @@ namespace DOL.GS.SalvageCalc
             //Strip out any special character or number
             Yield.Material = Regex.Replace(Yield.Material,@"[\d-]",string.Empty);
 
+            if (Item.PackageID != "trashloot")
+            {
                 switch (Item.Price)
                 {
                     case 0:
-                    
+
                         if (player != null && player.Client.Account.PrivLevel != 1)
                         {
-                        player.Out.SendDebugMessage("Items with a price set to 0 cannot be salvaged or sold to merchants, the MSRP for this item is " + Yield.MSRP + "c Use /setsalvage if return value needs changed");
+                            player.Out.SendDebugMessage("Items with a price set to 0 cannot be salvaged or sold to merchants, the MSRP for this item is " + Yield.MSRP + "c Use /setsalvage if return value needs changed");
                         }
                         Yield.Count = 0;
                         break;
@@ -2308,20 +2310,21 @@ namespace DOL.GS.SalvageCalc
                         {
                             player.Out.SendDebugMessage("CALCULATOR: ObjectType " + ObjectType + " ItemType " + ItemType + " Count " + Yield.Count + " Material " + Yield.Material + " Item.Price " + Item.Price + " MSRP " + Yield.MSRP);
                         }
-                        
+
                         break;
                 }
+            }
 
-                Yield.Count = (int) (Yield.Count * Properties.SALVAGE_YIELD_MULTIPLIER);
+            Yield.Count = (int) (Yield.Count * Properties.SALVAGE_YIELD_MULTIPLIER);
 
-                #region AtlasROGs
+            #region AtlasROGs
                 
-                if (Description.Contains("Atlas ROG"))
-                {
-                    Yield.Count = 2;
-                }
+            if (Description.Contains("Atlas ROG"))
+            {
+                Yield.Count = 2;
+            }
                 
-                #endregion
+            #endregion
             return Yield;
         }
 

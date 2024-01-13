@@ -255,13 +255,13 @@ namespace DOL.GS
 		/// <returns></returns>
 		protected override void ApplyMagicalEffect(GamePlayer player, DbInventoryItem item)
 		{
-			if (item == null || player.TradeWindow.TradeItems[0] == null) return; // be sure at least one item in each side
+			if (item == null) return; // be sure at least one item in each side
 
-			if (((DbInventoryItem)player.TradeWindow.TradeItems[0]).Model == 525) // Echant item
+			if (player.TradeWindow.TradeItems.Count > 0 && ((DbInventoryItem)player.TradeWindow.TradeItems[0]).Model == 525) // Echant item
 			{
 				ApplyMagicalDusts(player, item);
 			}
-			else if (((DbInventoryItem)player.TradeWindow.TradeItems[0]).Object_Type == (int)eObjectType.SpellcraftGem) // Spellcraft item
+			else if (player.TradeWindow.TradeItems.Count > 0 && ((DbInventoryItem)player.TradeWindow.TradeItems[0]).Object_Type == (int)eObjectType.SpellcraftGem) // Spellcraft item
 			{
 				//make sure to keep this, or you'll be able to add SC gems to non crafted items :c
                 if (!item.IsCrafted)

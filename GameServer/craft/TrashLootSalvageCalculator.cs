@@ -328,8 +328,7 @@ namespace DOL.GS.SalvageCalc
             eObjectType armorType = eObjectType.HouseNPC;
             switch (craftSkill)
             {
-                case eCraftingSkill.ArmorCrafting:
-                case eCraftingSkill.WeaponCrafting:
+                case eCraftingSkill.MetalWorking:
                     if (Player.Realm == eRealm.Albion || Player.Realm == eRealm.Midgard)
                     {
                         armorType = eObjectType.Chain;
@@ -344,6 +343,9 @@ namespace DOL.GS.SalvageCalc
                 case eCraftingSkill.LeatherCrafting:
                     armorType = eObjectType.Leather;
                     break;
+                case eCraftingSkill.WoodWorking:
+                    armorType = eObjectType.Staff;
+                    break;
                 default:
                     Player.Debug($"{craftSkill} type isn't supported yet, please tell us in discord");
                     return new SalvageReturn() { Count = 0, };
@@ -355,8 +357,13 @@ namespace DOL.GS.SalvageCalc
                 Object_Type = (int)armorType,
                 Item_Type = (int)eInventorySlot.HeadArmor,
                 Level = (int)itemLevelToBaseOn,
-                Realm = (int)Player.Realm
+                Realm = (int)Player.Realm,
+                PackageID = "trashloot"
             };
+            if (craftSkill == eCraftingSkill.WoodWorking)
+            {
+                item.Object_Type = (int)eObjectType.TwoHandedWeapon;
+            }
             /* var item = salvageData
                  .Where(A => A.Item1 == itemLevelToBaseOn && A.Item2 == (int)Player.Realm && A.Item3 == (int)craftSkill)
                  .FirstOrDefault();

@@ -117,6 +117,7 @@ namespace Blackthorn.Unit
             var salvageReturn = calculator.GetSalvage(salvager, item);
             //Should be set to 0, as the player has 1 Metalworking (tier 0)
             Assert.AreEqual(0, salvageReturn.Tier);
+            Assert.AreEqual("woolen cloth squares", salvageReturn.Material);
 
             Console.WriteLine(" ");
             Console.WriteLine(" ");
