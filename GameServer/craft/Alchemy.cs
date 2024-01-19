@@ -313,7 +313,7 @@ namespace DOL.GS
                     procType = "Lifedrain";
                     procValue = (int)((double)weapon.Level * 1.1);
                 }
-            } else if (weapon.Object_Type >= (int)eObjectType._FirstWeapon && weapon.Object_Type <= (int)eObjectType._LastWeapon)
+            } else if ((weapon.Object_Type >= (int)eObjectType._FirstWeapon && weapon.Object_Type <= (int)eObjectType._LastWeapon) || weapon.Object_Type == (int)eObjectType.Shield)
             {
                 if (rnd <= 15)
                 {
@@ -393,14 +393,14 @@ namespace DOL.GS
                     Error = eEnhancementError.ProcSpellMissing
                 };
             }
-            weapon.ProcSpellID = procSpell.SpellID;
+            unique.ProcSpellID = procSpell.SpellID;
 
             int points = (10 - Math.Abs(effectiveTierDifference));
             if (itemTier < playerCraftSkillTier - 1)
             {
                 points = 0;
             }
-            player.Debug($"materialTier: {matsTier}, itemTier: {itemTier}, points {points}, playerCraftSkillTier {playerCraftSkillTier}, combinedTier {combinedTier}, effectiveTierDifference {effectiveTierDifference}");
+            player.Debug($"procSpell: {procSpell.SpellID} materialTier: {matsTier}, itemTier: {itemTier}, points {points}, playerCraftSkillTier {playerCraftSkillTier}, combinedTier {combinedTier}, effectiveTierDifference {effectiveTierDifference}");
 
             if (points > 10)
             {
