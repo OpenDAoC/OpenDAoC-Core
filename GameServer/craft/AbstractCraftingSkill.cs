@@ -477,8 +477,13 @@ namespace DOL.GS
 					if (item == null)
 						continue;
 
-					if (item.Id_nb.Equals(product.Id_nb) == false)
+					if (item.Name.Equals(product.Name) == false)
 						continue;
+					/*
+					if (item.Id_nb.Equals(product.Id_nb) == false)
+						continue;*/
+
+					if (!item.IsStackable) continue;
 
 					if (item.Count >= product.MaxCount)
 						continue;
