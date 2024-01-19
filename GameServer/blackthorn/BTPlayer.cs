@@ -11,16 +11,88 @@ using DOL.Database;
 using ECS.Debug;
 using DOL.GS.API;
 using System.Linq;
+using DOL.GS.Quests;
+using System.Collections;
+using System.Numerics;
+using log4net.Repository.Hierarchy;
+using DOL.GS.Spells;
 
 namespace DOL.GS
 {
     public class BTPlayer : GamePlayer
     {
 
+        private static readonly log4net.ILog log = log4net.LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         public BTPlayer(GameClient client, DbCoreCharacter dbChar) : base(client, dbChar)
         {
         }
 
+        
+        public override void Notify(DOLEvent e, object sender, EventArgs args)
+        {
+            base.Notify(e, sender, args);
+
+            List<int> questIdsToGive = new();
+            if (e.Name == PlayerInventoryEvent.ItemAdded.Name)
+            {
+                Console.WriteLine($"REceived an item");
+
+                var rArgs = (ItemAddedArgs)args;
+                if (rArgs.Item.PackageID == "trashloot")
+                {
+                    questIdsToGive.Add(2);
+                }
+            }
+            if (e.Name == GamePlayerEvent.SalvageItem.Name)
+            {
+                Console.WriteLine($"salvaged an item");
+
+                //var rArgs = (sa)args;
+                //todo: only add this quest (to enhance) if they have enough mats + primary craft
+                //questIdsToGive.Add(3);
+                
+            }
+            if (questIdsToGive.Count > 0)
+            {
+                var doneOrInProgressDbQuestIds = this.GetFinishedQuests().Where(a => a is DQRewardQ).Select(a => a as DQRewardQ).Select(a => a.DBDataQuest.ID).ToList();
+                foreach (var quest in this.QuestList.Keys)
+                {
+                    if (quest is DQRewardQ rquest)
+                    {
+                        doneOrInProgressDbQuestIds.Add(rquest.DBDataQuest.ID);
+                    }
+                }
+                foreach (var questId in questIdsToGive)
+                {
+                    if (doneOrInProgressDbQuestIds.Contains(questId))
+                    {
+                        Console.WriteLine($"Player already doing {questId}");
+
+                    }
+                    else
+                    {
+                        GiveQuest(questId);
+                    }
+                }
+            }
+        }
+        public void GiveQuest(int questId)
+        {
+            DBRewardQuest dbQuest = GameObject.DQRewardCache.Where(a => a.ID == questId).FirstOrDefault();
+            if (dbQuest == null)
+            {
+                log.Error($"Dynamic quests can't find questId: {questId}");
+                return;
+            }
+            CharacterXRewardQuest charQuest = DQRewardQ.GetCharacterQuest(this, questId, true);
+            List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == questId).ToList();
+            Console.WriteLine($"Accepted quest, has {steps.Count} steps for quest ID {questId}");
+            DQRewardQ dq = new DQRewardQ(this, steps, dbQuest, charQuest);
+            dq.Step = 1;
+            this.AddQuest(dq);
+            this.Out.SendSoundEffect(7, 0, 0, 0, 0, 0);
+            this.Out.SendMessage("You have acquired the quest: " + dq.Name, eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
+        }
         public override void Die(GameObject killer)
         {
             base.Die(killer);
@@ -178,7 +250,13 @@ namespace DOL.GS
         {
             if (base.AddToWorld())
             {
+                if (Client.Account.PrivLevel >= (uint)ePrivLevel.GM)
+                {
 
+                    this.TempProperties.SetProperty(GamePlayer.DEBUG_MODE_PROPERTY, true);
+                    this.IsAllowedToFly = true;
+                    this.Out.SendDebugMode(true);
+                }
                 DBPlayerSettings settings = this.Settings;
                 if (settings == null)
                 {
@@ -262,7 +340,9 @@ namespace DOL.GS
         {
             base.LoadFromDatabase(obj);
 
+
             Macros = GameServer.Database.SelectObjects<DBMacro>(DB.Column("PlayerID").IsEqualTo(ObjectId)).ToList();
+            Console.WriteLine($"Loaded {Macros.Count} macros for {ObjectId}");
             LoadMacroData();
 
 
@@ -283,6 +363,26 @@ namespace DOL.GS
             }
 
             Console.WriteLine($"Player loaded, has {Macros.Count} macros {SpellMacros.Count} SpellMacros");
+        }
+        public void AddMacroTemplate(DBMacroTemplate template)
+        {
+
+            DBMacro macro = new DBMacro()
+            {
+                ObjectId = System.Guid.NewGuid().ToString(),
+                Name = template.Name,
+                PlayerID = this.ObjectId,
+                Command = template.Command,
+                Icon = template.Icon,
+                IconType = template.IconType,
+            };
+            GameServer.Database.AddObject(macro);
+
+            macro.Dirty = true;
+            this.Macros.Add(macro);
+
+            this.LoadMacroData();
+            this.Out.SendUpdatePlayerSkills();
         }
         public override IList<Specialization> GetSpecList()
         {

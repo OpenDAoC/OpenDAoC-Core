@@ -25,9 +25,6 @@ using DOL.GS;
 
 namespace DOL.Database
 {
-    /// <summary>
-    /// Bans table
-    /// </summary>
     [DataTable(TableName = "macro")]
     public class DBMacro : DataObject
     {
@@ -45,7 +42,7 @@ namespace DOL.Database
             set;
         }
 
-        [DataElement(AllowDbNull = false, Index = true)]
+        [DataElement(AllowDbNull = false)]
         public string Command
         {
             get;

@@ -71,10 +71,11 @@ namespace DOL.GS
             {
                 macro = new DBMacro()
                 {
+                    ObjectId = System.Guid.NewGuid().ToString(),
                     Name = dto.name,
                     PlayerID = player.ObjectId,
                     Command = dto.command,
-                    Icon = dto.icon
+                    Icon = dto.icon,
                 };
                 GameServer.Database.AddObject(macro);
             }
