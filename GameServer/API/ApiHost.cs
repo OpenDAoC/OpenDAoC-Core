@@ -124,6 +124,31 @@ namespace DOL.GS.API
                     return;
 
                 }
+                if (password.Length > 20)
+                {
+                    log.Info($"API Login Attempt - password too long");
+                    await c.Response.WriteAsJsonAsync(new
+                    {
+                        success = false,
+                        error = "Your password is too long for the game to handle!",
+                    });
+                    return;
+                }
+                List<char> invalidCharacters = new List<char>()
+                {
+                    '@', '~', '%'
+                };
+                char invalidPasswordChar = password.ToCharArray().Where(a => invalidCharacters.Contains(a)).FirstOrDefault();
+                if (invalidPasswordChar != default(char))
+                {
+                    log.Info($"API Login Attempt - invalid character {invalidPasswordChar}");
+                    await c.Response.WriteAsJsonAsync(new
+                    {
+                        success = false,
+                        error = $"Your password contains an invalid character '{invalidPasswordChar}'"
+                    });
+                    return;
+                }
                 log.Info($"API Login Attempt from {username}");
                 System.Diagnostics.Debug.WriteLine($"{request.username} logged in with password {request.password}");
 
