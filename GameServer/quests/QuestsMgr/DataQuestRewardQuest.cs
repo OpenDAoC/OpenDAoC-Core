@@ -14,30 +14,9 @@ using DOL.GS.PacketHandler;
 using log4net;
 using System.Collections.Specialized;
 using System.Text;
-using DOL.GS.Finance;
-using static DOL.GS.Quests.DQRQuestGoal;
-using Newtonsoft.Json.Linq;
-using Newtonsoft.Json;
 
 namespace DOL.GS.Quests
 {
-
-    public enum eGoalTypeCheck : int
-    {
-        //Qualification,
-        Interact,
-        InteractWhisper,
-        InteractFinish,
-        Kill,
-        Step,
-        RewardsChosen
-        //PostFinish,
-    }
-
-    public interface IDQRewardQStep
-    {
-        bool Execute(DQRewardQ dqRewardQ, GamePlayer player, int step, eGoalTypeCheck goalCheckType);
-    }
     public class DQRewardQ : AbstractQuest
     {
         private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
@@ -189,6 +168,11 @@ namespace DOL.GS.Quests
             m_step = 1;
             m_dataQuest = dataQuest;
             ParseQuestData(steps);
+            
+            if (Goals.Count > 0)
+            {
+                CurrentGoal = Goals[0];
+            }
         }
 
         /// <summary>
@@ -204,6 +188,10 @@ namespace DOL.GS.Quests
             m_lastErrorText = "";
             //ParseSearchAreas();
             ParseQuestData(steps);
+            if (Goals.Count > 0)
+            {
+                CurrentGoal = Goals[0];
+            }
         }
 
         /// <summary>
@@ -252,6 +240,11 @@ namespace DOL.GS.Quests
             ParseQuestData(steps);
             ParseDQCustomProperties();
 
+            var firstUncompleteStep = Goals.OrderBy(A => A.GoalIndex).Where(A => A.Current < A.Target).FirstOrDefault();
+            if (firstUncompleteStep != null)
+            {
+                CurrentGoal = firstUncompleteStep;
+            }
 
             Console.WriteLine($"Stage 2 add has {m_DQcustomProperties.Count} m_DQcustomProperties");
         }
@@ -281,6 +274,13 @@ namespace DOL.GS.Quests
 
             ParseQuestData(steps);
             ParseDQCustomProperties();
+
+
+            var firstUncompleteStep = Goals.OrderBy(A => A.GoalIndex).Where(A => A.Current < A.Target).FirstOrDefault();
+            if (firstUncompleteStep != null)
+            {
+                CurrentGoal = firstUncompleteStep;
+            }
         }
 
         [ScriptLoadedEvent]
@@ -719,7 +719,25 @@ namespace DOL.GS.Quests
         /// </summary>
         public override string Description
         {
-            get { return m_dataQuest.Summary; }
+            get {
+
+                string summary = m_dataQuest.Summary;
+                Console.WriteLine($"Getting description");
+                if (m_dataQuest.Summary.Contains("{trashloot}"))
+                {
+                    if (this.QuestPlayer != null)
+                    {
+                        foreach (var item in this.QuestPlayer.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
+                        {
+                            if (item.PackageID == "trashloot")
+                            {
+                                summary = summary.Replace("{trashloot}", item.Name);
+                            }
+                        }
+                    }
+                }
+                return summary;
+            }
         }
 
 
@@ -1343,6 +1361,21 @@ namespace DOL.GS.Quests
                         }
                     }
 
+                    if (CurrentGoal.Current >= CurrentGoal.Target)
+                    {
+                        m_questPlayer.Debug($"Going to next step");
+                        foreach (var goal in Goals.OrderBy(a => a.GoalIndex))
+                        {
+                            if (goal.Current < goal.Target)
+                            {
+                                CurrentGoal = goal;
+                                m_questPlayer.Debug($"Now on step {goal.DBStepID}");
+                                break;
+                            }
+                        }
+                        m_questPlayer.Out.SendQuestListUpdate();
+                    }
+
                     // Then say any source text for the new step
                     /* TODO maybe put something here to support text after receiving a quest item or something
 					if (!string.IsNullOrEmpty(SourceText))
@@ -1523,34 +1556,62 @@ namespace DOL.GS.Quests
                 foreach (DQRQuestGoal goal in Goals)
                 {
                     if (goal.IsAchieved) continue;
-                    if (goal.Requirement == null)
-                    {
-                        Console.WriteLine($"Goal step {goal.DBStepID} has no cstom requirements?");
-                        continue;
-                    }
                     if (goal.RequirementType != e.Name)
                     {
                         Console.WriteLine($"Goal step RequirementType {goal.RequirementType} does not match {e.Name}");
                         continue;
                     }
-                    Console.WriteLine($"Checking step requirements :)");
-
-                    bool areGoalRequirementsFulfilled = goal.AreRequirementsFulfilled(args);
-                    Console.WriteLine($"Checked step ! {areGoalRequirementsFulfilled}");
-                    if (!areGoalRequirementsFulfilled) continue;
-
-                    CurrentGoal = goal;
-        
-                    //TryTurnTo(obj, player);
-                    if (!string.IsNullOrEmpty(GoalTargetText)) // TODO this might need to be changed to send a custommessage to allow for \n \r formatting
+                    Console.WriteLine("Checkiiiiiing" + goal.RequirementType);
+                    Console.WriteLine("Checkiiiiiing" + goal.RequirementType);
+                    Console.WriteLine("Checkiiiiiing" + goal.RequirementType);
+                    Console.WriteLine("Checkiiiiiing" + goal.RequirementType);
+                    Console.WriteLine("Checkiiiiiing" + goal.RequirementType);
+                    bool advanceStep = false;
+                    if (goal.Requirement == null)
                     {
-                        SendMessage(m_questPlayer, GoalTargetText, 0, eChatType.CT_System, eChatLoc.CL_PopupWindow);
+                        Console.WriteLine($"Goal step {goal.DBStepID} has no cstom requirements?");
+                        advanceStep = true;
                     }
-                    AdvanceQuestStep(null);
+                    else
+                    {
+                        Console.WriteLine($"Checking step requirements :)");
+
+                        bool areGoalRequirementsFulfilled = goal.AreRequirementsFulfilled(args);
+                        Console.WriteLine($"Checked step ! {areGoalRequirementsFulfilled}");
+                        if (!areGoalRequirementsFulfilled) continue;
+                        advanceStep = true;
+                    }
+
+                    if (advanceStep)
+                    {
+                        CurrentGoal = goal;
+
+                        //TryTurnTo(obj, player);
+                        if (!string.IsNullOrEmpty(GoalTargetText)) // TODO this might need to be changed to send a custommessage to allow for \n \r formatting
+                        {
+                            SendMessage(m_questPlayer, GoalTargetText, 0, eChatType.CT_System, eChatLoc.CL_PopupWindow);
+                        }
+                        AdvanceQuestStep(null);
+
+                    }
                 }
                 foreach (GameNPC npc in m_questPlayer.GetNPCsInRadius(WorldMgr.VISIBILITY_DISTANCE))
                 {
                     UpdateQuestIndicator(npc, m_questPlayer);
+                }
+
+                var remainingSteps = Goals.Where(a => a.IsAchieved == false).ToList();
+                if (remainingSteps.Count == 0)
+                {
+                    Console.WriteLine($"all steps complete!whats next! finishing the quest?");
+                    if (OptionalRewards.Count == 0)
+                    {
+                        FinishQuest(null);
+
+                    } else
+                    {
+                        log.Error($"Quest {DBDataQuest.ID} is completely finished, but there's optional rewards... that's an issue");
+                    }
                 }
 
                 // Player completes a /search command in quest area
@@ -1669,6 +1730,7 @@ namespace DOL.GS.Quests
 
             // try rewards first
 
+            List<string> screenMsgsToShow = new List<string>();
             lock (m_questPlayer.Inventory)
             {
                 if (m_questPlayer.Inventory.IsSlotsFree(m_finalRewards.Count + m_optionalRewardChoice.Count, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
@@ -1737,6 +1799,30 @@ namespace DOL.GS.Quests
                         m_questPlayer.SendSystemMessage($"You are awarded {Money.GetString(rewardMoney)}!");
                         InventoryLogging.LogInventoryAction("(QUEST;" + Name + ")", QuestPlayer, eInventoryActionType.Quest, RewardMoney);
                     }
+                    if (DBDataQuest.RewardType != 0 && !string.IsNullOrEmpty(DBDataQuest.Reward))
+                    {
+                        Console.WriteLine($"Custom reward!!");
+                        switch (DBDataQuest.RewardType)
+                        {
+                            case (int)eQuestRewardType.Macro:
+                                DBMacroTemplate template = GameServer.Database.FindObjectByKey<DBMacroTemplate>(DBDataQuest.Reward);
+                                if (template == null)
+                                {
+                                    log.Error($"{DBDataQuest.Reward} macro template is missing from the database for player {m_questPlayer.Name}!");
+                                } else
+                                {
+                                    ((BTPlayer)m_questPlayer).AddMacroTemplate(template);
+                                    Console.WriteLine($"Added macro");
+                                    screenMsgsToShow.Add($"You have unlocked the '{template.Name}' macro!");
+                                    m_questPlayer.SendSystemMessage($"The '{template.Name}' macro is now available in your spell book.");
+
+                                }
+                                break;
+                        }
+                    } else
+                    {
+                        Console.WriteLine($"No custom reward for dbquest");
+                    }
                 }
                 else
                 {
@@ -1751,6 +1837,10 @@ namespace DOL.GS.Quests
             GameServer.Database.SaveObject(m_charQuest);
 
             m_questPlayer.Out.SendMessage("You have completed the quest: " + Name, eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
+            foreach (string str in screenMsgsToShow)
+            {
+                m_questPlayer.Out.SendMessage(str, eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
+            }
             m_questPlayer.Out.SendMessage(String.Format(LanguageMgr.GetTranslation(m_questPlayer.Client, "AbstractQuest.FinishQuest.Completed", Name)), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 
             // Remove this quest from the players active quest list and either
@@ -1796,6 +1886,12 @@ namespace DOL.GS.Quests
                 UpdateQuestIndicator(npc, m_questPlayer);
             }
 
+            if (DBDataQuest.StartQuestOnFinish > 0)
+            {
+                Console.WriteLine($"Giving quest {DBDataQuest.StartQuestOnFinish}");
+                BTPlayer bPlayer = m_questPlayer as BTPlayer;
+                bPlayer.GiveQuest(DBDataQuest.StartQuestOnFinish);
+            }
             return true;
         }
 
@@ -2128,7 +2224,6 @@ namespace DOL.GS.Quests
             if (m_questPlayer == null || m_charQuest == null || !m_charQuest.IsPersisted) return;
 
             Step = 0;
-            m_questPlayer.Out.SendQuestListUpdate();
             m_questPlayer.Out.SendMessage(LanguageMgr.GetTranslation(m_questPlayer.Client, "AbstractQuest.AbortQuest"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
          
@@ -2152,9 +2247,11 @@ namespace DOL.GS.Quests
                 UpdateQuestIndicator(m_startNPC, m_questPlayer);
             }
             else foreach (GameNPC npc in m_questPlayer.GetNPCsInRadius(WorldMgr.VISIBILITY_DISTANCE))
-                {
-                    UpdateQuestIndicator(npc, m_questPlayer);
-                }
+            {
+                UpdateQuestIndicator(npc, m_questPlayer);
+            }
+
+            m_questPlayer.Out.SendQuestListUpdate();
         }
 
 
@@ -2187,303 +2284,4 @@ namespace DOL.GS.Quests
     }
 
 
-
-    /// <summary>
-    /// A single quest goal.
-    /// </summary>
-    public class DQRQuestGoal
-    {
-        private DQRewardQ m_quest;
-        private int m_dbStepId;
-        private string m_description;
-        private int m_current, m_target;
-        DbItemTemplate goalItem = null;
-        private object m_Requirements = null;
-        private string m_RequirementType = null;
-        public enum GoalType : byte
-        {
-            Search = 2,				// Search in a specified location to advance the goal.
-            Kill = 3,               // Kill the target to advance the goal.
-            Interact = 4,           // Interact with the target to advance the goal.
-            InteractFinish = 5,     // Interact with the target to finish the quest.
-            InteractWhisper = 6,    // Whisper to the target to advance the goal. 
-            InteractDeliver = 7,    // Deliver a dummy item to the target to advance the goal.
-                                    // unsupported Collect = 10,			// Player must give the target an item to advance the step	
-            Unknown = 255
-        }
-        /// <summary>
-        /// Constructs a new QuestGoal.
-        /// </summary>		
-        public DQRQuestGoal(int dbStepId, DQRewardQ quest, string description, GoalType type, int index, int target, string questItem, string targetobject)
-        {
-            m_dbStepId = dbStepId;
-            m_quest = quest;
-            m_description = description;
-            Type = type;
-            GoalIndex = index;
-            m_current = 0;
-            m_target = 0;
-            Target = target;
-            TargetObject = targetobject;
-            if (!string.IsNullOrEmpty(questItem))
-            {
-                goalItem = GameServer.Database.FindObjectByKey<DbItemTemplate>(questItem);
-            }
-        }
-
-        /// <summary>
-        /// Ready-to-use description of the goal and its current status.
-        /// </summary>
-        public string Description
-        {
-            get { return m_quest.QuestPlayer != null ? String.Format("Quest Goal: {0} ({1}/{2})", m_description, Current, Target) : m_description; }
-        }
-
-        /// <summary>
-        /// The type of the goal, i.e. whether to scout or to kill things.
-        /// </summary>
-        public GoalType Type { get; private set; }
-
-        public int GoalIndex { get; }
-
-       
-
-
-        /// <summary>
-        /// Target object for this goal.
-        /// </summary>
-        public string TargetObject { get; } = "";
-
-        public string m_advanceText;
-        /// <summary>
-        /// Target object for this goal.
-        /// </summary>
-        public string AdvanceText
-        {
-            get { return m_advanceText; }
-            set { m_advanceText = value; }
-        }
-
-        public int DBStepID
-        {
-            get
-            {
-                return m_dbStepId;
-            }
-        }
-
-        /// <summary>
-        /// The quest item required for this goal.
-        /// </summary>
-        public DbItemTemplate QuestItem
-        {
-            get { return ((Current > 0) || Type == GoalType.InteractDeliver || Type == GoalType.InteractFinish) ? goalItem : null; }
-            set { goalItem = value; }
-        }
-
-        /// <summary>
-        /// Current status of this goal.
-        /// </summary>
-        protected int Current
-        {
-            get
-            {
-                if (m_quest.QuestPlayer == null)
-                    return m_current;
-                String propertyValue = m_quest.GetDQCustomProperty(String.Format("step{0}Current", DBStepID));
-                if (propertyValue == null)
-                {
-                    Console.WriteLine("Resetting to 0, no proeprty value");
-                    Current = 0;
-                    return Current;
-                }
-                //Console.WriteLine("Current is " + propertyValue);
-                return Int16.Parse(propertyValue);
-            }
-            set
-            {
-                if (m_quest.QuestPlayer == null)
-                    m_current = value;
-                else
-                {
-                    m_quest.SetDQCustomProperty(String.Format("step{0}Current", DBStepID), value.ToString());
-                    m_quest.SaveIntoDatabase();
-                }
-            }
-        }
-
-        /// <summary>
-        /// Target status of this goal.
-        /// </summary>
-        protected int Target
-        {
-            get
-            {
-                if (m_quest.QuestPlayer == null)
-                    return m_current;
-                String propertyValue = m_quest.GetDQCustomProperty(String.Format("step{0}Target", DBStepID));
-                if (propertyValue == null)
-                {
-                    Target = 0;
-                    return Target;
-                }
-                return Int16.Parse(propertyValue);
-            }
-            set
-            {
-                if (m_quest.QuestPlayer == null)
-                    m_target = value;
-                else
-                {
-                    m_quest.SetDQCustomProperty(String.Format("step{0}Target", DBStepID), value.ToString());
-                    m_quest.SaveIntoDatabase();
-                }
-            }
-        }
-
-        /// <summary>
-        /// Whether or not the goal has been achieved yet.
-        /// </summary>
-        public bool IsAchieved
-        {
-            get { return (Current == Target); }
-        }
-
-        public void Advance()
-        {
-            if (Current < Target)
-            {
-                Current++;
-                m_quest.QuestPlayer.Out.SendMessage(Description, eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
-                m_quest.QuestPlayer.Out.SendQuestUpdate(m_quest);
-
-                // Check for updates
-                if (IsAchieved)
-                {
-                    // check if all quest is achieved
-                    bool done = true;
-                    foreach (DQRQuestGoal goal in m_quest.Goals)
-                    {
-                        done &= goal.IsAchieved;
-                    }
-
-                    //if (done && m_quest.QuestGiver.IsWithinRadius(m_quest.QuestPlayer, WorldMgr.VISIBILITY_DISTANCE)) // do this elsewhere
-                    //	m_quest.QuestPlayer.Out.SendNPCsQuestEffect(m_quest.QuestGiver, m_quest.QuestGiver.GetQuestIndicator(m_quest.QuestPlayer));
-                }
-            }
-        }
-        // goal location info to put red dot on map
-        public int ZoneID
-        {
-            get;
-            set;
-        }
-
-        public int XOffset
-        {
-            get;
-            set;
-        }
-
-        public int YOffset
-        {
-            get;
-            set;
-        }
-
-        public string CollectionItemTemplate { get; set; }
-        public string TargetText { get; set; }
-
-        public object Requirement
-        {
-            get { return m_Requirements; }
-            set { m_Requirements = value;  }
-        }
-        public string RequirementType
-        {
-            get { return m_RequirementType; }
-            set { m_RequirementType = value; }
-        }
-        public bool AreRequirementsFulfilled(EventArgs eventArgs)
-        {
-            Console.WriteLine($"RequirementStr {Newtonsoft.Json.JsonConvert.SerializeObject(Requirement)}");
-            Console.WriteLine("REquirement " + JsonConvert.DeserializeObject(Requirement.ToString()));
-            JObject questJson = JObject.Parse(Requirement.ToString());
-        
-            return CheckPropertiesPayload(eventArgs, questJson["equalsOrOver"]);
-        }
-        static bool CheckPropertiesPayload(object payload, JToken questToken)
-        {
-            if (questToken.Type != JTokenType.Object)
-            {
-                return true; // Reached a leaf node, consider it as checked
-            }
-
-            foreach (JProperty property in questToken.Children<JProperty>())
-            {
-                var propName = property.Name;
-                var questValue = property.Value;
-
-                //var firstValue = firstJson[propName];
-                //Console.WriteLine($"Checking {property.Path}");
-                string pathToCheck = propName;// property.Path.Replace("equalsOrOver.", "");
-                object firstValue = GetPropValue(payload, pathToCheck);
-
-
-                if (firstValue == null)
-                {
-                    Console.WriteLine("Could not find " + pathToCheck + " hmmm: " + propName);
-                    Console.WriteLine(Newtonsoft.Json.JsonConvert.SerializeObject(payload));
-                    return false;
-                }
-                //Console.WriteLine("Its something.. " + Newtonsoft.Json.JsonConvert.SerializeObject(firstValue) + " vs " + questValue);
-
-
-                if (property.Value.Type == JTokenType.Object)
-                {
-                    //Console.WriteLine($"Checking {property.Name} object");
-                    if (!CheckPropertiesPayload(firstValue, questValue))
-                    {
-                        Console.WriteLine($"fail 1 on {firstValue} v {questValue}");
-                        return false;
-                    }
-                }
-                else
-                {
-                    //Console.WriteLine("hmm.. " + Newtonsoft.Json.JsonConvert.SerializeObject(firstValue) + " vs " + questValue);
-                    if (!IsValueEqualOrAbovePayload(firstValue, questValue))
-                    {
-                        Console.WriteLine($"fail... '{firstValue}' and '{questValue}' do not match");
-                        return false;
-                    }
-                }
-            }
-
-            return true;
-        }
-        static object GetPropValue(object obj, string path)
-        {
-            foreach (string propName in path.Split('.'))
-            {
-                PropertyInfo property = obj.GetType().GetProperty(propName);
-                if (property == null)
-                {
-                    return null;
-                }
-                obj = property.GetValue(obj);
-            }
-            return obj;
-        }
-
-        static bool IsValueEqualOrAbovePayload(object firstValue, JToken questValue)
-        {
-            if (questValue.Type == JTokenType.Integer || questValue.Type == JTokenType.Float)
-            {
-                // Console.WriteLine($"{double.Parse(firstValue.ToString())} v {double.Parse(questValue.ToString())}");
-                return double.Parse(firstValue.ToString()) >= double.Parse(questValue.ToString());
-            }
-            //Console.WriteLine($"COMPARING {firstValue} v {questValue}");
-            return firstValue.ToString().Equals(questValue.ToString()); // For other types like strings, booleans, etc.
-        }
-    }
 }

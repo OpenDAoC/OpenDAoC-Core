@@ -331,7 +331,11 @@ namespace DOL.GS
 			if (IsEquippedSlot((eInventorySlot)item.SlotPosition))
 				m_player.Notify(PlayerInventoryEvent.ItemEquipped, this, new ItemEquippedArgs(item, eInventorySlot.Invalid));
 
-			if (item is IGameInventoryItem)
+
+            m_player.Notify(PlayerInventoryEvent.ItemAdded, this, new ItemAddedArgs(item));
+
+
+            if (item is IGameInventoryItem)
 			{
 				(item as IGameInventoryItem).OnReceive(m_player);
 			}

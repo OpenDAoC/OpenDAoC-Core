@@ -1,4 +1,5 @@
-﻿using System.IO;
+﻿using System;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
@@ -110,6 +111,22 @@ namespace DOL.GS
                 return;
             }
 
+            string sellerId = item.OwnerID;
+            DBMail mail = new DBMail()
+            {
+                OwnerID = sellerId,
+                Money = item.SellPrice,
+                IsClaimed = false,
+                ItemID = null,
+                SenderID = "auctionhouse",
+                SentTime = DateTime.UtcNow,
+                Title = "Item Sold",
+                Text = $"Your {item.Name} has sold for {Money.GetShortString(item.SellPrice)}!"
+            };
+            DOL.GS.GameServer.Database.AddObject(mail);
+
+
+
             item.SlotPosition = (int)emptySlot;
             item.OwnerID = player.ObjectId;
             item.SellPrice = 0;
@@ -118,6 +135,7 @@ namespace DOL.GS
             MarketCache.RemoveItem(item);
             DOL.GS.GameServer.Database.SaveObject(item);
 
+            
             await c.Response.WriteAsJsonAsync(new
             {
                 success = true,

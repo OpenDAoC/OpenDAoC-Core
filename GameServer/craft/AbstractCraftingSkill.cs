@@ -169,7 +169,6 @@ namespace DOL.GS
 			
 			player.TempProperties.SetProperty("RecipeToCraft", recipe);
 
-			Console.WriteLine("Product id_nb " + recipe.Product.Id_nb);
             if (!GameServer.ServerRules.IsAllowedToCraft(player, recipe.Product))
             {
                 Console.WriteLine("not allowed to craft");

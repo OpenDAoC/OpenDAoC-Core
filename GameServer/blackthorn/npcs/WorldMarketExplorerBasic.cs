@@ -42,7 +42,7 @@ namespace DOL.GS
             string str = JsonConvert.SerializeObject(msg);
             WebSocketServer.SendTo(token, str);
 
-            player.Out.SendMessage($"trying to open window:)", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage($"trying to open window:) {DateTime.UtcNow.Minute}:{DateTime.UtcNow.Second}:{DateTime.UtcNow.Millisecond}", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
             return true;
 		}
 	}

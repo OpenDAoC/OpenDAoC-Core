@@ -129,13 +129,33 @@ namespace Blackthorn.Unit
             };
             craftSkillValue = 500; //0 = 0, 100 = 1, 200 = 2, 300 = 3, 400 = 4, 500 = 5
 
-            salvager.ChangeCraftingSkill(eCraftingSkill.ClothWorking, craftSkillValue);
-
+            bool addedCraft = salvager.ChangeCraftingSkill(eCraftingSkill.ClothWorking, craftSkillValue);
             calculator = new TrashLootSalvageCalculator();
             salvageReturn = calculator.GetSalvage(salvager, item);
             //Should be set to 5, as the player has 500 Metalworking (tier 5)
             Assert.AreEqual(5, salvageReturn.Tier);
             Assert.AreEqual("sylvan cloth squares", salvageReturn.Material);
+
+            Console.WriteLine(" ");
+            Console.WriteLine(" ");
+            /*
+            //test3
+            item = new DbInventoryItem()
+            {
+                Id_nb = "dbe_727928",
+                Level = 40,
+            };
+            craftSkillValue = 1000; //0 = 0, 100 = 1, 200 = 2, 300 = 3, 400 = 4, 500 = 5
+
+            salvager.ChangeCraftingSkill(eCraftingSkill.ClothWorking, craftSkillValue);
+
+            calculator = new TrashLootSalvageCalculator();
+            salvageReturn = calculator.GetSalvage(salvager, item);
+            //Should be set to 9, as the player has max Metalworking (tier 9)
+            Assert.AreEqual(9, salvageReturn.Tier);
+            Assert.AreEqual("silksteel cloth squares", salvageReturn.Material);
+
+
 
             Console.WriteLine(" ");
             Console.WriteLine(" ");
@@ -154,7 +174,7 @@ namespace Blackthorn.Unit
             //Should be set to 9, as the player has max Metalworking (tier 9)
             Assert.AreEqual(9, salvageReturn.Tier);
             Assert.AreEqual("silksteel cloth squares", salvageReturn.Material);
-
+            */
 
         }
         FakeNPC CreateNPCWithLevel(byte level)

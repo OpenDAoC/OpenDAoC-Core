@@ -108,9 +108,6 @@ namespace DOL.GS
                     double maxSpellLevel = mult * 35;
 
 
-                    Console.WriteLine($"player has {spellLine.KeyName} with {spellLine.Level} maxSpellLevel {maxSpellLevel} mult {mult}");
-
-
                     List<Spell> allSpells = SkillBase.GetSpellList(spellLine.KeyName).Where(a => a.SpellType.ToString().Contains("Summon") == false).ToList();
                     List<Spell> availableSpells = allSpells.Where(a => a.Level <= Math.Floor(maxSpellLevel)).ToList();
                     List<Spell> currentSpells = allSpells.Where(a => a.Level <= spellLine.Level).ToList();
@@ -120,8 +117,7 @@ namespace DOL.GS
                     var availableSpellGrps = availableSpells.GroupBy(item => new { item.SpellType, item.Target, item.Group, item.IsAoE, item.IsInstantCast, item.HasSubSpell });
                     int index = 0;
 
-                    //Console.WriteLine($"Current " + currentSpellGrps.ToList().Count + " available " + availableSpellGrps.ToList().Count);
-                    
+              
                     foreach (var grp in availableSpellGrps)
                     {
                         var grpAvailableSpells = grp.ToList().OrderBy(a => a.Level).ToList();

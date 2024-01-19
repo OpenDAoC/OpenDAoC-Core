@@ -278,7 +278,7 @@ namespace DOL.GS
                 secondarySkills.Add(eCraftingSkill.GemCutting);
 				
                 GameInventoryItem weapon = new GameInventoryItem((DbInventoryItem)player.TradeWindow.PartnerTradeItems[0]);
-                if (!EnhancementManager.CanEnhanceItem(player, weapon, eCraftingSkill.SpellCrafting, true))
+                if (EnhancementManager.CanEnhanceItem(player, weapon, eCraftingSkill.SpellCrafting, true) != eEnhancementError.None)
                 {
                     return;
                 }
@@ -288,7 +288,7 @@ namespace DOL.GS
                 List<DbInventoryItem> tradeItems = new List<DbInventoryItem>();
                 foreach (DbInventoryItem tradeItem in player.TradeWindow.TradeItems.ToList())
                 {
-                    tradeItems.Add(item);
+                    tradeItems.Add(tradeItem);
                 }
                 foreach (DbInventoryItem ti in player.TradeWindow.PartnerTradeItems)
                 {
@@ -335,6 +335,7 @@ namespace DOL.GS
 
                 int playerCraftSkill = player.GetCraftingSkillValue(eCraftingSkill.SpellCrafting);
                 int playerCraftSkillTier = (int)Math.Floor((double)playerCraftSkill / 100) + 1;
+                if (playerCraftSkillTier > 9) playerCraftSkillTier = 9;
 
                 int combinedTier = (int)Math.Floor(((double)playerCraftSkillTier + (double)salvageMat.Tier) / 2);
 
@@ -342,6 +343,7 @@ namespace DOL.GS
 
                 int itemCraftSkill = weapon.Level * 20;
                 int itemTier = EnhancementManager.GetSkillTier(itemCraftSkill);
+                if (itemTier > 9) itemTier = 9;
 
                 int effectiveTierDifference = combinedTier - itemTier;
 
@@ -429,6 +431,14 @@ namespace DOL.GS
 				if (addedStatUtilityValue < 2)
 					addedStatUtilityValue = 2;
 
+				GameInventoryItem ginv = new GameInventoryItem(item);
+				double itemUtility = ginv.GetTotalUtility();
+
+				//cap total util after enhancement to 55
+				if (itemUtility + addedStatUtilityValue > 55)
+				{
+					addedStatUtilityValue = 55 - itemUtility;
+                }
 
                 player.Debug($"addedStatUtilityValue {addedStatUtilityValue} for effectiveTierDifference {effectiveTierDifference} div {div}, wepUtil {wepUtil} level {weapon.Level}");
 

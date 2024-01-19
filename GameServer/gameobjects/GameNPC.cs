@@ -4207,9 +4207,6 @@ namespace DOL.GS
 								{
 									Console.WriteLine($"Step does not exist! {behavior.RequiredQuestStep}");
 									mxa.Remove(behavior);
-								} else
-								{
-									Console.WriteLine($"Step exists :)");
 								}
 							}
 						}

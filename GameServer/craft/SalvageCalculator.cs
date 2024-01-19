@@ -403,8 +403,7 @@ namespace DOL.GS.SalvageCalc
         }
 
 
-
-        public SalvageReturn GetSalvage(GamePlayer player, DbInventoryItem Item, bool ignorePlayerSkill = false)
+        public SalvageReturn GetSalvage(GamePlayer player, DbInventoryItem Item, bool ignorePlayerSkill = false, int overrideTier = -1)
         {
             SalvageReturn Yield = new SalvageReturn();
 
@@ -431,39 +430,43 @@ namespace DOL.GS.SalvageCalc
             //For cloth, AF = level.    
             //For other armors, AF/2 = level.
 
-            eCraftingSkill itemCraftSkill = CraftingMgr.GetSecondaryCraftingSkillToWorkOnItem(Item);
-            int playerCraftSkill = player.GetCraftingSkillValue(itemCraftSkill);
 
             int MaterialType = 0;
             int SubTier = 0;
             int MaterialSize = 0; //Small, Medium, Large 1, 2, 3
 
 
-            double iLevel = Item.Level / 5.1;
-            Yield.Tier = (int)(Item.Level / 5);
-            Console.WriteLine($"Stage1 Tier: {Yield.Tier}, Item.Level {Item.Level}");
-            int playerCraftSkillTier = (int)Math.Floor((double)playerCraftSkill / 100);
-            Console.WriteLine($"playerCraftSkillTier {playerCraftSkillTier} ({playerCraftSkill}skill)  needs: {playerCraftSkill.ToString()}  itemCraftSkill: {itemCraftSkill.ToString()}");
-            if (playerCraftSkillTier >= 0 && playerCraftSkillTier < Yield.Tier && ignorePlayerSkill == false)
+            if (overrideTier == -1)
             {
-                player.Debug($"craftSkillTier {playerCraftSkillTier} - tier.was: {Yield.Tier}");
-                Console.WriteLine($"Set to {playerCraftSkillTier} instead");
-                Yield.Tier = playerCraftSkillTier;
-            } else if (playerCraftSkillTier == -1 && ignorePlayerSkill == false)
+
+                eCraftingSkill itemCraftSkill = CraftingMgr.GetSecondaryCraftingSkillToWorkOnItem(Item);
+                int playerCraftSkill = player.GetCraftingSkillValue(itemCraftSkill);
+                double iLevel = Item.Level / 5.1;
+                Yield.Tier = (int)(Item.Level / 5);
+                int playerCraftSkillTier = (int)Math.Floor((double)playerCraftSkill / 100);
+                if (playerCraftSkillTier >= 0 && playerCraftSkillTier < Yield.Tier && ignorePlayerSkill == false)
+                {
+                    player.Debug($"craftSkillTier {playerCraftSkillTier} - tier.was: {Yield.Tier}");
+                    Yield.Tier = playerCraftSkillTier;
+                }
+                else if (playerCraftSkillTier == -1 && ignorePlayerSkill == false)
+                {
+                    Yield.Tier = 0;
+                }
+
+
+
+
+                //Just incase the level of an item is set greater then 51
+                Yield.Tier = Yield.Tier > 9 ? 9 : Yield.Tier;
+            } else
             {
-                Yield.Tier = 0;
+                Yield.Tier = overrideTier;
             }
-
-
-
-
-            //Just incase the level of an item is set greater then 51
-            Yield.Tier = Yield.Tier > 9 ? 9 : Yield.Tier;
             if (player.Client.Account.PrivLevel >= (uint)ePrivLevel.GM)
             {
                 player.Debug($"Yield tier {Yield.Tier}");
             }
-            Console.WriteLine($"now {Yield.Tier}");
 
             #region //Determine the Sub Tier
             switch (Yield.Tier)

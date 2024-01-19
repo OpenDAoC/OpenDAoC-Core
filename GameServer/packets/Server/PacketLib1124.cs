@@ -778,13 +778,29 @@ namespace DOL.GS.PacketHandler
                 {
                     pak.WriteByte((byte)index);
                     pak.WriteByte((byte)rquest.Name.Length);
+                    var currentGoal = rquest.CurrentGoal;
+                    List<DQRQuestGoal> validGoals = rquest.Goals.Where(A => A.GoalIndex <= currentGoal.GoalIndex).ToList();
+                    if (currentGoal == null && rquest.Goals != null && rquest.Goals.Count > 0)
+                    {
+                        Console.WriteLine($"CurrentGoal is null with quests.. uhh {rquest.QuestPlayer.ObjectID} - {rquest.ID}");
+
+                    } else
+					{
+						Console.WriteLine($"CurrentGoal id {currentGoal.DBStepID} index:{currentGoal.GoalIndex}");
+						foreach (var step in rquest.Goals)
+						{
+							Console.WriteLine($"	Step {step.DBStepID} - index: {step.GoalIndex}");
+						}
+					}
+
                     pak.WriteShort(0x00); // unknown
-                    pak.WriteByte((byte)rquest.Goals.Count);
+                    pak.WriteByte((byte)validGoals.Count);
                     pak.WriteByte((byte)rquest.Level);
                     pak.WriteStringBytes(rquest.Name);
                     pak.WritePascalString(rquest.Description);
                     int goalindex = 0;
-                    foreach (DQRQuestGoal goal in rquest.Goals)
+					
+                    foreach (DQRQuestGoal goal in validGoals)
                     {
                         goalindex++;
                         String goalDesc = String.Format("{0}\r", goal.Description);

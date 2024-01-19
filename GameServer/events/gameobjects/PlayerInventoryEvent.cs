@@ -48,5 +48,7 @@ namespace DOL.Events
 		/// A bonus on an item changed.
 		/// </summary>
 		public static readonly PlayerInventoryEvent ItemBonusChanged = new PlayerInventoryEvent("PlayerInventory.ItemBonusChanged");
-	}
+
+        public static readonly PlayerInventoryEvent ItemAdded = new PlayerInventoryEvent("PlayerInventory.ItemAdded");
+    }
 }

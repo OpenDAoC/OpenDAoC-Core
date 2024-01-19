@@ -58,6 +58,7 @@ namespace DOL.GS
         public void Debug(string msg)
         {
             Out.SendMessage($"[TESTING]: {msg}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+            //Console.WriteLine(msg);
         }
         public override eGameObjectType GameObjectType => eGameObjectType.PLAYER;
         private readonly object m_LockObject = new object();
@@ -4047,7 +4048,6 @@ namespace DOL.GS
                     {
                         foreach (Spell sp in sl.Value.Where(it => (it is Spell) && ((Spell)it).NeedInstrument).Cast<Spell>())
                         {
-                            Console.WriteLine($"song spell? spell {sp.Name}");
                             if (songIndex < innerList.Count)
                                 songIndex = innerList.FindIndex(songIndex + 1, e => (e.Item1 is Spell) && ((Spell)e.Item1).NeedInstrument);
 

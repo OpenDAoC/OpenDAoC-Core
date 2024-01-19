@@ -52,6 +52,11 @@ namespace DOL.Database
         private string m_classType;
         private byte m_numberOfOptionalRewards;
 
+        private int m_rewardType;
+        private string m_reward;
+
+        private int m_startQuestIdOnFinish;
+
         public DBRewardQuest()
         {
         }
@@ -283,5 +288,24 @@ namespace DOL.Database
             set { m_classType = value; Dirty = true; }
         }
 
+        [DataElement(AllowDbNull = true)]
+        public int RewardType
+        {
+            get { return m_rewardType; }
+            set { m_rewardType = value; Dirty = true; }
+        }
+        [DataElement(AllowDbNull = true)]
+        public string Reward
+        {
+            get { return m_reward; }
+            set { m_reward = value; Dirty = true; }
+        }
+        //m_startQuestIdOnFinish
+        [DataElement(AllowDbNull = true)]
+        public int StartQuestOnFinish
+        {
+            get { return m_startQuestIdOnFinish; }
+            set { m_startQuestIdOnFinish = value; Dirty = true; }
+        }
     }
 }

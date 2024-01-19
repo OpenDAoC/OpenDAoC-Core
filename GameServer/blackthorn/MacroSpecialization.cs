@@ -23,7 +23,6 @@ namespace DOL.GS
             {
                 List<Skill> skills = player.SpellMacros.Select(A => A as Skill).ToList();
                 dict.Add(m_line, skills);
-                Console.WriteLine($"wooop macrospec added spells");
             }
             return dict;
 

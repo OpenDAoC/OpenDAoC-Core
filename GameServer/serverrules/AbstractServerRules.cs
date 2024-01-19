@@ -1337,7 +1337,9 @@ namespace DOL.GS.ServerRules
 			long groupExp = 0;
 			long outpostXP = 0;
 
-			if (player != null && (player.Group == null || !plrGrpExp.ContainsKey(player.Group)))
+			Console.WriteLine($"Level: {killedNPC.Level} npcExpValue is {npcExpValue}, damagePercent {damagePercent}");
+
+            if (player != null && (player.Group == null || !plrGrpExp.ContainsKey(player.Group)))
 				xpReward = (long) (npcExpValue * damagePercent); // exp for damage percent
 			else
 				xpReward = npcExpValue;
@@ -1368,18 +1370,22 @@ namespace DOL.GS.ServerRules
 				expCap = (long) (GameServer.ServerRules.GetExperienceForLiving(player.Level) *
 					ServerProperties.Properties.XP_CAP_PERCENT / 100);
 
-				if (player.Group != null && isGroupInRange)
+				Console.WriteLine($"expCap expCap {expCap}");
+
+                if (player.Group != null && isGroupInRange)
 				{
 					// Optional group cap can be set different from standard player cap
 					expCap = (long) (GameServer.ServerRules.GetExperienceForLiving(player.Level) *
 						ServerProperties.Properties.XP_GROUP_CAP_PERCENT / 100);
 				}
 			}
+            if (xpReward > expCap)
+                xpReward = expCap;
 
-			#region Challenge Code
+            #region Challenge Code
 
-			//let's check the con, for example if a level 50 kills a green, we want our level 1 to get green xp too
-			/*
+            //let's check the con, for example if a level 50 kills a green, we want our level 1 to get green xp too
+            /*
 			 * http://www.camelotherald.com/more/110.shtml
 			 * All group experience is divided evenly amongst group members, if they are in the same level range. What's a level range? One color range.
 			 * If everyone in the group cons yellow to each other (or high blue, or low orange), experience will be shared out exactly evenly, with no leftover points.
@@ -1393,22 +1399,28 @@ namespace DOL.GS.ServerRules
 			 * Ditto for green. As everyone knows, a monster that cons gray to the highest level player will result in no exp for anyone. If the monster was high blue,
 			 * challenge code may not kick in. It could also kick in if the monster is low yellow to the high level player, depending on the group strength of the pair.
 			 */
-			//xp challenge
+            //xp challenge
+
+            /*
 			if (player != null && highestPlayer != null && highestConValue < 0)
 			{
 				//challenge success, the xp needs to be reduced to the proper con
-				expCap = (long) (GameServer.ServerRules.GetExperienceForLiving(
-					GameObject.GetLevelFromCon(player.Level, highestConValue)));
-			}
+				int lvlFromCon = (GameObject.GetLevelFromCon(player.Level, highestConValue));
+				Console.WriteLine($"uhhh lvlFromCon {lvlFromCon} highestConValue {highestConValue}");
+				expCap = (long)(GameServer.ServerRules.GetExperienceForLiving(lvlFromCon));
 
-			#endregion
 
-			expCap = (long) (expCap * npcExceedXPCapAmount);
+            }
+			*/
+            #endregion
+            /*
+			//expCap = (long) (expCap * npcExceedXPCapAmount);
 
-			if (xpReward > expCap)
-				xpReward = expCap;
+            Console.WriteLine($"npcExceedXPCapAmount {npcExceedXPCapAmount}, expCap {expCap}");
+            if (xpReward > expCap)
+				xpReward = expCap;*/
 
-			if (player != null && player.Group != null && (player.XPLogState == eXPLogState.On ||
+            if (player != null && player.Group != null && (player.XPLogState == eXPLogState.On ||
 			                                               player.XPLogState == eXPLogState.Verbose))
 			{
 				player.Out.SendMessage(
@@ -1574,7 +1586,9 @@ namespace DOL.GS.ServerRules
 					//Console.WriteLine($"Soft xp cap: {softXPCap} getexp: {GameServer.ServerRules.GetExperienceForLiving(Level)}");
 					long softXPCap = (long) (GameServer.ServerRules.GetExperienceForLiving(living.Level) *
 						ServerProperties.Properties.XP_CAP_PERCENT / 100);
-					player.Out.SendMessage(
+
+                    Console.WriteLine($"softXPCap softXPCap {softXPCap}");
+                    player.Out.SendMessage(
 						$"Base XP: {baseXP.ToString("N0", format)} | Solo Cap : {softXPCap.ToString("N0", format)} | %Cap: {((double) ((baseXP) / (softXPCap)) * 100).ToString("0.##")}%",
 						eChatType.CT_System, eChatLoc.CL_SystemWindow);
 

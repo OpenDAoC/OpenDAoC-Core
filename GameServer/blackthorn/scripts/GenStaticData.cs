@@ -416,7 +416,7 @@ namespace DOL.GS.GameEvents
             
 
             string salvageMatsOutput = "";
-            for (int i = 0; i < 29; i++)
+            for (int i = 0; i < 30; i++)
             {
                 string realmName = "Albion";
                 int tier = i;
@@ -434,7 +434,7 @@ namespace DOL.GS.GameEvents
                     realmName = "Hibernia";
                     tier = i - 20;
                 }
-                tier += 1;
+                //tier += 1;
 
                 salvageMatsOutput += $"new SalvageMaterial(eRealm.{realmName}, SalvageMaterialType.Cloth, \"{ClothSalvageList[i]}\", {tier}),\n";
                 salvageMatsOutput += $"new SalvageMaterial(eRealm.{realmName}, SalvageMaterialType.Leather, \"{LeatherSalvageList[i]}\", {tier}),\n";

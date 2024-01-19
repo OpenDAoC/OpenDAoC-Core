@@ -661,10 +661,6 @@ namespace DOL.GS
         public GameNPC GetRandomNPC(eRealm[] realms, int minLevel, int maxLevel)
         {
             List<GameNPC> npcs = GetNPCsOfZone(realms, minLevel, maxLevel, 0, 0, false);
-            foreach (var grp in npcs.GroupBy(a => a.Name))
-            {
-                Console.WriteLine($"GetRandomNPC {grp.Key} ye {grp.ToList().Count}");
-            }
             GameNPC randomNPC = npcs.Count == 0 ? null : npcs[Util.Random(npcs.Count - 1)];
             return randomNPC;
         }

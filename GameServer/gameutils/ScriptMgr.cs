@@ -403,9 +403,12 @@ namespace DOL.GS
 				GameServer.Instance.LogGMAction("Command: " + playerName + "(" + accountName + ") -> " + targetName + " - \"/" + commandText.Remove(0, 1) + "\"");
 
 			}
+			string fullCmdTxt = string.Join(' ', pars);
+			fullCmdTxt = fullCmdTxt.Replace("&", "");
+
 			if (client.Player != null)
 			{
-				client.Player.Notify(DOL.Events.GamePlayerEvent.ExecuteCommand, new ExecuteCommandEventArgs(client.Player, myCommand, pars));
+				client.Player.Notify(DOL.Events.GamePlayerEvent.ExecuteCommand, new ExecuteCommandEventArgs(client.Player, myCommand, pars, fullCmdTxt));
 			}
 			myCommand.m_cmdHandler.OnCommand(client, pars);
 		}

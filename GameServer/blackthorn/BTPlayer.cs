@@ -35,7 +35,6 @@ namespace DOL.GS
             List<int> questIdsToGive = new();
             if (e.Name == PlayerInventoryEvent.ItemAdded.Name)
             {
-                Console.WriteLine($"REceived an item");
 
                 var rArgs = (ItemAddedArgs)args;
                 if (rArgs.Item.PackageID == "trashloot")
@@ -158,8 +157,7 @@ namespace DOL.GS
                 //diff is 2
                 /*
                 int diff = (int)viewer.LevelToUse - (int)this.Level;
-                int ret = (int)viewer.Level - diff;
-                Console.WriteLine($"GamePlayer GetDisplayLevel {viewer.Name} - {Name} Diff is {diff}  lvl: {this.Level}  lvl:{viewer.LevelToUse} ret:{ret}");
+                int ret = (int)viewer.Level - diff; 
                 */
 
                 if (viewer.Name == this.Name) base.GetDisplayLevel(viewer);
@@ -340,11 +338,8 @@ namespace DOL.GS
         {
             base.LoadFromDatabase(obj);
 
-
             Macros = GameServer.Database.SelectObjects<DBMacro>(DB.Column("PlayerID").IsEqualTo(ObjectId)).ToList();
-            Console.WriteLine($"Loaded {Macros.Count} macros for {ObjectId}");
             LoadMacroData();
-
 
         }
         public void LoadMacroData()
@@ -389,7 +384,6 @@ namespace DOL.GS
             var basebase = base.GetSpecList();
             if (MacroSpecialization != null)
             {
-                Console.WriteLine($"             Added macro spec");
                 basebase.Add(MacroSpecialization);
             }
             return basebase;

@@ -29,7 +29,7 @@ namespace DOL.GS
         {
             /*
             var npcs = WorldMgr.GetNPCsCloseToSpot(this.m_dbArea.Region, this.m_dbArea.X, this.m_dbArea.Y, this.m_dbArea.Z, 1000);
-            Console.WriteLine($"Exploraton area has {npcs.Count} near");
+
             controller = npcs.Where(a => a is ExploratonAreaControllerNPC).FirstOrDefault();*/
         }
         public override void OnPlayerEnter(GamePlayer player)
