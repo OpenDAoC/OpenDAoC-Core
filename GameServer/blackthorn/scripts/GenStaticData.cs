@@ -228,7 +228,7 @@ namespace DOL.GS.GameEvents
 
 
             //FixBrokenStaffs();
-            //FixBrokenWeapons();
+            FixBrokenWeapons();
 
             string[] ClothSalvageList = new string[30];
             #region Cloth Squares

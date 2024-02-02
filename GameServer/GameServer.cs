@@ -849,7 +849,7 @@ namespace DOL.GS
 
 					client.SendToDiscord(message);
 				}
-				webServerTask = new Task(() => WebSocketServer.StartWebSocketServer());
+				webServerTask = new Task(() => BTWebSocketServer.StartWebSocketServer());
 				webServerTask.Start();
 				/*
 				WebSocketServer = new WebSocketServer("ws://localhost");

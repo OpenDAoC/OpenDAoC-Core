@@ -92,7 +92,7 @@ namespace DOL.GS.SkillHandler
 				}
 				return true;
 			}
-			if ((bitmask & SITTING) != 0 && living.IsSitting)
+			if ((bitmask & SITTING) != 0 && living.IsSitting && Spell.SpellType != eSpellType.Macro)
 			{
 				if (player != null)
 				{

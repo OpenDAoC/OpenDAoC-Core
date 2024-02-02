@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Dynamic;
+using System.IdentityModel.Tokens.Jwt;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -9,7 +10,9 @@ using System.Security.Cryptography;
 using BlackthornLauncher;
 using DOL.Database;
 using DOL.GS.PacketHandler.Client.v168;
+using DOL.GS.SalvageCalc;
 using DOL.GS.ServerProperties;
+using JWT;
 using JWT.Algorithms;
 using JWT.Builder;
 using log4net;
@@ -44,9 +47,20 @@ namespace DOL.GS.API
 
             services.AddControllers();
         }
+        static RSA privRSA = null;
+        static RSA pubRSA = null;
+        public static RS256Algorithm algorithm = null;
+
         public ApiHost()
 
         {
+            privRSA = RSA.Create();
+            privRSA.ImportFromEncryptedPem("-----BEGIN ENCRYPTED PRIVATE KEY-----\r\nMIIFNTBfBgkqhkiG9w0BBQ0wUjAxBgkqhkiG9w0BBQwwJAQQI8vNjiiIoO2bu50q\r\nHgo+1QICCAAwDAYIKoZIhvcNAgkFADAdBglghkgBZQMEASoEEBkB+AVirGKp2vSq\r\neXp6P0QEggTQhUAIAawwOXnodGHOfRNSfV0rLsJea9ZcGLW3ERBYkkLP7ACt0AW9\r\nZNE+jLynUlXsX/vLpey/3ZXLknLU/KkSV2cWWFneaQzMhxvBMX4KI03SbPBtFqPu\r\n9sz/DmGu16fjIvtQEOTsOEcRdq/RZwK7B89MnSuE9TWlCuw8RFzePf7AWX+zstt5\r\nlDl3dHmwEH2o7kRoRm6QUAZH/Akl7LhnluBldMg6XROYqA0rqGeE1uef7gKaFU/D\r\nH98Vxi1/j+jY9fca9BfGNuzbXemUR3BgGL+UlV21jBswnyetw2SJDvyjpE9JQWON\r\nBi2ME5iKrRy1MzgARFN677FppMSWBVGUYjUYv1jRy+Sxcd+q8n/IoqYYoNEhg5ub\r\nRi0BHJPIMkdNxTEsBn/9vSBPc61rJNd/fLC/s/huDERUjFBjfscQ+Ca7CuDAysib\r\njiiV0c7uBBNMs6280DNtt8epDJY5daQ/WhhBuDwmRUiJS8tMN0abdHmJVt4wbb5v\r\nMxuqyErgeuqEQ/rGk9QYmD1P46jc9y83eo3EQsSkGKw7MMoWtnIrTJmhM9Ei+fPs\r\nA1s1D8FUs+r4nSfrdppMEMtR450NP5CQnMkGvxxTZkqMLBYf4kICzqE8cHu7JyeT\r\nEhwON0YK+bqPsdIDCKpslIil8/B5U9SySjvYiGEVRfizZilBy9hcNz5IUKaorDmp\r\nEHGzBQjE2byLxp1D8e6nQYB5gnUQDup9suf1KA6wBYOxoAjFN7V8M+mAaLyhRre8\r\nMeCHWgUZBgsjn4xrZfOKQhS3rVz0SYdnDNmfGPO7O/PIzRWhwsM50tD3PJZD0lpr\r\n89CgbzwIgXVzdqfbjsVtAGCQkp4yz7Z4MKrekNf0plaRMnkp8c/nkLLVXOKXNmvu\r\n6XOI/7UNwTDAbvABbhr7P5irh7qRxyMAiXfQWTSY3wWEDTFG7hkJmKCLByINFgqf\r\nlrKaPRBRu3hNQnTgtVolXkHYa8XYZE16Wv9aV4soHMvT5Uj0s2WKQeNVbKYDM1oe\r\n+F1EHYfC+Z/R0oDdflZ6duOPZysV34w869wmWnAZ5OzuD7L6EOowP/vpmEh5Jd85\r\nMfWjyl2KNPLOsETmYFhJEl9IXW+E+SXg4cuVD7m/AJwMOW5DhAj3L+xlinEBxp+2\r\njU3YOnO4KdgrM5buN2tsi4mp3q2M3ndNIaatSZ7Q5OG7StTxCLVfEOXZ+qbp9Vn8\r\nMpWkgrsntgq/L7S1du0HmRB+zLTyU5mijxO1A7whwrvFgCnTKZUnoegbMcuZYLGb\r\neWYRDo5esQ13DuZA3ap2o6iK+qXCWIwlHVzit2rK0U6eU1D7jOCYsNOGIpmFNyQx\r\nBGmYSI54WpiZ9i6ncIkJT7V70uZpYj2VU7DPYHvdepUhUWqovyS4WLVwWa/5dqjC\r\noETe+Vsf20m2Mt1rNmJSe/4jY5wblSYtuCgJi1ixyTwTban+EUAEw7YrVcktdMSu\r\nvijd/j5yXa++DOCkT2xI/jdsL2J2DzZb/z5um/heQWFeBy/pQXxbyokM/IT1kKnj\r\nNT0/DPhWJPqdEF6pp2ioS1/jCS0R08jeBxGmtj8TL9PBjqmJKcOB4a96EJPxtBxg\r\n5zt1b3QqArAYwV/dgrgxZI7SJIfgf3WllglPyH9fjnngmgW7msHMzDM=\r\n-----END ENCRYPTED PRIVATE KEY-----\r\n", "blackthorn");
+
+            pubRSA = RSA.Create();
+            pubRSA.ImportFromPem("-----BEGIN PUBLIC KEY-----\r\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAlGlQsfCnBpQMOrRlqtDS\r\nyWKXJX7zAz3cE2sIT/gplJxZP8B7ClGEdY92897IxvB+g02fitpgvyodeNF9FTRu\r\nzDwdeoQ6ARhOg+/wVkNhVZb7stSlOBFJ6pHsJWJaGuNeAJX4NPvvlKfsEHrzgCsl\r\nx/o8wnApkJZEVreO6ELqc44XsCgL4687huJ/4bVn1y4runmozqgBZsDUFIyyEs2r\r\n03IBk+S5El/8Odq0hUqS/zZMakhRZkf9oev8k5pg6MGCBt0en16ytrwSmQ8Ce9SL\r\naZb0z4eBssr6m+/tI2V18VFNw7fBSix566CCWbJ7FpQ+rnWM/tGvCZbotgxrkMAd\r\nIwIDAQAB\r\n-----END PUBLIC KEY-----\r\n");
+            algorithm = new RS256Algorithm(pubRSA, privRSA);
+
             #region Config
 
             var builder = WebApplication.CreateBuilder();
@@ -119,7 +133,7 @@ namespace DOL.GS.API
                     await c.Response.WriteAsJsonAsync(new
                     {
                         success = false,
-                        error = "invalid",
+                        error = "Enter a username & password",
                     });
                     return;
 
@@ -168,17 +182,12 @@ namespace DOL.GS.API
                     await c.Response.WriteAsJsonAsync(new
                     {
                         success = false,
-                        error = "wrong_password",
+                        error = "Your password is incorrect",
                     });
                     return;
                 }
-                var privRSA = RSA.Create();
-                privRSA.ImportFromEncryptedPem("-----BEGIN ENCRYPTED PRIVATE KEY-----\r\nMIIFNTBfBgkqhkiG9w0BBQ0wUjAxBgkqhkiG9w0BBQwwJAQQI8vNjiiIoO2bu50q\r\nHgo+1QICCAAwDAYIKoZIhvcNAgkFADAdBglghkgBZQMEASoEEBkB+AVirGKp2vSq\r\neXp6P0QEggTQhUAIAawwOXnodGHOfRNSfV0rLsJea9ZcGLW3ERBYkkLP7ACt0AW9\r\nZNE+jLynUlXsX/vLpey/3ZXLknLU/KkSV2cWWFneaQzMhxvBMX4KI03SbPBtFqPu\r\n9sz/DmGu16fjIvtQEOTsOEcRdq/RZwK7B89MnSuE9TWlCuw8RFzePf7AWX+zstt5\r\nlDl3dHmwEH2o7kRoRm6QUAZH/Akl7LhnluBldMg6XROYqA0rqGeE1uef7gKaFU/D\r\nH98Vxi1/j+jY9fca9BfGNuzbXemUR3BgGL+UlV21jBswnyetw2SJDvyjpE9JQWON\r\nBi2ME5iKrRy1MzgARFN677FppMSWBVGUYjUYv1jRy+Sxcd+q8n/IoqYYoNEhg5ub\r\nRi0BHJPIMkdNxTEsBn/9vSBPc61rJNd/fLC/s/huDERUjFBjfscQ+Ca7CuDAysib\r\njiiV0c7uBBNMs6280DNtt8epDJY5daQ/WhhBuDwmRUiJS8tMN0abdHmJVt4wbb5v\r\nMxuqyErgeuqEQ/rGk9QYmD1P46jc9y83eo3EQsSkGKw7MMoWtnIrTJmhM9Ei+fPs\r\nA1s1D8FUs+r4nSfrdppMEMtR450NP5CQnMkGvxxTZkqMLBYf4kICzqE8cHu7JyeT\r\nEhwON0YK+bqPsdIDCKpslIil8/B5U9SySjvYiGEVRfizZilBy9hcNz5IUKaorDmp\r\nEHGzBQjE2byLxp1D8e6nQYB5gnUQDup9suf1KA6wBYOxoAjFN7V8M+mAaLyhRre8\r\nMeCHWgUZBgsjn4xrZfOKQhS3rVz0SYdnDNmfGPO7O/PIzRWhwsM50tD3PJZD0lpr\r\n89CgbzwIgXVzdqfbjsVtAGCQkp4yz7Z4MKrekNf0plaRMnkp8c/nkLLVXOKXNmvu\r\n6XOI/7UNwTDAbvABbhr7P5irh7qRxyMAiXfQWTSY3wWEDTFG7hkJmKCLByINFgqf\r\nlrKaPRBRu3hNQnTgtVolXkHYa8XYZE16Wv9aV4soHMvT5Uj0s2WKQeNVbKYDM1oe\r\n+F1EHYfC+Z/R0oDdflZ6duOPZysV34w869wmWnAZ5OzuD7L6EOowP/vpmEh5Jd85\r\nMfWjyl2KNPLOsETmYFhJEl9IXW+E+SXg4cuVD7m/AJwMOW5DhAj3L+xlinEBxp+2\r\njU3YOnO4KdgrM5buN2tsi4mp3q2M3ndNIaatSZ7Q5OG7StTxCLVfEOXZ+qbp9Vn8\r\nMpWkgrsntgq/L7S1du0HmRB+zLTyU5mijxO1A7whwrvFgCnTKZUnoegbMcuZYLGb\r\neWYRDo5esQ13DuZA3ap2o6iK+qXCWIwlHVzit2rK0U6eU1D7jOCYsNOGIpmFNyQx\r\nBGmYSI54WpiZ9i6ncIkJT7V70uZpYj2VU7DPYHvdepUhUWqovyS4WLVwWa/5dqjC\r\noETe+Vsf20m2Mt1rNmJSe/4jY5wblSYtuCgJi1ixyTwTban+EUAEw7YrVcktdMSu\r\nvijd/j5yXa++DOCkT2xI/jdsL2J2DzZb/z5um/heQWFeBy/pQXxbyokM/IT1kKnj\r\nNT0/DPhWJPqdEF6pp2ioS1/jCS0R08jeBxGmtj8TL9PBjqmJKcOB4a96EJPxtBxg\r\n5zt1b3QqArAYwV/dgrgxZI7SJIfgf3WllglPyH9fjnngmgW7msHMzDM=\r\n-----END ENCRYPTED PRIVATE KEY-----\r\n", "blackthorn");
-
-                var pubRSA = RSA.Create();
-                pubRSA.ImportFromPem("-----BEGIN PUBLIC KEY-----\r\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAlGlQsfCnBpQMOrRlqtDS\r\nyWKXJX7zAz3cE2sIT/gplJxZP8B7ClGEdY92897IxvB+g02fitpgvyodeNF9FTRu\r\nzDwdeoQ6ARhOg+/wVkNhVZb7stSlOBFJ6pHsJWJaGuNeAJX4NPvvlKfsEHrzgCsl\r\nx/o8wnApkJZEVreO6ELqc44XsCgL4687huJ/4bVn1y4runmozqgBZsDUFIyyEs2r\r\n03IBk+S5El/8Odq0hUqS/zZMakhRZkf9oev8k5pg6MGCBt0en16ytrwSmQ8Ce9SL\r\naZb0z4eBssr6m+/tI2V18VFNw7fBSix566CCWbJ7FpQ+rnWM/tGvCZbotgxrkMAd\r\nIwIDAQAB\r\n-----END PUBLIC KEY-----\r\n");
                 var token = JwtBuilder.Create()
-                      .WithAlgorithm(new RS256Algorithm(pubRSA, privRSA))
+                      .WithAlgorithm(algorithm)
                       .AddClaim("exp", DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeSeconds())
                       .AddClaim("account", playerAccount.Name)
                       .AddClaim("claim2", "claim2-value")
@@ -309,6 +318,12 @@ namespace DOL.GS.API
                     success = true,
                 });
             });
+
+            api.MapPost("/merchant/buy-ingredients", async c => await BuyCraftIngredients.Handle(c));
+            api.MapPost("/craft-item", async c => await CraftItem.Handle(c));
+            api.MapPost("/salvage-items", async c => await SalvageItems.Handle(c));
+
+            api.MapGet("/player-info", async c => await PlayerInfo.Handle(c));
 
             api.MapPost("/market/buy", async c => await BuyItem.Handle(c));
             api.MapPost("/market/unlist", async c => await UnlistItem.Handle(c));
@@ -484,8 +499,33 @@ namespace DOL.GS.API
                     });
                     return;
                 }
-                List<AppInventoryItem> items = player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack).Select(A => new AppInventoryItem(A)).ToList();
+                SalvageCalculator calc = new SalvageCalculator();
+                TrashLootSalvageCalculator trashCalc = new TrashLootSalvageCalculator();
+                List<AppInventoryItem> items = new List<AppInventoryItem>();
+                foreach (var item in player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
+                {
+                    AppInventoryItem appItem = new AppInventoryItem(item);
 
+                    var salvageReturn = calc.GetSalvage(player, item, false);
+                    if (appItem.isTrash)
+                    {
+                        salvageReturn = trashCalc.GetSalvage(player, item);
+                    }
+                    if (!string.IsNullOrEmpty(salvageReturn.ID) && salvageReturn.Count >= 1)
+                    {
+                        DbItemTemplate materialItem = GameServer.Database.FindObjectByKey < DbItemTemplate>(salvageReturn.ID);
+                        if (materialItem == null) continue;
+                        appItem.salvage = new AppInventoryItemSalvageReturn()
+                        {
+                            count = salvageReturn.Count,
+                            id_nb = salvageReturn.ID,
+                            model = materialItem.Model,
+                            name = materialItem.Name,
+                            craftSkill = CraftingMgr.GetSkillFriendlyName(TrashLootSalvageCalculator.GetCraftSkillForLoot(item))
+                        };
+                    }
+                    items.Add(appItem);
+                }
                 log.Info($"Got {items.Count} items in inventory");
                 await c.Response.WriteAsJsonAsync(new
                 {
@@ -716,9 +756,40 @@ namespace DOL.GS.API
                 set;
             }
         }
-
+        public class AppInventoryItemSalvageReturn
+        {
+            public string id_nb
+            {
+                get;
+                set;
+            }
+            public string name
+            {
+                get;
+                set;
+            }
+            public int model
+            {
+                get;
+                set;
+            }
+            public int count
+            {
+                get;set;
+            }
+            public string craftSkill
+            {
+                get;
+                set;
+            }
+        }
         public class AppInventoryItem
         {
+            public string id_nb
+            {
+                get;
+                set;
+            }
             public string name
             {
                 get;
@@ -730,6 +801,21 @@ namespace DOL.GS.API
                 set;
             }
             public string objectId
+            {
+                get;
+                set;
+            }
+            public int object_type
+            {
+                get;
+                set;
+            }
+            public int item_type
+            {
+                get;
+                set;
+            }
+            public int hand
             {
                 get;
                 set;
@@ -758,16 +844,170 @@ namespace DOL.GS.API
                 get;
                 set;
             }
+            public bool isTrash
+            {
+                get;
+                set;
+            }
+            public int bonus1
+            {
+                get;
+                set;
+            }
+            public int bonus2
+            {
+                get;
+                set;
+            }
+            public int bonus3
+            {
+                get;
+                set;
+            }
+            public int bonus4
+            {
+                get;
+                set;
+            }
+            public int bonus5
+            {
+                get;
+                set;
+            }
+            public int bonus6
+            {
+                get;
+                set;
+            }
+            public int bonus7
+            {
+                get;
+                set;
+            }
+            public int bonus8
+            {
+                get;
+                set;
+            }
+            public int bonus9
+            {
+                get;
+                set;
+            }
+            public int bonus10
+            {
+                get;
+                set;
+            }
+            public int bonus1Type
+            {
+                get;
+                set;
+            }
+            public int bonus2Type
+            {
+                get;
+                set;
+            }
+            public int bonus3Type
+            {
+                get;
+                set;
+            }
+            public int bonus4Type
+            {
+                get;
+                set;
+            }
+            public int bonus5Type
+            {
+                get;
+                set;
+            }
+            public int bonus6Type
+            {
+                get;
+                set;
+            }
+            public int bonus7Type
+            {
+                get;
+                set;
+            }
+            public int bonus8Type
+            {
+                get;
+                set;
+            }
+            public int bonus9Type
+            {
+                get;
+                set;
+            }
+            public int bonus10Type
+            {
+                get;
+                set;
+            }
+            public int damage_type
+            {
+                get;
+                set;
+            }
+            public int dps_af
+            {
+                get;
+                set;
+            }
+            public int spd_abs
+            {
+                get;
+                set;
+            }
+            public AppInventoryItemSalvageReturn salvage { get;  set; }
+
             public AppInventoryItem(DbInventoryItem item)
             {
+                this.id_nb = item.Id_nb;
                 this.name = item.Name;
                 this.model = item.Model;
                 this.objectId = item.ObjectId;
+                this.object_type = item.Object_Type;
+                this.item_type = item.Item_Type;
+                this.hand = item.Hand;
+                this.bonus1 = item.Bonus1;
+                this.bonus2 = item.Bonus2;
+                this.bonus3 = item.Bonus3;
+                this.bonus4 = item.Bonus4;
+                this.bonus5 = item.Bonus5;
+                this.bonus6 = item.Bonus6;
+                this.bonus7 = item.Bonus7;
+                this.bonus8 = item.Bonus8;
+                this.bonus9 = item.Bonus9;
+                this.bonus10 = item.Bonus10;
+
+                this.bonus1Type = item.Bonus1Type;
+                this.bonus2Type = item.Bonus2Type;
+                this.bonus3Type = item.Bonus3Type;
+                this.bonus4Type = item.Bonus4Type;
+                this.bonus5Type = item.Bonus5Type;
+                this.bonus6Type = item.Bonus6Type;
+                this.bonus7Type = item.Bonus7Type;
+                this.bonus8Type = item.Bonus8Type;
+                this.bonus9Type = item.Bonus9Type;
+                this.bonus10Type = item.Bonus10Type;
+
+                this.damage_type = item.Type_Damage;
+                this.dps_af = item.DPS_AF;
+                this.spd_abs = item.SPD_ABS;
+
                 this.price = item.SellPrice;
                 this.secondsSinceList = DateTimeOffset.UtcNow.ToUnixTimeSeconds() - item.ListedTime;
                 this.count = item.Count;
                 this.level = item.Level;
                 this.isTradable = item.IsTradable;
+                this.isTrash = item.PackageID.Contains("trashloot");
+                
                // this.secondsSinceList = (ulong)DateTime.Now.Subtract(DateTime.UnixEpoch).TotalSeconds;
             }
         }

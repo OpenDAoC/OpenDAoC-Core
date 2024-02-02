@@ -119,11 +119,11 @@ namespace DOL.GS
 			switch (skill)
 			{
 				case eCraftingSkill.ArmorCrafting:
-					return "Armor Crafting";
+					return "Armorcrafting";
                 case eCraftingSkill.WeaponCrafting:
-                    return "Weapon Crafting";
+                    return "Weaponcrafting";
                 case eCraftingSkill.SpellCrafting:
-                    return "Spell Crafting";
+                    return "Spellcrafting";
                 case eCraftingSkill.Tailoring:
                     return "Tailoring";
                 default:

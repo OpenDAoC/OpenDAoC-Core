@@ -603,7 +603,7 @@ namespace DOL.GS.Spells
 				}
 			}
 			// Songs can be played even if sitting.
-			else if (m_caster.IsSitting)
+			else if (m_caster.IsSitting && CanCastWhileSitting == false)
 			{
 				// Purge can be cast while sitting but only if player has negative effect that doesn't allow standing up (like stun or mez).
 				if (!quiet)
@@ -851,7 +851,16 @@ namespace DOL.GS.Spells
 			return true;
 		}
 
-		private void CheckPlayerLosDuringCastCallback(GamePlayer player, ushort response, ushort sourceOID, ushort targetOID)
+		public virtual bool CanCastWhileSitting
+		{
+			get
+			{
+				return false;
+			}
+		}
+
+
+        private void CheckPlayerLosDuringCastCallback(GamePlayer player, ushort response, ushort sourceOID, ushort targetOID)
 		{
 			if (player == null || sourceOID == 0 || targetOID == 0)
 				return;
@@ -909,9 +918,9 @@ namespace DOL.GS.Spells
 					MessageToCaster("You are not wielding the right type of instrument!", eChatType.CT_SpellResisted);
 					return false;
 				}
-			}
-			else if (m_caster.IsSitting) // Songs can be played when sitting.
-			{
+            }
+            else if (m_caster.IsSitting && CanCastWhileSitting == false)
+            {
 				// Purge can be cast while sitting but only if player has negative effect that doesn't allow standing up (like stun or mez).
 				MessageToCaster("You can't cast while sitting!", eChatType.CT_SpellResisted);
 				return false;
@@ -1073,9 +1082,9 @@ namespace DOL.GS.Spells
 
 					return false;
 				}
-			}
-			else if (m_caster.IsSitting) // songs can be played if sitting
-			{
+            }
+            else if (m_caster.IsSitting && CanCastWhileSitting == false)
+            {
 				//Purge can be cast while sitting but only if player has negative effect that
 				//don't allow standing up (like stun or mez)
 				if (!quiet)

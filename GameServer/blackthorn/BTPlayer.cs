@@ -25,6 +25,7 @@ namespace DOL.GS
         private static readonly log4net.ILog log = log4net.LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         public BTPlayer(GameClient client, DbCoreCharacter dbChar) : base(client, dbChar)
         {
+            WebSocket = new PlayerWebSocket(this);
         }
 
         
@@ -157,7 +158,8 @@ namespace DOL.GS
                 //diff is 2
                 /*
                 int diff = (int)viewer.LevelToUse - (int)this.Level;
-                int ret = (int)viewer.Level - diff; 
+                int ret = (int)viewer.Level - diff;
+                Console.WriteLine($"GamePlayer GetDisplayLevel {viewer.Name} - {Name} Diff is {diff}  lvl: {this.Level}  lvl:{viewer.LevelToUse} ret:{ret}");
                 */
 
                 if (viewer.Name == this.Name) base.GetDisplayLevel(viewer);
@@ -248,7 +250,7 @@ namespace DOL.GS
         {
             if (base.AddToWorld())
             {
-                if (Client.Account.PrivLevel >= (uint)ePrivLevel.GM)
+                if (Client.Account.PrivLevel >= (uint)ePrivLevel.GM || Client.Account.Name == "geshi")
                 {
 
                     this.TempProperties.SetProperty(GamePlayer.DEBUG_MODE_PROPERTY, true);
@@ -339,6 +341,7 @@ namespace DOL.GS
             base.LoadFromDatabase(obj);
 
             Macros = GameServer.Database.SelectObjects<DBMacro>(DB.Column("PlayerID").IsEqualTo(ObjectId)).ToList();
+            Console.WriteLine($"Loaded {Macros.Count} macros for {ObjectId}");
             LoadMacroData();
 
         }
@@ -384,6 +387,7 @@ namespace DOL.GS
             var basebase = base.GetSpecList();
             if (MacroSpecialization != null)
             {
+                Console.WriteLine($"             Added macro spec");
                 basebase.Add(MacroSpecialization);
             }
             return basebase;
@@ -429,5 +433,10 @@ namespace DOL.GS
             return baseSkills;
         }
 
+        public PlayerWebSocket WebSocket
+        {
+            get;
+            set;
+        }
     }
 }

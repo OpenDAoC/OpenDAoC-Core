@@ -62,11 +62,11 @@ namespace DOL.GS.Commands
 
             dynamic msg = new
             {
-                Type = WebSocketMessageType.OpenWindow,
-                Data = JsonConvert.SerializeObject(iii)
+                Type = BTWebSocketMessageType.OpenWindow,
+                Data = iii
             };
             string str = JsonConvert.SerializeObject(msg);
-            WebSocketServer.SendTo(token, str);
+            BTWebSocketServer.SendTo(token, str);
 
             player.Out.SendMessage($"trying to open window:)", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
 

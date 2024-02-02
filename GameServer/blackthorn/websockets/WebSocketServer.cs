@@ -9,10 +9,12 @@ using System.Threading.Tasks;
 using System.Linq;
 using System.Collections.Concurrent;
 using System.Xml.Linq;
+using BlackthornLauncher;
+using Newtonsoft.Json;
 
 namespace DOL.GS
 {
-    public class WebSocketServer
+    public class BTWebSocketServer
     {
         public static async Task StartWebSocketServer()
         {
@@ -49,7 +51,11 @@ namespace DOL.GS
                 CustomWebSocketState customState = new CustomWebSocketState(webSocket);
                 customState.Token = blackthornToken;
 
-                AllOpenSockets.TryAdd(blackthornToken, webSocket);
+                if (!string.IsNullOrEmpty(blackthornToken))
+                {
+                    AllOpenSockets.TryAdd(blackthornToken, webSocket);
+                }
+
                 // Handle WebSocket communication here
                 await HandleWebSocketCommunication(customState);
             }
@@ -59,8 +65,11 @@ namespace DOL.GS
             }
         }
 
-        static ConcurrentDictionary<string, WebSocket> AllOpenSockets = new ConcurrentDictionary<string, WebSocket>();
-
+        public static ConcurrentDictionary<string, WebSocket> AllOpenSockets = new ConcurrentDictionary<string, WebSocket>();
+        static Dictionary<BTWebSocketMessageType, WebSocketMessageHandler> handlers = new Dictionary<BTWebSocketMessageType, WebSocketMessageHandler>()
+        {
+            { BTWebSocketMessageType.Login, new WebSocketMessageHandler_Login() }
+        };
         static async Task HandleWebSocketCommunication(CustomWebSocketState state)
         {
             var webSocket = state.WebSocket;
@@ -77,15 +86,59 @@ namespace DOL.GS
                     {
                         string message = Encoding.UTF8.GetString(buffer, 0, result.Count);
                         Console.WriteLine($"Received message: {message}");
+                        WebSocketBaseMessage baseMessage = JsonConvert.DeserializeObject<WebSocketBaseMessage>(message);
+                        if (handlers.ContainsKey(baseMessage.Type))
+                        {
+                            Console.WriteLine($"Have handler :)");
+                            WebSocketMessageHandler handler = handlers[baseMessage.Type];
+                            try
+                            {
+                                string toSend = handler.Handle(webSocket, baseMessage.Data);
+                                if (handler is WebSocketMessageHandler_Login && toSend != null)
+                                {
+                                    //horrible workaround !
+                                    token = toSend;
+                                }
+                                else if (toSend != null)
+                                {
+                                    Console.WriteLine($"Sending to user: {toSend}");
+                                    //Send(toSend);
+                                    byte[] bytesToSend = Encoding.UTF8.GetBytes(toSend);
+                                    await webSocket.SendAsync(new ArraySegment<byte>(bytesToSend, 0, bytesToSend.Length), WebSocketMessageType.Text, true, CancellationToken.None);
+                                }
+                            }
+                            catch (Exception ex)
+                            {
+                                Console.WriteLine($"blew up {ex.Message}");
+
+                            }
+
+                        }
+                        else
+                        {
+                            Console.WriteLine($"No handler for {baseMessage.Type}");
+                        }
+
 
                         // Echo back the received message
-                        await webSocket.SendAsync(new ArraySegment<byte>(buffer, 0, result.Count), WebSocketMessageType.Text, true, CancellationToken.None);
+                        //await webSocket.SendAsync(new ArraySegment<byte>(buffer, 0, result.Count), WebSocketMessageType.Text, true, CancellationToken.None);
                     }
                     else if (result.MessageType == WebSocketMessageType.Close)
                     {
                         await webSocket.CloseAsync(WebSocketCloseStatus.NormalClosure, "Connection closed by the server", CancellationToken.None);
                         Console.WriteLine("Closing websocket");
-                        AllOpenSockets.TryRemove(token, out _);
+
+                        if (!string.IsNullOrEmpty(token))
+                        {
+                            AllOpenSockets.TryRemove(token, out _);
+                        } else
+                        {
+                            Console.WriteLine($"hmm token isnull, can't remove");
+                            foreach (var socket in AllOpenSockets)
+                            {
+                              
+                            }
+                        }
                     }
                 }
             }

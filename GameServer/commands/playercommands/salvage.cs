@@ -19,12 +19,18 @@ namespace DOL.GS.Commands
 
 			uint firstItem = 0, lastItem = 0, qualityInt = 0;
 
+			if (Salvage.IsSalvaging(client.Player))
+			{
+				Salvage.StopWork(client.Player);
+				return;
+			}
 			if (args.Length >= 2)
 			{
 				if (args[1].Equals("all", StringComparison.OrdinalIgnoreCase))
 				{
 					firstItem = 1;
 					lastItem = 40;
+					client.Player.Out.SendMessage($"[Tip]: You can stop salvaging at any time by going into combat mode!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				}
 				else if (args[1].Contains('-'))
 				{ 

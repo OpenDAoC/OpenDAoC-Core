@@ -23,6 +23,7 @@ using System.Reflection;
 
 using DOL.Database;
 using DOL.Events;
+using DOL.GS.API;
 using DOL.GS.PacketHandler;
 using DOL.GS.SalvageCalc;
 using DOL.Language;
@@ -55,6 +56,23 @@ namespace DOL.GS
 		protected const string SALVAGE_QUEUE = "SALVAGE_QUEUE";
 
 		#endregion
+
+		public static void StopWork(GamePlayer player)
+		{
+            player.TempProperties.SetProperty(SALVAGE_QUEUE, null);
+            player.CraftTimer?.Stop();
+            player.Out.SendCloseTimerWindow();
+        }
+		public static bool IsSalvaging(GamePlayer player)
+		{
+
+            IList<DbInventoryItem> itemList = player.TempProperties.GetProperty<IList<DbInventoryItem>>(SALVAGE_QUEUE, null);
+			if (itemList == null || itemList.Count == 0)
+			{
+				return false;
+			}
+			return true;
+        }
 
 		#region First call function and callback
 
@@ -340,7 +358,7 @@ namespace DOL.GS
 		/// <returns></returns>
 		protected static int Proceed(ECSGameTimer timer)
 		{
-			GamePlayer player = timer.Properties.GetProperty<GamePlayer>(AbstractCraftingSkill.PLAYER_CRAFTER, null);
+			BTPlayer player = timer.Properties.GetProperty<BTPlayer>(AbstractCraftingSkill.PLAYER_CRAFTER, null);
 			DbInventoryItem itemToSalvage = timer.Properties.GetProperty<DbInventoryItem>(SALVAGED_ITEM, null);
 			DbSalvageYield yield = timer.Properties.GetProperty<DbSalvageYield>(SALVAGE_YIELD, null);
 			IList<DbInventoryItem> itemList = player.TempProperties.GetProperty<IList<DbInventoryItem>>(SALVAGE_QUEUE, null);
@@ -479,6 +497,7 @@ namespace DOL.GS
 
             player.Notify(GamePlayerEvent.SalvageItem, player, new SalvageEventArgs(itemToSalvage));
 
+            player.WebSocket.SendUpdateInventory();
 
             if (itemList == null) return 0;
 			player.CraftTimer?.Stop();

@@ -79,7 +79,12 @@ namespace DOL.GS.PacketHandler.Client.v168
 					// unstealth right after entering combat mode if anything is targeted
 					if (player.attackComponent.AttackState && player.TargetObject != null)
 						player.Stealth(false);
-					return 0;
+
+					Salvage.StopWork(player);
+
+
+
+                    return 0;
 				}
 				else
 				{

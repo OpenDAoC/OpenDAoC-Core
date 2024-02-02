@@ -1,15 +1,23 @@
 ﻿
 using DOL.Database;
 using DOL.GS;
+using DOL.GS.API;
+using JWT;
+using JWT.Algorithms;
+using JWT.Exceptions;
+using JWT.Serializers;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.IdentityModel.Tokens.Jwt;
 using System.Linq;
 using System.Net.Sockets;
 using System.Net.WebSockets;
 using WebSocketSharp;
 using WebSocketSharp.Server;
+using WebSocket = System.Net.WebSockets.WebSocket;
 
 namespace BlackthornLauncher
 {
@@ -64,7 +72,7 @@ namespace BlackthornLauncher
 
                 dynamic msg = new
                 {
-                    Type = WebSocketMessageType.PlayerInspect,
+                    Type = BTWebSocketMessageType.PlayerInspect,
                     Data = JsonConvert.SerializeObject(iii)
                 };
                 string str = JsonConvert.SerializeObject(msg);
@@ -93,9 +101,9 @@ namespace BlackthornLauncher
                       : "I'm not available now.";
 
 
-            Dictionary<WebSocketMessageType, WebSocketMessageHandler> handlers = new Dictionary<WebSocketMessageType, WebSocketMessageHandler>()
+            Dictionary<BTWebSocketMessageType, WebSocketMessageHandler> handlers = new Dictionary<BTWebSocketMessageType, WebSocketMessageHandler>()
             {
-                { WebSocketMessageType.Login, new WebSocketMessageHandler_Login() }
+                { BTWebSocketMessageType.Login, new WebSocketMessageHandler_Login() }
             };
 
             Console.WriteLine($"received message from id {this.ID}    {e.Data}");
@@ -103,11 +111,12 @@ namespace BlackthornLauncher
             {
               //  Context.Headers.Add("hi", "22");
 
-
+                
                 WebSocketBaseMessage baseMessage = JsonConvert.DeserializeObject<WebSocketBaseMessage>(e.Data);
                 Console.WriteLine($"Message type {baseMessage.Type}");
                 Console.WriteLine($"Message data {baseMessage.Data}");
           
+                /*
                 if (handlers.ContainsKey(baseMessage.Type))
                 {
                     Console.WriteLine($"Have handler :)");
@@ -132,7 +141,7 @@ namespace BlackthornLauncher
                 {
                     Console.WriteLine($"No handler for {baseMessage.Type}");
                 }
-
+                */
                 Send(msg);
 
 
@@ -148,16 +157,17 @@ namespace BlackthornLauncher
         }
     }
 
-    public enum WebSocketMessageType: int
+    public enum BTWebSocketMessageType : int
     {
         Login = 1,
         PlayerInspect = 2,
         MarketResults = 3,
-        OpenWindow = 4
+        OpenWindow = 4,
+        UpdateInventory = 5
     }
     public class WebSocketBaseMessage
     {
-        public WebSocketMessageType Type { get; set; }
+        public BTWebSocketMessageType Type { get; set; }
         public string Data { get; set; }
     }
     public class WebSocketMessage<T>
@@ -168,7 +178,7 @@ namespace BlackthornLauncher
 
     public class WebSocketMessageHandler
     {
-        public virtual string Handle(string data)
+        public virtual string Handle(WebSocket webSocket, string data)
         {
 
             return null;
@@ -176,17 +186,62 @@ namespace BlackthornLauncher
     }
     public class WebSocketMessageHandler_Login : WebSocketMessageHandler
     {
-        public override string Handle(string data)
+        public override string Handle(WebSocket webSocket, string data)
         {
             WebSocketMessageDto_Login type = Newtonsoft.Json.JsonConvert.DeserializeObject<WebSocketMessageDto_Login>(data);
-            Console.WriteLine($"hello {type.Username}");
+            Console.WriteLine($"hello {type.jwt}");
+
+            try
+            {
+                IJsonSerializer serializer = new JsonNetSerializer();
+                IDateTimeProvider provider = new UtcDateTimeProvider();
+                IJwtValidator validator = new JwtValidator(serializer, provider);
+                IBase64UrlEncoder urlEncoder = new JwtBase64UrlEncoder();
+                IJwtDecoder decoder = new JwtDecoder(serializer, validator, urlEncoder, ApiHost.algorithm);
+
+                var json = decoder.Decode(type.jwt);
+                Console.WriteLine($"json, {json}");
+                dynamic obj = Newtonsoft.Json.JsonConvert.DeserializeObject<dynamic>(json);
+
+                string account = obj.account;
+                Console.WriteLine($"account {account}");
+                BlackthornWebSocket.AccountTokens.AddOrUpdate(account, type.jwt, (key, oldValue) => type.jwt);
+                Console.WriteLine("Done");
+
+
+                BTWebSocketServer.AllOpenSockets.TryAdd(type.jwt, webSocket);
+                return type.jwt;
+
+            }
+            catch (TokenNotYetValidException)
+            {
+                Console.WriteLine("Token is not valid yet");
+            }
+            catch (TokenExpiredException)
+            {
+                Console.WriteLine("Token has expired");
+            }
+            catch (SignatureVerificationException)
+            {
+                Console.WriteLine("Token has invalid signature");
+            }
+            /*
+            var token = new JwtSecurityToken(type.jwt);
+            foreach (var claim in token.Claims)
+            {
+                Console.WriteLine($"Claim {claim.Type} = {claim.Value}");
+            }
+            string account = token.Claims.Where(a => a.Type == "account").FirstOrDefault()?.Value;
+            Console.WriteLine($"account {account}");
+            BlackthornWebSocket.AccountTokens.AddOrUpdate(account, type.jwt, (key, oldValue) => type.jwt);
+            Console.WriteLine("Done");*/
             return null;
         }
 
     }
     public class WebSocketMessageHandler_SearchMarket : WebSocketMessageHandler
     {
-        public override string Handle(string data)
+        public override string Handle(WebSocket webSocket, string data)
         {
             WebSocketMessageDto_SearchMarket type = Newtonsoft.Json.JsonConvert.DeserializeObject<WebSocketMessageDto_SearchMarket>(data);
             Console.WriteLine($"searching market {type.SearchTerm}  - {type.SearchType}");
@@ -200,7 +255,7 @@ namespace BlackthornLauncher
 
             dynamic msg = new
             {
-                Type = WebSocketMessageType.MarketResults,
+                Type = BTWebSocketMessageType.MarketResults,
                 Data = JsonConvert.SerializeObject(iii)
             };
             return JsonConvert.SerializeObject(msg);
@@ -213,7 +268,7 @@ namespace BlackthornLauncher
     }
     public class WebSocketMessageDto_Login : WebSocketMessageDto
     {
-        public string Username
+        public string jwt
         {
             get;
             set;

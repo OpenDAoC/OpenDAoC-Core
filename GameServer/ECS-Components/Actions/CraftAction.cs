@@ -71,7 +71,7 @@ namespace DOL.GS
 
         protected virtual void MakeItem()
         {
-            GamePlayer player = _owner as GamePlayer;
+            BTPlayer player = _owner as BTPlayer;
             Recipe recipe = _recipe;
             AbstractCraftingSkill skill = _skill;
             int queue = player.TempProperties.GetProperty<int>("CraftQueueLength");
@@ -140,6 +140,7 @@ namespace DOL.GS
                 player.TempProperties.RemoveProperty("CraftQueueRemaining");
                 _finishedCraft = true;
             }
+            player.WebSocket.SendUpdateInventory();
         }
     }
 }
