@@ -19,7 +19,7 @@ namespace DOL.GS
         public static async Task StartWebSocketServer()
         {
             HttpListener listener = new HttpListener();
-            listener.Prefixes.Add("http://localhost:8080/"); // Change the URL as needed
+            listener.Prefixes.Add("http://0.0.0.0:8080/"); // Change the URL as needed
             listener.Start();
 
             Console.WriteLine("WebSocket server is running...");
