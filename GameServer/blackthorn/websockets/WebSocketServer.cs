@@ -152,7 +152,7 @@ namespace DOL.GS
             }
         }
 
-        public static async Task SendTo(string token, string jsonStr)
+        public static async Task<bool> SendTo(string token, string jsonStr)
         {
             AllOpenSockets.TryGetValue(token, out WebSocket webSocket);
             if (webSocket == null)
@@ -164,12 +164,12 @@ namespace DOL.GS
                 {
                     Console.WriteLine($"{kvp.Key} is there? {kvp.Value != null}");
                 }
-                return;
+                return false;
             }
             byte[] buffer = Encoding.UTF8.GetBytes(jsonStr);
             Console.WriteLine($"Sending to {token}");
             await webSocket.SendAsync(new ArraySegment<byte>(buffer), WebSocketMessageType.Text, true, CancellationToken.None);
-
+            return true;
         }
 
     }
