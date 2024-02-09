@@ -99,8 +99,6 @@ namespace DOL.GS
                         charmMob.StartAttack(SpellHandler.Caster);
                         charmMob.LastAttackedByEnemyTickPvE = GameLoop.GameLoopTime;
                     }
-                    else
-                        charmMob.ReturnToSpawnPoint(NpcMovementComponent.DEFAULT_WALK_SPEED);
                 }
 
                 // remove NPC with new brain from all attackers aggro list
