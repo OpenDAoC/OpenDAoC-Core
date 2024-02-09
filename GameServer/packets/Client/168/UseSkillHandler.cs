@@ -77,7 +77,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 
 				List<Tuple<Skill, Skill>> snap = player.GetAllUsableSkills();
 
-            	Skill sk = null;
+				Skill sk = null;
 				Skill sksib = null;
 				
 				// we're not using a spec !

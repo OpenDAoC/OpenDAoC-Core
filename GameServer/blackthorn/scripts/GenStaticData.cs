@@ -116,6 +116,45 @@ namespace DOL.GS.GameEvents
                     }
                 }
             }
+            //fix all items with 0 price set, but they're weps/armor
+            fixeditems = 0;
+            List<DbItemTemplate> brokenitems = items.Where(a => (a.Object_Type >= (int)eObjectType._FirstArmor && a.Object_Type <= (int)eObjectType._LastArmor) || (a.Object_Type >= (int)eObjectType._FirstWeapon && a.Object_Type <= (int)eObjectType._LastWeapon)).ToList();
+            foreach (DbItemTemplate brokenItem in brokenitems)
+            {
+                if (brokenItem.Realm == 0) continue;
+                bool needsFix =  brokenItem.Price == 0 || brokenItem.IsTradable == false;
+                if (!needsFix) continue;
+
+                int attempts = 0;
+                while (true)
+                {
+                    attempts += 1;
+                    eCharacterClass randomClass = allClasses.OrderBy(A => System.Guid.NewGuid().ToString()).FirstOrDefault();
+                    GeneratedUniqueItem gennedItem = AtlasROGManager.GetROG(false, (byte)brokenItem.Level, (eRealm)brokenItem.Realm, randomClass);
+
+                    bool inLevelRange = (int)Math.Abs(gennedItem.Level - brokenItem.Level) <= 4;
+                    if (gennedItem.Object_Type == brokenItem.Object_Type && gennedItem.Item_Type == brokenItem.Item_Type && gennedItem.Hand == brokenItem.Hand && gennedItem.Realm == brokenItem.Realm && inLevelRange)
+                    {
+                        Console.WriteLine($"Updated weight/price of {brokenItem.Id_nb} after {attempts} attempts");
+
+                        GameServer.Database.ExecuteNonQuery($"update itemtemplate set Weight = {gennedItem.Weight}, Price = {gennedItem.Price}, IsTradable = 1 where Id_nb = '{GameServer.Database.Escape(brokenItem.Id_nb)}'");
+                        //GameServer.Database.SaveObject(brokenItem);
+                        fixeditems += 1;
+                        break;
+                    }
+
+                    if (attempts % 500 == 0)
+                    {
+                        Console.WriteLine($"weight/price - Still attempting to fix {brokenItem.Id_nb} after {attempts} attempts fixed {fixeditems}");
+                    }
+
+                    if (attempts >= 2000)
+                    {
+                        Console.WriteLine($"weight/price - Can't fix {brokenItem.Id_nb} sad face, too many attempts");
+                        break;
+                    }
+                }
+            }
 
             //now fix all normal items with no weight
             fixeditems = 0;

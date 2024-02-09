@@ -240,7 +240,7 @@ namespace DOL.GS
                     DbItemTemplate matItem = GameServer.Database.FindObjectByKey<DbItemTemplate>(mat.Id_nb);
                     if (matItem != null)
                     {
-                        str += $" {salvage.Count} {matItem.Name} ({matItem.Id_nb})\n";
+                        str += $" {requiredBars} {matItem.Name} ({matItem.Id_nb})\n";
                     } else
                     {
                         str += "missing material item " + mat.Id_nb + "\n";
@@ -394,6 +394,7 @@ namespace DOL.GS
                 };
             }
             unique.ProcSpellID = procSpell.SpellID;
+            unique.LevelRequirement = unique.Level - 4;
 
             int points = (10 - Math.Abs(effectiveTierDifference));
             if (itemTier < playerCraftSkillTier - 1)

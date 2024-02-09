@@ -1,4 +1,5 @@
-﻿using System.IO;
+﻿using System;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
@@ -32,7 +33,7 @@ namespace DOL.GS
             CreateMacroDto dto = JsonConvert.DeserializeObject<CreateMacroDto>(body);
 
             log.Info($"API CreateMacroDto {dto.name} - {dto.command}");
-            if (string.IsNullOrEmpty(dto.name) || string.IsNullOrEmpty(dto.command))
+            if (string.IsNullOrEmpty(dto.name))
             {
                 await c.Response.WriteAsJsonAsync(new
                 {
@@ -65,6 +66,9 @@ namespace DOL.GS
                 }
                 macro.Icon = dto.icon;
                 macro.Command = dto.command;
+                macro.Name = dto.name;
+                macro.Dirty = true;
+                Console.WriteLine($"Macro saved {macro.Name} now has {player.Macros.Count} macros");
                 GameServer.Database.SaveObject(macro);
             }
             else
@@ -76,6 +80,7 @@ namespace DOL.GS
                     PlayerID = player.ObjectId,
                     Command = dto.command,
                     Icon = dto.icon,
+                    CreationDate = DateTime.UtcNow
                 };
                 GameServer.Database.AddObject(macro);
             }
@@ -88,6 +93,7 @@ namespace DOL.GS
             await c.Response.WriteAsJsonAsync(new
             {
                 success = true,
+                objectId = macro.ObjectId
             });
         }
     }

@@ -120,6 +120,7 @@ namespace DOL.GS
             List<eCraftingSkill> secondary = new List<eCraftingSkill>();
             secondary.Add(eCraftingSkill.MetalWorking);
             secondary.Add(eCraftingSkill.WoodWorking);
+            secondary.Add(eCraftingSkill.LeatherCrafting);
 
             return EnhancementManager.HandleGenericEnhancement(player, weapon, eSkill, secondary);
         }

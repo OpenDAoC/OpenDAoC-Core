@@ -34,7 +34,7 @@ namespace DOL.GS
         /// Gets a list of available styles
         /// This creates a copy
         /// </summary>
-        public IList GetStyleList()
+        public List<Style> GetStyleList()
         {
             List<Style> list = new List<Style>();
             lock (lockStyleList)

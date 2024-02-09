@@ -348,12 +348,15 @@ namespace DOL.GS
         public void LoadMacroData()
         {
             SpellMacros = new List<Spell>();
-            foreach (var macro in Macros)
+            foreach (var macro in Macros.OrderBy(a => a.CreationDate))
             {
-                MacroSpell spell = new MacroSpell(macro.Name, 100000 + SpellMacros.Count, (ushort)macro.Icon, 1, 0, eSpellType.Macro);
+                int tooltipId = Client.LastMacroToolTipID++;
+                Console.WriteLine($"Adding macro id {macro.ObjectId} at {tooltipId}");
+                Console.WriteLine($"Command is {macro.Command}");
+                //MacroSpell spell = new MacroSpell(macro.Name, 100000 + tooltipId, (ushort)macro.Icon, 1 + SpellMacros.Count, tooltipId, eSpellType.Macro);
+                MacroSpell spell = new MacroSpell(macro.Name, 100000 + SpellMacros.Count, (ushort)macro.Icon, 1 + SpellMacros.Count, tooltipId, eSpellType.Macro);
                 spell.Macro = macro;
                 SpellMacros.Add(spell);
-
             }
             if (Macros.Count > 0)
             {
@@ -373,6 +376,7 @@ namespace DOL.GS
                 Command = template.Command,
                 Icon = template.Icon,
                 IconType = template.IconType,
+                CreationDate = DateTime.UtcNow
             };
             GameServer.Database.AddObject(macro);
 
@@ -414,16 +418,19 @@ namespace DOL.GS
             }
             else
             {
-                //note this will strip buffs for every zone change
-                foreach (ECSGameEffect effect in this.effectListComponent.GetAllEffects())
+                //Porting out of thid, remove all buffs
+                if (CurrentRegionID == 238 && newRegionId != 238)
                 {
-                    if (effect is Blackthorn_BGBolsterECSEffect) continue;
-                    EffectService.RequestCancelEffect(effect);
-                }
+                    foreach (ECSGameEffect effect in this.effectListComponent.GetAllEffects())
+                    {
+                        if (effect is Blackthorn_BGBolsterECSEffect) continue;
+                        EffectService.RequestCancelEffect(effect);
+                    }
 
-                ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(this, eEffect.BGBolster);
-                if (bolsterEffect != null)
-                    EffectService.RequestImmediateCancelEffect(bolsterEffect);
+                    ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(this, eEffect.BGBolster);
+                    if (bolsterEffect != null)
+                        EffectService.RequestImmediateCancelEffect(bolsterEffect);
+                }
             }
         }
 

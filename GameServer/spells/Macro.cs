@@ -44,7 +44,7 @@ namespace DOL.GS.Spells
 		}
 		public override bool StartSpell(GameLiving target)
 		{
-			Console.WriteLine($"Macro StartSpell");
+			Console.WriteLine($"Macro StartSpell id: " + this.Spell.ID);
 
             MacroSpell macroSpell = Spell as MacroSpell;
 
@@ -54,7 +54,7 @@ namespace DOL.GS.Spells
 				Console.WriteLine($"Macor no exist " + this.Spell.CustomParamsDictionary.Count);
 				return true;
 			}
-			Console.WriteLine($"Exists");
+			Console.WriteLine($"Exists " + macro.ObjectId + " - " + macro.Command);
 
 
             if (Caster is BTPlayer player)

@@ -163,7 +163,8 @@ namespace BlackthornLauncher
         PlayerInspect = 2,
         MarketResults = 3,
         OpenWindow = 4,
-        UpdateInventory = 5
+        UpdateInventory = 5,
+        ClientState = 6
     }
     public class WebSocketBaseMessage
     {

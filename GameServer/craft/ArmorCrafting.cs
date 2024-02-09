@@ -97,10 +97,10 @@ namespace DOL.GS
             }
 
             DbInventoryItem weapon = (DbInventoryItem)player.TradeWindow.PartnerTradeItems[0];
-
             List<eCraftingSkill> secondary = new List<eCraftingSkill>();
             secondary.Add(eCraftingSkill.MetalWorking);
             secondary.Add(eCraftingSkill.WoodWorking);
+            secondary.Add(eCraftingSkill.ClothWorking);
 
             return EnhancementManager.HandleGenericEnhancement(player, weapon, eSkill, secondary);
         }

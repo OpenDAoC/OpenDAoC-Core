@@ -19,7 +19,14 @@ namespace DOL.GS
         public static async Task StartWebSocketServer()
         {
             HttpListener listener = new HttpListener();
-            listener.Prefixes.Add("http://*:5001/"); // Change the URL as needed
+            if (System.IO.File.Exists("local.txt"))
+            {
+                listener.Prefixes.Add("http://localhost:5001/"); // Change the URL as needed
+            } else
+            {
+
+                listener.Prefixes.Add("http://*:5001/"); // Change the URL as needed
+            }
             listener.Start();
 
             Console.WriteLine("WebSocket server is running...");

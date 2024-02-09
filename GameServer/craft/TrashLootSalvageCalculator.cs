@@ -316,7 +316,7 @@ namespace DOL.GS.SalvageCalc
 
             //Player.Say($"For trashloot we're basing it on {secondarySkill} skill");
             double itemLevelToBaseOn = ((tier) * 5) + 1;
-            Player.Debug($"Salvaging this {trashTier} trashTier based on itemLevel {itemLevelToBaseOn} tier: {tier}");
+            Player.Debug($"Salvaging this {trashTier} trashTier based on itemLevel {itemLevelToBaseOn} tier: {tier} craftSkill: {craftSkill}");
             if (itemLevelToBaseOn < 1)
                 itemLevelToBaseOn = 1;
 
@@ -362,7 +362,8 @@ namespace DOL.GS.SalvageCalc
             };
             if (craftSkill == eCraftingSkill.WoodWorking)
             {
-                item.Object_Type = (int)eObjectType.TwoHandedWeapon;
+                item.Object_Type = (int)eObjectType.Staff;
+                item.Item_Type = (int)eObjectType.TwoHandedWeapon;
             }
             /* var item = salvageData
                  .Where(A => A.Item1 == itemLevelToBaseOn && A.Item2 == (int)Player.Realm && A.Item3 == (int)craftSkill)

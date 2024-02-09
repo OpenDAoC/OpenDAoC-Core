@@ -308,6 +308,10 @@ namespace DOL.GS
                     }
                 }
 				
+				if (Player is BTPlayer btp)
+				{
+					btp.WebSocket.SendUpdateClientState(value);
+				}
 				m_clientState = value;
 				GameEventMgr.Notify(GameClientEvent.StateChanged, this);
 				//DOLConsole.WriteSystem("New State="+value.ToString());
@@ -481,12 +485,14 @@ namespace DOL.GS
 			}
 		}
 
-		/// <summary>
-		/// Called when a packet has been received.
-		/// </summary>
-		/// <param name="numBytes">The number of bytes received</param>
-		/// <remarks>This function parses the incoming data into individual packets and then calls the appropriate handler.</remarks>
-		protected override void OnReceive(int numBytes)
+        public int LastMacroToolTipID { get; internal set; }
+
+        /// <summary>
+        /// Called when a packet has been received.
+        /// </summary>
+        /// <param name="numBytes">The number of bytes received</param>
+        /// <remarks>This function parses the incoming data into individual packets and then calls the appropriate handler.</remarks>
+        protected override void OnReceive(int numBytes)
 		{
 			//This is the first received packet ...
 			if (Version == eClientVersion.VersionNotChecked)

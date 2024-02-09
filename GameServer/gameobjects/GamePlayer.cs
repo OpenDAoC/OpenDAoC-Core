@@ -55,6 +55,13 @@ namespace DOL.GS
             }
         }
 
+        public void GMDebug(string msg)
+        {
+            if (Client.Account.PrivLevel >= (uint)ePrivLevel.GM)
+            {
+                Debug(msg);
+            }
+        }
         public void Debug(string msg)
         {
             Out.SendMessage($"[TESTING]: {msg}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
@@ -3023,6 +3030,7 @@ namespace DOL.GS
             //Update the player's health to all other players around
             foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
                 Out.SendCombatAnimation(null, Client.Player, 0, 0, 0, 0, 0, HealthPercent);
+
 
             return damage;
         }

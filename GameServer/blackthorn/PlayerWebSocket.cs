@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using static DOL.GS.GameClient;
 
 namespace DOL.GS
 {
@@ -27,6 +28,22 @@ namespace DOL.GS
             string str = JsonConvert.SerializeObject(msg);
             BTWebSocketServer.SendTo(token, str);
 
+        }
+        public void SendUpdateClientState(eClientState state)
+        {
+
+            string token = BlackthornWebSocket.GetPlayerToken(player);
+            if (token == null) return;
+            dynamic msg = new
+            {
+                Type = BTWebSocketMessageType.ClientState,
+                Data = new
+                {
+                    state
+                }
+            };
+            string str = JsonConvert.SerializeObject(msg);
+            BTWebSocketServer.SendTo(token, str);
         }
     }
 }

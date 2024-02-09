@@ -33,6 +33,7 @@ namespace DOL.GS.GameEvents
         [ScriptLoadedEvent]
         public static async void OnScriptLoaded(DOLEvent e, object sender, EventArgs args)
         {
+            return;
             log.Info("Generating static data");
             var allCraftedItems = GameServer.Database.SelectAllObjects<DbCraftedItem>();
 
@@ -43,7 +44,7 @@ namespace DOL.GS.GameEvents
     
             foreach (var dbCraftItem in allCraftedItems)
             {
-                DbItemTemplate item = allItems.Where(a => a.Id_nb == dbCraftItem.Id_nb).FirstOrDefault();
+                DbItemTemplate item = allItems.Where(a => a.Id_nb.ToLower() == dbCraftItem.Id_nb.ToLower()).FirstOrDefault();
                 if (item == null)
                 {
                     log.Error($"Couldn't find {dbCraftItem.Id_nb}!!!");
@@ -60,10 +61,10 @@ namespace DOL.GS.GameEvents
                     skillType = dbCraftItem.CraftingSkillType,
                     ingredients = new List<CraftItemIngredient>()
                 };
-                var ingredientsCraftedXItems = allCraftedXItems.Where(a => a.CraftedItemId_nb == dbCraftItem.Id_nb);
+                var ingredientsCraftedXItems = allCraftedXItems.Where(a => a.CraftedItemId_nb.ToLower() == dbCraftItem.Id_nb.ToLower());
                 foreach (var ingredient in ingredientsCraftedXItems)
                 {
-                    DbItemTemplate ingredientItem = allItems.Where(a => a.Id_nb == ingredient.IngredientId_nb).FirstOrDefault();
+                    DbItemTemplate ingredientItem = allItems.Where(a => a.Id_nb.ToLower() == ingredient.IngredientId_nb.ToLower()).FirstOrDefault();
                     if (ingredientItem == null)
                     {
                         log.Error($"Couldn't find ingredientItem {ingredient.IngredientId_nb}!!!");

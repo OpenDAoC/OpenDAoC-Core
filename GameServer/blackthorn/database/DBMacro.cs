@@ -62,6 +62,21 @@ namespace DOL.Database
             set;
         }
 
+        private DateTime m_creationDate;
+        [DataElement(AllowDbNull = false)]
+        public DateTime CreationDate
+        {
+            get
+            {
+                return m_creationDate;
+            }
+            set
+            {
+                Dirty = true;
+                m_creationDate = value;
+            }
+        }
+
         [ScriptLoadedEvent]
         public static void OnScriptCompiled(DOLEvent e, object sender, EventArgs args)
         {

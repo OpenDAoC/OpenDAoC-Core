@@ -32,11 +32,13 @@ namespace DOL.GS.GameEvents
         public static async Task Detect()
         {
             return;
+            log.Info($"[CraftingDetector] loading..");
             List<DbCraftedItem> craftedItems = GameServer.Database.SelectAllObjects<DbCraftedItem>().ToList();
             List<DbCraftedXItem> craftedItemIngredients = GameServer.Database.SelectAllObjects<DbCraftedXItem>().ToList();
             List<DbItemTemplate> items = GameServer.Database.SelectAllObjects<DbItemTemplate>().ToList();
             List<DbMerchantItem> merchantItems = GameServer.Database.SelectAllObjects<DbMerchantItem>().ToList();
             List<DbLootTemplate> lootTemplates = GameServer.Database.SelectAllObjects<DbLootTemplate>().ToList();
+            List<DbMob> mobs = GameServer.Database.SelectAllObjects<DbMob>().ToList();
 
             log.Info($"[CraftingDetector] got {craftedItems.Count} craftedItems");
             List<string> itemIdnbs = items.Select(A => A.Id_nb.ToLower()).ToList();

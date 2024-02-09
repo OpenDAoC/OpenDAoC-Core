@@ -312,7 +312,7 @@ namespace DOL.GS
                     foreach (var mat in validSalvageMats)
                     {
                         DbItemTemplate matItem = GameServer.Database.FindObjectByKey<DbItemTemplate>(mat.Id_nb);
-                        str += $" {salvage.Count} {matItem.Name} ({matItem.Id_nb})\n";
+                        str += $" {requiredBars} {matItem.Name} ({matItem.Id_nb})\n";
                     }
                     player.Out.SendMessage(str, eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     return;

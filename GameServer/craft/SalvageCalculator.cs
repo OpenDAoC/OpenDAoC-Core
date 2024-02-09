@@ -1738,7 +1738,8 @@ namespace DOL.GS.SalvageCalc
                         }
 
                         break;
-                    case 13: //Axe Weapons
+                    case (int)eObjectType.Axe: //Axe Weapons
+                    case (int)eObjectType.LeftAxe: //Axe Weapons
                         MaterialType = 4; //Return Type is Metal
                         MaterialSize = 2; //Medium
                         switch (SubTier)
@@ -1811,12 +1812,6 @@ namespace DOL.GS.SalvageCalc
                         MaterialType = 4; //Return Type is Metal
                         MaterialSize = 0; //Do not return salvage
                         Yield.Count = 0; //Midgard weighted throwing knives
-                        break;
-                    case 17: //Left Axe Weapons
-                        //Verified in old mythic database all left axe return 0 unless made of alloy and up
-                        MaterialType = 4; //Return Type is Metal
-                        MaterialSize = 0; //Don't return small, medium or large metal
-                        Yield.Count = Item.Level < 20 ? 0 : 1;
                         break;
                     case 18: //Recurve Bow Weapons
                         MaterialType = 3; //Return Type is Wood
@@ -2135,12 +2130,17 @@ namespace DOL.GS.SalvageCalc
                         break;
                     default:
                         //DO NOT PUT CODE HERE, THIS IS A FALL THROUGH
+                        if (player.Client.Account.PrivLevel >= (uint)ePrivLevel.GM)
+                        {
+                            player.Debug($"Setup something for this item type  {ObjectType}");
+                        }
                         break;
                 }
 
-                #endregion
-            
-            
+            #endregion
+
+
+            player.GMDebug($"Yield.Count {Yield.Count} MaterialTYpe {MaterialType} MaterialSize {MaterialSize}");
             bool DropPenalty = false;
             /*
             //Non crafted items do not have the same worth as crafted in metal bars

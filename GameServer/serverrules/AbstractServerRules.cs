@@ -1478,24 +1478,22 @@ namespace DOL.GS.ServerRules
 				15% for trio
 			*/
 			long blackthornBonus = 0;
-			if (player != null && player.Group == null) {
-				blackthornBonus = (long)(xpReward * 0.5);
-			}
 			if (player != null && player.Group != null)
 			{
 				int groupSize = player.Group.GetPlayersInTheGroup().Count;
-				switch (groupSize) {
-					case 5:
+				switch (groupSize)
+                {
+                    case 2:
+                        blackthornBonus = (long)(xpReward * 0.20);
+                        break;
+                    case 3:
+                        blackthornBonus = (long)(xpReward * 0.15);
+                        break;
+                    case 4:
+                        blackthornBonus = (long)(xpReward * 0.10);
+                        break;
+                    case 5:
 						blackthornBonus = (long)(xpReward * 0.05);
-						break;
-					case 6:
-						blackthornBonus = (long)(xpReward * 0.10);
-						break;
-					case 7:
-						blackthornBonus = (long)(xpReward * 0.15);
-						break;
-					case 8:
-						blackthornBonus = (long)(xpReward * 0.20);
 						break;
 				}
 			}
