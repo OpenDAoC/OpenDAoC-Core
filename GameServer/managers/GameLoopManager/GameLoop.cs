@@ -111,14 +111,12 @@ namespace DOL.GS
                 ParticipationService.Tick();
                 //DailyQuestService.Tick();
                 //WeeklyQuestService.Tick();
-                BountyService.Tick(GameLoopTime);
+                BountyService.Tick();
 
                 ClientService.Tick();
                 DailyQuestService.Tick();
                 WeeklyQuestService.Tick();
-                ConquestService.Tick();
                 BountyService.Tick();
-                PredatorService.Tick();
                 ECS.Debug.Diagnostics.Tick();
                 CurrentServiceTick = "";
                 ECS.Debug.Diagnostics.StopPerfCounter(THREAD_NAME);
@@ -171,25 +169,6 @@ namespace DOL.GS
                 log.Info($"Thread \"{_busyWaitThresholdThread.Name}\" was interrupted");
                 return;
             }
-
-
-            ECS.Debug.Diagnostics.Tick();
-            CurrentServiceTick = "";
-            ECS.Debug.Diagnostics.StopPerfCounter(THREAD_NAME);
-            GameLoopTime = GetCurrentTime();
-            _stopwatch.Stop();
-
-            float elapsed = (float) _stopwatch.Elapsed.TotalMilliseconds;
-            // We need to delay our next threading time to the default tick time. If this is > 0, we delay the next tick until its met to maintain consistent tick rate.
-            int diff = (int) (TICK_RATE - elapsed);
-
-            if (diff <= 0)
-            {
-                _timerRef.Change(0, Timeout.Infinite);
-                return;
-            }
-
-            _timerRef.Change(diff, Timeout.Infinite);
         }
     }
 }

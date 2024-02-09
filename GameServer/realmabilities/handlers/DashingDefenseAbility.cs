@@ -47,7 +47,7 @@ namespace DOL.GS.RealmAbilities
                 if (success)
                     if (target != null && target != player)
                     {
-	                    new GuardECSGameEffect(new ECSGameEffectInitParams(player, m_duration * 1000, 1, null), player, target, m_range);
+	                    new GuardECSGameEffect(new ECSGameEffectInitParams(player, m_duration * 1000, 1, null), player, target);
                     }
             }
             DisableSkill(living);
