@@ -54,7 +54,6 @@ namespace DOL.GS.Commands
                 player.Out.SendMessage($"you have no token", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
                 return;
             }
-            player.Out.SendMessage($"your token is {token}", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
             WebSocketMessageDto_OpenWindow iii = new WebSocketMessageDto_OpenWindow()
             {
                 WindowName = "Macros"

@@ -484,6 +484,7 @@ namespace DOL.GS.Keeps
 				else
 					keepPoint = GetPointFromHeading(Heading, distance );
 
+				player.Debug($"GameKeepDoor {this.DoorID} doorId");
 				//move player
 				player.MoveTo(CurrentRegionID, keepPoint.X, keepPoint.Y, keepz, player.Heading);
 			}

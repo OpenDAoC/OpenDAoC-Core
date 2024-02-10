@@ -60,7 +60,7 @@ namespace DOL.GS.Commands
             {
                 foreach (var skill in tup.Item2)
                 {
-                    if (skill.Name == name && skill is Spell)
+                    if (skill.Name.ToLower() == name.ToLower() && skill is Spell)
                     {
                         spell = skill as Spell;
                         spellLine = tup.Item1;
@@ -68,6 +68,28 @@ namespace DOL.GS.Commands
                     }
                 }
                 if (spell != null) break;
+            }
+
+            if (spell == null)
+            {
+                List<Tuple<Skill, Skill>> snap2 = player.GetAllUsableSkills();
+                foreach (var tup in snap2)
+                {
+                    if (tup.Item2 != null)
+                    {
+                        client.Player.Say(tup.Item2.Name);
+                    }
+                    if (tup.Item1.Name.ToLower() == name.ToLower() && tup.Item1 is Spell)
+                    {
+                        spell = tup.Item1 as Spell;
+                        spellLine = tup.Item2 as SpellLine;
+                        break;
+                    }
+                    if (tup.Item1 is Spell tupSpell)
+                    {
+
+                    }
+                }
             }
             if (spell == null || spellLine == null)
             {

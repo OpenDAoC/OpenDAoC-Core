@@ -300,7 +300,7 @@ namespace DOL.Database
 		/// or from an Artifact will never be saved too.
 		/// </summary>
 		/// <param name="itemTemplate"></param>
-		protected DbInventoryItem(DbItemTemplate template):base()
+		public DbInventoryItem(DbItemTemplate template):base()
 		{
 			m_ownerID = null;
 			Template = template;

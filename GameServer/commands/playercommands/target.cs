@@ -12,31 +12,38 @@ namespace DOL.GS.Commands
 
             if (args.Length == 2)
             {
-                GamePlayer targetPlayer = ClientService.GetPlayerByPartialName(args[1], out ClientService.PlayerGuessResult result);
 
-                if (result is ClientService.PlayerGuessResult.FOUND_PARTIAL or ClientService.PlayerGuessResult.FOUND_EXACT)
+                GameLiving target = null;
+                switch (args[1])
                 {
-                    if (!client.Player.IsWithinRadius(targetPlayer, WorldMgr.YELL_DISTANCE) || targetPlayer.IsStealthed || GameServer.ServerRules.IsAllowedToAttack(client.Player, targetPlayer, true))
+                    case "self":
+                    case "me":
+                        target = client.Player;
+                        break;
+                    case "leader":
+                        target = client.Player.Group?.Leader;
+                        break;
+                    case "pet":
+                        target = client.Player.ControlledBrain?.Body;
+                        break;
+                    default:
+                        target = ClientService.GetPlayerByPartialName(args[1], out ClientService.PlayerGuessResult result);
+                        break;
+
+                }
+
+                if (target != null)
+                {
+                    if (!client.Player.IsWithinRadius(target, WorldMgr.YELL_DISTANCE) || target.IsStealthed || GameServer.ServerRules.IsAllowedToAttack(client.Player, target, true))
                     {
                         client.Out.SendMessage($"You don't see {args[1]} around here!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                         return;
                     }
 
-                    client.Out.SendChangeTarget(targetPlayer);
-                    client.Out.SendMessage($"You target {targetPlayer.GetName(0, true)}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    client.Out.SendChangeTarget(target);
+                    client.Player.TargetObject = target;
+                    client.Out.SendMessage($"You target {target.GetName(0, true)}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     return;
-                }
-                else if (client.Account.PrivLevel > 1)
-                {
-                    foreach (GameNPC npc in client.Player.GetNPCsInRadius(800))
-                    {
-                        if (npc.Name == args[1])
-                        {
-                            client.Out.SendChangeTarget(npc);
-                            client.Out.SendMessage($"[GM] You target {npc.GetName(0, true)}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                            return;
-                        }
-                    }
                 }
 
                 client.Out.SendMessage($"You don't see {args[1]} around here!", eChatType.CT_System, eChatLoc.CL_SystemWindow);

@@ -24,6 +24,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using static DOL.GS.API.ApiHost;
 
 namespace DOL.GS.API
 {
@@ -756,260 +757,263 @@ namespace DOL.GS.API
                 set;
             }
         }
-        public class AppInventoryItemSalvageReturn
+       
+       
+    }
+    public class AppInventoryItemSalvageReturn
+    {
+        public string id_nb
         {
-            public string id_nb
-            {
-                get;
-                set;
-            }
-            public string name
-            {
-                get;
-                set;
-            }
-            public int model
-            {
-                get;
-                set;
-            }
-            public int count
-            {
-                get;set;
-            }
-            public string craftSkill
-            {
-                get;
-                set;
-            }
+            get;
+            set;
         }
-        public class AppInventoryItem
+        public string name
         {
-            public string id_nb
-            {
-                get;
-                set;
-            }
-            public string name
-            {
-                get;
-                set;
-            }
-            public int model
-            {
-                get;
-                set;
-            }
-            public string objectId
-            {
-                get;
-                set;
-            }
-            public int object_type
-            {
-                get;
-                set;
-            }
-            public int item_type
-            {
-                get;
-                set;
-            }
-            public int hand
-            {
-                get;
-                set;
-            }
-            public int price
-            {
-                get;
-                set;
-            }
-            public long secondsSinceList {
-                get;
-                set;
-            }
-            public int count
-            {
-                get;
-                set;
-            }
-            public int level
-            {
-                get;
-                set;
-            }
-            public bool isTradable
-            {
-                get;
-                set;
-            }
-            public bool isTrash
-            {
-                get;
-                set;
-            }
-            public int bonus1
-            {
-                get;
-                set;
-            }
-            public int bonus2
-            {
-                get;
-                set;
-            }
-            public int bonus3
-            {
-                get;
-                set;
-            }
-            public int bonus4
-            {
-                get;
-                set;
-            }
-            public int bonus5
-            {
-                get;
-                set;
-            }
-            public int bonus6
-            {
-                get;
-                set;
-            }
-            public int bonus7
-            {
-                get;
-                set;
-            }
-            public int bonus8
-            {
-                get;
-                set;
-            }
-            public int bonus9
-            {
-                get;
-                set;
-            }
-            public int bonus10
-            {
-                get;
-                set;
-            }
-            public int bonus1Type
-            {
-                get;
-                set;
-            }
-            public int bonus2Type
-            {
-                get;
-                set;
-            }
-            public int bonus3Type
-            {
-                get;
-                set;
-            }
-            public int bonus4Type
-            {
-                get;
-                set;
-            }
-            public int bonus5Type
-            {
-                get;
-                set;
-            }
-            public int bonus6Type
-            {
-                get;
-                set;
-            }
-            public int bonus7Type
-            {
-                get;
-                set;
-            }
-            public int bonus8Type
-            {
-                get;
-                set;
-            }
-            public int bonus9Type
-            {
-                get;
-                set;
-            }
-            public int bonus10Type
-            {
-                get;
-                set;
-            }
-            public int damage_type
-            {
-                get;
-                set;
-            }
-            public int dps_af
-            {
-                get;
-                set;
-            }
-            public int spd_abs
-            {
-                get;
-                set;
-            }
-            public AppInventoryItemSalvageReturn salvage { get;  set; }
+            get;
+            set;
+        }
+        public int model
+        {
+            get;
+            set;
+        }
+        public int count
+        {
+            get; set;
+        }
+        public string craftSkill
+        {
+            get;
+            set;
+        }
+    }
+    public class AppInventoryItem
+    {
+        public string id_nb
+        {
+            get;
+            set;
+        }
+        public string name
+        {
+            get;
+            set;
+        }
+        public int model
+        {
+            get;
+            set;
+        }
+        public string objectId
+        {
+            get;
+            set;
+        }
+        public int object_type
+        {
+            get;
+            set;
+        }
+        public int item_type
+        {
+            get;
+            set;
+        }
+        public int hand
+        {
+            get;
+            set;
+        }
+        public int price
+        {
+            get;
+            set;
+        }
+        public long secondsSinceList
+        {
+            get;
+            set;
+        }
+        public int count
+        {
+            get;
+            set;
+        }
+        public int level
+        {
+            get;
+            set;
+        }
+        public bool isTradable
+        {
+            get;
+            set;
+        }
+        public bool isTrash
+        {
+            get;
+            set;
+        }
+        public int bonus1
+        {
+            get;
+            set;
+        }
+        public int bonus2
+        {
+            get;
+            set;
+        }
+        public int bonus3
+        {
+            get;
+            set;
+        }
+        public int bonus4
+        {
+            get;
+            set;
+        }
+        public int bonus5
+        {
+            get;
+            set;
+        }
+        public int bonus6
+        {
+            get;
+            set;
+        }
+        public int bonus7
+        {
+            get;
+            set;
+        }
+        public int bonus8
+        {
+            get;
+            set;
+        }
+        public int bonus9
+        {
+            get;
+            set;
+        }
+        public int bonus10
+        {
+            get;
+            set;
+        }
+        public int bonus1Type
+        {
+            get;
+            set;
+        }
+        public int bonus2Type
+        {
+            get;
+            set;
+        }
+        public int bonus3Type
+        {
+            get;
+            set;
+        }
+        public int bonus4Type
+        {
+            get;
+            set;
+        }
+        public int bonus5Type
+        {
+            get;
+            set;
+        }
+        public int bonus6Type
+        {
+            get;
+            set;
+        }
+        public int bonus7Type
+        {
+            get;
+            set;
+        }
+        public int bonus8Type
+        {
+            get;
+            set;
+        }
+        public int bonus9Type
+        {
+            get;
+            set;
+        }
+        public int bonus10Type
+        {
+            get;
+            set;
+        }
+        public int damage_type
+        {
+            get;
+            set;
+        }
+        public int dps_af
+        {
+            get;
+            set;
+        }
+        public int spd_abs
+        {
+            get;
+            set;
+        }
+        public AppInventoryItemSalvageReturn salvage { get; set; }
 
-            public AppInventoryItem(DbInventoryItem item)
-            {
-                this.id_nb = item.Id_nb;
-                this.name = item.Name;
-                this.model = item.Model;
-                this.objectId = item.ObjectId;
-                this.object_type = item.Object_Type;
-                this.item_type = item.Item_Type;
-                this.hand = item.Hand;
-                this.bonus1 = item.Bonus1;
-                this.bonus2 = item.Bonus2;
-                this.bonus3 = item.Bonus3;
-                this.bonus4 = item.Bonus4;
-                this.bonus5 = item.Bonus5;
-                this.bonus6 = item.Bonus6;
-                this.bonus7 = item.Bonus7;
-                this.bonus8 = item.Bonus8;
-                this.bonus9 = item.Bonus9;
-                this.bonus10 = item.Bonus10;
+        public AppInventoryItem(DbInventoryItem item)
+        {
+            this.id_nb = item.Id_nb;
+            this.name = item.Name;
+            this.model = item.Model;
+            this.objectId = item.ObjectId;
+            this.object_type = item.Object_Type;
+            this.item_type = item.Item_Type;
+            this.hand = item.Hand;
+            this.bonus1 = item.Bonus1;
+            this.bonus2 = item.Bonus2;
+            this.bonus3 = item.Bonus3;
+            this.bonus4 = item.Bonus4;
+            this.bonus5 = item.Bonus5;
+            this.bonus6 = item.Bonus6;
+            this.bonus7 = item.Bonus7;
+            this.bonus8 = item.Bonus8;
+            this.bonus9 = item.Bonus9;
+            this.bonus10 = item.Bonus10;
 
-                this.bonus1Type = item.Bonus1Type;
-                this.bonus2Type = item.Bonus2Type;
-                this.bonus3Type = item.Bonus3Type;
-                this.bonus4Type = item.Bonus4Type;
-                this.bonus5Type = item.Bonus5Type;
-                this.bonus6Type = item.Bonus6Type;
-                this.bonus7Type = item.Bonus7Type;
-                this.bonus8Type = item.Bonus8Type;
-                this.bonus9Type = item.Bonus9Type;
-                this.bonus10Type = item.Bonus10Type;
+            this.bonus1Type = item.Bonus1Type;
+            this.bonus2Type = item.Bonus2Type;
+            this.bonus3Type = item.Bonus3Type;
+            this.bonus4Type = item.Bonus4Type;
+            this.bonus5Type = item.Bonus5Type;
+            this.bonus6Type = item.Bonus6Type;
+            this.bonus7Type = item.Bonus7Type;
+            this.bonus8Type = item.Bonus8Type;
+            this.bonus9Type = item.Bonus9Type;
+            this.bonus10Type = item.Bonus10Type;
 
-                this.damage_type = item.Type_Damage;
-                this.dps_af = item.DPS_AF;
-                this.spd_abs = item.SPD_ABS;
+            this.damage_type = item.Type_Damage;
+            this.dps_af = item.DPS_AF;
+            this.spd_abs = item.SPD_ABS;
 
-                this.price = item.SellPrice;
-                this.secondsSinceList = DateTimeOffset.UtcNow.ToUnixTimeSeconds() - item.ListedTime;
-                this.count = item.Count;
-                this.level = item.Level;
-                this.isTradable = item.IsTradable;
-                this.isTrash = item.PackageID.Contains("trashloot");
-                
-               // this.secondsSinceList = (ulong)DateTime.Now.Subtract(DateTime.UnixEpoch).TotalSeconds;
-            }
+            this.price = item.SellPrice;
+            this.secondsSinceList = DateTimeOffset.UtcNow.ToUnixTimeSeconds() - item.ListedTime;
+            this.count = item.Count;
+            this.level = item.Level;
+            this.isTradable = item.IsTradable;
+            this.isTrash = item.PackageID.Contains("trashloot");
+
+            // this.secondsSinceList = (ulong)DateTime.Now.Subtract(DateTime.UnixEpoch).TotalSeconds;
         }
     }
 }

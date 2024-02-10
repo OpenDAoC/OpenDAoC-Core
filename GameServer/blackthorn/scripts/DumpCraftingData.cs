@@ -19,6 +19,8 @@ using System.Net.Sockets;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Primitives;
 using System.IO;
+using static DOL.GS.API.ApiHost;
+using DOL.GS.API;
 
 namespace DOL.GS.GameEvents
 {
@@ -41,7 +43,7 @@ namespace DOL.GS.GameEvents
             var allItems = GameServer.Database.SelectAllObjects<DbItemTemplate>();
 
             List<CraftItem> cookedCraftItems = new List<CraftItem>();
-    
+
             foreach (var dbCraftItem in allCraftedItems)
             {
                 DbItemTemplate item = allItems.Where(a => a.Id_nb.ToLower() == dbCraftItem.Id_nb.ToLower()).FirstOrDefault();
@@ -50,6 +52,9 @@ namespace DOL.GS.GameEvents
                     log.Error($"Couldn't find {dbCraftItem.Id_nb}!!!");
                     continue;
                 }
+                DbInventoryItem ta = new DbInventoryItem(item);
+                AppInventoryItem craftItemAppItem = new AppInventoryItem(ta);
+                craftItemAppItem.id_nb = "";
                 CraftItem craftItem = new CraftItem()
                 {
                     id = int.Parse(dbCraftItem.CraftedItemID),
@@ -59,7 +64,8 @@ namespace DOL.GS.GameEvents
                     realm = (int)item.Realm,
                     skill = dbCraftItem.CraftingLevel,
                     skillType = dbCraftItem.CraftingSkillType,
-                    ingredients = new List<CraftItemIngredient>()
+                    ingredients = new List<CraftItemIngredient>(),
+                    item = craftItemAppItem
                 };
                 var ingredientsCraftedXItems = allCraftedXItems.Where(a => a.CraftedItemId_nb.ToLower() == dbCraftItem.Id_nb.ToLower());
                 foreach (var ingredient in ingredientsCraftedXItems)
@@ -69,13 +75,16 @@ namespace DOL.GS.GameEvents
                     {
                         log.Error($"Couldn't find ingredientItem {ingredient.IngredientId_nb}!!!");
                         continue;
-                    }
+                    }/*
+                    DbInventoryItem tI = new DbInventoryItem(ingredientItem);
+                    AppInventoryItem ingredappItem = new AppInventoryItem(tI);*/
                     craftItem.ingredients.Add(new CraftItemIngredient()
                     {
                         count = ingredient.Count,
                         id_nb  = ingredient.IngredientId_nb,
                         name = ingredientItem.Name,
                         model = ingredientItem.Model,
+                        //item = ingredappItem
                     });
                 }
                 cookedCraftItems.Add(craftItem);
@@ -126,6 +135,8 @@ namespace DOL.GS.GameEvents
         public int realm { get; set; }
         public List<CraftItemIngredient> ingredients { get; set; }
 
+        public AppInventoryItem item { get; set; }
+
     }
     public class CraftItemIngredient
     {
@@ -133,6 +144,7 @@ namespace DOL.GS.GameEvents
         public string name { get; set; }
         public int count { get; set; }
         public int model { get; set; }
+        public AppInventoryItem item { get; set; }
 
     }
 }
