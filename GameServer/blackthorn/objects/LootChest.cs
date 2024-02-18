@@ -61,7 +61,7 @@ namespace DOL.GS
             mob.CurrentRegionID = this.CurrentRegionID;
             mob.XPGainers.Add(player, 100);
            
-            mob.Name = this.LootTableName;
+            mob.LootListID = this.LootTableName;
             Console.WriteLine($"Generatnig loot for {mob.Name}");
             mob.DropLoot(player);
 

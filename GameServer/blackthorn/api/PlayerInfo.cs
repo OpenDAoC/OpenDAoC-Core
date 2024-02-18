@@ -48,6 +48,7 @@ namespace DOL.GS
                 metalworking = player.GetCraftingSkillValue(eCraftingSkill.MetalWorking),
                 clothworking = player.GetCraftingSkillValue(eCraftingSkill.ClothWorking),
                 woodworking = player.GetCraftingSkillValue(eCraftingSkill.WoodWorking),
+                craftSkills = player.CraftingSkills,
             });
         }
     }

@@ -795,7 +795,7 @@ namespace DOL.AI.Brain
 					// Heal group
 					player = GetPlayerOwner();
 					ICollection<GamePlayer> playerGroup = null;
-					if (player.Group != null && (spell.Target is eSpellTarget.REALM or eSpellTarget.GROUP))
+					if (player != null && player.Group != null && (spell.Target is eSpellTarget.REALM or eSpellTarget.GROUP))
 					{
 						playerGroup = player.Group.GetPlayersInTheGroup();
 

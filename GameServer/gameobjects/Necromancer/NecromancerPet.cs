@@ -171,7 +171,7 @@ namespace DOL.GS
 
 				int oldPercent = HealthPercent;
 				base.Health = value;
-				if (oldPercent != HealthPercent)
+				if (oldPercent != HealthPercent && Owner is GamePlayer)
 				{
 					// Update pet health in group window.
 					GamePlayer owner = (Brain as IControlledBrain).Owner as GamePlayer;
@@ -294,10 +294,13 @@ namespace DOL.GS
 				else if (ad.Modifier < 0)
 					modmessage = " (" + ad.Modifier + ")";
 
-				player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.HitsForDamage"), ad.Attacker.GetName(0, true), ad.Target.Name, ad.Damage, modmessage), eChatType.CT_Damaged, eChatLoc.CL_SystemWindow);
+				if (player != null)
+				{
+					player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.HitsForDamage"), ad.Attacker.GetName(0, true), ad.Target.Name, ad.Damage, modmessage), eChatType.CT_Damaged, eChatLoc.CL_SystemWindow);
 
-				if (ad.CriticalDamage > 0)
-					player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.CriticallyHitsForDamage"), ad.Attacker.GetName(0, true), ad.Target.Name, ad.CriticalDamage), eChatType.CT_Damaged, eChatLoc.CL_SystemWindow);
+					if (ad.CriticalDamage > 0)
+						player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.CriticallyHitsForDamage"), ad.Attacker.GetName(0, true), ad.Target.Name, ad.CriticalDamage), eChatType.CT_Damaged, eChatLoc.CL_SystemWindow);
+				}
 			}
 
 			base.OnAttackedByEnemy(ad);
@@ -307,7 +310,7 @@ namespace DOL.GS
 		{
 			base.ModifyAttack(attackData);
 
-			if ((Owner as GamePlayer).Client.Account.PrivLevel > (int)ePrivLevel.Player)
+			if (Owner is GamePlayer && (Owner as GamePlayer).Client.Account.PrivLevel > (int)ePrivLevel.Player)
 			{
 				attackData.Damage = 0;
 				attackData.CriticalDamage = 0;

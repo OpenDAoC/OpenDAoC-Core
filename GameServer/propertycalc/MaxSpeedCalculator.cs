@@ -137,7 +137,7 @@ namespace DOL.GS.PropertyCalc
                         if (owner != null && owner == brain.Body.FollowTarget)
                         {
                             if (owner is GameNPC)
-                                owner = brain.GetPlayerOwner();
+                                owner = brain.GetLivingOwner();
 
                             int distance = brain.Body.GetDistanceTo(owner);
 

@@ -59,11 +59,22 @@ namespace DOL.GS.Spells
 
             if (Caster is BTPlayer player)
 			{
+				if (string.IsNullOrEmpty(macro.Command) || macro.Command.Length < 3)
+                {
+                    player.Out.SendMessage($"'{macro.Command}' is not a valid macro", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+                    return true;
+                }
 				foreach (string line in macro.Command.Split('\n'))
 				{
 					Console.WriteLine($"Line: {line}");
-					ScriptMgr.HandleCommandNoPlvl(player.Client, line.Replace("/", "&"));
-
+					try
+					{
+						ScriptMgr.HandleCommandNoPlvl(player.Client, line.Replace("/", "&"));
+					}
+					catch (Exception ex)
+					{
+						player.Out.SendMessage($"Something went wrong executing the command: '{line}'", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+					}
 				}
 
 			}

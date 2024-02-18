@@ -229,6 +229,10 @@ namespace DOL.GS.SpamMob
         public override void Think()
         {
             base.Think();
+            if (!Body.IsCasting)
+            {
+                CheckSpells(eCheckSpellType.Defensive);
+            }
         }
 
         public override int AggroRange { get => 2000; set => base.AggroRange = value; }
@@ -248,6 +252,7 @@ namespace DOL.GS.SpamMob
 
             if (Body != null && Body.Spells != null && Body.Spells.Count > 0)
             {
+                //Console.WriteLine("checking spells " + type);
                 ArrayList spell_rec = new ArrayList();
                 Spell spellToCast = null;
 
@@ -492,18 +497,34 @@ namespace DOL.GS.SpamMob
                     //log.Warn($"CheckDefensiveSpells() encountered an unknown spell type [{spell.SpellType}]");
                     break;
             }
-
-            if (Body.TargetObject != null && (spell.Duration == 0 || (Body.TargetObject is GameLiving living && LivingHasEffect(living, spell) == false)))
+            if ((spell.Duration == 0 || (Body.TargetObject is GameLiving living && LivingHasEffect(living, spell) == false)))
             {
-                casted = Body.CastSpell(spell, m_mobSpellLine);
-
-                if (casted && spell.CastTime > 0)
+                if (Body.TargetObject != null)
                 {
-                    if (Body.IsMoving)
-                        Body.StopFollowing();
+                    casted = Body.CastSpell(spell, m_mobSpellLine);
 
-                    if (Body.TargetObject != Body)
-                        Body.TurnTo(Body.TargetObject);
+                    if (casted && spell.CastTime > 0)
+                    {
+                        if (Body.IsMoving)
+                            Body.StopFollowing();
+
+                        if (Body.TargetObject != Body)
+                            Body.TurnTo(Body.TargetObject);
+                    }
+                }
+                else if (spell.Target ==  eSpellTarget.SELF)
+                {
+                    casted = Body.CastSpell(spell, m_mobSpellLine);
+
+                    if (casted && spell.CastTime > 0)
+                    {
+                        if (Body.IsMoving)
+                            Body.StopFollowing();
+
+                        if (Body.TargetObject != Body)
+                            Body.TurnTo(Body.TargetObject);
+                    }
+
                 }
             }
 
@@ -521,6 +542,7 @@ namespace DOL.GS.SpamMob
         private Spell con;
         private Spell dex;
 
+        public static string spellType = "";
 
         public SpamMobNPC() : base(new SpamMobBrain())
         {
@@ -649,15 +671,30 @@ namespace DOL.GS.SpamMob
 
             if (dbspells == null)
             {
-                dbspells = GameServer.Database.SelectObjects<DbSpell>(DB.Column("Type").IsEqualTo("DirectDamage").Or(DB.Column("Type").IsEqualTo("Bolt")).Or(DB.Column("Type").IsEqualTo("DamageOverTime"))).ToList();
+                //dbspells = GameServer.Database.SelectObjects<DbSpell>(DB.Column("Type").IsEqualTo("DirectDamage").Or(DB.Column("Type").IsEqualTo("Bolt")).Or(DB.Column("Type").IsEqualTo("DamageOverTime"))).ToList();
+
+                if (string.IsNullOrEmpty(spellType))
+                {
+                    dbspells = GameServer.Database.SelectAllObjects<DbSpell>().ToList();
+
+                } else
+                {
+
+                    dbspells = GameServer.Database.SelectObjects<DbSpell>(DB.Column("Type").IsEqualTo(spellType)).ToList();
+                }
+                dbspells = dbspells.Where(a => !string.IsNullOrEmpty(a.Target) && a.Target != "ground" && a.Type != "PetSpell").ToList();
+                dbspells = dbspells.Where(a => !string.IsNullOrEmpty(a.Type) && !(a.Type.Contains("Necro"))).ToList();
             }
-            var toAdd = dbspells.OrderBy(a => System.Guid.NewGuid().ToString()).Take(10).ToList();
+            Console.WriteLine($"dbspells has {dbspells.Count} spells");
+            var toAdd = dbspells.Where(a => a.Type.Contains("Theurg") == false).OrderBy(a => System.Guid.NewGuid().ToString()).Take(10).ToList();
 
             Spells = new List<Spell>();
             foreach (var spell in toAdd)
             {
                 Spells.Add(new Spell(spell, 39));
+                Console.WriteLine($"spell {spell.Name} - {spell.Type}");
             }
+            Console.WriteLine($"Mob has {Spells.Count} spells");
 
         }
         static List<DbSpell> dbspells = null;

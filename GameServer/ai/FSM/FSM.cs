@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using DOL.GS;
 
 namespace DOL.AI
@@ -45,7 +46,9 @@ namespace DOL.AI
         public virtual void Think()
         {
             if (_state != null)
+            {
                 _state.Think();
+            }
         }
 
         public virtual void KillFSM() { }

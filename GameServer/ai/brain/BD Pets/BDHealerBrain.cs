@@ -117,14 +117,17 @@ namespace DOL.AI.Brain
 					}
 
 					//Heal other minions
-					foreach (IControlledBrain icb in ((GameNPC)owner).ControlledNpcList)
+					if (((GameNPC)owner).ControlledNpcList != null)
 					{
-						if (icb == null)
-							continue;
-						if (icb.Body.HealthPercent < 90)
+						foreach (IControlledBrain icb in ((GameNPC)owner).ControlledNpcList)
 						{
-							Body.TargetObject = icb.Body;
-							break;
+							if (icb == null)
+								continue;
+							if (icb.Body.HealthPercent < 90)
+							{
+								Body.TargetObject = icb.Body;
+								break;
+							}
 						}
 					}
 					break;
@@ -163,14 +166,17 @@ namespace DOL.AI.Brain
 							}
 
 							//Buff other minions
-							foreach (IControlledBrain icb in ((GameNPC)owner).ControlledNpcList)
+							if (((GameNPC)owner).ControlledNpcList != null)
 							{
-								if (icb == null)
-									continue;
-								if (!LivingHasEffect(icb.Body, spell))
+								foreach (IControlledBrain icb in ((GameNPC)owner).ControlledNpcList)
 								{
-									Body.TargetObject = icb.Body;
-									break;
+									if (icb == null)
+										continue;
+									if (!LivingHasEffect(icb.Body, spell))
+									{
+										Body.TargetObject = icb.Body;
+										break;
+									}
 								}
 							}
 

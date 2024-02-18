@@ -101,6 +101,7 @@ namespace DOL.AI.Brain
             if (!Body.IsCasting && !Body.attackComponent.AttackState && Body.attackComponent.Attackers.IsEmpty)
             {
                 GameNPC commander = (GameNPC)Owner;
+                if (commander.ControlledNpcList == null) return false;
                 double heading = commander.Heading * Point2D.HEADING_TO_RADIAN;
                 //Get which place we should put minion
                 int i = 0;

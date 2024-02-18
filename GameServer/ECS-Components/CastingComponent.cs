@@ -1,17 +1,20 @@
 using System;
 using System.Collections.Concurrent;
+using System.Reflection;
 using DOL.AI.Brain;
 using DOL.Events;
 using DOL.GS.Commands;
 using DOL.GS.PacketHandler;
 using DOL.GS.Spells;
 using DOL.Language;
+using log4net;
 
 namespace DOL.GS
 {
     // This component will hold all data related to casting spells.
     public class CastingComponent : IManagedEntity
     {
+        private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
         private ConcurrentQueue<StartCastSpellRequest> _startCastSpellRequests = new(); // This isn't the actual spell queue.
 
         public GameLiving Owner { get; private set; }
@@ -95,14 +98,20 @@ namespace DOL.GS
         protected SpellHandler CreateSpellHandler(StartCastSpellRequest startCastSpellRequest)
         {
             SpellHandler spellHandler = ScriptMgr.CreateSpellHandler(Owner, startCastSpellRequest.Spell, startCastSpellRequest.SpellLine) as SpellHandler;
-
+            if (spellHandler == null)
+            {
+                log.Warn($"Created a null spellhandler - {startCastSpellRequest.Spell.ID} - {startCastSpellRequest.Spell.SpellType}");
+            }
             // 'GameLiving.TargetObject' is used by 'SpellHandler.Tick()' but is likely to change during LoS checks or for queued spells (affects NPCs only).
             // So we pre-initialize 'SpellHandler.Target' with the passed down target, if there's any.
             if (startCastSpellRequest.Target != null)
                 spellHandler.Target = startCastSpellRequest.Target;
 
             // Abilities that cast spells (i.e. Realm Abilities such as Volcanic Pillar) need to set this so the associated ability gets disabled if the cast is successful.
-            spellHandler.Ability = startCastSpellRequest.SpellCastingAbilityHandler;
+            if (spellHandler != null)
+            {
+                spellHandler.Ability = startCastSpellRequest.SpellCastingAbilityHandler;
+            }
             return spellHandler;
         }
 
@@ -110,7 +119,7 @@ namespace DOL.GS
         {
             SpellHandler newSpellHandler = CreateSpellHandler(startCastSpellRequest);
 
-            if (SpellHandler != null)
+            if (SpellHandler != null && newSpellHandler != null)
             {
                 if (SpellHandler.Spell?.IsFocus == true)
                 {
@@ -153,7 +162,7 @@ namespace DOL.GS
                         QueuedSpellHandler = newSpellHandler;
                 }
             }
-            else
+            else if (newSpellHandler != null)
             {
                 if (newSpellHandler.Spell.IsInstantCast)
                     newSpellHandler.Tick();

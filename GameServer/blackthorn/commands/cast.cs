@@ -75,11 +75,7 @@ namespace DOL.GS.Commands
                 List<Tuple<Skill, Skill>> snap2 = player.GetAllUsableSkills();
                 foreach (var tup in snap2)
                 {
-                    if (tup.Item2 != null)
-                    {
-                        client.Player.Say(tup.Item2.Name);
-                    }
-                    if (tup.Item1.Name.ToLower() == name.ToLower() && tup.Item1 is Spell)
+                    if (tup.Item1 is Spell && tup.Item1 != null && tup.Item2 != null && tup.Item1.Name.ToLower() == name.ToLower())
                     {
                         spell = tup.Item1 as Spell;
                         spellLine = tup.Item2 as SpellLine;

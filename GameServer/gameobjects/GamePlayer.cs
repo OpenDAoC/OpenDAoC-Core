@@ -152,9 +152,6 @@ namespace DOL.GS
         /// </summary>
         public static readonly string LAST_USED_ITEM_SPELL = "last_used_item_spell";
 
-        public static readonly string REALM_LOYALTY_KEY = "realm_loyalty";
-        public static readonly string CURRENT_LOYALTY_KEY = "current_loyalty_days";
-
         /// <summary>
         /// Effectiveness of the rez sick that should be applied. This is set by rez spells just before rezzing.
         /// </summary>
@@ -5152,88 +5149,6 @@ namespace DOL.GS
                 return;
             }
 
-            int numCurrentLoyalDays = this.TempProperties.GetProperty<int>(CURRENT_LOYALTY_KEY);
-            //check for cached loyalty days, and grab value if needed
-            if (numCurrentLoyalDays == 0)
-            {
-                DbAccountXRealmLoyalty realmLoyalty = DOLDB<DbAccountXRealmLoyalty>.SelectObject(DB.Column("AccountID").IsEqualTo(this.Client.Account.ObjectId).And(DB.Column("Realm").IsEqualTo(this.Realm)));
-                if (realmLoyalty == null)
-                {
-                    DbAccountXRealmLoyalty newLoyalty = new DbAccountXRealmLoyalty();
-                    newLoyalty.AccountId = this.Client.Account.ObjectId;
-                    newLoyalty.Realm = (int)this.Realm;
-                    newLoyalty.LoyalDays = 1;
-                    numCurrentLoyalDays = 1;
-                    newLoyalty.LastLoyaltyUpdate = DateTime.Now;
-                    GameServer.Database.AddObject(newLoyalty);
-                }
-                else
-                {
-                    numCurrentLoyalDays = realmLoyalty.LoyalDays;
-                }
-
-                this.TempProperties.SetProperty(CURRENT_LOYALTY_KEY, numCurrentLoyalDays);
-            }
-
-            //check for realm loyalty
-            var loyaltyCheck = this.TempProperties.GetProperty<DateTime>(REALM_LOYALTY_KEY);
-            if (loyaltyCheck == null)
-                loyaltyCheck = DateTime.UnixEpoch;
-
-            if (loyaltyCheck < DateTime.Now.AddDays(-1))
-            {
-                List<DbAccountXRealmLoyalty> rloyal = new List<DbAccountXRealmLoyalty>(DOLDB<DbAccountXRealmLoyalty>.SelectObjects(DB.Column("AccountID").IsEqualTo(this.Client.Account.ObjectId)));
-                bool realmFound = false;
-                foreach (var rl in rloyal)
-                {
-                    if (rl.Realm == (int)this.Realm)
-                    {
-                        if(rl.LastLoyaltyUpdate < DateTime.Now.AddDays(-1))
-                            rl.LoyalDays++;
-                        numCurrentLoyalDays = rl.LoyalDays; 
-                        realmFound = true;
-                    }
-                    else
-                    {
-                        //reduce loyalty
-                        if (rl.LoyalDays < 2 || xpSource == eXPSource.Player)
-                        {
-                            rl.LoyalDays = 0;
-                        }
-                        else {
-                            rl.LoyalDays--;
-                            rl.LoyalDays--;
-                        } 
-
-                        if (rl.LoyalDays < rl.MinimumLoyalDays)
-                            rl.LoyalDays = rl.MinimumLoyalDays;
-                    }
-
-                    rl.LastLoyaltyUpdate = DateTime.Now;
-                    GameServer.Database.SaveObject(rl);
-                }
-
-                if (realmFound == false)
-                {
-                    DbAccountXRealmLoyalty newLoyalty = new DbAccountXRealmLoyalty();
-                    newLoyalty.AccountId = this.Client.Account.ObjectId;
-                    newLoyalty.Realm = (int)this.Realm;
-                    newLoyalty.LoyalDays = 1;
-                    numCurrentLoyalDays = 1;
-                    newLoyalty.LastLoyaltyUpdate = DateTime.Now;
-                    GameServer.Database.AddObject(newLoyalty);
-                }
-
-                this.TempProperties.SetProperty(REALM_LOYALTY_KEY, DateTime.Now);
-                this.TempProperties.SetProperty(CURRENT_LOYALTY_KEY, numCurrentLoyalDays);
-            }
-
-            if (xpSource == eXPSource.Player && !this.CurrentZone.IsBG)
-            {
-               LoyaltyManager.HandlePVPKill(this);
-            }
-
-            long RealmLoyaltyBonus = 0;
             long baseXp = 0;
             //xp rate modifier
             if (allowMultiply)
@@ -5258,11 +5173,6 @@ namespace DOL.GS
                     }
                 }
 
-                if (numCurrentLoyalDays > 30)
-                    numCurrentLoyalDays = 30;
-
-                RealmLoyaltyBonus = (long) (expTotal * (numCurrentLoyalDays / 30.0) * .25);
-
                 if (this.CurrentRegion.IsRvR)
                     expTotal = (long)(expTotal * ServerProperties.Properties.RvR_XP_RATE);
                 else
@@ -5284,12 +5194,7 @@ namespace DOL.GS
                 expTotal += expGroupBonus;
                 expTotal += expCampBonus;
                 expTotal += blackthornBonus;
-                expTotal += RealmLoyaltyBonus;
             }
-
-            double loyaltyPercent = ((double)RealmLoyaltyBonus / (baseXp)) * 100.0;
-            if (RealmLoyaltyBonus > 0 && XPLogState == eXPLogState.Verbose)
-                this.Out.SendMessage($"Loyalty: {RealmLoyaltyBonus.ToString("N0", System.Globalization.NumberFormatInfo.InvariantInfo)} | {loyaltyPercent.ToString("0.##")}% bonus", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
             // Get Champion Experience too
             // GainChampionExperience(expTotal);
@@ -5331,7 +5236,6 @@ namespace DOL.GS
                 string expGroupBonusStr = "";
                 string expOutpostBonusStr = "";
                 string expSoloBonusStr = "";
-                string expRealmLoyaltyStr = "";
                 string expGuildBonusStr = "";
                 string expRelicBonusStr = "";
 
@@ -5348,11 +5252,6 @@ namespace DOL.GS
                     expOutpostBonusStr = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainExperience.OutpostBonus", expOutpostBonus.ToString("N0", format)) + " ";
                 }
 
-                if (RealmLoyaltyBonus > 0)
-                {
-                    expRealmLoyaltyStr = "("+ RealmLoyaltyBonus.ToString("N0", format) + " realm loyalty bonus)";
-                }
-
                 if (relicBonus > 0)
                     expRelicBonusStr = "("+ relicBonus.ToString("N0", format) + " relic bonus)";
 
@@ -5366,7 +5265,7 @@ namespace DOL.GS
                     expGuildBonusStr = "("+ guildBonus.ToString("N0", format) + " Guild bonus)";
                 }
 
-                Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainExperience.YouGet", totalExpStr) + expCampBonusStr + expGroupBonusStr + expOutpostBonusStr + expSoloBonusStr + expRealmLoyaltyStr + expGuildBonusStr + expRelicBonusStr, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainExperience.YouGet", totalExpStr) + expCampBonusStr + expGroupBonusStr + expOutpostBonusStr + expSoloBonusStr + expGuildBonusStr + expRelicBonusStr, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
             }
 
             Experience += expTotal;
@@ -11608,26 +11507,6 @@ namespace DOL.GS
             m_dbCharacter = (DbCoreCharacter)obj;
 
             LoyaltyManager.CachePlayer(this);
-            List<DbAccountXRealmLoyalty> realmLoyaltyList = DOLDB<DbAccountXRealmLoyalty>.SelectObjects(DB.Column("AccountID").IsEqualTo(this.Client.Account.ObjectId)) as List<DbAccountXRealmLoyalty>;
-            DateTime lastRealmLoyaltyUpdateTime = DateTime.UnixEpoch;
-            int loyaltyDays = 0;
-
-            if (realmLoyaltyList != null)
-            {
-                //get the most recent loyalty update
-                foreach (var rloy in realmLoyaltyList)
-                {
-                    if (rloy.LastLoyaltyUpdate > lastRealmLoyaltyUpdateTime)
-                        lastRealmLoyaltyUpdateTime = rloy.LastLoyaltyUpdate;
-
-                    if (rloy.Realm == (int) this.Realm)
-                        loyaltyDays = rloy.LoyalDays;
-                }
-            }
-
-            //set that date as our temp property for reference on kill
-            this.TempProperties.SetProperty(REALM_LOYALTY_KEY, lastRealmLoyaltyUpdateTime);
-            this.TempProperties.SetProperty(CURRENT_LOYALTY_KEY, loyaltyDays);
 
             DbAccountXMoney MoneyForRealm = DOLDB<DbAccountXMoney>.SelectObject(DB.Column("AccountID").IsEqualTo(this.Client.Account.ObjectId).And(DB.Column("Realm").IsEqualTo(this.Realm)));
 
@@ -11872,23 +11751,6 @@ namespace DOL.GS
                     playerDeck.DOLCharactersObjectId = this.ObjectId;
                     playerDeck.Deck = RandomNumberDeck.SaveDeckToJSON();
                     GameServer.Database.AddObject(playerDeck);
-                }
-
-                DbAccountXRealmLoyalty realmLoyalty = DOLDB<DbAccountXRealmLoyalty>.SelectObject(DB.Column("AccountID").IsEqualTo(this.Client.Account.ObjectId).And(DB.Column("Realm").IsEqualTo(this.Realm)));
-
-                if (realmLoyalty == null)
-                {
-                    realmLoyalty = new DbAccountXRealmLoyalty();
-                    realmLoyalty.AccountId = this.Client.Account.ObjectId;
-                    realmLoyalty.Realm = (int)this.Realm;
-                    realmLoyalty.LoyalDays = 1;
-                    realmLoyalty.LastLoyaltyUpdate = DateTime.Now;
-                    GameServer.Database.AddObject(realmLoyalty);
-                }
-                else
-                {
-                    realmLoyalty.LastLoyaltyUpdate = this.TempProperties.GetProperty<DateTime>(REALM_LOYALTY_KEY);
-                    GameServer.Database.SaveObject(realmLoyalty);
                 }
 
                 DbAccountXMoney MoneyForRealm = DOLDB<DbAccountXMoney>.SelectObject(DB.Column("AccountID").IsEqualTo(this.Client.Account.ObjectId).And(DB.Column("Realm").IsEqualTo(this.Realm)));
