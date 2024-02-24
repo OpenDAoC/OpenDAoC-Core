@@ -292,14 +292,19 @@ namespace DOL.GS
 			obj.ClassType = this.GetType().ToString();
 			obj.RespawnInterval = RespawnInterval;
 
+			Console.WriteLine($"{Name} Save into database");
 			if (InternalID == null)
 			{
+				Console.WriteLine("No internalid, generating");
 				GameServer.Database.AddObject(obj);
 				InternalID = obj.ObjectId;
+				Console.WriteLine($"Now its {InternalID}");
 			}
 			else
 			{
 				GameServer.Database.SaveObject(obj);
+				Console.WriteLine($"already got internalid {Name}");
+
 			}
 		}
 

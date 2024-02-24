@@ -217,7 +217,9 @@ namespace DOL.GS.Quests
 
         public virtual void OnQuestAssigned(GamePlayer player)
         {
-            player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "AbstractQuest.OnQuestAssigned.GetQuest", Name)), eChatType.CT_System, eChatLoc.CL_ChatWindow);
+            if (Name != "Treasure Chest") {
+                player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "AbstractQuest.OnQuestAssigned.GetQuest", Name)), eChatType.CT_System, eChatLoc.CL_ChatWindow);
+            }
         }
 
         #region Quest Commands

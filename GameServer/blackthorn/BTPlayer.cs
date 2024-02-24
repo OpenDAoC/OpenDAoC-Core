@@ -16,6 +16,7 @@ using System.Collections;
 using System.Numerics;
 using log4net.Repository.Hierarchy;
 using DOL.GS.Spells;
+using static DOL.Database.DbArtifactBonus;
 
 namespace DOL.GS
 {
@@ -181,6 +182,30 @@ namespace DOL.GS
         {
             get { return m_LootObjectTimer; }
             set { m_LootObjectTimer = value; }
+        }
+        public override void StartInterruptTimer(int duration, AttackData.eAttackType attackType, GameLiving attacker)
+        {
+            base.StartInterruptTimer(duration, attackType, attacker);
+            if (LootObjectTimer != null)
+            {
+                LootObjectTimer.Stop();
+                LootObjectTimer = null;
+            }
+        }
+
+        public bool HasCompletedDQuest(DQRewardQ quest)
+        {
+            foreach (AbstractQuest q in this.GetFinishedQuests())
+            {
+                if (q is DQRewardQ && (q as DQRewardQ).ID == quest.ID)
+                {
+                    if (q.IsDoingQuest() || (q as DQRewardQ).Count >= quest.MaxQuestCount)
+                    {
+                        return false; // player has done this quest the max number of times
+                    }
+                }
+            }
+            return true;
         }
         public override ushort CurrentRegionID 
         { 

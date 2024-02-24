@@ -342,7 +342,8 @@ namespace DOL.GS.Commands
 						break;
 					}
 				case "quests":
-					{
+				case "refreshquests":
+                    {
 						try
 						{
 							GameObject.FillDQRewardQCache();

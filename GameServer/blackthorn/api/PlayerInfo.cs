@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Threading.Tasks;
 using BlackthornLauncher;
 using DOL.Database;
+using DOL.GS.PacketHandler;
 using log4net;
 using Microsoft.AspNetCore.Http;
 using Newtonsoft.Json;

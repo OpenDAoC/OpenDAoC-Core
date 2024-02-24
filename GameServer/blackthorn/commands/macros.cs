@@ -67,7 +67,6 @@ namespace DOL.GS.Commands
             string str = JsonConvert.SerializeObject(msg);
             BTWebSocketServer.SendTo(token, str);
 
-            player.Out.SendMessage($"trying to open window:)", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
 
         }
     }

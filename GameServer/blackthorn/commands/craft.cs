@@ -68,7 +68,6 @@ namespace DOL.GS.Commands
             string str = JsonConvert.SerializeObject(msg);
             BTWebSocketServer.SendTo(token, str);
 
-            player.Out.SendMessage($"Trying to open CraftWindow ({BlackthornWebSocket.AccountTokens.Count} tokens)  ({BTWebSocketServer.AllOpenSockets.Count} AllOpenSockets)", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
 
         }
     }

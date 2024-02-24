@@ -1323,7 +1323,7 @@ namespace DOL.GS
             {
                 foreach (DBRewardQuest quest in m_dqRewardQCache[CurrentRegionID])
                 {
-                    if (quest.StartNPC == Name)
+                    if (quest.StartNPC == Name || quest.StartNPC == InternalID)
                     {
                         List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == quest.ID).ToList();
                         DQRewardQ dq = new DQRewardQ(quest, steps, this);
@@ -1346,7 +1346,7 @@ namespace DOL.GS
             {
                 foreach (DBRewardQuest quest in m_dqRewardQCache[0])
                 {
-                    if (quest.StartNPC == Name)
+                    if (quest.StartNPC == Name || quest.StartNPC == InternalID)
                     {
                         List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == quest.ID).ToList();
                         DQRewardQ dq = new DQRewardQ(quest, steps, this);

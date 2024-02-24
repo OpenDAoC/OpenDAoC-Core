@@ -44,6 +44,7 @@ namespace DOL.GS.GameEvents
 
             List<CraftItem> cookedCraftItems = new List<CraftItem>();
 
+            log.Info($"Getting cooked items");
             foreach (var dbCraftItem in allCraftedItems)
             {
                 DbItemTemplate item = allItems.Where(a => a.Id_nb.ToLower() == dbCraftItem.Id_nb.ToLower()).FirstOrDefault();
@@ -91,6 +92,7 @@ namespace DOL.GS.GameEvents
 
 
             }
+            log.Info($"got cooked items");
             foreach (var grp in cookedCraftItems.GroupBy(a => a.skillType))
             {
                 string name = "noname" + grp.Key;
@@ -114,10 +116,17 @@ namespace DOL.GS.GameEvents
                     case (int)eCraftingSkill.Fletching:
                         name = "fletching";
                         break;
+                    case (int)eCraftingSkill.HerbalCrafting:
+                        name = "herbal";
+                        break;
+                    case (int)eCraftingSkill.WoodWorking:
+                        name = "woodworking";
+                        break;
                     default:
                         name = ((eCraftingSkill)grp.Key).ToString().ToLower();
                         break;
                 }
+                log.Info($"Done {grp.Key}");
                 System.IO.File.WriteAllText($"craft_{name}.json", Newtonsoft.Json.JsonConvert.SerializeObject(grp.ToList()));
             }
 

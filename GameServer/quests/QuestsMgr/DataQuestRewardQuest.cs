@@ -353,7 +353,7 @@ namespace DOL.GS.Quests
                 if (!string.IsNullOrEmpty(lastParse))
                 {
                     m_numOptionalRewardsChoice = m_dataQuest.NumberOfOptionalRewards;
-                    parse1 = lastParse.Substring(1).Split('|');
+                    parse1 = lastParse.Split('|');
                     foreach (string str in parse1)
                     {
                         if (!string.IsNullOrEmpty(str))
@@ -369,6 +369,7 @@ namespace DOL.GS.Quests
                                 log.Error(errorText);
                                 m_lastErrorText += " " + errorText;
                             }
+                            Console.WriteLine("m_optionalRewards " + m_optionalRewards.Count);
                         }
                     }
                 }
@@ -1513,10 +1514,20 @@ namespace DOL.GS.Quests
                     var o = sender as GameObject;
                     var p = a.Source as GamePlayer;
 
-                    Console.WriteLine($"Notify :)");
+                    Console.WriteLine($"Notify :) " + this.ID + " - " + this.ClientQuestID);
                     if (p != null && o != null)
                     {
-                        CheckOfferQuest(p, o);
+
+                        if (DBDataQuest.Autocomplete && this.CheckQuestQualification(p)) 
+                        { 
+                            // m_questPlayer.AddQuest
+
+                            p.Out.SendQuestRewardWindow(o, p, this);
+                        } else
+                        {
+
+                            CheckOfferQuest(p, o);
+                        }
                     }
 
                     return;
@@ -1632,10 +1643,20 @@ namespace DOL.GS.Quests
                         return;
 
                     // Check if this particular quest has been finished.
+                    Console.WriteLine("QuestREwardcHosen");
 
                     if (ClientQuestID != rewardArgs.QuestID)
+                    {
+                        Console.WriteLine($"ClientQuestID is different {ClientQuestID} v {rewardArgs.QuestID}");
                         return;
+                    }
 
+                    if (QuestPlayer.HasFinishedQuest(this))
+                    {
+                        Console.WriteLine($"Player already finished quest");
+                        return;
+                    }
+                 
                     m_optionalRewardChoice.Clear();
                     m_rewardItemsChosen = rewardArgs.ItemsChosen;
 
@@ -1654,7 +1675,6 @@ namespace DOL.GS.Quests
                                 return;
                             }
                         }
-
                         FinishQuest(null);
                     }
                 }
@@ -1695,13 +1715,16 @@ namespace DOL.GS.Quests
                                 player.Out.SendNPCsQuestEffect(npc, npc.GetQuestIndicator(player));
                             }
                             player.Out.SendSoundEffect(7, 0, 0, 0, 0, 0);
-                            player.Out.SendMessage("You have acquired the quest: " + dq.Name, eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
-                            if (!string.IsNullOrWhiteSpace(dq.AcceptText))
+                            if (dq.Name != "Treasure Chest")
                             {
-                                var formatMsg = dq.AcceptText.Replace(@"\n", "\n");
-                                var finalMsg = Util.SplitCSV(formatMsg, true);
+                                player.Out.SendMessage("You have acquired the quest: " + dq.Name, eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
+                                if (!string.IsNullOrWhiteSpace(dq.AcceptText))
+                                {
+                                    var formatMsg = dq.AcceptText.Replace(@"\n", "\n");
+                                    var finalMsg = Util.SplitCSV(formatMsg, true);
 
-                                player.Out.SendCustomTextWindow(giver.Name + " says", finalMsg);
+                                    player.Out.SendCustomTextWindow(giver.Name + " says", finalMsg);
+                                }
                             }
                             break;
                         }
@@ -1836,13 +1859,15 @@ namespace DOL.GS.Quests
             ClearDQCustomProperties();
             GameServer.Database.SaveObject(m_charQuest);
 
-            m_questPlayer.Out.SendMessage("You have completed the quest: " + Name, eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
-            foreach (string str in screenMsgsToShow)
+            if (Name != "Treasure Chest")
             {
-                m_questPlayer.Out.SendMessage(str, eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
+                m_questPlayer.Out.SendMessage("You have completed the quest: " + Name, eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
+                foreach (string str in screenMsgsToShow)
+                {
+                    m_questPlayer.Out.SendMessage(str, eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
+                }
+                m_questPlayer.Out.SendMessage(String.Format(LanguageMgr.GetTranslation(m_questPlayer.Client, "AbstractQuest.FinishQuest.Completed", Name)), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
             }
-            m_questPlayer.Out.SendMessage(String.Format(LanguageMgr.GetTranslation(m_questPlayer.Client, "AbstractQuest.FinishQuest.Completed", Name)), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-
             // Remove this quest from the players active quest list and either
             // Add or update the quest in the players finished list
             m_questPlayer.QuestList.Remove(this, out byte qindex);
@@ -1918,11 +1943,11 @@ namespace DOL.GS.Quests
                 {
                     Console.WriteLine("canoffer");
                     // Send offer quest dialog
-                    var offerNPC = obj as GameNPC;
-                    if (offerNPC != null)
+                    var offerGiver = obj as GameObject;
+                    if (offerGiver != null)
                     {
                         TryTurnTo(obj, player);
-                        player.Out.SendQuestOfferWindow(offerNPC, player, this);
+                        player.Out.SendQuestOfferWindow(offerGiver, player, this);
                     }
                 } else
                 {

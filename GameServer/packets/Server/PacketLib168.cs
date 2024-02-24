@@ -1370,14 +1370,14 @@ namespace DOL.GS.PacketHandler
 				SendTCP(pak);
 			}
         }
-        public virtual void SendQuestWindow(GameNPC questNPC, GamePlayer player, DQRewardQ quest, bool offer) // patch 0026
+        public virtual void SendQuestWindow(GameObject questGiver, GamePlayer player, DQRewardQ quest, bool offer) // patch 0026
 		{
 		}
-        public virtual void SendQuestRewardWindow(GameNPC questNPC, GamePlayer player, DQRewardQ quest)
+        public virtual void SendQuestRewardWindow(GameObject questGiver, GamePlayer player, DQRewardQ quest)
         {
         }
 
-        public virtual void SendQuestOfferWindow(GameNPC questNPC, GamePlayer player, DQRewardQ quest)
+        public virtual void SendQuestOfferWindow(GameObject questGiver, GamePlayer player, DQRewardQ quest)
         {
         }
 

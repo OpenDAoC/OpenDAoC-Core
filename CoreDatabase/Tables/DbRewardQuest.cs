@@ -307,5 +307,8 @@ namespace DOL.Database
             get { return m_startQuestIdOnFinish; }
             set { m_startQuestIdOnFinish = value; Dirty = true; }
         }
+
+        [DataElement(AllowDbNull = true)]
+        public bool Autocomplete { get; set; }
     }
 }

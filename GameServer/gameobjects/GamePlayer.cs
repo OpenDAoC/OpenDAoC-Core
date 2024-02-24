@@ -12695,12 +12695,39 @@ namespace DOL.GS
             CharacterClass.Notify(e, sender, args);
             base.Notify(e, sender, args);
 
+            //If its an autocomplete quest, auto give them the quest when theyre chosing a reward
+            if (e == GamePlayerEvent.QuestRewardChosen)
+            {
+                Console.WriteLine("Tryna auto give quest");
+                QuestRewardChosenEventArgs qargs = args as QuestRewardChosenEventArgs;
+                foreach (DBRewardQuest quest in GameObject.DQRewardCache)
+                {
+                    if (quest.Autocomplete && (quest.ID + DQRewardQ.DQREWARDQ_CLIENTOFFSET) == qargs.QuestID)
+                    {
+
+                        CharacterXRewardQuest charQuest = DQRewardQ.GetCharacterQuest(this, quest.ID, true);
+                        List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == quest.ID).ToList();
+                        Console.WriteLine($"Accepted quest, has {steps.Count} steps for quest ID {quest.ID}");
+                        var dq = new DQRewardQ(this, steps, quest, charQuest);
+                        dq.Step = 1;
+                        this.AddQuest(dq);
+                
+                        //this.Out.SendSoundEffect(7, 0, 0, 0, 0, 0);
+                        //this.Out.SendMessage("You have acquired the quest: " + dq.Name, eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
+           
+                    }
+                }
+                Console.WriteLine("done trying to auto give quest");
+            }
 
             foreach (AbstractQuest quest in QuestList.Keys)
             {
                 // player forwards every single notify message to all active quests
                 quest.Notify(e, sender, args);
             }
+
+           
+            
 
             if (Task != null)
                 Task.Notify(e, sender, args);

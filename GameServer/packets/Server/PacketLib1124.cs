@@ -477,25 +477,25 @@ namespace DOL.GS.PacketHandler
 			}
 		}
 
-        public override void SendQuestRewardWindow(GameNPC questNPC, GamePlayer player, DQRewardQ quest)
+		public override void SendQuestRewardWindow(GameObject questGiver, GamePlayer player, DQRewardQ quest)
         {
-            SendQuestWindow(questNPC, player, quest, false);
+            SendQuestWindow(questGiver, player, quest, false);
         }
 
-        public override void SendQuestOfferWindow(GameNPC questNPC, GamePlayer player, DQRewardQ quest)
+        public override void SendQuestOfferWindow(GameObject questGiver, GamePlayer player, DQRewardQ quest)
         {
-            SendQuestWindow(questNPC, player, quest, true);
+            SendQuestWindow(questGiver, player, quest, true);
         }
 
 
-        public override void SendQuestWindow(GameNPC questNPC, GamePlayer player, DQRewardQ quest, bool offer) // patch 0026
+        public override void SendQuestWindow(GameObject questGiver, GamePlayer player, DQRewardQ quest, bool offer) // patch 0026
         {
             using (GSTCPPacketOut pak = new GSTCPPacketOut(GetPacketCode(eServerPackets.Dialog)))
             {
                 ushort QuestID = quest.ClientQuestID;
                 pak.WriteShort((offer) ? (byte)0x22 : (byte)0x21); // Dialog
                 pak.WriteShort(QuestID);
-                pak.WriteShort((ushort)questNPC.ObjectID);
+                pak.WriteShort((ushort)questGiver.ObjectID);
                 pak.WriteByte(0x00); // unknown
                 pak.WriteByte(0x00); // unknown
                 pak.WriteByte(0x00); // unknown
@@ -786,7 +786,7 @@ namespace DOL.GS.PacketHandler
 
                     } else
 					{
-						Console.WriteLine($"CurrentGoal id {currentGoal.DBStepID} index:{currentGoal.GoalIndex}");
+						//Console.WriteLine($"CurrentGoal id {currentGoal.DBStepID} index:{currentGoal.GoalIndex}");
 						foreach (var step in rquest.Goals)
 						{
 							Console.WriteLine($"	Step {step.DBStepID} - index: {step.GoalIndex}");

@@ -6,12 +6,14 @@ using System.Net;
 using System.Reflection;
 using System.Text;
 using System.Threading;
+using BlackthornLauncher;
 using DOL.Database;
 using DOL.Events;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
 using DOL.Network;
 using log4net;
+using Newtonsoft.Json;
 
 namespace DOL.GS
 {
@@ -272,10 +274,27 @@ namespace DOL.GS
 			set { m_udpEndpoint = value; }
 		}
 
-		/// <summary>
-		/// Gets or sets the client state
-		/// </summary>
-		public eClientState ClientState
+        public void SendUpdateClientState(eClientState state)
+        {
+
+            string token = BlackthornWebSocket.GetClientToken(this);
+            if (token == null) return;
+            dynamic msg = new
+            {
+                Type = BTWebSocketMessageType.ClientState,
+                Data = new
+                {
+                    state
+                }
+            };
+            string str = JsonConvert.SerializeObject(msg);
+            BTWebSocketServer.SendTo(token, str);
+        }
+
+        /// <summary>
+        /// Gets or sets the client state
+        /// </summary>
+        public eClientState ClientState
 		{
 			get { return m_clientState; }
 			set
@@ -308,10 +327,13 @@ namespace DOL.GS
                     }
                 }
 				
-				if (Player is BTPlayer btp)
+				if (Player != null && Player is BTPlayer btp)
 				{
 					btp.WebSocket.SendUpdateClientState(value);
-				}
+				} else
+				{
+                    this.SendUpdateClientState(value);
+                }
 				m_clientState = value;
 				GameEventMgr.Notify(GameClientEvent.StateChanged, this);
 				//DOLConsole.WriteSystem("New State="+value.ToString());
