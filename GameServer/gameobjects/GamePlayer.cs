@@ -12691,7 +12691,7 @@ namespace DOL.GS
                 QuestRewardChosenEventArgs qargs = args as QuestRewardChosenEventArgs;
                 foreach (DBRewardQuest quest in GameObject.DQRewardCache)
                 {
-                    if (quest.Autocomplete && (quest.ID + DQRewardQ.DQREWARDQ_CLIENTOFFSET) == qargs.QuestID)
+                    if (quest.Autocomplete && (quest.ID + DQRewardQ.DQREWARDQ_CLIENTOFFSET) == qargs.QuestID && qargs.CountChosen > 0)
                     {
 
                         CharacterXRewardQuest charQuest = DQRewardQ.GetCharacterQuest(this, quest.ID, true);
