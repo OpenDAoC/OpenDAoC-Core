@@ -36,7 +36,7 @@ namespace DOL.GS
     /// </summary>
     public class GamePlayer : GameLiving
     {
-        public const int BOLSTER_LEVEL = 35;
+       // public const int BOLSTER_LEVEL = 35;
         private const int SECONDS_TO_QUIT_ON_LINKDEATH = 60;
 
         private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
@@ -52,6 +52,20 @@ namespace DOL.GS
             get
             {
                 return PlayerSimType != ePlayerSimType.NONE;
+            }
+        }
+
+        public byte DownLevelTo = 0;
+        public virtual byte BolsterLevel
+        {
+            get
+            {
+                if (CurrentRegionID == 238) return 35; //thidranki
+                if (DownLevelTo > 0)
+                {
+                    return DownLevelTo;
+                }
+                return Level;
             }
         }
 
@@ -3768,7 +3782,7 @@ namespace DOL.GS
                 {
                     double percentage = (double)level / (double)Level;
 
-                    level = (int)(BOLSTER_LEVEL * percentage);
+                    level = (int)(BolsterLevel * percentage);
                     if (level < 1) level = 1;
                 }
                 // TODO: should be all in calculator later, right now
@@ -6464,7 +6478,7 @@ namespace DOL.GS
         {
             if (Bolstered)
             {
-                return BOLSTER_LEVEL;
+                return BolsterLevel;
             }
 
             if (weapon == null)
@@ -15180,7 +15194,16 @@ namespace DOL.GS
         {
             get
             {
-                return this.CurrentRegionID == 238;
+                return BolsterType != EBolsterType.None;
+            }
+        }
+        public virtual EBolsterType BolsterType
+        {
+            get
+            {
+                if (this.CurrentRegionID == 238) return EBolsterType.Thidranki;
+                if (DownLevelTo > 0) return EBolsterType.DownLevel;
+                return EBolsterType.None;
             }
         }
         public override byte LevelToUse
@@ -15189,7 +15212,7 @@ namespace DOL.GS
             {
                 if (Bolstered)
                 {
-                    return 35;
+                    return BolsterLevel;
                 }
                 return this.Level;
             }
@@ -15197,5 +15220,11 @@ namespace DOL.GS
 
         public long MovementUpdates { get; internal set; }
         public ConcurrentDictionary<int, Spell> BolsterSpellMap { get; set; }
+    }
+    public enum EBolsterType : int
+    {
+        None = 0,
+        Thidranki = 1,
+        DownLevel = 2
     }
 }

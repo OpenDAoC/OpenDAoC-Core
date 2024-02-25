@@ -137,17 +137,43 @@ namespace DOL.GS
 
             if (Bolstered)
             {
-                ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(this, eEffect.BGBolster);
-                if (bolsterEffect != null)
-                    EffectService.RequestImmediateCancelEffect(bolsterEffect);
-
-                IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler("Blackthorn_Bolster");
-                if (handler != null)
+                switch (BolsterType)
                 {
-                    handler.Execute(null, this);
+                    case EBolsterType.Thidranki:
+                        {
+                            ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(this, eEffect.BGBolster);
+                            if (bolsterEffect != null)
+                                EffectService.RequestImmediateCancelEffect(bolsterEffect);
+
+                            IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler("Blackthorn_Bolster");
+                            if (handler != null)
+                            {
+                                handler.Execute(null, this);
+                            }
+                            RefreshWorld();
+                        }
+                        break;
+                    case EBolsterType.DownLevel:
+                        {
+                            StartDownLevelEffect();
+                        }
+                        break;
                 }
-                RefreshWorld();
             }
+        }
+
+        public void StartDownLevelEffect()
+        {
+            ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(this, eEffect.DownLevel);
+            if (bolsterEffect != null)
+                EffectService.RequestImmediateCancelEffect(bolsterEffect);
+
+            IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler(Abilities.Blackthorn_DownLevel);
+            if (handler != null)
+            {
+                handler.Execute(null, this);
+            }
+            RefreshWorld();
         }
 
 

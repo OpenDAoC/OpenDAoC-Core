@@ -2722,13 +2722,18 @@ namespace DOL.GS
 		public IPropertyIndexer SpecDebuffCategory
 		{
 			get { return m_specDebuffBonus; }
-		}
-		
-		/// <summary>
-		/// property calculators for each property
-		/// look at PropertyCalculator class for more description
-		/// </summary>
-		internal static readonly IPropertyCalculator[] m_propertyCalc = new IPropertyCalculator[(int)eProperty.MaxProperty+1];
+        }
+        protected IPropertyIndexer m_BlackthornCategory = new PropertyIndexer();
+        public IPropertyIndexer BlackthornCategory
+        {
+            get { return m_BlackthornCategory; }
+        }
+
+        /// <summary>
+        /// property calculators for each property
+        /// look at PropertyCalculator class for more description
+        /// </summary>
+        internal static readonly IPropertyCalculator[] m_propertyCalc = new IPropertyCalculator[(int)eProperty.MaxProperty+1];
 
 		/// <summary>
 		/// retrieve a property value of that living

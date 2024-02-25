@@ -369,13 +369,13 @@ namespace DOL.Tests
 			if (SendGuildInviteCommandMethod != null) SendGuildInviteCommandMethod(this, invitingPlayer, inviteMessage);
 		}
 
-		public Action<TestPacketLib, GameNPC, GamePlayer, DQRewardQ> SendQuestOfferWindowDataMethod { get; set; }
-		public void SendQuestOfferWindow(GameNPC questNPC, GamePlayer player, DQRewardQ quest)
+		public Action<TestPacketLib, GameObject, GamePlayer, DQRewardQ> SendQuestOfferWindowDataMethod { get; set; }
+		public void SendQuestOfferWindow(GameObject questNPC, GamePlayer player, DQRewardQ quest)
 		{
 			if (SendQuestOfferWindowDataMethod != null) SendQuestOfferWindowDataMethod(this, questNPC, player, quest);
 		}
-		public Action<TestPacketLib, GameNPC, GamePlayer, DQRewardQ> SendQuestRewardWindowDataMethod { get; set; }
-		public void SendQuestRewardWindow(GameNPC questNPC, GamePlayer player, DQRewardQ quest)
+		public Action<TestPacketLib, GameObject, GamePlayer, DQRewardQ> SendQuestRewardWindowDataMethod { get; set; }
+		public void SendQuestRewardWindow(GameObject questNPC, GamePlayer player, DQRewardQ quest)
 		{
 			if (SendQuestRewardWindowDataMethod != null) SendQuestRewardWindowDataMethod(this, questNPC, player, quest);
 		}

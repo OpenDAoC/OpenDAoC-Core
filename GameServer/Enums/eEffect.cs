@@ -159,6 +159,7 @@ namespace DOL.GS
         SpeedOfSound,
         Ichor,
         BGBolster,
+        DownLevel,
 
 
         HeatColdMatterDebuff,

@@ -392,6 +392,7 @@ namespace DOL.GS
 		public const string StunImmunity = "StunImmunity";
 
         public const string Blackthorn_Bolster = "Blackthorn_Bolster";
+        public const string Blackthorn_DownLevel = "Blackthorn_DownLevel";
 
         public static eObjectType AbilityToWeapon( string abilityKeyName )
 		{

@@ -66,6 +66,7 @@ namespace DOL.GS.PropertyCalc
             armorFactor -= Math.Abs(living.DebuffCategory[(int) property]);
             armorFactor += Math.Min(living.LevelToUse, living.ItemBonus[(int) property]);
             armorFactor += living.BuffBonusCategory4[(int) property];
+            armorFactor += living.BlackthornCategory[(int)property];
             armorFactor /= 6;
             return Math.Max(1, armorFactor);
         }

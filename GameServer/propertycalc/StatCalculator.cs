@@ -73,6 +73,8 @@ namespace DOL.GS.PropertyCalc
             int stat = baseAndItemStat + buffBonus + abilityBonus;
             stat = (int) (stat * living.BuffBonusMultCategory1.Get((int) property));
             stat -= (property == eProperty.Constitution) ? deathConDebuff : 0;
+
+            stat += livingToCheck.BlackthornCategory[propertyIndex];
             return Math.Max(1, stat);
         }
 
@@ -196,10 +198,14 @@ namespace DOL.GS.PropertyCalc
         public static void ApplyDebuffs(ref int baseDebuff, ref int specDebuff, ref int buffBonus, ref int baseAndItemStat)
         {
             if (specDebuff > 0 && buffBonus > 0)
+            {
                 ApplyDebuff(ref specDebuff, ref buffBonus, SPEC_DEBUFF_VS_BUFF_MODIFIER);
+            }
 
             if (specDebuff > 0 && baseAndItemStat > 0)
+            {
                 ApplyDebuff(ref specDebuff, ref baseAndItemStat, DEBUFF_VS_BASE_AND_ITEM_MODIFIER);
+            }
 
             if (baseDebuff > 0 && buffBonus > 0)
                 ApplyDebuff(ref baseDebuff, ref buffBonus, BASE_DEBUFF_VS_BUFF_MODIFIER);

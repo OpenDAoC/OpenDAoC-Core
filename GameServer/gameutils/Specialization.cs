@@ -255,7 +255,7 @@ namespace DOL.GS
 						 .Where(item => {
 							 if (sl.IsBaseLine && living is GamePlayer player && player.Bolstered && item.SpellType.ToString().Contains("Summon"))
 							 {
-								 int maxLvl = GamePlayer.BOLSTER_LEVEL;
+								 int maxLvl = player.BolsterLevel;
 								 return item.Level <= maxLvl;
 							 }
 							 return item.Level <= sl.Level;

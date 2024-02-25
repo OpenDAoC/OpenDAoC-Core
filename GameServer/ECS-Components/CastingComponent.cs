@@ -67,6 +67,7 @@ namespace DOL.GS
             if (Owner is GamePlayer player)
             {
                 var spell = startCastSpellRequest.Spell;
+                
                 if (player.Bolstered && player.BolsterSpellMap != null && player.BolsterSpellMap.ContainsKey(spell.ID))
                 {
                     Spell bolsteredSpell = null;
@@ -74,13 +75,18 @@ namespace DOL.GS
                     Spell spellToCast = new Spell(bolsteredSpell, bolsteredSpell.SpellType);
                     spellToCast.Name = spell.Name;
                     spellToCast.Power = spell.Power;
+                    spellToCast.Level = spell.Level;
                     spellToCast.ID = spell.ID;
                     _startCastSpellRequests.Enqueue(new StartCastSpellRequest(spellToCast, startCastSpellRequest.SpellLine, startCastSpellRequest.SpellCastingAbilityHandler, startCastSpellRequest.Target));
                     EntityManager.Add(this);
                     return true;
                 } else
                 {
-                    //player.Say($"wooo non bolstered spell");
+                    if (player.Bolstered && player.BolsterType == EBolsterType.DownLevel && spell.Level > player.DownLevelTo)
+                    {
+                        player.Out.SendMessage($"{spell.Name} is too high level for you to cast, cancel your Level Downgrade effect first.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                        return false;
+                    }
 
                 }
             }

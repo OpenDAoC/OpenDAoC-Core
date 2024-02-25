@@ -81,9 +81,9 @@ namespace DOL.GS
             if (OwnerPlayer != null)
             {
 
-                if (OwnerPlayer.Level > GamePlayer.BOLSTER_LEVEL)
+                if (OwnerPlayer.Level > OwnerPlayer.BolsterLevel)
                 {
-                    return;
+                    //return;
                 }
                 System.Diagnostics.Debug.WriteLine($"Starting bolster");
                 // "You go into a berserker frenzy!"
@@ -153,7 +153,7 @@ namespace DOL.GS
 
 
 
-                int maxItemBonus = (int)(GamePlayer.BOLSTER_LEVEL * 1.5);
+                int maxItemBonus = (int)(OwnerPlayer.BolsterLevel * 1.5);
                 int currentItemBonus = (int)(OwnerPlayer.Level * 1.5);
                 int toGive = maxItemBonus - currentItemBonus;
 
