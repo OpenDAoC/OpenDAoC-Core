@@ -3205,10 +3205,24 @@ namespace DOL.GS.Spells
 			if (target.Level > 0)
 			{
 				if (Caster is GamePlayer playerCaster && playerCaster.Bolstered) {
-					var varianceMod = (speclevel - 1) / (double)Caster.Level;
-					if (varianceMod > 1) varianceMod = 1;
-					min = varianceMod;
-				} else 
+					switch (playerCaster.BolsterType)
+					{
+						case EBolsterType.DownLevel:
+							{
+								var varianceMod = (speclevel - 1) / (double)target.Level;
+								if (varianceMod > 1) varianceMod = 1;
+								min = varianceMod;
+								break;
+							}
+						case EBolsterType.Thidranki:
+							{ 
+								var varianceMod = (speclevel - 1) / (double)Caster.Level;
+								if (varianceMod > 1) varianceMod = 1;
+								min = varianceMod;
+								break;
+							}
+					}
+                } else
                 {
                     var varianceMod = (speclevel - 1) / (double) target.Level;
 					if (varianceMod > 1) varianceMod = 1;
@@ -3229,7 +3243,8 @@ namespace DOL.GS.Spells
 			{
 				min += GetLevelModFactor() * (m_caster.LevelToUse - target.LevelToUse);
 				max += GetLevelModFactor() * (m_caster.LevelToUse - target.LevelToUse);
-				if (m_caster.Level < 5 && min < 0.5) {
+                Console.WriteLine($"Now {min}, {max}");
+                if (m_caster.Level < 5 && min < 0.5) {
 					min = 0.5;
 				}
 			}

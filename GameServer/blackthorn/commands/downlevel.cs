@@ -53,6 +53,12 @@ namespace DOL.GS.Commands
                 client.Player.Out.SendMessage($"/downlevel <level>\n/downlevel stop", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                 return;
             }
+            if (client.Player.CurrentRegionID == 238)
+            {
+
+                client.Player.Out.SendMessage($"This command is disabled in Thidranki", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                return;
+            }
             switch (args[1])
             {
                 case "stop":

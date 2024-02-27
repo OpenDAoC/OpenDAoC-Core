@@ -35,10 +35,12 @@ namespace BlackthornLauncher
         }
         public static string GetPlayerToken(GamePlayer player)
         {
+            if (player?.Client?.Account == null) return "";
             return GetAccountToken(player.Client.Account.Name);
         }
         public static string GetClientToken(GameClient client)
         {
+            if (client?.Account == null) return "";
             return GetAccountToken(client.Account.Name);
         }
         public static BTPlayer GetPlayerFromToken(string token)

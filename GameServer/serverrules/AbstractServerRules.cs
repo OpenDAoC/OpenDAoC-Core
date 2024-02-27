@@ -1382,6 +1382,11 @@ namespace DOL.GS.ServerRules
             if (xpReward > expCap)
                 xpReward = expCap;
 
+			if (player != null && player.BolsterType == EBolsterType.DownLevel)
+			{
+				xpReward = (long)((double)xpReward * 0.8);
+				player.Out.SendMessage($"Your experience points from this kill has been reduced by 20% as a result of Down Leveling.", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
+			}
             #region Challenge Code
 
             //let's check the con, for example if a level 50 kills a green, we want our level 1 to get green xp too
