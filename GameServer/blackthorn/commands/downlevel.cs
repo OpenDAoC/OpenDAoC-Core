@@ -75,7 +75,7 @@ namespace DOL.GS.Commands
                         byte level = 0;
                         if (!byte.TryParse(args[1], out level))
                         {
-                            client.Player.Out.SendMessage($"Enter a level", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                            client.Player.Out.SendMessage($"Enter a level\nFor example: /downlevel 10", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                             return;
                         }
                         if (level >= client.Player.Level || level <= 0)

@@ -329,6 +329,7 @@ namespace DOL.GS
                     Out.SendMessage($"We are using a modified Old Thidranki which is level 10 - 35, once you enter the zone you will receive a Bolster Buff", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                     Out.SendMessage($"The Bolster Buff enhances your character - as a level 10 you will be almost as strong as a level 35, and everyone cons yellow to each other.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);*/
                     Out.SendMessage($"If you have any feedback or bug reports please post them in our Discord", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    Out.SendMessage($"Please try out our new Down Leveling feature, try it using /downlevel 10, this will temporarily make you level 10, you can cancel the effect at any time in order to go back to your original level.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                 }
                 return true;
             }
