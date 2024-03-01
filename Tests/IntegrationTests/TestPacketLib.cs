@@ -36,7 +36,7 @@ namespace DOL.Tests
 	/// </summary>
 	public class TestPacketLib : IPacketLib
 	{
-		public Func<TestPacketLib, int> BowPrepareGetFunc { get; set; }
+        public Func<TestPacketLib, int> BowPrepareGetFunc { get; set; }
 		public Action<TestPacketLib, int> BowPrepareSetFunc { get; set; }
 		public int BowPrepare {
 			get { return BowPrepareGetFunc != null ? BowPrepareGetFunc(this) : default(int); }
@@ -351,7 +351,7 @@ namespace DOL.Tests
 		}
 		public Action<TestPacketLib, GameObject, GameObject, CheckLosResponse> SendCheckLOSMethod { get; set; }
 		public void SendCheckLos(GameObject source, GameObject target, CheckLosResponse callback)
-		{
+        {
 			if (SendCheckLOSMethod != null) SendCheckLOSMethod(this, source, target, callback);
 		}
 		public Action<TestPacketLib, GamePlayer, string> SendGuildLeaveCommandMethod { get; set; }

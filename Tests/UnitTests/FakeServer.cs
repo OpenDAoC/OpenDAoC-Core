@@ -17,7 +17,6 @@ namespace DOL.Tests.Unit.Gameserver
         public override void SendUpdateCraftingSkills()
         {
         }
-        public override void SendCheckLOS(GameObject Checker, GameObject Target, CheckLOSResponse callback) { }
         public override void SendMessage(string msg, eChatType type, eChatLoc loc) { }
         public override void SendUpdateIcons(System.Collections.IList changedEffects, ref int lastUpdateEffectsCount) { }
         public override void SendConcentrationList() { }
