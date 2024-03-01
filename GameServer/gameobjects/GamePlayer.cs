@@ -391,6 +391,8 @@ namespace DOL.GS
             set { m_wasmovedbycorpsesummoner = value; }
         }
 
+        public ConcurrentDictionary<(ushort, ushort), CheckLosResponseHandler.TimeoutTimer> LosCheckTimers { get; private set; } = new();
+
         #region Object Caches
         public ConcurrentDictionary<GameNPC, ClientService.CachedNpcValues> NpcUpdateCache { get; private set; } = new();
         public ConcurrentDictionary<GameStaticItem, long> ItemUpdateCache { get; private set; } = new();
@@ -5921,14 +5923,13 @@ namespace DOL.GS
             set { if (DBCharacter != null) DBCharacter.SpellQueue = value; }
         }
 
-
         /// <summary>
         /// Switches the active weapon to another one
         /// </summary>
         /// <param name="slot">the new eActiveWeaponSlot</param>
         public override void SwitchWeapon(eActiveWeaponSlot slot)
         {
-            if (attackComponent != null && attackComponent.AttackState && ActiveWeapon != null)
+            if (attackComponent.AttackState)
                 attackComponent.StopAttack();
 
             if (effectListComponent.ContainsEffectForEffectType(eEffect.Volley))
@@ -9058,7 +9059,6 @@ namespace DOL.GS
             List<GamePlayer> playersInRadius = GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE);
 
             CurrentSpeed = 0;
-            movementComponent.MovementStartTick = GameLoop.GameLoopTime;
             Point3D originalPoint = new(X, Y, Z);
             X = x;
             Y = y;
@@ -9538,8 +9538,8 @@ namespace DOL.GS
 
                     if (ad != null && ad.IsMeleeAttack && (ad.AttackResult == eAttackResult.TargetNotVisible || ad.AttackResult == eAttackResult.OutOfRange))
                     {
-                        if (ad.Target != null && IsObjectInFront(ad.Target, 120) && IsWithinRadius(ad.Target, attackComponent.AttackRange) && attackComponent.attackAction != null)
-                            attackComponent.attackAction.ResetNextTick();
+                        if (ad.Target != null && IsObjectInFront(ad.Target, 120) && IsWithinRadius(ad.Target, attackComponent.AttackRange))
+                            attackComponent.attackAction.OnEnterMeleeRange();
                     }
                 }
             }
@@ -9903,8 +9903,8 @@ namespace DOL.GS
 
                     if (ad != null && ad.IsMeleeAttack && (ad.AttackResult == eAttackResult.TargetNotVisible || ad.AttackResult == eAttackResult.OutOfRange))
                     {
-                        if (ad.Target != null && IsObjectInFront(ad.Target, 120) && IsWithinRadius(ad.Target, attackComponent.AttackRange) && attackComponent.attackAction != null)
-                            attackComponent.attackAction.ResetNextTick();
+                        if (ad.Target != null && IsObjectInFront(ad.Target, 120) && IsWithinRadius(ad.Target, attackComponent.AttackRange))
+                            attackComponent.attackAction.OnEnterMeleeRange();
                     }
                 }
             }
@@ -10401,12 +10401,6 @@ namespace DOL.GS
                     Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemUnequipped.RightHandFree", item.GetName(0, false))), eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
                 }
             }
-
-            if(item.Item_Type == Slot.RANGED && (rangeAttackComponent.RangedAttackState == eRangedAttackState.Aim
-               || rangeAttackComponent.RangedAttackState == eRangedAttackState.AimFire ||
-               rangeAttackComponent.RangedAttackState == eRangedAttackState.AimFireReload ||
-               rangeAttackComponent.RangedAttackState == eRangedAttackState.ReadyToFire
-               )) attackComponent.attackAction = null;
 
             if (prevSlot == Slot.MYTHICAL && item.Item_Type == (int)eInventorySlot.Mythical && item is GameMythirian)
             {
@@ -12251,7 +12245,7 @@ namespace DOL.GS
                     if (Util.ChanceDouble(chanceToUncover))
                     {
                         if (canSeePlayer)
-                            player.Out.SendCheckLOS(player, npc, new CheckLOSResponse(player.UncoverLOSHandler));
+                            player.Out.SendCheckLos(player, npc, new CheckLosResponse(player.UncoverLosHandler));
                         else
                             npc.TurnTo(player, 10000);
                     }
@@ -12263,14 +12257,14 @@ namespace DOL.GS
         /// <summary>
         /// This handler is called by the unstealth check of mobs
         /// </summary>
-        public void UncoverLOSHandler(GamePlayer player, ushort response, ushort targetOID)
+        public void UncoverLosHandler(GamePlayer player, eLosCheckResponse response, ushort sourceOID, ushort targetOID)
         {
             GameObject target = CurrentRegion.GetObject(targetOID);
 
             if ((target == null) || (player.IsStealthed == false))
                 return;
 
-            if ((response & 0x100) == 0x100)
+            if (response is eLosCheckResponse.TRUE)
             {
                 player.Out.SendMessage(target.GetName(0, true) + " uncovers you!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 player.Stealth(false);

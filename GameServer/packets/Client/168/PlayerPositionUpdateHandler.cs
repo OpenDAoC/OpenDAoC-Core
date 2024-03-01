@@ -42,19 +42,18 @@ namespace DOL.GS.PacketHandler.Client.v168
                 GamePlayer rider = client.Player;
                 GameNPC steed = rider.Steed;
 
-                // The rider and their steed are never at the exact same position (made worse by a high latency).
-                // So the radius is arbitrary and must not be too low to avoid spamming packets.
-                if (!rider.IsWithinRadius(steed, 1000))
-                {
-                    rider.X = steed.X;
-                    rider.Y = steed.Y;
-                    rider.Z = steed.Z;
-                    rider.Heading = steed.Heading;
-                    rider.MovementStartTick = GameLoop.GameLoopTime;
-                    rider.Out.SendPlayerJump(false);
-                    return;
-                }
-            }
+				// The rider and their steed are never at the exact same position (made worse by a high latency).
+				// So the radius is arbitrary and must not be too low to avoid spamming packets.
+				if (!rider.IsWithinRadius(steed, 1000))
+				{
+					rider.X = steed.X;
+					rider.Y = steed.Y;
+					rider.Z = steed.Z;
+					rider.Heading = steed.Heading;
+					rider.Out.SendPlayerJump(false);
+					return;
+				}
+			}
 
             if (client.Version >= GameClient.eClientVersion.Version1124)
             {
@@ -339,16 +338,10 @@ namespace DOL.GS.PacketHandler.Client.v168
             var flyingflag = packet.ReadShort();
             var flags = (byte)packet.ReadByte();
 
-            client.Player.Heading = (ushort)(headingflag & 0xFFF);
-            if (client.Player.X != realX || client.Player.Y != realY)
-                client.Player.TempProperties.SetProperty(LASTMOVEMENTTICK, client.Player.CurrentRegion.Time);
-            client.Player.X = realX;
-            client.Player.Y = realY;
-            client.Player.Z = realZ;
-
-            // update client zone information for waterlevel and diving
-            if (zoneChange)
-                client.Out.SendPlayerPositionAndObjectID();
+			// Begin ---------- New Area System -----------
+			if (client.Player.CurrentRegion.Time > client.Player.AreaUpdateTick) // check if update is needed
+			{
+				var oldAreas = client.Player.CurrentAreas;
 
             // used to predict current position, should be before
             // any calculation (like fall damage)
@@ -1054,14 +1047,10 @@ namespace DOL.GS.PacketHandler.Client.v168
             client.Player.Z = (int)newPlayerZ;
             client.Player.Heading = (ushort)(newHeading & 0xFFF);
 
-            // used to predict current position, should be before
-            // any calculation (like fall damage)
-            client.Player.MovementStartTick = GameLoop.GameLoopTime; // experimental 0024
-
-            // Begin ---------- New Area System -----------
-            if (client.Player.CurrentRegion.Time > client.Player.AreaUpdateTick) // check if update is needed
-            {
-                var oldAreas = client.Player.CurrentAreas;
+			// Begin ---------- New Area System -----------
+			if (client.Player.CurrentRegion.Time > client.Player.AreaUpdateTick) // check if update is needed
+			{
+				var oldAreas = client.Player.CurrentAreas;
 
                 // Because we may be in an instance we need to do the area check from the current region
                 // rather than relying on the zone which is in the skinned region.  - Tolakram

@@ -845,7 +845,6 @@ namespace DOL.GS.Spells
 
 			return true;
 		}
-
 		public virtual bool CanCastWhileSitting
 		{
 			get
@@ -854,13 +853,9 @@ namespace DOL.GS.Spells
 			}
 		}
 
-
-        private void CheckPlayerLosDuringCastCallback(GamePlayer player, ushort response, ushort sourceOID, ushort targetOID)
+		private void CheckPlayerLosDuringCastCallback(GamePlayer player, eLosCheckResponse response, ushort sourceOID, ushort targetOID)
 		{
-			if (player == null || sourceOID == 0 || targetOID == 0)
-				return;
-			
-			HasLos = (response & 0x100) == 0x100;
+			HasLos = response is eLosCheckResponse.TRUE;
 
 			if (!HasLos && Properties.CHECK_LOS_DURING_CAST_INTERRUPT)
 			{
@@ -871,12 +866,9 @@ namespace DOL.GS.Spells
 			}
 		}
 
-		private void CheckPetLosDuringCastCallback(GameLiving living, ushort response, ushort sourceOID, ushort targetOID)
+		private void CheckPetLosDuringCastCallback(GameLiving living, eLosCheckResponse response, ushort sourceOID, ushort targetOID)
 		{
-			if (living == null || sourceOID == 0 || targetOID == 0)
-				return;
-
-			HasLos = (response & 0x100) == 0x100;
+			HasLos = response is eLosCheckResponse.TRUE;
 
 			if (!HasLos && Properties.CHECK_LOS_DURING_CAST_INTERRUPT)
 				InterruptCasting();
@@ -1116,9 +1108,9 @@ namespace DOL.GS.Spells
 						_lastDuringCastLosCheckTime = GameLoop.GameLoopTime;
 
 						if (Caster is GameNPC npc && npc.Brain is IControlledBrain npcBrain)
-							npcBrain.GetPlayerOwner()?.Out.SendCheckLOS(npc, target, CheckPetLosDuringCastCallback);
+							npcBrain.GetPlayerOwner()?.Out.SendCheckLos(npc, target, CheckPetLosDuringCastCallback);
 						else if (Caster is GamePlayer player)
-							player.Out.SendCheckLOS(player, target, CheckPlayerLosDuringCastCallback);
+							player.Out.SendCheckLos(player, target, CheckPlayerLosDuringCastCallback);
 					}
 				}
 
