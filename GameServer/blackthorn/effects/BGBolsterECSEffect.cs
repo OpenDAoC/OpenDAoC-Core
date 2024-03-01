@@ -153,12 +153,15 @@ namespace DOL.GS
 
 
 
-                int maxItemBonus = (int)(OwnerPlayer.BolsterLevel * 1.5);
-                int currentItemBonus = (int)(OwnerPlayer.Level * 1.5);
-                int toGive = maxItemBonus - currentItemBonus;
 
                 foreach (eProperty property in statProperties)
                 {
+                    int maxItemBonus = (int)(OwnerPlayer.BolsterLevel * 1.5);
+                    int currentItemBonus = (int)((double)OwnerPlayer.ItemBonus[property]);
+                    if (currentItemBonus >= OwnerPlayer.Level) currentItemBonus = OwnerPlayer.Level;
+
+                    int toGive = maxItemBonus - currentItemBonus;
+                    // qOwnerPlayer.Say($"Giving {toGive} {property}| current is {currentItemBonus} max is {maxItemBonus}");
                     OwnerPlayer.AbilityBonus[(int)property] += toGive;
                     AddGivenAbilityBonus(property, toGive);
                 }

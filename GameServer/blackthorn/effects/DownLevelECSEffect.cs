@@ -108,7 +108,8 @@ namespace DOL.GS
                     var availableSpellGrps = availableSpells.GroupBy(item => new { item.SpellType, item.Target, item.Group, item.IsAoE, item.IsInstantCast, item.HasSubSpell });
                     int index = 0;
 
-              
+
+                    //OwnerPlayer.Say($"{spellLine.KeyName} - Level {spellLine.Level} - {mult} - {OwnerPlayer.DownLevelTo} currentSpellGrps {currentSpellGrps.ToList().Count}, availableSpellGrps {availableSpellGrps.ToList().Count}  ");
                     foreach (var grp in availableSpellGrps)
                     {
                         var grpAvailableSpells = grp.ToList().OrderBy(a => a.Level).ToList();
@@ -117,6 +118,7 @@ namespace DOL.GS
                         for (int i = 0; i < grpCurrentSpells.Count; i++)
                         {
                             var spell = grpCurrentSpells[i];
+                            
                             //available = 5
                             //current = 3
 
@@ -126,10 +128,19 @@ namespace DOL.GS
                             //Console.WriteLine("loop " + i + " " + grp.Key.SpellType + " grp: " + grp.Key.Group + "  -- grpAvailableSpells:" + grpAvailableSpells.ToList().Count + " available grpCurrentSpells:" + grpCurrentSpells.ToList().Count);
                             int sindex = (grpAvailableSpells.Count - grpCurrentSpells.Count) + i;
                             //Console.WriteLine($"Index {sindex} length {grpAvailableSpells.Count}");
-                            if (sindex > grpAvailableSpells.Count) continue;
-                            if (sindex < 0) continue;
+                            if (sindex > grpAvailableSpells.Count)
+                            {
+                                //OwnerPlayer.Say($"{spell.Name} cant be downgraded {sindex}");
+                                continue;
+                            }
+                            if (sindex < 0)
+                            {
+
+                                //OwnerPlayer.Say($"{spell.Name} stage 2 cant be downgraded {sindex}");
+                                continue;
+                            }
                             var upgradedSpell = grpAvailableSpells[(grpAvailableSpells.Count - grpCurrentSpells.Count) + i];
-                            //OwnerPlayer.Say($"{spell.Name} downgraded to {upgradedSpell.Name}");
+                           // OwnerPlayer.Say($"{spell.Name} downgraded to {upgradedSpell.Name}");
                             //var upgradedSpell = grpAvailableSpells[grpAvailableSpells.Count - (i + 1)];
                             spellMapping.TryAdd(spell.ID, upgradedSpell);
                         }
@@ -148,35 +159,39 @@ namespace DOL.GS
 
 
 
-                int maxItemBonus = (int)((double)OwnerPlayer.BolsterLevel * 1.5);
-                int currentItemBonus = (int)((double)OwnerPlayer.Level * 1.5);
-                int toGive = (maxItemBonus - currentItemBonus);
                 //OwnerPlayer.Say($"Receiving {toGive} to stats");
                 foreach (eProperty property in statProperties)
                 {
+
+                    int maxItemBonus = (int)((double)OwnerPlayer.BolsterLevel * 1.5);
+                    //int currentItemBonus = (int)((double)OwnerPlayer.Level * 1.5);
+                    int currentItemBonus = (int)((double)OwnerPlayer.ItemBonus[property]);
+                    if (currentItemBonus >= OwnerPlayer.Level) currentItemBonus = OwnerPlayer.Level;
+                    int toGive = (maxItemBonus - currentItemBonus);
+                    //OwnerPlayer.Say($"Receiving {toGive} to {property} (bolstering to {OwnerPlayer.BolsterLevel})");
                     OwnerPlayer.BlackthornCategory[(int)property] += toGive;
                     AddGivenAbilityBonus(property, toGive);
                 }
 
 
                 int prim = 0;
-                for (int i = OwnerPlayer.LevelToUse; i > Math.Max((int)OwnerPlayer.Level, (int)5); i--)
+                for (int i = Math.Max((int)OwnerPlayer.LevelToUse, (int)5); i <  OwnerPlayer.Level; i++)
                 {
                     if (OwnerPlayer.CharacterClass.PrimaryStat != eStat.UNDEFINED)
                     {
-                        OwnerPlayer.BlackthornCategory[(int)OwnerPlayer.CharacterClass.PrimaryStat] += 1;
-                        AddGivenAbilityBonus((eProperty)OwnerPlayer.CharacterClass.PrimaryStat, 1);
+                        OwnerPlayer.BlackthornCategory[(int)OwnerPlayer.CharacterClass.PrimaryStat] -= 1;
+                        AddGivenAbilityBonus((eProperty)OwnerPlayer.CharacterClass.PrimaryStat, -1);
                         prim += 1;
                     }
                     if (OwnerPlayer.CharacterClass.SecondaryStat != eStat.UNDEFINED && ((i - 6) % 2 == 0))
                     {
-                        OwnerPlayer.BlackthornCategory[(int)OwnerPlayer.CharacterClass.SecondaryStat] += 1;
-                        AddGivenAbilityBonus((eProperty)OwnerPlayer.CharacterClass.SecondaryStat, 1);
+                        OwnerPlayer.BlackthornCategory[(int)OwnerPlayer.CharacterClass.SecondaryStat] -= 1;
+                        AddGivenAbilityBonus((eProperty)OwnerPlayer.CharacterClass.SecondaryStat, -1);
                     }
                     if (OwnerPlayer.CharacterClass.TertiaryStat != eStat.UNDEFINED && ((i - 6) % 3 == 0))
                     {
-                        OwnerPlayer.BlackthornCategory[(int)OwnerPlayer.CharacterClass.TertiaryStat] += 1;
-                        AddGivenAbilityBonus((eProperty)OwnerPlayer.CharacterClass.TertiaryStat, 1);
+                        OwnerPlayer.BlackthornCategory[(int)OwnerPlayer.CharacterClass.TertiaryStat] -= 1;
+                        AddGivenAbilityBonus((eProperty)OwnerPlayer.CharacterClass.TertiaryStat, -1);
                     }
                 }
 

@@ -83,7 +83,11 @@ namespace DOL.GS.Commands
                             client.Player.Out.SendMessage($"Enter a level below your current level", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                             return;
                         }
-
+                        player.EffectList.CancelAll();
+                        if (player.ControlledBrain != null)
+                        {
+                            player.CommandNpcRelease();
+                        }
 
 
                         ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(player, eEffect.DownLevel);

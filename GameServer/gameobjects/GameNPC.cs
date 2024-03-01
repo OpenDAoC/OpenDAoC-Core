@@ -4613,11 +4613,18 @@ namespace DOL.GS
         {
 			if (player.Bolstered)
 			{
+				double conLevel = GameObject.GetConLevel(player.LevelToUse, this.Level);
+				//Console.WriteLine($"({this.Level}) {this.Name} conLevel {conLevel}, {player.LevelToUse}, {this.Level}");
+				double doo = GameObject.GetLevelFromCon(player.Level, conLevel);
+				return (byte)doo;
+				/*
+				 * pre 2024
+				 * 
 				//Player lvltouse = 35, this level = 33
 				//diff is 2
                 int diff = (int)player.LevelToUse - (int)this.Level;
 				//Console.WriteLine($"{ player.Name} - {Name} Diff is {diff}  lvl: {this.Level}  lvl:{player.LevelToUse}");
-				return (byte)(player.Level - diff);
+				return (byte)(player.Level - diff);*/
 			}
             return base.GetDisplayLevel(player);
         }
