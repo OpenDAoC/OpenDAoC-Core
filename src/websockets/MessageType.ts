@@ -1,0 +1,8 @@
+export enum MessageType {
+    Login = 1,
+    PlayerInspect = 2,
+    MarketResults = 3,
+    OpenWindow = 4,
+    UpdateInventory = 5,
+    ClientState = 6
+}

@@ -1,0 +1,97 @@
+{
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "beforeBuildCommand": "npm run build",
+    "devPath": "http://localhost:1420",
+    "distDir": "../dist"
+  },
+  "package": {
+    "productName": "Blackthorn Launcher",
+    "version": "0.0.5"
+  },
+  "tauri": {
+    "allowlist": {
+      "all": true,
+      "fs": {
+        "all": true,
+        "scope": [
+          "**"
+        ]
+      },
+      "http": {
+        "scope": [
+          "http://localhost:5000/*",
+          "http://localhost:5001/*",
+          "http://49.13.73.75:5000/*",
+          "http://49.13.73.75:5001/*"
+        ],
+        "all": true,
+        "request": true
+      },
+      "shell": {
+        "all": false,
+        "open": true,
+        "scope": [
+          {
+            "name": "opendaoc",
+            "cmd": "connect.exe",
+            "args": [
+              {
+                "validator": "\\S+"
+              },
+              {
+                "validator": "\\S+"
+              },
+              {
+                "validator": "\\S+"
+              },
+              {
+                "validator": "\\S+"
+              }
+            ]
+          }
+        ]
+      },
+      "window": {
+        "create": true
+      }
+    },
+    "bundle": {
+      "active": true,
+      "targets": "all",
+      "identifier": "com.blackthorn",
+      "icon": [
+        "icons/32x32.png",
+        "icons/128x128.png",
+        "icons/128x128@2x.png",
+        "icons/icon.icns",
+        "icons/icon.ico"
+      ]
+    },
+    "security": {
+      "csp": null
+    },
+    "windows": [
+      {
+        "fullscreen": false,
+        "decorations": false,
+        "resizable": false,
+        "title": "bt-launcher",
+        "width": 800,
+        "height": 600,
+        "transparent": true
+      }
+    ],
+    "updater": {
+      "active": true,
+      "endpoints": [
+        "https://blackthorn-daoc.com/api/patcher?target={{target}}&version={{current_version}}&arch={{arch}}"
+      ],
+      "windows": {
+        "installMode": "passive"
+      },
+      "dialog": true,
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDMzN0MxMzNDQUQ2ODAyRUEKUldUcUFtaXRQQk44TXc5R3RVWDh1cEljZGRVNmN0TmkxY0hQZGZvN3NXQnhma1dvQ2hNMnpaSDcK"
+    }
+  }
+}

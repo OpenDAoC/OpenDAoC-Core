@@ -1,0 +1,273 @@
+#root {
+  text-align: center;
+}
+
+.logo {
+  height: 6em;
+  padding: 1.5em;
+  will-change: filter;
+  transition: filter 300ms;
+}
+
+.logo:hover {
+  filter: drop-shadow(0 0 2em #646cffaa);
+}
+
+.logo.react:hover {
+  filter: drop-shadow(0 0 2em #61dafbaa);
+}
+
+@keyframes logo-spin {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  a:nth-of-type(2) .logo {
+    animation: logo-spin infinite 20s linear;
+  }
+}
+
+.card {
+  padding: 2em;
+}
+
+.read-the-docs {
+  color: #888;
+}
+
+.daocbutton {
+  background-image: url("/button_normal.png");
+  background-size: contain;
+  width: 120px;
+  height: 32px;
+  line-height: 16px !important;
+}
+
+.daocbutton:hover {
+
+  background-image: url("/button_hover.png");
+}
+
+.daocbuttonSelected {
+  background-image: url("/button_hover.png");
+  background-size: contain;
+  width: 120px;
+  height: 32px;
+  line-height: 16px !important;
+}
+
+.daocInput {
+  background-image: url("/client//input.png");
+  background-size: contain;
+  width: 204px;
+  height: 44px;
+  line-height: 18px !important;
+  border: none;
+}
+
+.daocInputSmall {
+
+  background-image: url("/client//inputsmall.png");
+  background-size: contain;
+  width: 80px;
+  height: 44px;
+  line-height: 18px !important;
+  border: none;
+  background-color: transparent;
+}
+
+.daocInputSmaller {
+
+  background-image: url("/client//inputsmaller.png");
+  text-align: center;
+  padding: 0px 5px;
+  background-size: contain;
+  width: 50px;
+  height: 44px;
+  line-height: 18px !important;
+  border: none;
+  background-color: transparent;
+}
+
+input::-webkit-outer-spin-button,
+input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* Firefox */
+input[type=number] {
+  -moz-appearance: textfield;
+}
+
+
+.silver {
+  color: rgb(192, 192, 192);
+}
+
+.outlineText {
+  -webkit-text-stroke: 0.01em black;
+}
+
+.daocCheckbox {
+
+  background: url(/client/unchecked.png);
+  background-size: cover;
+  width: 20px;
+  height: 20px;
+  content: ' ';
+}
+
+.daocCheckbox.toggled {
+
+  background: url(/client/checked.png);
+  background-size: cover;
+}
+
+.charCreationButton {
+  @apply cursor-pointer;
+  line-height: 0px;
+  aspect-ratio: 4.636 / 1;
+  background: url(/client/charbutton_normalups.jpg);
+  background-size: cover;
+  color: rgb(192, 192, 192);
+
+  .text {
+    position: relative;
+    top: -1px
+  }
+}
+
+.charCreationButton.current {
+  color: rgb(255, 192, 0);
+  background: url(/client/charbutton_pressedups.jpg);
+  background-size: cover;
+}
+
+.charCreationButton:hover {
+  color: #FF0000;
+  background: url(/client/charbutton_normalhighlightups.jpg);
+  background-size: cover;
+}
+
+.charCreationButton:disabled {
+  background: url(/client/charbutton_disabledups.jpg);
+  background-size: cover;
+  color: rgb(128, 128, 128);
+}
+
+
+
+.toggleButton {
+  @apply cursor-pointer text-2xl;
+  line-height: 0px;
+  color: rgb(192, 192, 192);
+
+  .text {
+    position: relative;
+    top: -4px
+  }
+}
+
+.toggleButton.current {
+  color: rgb(255, 192, 0) !important;
+  background: url(/client/charbutton_pressedups.jpg);
+  background-size: cover;
+}
+
+.toggleButton:hover {
+  color: #FF0000;
+}
+
+.toggleButton:disabled {
+  background: url(/client/charbutton_disabledups.jpg);
+  background-size: cover;
+  color: rgb(128, 128, 128);
+}
+
+.slot {
+
+  background: url(/client/slot.png);
+  background-size: cover;
+  aspect-ratio: 1 / 1;
+}
+
+.bg {
+
+  background: url(/client/bg.jpg);
+  background-size: cover;
+}
+
+.bg2 {
+
+  background: url(/client/bg2.jpg);
+  background-size: cover;
+}
+
+
+.baseButton {
+  @apply bg-neutral-800 border border-neutral-600 rounded-md cursor-pointer;
+}
+
+.baseButton:disabled {
+  @apply opacity-30;
+}
+
+.daoc-gray {
+  color: #A5A5A5;
+}
+
+.daoc-yellow {
+  color: #F6EF00;
+}
+
+.daoc-green {
+  color: #94EF7B;
+}
+
+.daoc-blue {
+  color: #6363FB;
+}
+
+.daoc-orange {
+  color: #FE8331;
+}
+
+.daoc-red {
+  color: #F50000;
+}
+
+.daoc-purple {
+  color: #AD29F2;
+}
+
+.bg_80p {
+
+  background: url(/client/bg_80p.jpg);
+  background-size: cover;
+  @apply pl-[11px] pr-[35px]
+}
+.bg_61p {
+
+  background: url(/client/bg_61p.jpg);
+  background-size: cover;
+}
+
+
+.alignMiddle {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.alignMiddle2 {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}

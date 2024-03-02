@@ -1,0 +1,28 @@
+[package]
+name = "bt-launcher"
+version = "0.0.0"
+description = "Blackthorn Launcher"
+authors = ["you"]
+license = ""
+repository = ""
+edition = "2021"
+
+# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+
+[build-dependencies]
+tauri-build = { version = "1.5", features = [] }
+
+[dependencies]
+tauri = { version = "1.5", features = [ "updater", "api-all" ] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+active-win-pos-rs = "0.8"
+tauri-plugin-websocket = { git = "https://github.com/tauri-apps/plugins-workspace", branch = "v1" }
+winapi = { version = "0.3", features = ["winuser"] }
+raw-window-handle = "0.4"
+windows = "0.23.0"
+
+[features]
+# this feature is used for production builds or when `devPath` points to the filesystem
+# DO NOT REMOVE!!
+custom-protocol = ["tauri/custom-protocol"]

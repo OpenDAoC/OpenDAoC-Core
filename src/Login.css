@@ -1,0 +1,167 @@
+.logo.vite:hover {
+  filter: drop-shadow(0 0 2em #747bff);
+}
+
+.logo.react:hover {
+  filter: drop-shadow(0 0 2em #61dafb);
+}
+
+.launcherBg {
+  background-image: url('/launcherbg.png');
+  background-size: cover;
+}
+
+.testbg1 {
+  background-image: url('/test/DarkMid.jpg');
+  background-size: cover;
+  opacity: 0.2;
+}
+
+.testbg2 {
+  background-image: url('/test/bg2.jpg');
+  background-size: cover;
+  opacity: 0.2;
+}
+
+.testbg3 {
+  background-image: url('/test/DarkMid.jpg');
+  background-size: cover;
+  opacity: 0.2;
+}
+
+.animLauncherBg {
+
+  animation-name: myanim;
+  animation-iteration-count: infinite;
+  animation-duration: 10s;
+  animation-direction: forwards;
+  opacity: 0.5;
+}
+
+@keyframes myanim {
+  0% {
+    background-image: url('/test/TNN.jpg');
+    background-size: cover;
+    opacity: 0.5;
+  }
+
+  16% {
+    opacity: 0.2;
+  }
+
+  33% {
+    background-image: url('/test/Camelot.jpg');
+    background-size: cover;
+    opacity: 0.5;
+  }
+
+  49% {
+    opacity: 0.2;
+  }
+
+  66% {
+    background-image: url('/test/Jord3.jpg');
+    background-size: cover;
+    opacity: 0.5;
+  }
+
+  82% {
+    opacity: 0.2;
+  }
+
+  100% {
+    background-image: url('/test/TNN.jpg');
+    background-size: cover;
+    opacity: 0.5;
+  }
+}
+
+.fadein {
+  opacity: 0;
+  position: absolute;
+  -webkit-animation-name: fade;
+  -webkit-animation-iteration-count: infinite;
+  -webkit-animation-duration: 30s;
+  animation-name: fade;
+  animation-iteration-count: infinite;
+  animation-duration: 30s;
+  @apply rounded-lg;
+}
+/*
+@-webkit-keyframes fade {
+  0% {
+    opacity: 0.5;
+  }
+
+  16% {
+    opacity: 0
+  }
+
+  100% {
+    opacity: 0;
+  }
+}*/
+
+@keyframes fade {
+  0% {
+    opacity: 0;
+  }
+
+  16% {
+    opacity: 0.5
+  }
+
+  32% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+#f1 {
+}
+#f2 {
+  animation-delay: 5s;
+}
+
+#f3 {
+  animation-delay: 10s;
+}
+
+#f4 {
+  animation-delay: 15s;
+}
+#f5 {
+  animation-delay: 20s;
+}
+#f6 {
+  animation-delay: 25s;
+}
+
+.titlebar {
+  height: 30px;
+  background: transparent;
+  user-select: none;
+  display: flex;
+  justify-content: flex-end;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  @apply rounded-t-lg;
+
+  border-top-left-radius: 1px;
+}
+.titlebar-button {
+  background: transparent;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  width: 30px;
+  height: 30px;
+  @apply text-white cursor-pointer;
+}
+.titlebar-button:hover {
+  
+  @apply text-yellow-500 bg-transparent;
+}
