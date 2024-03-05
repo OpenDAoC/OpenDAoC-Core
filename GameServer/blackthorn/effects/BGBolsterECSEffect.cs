@@ -26,6 +26,25 @@ namespace DOL.GS
 
         public override bool HasPositiveEffect { get { return true; } }
 
+        public override List<string> DelveInfo()
+        {
+            if (OwnerPlayer == null)
+            {
+                return null;
+            }
+            var lis = new List<string>()
+            {
+                $"Your level has been temporarily scaled up to Level {OwnerPlayer?.BolsterLevel} from Level {OwnerPlayer.Level}\n",
+                $"Stats Gained:"
+            };
+            foreach (var kvp in givenAbilityBonuses)
+            {
+                if (kvp.Value == 0) continue;
+                lis.Add($"{kvp.Value} {SkillBase.GetPropertyName(kvp.Key)}");
+            }
+            return lis;
+        }
+
         List<eProperty> statProperties = new List<eProperty>()
         {
             eProperty.Strength,
@@ -153,14 +172,32 @@ namespace DOL.GS
 
 
 
-
+                List<eProperty> classStats = new List<eProperty>()
+                {
+                    (eProperty)OwnerPlayer.CharacterClass.PrimaryStat,
+                    (eProperty)OwnerPlayer.CharacterClass.SecondaryStat,
+                    (eProperty)OwnerPlayer.CharacterClass.TertiaryStat,
+                    eProperty.Constitution
+                };
                 foreach (eProperty property in statProperties)
                 {
-                    int maxItemBonus = (int)(OwnerPlayer.BolsterLevel * 1.5);
-                    int currentItemBonus = (int)((double)OwnerPlayer.ItemBonus[property]);
-                    if (currentItemBonus >= OwnerPlayer.Level) currentItemBonus = OwnerPlayer.Level;
+                    int maxItemBonus = (int)((double)OwnerPlayer.BolsterLevel * 1.5);
+                    //int currentItemBonus = (int)((double)OwnerPlayer.Level * 1.5);
 
-                    int toGive = maxItemBonus - currentItemBonus;
+
+                    int currentItemBonus = (int)((double)OwnerPlayer.ItemBonus[property]);
+                    if (currentItemBonus >= OwnerPlayer.Level * 1.5) currentItemBonus = (int)(OwnerPlayer.Level * 1.5);
+
+                    double currentPercentage = (double)currentItemBonus / (double)(OwnerPlayer.Level * 1.5);
+                    if (classStats.Contains(property) && currentPercentage < 0.3)
+                    {
+                        currentPercentage = 0.3;
+                    }
+
+                    int targetItemBonus = (int)(currentPercentage * maxItemBonus);
+
+                    int toGive = (targetItemBonus - currentItemBonus);
+
                     // qOwnerPlayer.Say($"Giving {toGive} {property}| current is {currentItemBonus} max is {maxItemBonus}");
                     OwnerPlayer.AbilityBonus[(int)property] += toGive;
                     AddGivenAbilityBonus(property, toGive);

@@ -1523,7 +1523,7 @@ namespace DOL.GS.Quests
                             // m_questPlayer.AddQuest
 
                             p.Out.SendQuestRewardWindow(o, p, this);
-                        } else
+                        } else if (!DBDataQuest.Autocomplete)
                         {
 
                             CheckOfferQuest(p, o);

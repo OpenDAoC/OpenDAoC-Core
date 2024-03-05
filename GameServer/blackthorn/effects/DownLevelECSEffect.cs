@@ -20,6 +20,25 @@ namespace DOL.GS
             EffectService.RequestStartEffect(this);
         }
 
+        public override List<string> DelveInfo()
+        {
+            if (OwnerPlayer == null)
+            {
+                return null;
+            }
+            var lis = new List<string>()
+            {
+                $"Cancel this effect at any time to return to your normal level\n\n",
+                $"Your level has been temporarily scaled down to Level {OwnerPlayer?.BolsterLevel} from Level {OwnerPlayer.Level}\n",
+                $"Stats Gained:"
+            };
+            foreach (var kvp in givenAbilityBonuses)
+            {
+                if (kvp.Value == 0) continue;
+                lis.Add($"{kvp.Value} {SkillBase.GetPropertyName(kvp.Key)}");
+            }
+            return lis;
+        }
 
         public override ushort Icon { get { return 2045; } }
         public override string Name { get { return LanguageMgr.GetTranslation(OwnerPlayer.Client, "Level Reduced"); } }
@@ -160,14 +179,35 @@ namespace DOL.GS
 
 
                 //OwnerPlayer.Say($"Receiving {toGive} to stats");
+                List<eProperty> classStats = new List<eProperty>()
+                {
+                    (eProperty)OwnerPlayer.CharacterClass.PrimaryStat,
+                    (eProperty)OwnerPlayer.CharacterClass.SecondaryStat,
+                    (eProperty)OwnerPlayer.CharacterClass.TertiaryStat,
+                    eProperty.Constitution
+                };
                 foreach (eProperty property in statProperties)
                 {
 
                     int maxItemBonus = (int)((double)OwnerPlayer.BolsterLevel * 1.5);
                     //int currentItemBonus = (int)((double)OwnerPlayer.Level * 1.5);
+
+                    
                     int currentItemBonus = (int)((double)OwnerPlayer.ItemBonus[property]);
-                    if (currentItemBonus >= OwnerPlayer.Level) currentItemBonus = OwnerPlayer.Level;
-                    int toGive = (maxItemBonus - currentItemBonus);
+                    if (currentItemBonus >= OwnerPlayer.Level * 1.5) currentItemBonus = (int)(OwnerPlayer.Level * 1.5);
+
+                    double currentPercentage = (double)currentItemBonus / (double)(OwnerPlayer.Level * 1.5);
+                    if (classStats.Contains(property) && currentPercentage < 0.3)
+                    {
+                        currentPercentage = 0.3;
+                    }
+
+                    int targetItemBonus = (int)(currentPercentage * maxItemBonus);
+
+                    int toGive = (targetItemBonus - currentItemBonus);
+                    //OwnerPlayer.Say($"{SkillBase.GetPropertyName(property)}: currentItemBonus {currentItemBonus}, Currently got {currentPercentage}% , targetItemBonus: {targetItemBonus}");
+                    //OwnerPlayer.Say($"Giving {toGive}");
+
                     //OwnerPlayer.Say($"Receiving {toGive} to {property} (bolstering to {OwnerPlayer.BolsterLevel})");
                     OwnerPlayer.BlackthornCategory[(int)property] += toGive;
                     AddGivenAbilityBonus(property, toGive);
@@ -209,7 +249,8 @@ namespace DOL.GS
                 OwnerPlayer.BlackthornCategory[(int)eProperty.ArmorFactor] += afBuff;
                 AddGivenBuffBonus4Bonus(eProperty.ArmorFactor, afBuff);
 
-
+                OwnerPlayer.Health = OwnerPlayer.MaxHealth;
+                OwnerPlayer.UpdatePlayerStatus();
 
                 OwnerPlayer.Out.SendUpdatePlayer();
               

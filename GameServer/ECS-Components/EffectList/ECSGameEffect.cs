@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using DOL.Database;
 using DOL.GS.Spells;
 
@@ -73,6 +74,11 @@ namespace DOL.GS
         /// Whether this effect is positive.
         /// </summary>
         public virtual bool HasPositiveEffect => false;
+
+        public virtual List<string> DelveInfo()
+        {
+            return null;
+        }
 
         /// Whether this effect should trigger an immunity when it expires.
         public bool TriggersImmunity = false;
