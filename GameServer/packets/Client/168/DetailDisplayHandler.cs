@@ -510,17 +510,14 @@ namespace DOL.GS.PacketHandler.Client.v168
 						ECSGameSpellEffect spellEffect = foundEffect as ECSGameSpellEffect;
 						if (foundEffect == null)
 						{
-							if (client.Account.PrivLevel > 1)
+                            var delve = foundEffect.DelveInfo();
+                            if (delve != null)
                             {
-                                var delve = foundEffect.DelveInfo();
-                                if (delve != null)
-                                {
-                                    objectInfo.AddRange(delve);
-                                }
-								else
-                                {
-                                    objectInfo.Add("Error: This is missing an effect");
-                                }
+                                objectInfo.AddRange(delve);
+                            }
+                            else
+                            {
+                                objectInfo.Add("Error: This is missing an effect");
                             }
                             break;
 						}
@@ -528,17 +525,14 @@ namespace DOL.GS.PacketHandler.Client.v168
 						// [Takii] This part needs a refactor since it assumes all effects come from spells.
 						if (spellEffect is null)
 						{
-                            if (client.Account.PrivLevel > 1)
+                            var delve = foundEffect.DelveInfo();
+                            if (delve != null)
                             {
-                                var delve = foundEffect.DelveInfo();
-                                if (delve != null)
-                                {
-                                    objectInfo.AddRange(delve);
-                                }
-                                else
-                                {
-                                    objectInfo.Add("Error: SpellEffect is null");
-                                }
+                                objectInfo.AddRange(delve);
+                            }
+                            else
+                            {
+                                objectInfo.Add("Error: SpellEffect is null");
                             }
 
                             break;
