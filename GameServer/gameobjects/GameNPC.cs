@@ -11,6 +11,7 @@ using DOL.GS.ServerProperties;
 using DOL.GS.Styles;
 using DOL.Language;
 using ECS.Debug;
+using log4net.Core;
 using System;
 using System.Collections;
 using System.Collections.Concurrent;
@@ -4614,9 +4615,14 @@ namespace DOL.GS
 			if (player.Bolstered)
 			{
 				double conLevel = GameObject.GetConLevel(player.LevelToUse, this.Level);
-				//Console.WriteLine($"({this.Level}) {this.Name} conLevel {conLevel}, {player.LevelToUse}, {this.Level}");
 				double doo = GameObject.GetLevelFromCon(player.Level, conLevel);
-				return (byte)doo;
+				if (player.LevelToUse <= 10)
+				{
+					doo = doo + 1;
+				}
+                int constep = Math.Max(1, (player.Level + 10) / 10);
+                //Console.WriteLine($"({this.Level}) {this.Name} conLevel {conLevel}, {player.LevelToUse}, playerLevel {player.Level} returning {doo}, constep: {constep}");
+                return (byte)doo;
 				/*
 				 * pre 2024
 				 * 

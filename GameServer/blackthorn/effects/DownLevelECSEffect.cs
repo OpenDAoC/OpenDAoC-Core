@@ -30,12 +30,12 @@ namespace DOL.GS
             {
                 $"Cancel this effect at any time to return to your normal level\n\n",
                 $"Your level has been temporarily scaled down to Level {OwnerPlayer?.BolsterLevel} from Level {OwnerPlayer.Level}\n",
-                $"Stats Gained:"
+                $"Stats Lost:"
             };
             foreach (var kvp in givenAbilityBonuses)
             {
                 if (kvp.Value == 0) continue;
-                lis.Add($"{kvp.Value} {SkillBase.GetPropertyName(kvp.Key)}");
+                lis.Add($"{Math.Abs(kvp.Value)} {SkillBase.GetPropertyName(kvp.Key)}");
             }
             return lis;
         }

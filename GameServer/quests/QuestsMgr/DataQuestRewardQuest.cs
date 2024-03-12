@@ -1517,16 +1517,17 @@ namespace DOL.GS.Quests
                     Console.WriteLine($"Notify :) " + this.ID + " - " + this.ClientQuestID);
                     if (p != null && o != null)
                     {
+                        if (this.CheckQuestQualification(p)) { 
+                            if (DBDataQuest.Autocomplete) 
+                            { 
+                                // m_questPlayer.AddQuest
 
-                        if (DBDataQuest.Autocomplete && this.CheckQuestQualification(p)) 
-                        { 
-                            // m_questPlayer.AddQuest
+                                p.Out.SendQuestRewardWindow(o, p, this);
+                            } else if (!DBDataQuest.Autocomplete)
+                            {
 
-                            p.Out.SendQuestRewardWindow(o, p, this);
-                        } else if (!DBDataQuest.Autocomplete)
-                        {
-
-                            CheckOfferQuest(p, o);
+                                CheckOfferQuest(p, o);
+                            }
                         }
                     }
 
@@ -1569,13 +1570,9 @@ namespace DOL.GS.Quests
                     if (goal.IsAchieved) continue;
                     if (goal.RequirementType != e.Name)
                     {
-                        Console.WriteLine($"Goal step RequirementType {goal.RequirementType} does not match {e.Name}");
+                        //Console.WriteLine($"Goal step RequirementType {goal.RequirementType} does not match {e.Name}");
                         continue;
                     }
-                    Console.WriteLine("Checkiiiiiing" + goal.RequirementType);
-                    Console.WriteLine("Checkiiiiiing" + goal.RequirementType);
-                    Console.WriteLine("Checkiiiiiing" + goal.RequirementType);
-                    Console.WriteLine("Checkiiiiiing" + goal.RequirementType);
                     Console.WriteLine("Checkiiiiiing" + goal.RequirementType);
                     bool advanceStep = false;
                     if (goal.Requirement == null)
@@ -1624,6 +1621,7 @@ namespace DOL.GS.Quests
                         log.Error($"Quest {DBDataQuest.ID} is completely finished, but there's optional rewards... that's an issue");
                     }
                 }
+                
 
                 // Player completes a /search command in quest area
                 //if (e == GamePlayerEvent.SearchArea)
