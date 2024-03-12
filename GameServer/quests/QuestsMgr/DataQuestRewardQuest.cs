@@ -1376,6 +1376,10 @@ namespace DOL.GS.Quests
                         }
                         m_questPlayer.Out.SendQuestListUpdate();
                     }
+                    foreach (GameNPC npc in m_questPlayer.GetNPCsInRadius(WorldMgr.VISIBILITY_DISTANCE))
+                    {
+                        UpdateQuestIndicator(npc, m_questPlayer);
+                    }
 
                     // Then say any source text for the new step
                     /* TODO maybe put something here to support text after receiving a quest item or something
@@ -1603,10 +1607,7 @@ namespace DOL.GS.Quests
 
                     }
                 }
-                foreach (GameNPC npc in m_questPlayer.GetNPCsInRadius(WorldMgr.VISIBILITY_DISTANCE))
-                {
-                    UpdateQuestIndicator(npc, m_questPlayer);
-                }
+               
 
                 var remainingSteps = Goals.Where(a => a.IsAchieved == false).ToList();
                 if (remainingSteps.Count == 0)

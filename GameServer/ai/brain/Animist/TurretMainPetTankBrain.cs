@@ -20,7 +20,7 @@ using DOL.GS;
 
 namespace DOL.AI.Brain
 {
-    public class TurretMainPetTankBrain : TurretMainPetBrain
+    public class TurretMainPetTankBrain : TurretBrain
     {
         public TurretMainPetTankBrain(GameLiving owner) : base(owner) { }
 
