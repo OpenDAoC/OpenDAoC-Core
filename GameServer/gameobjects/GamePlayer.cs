@@ -907,81 +907,25 @@ namespace DOL.GS
         #endregion
 
         #region Player Linking Dead
-        /// <summary>
-        /// Callback method, called when the player went linkdead
-        /// </summary>
-        /// <param name="callingTimer">the timer</param>
-        /// <returns>0</returns>
-        protected int LinkdeathTimerCallback(AuxECSGameTimer callingTimer)
+
+        private LinkDeathTimer _linkDeathTimer;
+
+        public bool HasLinkDeathTimerActive => _linkDeathTimer?.IsAlive == true;
+
+        public bool OnUpdatePosition()
         {
-            // Other clients will forget about us if we don't keep sending them packets
-            // Doesn't work well with dead characters
-            if (IsAlive && ObjectState == eObjectState.Active)
-            {
-                foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
-                {
-                    player.Client.Out.SendPlayerForgedPosition(this);
-                }
-            }
-            
-            // Keep the callback alive until SECONDS_TO_QUIT_ON_LINKDEATH has passed
-            if (!this.IsSimulatedPlayer && Client.LinkDeathTime + SECONDS_TO_QUIT_ON_LINKDEATH * 1000 >= GameLoop.GameLoopTime && IsAlive)
-                return callingTimer.Interval;
+            if (_linkDeathTimer == null)
+                return true;
 
-            // If we died during our callback time we release
-            try
-            {
-                if (!IsAlive)
-                {
-                    Release(m_releaseType, true);
-
-                    if (log.IsInfoEnabled)
-                        log.InfoFormat("Linkdead player {0}({1}) was auto-released from death!", Name, Client.Account.Name);
-                }
-
-                CraftingProgressMgr.FlushAndSaveInstance(this);
-                SaveIntoDatabase();
-            }
-            finally
-            {
-                Client.Quit();
-            }
-
-            return 0;
+            _linkDeathTimer.Stop();
+            MoveTo(_linkDeathTimer.LocationAtLinkDeath);
+            _linkDeathTimer = null;
+            return false;
         }
 
-        public void OnLinkdeath()
+        public void OnLinkDeath()
         {
-            if (log.IsInfoEnabled)
-                log.InfoFormat("Player {0}({1}) went linkdead!", Name, Client.Account.Name);
-
-            // Unshade necromancers.
-            if (Client.Player.CharacterClass.Player.IsShade)
-                Client.Player.CharacterClass.Player.Shade(false);
-
-            // Dead link-dead players release on live servers.
-            if (!IsAlive)
-            {
-                Release(m_releaseType, true);
-
-                if (log.IsInfoEnabled)
-                    log.InfoFormat("Linkdead player {0}({1}) was auto-released from death!", Name, Client.Account.Name);
-
-                SaveIntoDatabase();
-                Client.Quit();
-                return;
-            }
-
-            // Stop player if he's running.
-            CurrentSpeed = 0;
-
-            foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
-            {
-                if (player == this || player.ObjectState != eObjectState.Active)
-                    continue;
-            }
-
-            UpdateEquipmentAppearance();
+            CurrentSpeed = 0; // Stop player if he's running.
             LeaveHouse();
 
             if (m_quitTimer != null)
@@ -991,19 +935,19 @@ namespace DOL.GS
             }
 
             if (log.IsInfoEnabled)
-                log.InfoFormat("Linkdead player {0}({1}) will quit in {2}", Name, Client.Account.Name, SECONDS_TO_QUIT_ON_LINKDEATH);
+                log.InfoFormat("Linkdead player {0}({1}) will quit in {2} seconds", Name, Client.Account.Name, SECONDS_TO_QUIT_ON_LINKDEATH);
 
             // Keep link-dead characters in game.
-            new AuxECSGameTimer(this, LinkdeathTimerCallback, 1750);
+            _linkDeathTimer = new(this);
 
             if (TradeWindow != null)
                 TradeWindow.CloseTrade();
 
             // Notify players in close proximity.
-            foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.INFO_DISTANCE))
+            foreach (GamePlayer playerInRadius in GetPlayersInRadius(WorldMgr.INFO_DISTANCE))
             {
-                if (GameServer.ServerRules.IsAllowedToUnderstand(this, player))
-                    player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GamePlayer.OnLinkdeath.Linkdead", Name), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                if (playerInRadius != this && GameServer.ServerRules.IsAllowedToUnderstand(this, playerInRadius))
+                    playerInRadius.Out.SendMessage(LanguageMgr.GetTranslation(playerInRadius.Client.Account.Language, "GamePlayer.OnLinkdeath.Linkdead", Name), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
             }
 
             // Notify other group members.
@@ -1180,7 +1124,7 @@ namespace DOL.GS
                     Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Quit.CantQuitMount"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     return false;
                 }
-                if (IsMoving && !ServerProperties.Properties.DISABLE_QUIT_TIMER)
+                if (IsMoving && !Properties.DISABLE_QUIT_TIMER)
                 {
                     Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Quit.CantQuitStanding"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     return false;
@@ -1231,6 +1175,51 @@ namespace DOL.GS
             }
 
             return true;
+        }
+
+        public class LinkDeathTimer : ECSGameTimerWrapperBase
+        {
+            private GamePlayer _playerOwner;
+            public GameLocation LocationAtLinkDeath { get; private set; }
+
+            public LinkDeathTimer(GameObject owner) : base(owner)
+            {
+                _playerOwner = owner as GamePlayer;
+                LocationAtLinkDeath = new(string.Empty, _playerOwner.CurrentRegionID, _playerOwner.X, _playerOwner.Y, _playerOwner.Z, _playerOwner.Heading);
+                Start(1000);
+                OnTick(this);
+            }
+
+            protected override int OnTick(ECSGameTimer timer)
+            {
+                if (_playerOwner.ObjectState == eObjectState.Active)
+                    PlayerPositionUpdateHandler.BroadcastLastReceivedPacket(_playerOwner.Client);
+
+                if (!ServiceUtils.ShouldTick(_playerOwner.Client.LinkDeathTime + SECONDS_TO_QUIT_ON_LINKDEATH * 1000))
+                    return Interval;
+
+                if (!IsAlive)
+                {
+                    _playerOwner.Release(_playerOwner.ReleaseType, true);
+
+                    if (log.IsInfoEnabled)
+                        log.InfoFormat($"Linkdead player {_playerOwner.Name}({_playerOwner.Client.Account.Name}) was auto-released from death!");
+                }
+
+                try
+                {
+                    CraftingProgressMgr.FlushAndSaveInstance(_playerOwner);
+                    _playerOwner.SaveIntoDatabase();
+                }
+                finally
+                {
+                    // We may still be playing if this was a soft LD, so we change the state here too.
+                    _playerOwner.Client.ClientState = GameClient.eClientState.Linkdead;
+                    GameServer.Instance.Disconnect(_playerOwner.Client);
+                }
+
+                return 0;
+            }
         }
 
         #endregion
@@ -6064,6 +6053,12 @@ namespace DOL.GS
             }
         }
 
+        public override void OnAttackEnemy(AttackData ad)
+        {
+            LastPlayerActivityTime = GameLoop.GameLoopTime;
+            base.OnAttackEnemy(ad);
+        }
+
         /// <summary>
         /// This method is called at the end of the attack sequence to
         /// notify objects if they have been attacked/hit by an attack
@@ -6232,11 +6227,7 @@ namespace DOL.GS
                 CraftTimer = null;
                 Out.SendCloseTimerWindow();
             }
-
-
-
         }
-
 
         /// <summary>
         /// Launch any reactive effect on an item
@@ -8910,17 +8901,15 @@ namespace DOL.GS
 
             RefreshItemBonuses();
 
-            var playerDeck = DOLDB<DbCoreCharacterXDeck>.SelectObject(DB.Column("DOLCharactersObjectId").IsEqualTo(this.ObjectId));
-            if (playerDeck != null)
-            {
-                this.RandomNumberDeck.LoadDeckFromJSON((playerDeck.Deck));
-                //Console.WriteLine($"loaded deck. first card: {this.RandomNumberDeck.GetInt()}");
-            }
-            else
-            {
-                this.RandomNumberDeck = new PlayerDeck();
-            }
+            DbCoreCharacterXDeck playerDeck = DOLDB<DbCoreCharacterXDeck>.SelectObject(DB.Column("DOLCharactersObjectId").IsEqualTo(ObjectId));
 
+            if (playerDeck != null)
+                RandomNumberDeck.LoadDeckFromJSON(playerDeck.Deck);
+            else
+                RandomNumberDeck = new PlayerDeck();
+
+            LastPositionUpdateTime = GameLoop.GameLoopTime;
+            LastPlayerActivityTime = GameLoop.GameLoopTime;
             return true;
         }
 
@@ -9047,8 +9036,6 @@ namespace DOL.GS
             }
 
             bool hasPetToMove = false;
-            // Remove the last update tick property to prevent speedhack messages during zoning and teleporting.
-            LastPositionUpdateTick = 0;
 
             if (ControlledBrain != null && ControlledBrain.WalkState != eWalkState.Stay)
             {
@@ -9458,42 +9445,10 @@ namespace DOL.GS
             }
         }
 
-        /// <summary>
-        /// Holds the zone player was in after last position update
-        /// </summary>
-        private Zone m_lastPositionUpdateZone;
-
-        /// <summary>
-        /// Gets or sets the zone after last position update
-        /// </summary>
-        public Zone LastPositionUpdateZone
-        {
-            get { return m_lastPositionUpdateZone; }
-            set { m_lastPositionUpdateZone = value; }
-        }
-
-
-        private long m_lastPositionUpdateTick = 0;
-
-        /// <summary>
-        /// The environment tick count when this players position was last updated
-        /// </summary>
-        public long LastPositionUpdateTick
-        {
-            get { return m_lastPositionUpdateTick; }
-            set { m_lastPositionUpdateTick = value; }
-        }
-
-        private Point3DFloat m_lastPositionUpdatePoint = new Point3DFloat(0, 0, 0);
-
-        /// <summary>
-        /// The last recorded position of this player
-        /// </summary>
-        public Point3DFloat LastPositionUpdatePoint
-        {
-            get { return m_lastPositionUpdatePoint; }
-            set { m_lastPositionUpdatePoint = value; }
-        }
+        public Zone LastPositionUpdateZone { get; set; }
+        public long LastPositionUpdateTime { get; set; }
+        public long LastPlayerActivityTime { get; set; }
+        public Point3DFloat LastPositionUpdatePoint { get; set; } = new(0, 0, 0);
 
         /// <summary>
         /// Holds the players max Z for fall damage
@@ -13383,6 +13338,7 @@ namespace DOL.GS
             }
 
             Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.CommandNpcAttack.FollowYou", npc.Body.GetName(0, false)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            npc.CheckAggressionStateOnPlayerOrder();
             npc.Disengage();
             npc.Follow(this);
         }
@@ -13403,6 +13359,7 @@ namespace DOL.GS
             }
 
             Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.CommandNpcAttack.Stay", npc.Body.GetName(0, false)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            npc.CheckAggressionStateOnPlayerOrder();
             npc.Disengage();
             npc.Stay();
         }
@@ -13423,6 +13380,7 @@ namespace DOL.GS
             }
 
             Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.CommandNpcAttack.ComeHere", npc.Body.GetName(0, false)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            npc.CheckAggressionStateOnPlayerOrder();
             npc.Disengage();
             npc.ComeHere();
         }
@@ -13456,6 +13414,7 @@ namespace DOL.GS
             }
 
             Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.CommandNpcAttack.GoToTarget", npc.Body.GetName(0, false)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            npc.CheckAggressionStateOnPlayerOrder();
             npc.Disengage();
             npc.Goto(target);
         }

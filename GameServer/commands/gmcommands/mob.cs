@@ -1271,17 +1271,15 @@ namespace DOL.GS.Commands
 			if (targetMob.DamageRvRMemory > 0)
 				info.Add("  - Damage RvR Memory: " + targetMob.DamageRvRMemory);
 
-			if (targetMob.Brain != null && targetMob.Brain is IControlledBrain)
+			if (targetMob.Brain is IControlledBrain brain)
 			{
-				try
-				{
-					info.Add(" + -- Owner: " + (targetMob.Brain as IControlledBrain).GetPlayerOwner() != null ? (targetMob.Brain as IControlledBrain).GetPlayerOwner().Name : (targetMob.Brain as IControlledBrain).GetNPCOwner().Name);
-				}
-				catch
-				{
-					info.Add(" + -- Owner: Not found!");
-				}
+				string ownerName;
+				GameLiving owner = brain.GetPlayerOwner();
+				owner ??= brain.GetNPCOwner();
+				ownerName = owner != null ? owner.Name : "Not found!";
+				info.Add($" + -- Owner: {ownerName}");
 			}
+
 			if (targetMob.NPCTemplate != null)
 			{
 				info.Add(" + NPCTemplate: " + "[" + targetMob.NPCTemplate.TemplateId + "] " + targetMob.NPCTemplate.Name);
@@ -3366,19 +3364,17 @@ namespace DOL.GS.Commands
 				text.Add("InView: " + targetMob.TargetInView);
 			}
 
-			if (targetMob.Brain != null && targetMob.Brain is StandardMobBrain)
+			if (targetMob.Brain is StandardMobBrain standardBrain)
 			{
-				Dictionary<GameLiving, long> aggroList = (targetMob.Brain as StandardMobBrain).AggroTable;
+				List<(GameLiving, long)> aggroList = standardBrain.GetOrderedAggroList();
 
 				if (aggroList.Count > 0)
 				{
 					text.Add("");
 					text.Add("Aggro List:");
 
-					foreach (GameLiving living in aggroList.Keys)
-					{
-						text.Add(living.Name + ": " + aggroList[living]);
-					}
+					foreach ((GameLiving, long) pair in aggroList)
+						text.Add($"{pair.Item1.Name}: {pair.Item2}");
 				}
 			}
 

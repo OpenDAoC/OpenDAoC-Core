@@ -248,7 +248,7 @@ namespace DOL.AI.Brain
 			AttackMostWanted();
 		}
 
-		public virtual void Disengage()
+		public virtual void CheckAggressionStateOnPlayerOrder()
 		{
 			// We switch to defensive mode if we're in aggressive and have a target, so that we don't immediately aggro back
 			if (AggressionState == eAggressionState.Aggressive && Body.TargetObject != null)
@@ -256,7 +256,10 @@ namespace DOL.AI.Brain
 				AggressionState = eAggressionState.Defensive;
 				UpdatePetWindow();
 			}
+		}
 
+		public virtual void Disengage()
+		{
 			m_orderAttackTarget = null;
 			ClearAggroList();
 			Body.StopAttack();
@@ -324,8 +327,7 @@ namespace DOL.AI.Brain
 		/// </summary>
 		public virtual void UpdatePetWindow()
 		{
-			if (m_owner is GamePlayer)
-				((GamePlayer)m_owner).Out.SendPetWindow(Body, ePetWindowAction.Update, m_aggressionState, m_walkState);
+			(m_owner as GamePlayer)?.Out.SendPetWindow(Body, ePetWindowAction.Update, m_aggressionState, m_walkState);
 		}
 
 		/// <summary>
@@ -334,8 +336,8 @@ namespace DOL.AI.Brain
 		public virtual void FollowOwner()
 		{
 			if (Body.IsAttacking)
-				Body.StopAttack();
-				
+				Disengage();
+
 			if (Owner is GamePlayer
 			    && IsMainPet
 			    && ((GamePlayer)Owner).CharacterClass.ID != (int)eCharacterClass.Animist
@@ -698,7 +700,7 @@ namespace DOL.AI.Brain
 
 					player = GetPlayerOwner();
 
-					if (player.Group != null)
+					if (player?.Group != null)
 					{
 						foreach (GamePlayer p in player.Group.GetPlayersInTheGroup())
 						{
@@ -730,7 +732,7 @@ namespace DOL.AI.Brain
 
 					player = GetPlayerOwner();
 
-					if (player.Group != null)
+					if (player?.Group != null)
 					{
 						foreach (GamePlayer p in player.Group.GetPlayersInTheGroup())
 						{
@@ -795,7 +797,7 @@ namespace DOL.AI.Brain
 					// Heal group
 					player = GetPlayerOwner();
 					ICollection<GamePlayer> playerGroup = null;
-					if (player != null && player.Group != null && (spell.Target is eSpellTarget.REALM or eSpellTarget.GROUP))
+					if (player?.Group != null && (spell.Target is eSpellTarget.REALM or eSpellTarget.GROUP))
 					{
 						playerGroup = player.Group.GetPlayersInTheGroup();
 
@@ -887,34 +889,22 @@ namespace DOL.AI.Brain
 			return base.CheckOffensiveSpells(spell);
 		}
 
-		/// <summary>
-		/// Lost follow target event
-		/// </summary>
-		/// <param name="target"></param>
-		protected override void OnFollowLostTarget(GameObject target)
-		{
-			if (target == Owner)
-			{
-				GameEventMgr.Notify(GameLivingEvent.PetReleased, Body);
-				return;
-			}
-
-			FollowOwner();
-		}
-
 		public override bool CanAggroTarget(GameLiving target)
 		{
 			// Only attack if target (or target's owner) is green+ to our owner
 			if (target is GameNPC npc && npc.Brain is IControlledBrain controlledBrain && controlledBrain.Owner != null)
 				target = controlledBrain.Owner;
 
-			if (!GameServer.ServerRules.IsAllowedToAttack(Body, target, true) || Owner.IsObjectGreyCon(target))
+			GameLiving ownerToCheck = GetPlayerOwner();
+			ownerToCheck ??= Owner;
+
+			if (!GameServer.ServerRules.IsAllowedToAttack(Body, target, true) || ownerToCheck.IsObjectGreyCon(target))
 				return false;
 
 			return AggroLevel > 0;
 		}
 
-		protected override bool ShouldThisLivingBeFilteredOutFromAggroList(GameLiving living)
+		protected override bool ShouldBeRemovedFromAggroList(GameLiving living)
 		{
 			if (living.IsMezzed ||
 				!living.IsAlive ||
@@ -922,16 +912,12 @@ namespace DOL.AI.Brain
 				living.CurrentRegion != Body.CurrentRegion ||
 				!Body.IsWithinRadius(living, MAX_AGGRO_LIST_DISTANCE) ||
 				!GameServer.ServerRules.IsAllowedToAttack(Body, living, true))
-				return true;
-			else
 			{
-				ECSGameSpellEffect root = EffectListService.GetSpellEffectOnTarget(living, eEffect.MovementSpeedDebuff);
-
-				if (root != null && root.SpellHandler.Spell.Value == 99)
-					return true;
+				return true;
 			}
-			
-			return false;
+
+			ECSGameSpellEffect root = EffectListService.GetSpellEffectOnTarget(living, eEffect.MovementSpeedDebuff);
+			return root != null && root.SpellHandler.Spell.Value == 99;
 		}
 
 		/// <summary>
@@ -1024,10 +1010,8 @@ namespace DOL.AI.Brain
 			}
 			else
 			{
-				Body.TargetObject = null;
-
 				if (Body.IsAttacking)
-					Body.StopAttack();
+					Disengage();
 
 				if (WalkState == eWalkState.Follow)
 					FollowOwner();
