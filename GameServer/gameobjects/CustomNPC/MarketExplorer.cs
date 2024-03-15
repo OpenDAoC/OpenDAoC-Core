@@ -4,6 +4,7 @@ using System.Linq;
 using DOL.Database;
 using DOL.GS.Housing;
 using DOL.GS.PacketHandler;
+using static DOL.GS.API.ApiHost;
 
 namespace DOL.GS
 {
@@ -111,20 +112,52 @@ namespace DOL.GS
 			return eRealm.None;
 		}
 
-
-		public static  List<DbInventoryItem> SearchMarket(GamePlayer player, string searchTerm, eMarketSearchType searchType)
+		static Dictionary<eMarketSearchType, eObjectType> directMatches = new Dictionary<eMarketSearchType, eObjectType>()
 		{
+			{ eMarketSearchType.Cloth, eObjectType.Cloth },
+            { eMarketSearchType.Leather, eObjectType.Leather },
+            { eMarketSearchType.Studded, eObjectType.Studded },
+            { eMarketSearchType.Chain, eObjectType.Chain },
+            { eMarketSearchType.Reinforced, eObjectType.Reinforced },
+            { eMarketSearchType.Plate, eObjectType.Plate },
+
+        };
+
+        public static  List<DbInventoryItem> SearchMarket(GamePlayer player, MarketSearchDto search)
+        {
+
+            eMarketSearchType searchType = eMarketSearchType.None;
+            if (!string.IsNullOrEmpty(search.searchType))
+            {
+                searchType = (eMarketSearchType)Enum.Parse(typeof(eMarketSearchType), search.searchType, true);
+            }
 
             List<DbInventoryItem> items = new List<DbInventoryItem>();
 			foreach (DbInventoryItem item in MarketCache.Items.ToList())
 			{
-				if (!string.IsNullOrEmpty(searchTerm) && !item.Name.ToLower().Contains(searchTerm.ToLower()))
+				if (!string.IsNullOrEmpty(search.searchTerm) && !item.Name.ToLower().Contains(search.searchTerm.ToLower()))
 				{
-					Console.WriteLine($"{item.Name} does not match term {searchTerm}");
+					Console.WriteLine($"{item.Name} does not match term {search.searchTerm}");
 					continue;
 				}
-				if (searchType != eMarketSearchType.None)
+				
+				if (item.Quality < search.quality) continue;
+				if (search.effects && item.Effect == 0) continue;
+                if (search.useableOnly && !GameServer.ServerRules.CheckAbilityToUseItem(player, item.Template))
+				{
+					continue;
+				}
+                if (searchType != eMarketSearchType.None)
                 {
+					if (directMatches.ContainsKey(searchType))
+					{
+						if (item.Object_Type != (int)directMatches[searchType])
+						{
+                            Console.WriteLine($"{item.Name} {item.Object_Type} doesn't match {searchType} (directmatching)");
+                            continue;
+                        }
+					}
+
 					switch (searchType)
 					{
 						case eMarketSearchType.AllWeapons:
@@ -362,6 +395,34 @@ namespace DOL.GS
 		public virtual void RemoveObserver(GamePlayer player)
 		{
 			// not applicable
+		}
+    }
+    public class MarketSearchDto
+    {
+        public string searchTerm
+        {
+            get;
+            set;
+        }
+        public string searchType
+        {
+            get;
+            set;
+        }
+		public bool effects
+		{
+			get;
+			set;
+		}
+		public bool useableOnly
+		{
+			get;
+			set;
+		}
+		public int quality
+		{
+			get;
+			set;
 		}
     }
 }

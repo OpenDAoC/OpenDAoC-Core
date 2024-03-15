@@ -70,13 +70,24 @@ namespace DOL.Database
             get;
             set;
         }
-        [DataElement(AllowDbNull = false)]
+        [DataElement(AllowDbNull = true)]
         public string ItemID
         {
             get;
             set;
         }
-
+        [DataElement(AllowDbNull = true)]
+        public string IconType
+        {
+            get;
+            set;
+        }
+        [DataElement(AllowDbNull = true)]
+        public string IconID
+        {
+            get;
+            set;
+        }
 
         /// <summary>
         /// Only true when the money/item has been claimed

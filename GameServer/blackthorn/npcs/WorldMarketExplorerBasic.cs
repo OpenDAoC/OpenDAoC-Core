@@ -28,7 +28,7 @@ namespace DOL.GS
                 player.Out.SendMessage($"you have no token", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
                 return true;
             }
-            player.Out.SendMessage($"your token is {token}", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+            //player.Out.SendMessage($"your token is {token}", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
             WebSocketMessageDto_OpenWindow iii = new WebSocketMessageDto_OpenWindow()
             {
                 WindowName = "MarketExplorer"
@@ -42,7 +42,7 @@ namespace DOL.GS
             string str = JsonConvert.SerializeObject(msg);
             BTWebSocketServer.SendTo(token, str);
 
-            player.Out.SendMessage($"trying to open window:) {DateTime.UtcNow.Minute}:{DateTime.UtcNow.Second}:{DateTime.UtcNow.Millisecond}", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+           // player.Out.SendMessage($"trying to open window:) {DateTime.UtcNow.Minute}:{DateTime.UtcNow.Second}:{DateTime.UtcNow.Millisecond}", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
             return true;
 		}
 	}

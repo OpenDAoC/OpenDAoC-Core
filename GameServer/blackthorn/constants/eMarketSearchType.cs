@@ -20,6 +20,14 @@ namespace DOL.GS
         Scythes,
         LargeWeapons,
 
-        Staffs
+        Staffs,
+
+
+        Cloth,
+        Leather,
+        Studded,
+        Chain,
+        Plate,
+        Reinforced
     }
 }

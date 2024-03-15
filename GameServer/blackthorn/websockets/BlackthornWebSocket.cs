@@ -254,16 +254,10 @@ namespace BlackthornLauncher
             Console.WriteLine($"searching market {type.SearchTerm}  - {type.SearchType}");
             eMarketSearchType searchType = (eMarketSearchType)Enum.Parse(typeof(eMarketSearchType), type.SearchType, true);
 
-            var items = MarketExplorer.SearchMarket(null, type.SearchTerm, searchType);
-            WebSocketMessageDto_MarketResults iii = new WebSocketMessageDto_MarketResults()
-            {
-                Items = items.ToList(),
-            };
-
             dynamic msg = new
             {
                 Type = BTWebSocketMessageType.MarketResults,
-                Data = JsonConvert.SerializeObject(iii)
+                Data = JsonConvert.SerializeObject(new {})
             };
             return JsonConvert.SerializeObject(msg);
 

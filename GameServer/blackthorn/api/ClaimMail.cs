@@ -1,0 +1,118 @@
+﻿using System;
+using System.IO;
+using System.Linq;
+using System.Net.Mail;
+using System.Reflection;
+using System.Threading.Tasks;
+using BlackthornLauncher;
+using DOL.Database;
+using log4net;
+using Microsoft.AspNetCore.Http;
+using Newtonsoft.Json;
+
+namespace DOL.GS
+{
+    public class ClaimMail
+    {
+        private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
+        public static async Task Handle(HttpContext c)
+        {
+            using var reader = new StreamReader(c.Request.Body);
+            var body = await reader.ReadToEndAsync();
+
+            string btToken = c.Request.Headers["BT"];
+            if (string.IsNullOrEmpty(btToken))
+            {
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = "no auth"
+                });
+                return;
+            }
+
+            ClaimMailDto dto = JsonConvert.DeserializeObject<ClaimMailDto>(body);
+
+            log.Info($"API claim mail {dto.objectId}");
+            if (string.IsNullOrEmpty(dto.objectId))
+            {
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = "no objectid"
+                });
+                return;
+            }
+            GamePlayer player = BlackthornWebSocket.GetPlayerFromToken(btToken);
+            if (player == null)
+            {
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = "no player found"
+                });
+                return;
+            }
+
+            DBMail mail = DOL.GS.GameServer.Database.FindObjectByKey<DBMail>(dto.objectId);
+            if (mail == null)
+            {
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = $"mail not found",
+                });
+                return;
+            }
+            if (mail.IsClaimed)
+            {
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = $"Already opened",
+                });
+                return;
+            }
+            if (mail.OwnerID != player.ObjectId)
+            {
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = $"Not your mail"
+                });
+                return;
+            }
+            if (!string.IsNullOrEmpty(mail.ItemID)) {
+                var emptySlot = player.Inventory.FindFirstEmptySlot(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+                if (emptySlot == eInventorySlot.Invalid)
+                {
+                    await c.Response.WriteAsJsonAsync(new
+                    {
+                        success = false,
+                        error = $"Inventory full"
+                    });
+                    return;
+                }
+
+            }
+            player.AddMoney(mail.Money);
+            mail.IsClaimed = true;
+            mail.Dirty = true;
+            mail.AllowAdd = true;
+            GameServer.Database.SaveObject(mail);
+
+            await c.Response.WriteAsJsonAsync(new
+            {
+                success = true,
+            });
+        }
+    }
+    public class ClaimMailDto
+    {
+        public string objectId
+        {
+            get;
+            set;
+        }
+    }
+}

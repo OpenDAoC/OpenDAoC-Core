@@ -167,13 +167,24 @@ namespace DOL.GS.API
                 log.Info($"API Login Attempt from {username}");
                 System.Diagnostics.Debug.WriteLine($"{request.username} logged in with password {request.password}");
 
+                var token = JwtBuilder.Create()
+                     .WithAlgorithm(algorithm)
+                     .AddClaim("exp", DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeSeconds())
+                     .AddClaim("account", username)
+                     .AddClaim("claim2", "claim2-value")
+                     .Encode();
+
+
+                BlackthornWebSocket.AccountTokens.AddOrUpdate(username, token, (key, oldValue) => token);
+
                 DbAccount playerAccount = GameServer.Database.FindObjectByKey<DbAccount>(username);
                 if (playerAccount == null)
                 {
                     log.Info($"API Login Attempt - New account {username}");
                     await c.Response.WriteAsJsonAsync(new {
                         success = true,
-                        newAcccount = true
+                        newAcccount = true,
+                        token
                     });
                     return;
                 }
@@ -187,16 +198,7 @@ namespace DOL.GS.API
                     });
                     return;
                 }
-                var token = JwtBuilder.Create()
-                      .WithAlgorithm(algorithm)
-                      .AddClaim("exp", DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeSeconds())
-                      .AddClaim("account", playerAccount.Name)
-                      .AddClaim("claim2", "claim2-value")
-                      .Encode();
-
-
-                Console.WriteLine($"Generated token {token}");
-                BlackthornWebSocket.AccountTokens.AddOrUpdate(playerAccount.Name, token, (key, oldValue) => token);
+               
    
                 await c.Response.WriteAsJsonAsync(new
                 {
@@ -226,12 +228,7 @@ namespace DOL.GS.API
                 }
        
                 log.Info($"API search Attempt");
-                eMarketSearchType searchType = eMarketSearchType.None;
-                if (!string.IsNullOrEmpty(searchTypeStr))
-                {
-                    searchType = (eMarketSearchType)Enum.Parse(typeof(eMarketSearchType), searchTypeStr, true);
-                }
-                var items = MarketExplorer.SearchMarket(null, searchTerm, searchType).Select(A => new AppInventoryItem(A)).OrderBy(a => a.secondsSinceList).ToList();
+                var items = MarketExplorer.SearchMarket(null, request).Select(A => new AppInventoryItem(A)).OrderBy(a => a.secondsSinceList).ToList();
 
 
                 GamePlayer player = BlackthornWebSocket.GetPlayerFromToken(btToken);
@@ -328,6 +325,10 @@ namespace DOL.GS.API
 
             api.MapPost("/market/buy", async c => await BuyItem.Handle(c));
             api.MapPost("/market/unlist", async c => await UnlistItem.Handle(c));
+            api.MapGet("/market/sold-items", async c => await SoldItems.Handle(c));
+            api.MapPost("/mail/claim", async c => await ClaimMail.Handle(c));
+            api.MapPost("/mail/claim-all", async c => await ClaimAllMail.Handle(c));
+
 
 
             api.MapPost("/market/list", async c =>
@@ -723,19 +724,7 @@ namespace DOL.GS.API
 
             api.Run();
         }
-        public class MarketSearchDto
-        {
-            public string searchTerm
-            {
-                get;
-                set;
-            }
-            public string searchType
-            {
-                get;
-                set;
-            }
-        }
+        
         public class DelveItemDto
         {
             public string objectId

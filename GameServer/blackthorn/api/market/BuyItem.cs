@@ -111,20 +111,8 @@ namespace DOL.GS
                 return;
             }
 
-            string sellerId = item.OwnerID;
-            DBMail mail = new DBMail()
-            {
-                OwnerID = sellerId,
-                Money = item.SellPrice,
-                IsClaimed = false,
-                ItemID = null,
-                SenderID = "auctionhouse",
-                SentTime = DateTime.UtcNow,
-                Title = "Item Sold",
-                Text = $"Your {item.Name} has sold for {Money.GetShortString(item.SellPrice)}!"
-            };
-            DOL.GS.GameServer.Database.AddObject(mail);
 
+            string sellerId = item.OwnerID.Replace("-forsale", "");
 
 
             item.SlotPosition = (int)emptySlot;
@@ -135,7 +123,22 @@ namespace DOL.GS
             MarketCache.RemoveItem(item);
             DOL.GS.GameServer.Database.SaveObject(item);
 
-            
+            DBMail mail = new DBMail()
+            {
+                OwnerID = sellerId,
+                Money = dto.price,
+                IsClaimed = false,
+                ItemID = null,
+                SenderID = "auctionhouse",
+                SentTime = DateTime.UtcNow,
+                Title = "Item Sold",
+                Text = $"Your {item.Name} has sold for {Money.GetShortString(dto.price)}!",
+                AllowAdd = true,
+                IconID = item.Model.ToString(),
+                IconType = "item"
+            };
+            DOL.GS.GameServer.Database.AddObject(mail);
+
             await c.Response.WriteAsJsonAsync(new
             {
                 success = true,
