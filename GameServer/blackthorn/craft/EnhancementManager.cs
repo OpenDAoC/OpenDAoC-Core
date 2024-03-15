@@ -213,6 +213,7 @@ namespace DOL.GS
 
             //bool canImproveItem = EnhancementManager.CanImproveItem(player, weapon, craftSkill, out tierGap);
 
+
             int playerCraftSkill = player.GetCraftingSkillValue(craftSkill);
             int playerCraftSkillTier = (int)Math.Floor((double)playerCraftSkill / 100) + 1;
 
