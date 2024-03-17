@@ -52,7 +52,7 @@ namespace DOL.GS.Commands
             if (string.IsNullOrEmpty(token))
             {
 
-                player.Out.SendMessage($"you have no token", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage($"Please reconnect to the server using the Blackthorn Launcher", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
                 return;
             }
             WebSocketMessageDto_OpenWindow iii = new WebSocketMessageDto_OpenWindow()
