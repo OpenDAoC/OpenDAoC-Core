@@ -30,7 +30,7 @@ namespace BlackthornLauncher
 
         public static string GetAccountToken(string accountName)
         {
-            AccountTokens.TryGetValue(accountName, out string token);
+            AccountTokens.TryGetValue(accountName.ToLower(), out string token);
             return token;
         }
         public static string GetPlayerToken(GamePlayer player)

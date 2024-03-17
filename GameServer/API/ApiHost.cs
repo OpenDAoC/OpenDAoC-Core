@@ -126,6 +126,7 @@ namespace DOL.GS.API
                 // As well as a bound model
                 dynamic request = JsonConvert.DeserializeObject<ExpandoObject>(body);
                 string username = request.username;
+                username = username.ToLower();
                 string password = request.password;
 
                 if (string.IsNullOrEmpty(username) || string.IsNullOrEmpty(password))
@@ -175,7 +176,7 @@ namespace DOL.GS.API
                      .Encode();
 
 
-                BlackthornWebSocket.AccountTokens.AddOrUpdate(username, token, (key, oldValue) => token);
+                BlackthornWebSocket.AccountTokens.AddOrUpdate(username.ToLower(), token, (key, oldValue) => token);
 
                 DbAccount playerAccount = GameServer.Database.FindObjectByKey<DbAccount>(username);
                 if (playerAccount == null)
