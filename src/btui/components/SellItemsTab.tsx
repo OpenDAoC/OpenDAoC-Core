@@ -4,13 +4,13 @@ import { getItemImageUrl2 } from "../../util";
 import DAoCButton from "./DAoCButton";
 import { InventoryItem } from "../auctionhouse";
 import { CONFIG } from "../../config";
+import { httpGet, httpPost } from "../../http/http";
 
 interface Props {
-    authToken: string;
     error: (msg: string) => void;
 }
 
-export default function SellItemsTab({ authToken, error }: Props) {
+export default function SellItemsTab({ error }: Props) {
 
     const [listingPrice, setListingPrice] = useState<{
         silver: number,
@@ -26,36 +26,27 @@ export default function SellItemsTab({ authToken, error }: Props) {
     const [itemsForSale, setItemsForSale] = useState<Array<InventoryItem>>([]);
 
     useEffect(() => {
-        if (!authToken) return;
 
         getBackpackItems();
         getItemsForSale();
-    }, [authToken]);
+    }, []);
 
     const [itemToSell, setItemToSell] = useState<InventoryItem | null>(null);
     const [selectedItemForSale, setSelectedItemForSale] = useState<InventoryItem | null>(null);
     const getBackpackItems = async () => {
-        let response = await fetch(`http://${CONFIG.SERVER_IP}:5000/backpackItems`, {
-            method: "GET",
-            headers: { "Content-type": "application/json; charset=UTF-8", "BT": authToken },
-        });
-        let respBody = await response.json();
-        console.log("results", respBody);
-        setInventoryItems(respBody.items);
-        if (!respBody.items) {
+        let response = await httpGet(`http://${CONFIG.SERVER_IP}:5000/backpackItems`);
+        console.log("backpackItems", response);
+        setInventoryItems(response.items);
+        if (!response.items) {
             error("Error getting inventory items");
         }
     }
     const getItemsForSale = async () => {
 
-        let response = await fetch(`http://${CONFIG.SERVER_IP}:5000/itemsForSale`, {
-            method: "GET",
-            headers: { "Content-type": "application/json; charset=UTF-8", "BT": authToken },
-        });
-        let respBody = await response.json();
-        console.log("results", respBody);
-        setItemsForSale(respBody.items);
-        if (!respBody.items) {
+        let response = await httpGet(`http://${CONFIG.SERVER_IP}:5000/itemsForSale`);
+        console.log("results", response);
+        setItemsForSale(response.items);
+        if (!response.items) {
             error("Error getting inventory items");
         }
     }
@@ -64,17 +55,12 @@ export default function SellItemsTab({ authToken, error }: Props) {
         const price = (listingPrice.silver * 100) + (listingPrice.gold * 10000) + (listingPrice.platinum * 10000000);
         console.log("price", price);
         console.log("listingPrice", listingPrice);
-        const response = await fetch(`http://${CONFIG.SERVER_IP}:5000/listItem`, {
-            method: "POST",
-            body: JSON.stringify({
-                objectId: itemToSell.objectId,
-                price: price
-            }),
-            headers: { "Content-type": "application/json; charset=UTF-8", "BT": authToken },
+        const response = await httpPost(`http://${CONFIG.SERVER_IP}:5000/market/list`, {
+            objectId: itemToSell.objectId,
+            price: price
         });
-        let respBody = await response.json();
-        if (respBody.error) {
-            error("Failed to list item: " + respBody.error);
+        if (response.error) {
+            error("Failed to list item: " + response.error);
         }
         await getItemsForSale();
         await getBackpackItems();
@@ -82,16 +68,11 @@ export default function SellItemsTab({ authToken, error }: Props) {
     }
     const unlistItem = async () => {
         if (!selectedItemForSale) return;
-        const response = await fetch(`http://${CONFIG.SERVER_IP}:5000/unlistItem`, {
-            method: "POST",
-            body: JSON.stringify({
-                objectId: selectedItemForSale.objectId,
-            }),
-            headers: { "Content-type": "application/json; charset=UTF-8", "BT": authToken },
+        const response = await httpPost(`http://${CONFIG.SERVER_IP}:5000/market/unlist`, {
+            objectId: selectedItemForSale.objectId,
         });
-        let respBody = await response.json();
-        if (respBody.error) {
-            error("Failed to unlist item: " + respBody.error);
+        if (response.error) {
+            error("Failed to unlist item: " + response.error);
         }
         await getItemsForSale();
         await getBackpackItems();
@@ -103,7 +84,7 @@ export default function SellItemsTab({ authToken, error }: Props) {
                 Market Explorer
             </div>
             <div className='text-left flex justify-start items-center p-2 px-4 gap-4 border border-neutral-700'>
-                <div>empty</div>
+                <div>Sell Items</div>
             </div>
             <div className='flex  items-stretch py-0'>
                 <div className="flex flex-col w-[200px] bg-neutral-800 text-sm px-2 pt-2 border-r border-neutral-700">
@@ -113,7 +94,7 @@ export default function SellItemsTab({ authToken, error }: Props) {
                         {inventoryItems?.map((item) => (
                             <button onClick={() => { if (!item.isTradable) return; setItemToSell(item) }} className={`${!item.isTradable ? 'opacity-10' : ''} focus:outline-none hover:border-none flex justify-start items-center gap-1 text-sm bg-transparent p-0 text-xs ${itemToSell === item ? 'text-yellow-500' : ''}`}>
                                 <div style={{ background: getItemImageUrl2(item?.model, 0.5) }} className="mr-px cursor-pointer border border-transparent w-[16px] h-[16px]"></div>
-                                <div>{item.name}</div>
+                                <div>{item.count > 1 ? item.count + ' ' + item.name : item.name}</div>
 
                             </button>
                         ))}
@@ -129,7 +110,7 @@ export default function SellItemsTab({ authToken, error }: Props) {
                     {itemToSell && (
                         <div className='flex justify-start items-center text-xs'>
                             <div style={{ background: getItemImageUrl2(itemToSell?.model, 1) }} className="mr-1 cursor-pointer border border-transparent w-[32px] h-[32px]"></div>
-                            <div>{itemToSell.name}</div>
+                            <div>{itemToSell.count > 1 ? itemToSell.count + ' ' + itemToSell.name : itemToSell.name}</div>
                         </div>
                     )}
                     <div className={`w-full mt-4 self-end ${itemToSell === null ? 'opacity-20' : ''}`}>
@@ -139,11 +120,11 @@ export default function SellItemsTab({ authToken, error }: Props) {
 
 
                             <input type='number' min={0} value={listingPrice.platinum} onChange={(e) => setListingPrice({ ...listingPrice, platinum: e.target.valueAsNumber })} className='w-10 bg-neutral-900 border focus:outline-none border-neutral-700 py-1 px-2  rounded-lg bg-transparent' />
-                            <img src="platinum.png" className='w-[12px] h-[8px] mr-2' />
+                            <img src="/client/platinum.png" className='w-[12px] h-[8px] mr-2' />
                             <input type='number' min={0} value={listingPrice.gold} onChange={(e) => setListingPrice({ ...listingPrice, gold: e.target.valueAsNumber })} className='w-10 bg-neutral-900 border focus:outline-none border-neutral-700 py-1 px-2  rounded-lg bg-transparent' />
-                            <img src="gold.png" className='w-[12px] h-[8px] mr-2' />
+                            <img src="/client/gold.png" className='w-[12px] h-[8px] mr-2' />
                             <input type='number' min={0} value={listingPrice.silver} onChange={(e) => setListingPrice({ ...listingPrice, silver: e.target.valueAsNumber })} className='w-10 bg-neutral-900 border focus:outline-none border-neutral-700 py-1 px-2  rounded-lg bg-transparent' />
-                            <img src="silver.png" className='w-[12px] h-[8px] mr-2' />
+                            <img src="/client/silver.png" className='w-[12px] h-[8px] mr-2' />
                         </div>
                         <DAoCButton className='my-2 w-full' disabled={itemToSell === null} onClick={() => { listItem() }}>List for Sale</DAoCButton>
                     </div>
@@ -169,7 +150,7 @@ export default function SellItemsTab({ authToken, error }: Props) {
                                 <button className={`flex justify-start items-center px-2 text-left w-full bg-transparent`} onClick={() => setSelectedItemForSale(item)}>
                                     <div style={{ background: getItemImageUrl2(item?.model, 1) }} className="mr-1 cursor-pointer border border-transparent w-[32px] h-[32px]"></div>
 
-                                    <div className="w-[268px]">{item.name}</div>
+                                    <div className="w-[268px]">{item.count > 1 ? item.count + ' ' + item.name : item.name}</div>
                                     <div className="w-[100px]">{item.level}</div>
                                     <div className="w-[130px]">{formatTimeAgo(item.secondsSinceList)}</div>
                                     <div className="w-[100px]">{GetShortString(item.price)}</div>

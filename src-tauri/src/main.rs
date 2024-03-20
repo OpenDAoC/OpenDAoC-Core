@@ -3,17 +3,21 @@
 use active_win_pos_rs::get_active_window;
 use std::sync::Mutex;
 use tauri::State;
+use std::sync::{Arc};
+use tauri::{command, Window};
+use tokio::runtime::Runtime;
+use tokio_tungstenite::{connect_async, tungstenite::protocol::Message};
+use futures_util::{SinkExt, StreamExt};
+use url::Url;
+use tokio::sync::mpsc;
+type WebSocketStream = tokio_tungstenite::WebSocketStream<tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>>;
+
+
+
 struct AppState {
     count: Mutex<i32>,
     token: Mutex<String>,
 }
-
-
-
-
-
-
-
 
 /*
 #[tauri::command]

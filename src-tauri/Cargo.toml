@@ -21,6 +21,10 @@ tauri-plugin-websocket = { git = "https://github.com/tauri-apps/plugins-workspac
 winapi = { version = "0.3", features = ["winuser"] }
 raw-window-handle = "0.4"
 windows = "0.23.0"
+tokio = { version = "1", features = ["full"] }
+tokio-tungstenite = "0.15"
+futures-util = "0.3"
+url = "2.2.2"
 
 [features]
 # this feature is used for production builds or when `devPath` points to the filesystem

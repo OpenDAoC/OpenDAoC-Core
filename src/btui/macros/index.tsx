@@ -144,9 +144,8 @@ function Macros() {
 
 
     const response = await createMacro(currentMacro);
-    let respBody = await response.json();
-    if (respBody.error) {
-      alert("Failed to list item: " + respBody.error);
+    if (response.error) {
+      alert("Failed to list item: " + response.error);
     }
     getExistingMacros();
 

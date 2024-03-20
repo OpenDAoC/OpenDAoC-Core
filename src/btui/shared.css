@@ -68,7 +68,8 @@
   width: 204px;
   height: 44px;
   line-height: 18px !important;
-  border: none;
+  border: none;  
+  background-color: transparent;
 }
 
 .daocInputSmall {
@@ -165,7 +166,7 @@ input[type=number] {
 
 
 .toggleButton {
-  @apply cursor-pointer text-2xl;
+  @apply cursor-pointer text-base;
   line-height: 0px;
   color: rgb(192, 192, 192);
 

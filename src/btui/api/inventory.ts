@@ -10,11 +10,6 @@ export const getInventoryItems = async () => {
 
     const data = await httpGet(`http://${CONFIG.SERVER_IP}:5000/backpackItems`);
     console.log("invitems", data);
-    /* let response = await fetch(`http://${CONFIG.SERVER_IP}:5000/backpackItems`, {
-         method: "GET",
-         headers: { "Content-type": "application/json; charset=UTF-8", "BT": token },
-     });
-     const data = await response.json();*/
     return data;
 }
 

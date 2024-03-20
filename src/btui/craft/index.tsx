@@ -129,6 +129,10 @@ function Craft() {
   const chosenCraftSkill = useClientStore((state) => state.chosenCraftSkill);
   const setChosenCraftSkill = useClientStore((state) => state.setChosenCraftSkill);
 
+
+  const messages = useClientStore((state) => state.messages);
+  const setMessages = useClientStore((state) => state.setMessages);
+
   // const [chosenCraftSkill, setChosenCraftSkill] = useState<CraftSkillType | undefined>(undefined);
   useEffect(() => {
     try {
@@ -151,6 +155,21 @@ function Craft() {
     setIsIngame(payload === 4);
   };
   useListen('clientstateupdate', handleClientStateUpdate);
+
+  useListen("mytest", () => {
+    console.log("myTEst received", numb);
+    console.log("myTEst received", numb);
+    console.log("myTEst received", numb);
+    console.log("myTEst received", numb);
+    console.log("myTEst received", numb);
+    console.log("myTEst received", numb);
+    console.log("myTEst received", numb);
+    console.log("myTEst received", numb);
+    console.log("myTEst received", numb);
+    console.log("myTEst received", numb);
+    console.log("myTEst received", numb);
+
+  });
   /*
     const handleWebsocketMsg = (message: any) => {
       console.log("handleWebsocketMsg: " + numb);
@@ -173,31 +192,40 @@ function Craft() {
 
   useEffect(() => {
 
+    if (messages.length === 0) return;
+    const newMessage = messages[messages.length - 1];
+    console.log(`Workaround received new message`, newMessage);
+    console.log("numb is :" + numb);
+    if (newMessage.payload.Type === MessageType.UpdateInventory) {
+      console.log("Getting inventory!");
+      refetchInventory();
+      updatePlayerInfo();
+    } else if (newMessage.payload.Type == MessageType.ClientState) {
+      //close the window when client state changes
+      appWindow.close();
+    }
+
+  }, [messages]);
+
+  useEffect(() => {
+
     let unlisten: any = null;
     if (window.__TAURI__) {
       const subscribeEvent = async () => {
-        unlisten = listen("websocketmessage", (message: any) => {
-          console.log("handleWebsocketMsg: " + numb);
-          console.log("handleWebsocketMsg: " + numb);
-          console.log("handleWebsocketMsg: " + numb);
-          console.log("handleWebsocketMsg: " + numb);
-          console.log("handleWebsocketMsg: " + numb);
-          console.log("handleWebsocketMsg: " + numb);
-      
-          if (message.payload.Type === MessageType.UpdateInventory) {
-            console.log("Getting inventory!");
-            refetchInventory();
-            updatePlayerInfo();
-          } else if (message.payload.Type == MessageType.ClientState) {
-            //close the window when client state changes
-            appWindow.close();
+        unlisten = listen("websocketmessage", async (message: any) => {
+
+          const nn = [...messages, message];
+          if (nn.length > 50) {
+            nn.shift();
           }
+          setMessages(nn);
+
         });
       };
       subscribeEvent();
     }
     return () => {
-      
+
       unlisten.then((f: any) => f());
     }
   }, []);
@@ -219,7 +247,7 @@ function Craft() {
   }, []);
 
   const onContextMenu = async (e: any) => {
-    //e.preventDefault();
+    e.preventDefault();
   }
 
   const updatePlayerInfo = async () => {
@@ -413,7 +441,7 @@ function Craft() {
     if (selectedItem === item) {
       return "text-cyan-300";
     }
-    const delta = item.skill - playerInfo?.craftSkillValue;
+    const delta = item.skill - getCraftSkill();
     if (delta <= -50) {
       return "daoc-gray";
     };
@@ -463,11 +491,7 @@ function Craft() {
     }
     return playerInfo?.craftSkills[chosenCraftSkill];
   }
-  useEffect(() => {
 
-    console.log("------");
-    console.log(`chosenCraftSkill changed to ${chosenCraftSkill}`);
-  }, [chosenCraftSkill]);
   return (
     <div className={`${isWindowActive && isIngame ? 'block' : 'pointer-events-none hidden'}`} onContextMenu={(e: any) => onContextMenu(e)}>
       <main className={`text-sm relative w-[461px] h-[756px] pl-[11px] pr-[34px] select-none bg_61p  overflow-y-auto  text-white text-base flex justify-start items-start gap-4`}>
@@ -476,7 +500,7 @@ function Craft() {
         <div className='w-full h-full  flex flex-col'>
           <div>
             <div data-tauri-drag-region className='flex justify-between items-center rounded-t-md p-2 pr-0 sticky top-0'>
-              <div className='text-lg font-bold'>Craft {numb}</div>
+              <div className='text-lg font-bold'>Craft</div>
               <div className='flex justify-start items-center'>
 
 

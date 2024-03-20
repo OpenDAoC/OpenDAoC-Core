@@ -5,9 +5,6 @@ import { appWindow } from "@tauri-apps/api/window";
 import DAoCButton from "./btui/components/DAoCButton";
 import { useClientStore } from "./store/clientStore";
 import TauriWebSocket from "tauri-plugin-websocket-api";
-import {
-  exists
-} from "@tauri-apps/api/fs";
 import { getBTToken } from "./main";
 import { emit } from "@tauri-apps/api/event";
 import { MessageType } from "./websockets/MessageType";
@@ -15,7 +12,6 @@ import { openWindow } from "./websockets/handlers/OpenWindowHandler";
 import { Command } from '@tauri-apps/api/shell'
 import { CONFIG } from "./config";
 import { Body, getClient } from "@tauri-apps/api/http"
-import { Link } from "react-router-dom";
 
 const isdev = true;
 
@@ -28,8 +24,16 @@ function Login() {
     password: ""
   })
 
+  useEffect(() => {
+    const last_username = localStorage.getItem("last_username") || "";
+    setDetails({
+      username: last_username,
+      password: ""
+    
+    })
+  }, []);
 
-  const [state, setState] = useState<"" | "missing game" |  "logged in">("");
+  const [state, setState] = useState<"" | "missing game" | "logged in">("");
 
   /*
   useEffect(() => {
@@ -74,6 +78,7 @@ function Login() {
       setError("Enter username and password")
       return;
     }
+    localStorage.setItem("last_username", details.username);
 
     const client = await getClient();
     const body = Body.json({
@@ -109,6 +114,12 @@ function Login() {
         if (window.__TAURI__) {
           console.log("TAUUUUUUUUUUUUUURRRRRIII");
           lastMsg = "Connecting to websocket";
+
+        /*  invoke('start_websocket').catch(console.error);
+          listen('websocket-event', (event: any) => {
+            console.log('WebSocket event:', event.payload);
+          });*/
+          
           const ws = await TauriWebSocket.connect(`ws://${CONFIG.SERVER_IP}:5001`, {
             "headers": {
               "blackthorn-token": token
@@ -221,7 +232,7 @@ function Login() {
       <img id="f6" src={"/test/Alb0.jpg"} className="fadein z-[-1] absolute inset-0 w-full h-full" />
 
       <img src="/blackthorn_banner_final.png" className="w-[500px] mb-12" />
-      {state ==="" && (
+      {state === "" && (
         <>
           <input value={details.username} onChange={(e) => setUsername(e.target.value)} className="border border-black hover:border-none hover:outline-none rounded-sm px-2 py-2 mb-2 bg-neutral-100 w-96" placeholder="Account Name" />
           <input type="password" value={details.password} onChange={(e) => setPassword(e.target.value)} className="border border-black rounded-sm px-2 py-2 bg-neutral-100 w-96" placeholder="Account Password" />
@@ -230,9 +241,6 @@ function Login() {
       )}
       {state === "logged in" && (
         <div className="text-white">Logged in</div>
-      )}
-      {(details?.username === "test" || isdev)  && (
-        <Link to={"/btui/craft"}>Craft</Link>
       )}
       <div className="h-8 text-red-500">
         <div>{error}</div>

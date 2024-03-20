@@ -10,6 +10,8 @@ import 'react-toastify/dist/ReactToastify.css';
 import SoldItemsTab from '../components/SoldItemsTab';
 import DAoCCheckbox from '../components/DAoCCheckbox';
 import { CONFIG } from '../../config';
+import { httpPost } from '../../http/http';
+import { appWindow } from '@tauri-apps/api/window';
 
 enum eMarketSearchType {
   None = 'None',
@@ -198,38 +200,25 @@ function AuctionHouse() {
 
   const [toggledMenu, setToggledMenu] = useState<string>("");
 
-  const [authToken, setAuthToken] = useState<string>("");
   const [selectedItem, setSelectedItem] = useState<InventoryItem | null>(null);
 
   const [showAdvancedFilters, setShowAdvancedFilters] = useState<boolean>(false);
   const [searchFilter, setSearchFilter] = useState<SearchFilter>(DefaultSearchFilter);
-
-  useEffect(() => {
-
-    const searchParams = new URLSearchParams(location.search);
-    setAuthToken(searchParams.get("btToken") || "");
-
-  }, [location.search]);
 
   const search = async () => {
     console.log("search", {
       searchFilter,
     })
     setShowAdvancedFilters(false);
-    let response = await fetch(`http://${CONFIG.SERVER_IP}:5000/searchmarket`, {
-      method: "POST",
-      body: JSON.stringify({
-        searchTerm: searchFilter.searchTerm,
-        searchType: toggledMenu
-      }),
-      headers: { "Content-type": "application/json; charset=UTF-8", "BT": authToken },
+    let response = await httpPost(`http://${CONFIG.SERVER_IP}:5000/searchmarket`, {
+      searchTerm: searchFilter.searchTerm,
+      searchType: toggledMenu
     });
-    let respBody = await response.json();
-    console.log("results", respBody);
-    if (!respBody.items) {
-      error(respBody.error);
+    console.log("results", response);
+    if (!response.items) {
+      error(response.error);
     }
-    setResults(respBody.items);
+    setResults(response.items);
   }
   const reset = () => {
     setResults(null);
@@ -243,30 +232,20 @@ function AuctionHouse() {
     console.log("type", item);
     e.preventDefault();
 
-    let response = await fetch(`http://${CONFIG.SERVER_IP}:5000/delveItem`, {
-      method: "POST",
-      body: JSON.stringify({
-        objectId: item.objectId
-      }),
-      headers: { "Content-type": "application/json; charset=UTF-8", "BT": authToken },
+    let response = await httpPost(`http://${CONFIG.SERVER_IP}:5000/delveItem`, {
+      objectId: item.objectId
     });
-    let respBody = await response.json();
-    console.log("resp", respBody);
+    console.log("resp", response);
 
   }
   const buyItem = async () => {
     if (!selectedItem) return;
-    const response = await fetch(`http://${CONFIG.SERVER_IP}:5000/buyItem`, {
-      method: "POST",
-      body: JSON.stringify({
-        objectId: selectedItem.objectId,
-        price: selectedItem.price
-      }),
-      headers: { "Content-type": "application/json; charset=UTF-8", "BT": authToken },
+    const response = await httpPost(`http://${CONFIG.SERVER_IP}:5000/market/buy`, {
+      objectId: selectedItem.objectId,
+      price: selectedItem.price
     });
-    let respBody = await response.json();
-    if (respBody.error) {
-      error(respBody.error);
+    if (response.error) {
+      error(response.error);
     } else {
       success(`You bought ${selectedItem.name} for ${GetShortString(selectedItem.price)}`);
     }
@@ -325,8 +304,9 @@ function AuctionHouse() {
   }, [minPrice, maxPrice])
   return (
     <>
-      <main className="w-[1000px] h-[620px]   text-base">
-        f
+      <main className="select-none w-[1000px] h-[620px]   text-base text-white relative">
+        <button data-tauri-drag-region className='absolute left-[0px] top-0 w-[20px] h-[20px] cursor-move'></button>
+        <button onClick={() => appWindow.close()} className='absolute right-[0px] top-0 w-[30px] h-[30px]'></button>
         <ToastContainer />
         {toggledTab === "browse" && (
           <div className='h-[620px] bg-neutral-800 rounded-md border rounded-bl-none border-[#A57A4C] border-l-[#B6AFAA] border-r-[#B6AFAA] border-b-[#393939] border-t-[#B8875A]'>
@@ -352,11 +332,11 @@ function AuctionHouse() {
                 <div className='mb-px text-neutral-200'>Max Price</div>
                 <div className='flex justify-start items-center gap-px'>
                   <input type='number' min={0} value={minPrice.platinum} max={999} onChange={(e) => { if (e.target.valueAsNumber > 99) return; setMinPrice({ ...minPrice, platinum: e.target.valueAsNumber }) }} className={`daocInputSmaller`} />
-                  <img src="platinum.png" className='w-[12px] h-[8px] mr-2' />
+                  <img src="/client/platinum.png" className='w-[12px] h-[8px] mr-2' />
                   <input type='number' min={0} value={minPrice.gold} max={999} onChange={(e) => { if (e.target.valueAsNumber > 999) return; setMinPrice({ ...minPrice, gold: e.target.valueAsNumber }) }} className={`daocInputSmaller`} />
-                  <img src="gold.png" className='w-[12px] h-[8px] mr-2' />
+                  <img src="/client/gold.png" className='w-[12px] h-[8px] mr-2' />
                   <input type='number' min={0} value={minPrice.silver} max={99} onChange={(e) => { if (e.target.valueAsNumber > 99) return; setMinPrice({ ...minPrice, silver: e.target.valueAsNumber }) }} className='daocInputSmaller' />
-                  <img src="silver.png" className='w-[12px] h-[8px] mr-2' />
+                  <img src="/client/silver.png" className='w-[12px] h-[8px] mr-2' />
                 </div>
               </div>
               <div className='ml-auto'>
@@ -408,7 +388,7 @@ function AuctionHouse() {
                   <DAoCCheckbox onToggled={() => { }}>
                     <div>Only Show Useable Items</div>
                   </DAoCCheckbox>
-                  
+
                   <DAoCCheckbox onToggled={() => { }}>
                     <div>Visual Effects</div>
                   </DAoCCheckbox>
@@ -436,7 +416,7 @@ function AuctionHouse() {
                       <button className={`${selectedItem === item ? 'text-yellow-500' : ''} flex justify-start items-center px-2 text-left w-full bg-transparent`} onContextMenu={(e: any) => onContextMenu(e, item)} onClick={() => setSelectedItem(item)}>
                         <div style={{ background: getItemImageUrl2(item?.model, 1) }} className="mr-1 cursor-pointer border border-transparent w-[32px] h-[32px]"></div>
 
-                        <div className="w-[268px]">{item.name}</div>
+                        <div className="w-[268px]">{item.count > 1 ? item.count + ' ' + item.name : item.name}</div>
                         <div className="w-[100px]">{item.level}</div>
                         <div className="w-[150px]">{formatTimeAgo(item.secondsSinceList)}</div>
                         <div className="w-[100px]">{GetShortString(item.price)}</div>
@@ -460,10 +440,10 @@ function AuctionHouse() {
 
 
         {toggledTab === "sell" && (
-          <SellItemsTab error={error} authToken={authToken} />
+          <SellItemsTab error={error} />
         )}
         {toggledTab === "sold" && (
-          <SoldItemsTab error={error} authToken={authToken} />
+          <SoldItemsTab error={error} />
         )}
         <div className="bg-transparent flex justify-start items-center px-1">
 

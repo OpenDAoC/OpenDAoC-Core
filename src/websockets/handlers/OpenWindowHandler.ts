@@ -4,14 +4,20 @@ export const openWindow = (dto: Dto) => {
     console.log("dto", dto);
 
     let url = "/btui/auctionhouse";
-    switch (dto.WindowName) {
-        case "Craft":
-            url = "/btui/craft";
-            break;
-        case "Macros":
-            url = "/btui/macros";
-            break;
-    }
+    let width = 470;
+    if (dto)
+        switch (dto.WindowName) {
+            case "Craft":
+                url = "/btui/craft";
+                break;
+            case "Macros":
+                url = "/btui/macros";
+                break;
+            case "MarketExplorer":
+                url = "/btui/auctionhouse";
+                width = 1000;
+                break;
+        }
     new WebviewWindow(url, {
         url: url,
         "title": "BTUI",
@@ -21,7 +27,7 @@ export const openWindow = (dto: Dto) => {
         transparent: true,
         decorations: false,
         resizable: false,
-        width: 470,
+        width: width,
         height: 785,
         visible: true,
     })

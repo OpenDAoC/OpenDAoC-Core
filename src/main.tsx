@@ -17,7 +17,7 @@ import Enhance from "./btui/enhance";
 import Macros from "./btui/macros";
 
 export const getBTToken = async (): Promise<string> => {
-  const defaultToken = "eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJleHAiOjE3MDg0NTcxMzMsImFjY291bnQiOiJnZXNoIiwiY2xhaW0yIjoiY2xhaW0yLXZhbHVlIn0.GmR5wa_clpwtbVBb-q2_1vRYf4PhD1oOXRH9xy-c-roEzhxJ-4y9SedQXiy2Y6Qan9AecoCgiM2bSiRtOukhFMp_RPCeeMzZoiz2GebNGkTZnDhrQ7XxI9ym17ScvhW36I4MtmUSV3g36Ax0zEKbN-gfryhm3JtlN8ub3z6_byheQR7NVobid-Gm9ukiGK-8p-8E-DBG4WfuxDgA1ouf8cNeOgSpyZ7RXwnZzXo1Qegi_4avWSizs_wk0WxWtyqHtnD5t-lIGsX-yIbH3qSrRutFU7MBmcbsl1NPWKPZwogvUjfV4HJ4it3bANTK5sk8G1TiXtFwVd8Y0lG0qV6Azg";
+  const defaultToken = "eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJleHAiOjE3MTA5NzE0MzksImFjY291bnQiOiJnZXNoIiwiY2xhaW0yIjoiY2xhaW0yLXZhbHVlIn0.IkayFl4rcvOLMTy7PLsnNgxiVBljv21O1F1wJWPmUs3N0_b0pBBfgjUcMfxzUROFokjkKnQfJgEOIo81wcVa_sG5fsmTpjMcM4AbEqHPGxCTr29nNTmlF3ja7ghUOpbjLxBX9WmnpjRhHwLl7Dt4Z3y0AMefSz166a1St4jg0F5qOz4oDwrb49qQFBymC_fW3LuPCWB8QefzWQA-Ta_oaexhnnvDYLrvc6vkscYpKVMiPxV-CdpF-wfNoCrZGTslqpwBQGNiIn8gbL7uIp1zWz2oOuqAeZ9wk7jXP1zBRe-lLuBBDpza5uhZ3_ZR5XRdKCNePy0kKdoejl7sijdSPw";
 
   try {
     return (await invoke("get_token")) || defaultToken;
