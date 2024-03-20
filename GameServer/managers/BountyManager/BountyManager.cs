@@ -135,7 +135,7 @@ public class BountyManager
                 reward = (int)(reward * bountyRate);
                 
                 LoyaltyManager.LoyaltyUpdateAddHours(player, loyaltyHoursReward);
-                player.AddMoney(reward , "You have been rewarded {0} extra for killing a bounty target!");
+                player.AddMoney(EMoneySource.QuestReward, reward, "You have been rewarded {0} extra for killing a bounty target!");
             }
 
             BroadcastBountyKill(activeBounty);
@@ -170,7 +170,7 @@ public class BountyManager
             }
             
             int stolenReward = (int) (activeBounty.Reward - (activeBounty.Reward * bountyRate)) * 10000;
-            player.AddMoney(stolenReward, "You have stolen {0} from a bounty on you!");
+            player.AddMoney(EMoneySource.QuestReward, stolenReward, "You have stolen {0} from a bounty on you!");
             activeBounty.Reward -= stolenReward;
 
             if (activeBounty.Reward > minBountyReward) continue;
@@ -272,7 +272,7 @@ public class BountyManager
                     var reward =
                         (long) (bP.Reward * 10000 * bountyRate); // *10000 to convert to gold
 
-                    playerToReimburse.AddMoney(reward, "You have been reimbursed {0} for your expired bounty.");
+                    playerToReimburse.AddMoney(EMoneySource.QuestReward, reward, "You have been reimbursed {0} for your expired bounty.");
 
                     RemoveBounty(bP);
                     BroadcastExpiration(bP);

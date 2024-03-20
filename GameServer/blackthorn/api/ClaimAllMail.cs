@@ -66,7 +66,7 @@ namespace DOL.GS
                 if (mail.Money > 0)
                 {
                     player.Out.SendMessage($"You receive {Money.GetShortString(mail.Money)} from your mail!", PacketHandler.eChatType.CT_System, PacketHandler.eChatLoc.CL_ChatWindow);
-                    player.AddMoney(mail.Money);
+                    player.AddMoney(EMoneySource.Mail, mail.Money);
                 }
                 mail.IsClaimed = true;
                 mail.Dirty = true;

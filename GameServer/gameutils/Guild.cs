@@ -288,7 +288,7 @@ namespace DOL.GS
 			m_DBguild.Bank -= amount;
 
 		    var amt = long.Parse(amount.ToString());
-            withdraw.AddMoney(amt);
+            withdraw.AddMoney(EMoneySource.GuildBank, amt);
             InventoryLogging.LogInventoryAction("(GUILD;" + Name + ")", withdraw, eInventoryActionType.Other, amt);
             withdraw.Out.SendUpdatePlayer();
             withdraw.SaveIntoDatabase();

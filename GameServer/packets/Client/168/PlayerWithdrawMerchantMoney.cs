@@ -78,7 +78,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 					else
 					{
 						ChatUtil.SendMerchantMessage(client, "GameMerchant.OnPlayerWithdraw", Money.GetString(totalConMoney));
-						client.Player.AddMoney(totalConMoney);
+						client.Player.AddMoney(EMoneySource.ConsignmentMerchant, totalConMoney);
 						InventoryLogging.LogInventoryAction(conMerchant, client.Player, eInventoryActionType.Merchant, totalConMoney);
 					}
 

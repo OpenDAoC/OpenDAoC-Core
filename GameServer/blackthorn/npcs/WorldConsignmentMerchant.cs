@@ -655,7 +655,7 @@ namespace DOL.GS
                 {
              
 					ChatUtil.SendMerchantMessage(player.Client, "GameMerchant.OnPlayerWithdraw", Money.GetString(totalConMoney));
-                    player.AddMoney(totalConMoney);
+                    player.AddMoney(EMoneySource.ConsignmentMerchant, totalConMoney);
                     InventoryLogging.LogInventoryAction(this, player, eInventoryActionType.Merchant, totalConMoney);
 
 					WorldConsignmentMerchant.IncrementMoney(player.DBCharacter.ObjectId, -totalConMoney);

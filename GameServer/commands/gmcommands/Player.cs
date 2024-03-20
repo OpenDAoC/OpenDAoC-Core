@@ -642,7 +642,7 @@ namespace DOL.GS.Commands
                                 case "copp":
                                     {
                                         long amount = long.Parse(args[3]);
-                                        player.AddMoney(amount);
+                                        player.AddMoney(EMoneySource.GMCommand, amount);
                                         InventoryLogging.LogInventoryAction(client.Player, player, eInventoryActionType.Other, amount);
                                         client.Out.SendMessage("You gave " + player.Name + " copper successfully!", eChatType.CT_Important,
                                                                eChatLoc.CL_SystemWindow);
@@ -656,7 +656,7 @@ namespace DOL.GS.Commands
                                 case "silv":
                                     {
                                         long amount = long.Parse(args[3]) * 100;
-                                        player.AddMoney(amount);
+                                        player.AddMoney(EMoneySource.GMCommand, amount);
                                         InventoryLogging.LogInventoryAction(client.Player, player, eInventoryActionType.Other, amount);
                                         client.Out.SendMessage("You gave " + player.Name + " silver successfully!", eChatType.CT_Important,
                                                                eChatLoc.CL_SystemWindow);
@@ -669,7 +669,7 @@ namespace DOL.GS.Commands
                                 case "gold":
                                     {
                                         long amount = long.Parse(args[3]) * 100 * 100;
-                                        player.AddMoney(amount);
+                                        player.AddMoney(EMoneySource.GMCommand, amount);
                                         InventoryLogging.LogInventoryAction(client.Player, player, eInventoryActionType.Other, amount);
                                         client.Out.SendMessage("You gave " + player.Name + " gold successfully!", eChatType.CT_Important,
                                                                eChatLoc.CL_SystemWindow);
@@ -682,7 +682,7 @@ namespace DOL.GS.Commands
                                 case "plat":
                                     {
                                         long amount = long.Parse(args[3]) * 100 * 100 * 1000;
-                                        player.AddMoney(amount);
+                                        player.AddMoney(EMoneySource.GMCommand, amount);
                                         InventoryLogging.LogInventoryAction(client.Player, player, eInventoryActionType.Other, amount);
                                         client.Out.SendMessage("You gave " + player.Name + " platinum successfully!", eChatType.CT_Important,
                                                                eChatLoc.CL_SystemWindow);
@@ -695,7 +695,7 @@ namespace DOL.GS.Commands
                                 case "mith":
                                     {
                                         long amount = long.Parse(args[3]) * 100 * 100 * 1000 * 1000;
-                                        player.AddMoney(amount);
+                                        player.AddMoney(EMoneySource.GMCommand, amount);
                                         InventoryLogging.LogInventoryAction(client.Player, player, eInventoryActionType.Other, amount);
                                         client.Out.SendMessage("You gave " + player.Name + " mithril successfully!", eChatType.CT_Important,
                                                                eChatLoc.CL_SystemWindow);

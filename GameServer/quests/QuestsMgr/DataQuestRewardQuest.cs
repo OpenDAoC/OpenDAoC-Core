@@ -1817,7 +1817,7 @@ namespace DOL.GS.Quests
                     if (RewardMoney > 0)
                     {
                         var rewardMoney = Money.GetCopper(RewardMoney);
-                        m_questPlayer.AddMoney(rewardMoney);
+                        m_questPlayer.AddMoney(EMoneySource.QuestReward, rewardMoney);
                         m_questPlayer.SendSystemMessage($"You are awarded {Money.GetString(rewardMoney)}!");
                         InventoryLogging.LogInventoryAction("(QUEST;" + Name + ")", QuestPlayer, eInventoryActionType.Quest, RewardMoney);
                     }

@@ -95,7 +95,7 @@ namespace DOL.GS
                 }
 
             }
-            player.AddMoney(mail.Money);
+            player.AddMoney(EMoneySource.Mail, mail.Money);
             mail.IsClaimed = true;
             mail.Dirty = true;
             mail.AllowAdd = true;

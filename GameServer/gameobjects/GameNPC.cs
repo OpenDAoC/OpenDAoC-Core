@@ -3369,7 +3369,7 @@ namespace DOL.GS
 						if (zoneBonus > 0)
 						{
 							long amount = (long)(zoneBonus * ServerProperties.Properties.MONEY_DROP);
-							killerPlayer.AddMoney(amount,
+							killerPlayer.AddMoney(EMoneySource.MobKill, amount,
 												  ZoneBonus.GetBonusMessage(killerPlayer, (int)(zoneBonus * ServerProperties.Properties.MONEY_DROP), ZoneBonus.eZoneBonusType.COIN),
 												  eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 							InventoryLogging.LogInventoryAction(this, killerPlayer, eInventoryActionType.Loot, amount);

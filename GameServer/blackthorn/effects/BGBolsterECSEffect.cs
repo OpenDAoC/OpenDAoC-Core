@@ -100,9 +100,9 @@ namespace DOL.GS
             if (OwnerPlayer != null)
             {
 
-                if (OwnerPlayer.Level > OwnerPlayer.BolsterLevel)
+                if (OwnerPlayer.Level >= OwnerPlayer.BolsterLevel)
                 {
-                    //return;
+                    return;
                 }
                 System.Diagnostics.Debug.WriteLine($"Starting bolster");
                 // "You go into a berserker frenzy!"

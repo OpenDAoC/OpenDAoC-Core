@@ -7494,9 +7494,9 @@ namespace DOL.GS
         /// Adds money to this player
         /// </summary>
         /// <param name="money">money to add</param>
-        public virtual void AddMoney(long money)
+        public virtual void AddMoney(EMoneySource source, long money)
         {
-            AddMoney(money, null, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            AddMoney(source, money, null, eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
 
         /// <summary>
@@ -7504,11 +7504,24 @@ namespace DOL.GS
         /// </summary>
         /// <param name="money">money to add</param>
         /// <param name="messageFormat">null if no message or "text {0} text"</param>
-        public virtual void AddMoney(long money, string messageFormat)
+        public virtual void AddMoney(EMoneySource source, long money, string messageFormat)
         {
-            AddMoney(money, messageFormat, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            AddMoney(source, money, messageFormat, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+        }
+        public virtual void AddMoney(EMoneySource source, object sourceData, long money, string messageFormat)
+        {
+            AddMoney(source, sourceData, money, messageFormat, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+        }
+        public virtual void AddMoney(EMoneySource source, long money, string messageFormat, eChatType ct, eChatLoc cl)
+        {
+            AddMoney(source, null, money, messageFormat, eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
 
+        public List<GoldGeneratingEvent> GoldEvents
+        {
+            get;
+            set;
+        }
         /// <summary>
         /// Adds money to this player
         /// </summary>
@@ -7516,8 +7529,19 @@ namespace DOL.GS
         /// <param name="messageFormat">null if no message or "text {0} text"</param>
         /// <param name="ct">message chat type</param>
         /// <param name="cl">message chat location</param>
-        public virtual void AddMoney(long money, string messageFormat, eChatType ct, eChatLoc cl)
+        public virtual void AddMoney(EMoneySource source, object sourceData, long money, string messageFormat, eChatType ct, eChatLoc cl)
         {
+            if (GoldEvents == null)
+            {
+                GoldEvents = new List<GoldGeneratingEvent>();
+            }
+            GoldEvents.Add(new GoldGeneratingEvent()
+            {
+                Source = source,
+                Amount = money,
+                Time = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
+                ExtraData = sourceData
+            });
             long newMoney = GetCurrentMoney() + money;
 
             Copper = Money.GetCopper(newMoney);
@@ -10952,16 +10976,16 @@ namespace DOL.GS
                             {
                                 long moneyToGuild = moneyToPlayer * eligibleMember.Guild.GetGuildDuesPercent() / 100;
                                 if (eligibleMember.Guild.GetGuildDuesPercent() != 100)
-                                    eligibleMember.AddMoney(moneyToPlayer, LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.PickupObject.YourLootShare", Money.GetString(moneyToPlayer)));
+                                    eligibleMember.AddMoney(EMoneySource.MobKill, moneyToPlayer, LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.PickupObject.YourLootShare", Money.GetString(moneyToPlayer)));
                                 else
-                                    eligibleMember.AddMoney(moneyToPlayer);
+                                    eligibleMember.AddMoney(EMoneySource.MobKill, moneyToPlayer);
 
                                 InventoryLogging.LogInventoryAction("(ground)", eligibleMember, eInventoryActionType.Loot, moneyToPlayer);
                                 eligibleMember.Guild.SetGuildBank(eligibleMember, moneyToGuild);
                             }
                             else
                             {
-                                eligibleMember.AddMoney(moneyToPlayer, LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.PickupObject.YourLootShare", Money.GetString(moneyToPlayer)));
+                                eligibleMember.AddMoney(EMoneySource.MobKill, moneyToPlayer, LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.PickupObject.YourLootShare", Money.GetString(moneyToPlayer)));
                                 InventoryLogging.LogInventoryAction("(ground)", eligibleMember, eInventoryActionType.Loot, moneyToPlayer);
                             }
                         }
@@ -10974,18 +10998,18 @@ namespace DOL.GS
                             long moneyToGuild = moneyObject.TotalCopper * Guild.GetGuildDuesPercent() / 100;
                             if (Guild.GetGuildDuesPercent() != 100)
                             {
-                                AddMoney(moneyObject.TotalCopper, LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.PickupObject.YouPickUp", Money.GetString(moneyObject.TotalCopper)));
+                                AddMoney(EMoneySource.MobKill, moneyObject.TotalCopper, LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.PickupObject.YouPickUp", Money.GetString(moneyObject.TotalCopper)));
                             }
                             else
                             {
-                                AddMoney(moneyObject.TotalCopper);
+                                AddMoney(EMoneySource.MobKill, moneyObject.TotalCopper);
                             }
                             InventoryLogging.LogInventoryAction("(ground)", this, eInventoryActionType.Loot, moneyObject.TotalCopper);
                             Guild.SetGuildBank(this, moneyToGuild);
                         }
                         else
                         {
-                            AddMoney(moneyObject.TotalCopper, LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.PickupObject.YouPickUp", Money.GetString(moneyObject.TotalCopper)));
+                            AddMoney(EMoneySource.MobKill,moneyObject.TotalCopper, LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.PickupObject.YouPickUp", Money.GetString(moneyObject.TotalCopper)));
                             InventoryLogging.LogInventoryAction("(ground)", this, eInventoryActionType.Loot, moneyObject.TotalCopper);
                         }
                     }
@@ -11691,6 +11715,17 @@ namespace DOL.GS
         {
             try
             {
+
+                long tenMinsAgo = DateTimeOffset.UtcNow.ToUnixTimeSeconds() - (60 * 10);
+                var recentGoldEvents = GoldEvents.Where(a => a.Time >= tenMinsAgo).ToList();
+                var totalGoldMade = recentGoldEvents.Sum(a => a.Amount);
+
+                Console.WriteLine($"In past 10mins made {Money.GetShortString(totalGoldMade)} gold");
+                if (totalGoldMade >= Money.GetMoney(0, 0, 0, 0, 10))
+                {
+                    Console.WriteLine($"Over threshold, marking player as dodgy");
+                }
+
                 var existingDeck = DOLDB<DbCoreCharacterXDeck>.SelectObject(DB.Column("DOLCharactersObjectId").IsEqualTo(this.ObjectId));
                 if (existingDeck != null)
                 {
@@ -11788,15 +11823,6 @@ namespace DOL.GS
 
                     if (quest is Quests.MonthlyQuest mq)
                         mq.SaveQuestParameters();
-
-                    if (quest is LaunchQuestAlb lqa)
-                        lqa.SaveQuestParameters();
-
-                    if (quest is LaunchQuestHib lqh)
-                        lqh.SaveQuestParameters();
-
-                    if (quest is LaunchQuestMid lqm)
-                        lqm.SaveQuestParameters();
 
                     if (quest is Quests.AtlasQuest aq)
                         aq.SaveQuestParameters();
@@ -12424,15 +12450,6 @@ namespace DOL.GS
 
                 if (quest is Quests.MonthlyQuest mq)
                     mq.LoadQuestParameters();
-
-                if (quest is LaunchQuestAlb lqa)
-                    lqa.LoadQuestParameters();
-
-                if (quest is LaunchQuestHib lqh)
-                    lqh.LoadQuestParameters();
-
-                if (quest is LaunchQuestMid lqm)
-                    lqm.LoadQuestParameters();
 
                 if (quest is Quests.AtlasQuest aq)
                     aq.LoadQuestParameters();

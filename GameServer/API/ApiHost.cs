@@ -330,7 +330,24 @@ namespace DOL.GS.API
             api.MapPost("/mail/claim", async c => await ClaimMail.Handle(c));
             api.MapPost("/mail/claim-all", async c => await ClaimAllMail.Handle(c));
 
+            api.MapGet("/player/{name}/gold-sources", async c =>
+            {
 
+                string name = c.Request.RouteValues["name"].ToString();
+                GamePlayer player = ClientService.GetPlayerByExactName(name);
+                if (player == null)
+                {
+                    await c.Response.WriteAsJsonAsync(new
+                    {
+                        error = "player not found"
+                    });
+                    return;
+                }
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    events = player.GoldEvents
+                });
+            });
 
             api.MapPost("/market/list", async c =>
             {

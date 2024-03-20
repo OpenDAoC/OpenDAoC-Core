@@ -121,7 +121,7 @@ namespace DOL.GS
             if(awardXP > 0 || awardRP > 0 || awardGold > 0) participant.Out.SendMessage("Your realm awards you for your efforts.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             if(awardXP > 0) participant.GainExperience(eXPSource.Task, awardXP, false);
             if(awardRP > 0) participant.GainRealmPoints(awardRP, false);
-            if(awardGold > 0) participant.AddMoney(Money.GetMoney(0,0,awardGold,Util.Random(99),Util.Random(99)));
+            if(awardGold > 0) participant.AddMoney(EMoneySource.Participation, Money.GetMoney(0,0,awardGold,Util.Random(99),Util.Random(99)));
         }
 
         private static void DecayParticipation(Participant part)

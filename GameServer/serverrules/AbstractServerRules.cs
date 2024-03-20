@@ -2103,12 +2103,12 @@ namespace DOL.GS.ServerRules
 					{
 						money += killBonus;
 						//long money = (long)(Money.GetMoney(0, 0, 17, 85, 0) * damagePercent * killedPlayer.Level / 50);
-						player.AddMoney(money, "You receive {0} ("+ Money.GetShortString(killBonus) +" streak bonus)");
+						player.AddMoney(EMoneySource.PlayerKill, money, "You receive {0} ("+ Money.GetShortString(killBonus) +" streak bonus)");
 						InventoryLogging.LogInventoryAction(killer, player, eInventoryActionType.Other, money);
 					}
 					else
 					{
-						player.AddMoney(money, "You receive {0}");
+						player.AddMoney(EMoneySource.PlayerKill, money, "You receive {0}");
 						InventoryLogging.LogInventoryAction(killer, player, eInventoryActionType.Other, money);
 					}
 					
