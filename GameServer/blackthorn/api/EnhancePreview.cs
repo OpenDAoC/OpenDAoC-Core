@@ -1,0 +1,89 @@
+﻿using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using BlackthornLauncher;
+using DOL.Database;
+using log4net;
+using Microsoft.AspNetCore.Http;
+using Newtonsoft.Json;
+using DOL.GS.API;
+
+namespace DOL.GS
+{
+    public class EnhancePreview
+    {
+        private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
+        public static async Task Handle(HttpContext c)
+        {
+            using var reader = new StreamReader(c.Request.Body);
+            var body = await reader.ReadToEndAsync();
+
+            string btToken = c.Request.Headers["BT"];
+            if (string.IsNullOrEmpty(btToken))
+            {
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = "no auth"
+                });
+                return;
+            }
+            EnhancePreviewDto dto = JsonConvert.DeserializeObject<EnhancePreviewDto>(body);
+
+            BTPlayer player = BlackthornWebSocket.GetPlayerFromToken(btToken);
+            if (player == null)
+            {
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = "no player found"
+                });
+                return;
+            }
+
+
+            List<DbInventoryItem> enhancerItems = player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack).Where(a => GlobalConstants.IsArmor(a.Object_Type) || GlobalConstants.IsWeapon(a.Object_Type)).ToList();
+            EnhancePlayer enhancer = new EnhancePlayer()
+            {
+                Name = player.Name,
+                Id = player.ObjectId,
+                Items = enhancerItems.Select(a => new EnhanceItem(a, player)).ToList()
+            };
+
+            List<GamePlayer> enhancePlayers = player.GetPlayersInRadius(500).ToList();
+            enhancePlayers.Add(player);
+            
+            GamePlayer playerToEnhance = enhancePlayers.Where(a => a.Name == dto.player).FirstOrDefault();
+            DbInventoryItem item = playerToEnhance?.Inventory.AllItems.Where(A => A.ObjectId == dto.itemId).FirstOrDefault();
+            if (item == null)
+            {
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = "Item or player not found"
+                });
+                return;
+            }
+            EnhancementPreviewResponse response = EnhancementManager.PreviewEnhancement(playerToEnhance, item, player.CraftingPrimarySkill, false);
+            await c.Response.WriteAsJsonAsync(response);
+        }
+    }
+    public class EnhancePreviewDto
+    {
+        public string player
+        {
+            get;
+            set;
+        }
+        public string itemId
+        {
+            get;
+            set;
+        }
+    }
+
+
+
+}

@@ -330,6 +330,10 @@ namespace DOL.GS.API
             api.MapPost("/mail/claim", async c => await ClaimMail.Handle(c));
             api.MapPost("/mail/claim-all", async c => await ClaimAllMail.Handle(c));
 
+            api.MapGet("/enhance/get-players", async c => await EnhanceGetPlayers.Handle(c));
+            api.MapPost("/enhance/preview", async c => await EnhancePreview.Handle(c));
+            api.MapPost("/enhance/complete", async c => await EnhanceComplete.Handle(c));
+
             api.MapGet("/player/{name}/gold-sources", async c =>
             {
 

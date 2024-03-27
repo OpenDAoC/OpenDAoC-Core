@@ -6,20 +6,21 @@ using System.Threading.Tasks;
 
 namespace DOL.GS
 {
-    public enum eEnhancementError
+    public enum eEnhancementError : int
     {
-        None,
+        None = 0,
 
 
-        NoLongerYours,
-        TooPowerful,
-        NotTrained,
+        NoLongerYours = 1,
+        TooPowerful = 2,
+        NotTrained  = 3,
 
 
-        SalvageMaterialIssue,
-        DoesNotHaveMaterials,
-        AlreadyHasProc,
-        ProcSpellMissing
+        SalvageMaterialIssue = 4,
+        DoesNotHaveMaterials = 5,
+        AlreadyHasProc = 6,
+        ProcSpellMissing = 7,
+        AlreadyEnhanced = 8
 
     }
 }

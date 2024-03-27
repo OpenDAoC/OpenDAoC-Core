@@ -90,6 +90,8 @@ namespace DOL.GS
 
 		public override bool CombineItems(GamePlayer player)
         {
+			return false;
+			/*
             if (player.TradeWindow.PartnerTradeItems == null || player.TradeWindow.PartnerItemsCount != 1)
             {
                 player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "AdvancedCraftingSkill.CombineItems.OnlyCombine"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -102,7 +104,7 @@ namespace DOL.GS
             secondary.Add(eCraftingSkill.WoodWorking);
             secondary.Add(eCraftingSkill.ClothWorking);
 
-            return EnhancementManager.HandleGenericEnhancement(player, weapon, eSkill, secondary);
+            return EnhancementManager.HandleGenericEnhancement(player, weapon, eSkill, secondary);*/
         }
 
 		protected override void ApplyMagicalEffect(GamePlayer player, DbInventoryItem item)

@@ -11716,14 +11716,17 @@ namespace DOL.GS
             try
             {
 
-                long tenMinsAgo = DateTimeOffset.UtcNow.ToUnixTimeSeconds() - (60 * 10);
-                var recentGoldEvents = GoldEvents.Where(a => a.Time >= tenMinsAgo).ToList();
-                var totalGoldMade = recentGoldEvents.Sum(a => a.Amount);
-
-                Console.WriteLine($"In past 10mins made {Money.GetShortString(totalGoldMade)} gold");
-                if (totalGoldMade >= Money.GetMoney(0, 0, 0, 0, 10))
+                if (GoldEvents != null)
                 {
-                    Console.WriteLine($"Over threshold, marking player as dodgy");
+                    long tenMinsAgo = DateTimeOffset.UtcNow.ToUnixTimeSeconds() - (60 * 10);
+                    var recentGoldEvents = GoldEvents.Where(a => a.Time >= tenMinsAgo).ToList();
+                    var totalGoldMade = recentGoldEvents.Sum(a => a.Amount);
+
+                    Console.WriteLine($"In past 10mins made {Money.GetShortString(totalGoldMade)} gold");
+                    if (totalGoldMade >= Money.GetMoney(0, 0, 0, 0, 10))
+                    {
+                        Console.WriteLine($"Over threshold, marking player as dodgy");
+                    }
                 }
 
                 var existingDeck = DOLDB<DbCoreCharacterXDeck>.SelectObject(DB.Column("DOLCharactersObjectId").IsEqualTo(this.ObjectId));

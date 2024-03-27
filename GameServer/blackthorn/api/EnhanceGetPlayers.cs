@@ -1,0 +1,125 @@
+﻿using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using BlackthornLauncher;
+using DOL.Database;
+using log4net;
+using Microsoft.AspNetCore.Http;
+using Newtonsoft.Json;
+using DOL.GS.API;
+
+namespace DOL.GS
+{
+    public class EnhanceGetPlayers
+    {
+        private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
+        public static async Task Handle(HttpContext c)
+        {
+            using var reader = new StreamReader(c.Request.Body);
+           
+            string btToken = c.Request.Headers["BT"];
+            if (string.IsNullOrEmpty(btToken))
+            {
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = "no auth"
+                });
+                return;
+            }
+
+            BTPlayer player = BlackthornWebSocket.GetPlayerFromToken(btToken);
+            if (player == null)
+            {
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = "no player found"
+                });
+                return;
+            }
+
+            List<DbInventoryItem> enhancerItems = player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack).Where(a => GlobalConstants.IsArmor(a.Object_Type) || GlobalConstants.IsWeapon(a.Object_Type)).ToList();
+            EnhancePlayer enhancer = new EnhancePlayer()
+            {
+                Name = player.Name,
+                Id = player.ObjectId,
+                Items = enhancerItems.Select(a => new EnhanceItem(a, player)).ToList()
+            };
+
+            List<EnhancePlayer> players = new List<EnhancePlayer>()
+            {
+                enhancer
+            };
+            
+            foreach (var near in player.GetPlayersInRadius(500))
+            {
+                if (near.Name == player.Name) continue;
+                List<DbInventoryItem> nearItems = near.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack).Where(a => GlobalConstants.IsArmor(a.Object_Type) || GlobalConstants.IsWeapon(a.Object_Type)).ToList();
+                EnhancePlayer nearByEnhance = new EnhancePlayer()
+                {
+                    Name = near.Name,
+                    Id = near.ObjectId,
+                    Items = enhancerItems.Select(a => new EnhanceItem(a, player)).ToList()
+                };
+                players.Add(nearByEnhance);
+            }
+            await c.Response.WriteAsJsonAsync(new
+            {
+                success = true,
+                players = players
+            });
+        }
+    }
+    public class EnhanceItem : AppInventoryItem
+    {
+        public bool hasBeenEnhanced
+        {
+            get;
+            set;
+        }
+        public eEnhancementError enhancementError
+        {
+            get;set;
+        }
+        public string crafterName
+        {
+            get;
+            set;
+        }
+        public string itemCraftName
+        {
+            get;
+            set;
+        }
+        public EnhanceItem(DbInventoryItem item, BTPlayer player):
+            base(item)
+        {
+            crafterName = EnhancementManager.GetCrafterName(player.CraftingPrimarySkill);
+            itemCraftName = EnhancementManager.GetCrafterName(CraftingMgr.GetCraftingSkill(item));
+            hasBeenEnhanced = item.Description.Contains(crafterName);
+
+            eEnhancementError error = EnhancementManager.CanEnhanceItem(player, item, player.CraftingPrimarySkill);
+            enhancementError = error;
+        }
+    }
+    public class EnhancePlayer
+    {
+        public string Name
+        {
+            get;
+            set;
+        }
+        public string Id
+        {
+            get;
+            set;
+        }
+        public List<EnhanceItem> Items { get; set; }
+        
+    }
+
+
+}
