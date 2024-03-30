@@ -39,8 +39,8 @@ export default function SoldItemsTab({ error }: Props) {
     }
 
     return (
-        <div className='h-[620px] bg-neutral-800 rounded-md border rounded-bl-none border-[#A57A4C] border-l-[#B6AFAA] border-r-[#B6AFAA] border-b-[#393939] border-t-[#B8875A]'>
-            <div className='font-bold rounded-lg border border-black py-1 text-center outlineText'>
+        <div className='h-[620px]'>
+            <div className='font-bold py-1 text-center outlineText'>
                 Market Explorer
             </div>
             <div className='text-left flex justify-start items-center p-2 px-4 gap-4 border border-neutral-700'>

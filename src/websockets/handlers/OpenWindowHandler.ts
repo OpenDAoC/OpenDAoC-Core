@@ -5,6 +5,7 @@ export const openWindow = (dto: Dto) => {
 
     let url = "/btui/auctionhouse";
     let width = 470;
+    let height = 785;
     if (dto)
         switch (dto.WindowName) {
             case "Craft":
@@ -17,6 +18,11 @@ export const openWindow = (dto: Dto) => {
                 url = "/btui/auctionhouse";
                 width = 1000;
                 break;
+            case "Enhance":
+                url = "/btui/enhance";
+                width = 690;
+                height = 756;
+                break;
         }
     new WebviewWindow(url, {
         url: url,
@@ -28,7 +34,7 @@ export const openWindow = (dto: Dto) => {
         decorations: false,
         resizable: false,
         width: width,
-        height: 785,
+        height: height,
         visible: true,
     })
 

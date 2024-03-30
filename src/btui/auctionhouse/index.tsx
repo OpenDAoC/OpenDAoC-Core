@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import './../shared.css'
 import './../components/tooltip.css';
-import { GetShortString, getItemImageUrl2 } from '../../util'
+import { GetShortString, eInventorySlot, eObjectType, getItemImageUrl2 } from '../../util'
 import DAoCButton from '../components/DAoCButton';
 import SellItemsTab, { formatTimeAgo } from '../components/SellItemsTab';
 
@@ -12,6 +12,8 @@ import DAoCCheckbox from '../components/DAoCCheckbox';
 import { CONFIG } from '../../config';
 import { httpPost } from '../../http/http';
 import { appWindow } from '@tauri-apps/api/window';
+import { usePlayerInfo } from '../../hooks/usePlayerInfo';
+import itemtypes from "../../data/itemtypes.json";
 
 enum eMarketSearchType {
   None = 'None',
@@ -49,6 +51,12 @@ class Menu {
   name!: string;
   value!: string;
   children?: Menu[];
+  key!: string;
+  searchData?: {
+    name?: string,
+    objectType?: number,
+    itemType?: number
+  };
 }
 export class InventoryItem {
   id_nb!: string;
@@ -100,6 +108,9 @@ export class InventoryItem {
 
 }
 class SearchFilter {
+  page!: number;
+  sortBy!: "name" | "level" | "price" | "listed";
+  sortByDirection!: "asc" | "desc";
   minLevel!: number;
   maxLevel!: number;
   minQuality!: number;
@@ -108,6 +119,8 @@ class SearchFilter {
 
   minPrice!: number;
   maxPrice!: number;
+  effects!: boolean;
+  useableOnly!: boolean;
 
 }
 const DefaultSearchFilter: SearchFilter = {
@@ -118,102 +131,138 @@ const DefaultSearchFilter: SearchFilter = {
   searchType: "",
   minPrice: 0,
   maxPrice: 0,
+  effects: false,
+  useableOnly: false,
+  sortBy: "level",
+  sortByDirection: "asc",
+  page: 1
 };
 function AuctionHouse() {
 
   //we need to change this to be dynamic based on the player's realm
-  const menus: Menu[] = [
-    {
-      name: "Armor",
-      value: eMarketSearchType.AllArmor.toString(),
-      children: [
-        {
-          name: "Cloth",
-          value: eMarketSearchType.Cloth.toString(),
-        },
-        {
-          name: "Leather",
-          value: eMarketSearchType.Leather.toString(),
-        },
-        {
-          name: "Studded",
-          value: eMarketSearchType.Studded.toString(),
-        },
-        {
-          name: "Chain",
-          value: eMarketSearchType.Chain.toString(),
-        },
-      ]
-    },
-    {
-      name: "Weapons",
-      value: eMarketSearchType.AllWeapons.toString(),
-      children: [
-        {
-          name: "Swords",
-          value: eMarketSearchType.Swords.toString(),
-        },
-        {
-          name: "Axes",
-          value: eMarketSearchType.Axes.toString(),
-        },
-        {
-          name: "Hammers",
-          value: eMarketSearchType.Hammers.toString(),
-        },
-      ]
-    },
-    {
-      name: "Jewelry",
-      value: eMarketSearchType.AllJewelry.toString(),
-      children: [
-        {
-          name: "Bracers",
-          value: eMarketSearchType.Bracers.toString(),
-        },
-        {
-          name: "Cloaks",
-          value: eMarketSearchType.Cloaks.toString(),
-        },
-        {
-          name: "Jewels",
-          value: eMarketSearchType.Jewels.toString(),
-        },
-        {
-          name: "Rings",
-          value: eMarketSearchType.Rings.toString(),
-        },
-        {
-          name: "Necklaces",
-          value: eMarketSearchType.Necklaces.toString(),
-        },
-      ]
-    },
-    {
-      name: "Potions",
-      value: eMarketSearchType.AllPotions.toString()
-    },
-  ];
+
+  const [menus, setMenus] = useState<Menu[]>([]);
+
 
   const [toggledType, setToggledType] = useState<string>("");
   const [results, setResults] = useState<null | Array<any>>(null);
-
+  const [isSearching, setIsSearching] = useState<boolean>(false);
   const [toggledMenu, setToggledMenu] = useState<string>("");
 
+  const [selectedMenu, setSelectedMenu] = useState<Menu | undefined>(undefined);
   const [selectedItem, setSelectedItem] = useState<InventoryItem | null>(null);
 
   const [showAdvancedFilters, setShowAdvancedFilters] = useState<boolean>(false);
   const [searchFilter, setSearchFilter] = useState<SearchFilter>(DefaultSearchFilter);
 
+  const { playerInfo } = usePlayerInfo();
+  useEffect(() => {
+    if (!playerInfo) return;
+    console.log("itemtypes", itemtypes);
+    let menus: Menu[] = [];
+
+    let itemTypesA: any = itemtypes;
+    for (let parent of itemTypesA[playerInfo.realm.toString()]) {
+      let menu = new Menu();
+      menu.name = parent.name;
+      menu.value = parent.name;
+      menu.key = parent.name;
+      menu.children = [];
+      menu.searchData = { name: parent.name };
+      menus.push(menu);
+      if (parent.name === "Jewelry") {
+        menu.children.push({
+          name: "Bracer",
+          value: "Bracer",
+          key: "Bracer",
+          searchData: { objectType: eObjectType.Magical, itemType: eInventorySlot.LeftBracer }
+        });
+        menu.children.push({
+          name: "Cloak",
+          value: "Cloak",
+          key: "Cloak",
+          searchData: { objectType: eObjectType.Magical, itemType: eInventorySlot.Cloak }
+        });
+        menu.children.push({
+          name: "Jewel",
+          value: "Jewel",
+          key: "Jewel",
+          searchData: { objectType: eObjectType.Magical, itemType: eInventorySlot.Jewellery }
+        });
+        menu.children.push({
+          name: "Ring",
+          value: "Ring",
+          key: "ring",
+          searchData: { objectType: eObjectType.Magical, itemType: eInventorySlot.LeftRing }
+        });
+        menu.children.push({
+          name: "Necklace",
+          value: "Necklace",
+          key: "Necklace",
+          searchData: { objectType: eObjectType.Magical, itemType: eInventorySlot.Neck }
+        });
+        menu.children.push({
+          name: "Waist",
+          value: "Waist",
+          key: "Waist",
+          searchData: { objectType: eObjectType.Magical, itemType: eInventorySlot.Waist }
+        });
+        continue;
+      }
+      for (let objectType of parent.objectTypeDumps) {
+        let childMenu = new Menu();
+        childMenu.name = objectType.name;
+        childMenu.value = objectType.objectType;
+        childMenu.children = [];
+        childMenu.key = `${menu.key}.${objectType.name}`;
+        childMenu.searchData = { objectType: objectType.objectType, itemType: 0 };
+        menu.children.push(childMenu);
+
+        if (objectType.itemTypes) {
+          console.log("objectType.itemTypes", objectType.itemTypes);
+          for (let itemType of objectType.itemTypes) {
+            let itemTypeMenu = new Menu();
+            itemTypeMenu.name = itemType.name;
+            itemTypeMenu.value = itemType.itemType;
+            itemTypeMenu.key = `${menu.key}.${objectType.name}.${itemType.name}`;
+            itemTypeMenu.searchData = { objectType: objectType.objectType, itemType: itemType.itemType };
+
+
+            childMenu.children.push(itemTypeMenu);
+          }
+        }
+      }
+
+    }
+    menus.push({
+      name: "Potions",
+      value: "Potions",
+      key: "Potions",
+      searchData: { objectType: eObjectType.Magical }
+    });
+
+    for (let utility = 5; utility < 80; utility++) {
+      let price = (utility * utility * utility * utility) / 3;
+      console.log(`Utility ${utility} being listed for ${GetShortString(price)}`)
+    }
+    console.log("menus", menus);
+    setMenus(menus);
+  }, [playerInfo]);
   const search = async () => {
     console.log("search", {
       searchFilter,
     })
     setShowAdvancedFilters(false);
+    setResults([]);
+    setIsSearching(true);
+    console.log("selectedMenu", selectedMenu);
     let response = await httpPost(`http://${CONFIG.SERVER_IP}:5000/searchmarket`, {
       searchTerm: searchFilter.searchTerm,
-      searchType: toggledMenu
+      // searchType: toggledMenu,
+      ...selectedMenu?.searchData,
+      ...searchFilter
     });
+    setIsSearching(false);
     console.log("results", response);
     if (!response.items) {
       error(response.error);
@@ -226,6 +275,7 @@ function AuctionHouse() {
     setToggledType("");
     setToggledMenu("");
     setSelectedItem(null);
+    setSelectedMenu(undefined);
   }
 
   const onContextMenu = async (e: any, item: any) => {
@@ -283,7 +333,7 @@ function AuctionHouse() {
     gold: 0,
     platinum: 0
   });
-  const [maxPrice,] = useState<{
+  const [maxPrice, setMaxPrice] = useState<{
     silver: number,
     gold: number,
     platinum: number
@@ -293,27 +343,35 @@ function AuctionHouse() {
     platinum: 0
   });
 
+  /*
+  const [advancedFilters, setAdvancedFilters] = useState<{
+    effects: boolean,
+    useableOnly: boolean
+  }>({
+    effects: false,
+    useableOnly: false
+  });*/
   useEffect(() => {
     setSearchFilter({
       ...searchFilter,
-      minPrice: minPrice.platinum * 100000 + minPrice.gold * 10000 + minPrice.silver * 1000,
+      minPrice: minPrice.platinum * 100000 + minPrice.gold * 10000 + minPrice.silver * 100,
 
-      maxPrice: minPrice.platinum * 100000 + minPrice.gold * 10000 + minPrice.silver * 1000
+      maxPrice: maxPrice.platinum * 100000 + maxPrice.gold * 10000 + maxPrice.silver * 100
     })
 
   }, [minPrice, maxPrice])
   return (
     <>
-      <main className="select-none w-[1000px] h-[620px]   text-base text-white relative">
+      <main className="bg_152p pl-[10px] pr-[33px]  select-none w-[1000px] h-[620px]   text-base text-white relative">
         <button data-tauri-drag-region className='absolute left-[0px] top-0 w-[20px] h-[20px] cursor-move'></button>
         <button onClick={() => appWindow.close()} className='absolute right-[0px] top-0 w-[30px] h-[30px]'></button>
         <ToastContainer />
         {toggledTab === "browse" && (
-          <div className='h-[620px] bg-neutral-800 rounded-md border rounded-bl-none border-[#A57A4C] border-l-[#B6AFAA] border-r-[#B6AFAA] border-b-[#393939] border-t-[#B8875A]'>
-            <div className='font-bold rounded-lg border border-black py-1 text-center outlineText'>
+          <div className='h-[620px]  rounded-md  rounded-bl-none'>
+            <div className='font-bold rounded-lg py-1 text-center outlineText'>
               Market Explorer
             </div>
-            <div className='text-left flex justify-start items-center p-2 px-4 gap-8 border border-neutral-700'>
+            <div className='text-left flex justify-start items-center p-2 px-2 gap-8 border-b border-neutral-700'>
               <div>
                 <div className='mb-px text-neutral-200'>Name</div>
 
@@ -331,15 +389,15 @@ function AuctionHouse() {
               <div>
                 <div className='mb-px text-neutral-200'>Max Price</div>
                 <div className='flex justify-start items-center gap-px'>
-                  <input type='number' min={0} value={minPrice.platinum} max={999} onChange={(e) => { if (e.target.valueAsNumber > 99) return; setMinPrice({ ...minPrice, platinum: e.target.valueAsNumber }) }} className={`daocInputSmaller`} />
+                  <input type='number' min={0} value={maxPrice.platinum} max={999} onChange={(e) => { if (e.target.valueAsNumber > 99) return; setMaxPrice({ ...minPrice, platinum: e.target.valueAsNumber }) }} className={`daocInputSmaller`} />
                   <img src="/client/platinum.png" className='w-[12px] h-[8px] mr-2' />
-                  <input type='number' min={0} value={minPrice.gold} max={999} onChange={(e) => { if (e.target.valueAsNumber > 999) return; setMinPrice({ ...minPrice, gold: e.target.valueAsNumber }) }} className={`daocInputSmaller`} />
+                  <input type='number' min={0} value={maxPrice.gold} max={999} onChange={(e) => { if (e.target.valueAsNumber > 999) return; setMaxPrice({ ...minPrice, gold: e.target.valueAsNumber }) }} className={`daocInputSmaller`} />
                   <img src="/client/gold.png" className='w-[12px] h-[8px] mr-2' />
-                  <input type='number' min={0} value={minPrice.silver} max={99} onChange={(e) => { if (e.target.valueAsNumber > 99) return; setMinPrice({ ...minPrice, silver: e.target.valueAsNumber }) }} className='daocInputSmaller' />
+                  <input type='number' min={0} value={maxPrice.silver} max={99} onChange={(e) => { if (e.target.valueAsNumber > 99) return; setMaxPrice({ ...minPrice, silver: e.target.valueAsNumber }) }} className='daocInputSmaller' />
                   <img src="/client/silver.png" className='w-[12px] h-[8px] mr-2' />
                 </div>
               </div>
-              <div className='ml-auto'>
+              <div className='ml-auto mt-8'>
                 <DAoCButton onClick={search} className='w-[150px]'>SEARCH</DAoCButton>
               </div>
             </div>
@@ -349,23 +407,25 @@ function AuctionHouse() {
                   {menus.map((menu) => (
                     <div>
                       {/*<button onClick={() => { setToggledMenu(menu.value); setToggledType(menu.value + ".") }} className={`${toggledType.includes(`${menu.value}.`) ? 'bg-[#212121] border border-l-[10px] border-yellow-600' : 'bg-[#212121] border-none '} mb-1 rounded-md w-full text-left py-2 px-2 hover:bg-neutral-700`}>{menu.name}</button>*/}
-                      <button onClick={() => { setToggledMenu(menu.value); setToggledType(menu.value + ".") }} className={`toggleButton ${toggledType.includes(`${menu.value}.`) ? 'current' : ''} text-lg w-[170px] h-[36px] mb-1 rounded-md w-full text-left py-2 px-2`}>
+                      <button onClick={() => { if (toggledType.startsWith(menu.value)) { setSelectedMenu(undefined); setToggledType(""); return; } setSelectedMenu(menu); setToggledMenu(menu.value); setToggledType(menu.value + ".") }} className={`toggleButton ${toggledType.includes(`${menu.value}.`) ? 'current' : ''} text-lg w-[170px] h-[36px] mb-1 rounded-md w-full text-left py-2 px-2`}>
                         <div className='text'>{menu.name}</div>
                       </button>
                       {toggledType.includes(`${menu.value}.`) && (
-                        <div className={`pl-4 ${(menu.children?.length || 0) > 0 ? 'mb-2' : ''}`}>
+                        <div className={`pl-2 ${(menu.children?.length || 0) > 0 ? 'mb-2' : ''}`}>
 
                           {menu.children?.map((child) => (
                             <div>
-                              <button onClick={() => { setToggledMenu(child.value); setToggledType(`${menu.value}.${child.value}`) }} className={`toggleButton ${toggledType.includes(`.${child.value}`) ? 'current' : ''} mb-1 w-[165px] h-[34px] text-left py-2 px-2 text-base`}><div className="text">{child.name}</div></button>
-                              {toggledMenu === child.value && (
-                                <div className='pl-4'>
+                              <button onClick={() => { if (toggledType.startsWith(`${menu.value}.${child.value}`)) { setSelectedMenu(menu); setToggledType(menu.value + "."); return; } setSelectedMenu(child); setToggledMenu(`${menu.value}.${child.value}`); setToggledType(`${menu.value}.${child.value}`) }} className={`toggleButton ${toggledType.includes(`.${child.value}`) ? 'current' : ''} mb-1 w-[165px] h-[34px] text-left py-1 px-2`}><div className="text">{child.name}</div></button>
+                              {toggledType.includes("." + child.value) && (
+                                <div className='pl-2'>
+                                  {child.children?.map((child2) => (
+                                    <div>
+                                      <button onClick={() => { setSelectedMenu(child2); setToggledMenu(`${menu.value}.${child.value}.${child2.value}`); setToggledType(`${menu.value}.${child.value}.${child2.value}`) }} className={`toggleButton ${toggledType.includes(`.${child2.value}`) ? 'current' : ''} mb-1 w-[165px] h-[34px] text-left py-1 px-2`}><div className="text">{child2.name}</div></button>
 
-                                  {/*subtype.subtypes.map((subsubtype) => (
-                              <div>
-                                <button className={`${toggledSubType === subsubtype ? 'bg-neutral-700 border border-neutral-600' : 'bg-neutral-800'} mb-1 rounded-md w-full text-left py-2 px-2 hover:bg-neutral-700`}>{subsubtype}</button>
-                              </div>
-                            ))*/}
+                                    </div>
+                                  ))}
+
+
                                 </div>
                               )}
                             </div>
@@ -379,17 +439,17 @@ function AuctionHouse() {
                 <DAoCButton className={`w-full ${showAdvancedFilters ? 'current' : ''}`} onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}>ADVANCED</DAoCButton>
               </div>
               {showAdvancedFilters ? (
-                <div className=' flex-grow overflow-hidden h-[410px] p-4'>
+                <div className=' flex-grow overflow-hidden h-[433px] p-4'>
                   <div className='flex justify-start items-center gap-px'>
                     <div className='font-bold mr-2  w-24 text-left'>Min Quality</div>
                     <input type='number' min={0} value={searchFilter.minQuality} onChange={(e) => setSearchFilter({ ...searchFilter, minQuality: e.target.valueAsNumber })} className={`daocInputSmaller px-2`} />
 
                   </div>
-                  <DAoCCheckbox onToggled={() => { }}>
+                  <DAoCCheckbox defaultValue={searchFilter.useableOnly} onToggled={() => { setSearchFilter({ ...searchFilter, useableOnly: !searchFilter.useableOnly }) }}>
                     <div>Only Show Useable Items</div>
                   </DAoCCheckbox>
 
-                  <DAoCCheckbox onToggled={() => { }}>
+                  <DAoCCheckbox defaultValue={searchFilter.effects} onToggled={() => { }}>
                     <div>Visual Effects</div>
                   </DAoCCheckbox>
 
@@ -406,10 +466,13 @@ function AuctionHouse() {
                     <div className="w-[100px] outlineText">Price</div>
                   </div>
                   <div className='overflow-y-auto h-96'>
-                    {results === null && (
+                    {(isSearching) && (
+                      <div className='pt-32 text-lg font-bold outlineText'>Searching...</div>
+                    )}
+                    {(results === null && !isSearching) && (
                       <div className='pt-32 text-lg font-bold outlineText'>No Results</div>
                     )}
-                    {results?.length === 0 && (
+                    {(results?.length === 0 && !isSearching) && (
                       <div className='pt-32 text-lg font-bold outlineText'>No Results</div>
                     )}
                     {results?.map((item: any) => (

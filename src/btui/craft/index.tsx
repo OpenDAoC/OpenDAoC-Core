@@ -29,6 +29,7 @@ import { usePlayerInventory } from '../../hooks/usePlayerInventory';
 import ItemTooltip from '../components/ItemTooltip';
 import Tooltip from 'rc-tooltip';
 import { Menu, Transition } from '@headlessui/react'
+import { openWindow } from '../../websockets/handlers/OpenWindowHandler';
 
 type CraftSkillType = "Armorcrafting" | "Weaponcrafting" | "Spellcrafting" | "Alchemy" | "Tailoring" | "Fletching" | "Metalworking" | "Leathercrafting" | "Clothworking" | "Herbcraft" | "Woodworking";
 class CraftSkill {
@@ -226,7 +227,9 @@ function Craft() {
     }
     return () => {
 
-      unlisten.then((f: any) => f());
+      if (unlisten) {
+        unlisten.then((f: any) => f());
+      }
     }
   }, []);
 
@@ -637,6 +640,7 @@ function Craft() {
         <Link to="/btui/salvage">
           <DAoCButton onClick={() => { }} className='ml-4 w-32 rounded-b-lg'>Salvage</DAoCButton>
         </Link>
+        <DAoCButton onClick={() => { openWindow({ WindowName: "Enhance" }) }} className='ml-4 w-32 rounded-b-lg'>Enhance</DAoCButton>
       </div>
     </div >
   )

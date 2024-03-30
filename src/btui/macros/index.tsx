@@ -13,6 +13,7 @@ import { useListen } from '../../hooks/useListen';
 import { createMacro, getMacros } from '../api/macros';
 import { useInterval } from '../../hooks/useInterval';
 import { MessageType } from '../../websockets/MessageType';
+import { renderSpellIcon } from '../../util';
 
 
 export class Macro {
@@ -111,17 +112,7 @@ function Macros() {
   }, [currentMacro]);
   const [isChangingIcon, setIsChangingIcon] = useState(false);
 
-  const renderSpellIcon = (iconLocation: number) => {
-    let page = Math.floor(iconLocation / 100);
-    let loc = iconLocation - page * 100;
-    let x = loc * 64;
-    let y = Math.floor(loc / 10) * 64;
-
-    if (page !== 0) {
-      page *= 100;
-    }
-    return `url(/icons/spells/spl_${page}.bmp) -${x}px -${y}px/640px 640px`;
-  }
+  
 
   useEffect(() => {
 

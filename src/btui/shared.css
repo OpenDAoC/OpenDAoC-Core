@@ -166,13 +166,11 @@ input[type=number] {
 
 
 .toggleButton {
-  @apply cursor-pointer text-base;
+  @apply cursor-pointer text-xs bg-neutral-800 shadow-lg border border-neutral-700 h-8 text-neutral-300;
   line-height: 0px;
-  color: rgb(192, 192, 192);
 
   .text {
     position: relative;
-    top: -4px
   }
 }
 
@@ -259,7 +257,16 @@ input[type=number] {
   background: url(/client/bg_61p.jpg);
   background-size: cover;
 }
+.bg_91p {
 
+  background: url(/client/bg_91p.jpg);
+  background-size: cover;
+}
+.bg_152p {
+
+  background: url(/client/bg_152p.jpg);
+  background-size: cover;
+}
 
 .alignMiddle {
   top: 50%;

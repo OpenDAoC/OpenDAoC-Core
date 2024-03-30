@@ -7,12 +7,13 @@ interface Props {
     onToggled: (toggled: boolean) => void;
     className?: string;
     disabled?: boolean;
+    defaultValue?: boolean;
 }
 
-export default function DAoCCheckbox({ onToggled, className, children }: Props) {
+export default function DAoCCheckbox({ defaultValue, onToggled, className, children }: Props) {
 
 
-    const [toggled, setToggled] = useState<boolean>(false);
+    const [toggled, setToggled] = useState<boolean>(defaultValue ? defaultValue : false);
 
     return (
         <button className='flex justify-start items-center' onClick={() => { const newValue = !toggled; setToggled(newValue); onToggled(newValue) }} >

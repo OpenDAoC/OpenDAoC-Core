@@ -75,6 +75,21 @@ export const getConLevel = (mobLevel: number, playerLevel: number) => {
   let leveldiff = playerLevel - mobLevel;
   return Math.round(0 - leveldiff * stepping);
 }
+export const renderSpellIcon = (iconLocation: number, div: number = 1) => {
+  let page = Math.floor(iconLocation / 100);
+  let loc = iconLocation - page * 100;
+  let x = loc * 64;
+  let y = Math.floor(loc / 10) * 64;
+
+  x *= div;
+  y *= div;
+
+  if (page !== 0) {
+    page *= 100;
+  }
+  const size= 640 * div;
+  return `url(/icons/spells/spl_${page}.bmp) -${x}px -${y}px/${size}px ${size}px`;
+}
 export const getItemImageUrl2 = (itemModel: number, scale: number) => {
 
   const icon = icons.find(a => a.itemModelId === itemModel);
