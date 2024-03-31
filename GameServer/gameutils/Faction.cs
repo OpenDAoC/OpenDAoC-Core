@@ -18,9 +18,9 @@ namespace DOL.GS
 
         public string Name { get; private set; }
         public int Id { get; private set; }
-        public HashSet<Faction> FriendFactions { get; private set; }
-        public HashSet<Faction> EnemyFactions { get; private set; }
-        public ConcurrentDictionary<string, int> AggroToPlayers { get; private set; }
+        public HashSet<Faction> FriendFactions { get; }
+        public HashSet<Faction> EnemyFactions { get; }
+        public ConcurrentDictionary<string, int> AggroToPlayers { get; }
 
         public Faction()
         {
@@ -58,15 +58,22 @@ namespace DOL.GS
             _baseAggroLevel = dbFaction.BaseAggroLevel;
         }
 
-        public void SaveFactionAggroToPlayers()
+        public int SaveFactionAggroToPlayers()
         {
+            int count = 0;
+
             lock (((ICollection) _characterIdsToSave).SyncRoot)
             {
                 foreach (GamePlayer player in _characterIdsToSave)
+                {
                     SaveFactionAggroToPlayer(player);
+                    count++;
+                }
 
                 _characterIdsToSave.Clear();
             }
+
+            return count;
         }
 
         private void SaveFactionAggroToPlayer(GamePlayer player)

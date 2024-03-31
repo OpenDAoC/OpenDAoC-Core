@@ -29,7 +29,7 @@ namespace DOL.GS
         private Point3D _positionForUpdatePackets;
         private bool _needsBroadcastUpdate;
 
-        public new GameNPC Owner { get; private set; }
+        public new GameNPC Owner { get; }
         public Vector3 Velocity { get; private set; }
         public Point3D Destination { get; private set; }
         public GameLiving FollowTarget { get; private set; }
@@ -316,6 +316,14 @@ namespace DOL.GS
 
             _needsBroadcastUpdate = true;
             Owner.Heading = heading;
+        }
+
+        public override void DisableTurning(bool add)
+        {
+            // Trigger an update to make sure the NPC properly starts or stops auto facing client side.
+            // May technically be only necessary if the count is going from 0 to 1 or 1 to 0, but we're skipping that because it would needs to be thread safe.
+            _needsBroadcastUpdate = true;
+            base.DisableTurning(add);
         }
 
         private void UpdateVelocity(double distanceToTarget)
@@ -685,9 +693,9 @@ namespace DOL.GS
 
         private class MovementRequest
         {
-            public Point3D Destination { get; private set; }
-            public short Speed { get; private set; }
-            public MovementRequestAction Action { get; private set; }
+            public Point3D Destination { get; }
+            public short Speed { get; }
+            public MovementRequestAction Action { get; }
 
             public MovementRequest(Point3D destination, short speed, MovementRequestAction action)
             {

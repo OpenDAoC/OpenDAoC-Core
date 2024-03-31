@@ -53,11 +53,6 @@ namespace DOL.GS
             switch (client.ClientState)
             {
                 case GameClient.eClientState.Disconnected:
-                {
-                    OnClientDisconnect(client);
-                    client.PacketProcessor?.OnDisconnect();
-                    return;
-                }
                 case GameClient.eClientState.NotConnected:
                 case GameClient.eClientState.Linkdead:
                     return;
@@ -119,14 +114,36 @@ namespace DOL.GS
 
         public static void OnClientConnect(GameClient client)
         {
-            EntityManager.Add(client);
-            Interlocked.Increment(ref _clientCount);
+            if (EntityManager.Add(client))
+                Interlocked.Increment(ref _clientCount);
+            else if (log.IsWarnEnabled)
+            {
+                EntityManagerId entityManagerId = client.EntityManagerId;
+                log.Warn($"{nameof(OnClientConnect)} was called but the client couldn't be added to the entity manager." +
+                         $"(Client: {client})" +
+                         $"(IsIdSet: {client.EntityManagerId.IsSet})" +
+                         $"(IsIdSet: {entityManagerId.IsSet})" +
+                         $"(IsPendingAddition: {entityManagerId.IsPendingAddition})" +
+                         $"(IsPendingRemoval: {entityManagerId.IsPendingAddition})" +
+                         $"\n{Environment.StackTrace}");
+            }
         }
 
         public static void OnClientDisconnect(GameClient client)
         {
-            Interlocked.Decrement(ref _clientCount);
-            EntityManager.Remove(client);
+            if (EntityManager.Remove(client))
+                Interlocked.Decrement(ref _clientCount);
+            else if (log.IsWarnEnabled)
+            {
+                EntityManagerId entityManagerId = client.EntityManagerId;
+                log.Warn($"{nameof(OnClientDisconnect)} was called but the client couldn't be removed from the entity manager." +
+                         $"(Client: {client})" +
+                         $"(IsIdSet: {client.EntityManagerId.IsSet})" +
+                         $"(IsIdSet: {entityManagerId.IsSet})" +
+                         $"(IsPendingAddition: {entityManagerId.IsPendingAddition})" +
+                         $"(IsPendingRemoval: {entityManagerId.IsPendingAddition})" +
+                         $"\n{Environment.StackTrace}");
+            }
         }
 
         public static GamePlayer GetPlayer<T>(CheckPlayerAction<T> action)
@@ -253,7 +270,7 @@ namespace DOL.GS
 
             static bool Predicate(GamePlayer player, string playerName)
             {
-                if (!player.Client.IsPlaying || player.ObjectState != GameObject.eObjectState.Active)
+                if (!player.Client.IsPlaying || player.ObjectState is not GameObject.eObjectState.Active)
                     return false;
 
                 if (player.Name.Equals(playerName, StringComparison.OrdinalIgnoreCase))
@@ -284,7 +301,7 @@ namespace DOL.GS
 
             static bool Predicate(GamePlayer player, (string playerName, List<GamePlayer> partialList) args)
             {
-                if (!player.Client.IsPlaying || player.ObjectState != GameObject.eObjectState.Active)
+                if (!player.Client.IsPlaying || player.ObjectState is not GameObject.eObjectState.Active)
                     return false;
 
                 if (player.Name.Equals(args.playerName, StringComparison.OrdinalIgnoreCase))
@@ -438,7 +455,7 @@ namespace DOL.GS
 
         public static int SavePlayers()
         {
-            int savedCount = 0;
+            int count = 0;
 
             using (_lock)
             {
@@ -450,11 +467,11 @@ namespace DOL.GS
                         return;
 
                     client.SavePlayer();
-                    savedCount++;
+                    Interlocked.Increment(ref count);
                 });
             }
 
-            return savedCount;
+            return count;
         }
 
         private static void AddNpcToPlayerCache(GamePlayer player, GameNPC npc)
@@ -566,7 +583,7 @@ namespace DOL.GS
 
         private static void CheckInGameTimeout(GameClient client)
         {
-            if (client.Player.HasLinkDeathTimerActive)
+            if (client.Player.IsLinkDeathTimerRunning)
                 return;
 
             if (ServiceUtils.ShouldTickNoEarly(client.Player.LastPositionUpdateTime + POSITION_UPDATE_TIMEOUT))
@@ -601,7 +618,15 @@ namespace DOL.GS
         {
             ConcurrentDictionary<GameNPC, CachedNpcValues> npcUpdateCache = player.NpcUpdateCache;
 
-            
+            foreach (var npcInCache in npcUpdateCache)
+            {
+                GameNPC npc = npcInCache.Key;
+
+                if (!npc.IsWithinRadius(player, WorldMgr.VISIBILITY_DISTANCE) || npc.ObjectState is not GameObject.eObjectState.Active || !npc.IsVisibleTo(player))
+                    npcUpdateCache.Remove(npc, out _);
+            }
+
+            List<GameNPC> npcsInRange = player.GetObjectsInRadius<GameNPC>(eGameObjectType.NPC, WorldMgr.VISIBILITY_DISTANCE);
             GameObject targetObject = player.TargetObject;
             GameNPC pet = player.ControlledBrain?.Body;
             CachedNpcValues cachedTargetValues = null;
@@ -610,49 +635,26 @@ namespace DOL.GS
             {
                 GameNPC npc = npcInCache.Key;
 
-
-                if (!npc.IsWithinRadius(player, WorldMgr.VISIBILITY_DISTANCE) || npc.ObjectState != GameObject.eObjectState.Active || !npc.IsVisibleTo(player))
-                    npcUpdateCache.Remove(npc, out _);
-                else if (npcInCache.Value.Time + Properties.WORLD_NPC_UPDATE_INTERVAL < GameLoop.GameLoopTime)
-                    UpdateObjectForPlayer(player, npc);
-                else if (npcInCache.Value.Time + 250 < GameLoop.GameLoopTime)
-                {
-                    // `GameNPC.HealthPercent` is a bit of an expensive call. Do it last.
-                    if (npc == targetObject)
-                    {
-                        if (npc.HealthPercent > npcInCache.Value.HealthPercent)
-                            cachedTargetValues = npcInCache.Value;
-                    }
-                    else if (npc == pet)
-                    {
-                        if (npc.HealthPercent > npcInCache.Value.HealthPercent)
-                            cachedPetValues = npcInCache.Value;
-                    }
-                }
-
-            }
-
-            List<GameNPC> npcsInRange = player.GetObjectsInRadius<GameNPC>(eGameObjectType.NPC, WorldMgr.VISIBILITY_DISTANCE);
-            foreach (GameNPC objectInRange in npcsInRange)
+            foreach (GameNPC npcInRange in npcsInRange)
             {
-                if (!objectInRange.IsVisibleTo(player))
+                if (npcInRange.ObjectState is not GameObject.eObjectState.Active || !npcInRange.IsVisibleTo(player))
                     continue;
 
-                if (!npcUpdateCache.TryGetValue(objectInRange, out CachedNpcValues cachedNpcValues))
-                    UpdateObjectForPlayer(player, objectInRange);
+                if (!npcUpdateCache.TryGetValue(npcInRange, out CachedNpcValues cachedNpcValues))
+                    UpdateObjectForPlayer(player, npcInRange);
                 else if (ServiceUtils.ShouldTick(cachedNpcValues.Time + Properties.WORLD_NPC_UPDATE_INTERVAL))
-                    UpdateObjectForPlayer(player, objectInRange);
+                    UpdateObjectForPlayer(player, npcInRange);
                 else if (ServiceUtils.ShouldTick(cachedNpcValues.Time + 250))
                 {
                     // `GameNPC.HealthPercent` is a bit of an expensive call. Do it last.
-                    if (objectInRange == targetObject)
+                    if (npcInRange == targetObject)
                     {
-                        if (objectInRange.HealthPercent > cachedNpcValues.HealthPercent)
+                        if (npcInRange.HealthPercent > cachedNpcValues.HealthPercent)
                             cachedTargetValues = cachedNpcValues;
                     }
-                    else if (objectInRange == pet)
+                    else if (npcInRange == pet)
                     {
-                        if (objectInRange.HealthPercent > cachedNpcValues.HealthPercent)
+                        if (npcInRange.HealthPercent > cachedNpcValues.HealthPercent)
                             cachedPetValues = cachedNpcValues;
                     }
                 }
@@ -676,7 +678,7 @@ namespace DOL.GS
             {
                 GameStaticItem item = itemInCache.Key;
 
-                if (!item.IsWithinRadius(player, WorldMgr.VISIBILITY_DISTANCE) || item.ObjectState != GameObject.eObjectState.Active || !item.IsVisibleTo(player))
+                if (!item.IsWithinRadius(player, WorldMgr.VISIBILITY_DISTANCE) || item.ObjectState is not GameObject.eObjectState.Active || !item.IsVisibleTo(player))
                     itemUpdateCache.Remove(item, out _);
             }
 
@@ -684,7 +686,7 @@ namespace DOL.GS
 
             foreach (GameStaticItem itemInRange in itemsInRange)
             {
-                if (itemInRange.ObjectState != GameObject.eObjectState.Active)
+                if (itemInRange.ObjectState is not GameObject.eObjectState.Active || !itemInRange.IsVisibleTo(player))
                     continue;
 
                 if (!itemUpdateCache.TryGetValue(itemInRange, out _))
@@ -700,7 +702,7 @@ namespace DOL.GS
             {
                 GameDoorBase door = doorInCache.Key;
 
-                if (!door.IsWithinRadius(player, WorldMgr.VISIBILITY_DISTANCE) || door.ObjectState != GameObject.eObjectState.Active || !door.IsVisibleTo(player))
+                if (!door.IsWithinRadius(player, WorldMgr.VISIBILITY_DISTANCE) || door.ObjectState is not GameObject.eObjectState.Active || !door.IsVisibleTo(player))
                     doorUpdateCache.Remove(door, out _);
             }
 
@@ -708,7 +710,7 @@ namespace DOL.GS
 
             foreach (GameDoorBase doorInRange in doorsInRange)
             {
-                if (!doorInRange.IsVisibleTo(player))
+                if (doorInRange.ObjectState is not GameObject.eObjectState.Active || !doorInRange.IsVisibleTo(player))
                     continue;
 
                 if (!doorUpdateCache.TryGetValue(doorInRange, out long lastUpdate))
