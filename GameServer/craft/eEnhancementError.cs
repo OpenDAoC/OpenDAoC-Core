@@ -20,7 +20,8 @@ namespace DOL.GS
         DoesNotHaveMaterials = 5,
         AlreadyHasProc = 6,
         ProcSpellMissing = 7,
-        AlreadyEnhanced = 8
+        AlreadyEnhanced = 8,
+        CanNotBeEnhanced = 9
 
     }
 }

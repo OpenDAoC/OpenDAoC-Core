@@ -227,15 +227,26 @@ namespace DOL.GS.API
                     });
                     return;
                 }
-       
-                log.Info($"API search Attempt");
-                var items = MarketExplorer.SearchMarket(null, request).Select(A => new AppInventoryItem(A)).OrderBy(a => a.secondsSinceList).ToList();
-
-
                 GamePlayer player = BlackthornWebSocket.GetPlayerFromToken(btToken);
+                if (player == null)
+                {
+                    await c.Response.WriteAsJsonAsync(new
+                    {
+                        success = false,
+                        error = "no player"
+                    });
+                    return;
+
+                }
+
+                log.Info($"API search Attempt");
+                var dbItems = MarketExplorer.SearchMarket(player, request);
+                var items = dbItems.Select(A => new AppInventoryItem(A)).ToList();
+
+
                 if (player != null)
                 {
-                    player.TempProperties.SetProperty("MARKET_SEARCH_RESULTS", items);
+                    player.TempProperties.SetProperty("MARKET_SEARCH_RESULTS", dbItems);
                 }
                 log.Info($"Got {items.Count} items for market");
                 await c.Response.WriteAsJsonAsync(new
@@ -292,7 +303,7 @@ namespace DOL.GS.API
                     await c.Response.WriteAsJsonAsync(new
                     {
                         success = false,
-                        error = "no item found"
+                        error = "no market results"
                     });
                     return;
                 }

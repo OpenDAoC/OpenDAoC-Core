@@ -2969,14 +2969,18 @@ namespace DOL.GS
 
 			return name;
 		}
+        public static eProperty GetPropertyFromName(string name)
+        {
+			return m_propertyNames.FirstOrDefault(x => x.Value == "").Key;
+        }
 
-		/// <summary>
-		/// determine race-dependent base resist
-		/// </summary>
-		/// <param name="race">Value must be greater than 0</param>
-		/// <param name="type"></param>
-		/// <returns></returns>
-		public static int GetRaceResist(int race, eResist type)
+        /// <summary>
+        /// determine race-dependent base resist
+        /// </summary>
+        /// <param name="race">Value must be greater than 0</param>
+        /// <param name="type"></param>
+        /// <returns></returns>
+        public static int GetRaceResist(int race, eResist type)
 		{
 			if( race == 0 )
 				return 0;

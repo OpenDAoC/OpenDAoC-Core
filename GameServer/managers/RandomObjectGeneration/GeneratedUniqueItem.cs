@@ -10401,7 +10401,7 @@ namespace DOL.GS {
             return appliedExtension;
         }
 
-        private static string ArmorSlotToName(eInventorySlot slot, eObjectType type)
+        public static string ArmorSlotToName(eInventorySlot slot, eObjectType type)
         {
             switch (slot)
             {

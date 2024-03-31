@@ -20,9 +20,13 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using DOL.Database;
+using DOL.Events;
+using DOL.GS.API;
 using DOL.GS.PacketHandler;
+using DOL.GS.SalvageCalc;
 using DOL.GS.ServerProperties;
 using DOL.Language;
 using log4net;
@@ -829,6 +833,369 @@ namespace DOL.GS
 			else
 				return 3; // impossible
 		}
-		#endregion
-	}
+        #endregion
+
+
+        public virtual EnhancementPreviewResponse PreviewEnhancement(GamePlayer player, GameInventoryItem weapon, bool inclBars)
+        {
+
+            string crafterName = EnhancementManager.GetCrafterName(this.eSkill);
+            if (CanEnhanceItem(player, weapon) != eEnhancementError.None)
+            {
+                return new EnhancementPreviewResponse()
+                {
+                    Error = $"Something went wrong"
+                };
+            }
+            SalvageCalculator calc = new SalvageCalculator();
+            SalvageReturn salvage = calc.GetSalvage(player, weapon, true);
+
+            // List<DbInventoryItem> tradeItems = player.TradeWindow.TradeItems.ToList();
+            //List<DbInventoryItem> tradeItems = player.TradeWindow.TradeItems.ToList();
+            //List<SalvageMaterial> validSalvageMats = EnhancementManager.SALVAGE_MATERIALS.Where(A => A.Realm == player.Realm && (int)A.Type == salvage.MaterialType).ToList();
+            var inventoryBars = player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack).Where(a => EnhancementManager.SALVAGE_MATERIALS.Exists(A => a.Id_nb == A.Id_nb && A.Realm == player.Realm && (int)A.Type == salvage.MaterialType)).ToList();
+
+            //List <SalvageMaterial> validSalvageMats = EnhancementManager.SALVAGE_MATERIALS.Where(A => inventoryIdNbs.ContainsKey(A.Id_nb) && A.Realm == player.Realm && (int)A.Type == salvage.MaterialType).ToList();
+
+            /*
+            DbInventoryItem bars = tradeItems.Where(a => validSalvageMats.Where(b => b.Id_nb == a.Id_nb).FirstOrDefault() != null && a.Count >= salvage.Count).FirstOrDefault();
+            if (bars == null)
+            {
+                string str = $"You are missing materials, you can use one of the following:\n";
+                foreach (var mat in validSalvageMats)
+                {
+                    DbItemTemplate item = GameServer.Database.FindObjectByKey<DbItemTemplate>(mat.Id_nb);
+                    str += $" {salvage.Count} {item.Name}\n";
+                }
+                player.Out.SendMessage(str, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+                return new EnhancementPreviewResponse()
+                {
+                    Error = str
+                };
+            }*/
+
+            //SalvageMaterial salvageMat = EnhancementManager.SALVAGE_MATERIALS.Where(a => a.Realm == player.Realm && a.Id_nb == bars.Id_nb).FirstOrDefault();
+            List<EnhancementPreview> previews = new List<EnhancementPreview>();
+
+            var potentialMaterials = EnhancementManager.SALVAGE_MATERIALS.Where(a => a.Realm == player.Realm && (int)a.Type == salvage.MaterialType).ToList();
+            foreach (SalvageMaterial bars in potentialMaterials.OrderBy(a => a.Tier))
+            {
+                DbItemTemplate barsDbItem = GameServer.Database.FindObjectByKey<DbItemTemplate>(bars.Id_nb);
+                //SalvageMaterial salvageMat = EnhancementManager.SALVAGE_MATERIALS.Where(a => a.Realm == player.Realm && a.Id_nb == bars.Id_nb).FirstOrDefault();
+                DbInventoryItem item = inventoryBars.Where(a => a.Id_nb == bars.Id_nb).FirstOrDefault();
+
+
+                int playerCraftSkill = player.GetCraftingSkillValue(eSkill);
+                int playerCraftSkillTier = (int)Math.Floor((double)playerCraftSkill / 100) + 1;
+
+                int combinedTier = (int)Math.Floor(((double)playerCraftSkillTier + (double)bars.Tier) / 2);
+
+
+                int itemCraftSkill = weapon.Level * 20;
+                int itemTier = EnhancementManager.GetSkillTier(itemCraftSkill);
+
+                //combinedTier = 5
+                //itemTier = 2
+                //effectiveTierDifference = 3
+                //effectiveTierDifference2 = -3
+                //10 - (-3) = 13
+
+
+                //combinedTier = 0
+                //itemTier = 2
+                //effectiveTierDifference = -2
+                //effectiveTierDifference2 = 2
+
+                //int effectiveTierDifference = combinedTier - itemTier;
+                int effectiveTierDifference = itemTier - combinedTier;
+
+
+
+                int points = (10 - effectiveTierDifference);
+                if (itemTier < playerCraftSkillTier - 1)
+                {
+                    points = 0;
+                }
+                if (points > 10)
+                {
+                    player.Out.SendMessage($"[Tip] You can use lower value materials in order to gain the same amount of craft skill points!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    points = 10;
+                }
+
+                long xp = CraftingMgr.GetXPGainForRecipe(weapon.Level * 20, player.Level);
+                if (player.Group != null)
+                {
+                    xp = xp / player.Group.GetPlayersInTheGroup().Count;
+                }
+				int neededBars = salvage.Count;
+				if (eSkill == eCraftingSkill.Alchemy || eSkill == eCraftingSkill.SpellCrafting)
+					neededBars *= 2;
+
+                EnhancementPreview preview = new EnhancementPreview()
+                {
+                    BarsId = bars.Id_nb,
+                    BarsCount = item != null ? item.Count : 0,
+                    BarsNeeded = neededBars,
+                    Skill = eSkill,
+                    ExpReward = xp,
+                    Points = points,
+                    Tier = bars.Tier,
+                    CombinedTier = combinedTier,
+                    ItemTier = itemTier,
+                    EffectiveTierDifference = effectiveTierDifference,
+                    Name = barsDbItem.Name,
+                    Model = barsDbItem.Model
+                };
+                if (inclBars)
+                {
+                    preview.Bars = item;
+                    preview.Salvage = salvage;
+                }
+                previews.Add(preview);
+            }
+            EnhancementPreviewResponse response = new EnhancementPreviewResponse()
+            {
+                Skill = eSkill,
+                CrafterName = crafterName,
+                Previews = previews.OrderByDescending(a => a.Tier).ToList()
+
+            };
+
+            return response;
+        }
+		public virtual bool HasItemCraftSkillCheck
+		{
+			get
+			{
+				return true;
+			}
+		}
+        public virtual eEnhancementError CanEnhanceItem(GamePlayer player, DbInventoryItem item, bool ignoreCraftCheck = false)
+        {
+            string crafterName = EnhancementManager.GetCrafterName(eSkill);
+            if (item.Description.Contains($"Upgraded by {crafterName}"))
+            {
+                return eEnhancementError.AlreadyEnhanced;
+            }
+
+            if (item.OwnerID != player.ObjectId)
+            {
+                player.Out.SendMessage($"This item is no longer yours!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return eEnhancementError.NoLongerYours;
+            }
+            if (item.Level > player.Level + 5)
+            {
+                player.Out.SendMessage($"This item is too powerful for you to enhance!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return eEnhancementError.TooPowerful;
+            }
+            if (item.Level < 1)
+            {
+                player.Out.SendMessage($"This item can not be enhanced", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return eEnhancementError.CanNotBeEnhanced;
+            }
+
+            eCraftingSkill itemCraftSkill = CraftingMgr.GetCraftingSkill(item);
+            if (itemCraftSkill != eSkill && ignoreCraftCheck == false && HasItemCraftSkillCheck)
+            {
+                player.Debug($"You need {itemCraftSkill} to enhance this item");
+                player.Out.SendMessage($"You are not trained to enhance this item!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return eEnhancementError.NotTrained;
+            }
+
+
+            int itemCraftSkillLevel = item.Level * 20;
+            int playerCraftSkillLevel = player.GetCraftingSkillValue(itemCraftSkill);
+            player.Debug($"itemCraftraft: {itemCraftSkillLevel}, playerCraft: {playerCraftSkillLevel}");
+
+            int itemTier = EnhancementManager.GetSkillTier(itemCraftSkillLevel);
+            int playerTier = EnhancementManager.GetSkillTier(playerCraftSkillLevel);
+            int diff = 5 - (itemTier - playerTier);
+            player.Debug($"itemTier: {itemTier}, playerTier: {playerTier}, diff: {diff}");
+
+            //Level 25 item = 500
+            //Player has 300 
+
+            //Item = 500 (lvl 25), Player = 500.   Gap  = 5
+            //Item = 500 (lvl 25), Player = 300.   Gap = 3
+            //Item = 1000 (lvl 50), Player = 50.   Gap = (5 - (10 - 0)) =  (5 - 10) = -5
+
+
+            //Gap = 5 - (Item - Player)
+
+
+            return eEnhancementError.None;
+        }
+
+
+        public virtual EnhancementResult HandleEnhancement(GamePlayer player, GameInventoryItem weapon, List<eCraftingSkill> secondarySkills, string barsId)
+        {
+            EnhancementPreviewResponse previewResponse = PreviewEnhancement(player, weapon, true);
+            if (!string.IsNullOrEmpty(previewResponse.Error))
+            {
+                Console.WriteLine($"Enhancement Error: {previewResponse.Error}");
+                return null;
+            }
+            EnhancementPreview preview = previewResponse.Previews.Where(a => a.BarsId == barsId).FirstOrDefault();
+            if (preview == null)
+            {
+                player.Out.SendMessage($"Something went very wrong", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                return null;
+            }
+            if (preview.BarsCount < preview.BarsNeeded)
+            {
+                player.Out.SendMessage($"You don't have enough materials! You have {preview.BarsCount}, you need {preview.BarsCount}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                return null;
+            }
+
+
+
+            player.Inventory.RemoveItem(weapon);
+            player.Inventory.RemoveCountFromStack(preview.Bars, preview.BarsNeeded);
+            DbItemUnique unique = new DbItemUnique(weapon.Template);
+
+
+            //bool canImproveItem = EnhancementManager.CanImproveItem(player, weapon, craftSkill, out tierGap);
+
+
+
+
+
+
+            /*
+             * 30 Weaponcraft, Item level 22
+             *      playerCraftTier: 1
+             *      itemTier: 4
+             *      combinedTier: 2
+             *      effectiveTierDifference: -2
+             *      oldpts: 8
+             *      pts: abs(effective) * 2
+             *      pts: 4
+             *      
+             * 250 Weaponcraft, Item level 22
+             *      playerCraftTier: 3
+             *      itemTier: 4
+             *      combinedTier: 3
+             *      effectiveTierDifference: -1
+             *      oldpts: 9
+             *      pts: abs(effective) * 2
+             *      pts: 2
+             * 
+             * 
+             * 
+             */
+
+            EnhancementResult enhanceResult = EnhanceItem(player, preview, unique);
+
+
+
+            if (preview.Points < 0)
+            {
+                player.Out.SendMessage($"Your {CraftingMgr.GetSkillFriendlyName(eSkill)} skills are too powerful to gain crafting skill points for enhancing {weapon.Name}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
+            else
+            {
+                player.GainCraftingSkill(player.CraftingPrimarySkill, preview.Points);
+
+                foreach (eCraftingSkill skill in secondarySkills)
+                {
+                    int secondaryPoints = (int)(preview.Points);
+                    player.GainCraftingSkill(skill, secondaryPoints);
+                }
+                player.Out.SendUpdateCraftingSkills();
+            }
+
+            if (unique.Description == null)
+            {
+                unique.Description = "";
+            }
+
+            unique.Description += "\nUpgraded by " + previewResponse.CrafterName + " " + player.Name;
+            for (int i = 0; i < 10; i++)
+            {
+                eProperty iProp = (eProperty)unique.GetBonusType2(i);
+                if (iProp.ToString().StartsWith("Focus_") || iProp == eProperty.AllFocusLevels)
+                {
+                    switch (i)
+                    {
+                        case 0:
+                            unique.Bonus1 = unique.Level;
+                            break;
+                        case 1:
+                            unique.Bonus2 = unique.Level;
+                            break;
+                        case 2:
+                            unique.Bonus3 = unique.Level;
+                            break;
+                        case 3:
+                            unique.Bonus4 = unique.Level;
+                            break;
+                        case 4:
+                            unique.Bonus5 = unique.Level;
+                            break;
+                        case 5:
+                            unique.Bonus6 = unique.Level;
+                            break;
+                        case 6:
+                            unique.Bonus7 = unique.Level;
+                            break;
+                        case 7:
+                            unique.Bonus8 = unique.Level;
+                            break;
+                        case 8:
+                            unique.Bonus9 = unique.Level;
+                            break;
+                        case 9:
+                            unique.Bonus10 = unique.Level;
+                            break;
+                    }
+                }
+            }
+
+            GameServer.Database.AddObject(unique);
+            DbInventoryItem newInventoryItem = GameInventoryItem.Create(unique as DbItemTemplate);
+            if (weapon.IsCrafted)
+                newInventoryItem.IsCrafted = true;
+            if (weapon.Creator != "")
+                newInventoryItem.Creator = weapon.Creator;
+            newInventoryItem.Count = 1;
+
+            player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, newInventoryItem);
+            player.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { newInventoryItem });
+
+            player.Notify(GamePlayerEvent.EnhanceItem, player, new EnhanceEventArgs(weapon));
+
+
+            if (player.Group == null)
+            {
+                player.GainExperience(eXPSource.Crafting, preview.ExpReward);
+            }
+            else
+            {
+                foreach (GamePlayer p in player.Group.GetPlayersInTheGroup())
+                {
+                    p.GainExperience(eXPSource.Crafting, preview.ExpReward);
+                }
+            }
+
+            player.SaveIntoDatabase();
+            foreach (string msg in EnhancementCompletionMessages(player, preview, unique))
+            {
+                player.Out.SendMessage(msg, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
+            return enhanceResult;
+        }
+        public virtual EnhancementResult EnhanceItem(GamePlayer player, EnhancementPreview preview, DbItemUnique unique)
+		{
+			return new EnhancementResult()
+			{
+
+			};
+        }
+        public virtual List<string> EnhancementCompletionMessages(GamePlayer player, EnhancementPreview preview, DbItemUnique unique)
+        {
+            return new List<string>() { "Default message" };
+        }
+
+    }
 }

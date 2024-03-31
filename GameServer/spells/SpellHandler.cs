@@ -597,7 +597,7 @@ namespace DOL.GS.Spells
 				}
 			}
 			// Songs can be played even if sitting.
-			else if (m_caster.IsSitting && CanCastWhileSitting == false)
+			else if (m_caster.IsSitting && CanCastWhileSitting == false && Spell.SpellType != eSpellType.Macro)
 			{
 				// Purge can be cast while sitting but only if player has negative effect that doesn't allow standing up (like stun or mez).
 				if (!quiet)
@@ -1540,14 +1540,16 @@ namespace DOL.GS.Spells
 						casterOwner.Out.SendMessage(LanguageMgr.GetTranslation(casterOwner.Client.Account.Language, "SpellHandler.CastSpell.Msg.PetCastSpell", Caster.GetName(0, true), Spell.Name), eChatType.CT_Spell, eChatLoc.CL_SystemWindow);
 						toExclude = casterOwner;
 					}
-
+					/*
 					foreach (GamePlayer player in m_caster.GetPlayersInRadius(WorldMgr.INFO_DISTANCE))
 					{
 						if (player != toExclude)
 							// Message: {0} casts a spell!
 							player.MessageFromArea(m_caster, LanguageMgr.GetTranslation(player.Client, "SpellHandler.CastSpell.Msg.LivingCastsSpell", Caster.GetName(0, true)), eChatType.CT_Spell, eChatLoc.CL_SystemWindow);
-					}
-				}
+					}*/
+					LanguageMgr.SendMessage(m_caster.GetPlayersInRadius(WorldMgr.INFO_DISTANCE).Where(a => a != toExclude), "SpellHandler.CastSpell.Msg.LivingCastsSpell", eChatType.CT_Spell, eChatLoc.CL_SystemWindow, Caster.GetName(0, true));
+				
+                }
 			}
 
 			// Cancel existing pulse effects, using 'SpellGroupsCancellingOtherPulseSpells'.

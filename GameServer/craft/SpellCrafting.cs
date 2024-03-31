@@ -274,294 +274,7 @@ namespace DOL.GS
 			} else
             {
 
-                List<eCraftingSkill> secondarySkills = new List<eCraftingSkill>();
-                secondarySkills.Add(eCraftingSkill.GemCutting);
-				
-                GameInventoryItem weapon = new GameInventoryItem((DbInventoryItem)player.TradeWindow.PartnerTradeItems[0]);
-                if (EnhancementManager.CanEnhanceItem(player, weapon, eCraftingSkill.SpellCrafting, true) != eEnhancementError.None)
-                {
-                    return;
-                }
-                SalvageCalculator calc = new SalvageCalculator();
-                SalvageReturn salvage = calc.GetSalvage(player, weapon, true);
-
-                List<DbInventoryItem> tradeItems = new List<DbInventoryItem>();
-                foreach (DbInventoryItem tradeItem in player.TradeWindow.TradeItems.ToList())
-                {
-                    tradeItems.Add(tradeItem);
-                }
-                foreach (DbInventoryItem ti in player.TradeWindow.PartnerTradeItems)
-                {
-
-                    player.Debug($"PartnerTradeItems {ti.Count}x {ti.Name}");
-                }
-                player.Debug($"{tradeItems.Count} tradeItems");
-				foreach (var ti in player.TradeWindow.TradeItems.ToList())
-				{
-					player.Debug($"TradeItems {ti.Count}x {ti.Name}");
-				}
-
-                List <SalvageMaterial> validSalvageMats = EnhancementManager.SALVAGE_MATERIALS.Where(A => A.Realm == player.Realm && (int)A.Type == salvage.MaterialType).ToList();
-
-				int requiredBars = salvage.Count * 2;
-                DbInventoryItem bars = player.TradeWindow.TradeItems.Where(a => validSalvageMats.Where(b => b.Id_nb == a.Id_nb).FirstOrDefault() != null && a.Count >= requiredBars).FirstOrDefault();
-                if (bars == null)
-                {
-                    Console.WriteLine($"Missing {salvage.ID}");
-                    string str = $"You are missing materials, you can use one of the following:\n";
-                    foreach (var mat in validSalvageMats)
-                    {
-                        DbItemTemplate matItem = GameServer.Database.FindObjectByKey<DbItemTemplate>(mat.Id_nb);
-                        str += $" {requiredBars} {matItem.Name} ({matItem.Id_nb})\n";
-                    }
-                    player.Out.SendMessage(str, eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    return;
-                }
-
-                //SalvageMaterial salvageMat = EnhancementManager.SALVAGE_MATERIALS.Where(a => a.Realm == player.Realm && a.Id_nb == bars.Id_nb).FirstOrDefault();
-                SalvageMaterial salvageMat = EnhancementManager.SALVAGE_MATERIALS.Where(a => a.Realm == player.Realm && a.Id_nb == bars.Id_nb).FirstOrDefault();
-                if (salvageMat == null)
-                {
-                    player.Out.SendMessage($"Something went wrong with using {bars.Id_nb}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    return;
-                }
-
-
-                player.Inventory.RemoveItem(weapon);
-                player.Inventory.RemoveCountFromStack(bars, requiredBars);
-                DbItemUnique unique = new DbItemUnique(weapon.Template);
-
-                //bool canImproveItem = EnhancementManager.CanImproveItem(player, weapon, craftSkill, out tierGap);
-
-                int playerCraftSkill = player.GetCraftingSkillValue(eCraftingSkill.SpellCrafting);
-                int playerCraftSkillTier = (int)Math.Floor((double)playerCraftSkill / 100) + 1;
-                if (playerCraftSkillTier > 9) playerCraftSkillTier = 9;
-
-                int combinedTier = (int)Math.Floor(((double)playerCraftSkillTier + (double)salvageMat.Tier) / 2);
-
-
-
-                int itemCraftSkill = weapon.Level * 20;
-                int itemTier = EnhancementManager.GetSkillTier(itemCraftSkill);
-                if (itemTier > 9) itemTier = 9;
-
-                int effectiveTierDifference = combinedTier - itemTier;
-
-            
-                int points = (10 - Math.Abs(effectiveTierDifference));
-                if (itemTier < playerCraftSkillTier - 1)
-                {
-                    points = 0;
-                }
-                player.Debug($"materialTier: {salvageMat.Tier}, itemTier: {itemTier}, points {points}, playerCraftSkillTier {playerCraftSkillTier}, combinedTier {combinedTier}, effectiveTierDifference {effectiveTierDifference}");
-
-                if (points > 10)
-                {
-                    player.Out.SendMessage($"[Tip] You can use lower value materials in order to gain the same amount of craft skill points!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    points = 10;
-                }
-
-                if (points < 0)
-                {
-                    player.Out.SendMessage($"Your {CraftingMgr.GetSkillFriendlyName(eCraftingSkill.SpellCrafting)} skills are too powerful to gain crafting skill points for enhancing {weapon.Name}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                }
-                else
-                {
-                    player.GainCraftingSkill(player.CraftingPrimarySkill, points);
-
-                    foreach (eCraftingSkill skill in secondarySkills)
-                    {
-                        int secondaryPoints = (int)(points);
-                        player.GainCraftingSkill(skill, secondaryPoints);
-                    }
-                    player.Out.SendUpdateCraftingSkills();
-                }
-
-                if (unique.Description == null)
-                {
-                    unique.Description = "";
-                }
-                unique.Description += "\nUpgraded by " + player.Name;
-
-                GamePlayer partner = player.TradeWindow.Partner;
-                if (player.TradeWindow is SelfCraftWindow)
-                {
-                    partner = player;
-                }
-
-                List<eProperty> validStatsToPick = new List<eProperty>() {
-
-					eProperty.MaxHealth,
-                    eProperty.Resist_Body,
-                    eProperty.Resist_Cold,
-                    eProperty.Resist_Crush,
-                    eProperty.Resist_Energy,
-                    eProperty.Resist_Heat,
-                    eProperty.Resist_Matter,
-                    eProperty.Resist_Slash,
-                    eProperty.Resist_Spirit,
-                    eProperty.Resist_Thrust,
-                };
-				for (int skill = (int)eProperty.Skill_First; skill <= (int)eProperty.Skill_Last; skill++)
-				{
-					eProperty prop = (eProperty)skill;
-					if (prop.SkillIsValidForMagical((eCharacterClass)partner.CharacterClass.ID))
-					{
-						validStatsToPick.Add((eProperty)skill);
-					}
-                }
-
-				eProperty propertyToAdd = eProperty.Undefined;
-
-                double div = (double)(4 + Math.Abs(effectiveTierDifference));
-                if (div > 8)
-                    div = 8;
-
-                if (div < 4)
-                    div = 4;
-
-				double wepUtil = weapon.GetTotalUtility();
-				if (item.IsCrafted || wepUtil == 0)
-				{
-					wepUtil = weapon.Level * 1;
-				}
-
-                double addedStatUtilityValue = wepUtil / div;
-
-				if (addedStatUtilityValue < 2)
-					addedStatUtilityValue = 2;
-
-				GameInventoryItem ginv = new GameInventoryItem(item);
-				double itemUtility = ginv.GetTotalUtility();
-
-				//cap total util after enhancement to 55
-				if (itemUtility + addedStatUtilityValue > 55)
-				{
-					addedStatUtilityValue = 55 - itemUtility;
-                }
-
-                player.Debug($"addedStatUtilityValue {addedStatUtilityValue} for effectiveTierDifference {effectiveTierDifference} div {div}, wepUtil {wepUtil} level {weapon.Level}");
-
-				int addedStatValue = 0;
-                //idk why loop . i im tired
-                for (int i = 1; i < 100; i++)
-				{
-					if (propertyToAdd != eProperty.Undefined) break;
-					if (Util.Chance(60))
-					{
-						List<eProperty> playerMainProperties = new List<eProperty>()
-						{
-							partner.CharacterClass.PrimaryStat.StatToProperty(),
-							partner.CharacterClass.SecondaryStat.StatToProperty(),
-							partner.CharacterClass.TertiaryStat.StatToProperty(),
-                            partner.CharacterClass.ManaStat.StatToProperty(),
-							eProperty.Constitution
-                        };
-						int maxStatForLevel = (int)((double)partner.Level * 1.5d);
-
-                        propertyToAdd = playerMainProperties.Where(a => partner.ItemBonus[a] < maxStatForLevel).FirstOrDefault();
-						if (propertyToAdd != eProperty.Undefined)
-						{
-							player.Debug($"Set stat to one of the main stats as it's below {maxStatForLevel}");
-                            addedStatValue = (int)(addedStatUtilityValue / 0.6667d);
-                            break;
-						}
-                    }
-					else
-                    {
-						validStatsToPick = validStatsToPick.OrderBy(a => System.Guid.NewGuid().ToString()).ToList();
-						foreach (var valid in validStatsToPick)
-						{
-							int maxForLevel = 0;
-							if (valid >= eProperty.Resist_First && valid <= eProperty.Resist_Last)
-							{
-								maxForLevel = (int)((double)partner.Level);
-								addedStatValue = (int)(addedStatUtilityValue / 2);
-							}
-                            else if (valid == eProperty.MaxHealth)
-                            {
-                                maxForLevel = (int)((double)partner.Level * 1.5);
-                                addedStatValue = (int)(addedStatUtilityValue / 0.25);
-                            }
-                            else if (valid >= eProperty.Skill_First && valid <= eProperty.Skill_Last)
-                            {
-                                maxForLevel = (int)((double)partner.Level * 1.1);
-                                addedStatValue = (int)(addedStatUtilityValue / 2);
-                            }
-							else
-							{
-								player.Debug($"Invalid stat found {valid.ToString()}");
-                            }
-
-							if (partner.ItemBonus[valid] < maxForLevel)
-							{
-								propertyToAdd = valid;
-
-                                player.Debug($"Set stat to random property ({propertyToAdd} as its below {maxForLevel}");
-
-								break;
-                            }
-                        }
-
-                    }
-				}
-				if (addedStatValue <= 0) addedStatValue = 1;
-
-                player.Debug($"property {propertyToAdd.ToString()} value {addedStatValue}");
-				for (int i = 0; i < 10; i++)
-				{
-					if (unique.GetBonusType2(i) == 0)
-					{
-						player.Debug($"{i} is empty, adding stat here");
-						unique.SetBonusAmount2(i, addedStatValue);
-						unique.SetBonusType(i, (int)propertyToAdd);
-
-                        break;
-					} else
-					{
-
-                        player.Debug($"{i} is not empty, cant add stat here");
-                    }
-				}
-
-                GameServer.Database.AddObject(unique);
-                DbInventoryItem newInventoryItem = GameInventoryItem.Create(unique as DbItemTemplate);
-                if (weapon.IsCrafted)
-                    newInventoryItem.IsCrafted = true;
-                if (weapon.Creator != "")
-                    newInventoryItem.Creator = weapon.Creator;
-                newInventoryItem.Count = 1;
-
-                player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, newInventoryItem);
-                player.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { newInventoryItem });
-
-                player.Notify(GamePlayerEvent.EnhanceItem, player, new EnhanceEventArgs(weapon));
-
-                long xp = CraftingMgr.GetXPGainForRecipe(weapon.Level * 20, player.Level);
-
-                if (player.Group == null)
-                {
-                    player.GainExperience(eXPSource.Crafting, xp);
-                }
-                else
-                {
-                    xp = xp / player.Group.GetPlayersInTheGroup().Count;
-                    foreach (GamePlayer p in player.Group.GetPlayersInTheGroup())
-                    {
-                        p.GainExperience(eXPSource.Crafting, xp);
-                    }
-                }
-
-                player.SaveIntoDatabase();
-                if (addedStatValue > 0)
-                {
-					string valueStr = addedStatValue.ToString();
-					if (propertyToAdd >= eProperty.Resist_First && propertyToAdd <= eProperty.Resist_Last)
-					{
-						valueStr += "%";
-					}
-                    player.Out.SendMessage($"You have successfully added {valueStr} {SkillBase.GetPropertyName(propertyToAdd)} to {weapon.Name}!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                }
+               
             }
 			/*
 			if (item.Template is DbItemUnique)
@@ -1033,5 +746,186 @@ namespace DOL.GS
 
 		#endregion
 
-	}
+		public string SC_ENHANCE_PROPERTY (GameInventoryItem weapon) => $"SC_ENHANCE_PROPERTY_{weapon.Id_nb}";
+
+        public override bool HasItemCraftSkillCheck
+        {
+            get
+            {
+                return false;
+            }
+        }
+        public override EnhancementPreviewResponse PreviewEnhancement(GamePlayer player, GameInventoryItem weapon, bool inclBars)
+		{
+            EnhancementPreviewResponse response = base.PreviewEnhancement(player, weapon, inclBars);
+			foreach (var preview in response.Previews)
+			{
+                List<eProperty> validStatsToPick = new List<eProperty>() {
+
+                    eProperty.MaxHealth,
+                    eProperty.Resist_Body,
+                    eProperty.Resist_Cold,
+                    eProperty.Resist_Crush,
+                    eProperty.Resist_Energy,
+                    eProperty.Resist_Heat,
+                    eProperty.Resist_Matter,
+                    eProperty.Resist_Slash,
+                    eProperty.Resist_Spirit,
+                    eProperty.Resist_Thrust,
+                };
+                for (int skill = (int)eProperty.Skill_First; skill <= (int)eProperty.Skill_Last; skill++)
+                {
+					if (skill >= (int)eProperty.Skill_Dementia) continue;
+                    eProperty prop = (eProperty)skill;
+                    if (prop.SkillIsValidForMagical((eCharacterClass)player.CharacterClass.ID))
+                    {
+                        validStatsToPick.Add((eProperty)skill);
+                    }
+                }
+
+                eProperty propertyToAdd = eProperty.Undefined;
+				if (player.TempProperties.GetProperty<eProperty>(SC_ENHANCE_PROPERTY(weapon)) != default(eProperty))
+				{
+					propertyToAdd = player.TempProperties.GetProperty<eProperty>(SC_ENHANCE_PROPERTY(weapon));
+                }
+
+                double div = (double)(4 + preview.EffectiveTierDifference);
+                if (div > 8)
+                    div = 8;
+
+                if (div < 4)
+                    div = 4;
+
+                double wepUtil = weapon.GetTotalUtility();
+                if (weapon.IsCrafted || wepUtil == 0)
+                {
+                    wepUtil = weapon.Level * 1;
+                }
+
+                double addedStatUtilityValue = wepUtil / div;
+
+                if (addedStatUtilityValue < 2)
+                    addedStatUtilityValue = 2;
+
+                GameInventoryItem ginv = new GameInventoryItem(weapon);
+                double itemUtility = ginv.GetTotalUtility();
+
+                //cap total util after enhancement to 55
+                if (itemUtility + addedStatUtilityValue > 55)
+                {
+                    addedStatUtilityValue = 5;
+                }
+
+                player.Debug($"addedStatUtilityValue {addedStatUtilityValue} for effectiveTierDifference {preview.EffectiveTierDifference} div {div}, wepUtil {wepUtil} level {weapon.Level}");
+
+                int addedStatValue = 0;
+                //idk why loop . i im tired
+                for (int i = 1; i < 100; i++)
+                {
+                    if (propertyToAdd != eProperty.Undefined) break;
+                    if (Util.Chance(60))
+                    {
+                        List<eProperty> playerMainProperties = new List<eProperty>()
+                        {
+                            player.CharacterClass.PrimaryStat.StatToProperty(),
+                            player.CharacterClass.SecondaryStat.StatToProperty(),
+                            player.CharacterClass.TertiaryStat.StatToProperty(),
+                            player.CharacterClass.ManaStat.StatToProperty(),
+                            eProperty.Constitution
+                        };
+                        int maxStatForLevel = (int)((double)player.Level * 1.5d);
+
+                        propertyToAdd = playerMainProperties.Where(a => player.ItemBonus[a] < maxStatForLevel).FirstOrDefault();
+                        if (propertyToAdd != eProperty.Undefined)
+                        {
+                            player.Debug($"Set stat to one of the main stats as it's below {maxStatForLevel}");
+                            addedStatValue = (int)(addedStatUtilityValue / 0.6667d);
+                            break;
+                        }
+                    }
+                    else
+                    {
+                        validStatsToPick = validStatsToPick.OrderBy(a => System.Guid.NewGuid().ToString()).ToList();
+                        foreach (var valid in validStatsToPick)
+                        {
+                            int maxForLevel = 0;
+                            if (valid >= eProperty.Resist_First && valid <= eProperty.Resist_Last)
+                            {
+                                maxForLevel = (int)((double)player.Level);
+                                addedStatValue = (int)(addedStatUtilityValue / 2);
+                            }
+                            else if (valid == eProperty.MaxHealth)
+                            {
+                                maxForLevel = (int)((double)player.Level * 1.5);
+                                addedStatValue = (int)(addedStatUtilityValue / 0.25);
+                            }
+                            else if (valid >= eProperty.Skill_First && valid <= eProperty.Skill_Last)
+                            {
+                                maxForLevel = (int)((double)player.Level * 1.1);
+                                addedStatValue = (int)(addedStatUtilityValue / 2);
+                            }
+                            else
+                            {
+                                player.Debug($"Invalid stat found {valid.ToString()}");
+                            }
+
+                            if (player.ItemBonus[valid] < maxForLevel)
+                            {
+                                propertyToAdd = valid;
+
+                                player.Debug($"Set stat to random property ({propertyToAdd} as its below {maxForLevel}");
+
+                                break;
+                            }
+                        }
+
+                    }
+                }
+                if (addedStatValue <= 0) addedStatValue = 1;
+
+				player.TempProperties.SetProperty(SC_ENHANCE_PROPERTY(weapon), propertyToAdd);
+				preview.statToAdd = SkillBase.GetPropertyName(propertyToAdd);
+				preview.statToAddValue = (int)addedStatUtilityValue;
+
+            }
+			return response;
+		}
+        public override EnhancementResult EnhanceItem(GamePlayer player, EnhancementPreview preview, DbItemUnique unique)
+        {
+			if (string.IsNullOrEmpty(preview.statToAdd) || preview.statToAddValue == 0)
+			{
+				player.Out.SendMessage($"Something went wrong, no stat to add?", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+
+				return null;
+            }
+			eProperty statToAdd = SkillBase.GetPropertyFromName(preview.statToAdd);
+            for (int i = 0; i < 10; i++)
+            {
+                if (unique.GetBonusType2(i) == 0)
+                {
+                    player.Debug($"{i} is empty, adding stat here");
+                    unique.SetBonusAmount2(i, preview.statToAddValue);
+                    unique.SetBonusType(i, (int)statToAdd);
+
+                    break;
+                }
+                else
+                {
+
+                    player.Debug($"{i} is not empty, cant add stat here");
+                }
+            }
+            return new EnhancementResult();
+
+        }
+        public override List<string> EnhancementCompletionMessages(GamePlayer player, EnhancementPreview preview, DbItemUnique unique)
+        {
+            List<string> msgs = new List<string>();
+            if (!string.IsNullOrEmpty(preview.statToAdd))
+            {
+				msgs.Add($"You have successfully added {preview.statToAddValue} {preview.statToAdd} to {unique.Name}!");
+            }
+            return msgs;
+        }
+    }
 }

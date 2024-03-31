@@ -14,8 +14,21 @@ namespace DOL.GS
 		private static new readonly log4net.ILog log = log4net.LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
 
+        public override bool WhisperReceive(GameLiving source, string text)
+        {
+            if (base.WhisperReceive(source, text))
+            {
+                BTPlayer player = source as BTPlayer;
+                if (player.Client.Account.PrivLevel >= (int)ePrivLevel.Admin && text == "fill")
+                {
+                   // var items = GameServer.Database.SelectAllObjects
+                }
+                return true;
+            }
+            return false;
+        }
 
-		public override bool Interact(GamePlayer player)
+        public override bool Interact(GamePlayer player)
 		{
 			if (!base.Interact(player))
 				return false;

@@ -44,20 +44,21 @@ namespace DOL.GS
             }
 
 
+            AbstractCraftingSkill craftSkill = CraftingMgr.getSkillbyEnum(player.CraftingPrimarySkill);
             List<DbInventoryItem> enhancerItems = player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack).Where(a => GlobalConstants.IsArmor(a.Object_Type) || GlobalConstants.IsWeapon(a.Object_Type)).ToList();
             EnhancePlayer enhancer = new EnhancePlayer()
             {
                 Name = player.Name,
                 Id = player.ObjectId,
-                Items = enhancerItems.Select(a => new EnhanceItem(a, player)).ToList()
+                Items = enhancerItems.Select(a => new EnhanceItem(a, player, craftSkill)).ToList()
             };
 
             List<GamePlayer> enhancePlayers = player.GetPlayersInRadius(500).ToList();
             enhancePlayers.Add(player);
             
             GamePlayer playerToEnhance = enhancePlayers.Where(a => a.Name == dto.player).FirstOrDefault();
-            DbInventoryItem item = playerToEnhance?.Inventory.AllItems.Where(A => A.ObjectId == dto.itemId).FirstOrDefault();
-            if (item == null)
+            DbInventoryItem dbItem = playerToEnhance?.Inventory.AllItems.Where(A => A.ObjectId == dto.itemId).FirstOrDefault();
+            if (dbItem == null)
             {
                 await c.Response.WriteAsJsonAsync(new
                 {
@@ -66,7 +67,8 @@ namespace DOL.GS
                 });
                 return;
             }
-            EnhancementPreviewResponse response = EnhancementManager.PreviewEnhancement(playerToEnhance, item, player.CraftingPrimarySkill, false);
+            GameInventoryItem item = new GameInventoryItem(dbItem);
+            EnhancementPreviewResponse response = craftSkill.PreviewEnhancement(playerToEnhance, item, false);
             await c.Response.WriteAsJsonAsync(response);
         }
     }

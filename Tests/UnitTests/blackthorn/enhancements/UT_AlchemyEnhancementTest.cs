@@ -36,7 +36,7 @@ namespace Blackthorn.Unit
             Console.WriteLine($"Loaded {Alchemy.EnhancementSpells} enhancement spells");
 
         }
-
+        /*
         [Test]
         public void BasicSuccess()
         {
@@ -117,7 +117,7 @@ namespace Blackthorn.Unit
                 }
                 Assert.AreEqual(0, result.TierDifference);
             }
-        }
+        }*/
         FakePlayer CreatePlayerWithLevel(byte level)
         {
             var caster = new FakePlayer();

@@ -40,13 +40,14 @@ namespace DOL.GS
                 });
                 return;
             }
+            AbstractCraftingSkill craftSkill = CraftingMgr.getSkillbyEnum(player.CraftingPrimarySkill);
 
             List<DbInventoryItem> enhancerItems = player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack).Where(a => GlobalConstants.IsArmor(a.Object_Type) || GlobalConstants.IsWeapon(a.Object_Type)).ToList();
             EnhancePlayer enhancer = new EnhancePlayer()
             {
                 Name = player.Name,
                 Id = player.ObjectId,
-                Items = enhancerItems.Select(a => new EnhanceItem(a, player)).ToList()
+                Items = enhancerItems.Select(a => new EnhanceItem(a, player, craftSkill)).ToList()
             };
 
             List<EnhancePlayer> players = new List<EnhancePlayer>()
@@ -62,14 +63,16 @@ namespace DOL.GS
                 {
                     Name = near.Name,
                     Id = near.ObjectId,
-                    Items = enhancerItems.Select(a => new EnhanceItem(a, player)).ToList()
+                    Items = enhancerItems.Select(a => new EnhanceItem(a, player, craftSkill)).ToList()
                 };
                 players.Add(nearByEnhance);
             }
+            string crafterName = EnhancementManager.GetCrafterName(player.CraftingPrimarySkill);
             await c.Response.WriteAsJsonAsync(new
             {
                 success = true,
-                players = players
+                players = players,
+                crafterName
             });
         }
     }
@@ -94,14 +97,14 @@ namespace DOL.GS
             get;
             set;
         }
-        public EnhanceItem(DbInventoryItem item, BTPlayer player):
+        public EnhanceItem(DbInventoryItem item, BTPlayer player, AbstractCraftingSkill craftingSkill) :
             base(item)
         {
             crafterName = EnhancementManager.GetCrafterName(player.CraftingPrimarySkill);
             itemCraftName = EnhancementManager.GetCrafterName(CraftingMgr.GetCraftingSkill(item));
             hasBeenEnhanced = item.Description.Contains(crafterName);
 
-            eEnhancementError error = EnhancementManager.CanEnhanceItem(player, item, player.CraftingPrimarySkill);
+            eEnhancementError error = craftingSkill.CanEnhanceItem(player, item);
             enhancementError = error;
         }
     }

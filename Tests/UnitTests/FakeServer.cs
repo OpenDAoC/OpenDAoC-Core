@@ -86,7 +86,7 @@ namespace DOL.Tests.Unit.Gameserver
         public void RegisterDataObject(Type dataObjectType) => throw new NotImplementedException();
         public bool SaveObject(DataObject dataObject) => true;
         public bool SaveObject(IEnumerable<DataObject> dataObjects) => throw new NotImplementedException();
-        public IList<TObject> SelectAllObjects<TObject>() where TObject : DataObject => throw new NotImplementedException();
+        public IList<TObject> SelectAllObjects<TObject>() where TObject : DataObject => new List<TObject>();
 
         public TObject SelectObject<TObject>(WhereClause whereClause) where TObject : DataObject => (TObject)SelectObjectReturns.FirstOrDefault();
         public IList<IList<TObject>> MultipleSelectObjects<TObject>(IEnumerable<WhereClause> whereClauseBatch) where TObject : DataObject => throw new NotImplementedException();

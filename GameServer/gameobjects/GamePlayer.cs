@@ -76,7 +76,7 @@ namespace DOL.GS
                 Debug(msg);
             }
         }
-        public void Debug(string msg)
+        public virtual void Debug(string msg)
         {
             Out.SendMessage($"[TESTING]: {msg}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
             //Console.WriteLine(msg);

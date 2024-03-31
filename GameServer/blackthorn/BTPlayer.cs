@@ -22,6 +22,11 @@ namespace DOL.GS
 {
     public class BTPlayer : GamePlayer
     {
+        public bool IsTesting
+        {
+            get;
+            set;
+        }
 
         private static readonly log4net.ILog log = log4net.LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         public BTPlayer(GameClient client, DbCoreCharacter dbChar) : base(client, dbChar)
@@ -29,6 +34,11 @@ namespace DOL.GS
             WebSocket = new PlayerWebSocket(this);
         }
 
+        public override void Debug(string msg)
+        {
+            if (!IsTesting) return;
+            base.Debug(msg);
+        }
         
         public override void Notify(DOLEvent e, object sender, EventArgs args)
         {
@@ -330,6 +340,9 @@ namespace DOL.GS
                     Out.SendMessage($"The Bolster Buff enhances your character - as a level 10 you will be almost as strong as a level 35, and everyone cons yellow to each other.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);*/
                     Out.SendMessage($"If you have any feedback or bug reports please post them in our Discord", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                     Out.SendMessage($"Please try out our new Down Leveling feature, try it using /downlevel 10, this will temporarily make you level 10, you can cancel the effect at any time in order to go back to your original level.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    Out.SendMessage($"Try out our custom crafting experience by using the /craft command!", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    Out.SendMessage($"Try out our brand new Enhancing feature by using the /enhance command!", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    Out.SendMessage($"Talk to a Market Explorer in housing to try out our brand new Market feature, you can buy and sell items from Level 1!", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                 }
                 return true;
             }

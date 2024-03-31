@@ -36,6 +36,14 @@ namespace DOL.GS.Spells
 		{
 		}
 
+
+		public override bool CanCastWhileSitting
+		{
+			get
+			{
+				return true;
+			}
+		}
 		public override void OnDirectEffect(GameLiving target)
 		{
 			Console.WriteLine($"Macro OnDirectEffect");

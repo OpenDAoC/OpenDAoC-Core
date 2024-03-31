@@ -110,5 +110,46 @@ namespace DOL.GS
 		protected override void ApplyMagicalEffect(GamePlayer player, DbInventoryItem item)
 		{
 		}
-	}
+
+		public override EnhancementPreviewResponse PreviewEnhancement(GamePlayer player, GameInventoryItem weapon, bool inclBars)
+		{
+            EnhancementPreviewResponse response = base.PreviewEnhancement(player, weapon, inclBars);
+			foreach (var preview in response.Previews)
+			{
+                int qualLevelBuff = (5 - preview.EffectiveTierDifference);
+                if (qualLevelBuff > 5) qualLevelBuff = 5;
+				preview.QualityIncrease = qualLevelBuff;
+                preview.LevelIncrease = qualLevelBuff;
+            }
+			return response;
+		}
+        public override EnhancementResult EnhanceItem(GamePlayer player, EnhancementPreview preview, DbItemUnique unique)
+        {
+            if (preview.QualityIncrease > 0)
+            {
+                unique.Quality += preview.QualityIncrease;
+                if (unique.Quality > 100) unique.Quality = 100;
+            }
+            if (preview.LevelIncrease > 0)
+            {
+                unique.Level += preview.LevelIncrease;
+                if (unique.Level > 50) unique.Level = 50;
+            }
+			return new EnhancementResult();
+        }
+
+        public override List<string> EnhancementCompletionMessages(GamePlayer player, EnhancementPreview preview, DbItemUnique unique)
+        {
+			List<string> msgs = new List<string>();
+            if (preview.QualityIncrease > 0)
+            {
+				msgs.Add($"You have successfully improved the quality of the {unique.Name} by {preview.QualityIncrease}%.");
+            }
+            if (preview.LevelIncrease > 0)
+            {
+                msgs.Add($"You have successfully improved the power of the {unique.Name} by {preview.LevelIncrease} levels."); 
+            }
+			return msgs;
+        }
+    }
 }

@@ -2,10 +2,12 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Text;
 using DOL.Database;
 using DOL.GS;
+using DOL.GS.PacketHandler;
 using log4net;
 
 namespace DOL.Language
@@ -313,14 +315,14 @@ namespace DOL.Language
             if (log.IsDebugEnabled)
                 log.Info("[Language-Manager] Loading object translations...");
 
-            List<LanguageDataObject> lngObjs = new();
-            Util.AddRange(lngObjs, (IList<LanguageDataObject>) GameServer.Database.SelectAllObjects<DbLanguageArea>());
-            Util.AddRange(lngObjs, (IList<LanguageDataObject>) GameServer.Database.SelectAllObjects<DbLanguageGameObject>());
-            Util.AddRange(lngObjs, (IList<LanguageDataObject>) GameServer.Database.SelectAllObjects<DbLanguageGameNpc>());
-            Util.AddRange(lngObjs, (IList<LanguageDataObject>) GameServer.Database.SelectAllObjects<DbLanguageZone>());
+          /*  List<LanguageDataObject> lngObjs = new();
+            Util.AddRange(lngObjs, (List<DbLanguageArea>) GameServer.Database.SelectAllObjects<DbLanguageArea>());
+            Util.AddRange(lngObjs, (List<DbLanguageGameObject>) GameServer.Database.SelectAllObjects<DbLanguageGameObject>());
+            Util.AddRange(lngObjs, (List<DbLanguageGameNpc>) GameServer.Database.SelectAllObjects<DbLanguageGameNpc>());
+            Util.AddRange(lngObjs, (List<DbLanguageZone>) GameServer.Database.SelectAllObjects<DbLanguageZone>());
 
             foreach (LanguageDataObject lngObj in lngObjs)
-                RegisterLanguageDataObject(lngObj);
+                RegisterLanguageDataObject(lngObj);*/
 
             #endregion Load object translations
             return true;
@@ -392,7 +394,7 @@ namespace DOL.Language
         #region GetLanguageDataObject
         public static LanguageDataObject GetLanguageDataObject(string language, string translationId, LanguageDataObject.eTranslationIdentifier translationIdentifier)
         {
-            if (string.IsNullOrEmpty(translationId))
+            if (string.IsNullOrEmpty(translationId) || string.IsNullOrEmpty(language))
                 return null;
 
             if (!Translations.TryGetValue(language, out var languages) && language != DefaultLanguage)
@@ -446,10 +448,31 @@ namespace DOL.Language
             TryGetTranslation(out string translation, client, translationId, args);
             return translation;
         }
-
-        public static string GetTranslation(string language, string translationId, params object[] args)
+        public static void SendMessage(IEnumerable<GamePlayer> players, string translationId, eChatType chatType, eChatLoc chatLoc, params object[] args)
         {
+            Dictionary<string, string> languageXMessage = new();
+            foreach (GamePlayer player in players) 
+            {
+                string msg;
+                if (languageXMessage.ContainsKey(player.Client.Account.Language))
+                {
+                    msg = languageXMessage[player.Client.Account.Language];
+                } else
+                {
+                    msg = GetTranslation(player.Client.Account.Language, translationId, args);
+                    languageXMessage.Add(player.Client.Account.Language, msg);
+                }
+                player.Out.SendMessage(msg, chatType, chatLoc);
+            }
+        }
+
+        static Dictionary<string, string> cache = new Dictionary<string, string>();
+        public static string GetTranslation(string language, string translationId, params object[] args)
+        {/*
+            string cacheKey = $"{language}-{translationId}-{string.Join(',', args)}";
+            if (cache.ContainsKey(cacheKey)) return cache[cacheKey];*/
             TryGetTranslation(out string translation, language, translationId, args);
+         //   cache.Add(cacheKey, translation);
             return translation;
         }
         #endregion GetTranslation

@@ -124,5 +124,17 @@ namespace DOL.GS
         protected override void ApplyMagicalEffect(GamePlayer player, DbInventoryItem item)
         {
         }
+        public override EnhancementPreviewResponse PreviewEnhancement(GamePlayer player, GameInventoryItem weapon, bool inclBars)
+        {
+            EnhancementPreviewResponse response = base.PreviewEnhancement(player, weapon, inclBars);
+            foreach (var preview in response.Previews)
+            {
+                int qualLevelBuff = (5 - preview.EffectiveTierDifference);
+                if (qualLevelBuff > 5) qualLevelBuff = 5;
+                preview.QualityIncrease = qualLevelBuff;
+                preview.LevelIncrease = qualLevelBuff;
+            }
+            return response;
+        }
     }
 }

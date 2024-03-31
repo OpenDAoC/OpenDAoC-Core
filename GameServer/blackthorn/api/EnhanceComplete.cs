@@ -44,8 +44,8 @@ namespace DOL.GS
             }
 
 
-            DbInventoryItem item = player?.Inventory.AllItems.Where(A => A.ObjectId == dto.itemId).FirstOrDefault();
-            if (item == null)
+            DbInventoryItem dbItem = player?.Inventory.AllItems.Where(A => A.ObjectId == dto.itemId).FirstOrDefault();
+            if (dbItem == null)
             {
                 await c.Response.WriteAsJsonAsync(new
                 {
@@ -54,7 +54,9 @@ namespace DOL.GS
                 });
                 return;
             }
-            bool response = EnhancementManager.HandleGenericEnhancement(player, item, player.CraftingPrimarySkill, EnhancementManager.GetSecondaries(player.CraftingPrimarySkill), dto.barsId);
+            AbstractCraftingSkill craftSkill = CraftingMgr.getSkillbyEnum(player.CraftingPrimarySkill);
+            GameInventoryItem item = new GameInventoryItem(dbItem);
+            EnhancementResult response = craftSkill.HandleEnhancement(player, item, EnhancementManager.GetSecondaries(player.CraftingPrimarySkill), dto.barsId);
             await c.Response.WriteAsJsonAsync(response);
         }
     }
