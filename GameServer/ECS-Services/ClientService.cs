@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Linq;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
@@ -36,7 +35,7 @@ namespace DOL.GS
             using (_lock)
             {
                 _lock.EnterWriteLock();
-                 _clients = EntityManager.UpdateAndGetAll<GameClient>(EntityManager.EntityType.Client, out _lastValidIndex);
+                _clients = EntityManager.UpdateAndGetAll<GameClient>(EntityManager.EntityType.Client, out _lastValidIndex);
             }
 
             Parallel.For(0, _lastValidIndex + 1, TickInternal);
@@ -57,44 +56,44 @@ namespace DOL.GS
                 case GameClient.eClientState.Linkdead:
                     return;
                 case GameClient.eClientState.CharScreen:
-                {
-                    CheckCharScreenTimeout(client);
-                    break;
-                }
-                case GameClient.eClientState.Playing:
-                {
-                    CheckInGameTimeout(client);
-                    GamePlayer player = client.Player;
-
-                    if (player?.ObjectState == GameObject.eObjectState.Active)
                     {
-                        try
-                        {
-                            if (ServiceUtils.ShouldTick(player.LastWorldUpdate + Properties.WORLD_PLAYER_UPDATE_INTERVAL))
-                            {
-                                long startTick = GameLoop.GetCurrentTime();
-                                UpdateWorld(player);
-                                long stopTick = GameLoop.GetCurrentTime();
-
-                                if (stopTick - startTick > 25)
-                                    log.Warn($"Long {SERVICE_NAME}.{nameof(UpdateWorld)} for {player.Name}({player.ObjectID}) Time: {stopTick - startTick}ms");
-                            }
-
-                            player.movementComponent.Tick();
-                        }
-                        catch (Exception e)
-                        {
-                            ServiceUtils.HandleServiceException(e, SERVICE_NAME, client, player);
-                        }
+                        CheckCharScreenTimeout(client);
+                        break;
                     }
+                case GameClient.eClientState.Playing:
+                    {
+                        CheckInGameTimeout(client);
+                        GamePlayer player = client.Player;
 
-                    break;
-                }
+                        if (player?.ObjectState == GameObject.eObjectState.Active)
+                        {
+                            try
+                            {
+                                if (ServiceUtils.ShouldTick(player.LastWorldUpdate + Properties.WORLD_PLAYER_UPDATE_INTERVAL))
+                                {
+                                    long startTick = GameLoop.GetCurrentTime();
+                                    UpdateWorld(player);
+                                    long stopTick = GameLoop.GetCurrentTime();
+
+                                    if (stopTick - startTick > 25)
+                                        log.Warn($"Long {SERVICE_NAME}.{nameof(UpdateWorld)} for {player.Name}({player.ObjectID}) Time: {stopTick - startTick}ms");
+                                }
+
+                                player.movementComponent.Tick();
+                            }
+                            catch (Exception e)
+                            {
+                                ServiceUtils.HandleServiceException(e, SERVICE_NAME, client, player);
+                            }
+                        }
+
+                        break;
+                    }
                 default:
-                {
-                    CheckHardTimeout(client);
-                    break;
-                }
+                    {
+                        CheckHardTimeout(client);
+                        break;
+                    }
             }
 
             try
@@ -320,7 +319,7 @@ namespace DOL.GS
 
             static bool Predicate(GamePlayer player, object unused)
             {
-                return player.Client.Account.PrivLevel == (uint) ePrivLevel.Player;
+                return player.Client.Account.PrivLevel == (uint)ePrivLevel.Player;
             }
         }
 
@@ -330,7 +329,7 @@ namespace DOL.GS
 
             static bool Predicate(GamePlayer player, object unused)
             {
-                return player.Client.Account.PrivLevel > (uint) ePrivLevel.Player;
+                return player.Client.Account.PrivLevel > (uint)ePrivLevel.Player;
             }
         }
 
@@ -449,7 +448,7 @@ namespace DOL.GS
 
             static bool Predicate(GameClient client, GameClient otherClient)
             {
-                return client.Account != null && client.Account.PrivLevel <= (uint) ePrivLevel.Player && client.TcpEndpointAddress.Equals(otherClient.TcpEndpointAddress) && client != otherClient;
+                return client.Account != null && client.Account.PrivLevel <= (uint)ePrivLevel.Player && client.TcpEndpointAddress.Equals(otherClient.TcpEndpointAddress) && client != otherClient;
             }
         }
 
@@ -479,7 +478,7 @@ namespace DOL.GS
             if (player.NpcUpdateCache.TryGetValue(npc, out CachedNpcValues cachedNpcValues))
             {
                 cachedNpcValues.Time = GameLoop.GameLoopTime;
-                cachedNpcValues.HealthPercent =  npc.HealthPercent;
+                cachedNpcValues.HealthPercent = npc.HealthPercent;
             }
             else
                 player.NpcUpdateCache[npc] = new CachedNpcValues(GameLoop.GameLoopTime, npc.HealthPercent);
@@ -506,20 +505,20 @@ namespace DOL.GS
             switch (gameObject.GameObjectType)
             {
                 case eGameObjectType.ITEM:
-                {
-                    AddItemToPlayerCache(player, gameObject as GameStaticItem);
-                    break;
-                }
+                    {
+                        AddItemToPlayerCache(player, gameObject as GameStaticItem);
+                        break;
+                    }
                 case eGameObjectType.NPC:
-                {
-                    AddNpcToPlayerCache(player, gameObject as GameNPC);
-                    break;
-                }
+                    {
+                        AddNpcToPlayerCache(player, gameObject as GameNPC);
+                        break;
+                    }
                 case eGameObjectType.DOOR:
-                {
-                    AddDoorToPlayerCache(player, gameObject as GameDoorBase);
-                    break;
-                }
+                    {
+                        AddDoorToPlayerCache(player, gameObject as GameDoorBase);
+                        break;
+                    }
             }
         }
 
@@ -527,37 +526,26 @@ namespace DOL.GS
         {
             // Doesn't handle houses. They aren't 'GameObject'.
             gameObject.OnUpdateByPlayerService();
-            if (player.IsSimulatedPlayer == false)
-            {
-                player.Out.SendObjectUpdate(gameObject);
-            }
+            player.Out.SendObjectUpdate(gameObject);
             AddObjectToPlayerCache(player, gameObject);
         }
 
         public static void UpdateObjectForPlayers(GameObject gameObject)
         {
             foreach (GamePlayer player in gameObject.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
-            {
                 UpdateObjectForPlayer(player, gameObject);
-            }
         }
 
         public static void CreateObjectForPlayer(GamePlayer player, GameObject gameObject)
         {
-            if (!player.IsSimulatedPlayer)
-            {
-                player.Out.SendObjectCreate(gameObject);
-            }
+            player.Out.SendObjectCreate(gameObject);
             AddObjectToPlayerCache(player, gameObject);
         }
 
         public static void CreateObjectForPlayers(GameObject gameObject)
         {
             foreach (GamePlayer player in gameObject.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
-            {
                 CreateObjectForPlayer(player, gameObject);
-                
-            }
         }
 
         private static void CheckCharScreenTimeout(GameClient client)
@@ -631,9 +619,6 @@ namespace DOL.GS
             GameNPC pet = player.ControlledBrain?.Body;
             CachedNpcValues cachedTargetValues = null;
             CachedNpcValues cachedPetValues = null;
-            foreach (var npcInCache in npcUpdateCache)
-            {
-                GameNPC npc = npcInCache.Key;
 
             foreach (GameNPC npcInRange in npcsInRange)
             {
@@ -670,10 +655,7 @@ namespace DOL.GS
         private static void UpdateItems(GamePlayer player)
         {
             ConcurrentDictionary<GameStaticItem, long> itemUpdateCache = player.ItemUpdateCache;
-            if (itemUpdateCache.Count > 300 && itemUpdateCache.Count % 30 == 0)
-            {
-                System.Diagnostics.Debug.WriteLine($"dangerous itemUpdateCache {itemUpdateCache.Count}");
-            }
+
             foreach (var itemInCache in itemUpdateCache)
             {
                 GameStaticItem item = itemInCache.Key;
