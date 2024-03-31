@@ -7,6 +7,7 @@ using DOL.GS.Spells;
 using DOL.Language;
 using log4net.Core;
 using NUnit.Framework;
+using NUnit.Framework.Legacy;
 using System;
 using System.Numerics;
 using System.Threading;
@@ -86,7 +87,7 @@ namespace DOL.Tests.Unit.Gameserver
             Console.WriteLine($"High Level DD: {highLevelDiff}");
 
 
-            Assert.GreaterOrEqual(lowLevelDiff, highLevelDiff * 0.8);
+            ClassicAssert.GreaterOrEqual(lowLevelDiff, highLevelDiff * 0.8);
         }
         FakeNPC CreateNPCWithLevel(byte level)
         {

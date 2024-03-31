@@ -118,7 +118,7 @@ namespace DOL.GS
             item.SlotPosition = (int)emptySlot;
             item.OwnerID = player.ObjectId;
             item.SellPrice = 0;
-            player.Inventory.AddTradeItem(emptySlot, item);
+            player.Inventory.AddItem(emptySlot, item);
 
             MarketCache.RemoveItem(item);
             DOL.GS.GameServer.Database.SaveObject(item);

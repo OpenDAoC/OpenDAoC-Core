@@ -9,6 +9,7 @@ using DOL.Language;
 using DOL.Tests.Unit.Gameserver;
 using log4net.Core;
 using NUnit.Framework;
+using NUnit.Framework.Legacy;
 using System;
 using System.Numerics;
 using System.Threading;
@@ -51,7 +52,7 @@ namespace Blackthorn.Unit
 
 
                 int tier = Math.Min(9, item.Level / 5);
-                Assert.AreEqual(tier, salvageReturn.Tier);
+                ClassicAssert.AreEqual(tier, salvageReturn.Tier);
             }
 
         }
@@ -76,7 +77,7 @@ namespace Blackthorn.Unit
 
 
             //Should be set to 1, as the player has 1 Metalworking (tier 0)
-            Assert.AreEqual(0, salvageReturn.Tier);
+            ClassicAssert.AreEqual(0, salvageReturn.Tier);
 
 
 
@@ -94,7 +95,7 @@ namespace Blackthorn.Unit
 
 
             //Should be set to 1, as the player has 1 Metalworking (tier 0)
-            Assert.AreEqual(0, salvageReturn.Tier);
+            ClassicAssert.AreEqual(0, salvageReturn.Tier);
 
         }
         [Test]
@@ -116,8 +117,8 @@ namespace Blackthorn.Unit
             TrashLootSalvageCalculator calculator = new TrashLootSalvageCalculator();
             var salvageReturn = calculator.GetSalvage(salvager, item);
             //Should be set to 0, as the player has 1 Metalworking (tier 0)
-            Assert.AreEqual(0, salvageReturn.Tier);
-            Assert.AreEqual("woolen cloth squares", salvageReturn.Material);
+            ClassicAssert.AreEqual(0, salvageReturn.Tier);
+            ClassicAssert.AreEqual("woolen cloth squares", salvageReturn.Material);
 
             Console.WriteLine(" ");
             Console.WriteLine(" ");
@@ -133,8 +134,8 @@ namespace Blackthorn.Unit
             calculator = new TrashLootSalvageCalculator();
             salvageReturn = calculator.GetSalvage(salvager, item);
             //Should be set to 5, as the player has 500 Metalworking (tier 5)
-            Assert.AreEqual(5, salvageReturn.Tier);
-            Assert.AreEqual("sylvan cloth squares", salvageReturn.Material);
+            ClassicAssert.AreEqual(5, salvageReturn.Tier);
+            ClassicAssert.AreEqual("sylvan cloth squares", salvageReturn.Material);
 
             Console.WriteLine(" ");
             Console.WriteLine(" ");

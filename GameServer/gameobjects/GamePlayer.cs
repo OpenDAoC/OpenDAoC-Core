@@ -12493,11 +12493,6 @@ namespace DOL.GS
 
         }
 
-        private List<AbstractQuest> _questListFinished = new();
-        public virtual ConcurrentDictionary<AbstractQuest, byte> QuestList { get; } = new(); // Value is the index to send to clients.
-        public ConcurrentQueue<byte> AvailableQuestIndexes { get; } = new(); // If empty, 'QuestList.Count' will be used when adding a quest to 'QuestList'
-        public ECSGameTimer QuestActionTimer;
-
         public List<AbstractQuest> GetFinishedQuests()
         {
             lock (_questListFinished)

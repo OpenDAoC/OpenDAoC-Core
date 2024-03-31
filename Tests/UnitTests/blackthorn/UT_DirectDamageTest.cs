@@ -4,6 +4,7 @@ using DOL.GS.ServerProperties;
 using DOL.GS.Spells;
 using DOL.Language;
 using NUnit.Framework;
+using NUnit.Framework.Legacy;
 using System;
 using Tests.UnitTests;
 
@@ -45,7 +46,7 @@ namespace DOL.Tests.Unit.Gameserver
             int difference = startHealth - endHealth;
 
 
-            Assert.GreaterOrEqual(difference, 30);
+            ClassicAssert.GreaterOrEqual(difference, 30);
         }
 
         private Spell NewSpellWithValue(int value)

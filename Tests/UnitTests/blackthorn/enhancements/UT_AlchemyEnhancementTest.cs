@@ -9,6 +9,7 @@ using DOL.Language;
 using DOL.Tests.Unit.Gameserver;
 using log4net.Core;
 using NUnit.Framework;
+using NUnit.Framework.Legacy;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -31,7 +32,7 @@ namespace Blackthorn.Unit
             SalvageCalculator.Init();
             CraftingMgr.Init();
 
-            Assert.IsTrue(System.IO.File.Exists("D:\\Projects\\C#\\blackthorn-core\\Debug\\existingEnhancementSpells.json"));
+            ClassicAssert.IsTrue(System.IO.File.Exists("D:\\Projects\\C#\\blackthorn-core\\Debug\\existingEnhancementSpells.json"));
             Alchemy.EnhancementSpells = Newtonsoft.Json.JsonConvert.DeserializeObject<List<DbSpell>>(System.IO.File.ReadAllText("D:\\Projects\\C#\\blackthorn-core\\Debug\\existingEnhancementSpells.json"));
             Console.WriteLine($"Loaded {Alchemy.EnhancementSpells} enhancement spells");
 

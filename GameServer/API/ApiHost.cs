@@ -240,7 +240,7 @@ namespace DOL.GS.API
                 }
 
                 log.Info($"API search Attempt");
-                var dbItems = MarketExplorer.SearchMarket(player, request);
+                var dbItems = BlackthornMarketSearch.SearchMarket(player, request);
                 var items = dbItems.Select(A => new AppInventoryItem(A)).ToList();
 
 
@@ -432,7 +432,7 @@ namespace DOL.GS.API
                     return;
                 }
                 
-                if (!player.Inventory.RemoveTradeItem(item))
+                if (!player.Inventory.RemoveItem(item))
                 {
                     await c.Response.WriteAsJsonAsync(new
                     {
