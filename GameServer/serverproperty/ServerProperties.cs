@@ -1651,6 +1651,12 @@ namespace DOL.GS.ServerProperties
 		/// </summary>
 		[ServerProperty("keeps", "keep_rp_multiplier", "Integer multiplier used to increase/decrease RP worth based on keep level difference from 50.", 50)]
 		public static int KEEP_RP_MULTIPLIER;
+		
+		/// <summary>
+		/// Multiplier used to add XP worth after killing Lord.
+		/// </summary>
+		[ServerProperty("keeps", "keep_xp_worth_multiplier", "Integer multiplier used to increase XP worth based on killing the lord.", 1)]
+		public static int KEEP_XP_WORTH_MULTIPLIER;
 
 		/// <summary>
 		/// Multiplier used to add or subtract RP worth based on tower level difference from 50.
