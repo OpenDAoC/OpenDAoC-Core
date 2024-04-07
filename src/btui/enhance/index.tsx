@@ -10,7 +10,6 @@ import icon_data from "../../data/icon_data.json";
 import { useClientStore } from '../../store/clientStore';
 import DAoCButton from '../components/DAoCButton';
 import { useListen } from '../../hooks/useListen';
-import DAoCButton_Selected from '../components/DAoCButton_Selected';
 import { Disclosure } from '@headlessui/react';
 import { httpGet, httpPost } from '../../http/http';
 import { getItemImageUrl2, renderSpellIcon } from '../../util';
@@ -18,70 +17,7 @@ import { CONFIG } from '../../config';
 import Tooltip from 'rc-tooltip';
 import EnhanceItemTooltip from '../components/EnhanceItemTooltip';
 import EnhanceMaterialTooltip from '../components/EnhanceMaterialTooltip';
-const barsimg = "data:image/bmp;base64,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";
 
-const barsa = [
-  {
-    name: "arcanium metal bars",
-    count: 20,
-    color: "red-600",
-    tier: 10,
-  },
-  {
-    name: "netherium metal bars",
-    count: 20,
-    color: "red-300",
-    tier: 9,
-  },
-  {
-    name: "asterite metal bars",
-    count: 20,
-    color: "orange-800",
-    tier: 8,
-  },
-  {
-    name: "adamantium metal bars",
-    count: 20,
-    color: "orange-400",
-    tier: 7,
-  },
-  {
-    name: "mithril metal bars",
-    count: 20,
-    color: "yellow-800",
-    tier: 6,
-  },
-  {
-    name: "tier5 metal bars",
-    count: 20,
-    color: "yellow-800",
-    tier: 5,
-  },
-  {
-    name: "tier4 metal bars",
-    count: 20,
-    color: "yellow-800",
-    tier: 4,
-  },
-  {
-    name: "tier3 metal bars",
-    count: 20,
-    color: "yellow-800",
-    tier: 3,
-  },
-  {
-    name: "tier2 metal bars",
-    count: 20,
-    color: "yellow-800",
-    tier: 2,
-  },
-  {
-    name: "tier1 metal bars",
-    count: 20,
-    color: "yellow-800",
-    tier: 1,
-  }
-]
 export enum EnhancementError {
   None = 0,
 
@@ -135,23 +71,6 @@ function Enhance() {
 
   const [isIngame, setIsIngame] = useState<boolean>(true);
 
-  const [craftSkill, setCraftSkill] = useState<number>(800);
-  const craftSkillTier = Math.floor(craftSkill / 100) + 1;
-
-  const [previewData, setPreviewData] = useState<{
-    craftPts: number,
-    levels: number,
-    quality: number,
-  }>({
-    craftPts: 0,
-    levels: 0,
-    quality: 0
-  });
-  const [debugData, setDebugData] = useState<any>({});
-  const data = {
-    craftSkill, craftSkillTier
-  }
-
   // const [materials, setMaterials] = useState<Material[]>([]);
   const [enhanceGroups, setEnhanceGroups] = useState<ItemToEnhanceGroup[]>([]);
 
@@ -176,34 +95,7 @@ function Enhance() {
     setIsIngame(payload === 4);
   };
   useListen('clientstateupdate', handleClientStateUpdate);
-  useEffect(() => {
-    if (!toggledBars) return;
-    if (!item) return;
-    //const combinedTier = Math.floor((craftSkillTier + toggledBars.tier) / 2);
-    const combinedTier = Math.floor((craftSkillTier * 0.3 + toggledBars.tier * 0.7) / 1);
-    const itemCraftSkill = item.level * 20;
-    const itemTier = Math.floor(itemCraftSkill / 100);
 
-    const effectiveTierDifference = (combinedTier - itemTier) * 1;
-    let points = Math.min(10, (10 + effectiveTierDifference));
-    if (itemTier < craftSkillTier - 1) {
-      points = 0;
-    }
-    const qualLevelBuff = Math.min(1, Math.max(0, Math.min(5, (5 + effectiveTierDifference))));
-    setPreviewData({
-      quality: qualLevelBuff,
-      levels: qualLevelBuff,
-      craftPts: points
-    })
-    setDebugData({
-      craftSkillTier: craftSkillTier,
-      barsTier: toggledBars.tier,
-      combinedTier,
-      itemTier,
-      effectiveTierDifference
-    })
-
-  }, [toggledBars, craftSkill]);
   useEffect(() => {
     try {
       if (window.__TAURI__) {
@@ -259,7 +151,7 @@ function Enhance() {
     return tierColor + " bg-opacity-10 hover:bg-opacity-20";
   }
   const onContextMenu = async (e: any) => {
-    //e.preventDefault();
+    e.preventDefault();
   }
   /*
   const enhanceGroups = [
@@ -358,7 +250,7 @@ function Enhance() {
     if (!preview) return (<></>);
     return (
       <div className="w-full overflow-y-scroll max-h-[300px]">
-        {preview.procValues && Object.keys(preview.procValues).map((key, index) => {
+        {preview.procValues && Object.keys(preview.procValues).map((key) => {
           return renderProc(preview, key);
         })}
       </div>
@@ -416,7 +308,7 @@ function Enhance() {
 
             {(!item && !isComplete) && (
               <div className="flex flex-col justify-start items-start w-full overflow-hidden  overflow-y-auto">
-                {enhanceGroups.map((group, index) => (
+                {enhanceGroups.map((group) => (
                   <Disclosure defaultOpen={true}>
                     {({ open }) => (
                       <>
@@ -434,7 +326,7 @@ function Enhance() {
 
                         </Disclosure.Button>
                         <Disclosure.Panel className="p-2 text-sm text-gray-500">
-                          {group.items.map((item, index) => (
+                          {group.items.map((item) => (
                             <Tooltip overlayClassName='pop-in pointer-events-none' destroyTooltipOnHide={true} placement="top" trigger={['hover']} overlay={<EnhanceItemTooltip playerCrafterName={crafterName} item={item} />}>
                               <div onClick={() => onClickItem(group.name, item)} className={`${item.enhancementError === EnhancementError.None ? 'text-white' : 'text-white text-opacity-20'} cursor-pointer flex justify-start items-center  mb-1`}>
                                 <div style={{ background: getItemImageUrl2(item?.model, 1) }} className="mr-1 cursor-pointer border border-transparent w-[32px] h-[32px]"></div>

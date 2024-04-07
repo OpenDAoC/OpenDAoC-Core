@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/tauri";
 import "./Login.css";
 import { appWindow } from "@tauri-apps/api/window";
@@ -11,10 +11,16 @@ import { MessageType } from "./websockets/MessageType";
 import { openWindow } from "./websockets/handlers/OpenWindowHandler";
 import { Command } from '@tauri-apps/api/shell'
 import { CONFIG } from "./config";
-import { Body, getClient } from "@tauri-apps/api/http"
-
+import { Body } from "@tauri-apps/api/http"
+import { getVersion } from '@tauri-apps/api/app';
+import * as fs from "@tauri-apps/api/fs";
+import { getClient, ResponseType } from "@tauri-apps/api/http";
+import { readTextFile, exists, createDir } from '@tauri-apps/api/fs';
+import { message, open } from '@tauri-apps/api/dialog';
+import { open as openShell } from '@tauri-apps/api/shell';
 const isdev = true;
 
+type LoginState = "" | "missing game" | "logged in" | "ready to login" | "patching" | "settings";
 function Login() {
   const [details, setDetails] = useState<{
     username: string,
@@ -24,36 +30,33 @@ function Login() {
     password: ""
   })
 
+  const [config, setConfig] = useState<{
+    gamePath: string,
+  }>({
+    gamePath: ""
+  })
+  const [version, setVersion] = useState<string>("Error getting version");
   useEffect(() => {
     const last_username = localStorage.getItem("last_username") || "";
     setDetails({
       username: last_username,
       password: ""
-    
     })
+    getVersion().then((version) => {
+      setVersion(version);
+    });
+
+    readTextFile("config.json").then(contents => {
+      const conf = JSON.parse(contents)
+      setConfig(conf);
+      if (conf.gamePath) {
+        setState("patching")
+      }
+    });
+
   }, []);
 
-  const [state, setState] = useState<"" | "missing game" | "logged in">("");
-
-  /*
-  useEffect(() => {
-    console.log("Checking game exists");
-
-    try {
-      exists("game1127.dll").then(res => {
-        if (!res) {
-          console.log(" game does not exists");
-          setError("Please place the launcher in your DAoC folder");
-          setState("missing game")
-        }
-      })
-
-    }
-    catch (e) {
-
-      console.log("game exists error", e);
-    }
-  }, []);*/
+  const [state, setState] = useState<LoginState>("settings");
 
   const [error, setError] = useState<string>("");
   const setUsername = (username: string) => {
@@ -115,11 +118,11 @@ function Login() {
           console.log("TAUUUUUUUUUUUUUURRRRRIII");
           lastMsg = "Connecting to websocket";
 
-        /*  invoke('start_websocket').catch(console.error);
-          listen('websocket-event', (event: any) => {
-            console.log('WebSocket event:', event.payload);
-          });*/
-          
+          /*  invoke('start_websocket').catch(console.error);
+            listen('websocket-event', (event: any) => {
+              console.log('WebSocket event:', event.payload);
+            });*/
+
           const ws = await TauriWebSocket.connect(`ws://${CONFIG.SERVER_IP}:5001`, {
             "headers": {
               "blackthorn-token": token
@@ -172,7 +175,7 @@ function Login() {
 
           setState("logged in");
           lastMsg = "opening daoc";
-          let path = "game1127.dll";
+          let path = config.gamePath + "\\game1127.dll";
           let serverIp = CONFIG.SERVER_IP;
           console.log("running");
           try {
@@ -203,8 +206,201 @@ function Login() {
     if (isdev) return;
     e.preventDefault();
   }
+
+  const [patchData, setPatchData] = useState<{
+    currentFile: string,
+    total: number,
+    current: number
+  }>({
+    currentFile: "",
+    total: 0,
+    current: 0
+  })
+
+  useEffect(() => {
+    console.log("Switched to", state);
+    switch (state) {
+      case "patching":
+        console.log("Trypatch");
+        tryPatch();
+        break;
+    }
+  }, [state]);
+
+  const tryPatch = async () => {
+    if (!config.gamePath) {
+      setState("settings");
+      return;
+    }
+    const client = await getClient();
+    const data = (
+      await client.get("https://blackthorn.b-cdn.net/patchlist_stamped.txt", {
+        responseType: ResponseType.Text,
+      })
+    ).data as any;
+    console.log("patchlist", data);
+    let patchlist = data.split("\n");
+    patchlist = patchlist.splice(1, patchlist.length - 1);
+    console.log("patchlist", patchlist);
+
+    if (!(await exists("dump"))) {
+      await createDir("dump");
+    }
+    const gamePath = config.gamePath;
+
+    let done = 0;
+    for (let patch of patchlist) {
+      console.log(" ");
+      const patchsplit = patch.split("|");
+      if (patchsplit.length <= 1) continue;
+      const patchurl = patchsplit[0];
+      const timestamp = patchsplit[1];
+      console.log("patchurl", patchurl);
+      console.log("timestamp", timestamp);
+
+
+      const prettyPatchUrl = patchurl.replace(/\//g, "_").replace(/\//g, "_").replace(/\/\//g, "_").replace(/\\/g, "_") + ".txt";
+      console.log("prettyPatchUrl", prettyPatchUrl);
+
+      const metadataLocalPath = `D:\\games\\opendaoc2\\dump\\${prettyPatchUrl}`
+      const fileExists = await exists(metadataLocalPath);
+      let shouldDownloadAgain = false;
+
+      const localPathDirectory = metadataLocalPath.split("/").slice(0, -1).join("/")
+      console.log("localPathDirectory", localPathDirectory);
+      if (!(await exists(localPathDirectory))) {
+        console.log(`Creatnig directory ${localPathDirectory}`);
+        await createDir(localPathDirectory, {
+          "recursive": true
+        });
+      }
+      console.log("Huh");
+
+      if (!fileExists) {
+        shouldDownloadAgain = true;
+      } else {
+        console.log("Reading file", metadataLocalPath);
+        const contents = await readTextFile(metadataLocalPath);
+        console.log("contents", contents);
+        const localTimestamp = Number(contents);
+        console.log(`${metadataLocalPath} timestamp`, localTimestamp);
+        if (timestamp > localTimestamp) {
+          shouldDownloadAgain = true;
+        }
+      }
+      if (shouldDownloadAgain) {
+        const gameFilePath = `${gamePath}/${patchurl}`
+        console.log("Downloading", gameFilePath);
+        const gameFilePathDirectory = gameFilePath.split("/").slice(0, -1).join("/")
+        console.log("gameFilePathDirectory", gameFilePathDirectory);
+        if (!(await exists(gameFilePathDirectory))) {
+          console.log(`Creatnig directory ${gameFilePathDirectory}`);
+          await createDir(gameFilePathDirectory, {
+            "recursive": true
+          });
+        }
+        setPatchData({ ...patchData, currentFile: `${patchurl}`, total: patchlist.length });
+
+        await downloadFile(`https://blackthorn.b-cdn.net/${patchurl}`, gameFilePath);
+        setPatchData({ ...patchData, currentFile: `${patchurl}`, current: done + 1, total: patchlist.length });
+        await fs.writeTextFile({
+          path: metadataLocalPath,
+          contents: timestamp,
+
+        });
+        console.log("Downloaded!");
+      } else {
+        console.log(`Don't need to download ${patchurl} now ${patchData.current}`);
+        setPatchData({ ...patchData, currentFile: `${patchurl}`, current: done + 1, total: patchlist.length });
+      }
+      done += 1;
+
+      //downloadFile(patchurl, patchfile);
+
+    }
+    console.log("Completed!");
+    setPatchData({ ...patchData, currentFile: `Ready!`, current: done, total: patchlist.length })
+
+    setTimeout(() => {
+      setState("ready to login");
+    }, 1000);
+    /*
+        downloadFile(fileUrl, destinationPath)
+          .then(() => {
+            console.log('Download completed!');
+          })
+          .catch(error => {
+            console.error('Error downloading file:', error);
+          });*/
+  };
+  const fileUrl = 'https://blackthorn.b-cdn.net/version.txt';
+  const destinationPath = 'version-file.txt';
+  async function downloadFile(url: string, destination: string) {
+
+    try {
+
+      const client = await getClient();
+      const data = (
+        await client.get(url, {
+          responseType: ResponseType.Binary,
+        })
+      ).data as any;
+      await fs.writeBinaryFile(
+        destination, // Change this to where the file should be saved
+        data
+      );
+
+      /*
+            const response = await fetch(url);
+      
+            if (!response.ok) {
+              throw new Error(`Failed to download file: ${response.statusText}`);
+            }
+      
+            const fileBuffer = await response.arrayBuffer();
+      
+            await writeBinaryFile({
+              path: destination,
+              contents: fileBuffer
+            });*/
+      console.log('File downloaded successfully.');
+    } catch (error) {
+      console.error('Error downloading file:', error);
+    }
+  }
+  const openSetGamePath = async () => {
+    const selectedPath = await open({
+      directory: true,
+      multiple: false,
+      defaultPath: config.gamePath || "C:\\Program Files (x86)\\Electronic Arts\\Dark Age of Camelot"
+    });
+
+    const gameDllExists = await exists(`${selectedPath?.toString()}/game1127.dll`);
+    if (!gameDllExists) {
+
+      await message(`Please select a valid Open DAoC directory`, 'Blackthorn');
+      return
+    }
+    const conf = {
+      ...config,
+      gamePath: selectedPath?.toString() || ""
+    };
+    setConfig(conf);
+    saveConfig(conf);
+
+  }
+  const saveConfig = (conf: any) => {
+    console.log("Config saved", conf);
+    fs.writeTextFile({
+      path: "config.json",
+      contents: JSON.stringify(conf),
+
+    });
+  }
   return (
     <div className="select-none relative rounded-lg dlauncherBg flex flex-col justify-center items-center w-[800px] h-[600px] text-black" onContextMenu={(e: any) => onContextMenu(e)}>
+      <button className="text-sm top-[10px] left-[10px] absolute text-white hover:text-yellow-500 cursor-pointer z-10" onClick={() => setState("settings")}>Settings</button>
+      <div className="text-sm bottom-[10px] right-[10px] absolute text-white">v{version}</div>
       <div data-tauri-drag-region className="titlebar">
         <div onClick={minimize} className="titlebar-button" id="titlebar-minimize">
           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-6 h-6">
@@ -223,7 +419,7 @@ function Login() {
       {/*
       <div className="animLauncherBg z-[-1] absolute inset-0 w-full h-full"></div>
   */}
-      <img id="f1" src={"/test/TNN.jpg"} className="fadein z-[-1] absolute inset-0 w-full h-full" />
+      <img id="f1" src={"/test/DarkMid.jpg"} className="fadein z-[-1] absolute inset-0 w-full h-full" />
       <img id="f2" src={"/test/Jord3.jpg"} className="fadein z-[-1] absolute inset-0 w-full h-full" />
       <img id="f3" src={"/test/Camelot.jpg"} className="fadein z-[-1] absolute inset-0 w-full h-full" />
 
@@ -232,22 +428,72 @@ function Login() {
       <img id="f6" src={"/test/Alb0.jpg"} className="fadein z-[-1] absolute inset-0 w-full h-full" />
 
       <img src="/blackthorn_banner_final.png" className="w-[500px] mb-12" />
-      {state === "" && (
-        <>
-          <input value={details.username} onChange={(e) => setUsername(e.target.value)} className="border border-black hover:border-none hover:outline-none rounded-sm px-2 py-2 mb-2 bg-neutral-100 w-96" placeholder="Account Name" />
-          <input type="password" value={details.password} onChange={(e) => setPassword(e.target.value)} className="border border-black rounded-sm px-2 py-2 bg-neutral-100 w-96" placeholder="Account Password" />
-          <DAoCButton onClick={login} className="w-64 py-2 my-8 text-xl">Login</DAoCButton>
-        </>
-      )}
-      {state === "logged in" && (
-        <div className="text-white">Logged in</div>
-      )}
+      {RenderState(state)}
       <div className="h-8 text-red-500">
         <div>{error}</div>
       </div>
-
     </div >
   );
+
+
+  function RenderState(state: LoginState) {
+    switch (state) {
+      case "ready to login":
+        return (
+          <>
+            <input value={details.username} onChange={(e) => setUsername(e.target.value)} className="border border-black hover:border-none hover:outline-none rounded-sm px-2 py-2 mb-2 bg-neutral-100 w-96" placeholder="Account Name" />
+            <input type="password" value={details.password} onChange={(e) => setPassword(e.target.value)} className="border border-black rounded-sm px-2 py-2 bg-neutral-100 w-96" placeholder="Account Password" />
+            <DAoCButton onClick={login} className="w-64 py-2 my-8 text-xl">Login</DAoCButton>
+          </>
+        );
+      case "logged in":
+        return (
+          <div className="text-white">Logged in</div>
+        )
+      case "patching":
+        const percentage = Math.floor((patchData.current / patchData.total) * 300);
+        return (
+          <>
+            <div className="text-lg text-white leading-none">Downloading game files</div>
+            <div className="text-sm text-neutral-300">This may take a few minutes</div>
+            <div className="bg-black relative rounded-md w-[300px] h-8 mt-4">
+              <div className={`h-8 absolute top-0 left-0 w-[${percentage}px] bg-white rounded-md z-10`} style={{ width: `${percentage}px` }}></div>
+              <div className={`h-8 absolute top-0 left-0 w-full text-center rounded-md z-20 text-blue-500 mt-2 text-xs`}>{patchData.currentFile}</div>
+            </div>
+            <div className="w-[100px] text-sm text-center mt-1 text-gray-200">{(patchData.current / patchData.total) * 100}%</div>
+          </>
+        );
+      case "settings":
+        return (
+          <div className="text-white flex flex-col items-center">
+            <div className="text-lg text-white leading-none mb-4">Settings</div>
+            <div className="w-[400px] text-right text-xs" onClick={() => openShell("https://www.opendaoc.com/docs/client/")}>Download OpenDAoC</div>
+            <button className="text-left bg-neutral-800 border border-neutral-600 p-2 rounded-md w-[400px]" onClick={openSetGamePath}>
+              <div className="flex justify-between items-center">
+                <div>
+                  <div className="text-neutral-200 text-xs">Game Path</div>
+                  <div>{config.gamePath ? config.gamePath : "Select a Game Path"}</div>
+                </div>
+                <div>
+                  <button className="bg-neutral-700 px-4 py-2 rounded-md">Edit</button>
+                </div>
+              </div>
+            </button>
+
+            <DAoCButton className="py-2 my-8 w-64 text-xl" onClick={() => setState("patching")} disabled={config.gamePath === undefined}>Continue</DAoCButton>
+          </div>
+        );
+
+
+      case "logged in":
+        return (
+          <div className="text-white">Logged in</div>
+        )
+
+    }
+  }
 }
+
+
 
 export default Login;

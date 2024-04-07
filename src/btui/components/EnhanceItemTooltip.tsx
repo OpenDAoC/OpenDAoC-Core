@@ -1,7 +1,3 @@
-
-import { useEffect, useState } from "react";
-import { eDamageType, eObjectType, getConLevel, getItemImageUrl2, getPropertyLineText } from "../../util";
-import { InventoryItem } from "../auctionhouse";
 import { EnhancementError, ItemToEnhance } from "../enhance";
 
 

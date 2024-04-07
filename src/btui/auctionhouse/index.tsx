@@ -15,38 +15,6 @@ import { appWindow } from '@tauri-apps/api/window';
 import { usePlayerInfo } from '../../hooks/usePlayerInfo';
 import itemtypes from "../../data/itemtypes.json";
 
-enum eMarketSearchType {
-  None = 'None',
-  AllArmor = 'AllArmor',
-  AllWeapons = 'AllWeapons',
-  AllJewelry = 'AllJewelry',
-  AllPotions = 'AllPotions',
-
-  //armor
-  Cloth = 'Cloth',
-  Leather = 'Leather',
-  Studded = 'Studded',
-  Chain = 'Chain',
-
-
-  //jewelry
-  Bracers = 'Bracer',
-  Cloaks = 'Cloak',
-  Jewels = 'Jewel',
-  Necklaces = 'Necklace',
-  Rings = 'Ring',
-  Waists = 'Waist',
-
-
-  Swords = 'Swords',
-  Axes = 'Axes',
-  Hammers = 'Hammers',
-
-  Scythes = 'Scythes',
-  LargeWeapons = 'LargeWeapons',
-
-  Staffs = 'Staffs',
-}
 class Menu {
   name!: string;
   value!: string;
@@ -147,7 +115,7 @@ function AuctionHouse() {
   const [toggledType, setToggledType] = useState<string>("");
   const [results, setResults] = useState<null | Array<any>>(null);
   const [isSearching, setIsSearching] = useState<boolean>(false);
-  const [toggledMenu, setToggledMenu] = useState<string>("");
+  const [, setToggledMenu] = useState<string>("");
 
   const [selectedMenu, setSelectedMenu] = useState<Menu | undefined>(undefined);
   const [selectedItem, setSelectedItem] = useState<InventoryItem | null>(null);
@@ -324,7 +292,7 @@ function AuctionHouse() {
   const daocInputClasses = "daocInput focus:outline-none ";
   const daocSmallInputClasses = "daocInputSmall focus:outline-none  ";
   const [toggledTab, setToggledTab] = useState<"browse" | "sell" | "sold">("browse");
-  const [minPrice, setMinPrice] = useState<{
+  const [minPrice, ] = useState<{
     silver: number,
     gold: number,
     platinum: number

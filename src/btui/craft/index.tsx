@@ -31,6 +31,7 @@ import Tooltip from 'rc-tooltip';
 import { Menu, Transition } from '@headlessui/react'
 import { openWindow } from '../../websockets/handlers/OpenWindowHandler';
 
+
 type CraftSkillType = "Armorcrafting" | "Weaponcrafting" | "Spellcrafting" | "Alchemy" | "Tailoring" | "Fletching" | "Metalworking" | "Leathercrafting" | "Clothworking" | "Herbcraft" | "Woodworking";
 class CraftSkill {
   name!: CraftSkillType;
@@ -100,6 +101,8 @@ craftSkills.sort((a, b) => { return a.name.localeCompare(b.name) })
 async function customizeTauriWindow() {
   await invoke('customize_window');
 }*/
+
+
 function Craft() {
   const error = (msg: string) => {
 
@@ -150,6 +153,8 @@ function Craft() {
 
     }
   }, [isWindowActive]);
+
+
 
   const handleClientStateUpdate = (wspayload: any) => {
     const { payload } = wspayload;

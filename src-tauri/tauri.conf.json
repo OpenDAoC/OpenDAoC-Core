@@ -7,7 +7,7 @@
   },
   "package": {
     "productName": "Blackthorn Launcher",
-    "version": "0.0.7"
+    "version": "0.0.9"
   },
   "tauri": {
     "allowlist": {
@@ -23,7 +23,8 @@
           "http://localhost:5000/*",
           "http://localhost:5001/*",
           "http://49.13.73.75:5000/*",
-          "http://49.13.73.75:5001/*"
+          "http://49.13.73.75:5001/*",
+          "https://**/*"
         ],
         "all": true,
         "request": true
@@ -66,6 +67,9 @@
         "icons/128x128@2x.png",
         "icons/icon.icns",
         "icons/icon.ico"
+      ],
+      "resources": [
+        "connect.exe"
       ]
     },
     "security": {
