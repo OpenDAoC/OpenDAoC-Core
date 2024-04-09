@@ -109,6 +109,7 @@ namespace DOL.GS
                 AuxTimerService.Tick();
                 ReaperService.Tick();
                 ParticipationService.Tick();
+                FakePlayerService.Tick();
                 //DailyQuestService.Tick();
                 //WeeklyQuestService.Tick();
                 BountyService.Tick();
