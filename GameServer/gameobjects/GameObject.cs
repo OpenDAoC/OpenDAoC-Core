@@ -1318,7 +1318,6 @@ namespace DOL.GS
                         List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == quest.ID).ToList();
                         DQRewardQ dq = new DQRewardQ(quest, steps, this);
                         AddDQRewardq(dq);
-						Console.WriteLine($"Added quest to npc :)");
 
                         // if a player forced the reload report any errors
                         if (player != null && dq.LastErrorText != "")

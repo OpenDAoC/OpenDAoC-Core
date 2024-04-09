@@ -147,28 +147,32 @@ namespace DOL.GS
 
             if (Bolstered)
             {
-                switch (BolsterType)
-                {
-                    case EBolsterType.Thidranki:
-                        {
-                            ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(this, eEffect.BGBolster);
-                            if (bolsterEffect != null)
-                                EffectService.RequestImmediateCancelEffect(bolsterEffect);
+                RefreshBolsterEffect();
+            }
+        }
+        public void RefreshBolsterEffect()
+        {
+            switch (BolsterType)
+            {
+                case EBolsterType.Thidranki:
+                    {
+                        ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(this, eEffect.BGBolster);
+                        if (bolsterEffect != null)
+                            EffectService.RequestImmediateCancelEffect(bolsterEffect);
 
-                            IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler("Blackthorn_Bolster");
-                            if (handler != null)
-                            {
-                                handler.Execute(null, this);
-                            }
-                            RefreshWorld();
-                        }
-                        break;
-                    case EBolsterType.DownLevel:
+                        IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler("Blackthorn_Bolster");
+                        if (handler != null)
                         {
-                            StartDownLevelEffect();
+                            handler.Execute(null, this);
                         }
-                        break;
-                }
+                        RefreshWorld();
+                    }
+                    break;
+                case EBolsterType.DownLevel:
+                    {
+                        StartDownLevelEffect();
+                    }
+                    break;
             }
         }
 
@@ -373,15 +377,7 @@ namespace DOL.GS
 
             if (Bolstered)
             {
-                ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(this, eEffect.BGBolster);
-                if (bolsterEffect != null)
-                    EffectService.RequestImmediateCancelEffect(bolsterEffect);
-
-                IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler("Blackthorn_Bolster");
-                if (handler != null)
-                {
-                    handler.Execute(null, this);
-                }
+                RefreshBolsterEffect();
                 RefreshWorld();
             }
         }
