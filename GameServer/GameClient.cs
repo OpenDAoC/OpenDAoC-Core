@@ -294,7 +294,7 @@ namespace DOL.GS
         /// <summary>
         /// Gets or sets the client state
         /// </summary>
-        public eClientState ClientState
+        public virtual eClientState ClientState
 		{
 			get { return m_clientState; }
 			set
@@ -362,7 +362,7 @@ namespace DOL.GS
 			get
 			{
 				//Linkdead players also count as playing :)
-				return m_clientState == eClientState.Playing || m_clientState == eClientState.Linkdead;
+				return ClientState == eClientState.Playing || ClientState == eClientState.Linkdead;
 			}
 		}
 
