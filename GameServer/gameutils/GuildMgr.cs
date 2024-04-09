@@ -58,6 +58,7 @@ namespace DOL.GS
 		/// <param name="player">Player to add</param>
 		public static void AddPlayerToAllGuildPlayersList(GamePlayer player)
 		{
+			if (player.GuildID == null) return;
 			if (m_guildXAllMembers.ContainsKey(player.GuildID))
 			{
 				if (!m_guildXAllMembers[player.GuildID].ContainsKey(player.InternalID))
