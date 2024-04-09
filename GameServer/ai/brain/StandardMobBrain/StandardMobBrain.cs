@@ -40,7 +40,6 @@ namespace DOL.AI.Brain
             FSM.Add(new StandardMobState_PATROLLING(this));
             FSM.Add(new StandardMobState_ROAMING(this));
             FSM.Add(new StandardMobState_DEAD(this));
-
             FSM.SetCurrentState(eFSMStateType.WAKING_UP);
         }
 
@@ -90,18 +89,6 @@ namespace DOL.AI.Brain
             // Some calls rely on this method to return if there's something in the aggro list, not necessarily to perform a proximity aggro check.
             // But this doesn't necessarily return whether or not the check was positive, only the current state (LoS checks take time).
             return HasAggro;
-        }
-
-        public virtual bool IsBeyondTetherRange()
-        {
-            if (Body.MaxDistance != 0)
-            {
-                int distance = Body.GetDistanceTo(Body.SpawnPoint);
-                int maxDistance = Body.MaxDistance > 0 ? Body.MaxDistance : -Body.MaxDistance * AggroRange / 100;
-                return maxDistance > 0 && distance > maxDistance;
-            }
-            else
-                return false;
         }
 
         public virtual bool HasPatrolPath()
@@ -256,18 +243,14 @@ namespace DOL.AI.Brain
         public virtual int AggroLevel { get; set; }
 
         protected ConcurrentDictionary<GameLiving, AggroAmount> AggroList { get; } = new();
-        protected List<(GameLiving, long)> OrderedAggroList { get; private set; } = new();
+        protected List<(GameLiving, long)> OrderedAggroList { get; private set; } = [];
         public GameLiving LastHighestThreatInAttackRange { get; private set; }
 
-        public class AggroAmount
+        public class AggroAmount(long @base = 0)
         {
-            public long Base { get; set; }
+            public long Base { get; set; } = @base;
             public long Effective { get; set; }
-
-            public AggroAmount(long @base = 0)
-            {
-                Base = @base;
-            }
+            public long Temporary { get; set; }
         }
 
         /// <summary>
@@ -292,55 +275,57 @@ namespace DOL.AI.Brain
             if (Body.IsConfused || !Body.IsAlive || living == null)
                 return;
 
+            if (aggroAmount > 0)
+            {
+                foreach (ProtectECSGameEffect protect in living.effectListComponent.GetAbilityEffects().Where(e => e.EffectType == eEffect.Protect))
+                {
+                    if (protect.Target != living)
+                        continue;
+
+                    GameLiving protectSource = protect.Source;
+
+                    if (protectSource.IsIncapacitated || protectSource.IsSitting)
+                        continue;
+
+                    if (!living.IsWithinRadius(protectSource, ProtectAbilityHandler.PROTECT_DISTANCE))
+                        continue;
+
+                    // P I: prevents 10% of aggro amount
+                    // P II: prevents 20% of aggro amount
+                    // P III: prevents 30% of aggro amount
+                    // guessed percentages, should never be higher than or equal to 50%
+                    int abilityLevel = protectSource.GetAbilityLevel(Abilities.Protect);
+                    long protectAmount = (long) (abilityLevel * 0.1 * aggroAmount);
+
+                    if (protectAmount > 0)
+                    {
+                        aggroAmount -= protectAmount;
+
+                        if (protectSource is GamePlayer playerProtectSource)
+                        {
+                            playerProtectSource.Out.SendMessage(LanguageMgr.GetTranslation(playerProtectSource.Client.Account.Language, "AI.Brain.StandardMobBrain.YouProtDist", living.GetName(0, false),
+                                Body.GetName(0, false, playerProtectSource.Client.Account.Language, Body)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        }
+
+                        AggroList.AddOrUpdate(protectSource, Add, Update, protectAmount);
+                    }
+                }
+            }
+
+            AggroList.AddOrUpdate(living, Add, Update, aggroAmount);
+
             if (living is GamePlayer player)
             {
                 // Add the whole group to the aggro list.
                 if (player.Group != null)
                 {
                     foreach (GamePlayer playerInGroup in player.Group.GetPlayersInTheGroup())
-                        AggroList.TryAdd(playerInGroup, new());
-                }
-
-                // Only protect if `aggroAmount` is positive.
-                if (aggroAmount > 0)
-                {
-                    foreach (ProtectECSGameEffect protect in player.effectListComponent.GetAbilityEffects().Where(e => e.EffectType == eEffect.Protect))
                     {
-                        if (protect.Target != living)
-                            continue;
-
-                        GameLiving protectSource = protect.Source;
-
-                        if (protectSource.IsIncapacitated || protectSource.IsSitting)
-                            continue;
-
-                        if (!living.IsWithinRadius(protectSource, ProtectAbilityHandler.PROTECT_DISTANCE))
-                            continue;
-
-                        // P I: prevents 10% of aggro amount
-                        // P II: prevents 20% of aggro amount
-                        // P III: prevents 30% of aggro amount
-                        // guessed percentages, should never be higher than or equal to 50%
-                        int abilityLevel = protectSource.GetAbilityLevel(Abilities.Protect);
-                        long protectAmount = (long) (abilityLevel * 0.1 * aggroAmount);
-
-                        if (protectAmount > 0)
-                        {
-                            aggroAmount -= protectAmount;
-
-                            if (protectSource is GamePlayer playerProtectSource)
-                            {
-                                playerProtectSource.Out.SendMessage(LanguageMgr.GetTranslation(playerProtectSource.Client.Account.Language, "AI.Brain.StandardMobBrain.YouProtDist", player.GetName(0, false),
-                                    Body.GetName(0, false, playerProtectSource.Client.Account.Language, Body)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                            }
-
-                            AggroList.AddOrUpdate(protectSource, Add, Update, protectAmount);
-                        }
+                        if (playerInGroup != living)
+                            AggroList.TryAdd(playerInGroup, new());
                     }
                 }
             }
-
-            AggroList.AddOrUpdate(living, Add, Update, aggroAmount);
 
             static AggroAmount Add(GameLiving key, long arg)
             {
@@ -465,12 +450,16 @@ namespace DOL.AI.Brain
             OrderedAggroList.Clear();
             int attackRange = Body.AttackRange;
             GameLiving highestThreat = null;
+            KeyValuePair<GameLiving, AggroAmount> currentTarget = default;
             long highestEffectiveAggro = -1; // Assumes that negative aggro amounts aren't allowed in the list.
             long highestEffectiveAggroInAttackRange = -1; // Assumes that negative aggro amounts aren't allowed in the list.
 
             foreach (var pair in AggroList)
             {
                 GameLiving living = pair.Key;
+
+                if (Body.TargetObject == living)
+                    currentTarget = pair;
 
                 if (ShouldBeRemovedFromAggroList(living))
                 {
@@ -482,10 +471,11 @@ namespace DOL.AI.Brain
                     continue;
 
                 // Livings further than `EFFECTIVE_AGGRO_AMOUNT_CALCULATION_DISTANCE_THRESHOLD` units away have a reduced effective aggro amount.
+                // Using `Math.Ceiling` helps differentiate between 0 and 1 base aggro amount.
                 AggroAmount aggroAmount = pair.Value;
                 double distance = Body.GetDistanceTo(living);
                 aggroAmount.Effective = distance > EFFECTIVE_AGGRO_AMOUNT_CALCULATION_DISTANCE_THRESHOLD ?
-                                        (long) Math.Floor(aggroAmount.Base * (EFFECTIVE_AGGRO_AMOUNT_CALCULATION_DISTANCE_THRESHOLD / distance)) :
+                                        (long) Math.Ceiling(aggroAmount.Base * (EFFECTIVE_AGGRO_AMOUNT_CALCULATION_DISTANCE_THRESHOLD / distance)) :
                                         aggroAmount.Base;
 
                 if (aggroAmount.Effective > highestEffectiveAggroInAttackRange)
@@ -504,7 +494,14 @@ namespace DOL.AI.Brain
                 }
             }
 
-            if (highestThreat == null)
+            if (highestThreat != null)
+            {
+                // Don't change target if our new found highest threat has the same effective aggro.
+                // This helps with BAF code to make mobs actually go to their intended target.
+                if (currentTarget.Key != null && currentTarget.Key != highestThreat && currentTarget.Value.Effective >= highestEffectiveAggro)
+                    highestThreat = currentTarget.Key;
+            }
+            else
             {
                 // The list seems to be full of shades. It could mean we added a shade to the aggro list instead of its pet.
                 // Ideally, this should never happen, but it currently can be caused by the way `AddToAggroList` propagates aggro to group members.
@@ -609,12 +606,6 @@ namespace DOL.AI.Brain
         #region Bring a Friend
 
         /// <summary>
-        /// Initial range to try to get BAFs from.
-        /// May be overloaded for specific brain types, ie. dragons or keep guards
-        /// </summary>
-        protected virtual ushort BAFInitialRange => 250;
-
-        /// <summary>
         /// Max range to try to get BAFs from.
         /// May be overloaded for specific brain types, ie.dragons or keep guards
         /// </summary>
@@ -635,18 +626,17 @@ namespace DOL.AI.Brain
         /// <summary>
         /// Bring friends when this mob aggros
         /// </summary>
-        /// <param name="attacker">Whoever triggered the BAF</param>
-        protected virtual void BringFriends(GameLiving attacker)
+        protected virtual void BringFriends(GameLiving puller)
         {
-            if (!CanBAF)
+            if (!CanBAF || Body.Faction == null)
                 return;
 
             GamePlayer playerPuller;
 
             // Only BAF on players and pets of players
-            if (attacker is GamePlayer)
-                playerPuller = (GamePlayer) attacker;
-            else if (attacker is GameNPC pet && pet.Brain is ControlledNpcBrain brain)
+            if (puller is GamePlayer)
+                playerPuller = (GamePlayer) puller;
+            else if (puller is GameNPC pet && pet.Brain is ControlledNpcBrain brain)
             {
                 playerPuller = brain.GetPlayerOwner();
 
@@ -656,120 +646,138 @@ namespace DOL.AI.Brain
             else
                 return;
 
+            // Prevent the same puller from triggering two BAFs at the same time.
+            if (!playerPuller.TempProperties.TrySetProperty(ResetBafPropertyAction.Property, true))
+                 return;
+
+            _ = new ResetBafPropertyAction(playerPuller);
             CanBAF = false; // Mobs only BAF once per fight
-            int numAttackers = 0;
+            int maxAdds = GetMaxAddsCountFromBaf(puller, out List<GamePlayer> otherTargets);
+            IEnumerable<StandardMobBrain> brainsInRadius = GetFriendlyAndAvailableBrainsInRadiusOrderedByDistance(BAFMaxRange, maxAdds);
 
-            List<GamePlayer> victims = null; // Only instantiated if we're tracking potential victims
-
-            // These are only used if we have to check for duplicates
-            HashSet<string> countedVictims = null;
-            HashSet<string> countedAttackers = null;
-
-            BattleGroup bg = playerPuller.TempProperties.GetProperty<BattleGroup>(BattleGroup.BATTLEGROUP_PROPERTY, null);
-
-            // Check group first to minimize the number of HashSet.Add() calls
-            if (playerPuller.Group is Group group)
+            foreach (StandardMobBrain brain in brainsInRadius)
             {
-                if (Properties.BAF_MOBS_COUNT_BG_MEMBERS && bg != null)
-                    countedAttackers = new HashSet<string>(); // We have to check for duplicates when counting attackers
+                brain.CanBAF = false;
+                GameLiving target;
 
-                if (!Properties.BAF_MOBS_ATTACK_PULLER)
-                {
-                    if (Properties.BAF_MOBS_ATTACK_BG_MEMBERS && bg != null)
-                    {
-                        // We need a large enough victims list for group and BG, and also need to check for duplicate victims
-                        victims = new List<GamePlayer>(group.MemberCount + bg.PlayerCount - 1);
-                        countedVictims = new HashSet<string>();
-                    }
-                    else
-                        victims = new List<GamePlayer>(group.MemberCount);
-                }
+                if (otherTargets != null && otherTargets.Count > 1)
+                    target = otherTargets[Util.Random(0, otherTargets.Count - 1)];
+                else
+                    target = puller;
 
-                foreach (GamePlayer player in group.GetPlayersInTheGroup())
-                {
-                    if (player != null && (player.InternalID == playerPuller.InternalID || player.IsWithinRadius(playerPuller, BAFPlayerRange, true)))
-                    {
-                        numAttackers++;
-                        countedAttackers?.Add(player.InternalID);
-
-                        if (victims != null)
-                        {
-                            victims.Add(player);
-                            countedVictims?.Add(player.InternalID);
-                        }
-                    }
-                }
+                brain.AddToAggroList(target, 1);
+                brain.AttackMostWanted();
             }
 
-            // Do we have to count BG members, or add them to victims list?
-            if (bg != null && (Properties.BAF_MOBS_COUNT_BG_MEMBERS || (Properties.BAF_MOBS_ATTACK_BG_MEMBERS && !Properties.BAF_MOBS_ATTACK_PULLER)))
+            int GetMaxAddsCountFromBaf(GameLiving puller, out List<GamePlayer> otherTargets)
             {
-                if (victims == null && Properties.BAF_MOBS_ATTACK_BG_MEMBERS && !Properties.BAF_MOBS_ATTACK_PULLER)
-                    // Puller isn't in a group, so we have to create the victims list for the BG
-                    victims = new List<GamePlayer>(bg.PlayerCount);
+                int numAttackers = 0;
+                otherTargets = null;
+                HashSet<string> countedVictims = null;
+                HashSet<string> countedAttackers = null;
+                BattleGroup bg = puller.TempProperties.GetProperty<BattleGroup>(BattleGroup.BATTLEGROUP_PROPERTY, null);
 
-                foreach (GamePlayer player2 in bg.Members.Keys)
+                if (puller.Group is Group group)
                 {
-                    if (player2 != null && (player2.InternalID == playerPuller.InternalID || player2.IsWithinRadius(playerPuller, BAFPlayerRange, true)))
+                    if (Properties.BAF_MOBS_COUNT_BG_MEMBERS && bg != null)
+                        countedAttackers = [];
+
+                    if (!Properties.BAF_MOBS_ATTACK_PULLER)
                     {
-                        if (Properties.BAF_MOBS_COUNT_BG_MEMBERS && (countedAttackers == null || !countedAttackers.Contains(player2.InternalID)))
+                        if (Properties.BAF_MOBS_ATTACK_BG_MEMBERS && bg != null)
+                        {
+                            otherTargets = new(group.MemberCount + bg.PlayerCount - 1);
+                            countedVictims = [];
+                        }
+                        else
+                            otherTargets = new(group.MemberCount);
+                    }
+
+                    foreach (GamePlayer playerInGroup in group.GetPlayersInTheGroup())
+                    {
+                        if (playerInGroup != null && (playerInGroup.InternalID == puller.InternalID || playerInGroup.IsWithinRadius(puller, BAFPlayerRange, true)))
+                        {
                             numAttackers++;
+                            countedAttackers?.Add(playerInGroup.InternalID);
 
-                        if (victims != null && (countedVictims == null || !countedVictims.Contains(player2.InternalID)))
-                            victims.Add(player2);
-                    }
-                }
-            }
-
-            if (numAttackers == 0)
-                // Player is alone
-                numAttackers = 1;
-
-            int percentBAF = Properties.BAF_INITIAL_CHANCE
-                + ((numAttackers - 1) * Properties.BAF_ADDITIONAL_CHANCE);
-
-            int maxAdds = percentBAF / 100; // Multiple of 100 are guaranteed BAFs
-
-            // Calculate chance of an addition add based on the remainder
-            if (Util.Chance(percentBAF % 100))
-                maxAdds++;
-
-            if (maxAdds > 0)
-            {
-                int numAdds = 0; // Number of mobs currently BAFed
-                ushort range = BAFInitialRange; // How far away to look for friends
-
-                // Try to bring closer friends before distant ones.
-                while (numAdds < maxAdds && range <= BAFMaxRange)
-                {
-                    foreach (GameNPC npc in Body.GetNPCsInRadius(range))
-                    {
-                        if (numAdds >= maxAdds)
-                            break;
-
-                        if (npc == Body)
-                            continue;
-
-                        // If it's a friend, have it attack
-                        if (npc.IsFriend(Body) && npc.IsAggressive && npc.IsAvailable && npc.Brain is StandardMobBrain brain)
-                        {
-                            brain.CanBAF = false; // Mobs brought cannot bring friends of their own
-                            GameLiving target;
-
-                            if (victims != null && victims.Count > 0)
-                                target = victims[Util.Random(0, victims.Count - 1)];
-                            else
-                                target = attacker;
-
-                            brain.AddToAggroList(target, 1);
-                            brain.AttackMostWanted();
-                            numAdds++;
+                            if (otherTargets != null)
+                            {
+                                otherTargets.Add(playerInGroup);
+                                countedVictims?.Add(playerInGroup.InternalID);
+                            }
                         }
                     }
-
-                    // Increase the range for finding friends to join the fight.
-                    range *= 2;
                 }
+
+                if (bg != null && (Properties.BAF_MOBS_COUNT_BG_MEMBERS || (Properties.BAF_MOBS_ATTACK_BG_MEMBERS && !Properties.BAF_MOBS_ATTACK_PULLER)))
+                {
+                    if (otherTargets == null && Properties.BAF_MOBS_ATTACK_BG_MEMBERS && !Properties.BAF_MOBS_ATTACK_PULLER)
+                        otherTargets = new(bg.PlayerCount);
+
+                    foreach (GamePlayer player2 in bg.Members.Keys)
+                    {
+                        if (player2 != null && (player2.InternalID == puller.InternalID || player2.IsWithinRadius(puller, BAFPlayerRange, true)))
+                        {
+                            if (Properties.BAF_MOBS_COUNT_BG_MEMBERS && (countedAttackers == null || !countedAttackers.Contains(player2.InternalID)))
+                                numAttackers++;
+
+                            if (otherTargets != null && (countedVictims == null || !countedVictims.Contains(player2.InternalID)))
+                                otherTargets.Add(player2);
+                        }
+                    }
+                }
+
+                // Player is alone.
+                if (numAttackers == 0)
+                    numAttackers = 1;
+
+                int percentBAF = Properties.BAF_INITIAL_CHANCE + (numAttackers - 1) * Properties.BAF_ADDITIONAL_CHANCE;
+                int maxAdds = percentBAF / 100; // Multiple of 100 are guaranteed BAFs.
+
+                // Calculate chance of an addition add based on the remainder.
+                if (Util.Chance(percentBAF % 100))
+                    maxAdds++;
+
+                return Math.Max(0, maxAdds);
+            }
+        }
+
+        public IEnumerable<StandardMobBrain> GetFriendlyAndAvailableBrainsInRadiusOrderedByDistance(ushort radius, int count)
+        {
+            return Body.GetNPCsInRadius(radius).Where(WherePredicate).OrderBy(OrderByPredicate).Take(count).Select(SelectPredicate);
+
+            bool WherePredicate(GameNPC npc)
+            {
+                return npc != Body && npc.IsFriend(Body) && npc.IsAggressive && npc.CanJoinFight;
+            }
+
+            long OrderByPredicate(GameNPC npc)
+            {
+                int xDiff = Body.X - npc.X;
+                int yDiff = Body.Y - npc.Y;
+                int zDiff = Body.Z - npc.Z;
+                return xDiff * xDiff + yDiff * yDiff + zDiff * zDiff;
+            }
+
+            static StandardMobBrain SelectPredicate(GameNPC npc)
+            {
+                return npc.Brain as StandardMobBrain;
+            }
+        }
+
+        private class ResetBafPropertyAction: ECSGameTimerWrapperBase
+        {
+            public const string Property = "IsTriggeringBaf";
+
+            public ResetBafPropertyAction(GameObject owner) : base(owner)
+            {
+                Start(0);
+            }
+
+            protected override int OnTick(ECSGameTimer timer)
+            {
+                (Owner as GameLiving).TempProperties.RemoveProperty(Property);
+                return 0;
             }
         }
 

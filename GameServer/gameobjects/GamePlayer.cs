@@ -395,7 +395,7 @@ namespace DOL.GS
 
         #region Object Caches
         public ConcurrentDictionary<GameNPC, ClientService.CachedNpcValues> NpcUpdateCache { get; } = new();
-        public ConcurrentDictionary<GameStaticItem, long> ItemUpdateCache { get; } = new();
+        public ConcurrentDictionary<GameStaticItem, (long, bool)> ItemUpdateCache { get; } = new();
         public ConcurrentDictionary<GameDoorBase, long> DoorUpdateCache { get; } = new();
         public ConcurrentDictionary<House, long> HouseUpdateCache { get; } = new();
         #endregion
@@ -819,14 +819,14 @@ namespace DOL.GS
         /// <summary>
         /// quit timer
         /// </summary>
-        protected AuxECSGameTimer m_quitTimer;
+        protected ECSGameTimer m_quitTimer;
 
         /// <summary>
         /// Timer callback for quit
         /// </summary>
         /// <param name="callingTimer">the calling timer</param>
         /// <returns>the new intervall</returns>
-        protected virtual int QuitTimerCallback(AuxECSGameTimer callingTimer)
+        protected virtual int QuitTimerCallback(ECSGameTimer callingTimer)
         {
             if (!IsAlive || ObjectState != eObjectState.Active)
             {
@@ -1158,8 +1158,8 @@ namespace DOL.GS
 
                 if (m_quitTimer == null)
                 {
-                    m_quitTimer = new AuxECSGameTimer(this);
-                    m_quitTimer.Callback = new AuxECSGameTimer.AuxECSTimerCallback(QuitTimerCallback);
+                    m_quitTimer = new ECSGameTimer(this);
+                    m_quitTimer.Callback = new ECSGameTimer.ECSTimerCallback(QuitTimerCallback);
                     m_quitTimer.Start();
                 }
 
@@ -11711,6 +11711,10 @@ namespace DOL.GS
             //         break;
             //     }
             // }
+
+            // Starter guilds are added to the `DBCharacter` when created, but the guild isn't actually reloaded and won't see it until the next server reboot.
+            // This does nothing if the character is already loaded by the guild.
+            GuildMgr.AddPlayerToAllGuildPlayersList(this);
 
             // check the account for the Muted flag
             if (Client.Account.IsMuted)

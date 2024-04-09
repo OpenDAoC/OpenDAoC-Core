@@ -267,7 +267,7 @@ namespace DOL.GS
 
         public static Participant Create(GamePlayer participator)
         {
-            if (EntityManager.TryReuse(EntityManager.EntityType.Participant, out Participant participant))
+            if (EntityManager.TryReuse(EntityManager.EntityType.Participant, out Participant participant, out int index))
                 participant.Initialize(participator);
             else
             {

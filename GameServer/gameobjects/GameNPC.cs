@@ -827,19 +827,6 @@ namespace DOL.GS
 		public override bool IsStealthed => false;// (Flags & eFlags.STEALTH) != 0;
 		public bool WasStealthed { get; private set; } = false;
 
-		protected int m_maxdistance;
-		/// <summary>
-		/// The Mob's max distance from its spawn before return automatically
-		/// if MaxDistance > 0 ... the amount is the normal value
-		/// if MaxDistance = 0 ... no maxdistance check
-		/// if MaxDistance less than 0 ... the amount is calculated in percent of the value and the aggrorange (in StandardMobBrain)
-		/// </summary>
-		public int MaxDistance
-		{
-			get { return m_maxdistance; }
-			set { m_maxdistance = value; }
-		}
-
 		protected int m_tetherRange;
 
 		/// <summary>
@@ -1177,7 +1164,6 @@ namespace DOL.GS
 			m_race = (short)dbMob.Race;
 			m_bodyType = (ushort)dbMob.BodyType;
 			m_houseNumber = (ushort)dbMob.HouseNumber;
-			m_maxdistance = dbMob.MaxDistance;
 			RoamingRange = dbMob.RoamingRange;
 			m_isCloakHoodUp = dbMob.IsCloakHoodUp;
 			m_visibleActiveWeaponSlots = dbMob.VisibleWeaponSlots;
@@ -1293,7 +1279,6 @@ namespace DOL.GS
 			mob.Race = Race;
 			mob.BodyType = BodyType;
 			mob.PathID = PathID;
-			mob.MaxDistance = m_maxdistance;
 			mob.IsCloakHoodUp = m_isCloakHoodUp;
 			mob.Gender = (byte)Gender;
 			mob.VisibleWeaponSlots = m_visibleActiveWeaponSlots;
@@ -1394,7 +1379,6 @@ namespace DOL.GS
 			#endregion
 
 			#region Misc Stats
-			MaxDistance = template.MaxDistance;
 			Race = (short) template.Race;
 			BodyType = template.BodyType;
 			MaxSpeedBase = template.MaxSpeed;
@@ -2450,25 +2434,39 @@ namespace DOL.GS
 		/// <returns>list with string messages</returns>
 		public override IList GetExamineMessages(GamePlayer player)
 		{
+			IList list;
+			string message;
+			string extra = Brain is ScoutMobBrain ? " and is a scout" : null;
+
+			// Message: You examine {0}. {1} is {2}.
 			switch (player.Client.Account.Language)
 			{
 				case "EN":
 				{
-					IList list = base.GetExamineMessages(player);
-					// Message: You examine {0}. {1} is {2}.
-					list.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameNPC.GetExamineMessages.YouExamine", GetName(0, false), GetPronoun(0, true), GetAggroLevelString(player, false)));
-					return list;
+					list = base.GetExamineMessages(player);
+					message = LanguageMgr.GetTranslation(player.Client.Account.Language,
+						"GameNPC.GetExamineMessages.YouExamine",
+						GetName(0, false),
+						GetPronoun(0, true),
+						GetAggroLevelString(player, false),
+						extra);
+					break;
 				}
 				default:
-					{
-						IList list = new ArrayList(4);
-						// Message: You examine {0}. {1} is {2}.
-						list.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameNPC.GetExamineMessages.YouExamine",
-															GetName(0, false, player.Client.Account.Language, this),
-															GetPronoun(0, true, player.Client.Account.Language), GetAggroLevelString(player, false)));
-						return list;
-					}
+				{
+					list = new ArrayList(4);
+					message = LanguageMgr.GetTranslation(player.Client.Account.Language,
+						"GameNPC.GetExamineMessages.YouExamine",
+						GetName(0, false, player.Client.Account.Language, this),
+						GetPronoun(0, true, player.Client.Account.Language),
+						GetAggroLevelString(player, false),
+						extra);
+					break;
+				}
 			}
+
+			list.Add(message);
+			return list;
 		}
 
 		/*		/// <summary>
@@ -3127,7 +3125,7 @@ namespace DOL.GS
 		/// <summary>
 		/// A timer that will respawn this mob
 		/// </summary>
-		protected AuxECSGameTimer m_respawnTimer;
+		protected ECSGameTimer m_respawnTimer;
 		/// <summary>
 		/// The sync object for respawn timer modifications
 		/// </summary>
@@ -3222,8 +3220,8 @@ namespace DOL.GS
 				{
 					if (m_respawnTimer == null)
 					{
-						m_respawnTimer = new AuxECSGameTimer(this);
-						m_respawnTimer.Callback = new AuxECSGameTimer.AuxECSTimerCallback(RespawnTimerCallback);
+						m_respawnTimer = new ECSGameTimer(this);
+						m_respawnTimer.Callback = new ECSGameTimer.ECSTimerCallback(RespawnTimerCallback);
 					}
 					else if (m_respawnTimer.IsAlive)
 					{
@@ -3242,7 +3240,7 @@ namespace DOL.GS
 		/// </summary>
 		/// <param name="respawnTimer">the timer calling this callback</param>
 		/// <returns>the new interval</returns>
-		protected virtual int RespawnTimerCallback(AuxECSGameTimer respawnTimer)
+		protected virtual int RespawnTimerCallback(ECSGameTimer respawnTimer)
 		{
 			CurrentRegion.MobsRespawning.TryRemove(this, out _);
 
@@ -4387,22 +4385,12 @@ namespace DOL.GS
 		/// <summary>
 		/// Whether this NPC is available to add on a fight.
 		/// </summary>
-		public virtual bool IsAvailable
-		{
-			get { return !(Brain is IControlledBrain) && !InCombat; }
-		}
+		public virtual bool CanJoinFight => !InCombat && Brain is not IControlledBrain && Brain is StandardMobBrain brain && !brain.HasAggro;
 
 		/// <summary>
 		/// Whether this NPC is aggressive.
 		/// </summary>
-		public virtual bool IsAggressive
-		{
-			get
-			{
-				ABrain brain = Brain;
-				return (brain == null) ? false : (brain is IOldAggressiveBrain);
-			}
-		}
+		public virtual bool IsAggressive => Brain is IOldAggressiveBrain;
 
 		/// <summary>
 		/// Whether this NPC is a friend or not.
@@ -4504,7 +4492,6 @@ namespace DOL.GS
 			copyTarget.SaveInDB = SaveInDB;
 			copyTarget.Strength = Strength;
 			copyTarget.TetherRange = TetherRange;
-			copyTarget.MaxDistance = MaxDistance;
 			copyTarget.X = X;
 			copyTarget.Y = Y;
 			copyTarget.Z = Z;
@@ -4579,7 +4566,6 @@ namespace DOL.GS
 			GuildName = "";
 			m_size = 50;
 			m_flags = 0;
-			m_maxdistance = 0;
 			RoamingRange = 0;
 			OwnerID = "";
 			m_spawnPoint = new Point3D();

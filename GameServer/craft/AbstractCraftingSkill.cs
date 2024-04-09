@@ -152,12 +152,11 @@ namespace DOL.GS
 		protected virtual bool CanPlayerStartToCraftItem(GamePlayer player, Recipe recipe)
 		{
 			
-			player.TempProperties.SetProperty("RecipeToCraft", recipe);
-
-            if (!GameServer.ServerRules.IsAllowedToCraft(player, recipe.Product))
-            {
-                Console.WriteLine("not allowed to craft");
-                return false;
+			player.TempProperties.SetProperty(CraftAction.RECIPE_TO_CRAFT_PROPERTY, recipe);
+			
+			if (!GameServer.ServerRules.IsAllowedToCraft(player, recipe.Product))
+			{
+				return false;
 			}
 			if (!CheckForTools(player, recipe))
             {

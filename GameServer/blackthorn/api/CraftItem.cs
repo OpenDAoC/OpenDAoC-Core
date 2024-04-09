@@ -54,7 +54,8 @@ namespace DOL.GS
                 });
                 return;
             }
-            player.TempProperties.SetProperty(CraftMacroCommandHandler.CraftQueueLength, dto.count);
+            player.TempProperties.SetProperty(CraftAction.CRAFT_QUEUE_LENGTH_PROPERTY, dto.count);
+            player.TempProperties.SetProperty(CraftAction.CRAFT_QUEUE_REMAINING_PROPERTY, dto.count);
 
             player.CraftItem((ushort)dto.id);
 
