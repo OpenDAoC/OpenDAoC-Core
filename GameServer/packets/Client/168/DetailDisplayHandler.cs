@@ -508,7 +508,12 @@ namespace DOL.GS.PacketHandler.Client.v168
 						// }
 						ECSGameEffect foundEffect = client.Player.effectListComponent.TryGetEffectFromEffectId(objectId);
 						ECSGameSpellEffect spellEffect = foundEffect as ECSGameSpellEffect;
-						if (foundEffect == null)
+						if (foundEffect == null && spellEffect == null)
+                        {
+                            objectInfo.Add("Error: This is missing an effect");
+                            break;
+						}
+						if (foundEffect != null)
 						{
                             var delve = foundEffect.DelveInfo();
                             if (delve != null)
@@ -523,7 +528,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 						}
 
 						// [Takii] This part needs a refactor since it assumes all effects come from spells.
-						if (spellEffect is null)
+						if (foundEffect != null && spellEffect is null)
 						{
                             var delve = foundEffect.DelveInfo();
                             if (delve != null)
@@ -991,7 +996,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 			if (client.Player.DelveSpell(output, spell, spellLine))
 				return;
 
-			ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(client.Player, spell, spellLine);
+            ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(client.Player, spell, spellLine);
 			if (spellHandler == null)
 			{
 				output.Add(" ");

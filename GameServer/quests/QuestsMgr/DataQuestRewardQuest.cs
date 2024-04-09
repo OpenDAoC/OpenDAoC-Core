@@ -369,7 +369,6 @@ namespace DOL.GS.Quests
                                 log.Error(errorText);
                                 m_lastErrorText += " " + errorText;
                             }
-                            Console.WriteLine("m_optionalRewards " + m_optionalRewards.Count);
                         }
                     }
                 }

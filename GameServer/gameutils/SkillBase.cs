@@ -225,8 +225,8 @@ namespace DOL.GS
 						}
 						catch (Exception e)
 						{
-							if (log.IsErrorEnabled)
-								log.ErrorFormat("LineXSpell Spell Adding Error : {0}, Line {1}, Spell {2}, Level {3}", e.Message, lxs.LineName, lxs.SpellID, lxs.Level);
+							//if (log.IsErrorEnabled)
+								//log.ErrorFormat("LineXSpell Spell Adding Error : {0}, Line {1}, Spell {2}, Level {3}", e.Message, lxs.LineName, lxs.SpellID, lxs.Level);
 
 						}
 					}
@@ -365,8 +365,8 @@ namespace DOL.GS
 							}
 							catch (Exception e)
 							{
-								if (log.IsErrorEnabled)
-									log.ErrorFormat("LineXSpell Adding Error : {0}, Line {1}, Spell {2}, Level {3}", e.Message, lxs.LineName, lxs.SpellID, lxs.Level);
+								//if (log.IsErrorEnabled)
+								//	log.ErrorFormat("LineXSpell Adding Error : {0}, Line {1}, Spell {2}, Level {3}", e.Message, lxs.LineName, lxs.SpellID, lxs.Level);
 
 							}
 						}

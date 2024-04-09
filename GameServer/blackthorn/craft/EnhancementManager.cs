@@ -312,6 +312,7 @@ namespace DOL.GS
             set;
         }
         public long ExpReward { get; set; }
+        public double ExpPercentage { get; set; }
         public int Points { get; set; }
         public int QualityIncrease { get; set; }
         public int LevelIncrease { get; set; }

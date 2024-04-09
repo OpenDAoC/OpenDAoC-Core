@@ -1270,7 +1270,6 @@ namespace DOL.GS
 
                 area.ID = nextAreaID;
                 m_Areas.Add(area.ID, area);
-                log.Info($"adding area {area.ID}");
 
 
                 int zonePos = 0;

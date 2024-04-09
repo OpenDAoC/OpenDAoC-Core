@@ -150,10 +150,8 @@ namespace DOL.GS
                         }
                     }
                 }
-                Console.WriteLine($"Checking {item.Name}");
                 if (item.Quality < search.quality) continue;
                 if (search.effects && item.Effect == 0) continue;
-                Console.WriteLine($"Checking if can use {item.Name}");
                 if (search.useableOnly && !GameServer.ServerRules.CheckAbilityToUseItem(player, item.Template))
                 {
                     Console.WriteLine($"Can't use {item.Template.Name}");

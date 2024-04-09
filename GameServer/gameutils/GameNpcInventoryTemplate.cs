@@ -288,8 +288,8 @@ namespace DOL.GS
 
 				if (npcEquip == null || npcEquip.Count == 0)
 				{
-					if (log.IsWarnEnabled)
-						log.Warn(string.Format("Failed loading NPC inventory template: {0}", templateID));
+					//if (log.IsWarnEnabled)
+					//	log.Warn(string.Format("Failed loading NPC inventory template: {0}", templateID));
 					return false;
 				}
 				
@@ -297,8 +297,8 @@ namespace DOL.GS
 				{
 					if (!AddNPCEquipment((eInventorySlot)npcItem.Slot, npcItem.Model, npcItem.Color, npcItem.Effect, npcItem.Extension, npcItem.Emblem))
 					{
-						if (log.IsWarnEnabled)
-							log.Warn("Error adding NPC equipment for templateID " + templateID + ", ModelID=" + npcItem.Model + ", slot=" + npcItem.Slot);
+						//if (log.IsWarnEnabled)
+						//	log.Warn("Error adding NPC equipment for templateID " + templateID + ", ModelID=" + npcItem.Model + ", slot=" + npcItem.Slot);
 					}
 				}
 			}

@@ -2931,7 +2931,7 @@ namespace DOL.GS.Spells
 				//list.Add(" "); //empty line
 				GamePlayer p = null;
 
-				if (Caster is GamePlayer || Caster is GameNPC && (Caster as GameNPC).Brain is IControlledBrain &&
+                if (Caster is GamePlayer || Caster is GameNPC && (Caster as GameNPC).Brain is IControlledBrain &&
 				((Caster as GameNPC).Brain as IControlledBrain).GetPlayerOwner() != null)
 				{
 					p = Caster is GamePlayer ? (Caster as GamePlayer) : ((Caster as GameNPC).Brain as IControlledBrain).GetPlayerOwner();
@@ -2973,6 +2973,7 @@ namespace DOL.GS.Spells
 				if (Spell.IsFocus)
 					list.Add(p != null ? LanguageMgr.GetTranslation(p.Client, "DelveInfo.Focus") : LanguageMgr.GetTranslation(ServerProperties.Properties.SERV_LANGUAGE, "DelveInfo.Focus"));
 
+				list.Add(Spell.Damage + " damage");
 				return list;
 			}
 		}

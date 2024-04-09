@@ -403,6 +403,7 @@ namespace DOL.GS.API
                     });
                     return;
                 }
+                Console.WriteLine("Trying to buy " + dto.objectId);
                 DbInventoryItem item = GameServer.Database.SelectObject<DbInventoryItem>(DB.Column("Inventory_ID").IsEqualTo(dto.objectId));
                 if (item == null)
                 {
@@ -432,7 +433,7 @@ namespace DOL.GS.API
                     return;
                 }
                 
-                if (!player.Inventory.RemoveItem(item))
+                if (!player.Inventory.RemoveItemWithoutDbDeletion(item))
                 {
                     await c.Response.WriteAsJsonAsync(new
                     {
@@ -446,6 +447,7 @@ namespace DOL.GS.API
                 item.ListedTime =DateTimeOffset.UtcNow.ToUnixTimeSeconds();
                 item.Dirty = true;
                 item.SellPrice = dto.price;
+                Console.WriteLine($"Listed item for sale {item.ObjectId}");
 
                 MarketCache.AddItem(item);
                 GameServer.Database.SaveObject(item);
@@ -485,10 +487,7 @@ namespace DOL.GS.API
                     return;
                 }
                 Console.WriteLine("MarketCache.Items " + MarketCache.Items.Count);
-                foreach (var item in MarketCache.Items)
-                {
-                    Console.WriteLine($"Item for sale {item.Name} - {item.OwnerID}");
-                }
+         
                 List<AppInventoryItem> items = MarketCache.Items.Where(A => A.OwnerID == player.ObjectId + "-forsale").Select(A => new AppInventoryItem(A)).OrderBy(a => a.secondsSinceList).ToList();
                 
 
@@ -572,6 +571,7 @@ namespace DOL.GS.API
 
             api.MapGet("/macros/get", async c => await GetMacros.Handle(c));
             api.MapPost("/macros/create", async c => await CreateMacro.Handle(c));
+            api.MapPost("/admin/searchdb", async c => await SearchDB.Handle(c));
 
 
 

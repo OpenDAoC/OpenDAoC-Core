@@ -904,7 +904,7 @@ namespace DOL.GS
                     points = 10;
                 }
 
-                long xp = CraftingMgr.GetXPGainForRecipe(weapon.Level * 20, player.Level);
+				long xp = CraftingMgr.GetXPGainForRecipe(weapon.Level * 20, player.Level) * 5;
                 if (player.Group != null)
                 {
                     xp = xp / player.Group.GetPlayersInTheGroup().Count;
@@ -913,6 +913,9 @@ namespace DOL.GS
 				if (eSkill == eCraftingSkill.Alchemy || eSkill == eCraftingSkill.SpellCrafting)
 					neededBars *= 2;
 
+
+				long currentLevelExperience = player.GetExperienceValueForLevel(player.Level + 1) - player.GetExperienceValueForLevel(player.Level);
+				double expPercentage = (double)xp / (double)currentLevelExperience;
                 EnhancementPreview preview = new EnhancementPreview()
                 {
                     BarsId = bars.Id_nb,
@@ -920,6 +923,7 @@ namespace DOL.GS
                     BarsNeeded = neededBars,
                     Skill = eSkill,
                     ExpReward = xp,
+					ExpPercentage = expPercentage,
                     Points = points,
                     Tier = bars.Tier,
                     CombinedTier = combinedTier,
