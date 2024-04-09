@@ -2794,9 +2794,19 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("controls_automation", "allow_chained_actions", "Allow players to chain actions with /chainactions. They will be executed consecutively.", false)] 
 		public static bool ALLOW_CHAINED_ACTIONS;
 
-		#endregion
+        #endregion
 
-		public static IDictionary<string, object> AllCurrentProperties { get; private set; }
+        #region AUTOMATION
+        [ServerProperty("automation", "auto_start_game_path", "Enter the path to your game dll to automatically start the client upon server load.", "")]
+        public static string AUTO_START_GAME_PATH;
+
+        [ServerProperty("automation", "auto_start_game_username", "Enter the username to your account to automatically start the client upon server load.", "")]
+        public static string AUTO_START_GAME_USERNAME;
+
+        [ServerProperty("automation", "auto_start_game_password", "Enter the password to your account to automatically start the client upon server load.", "")]
+        public static string AUTO_START_GAME_PASSWORD;
+        #endregion AUTOMATION
+        public static IDictionary<string, object> AllCurrentProperties { get; private set; }
 
 		/// <summary>
 		/// Get a Dictionary that tracks all Properties by Key String
@@ -2858,14 +2868,14 @@ namespace DOL.GS.ServerProperties
 			}
 		}
 		
-		/// <summary>
-		/// This method loads the property from the database and returns
-		/// the value of the property as strongly typed object based on the
-		/// type of the default value
-		/// </summary>
-		/// <param name="attrib">The attribute</param>
-		/// <returns>The real property value</returns>
-		public static void Load(ServerPropertyAttribute attrib, FieldInfo field, DbServerProperty prop)
+        /// <summary>
+        /// This method loads the property from the database and returns
+        /// the value of the property as strongly typed object based on the
+        /// type of the default value
+        /// </summary>
+        /// <param name="attrib">The attribute</param>
+        /// <returns>The real property value</returns>
+        public static void Load(ServerPropertyAttribute attrib, FieldInfo field, DbServerProperty prop)
 		{
 			string key = attrib.Key;
 			

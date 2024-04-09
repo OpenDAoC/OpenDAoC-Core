@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Net;
@@ -29,6 +30,7 @@ using JNogueira.Discord.Webhook.Client;
 using log4net;
 using log4net.Config;
 using log4net.Core;
+using Polly;
 using WebSocketSharp.Server;
 //using WebSocketSharp.Server;
 //using WebSocketSharp.Server;
@@ -854,16 +856,33 @@ namespace DOL.GS
 				if (log.IsInfoEnabled)
 					log.Info("GameServer is now open for connections!");
 
-				if (Properties.ATLAS_API)
+                System.Diagnostics.Debug.WriteLine($"Auto start path {ServerProperties.Properties.AUTO_START_GAME_PATH}");
+
+                if (!string.IsNullOrEmpty(ServerProperties.Properties.AUTO_START_GAME_PATH))
+                {
+
+                    string command = ServerProperties.Properties.AUTO_START_GAME_PATH.Replace("game1127.dll", "") + "\\connect.exe " + ServerProperties.Properties.AUTO_START_GAME_PATH + " " + "127.0.0.1" + " " + ServerProperties.Properties.AUTO_START_GAME_USERNAME + " " + ServerProperties.Properties.AUTO_START_GAME_PASSWORD;
+                    Process PlayProcess;
+                    var ProcessInfo = new ProcessStartInfo("cmd.exe", "/K " + command);
+                    ProcessInfo.WindowStyle = ProcessWindowStyle.Hidden;
+                    ProcessInfo.UseShellExecute = true;
+                    PlayProcess = Process.Start(ProcessInfo);
+                    System.Diagnostics.Debug.WriteLine($"Auto started game {command}");
+                    log.Info($"Auto start game {command}");
+                }
+                log.Info($"Did we auto start?{ServerProperties.Properties.AUTO_START_GAME_PATH}");
+
+
+                if (Properties.ATLAS_API)
 				{
 					WebServer = new DOL.GS.API.ApiHost();
 					log.Info("Game WebAPI open for connections.");
 				}
 				
 				GetPatchNotes();
-
-				//INIT WAS FINE!
-				return true;
+				
+                //INIT WAS FINE!
+                return true;
 			}
 			catch (Exception e)
 			{
