@@ -22,6 +22,7 @@ using System.Collections.Generic;
 using System.Linq;
 using DOL.Database;
 using DOL.Events;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace DOL.GS
 {
@@ -38,34 +39,47 @@ namespace DOL.GS
 			Init();
             Console.WriteLine("LootList initialized!");
         }
+        private static IMemoryCache _cache;
 		public static void Init()
 		{
-			//LootListMatrix = new ConcurrentDictionary<string, ItemPropertyMatrix>();
-			//preload here maybe?
+            //LootListMatrix = new ConcurrentDictionary<string, ItemPropertyMatrix>();
+            //preload here maybe?
+            _cache = new MemoryCache(new MemoryCacheOptions()); 
 
         }
         /// <summary>
         /// number of random items to drop
         /// </summary>
         public int DropCount { get; set; }
+        public string LootListID { get; internal set; }
 
-		/// <summary>
-		/// m_dropCount items will be chosen from randomitemdrops list depending on their chance, to drop for mob loot
-		/// </summary>
-		private readonly List<LootEntry> m_randomItemDrops;
+        /// <summary>
+        /// m_dropCount items will be chosen from randomitemdrops list depending on their chance, to drop for mob loot
+        /// </summary>
+        private readonly List<LootEntry> m_randomItemDrops;
 
 		/// <summary>
 		/// Items in fixed drop list will ALWAYS drop for mob loot
 		/// </summary>
 		private readonly List<DbItemTemplate> m_fixedItemDrops;
 
-		public LootList() : this(1) { }
+		public readonly List<DbItemTemplate> m_setItems;
+
+
+        public LootList() : this(1) { }
+
+		public int ItemListCount
+		{
+			get;
+			set;
+		}
 
 		public LootList(int dropCount)
 		{
 			DropCount = dropCount;
 			m_fixedItemDrops = new List<DbItemTemplate>(2);
 			m_randomItemDrops = new List<LootEntry>(15);
+			m_setItems = new List<DbItemTemplate>();
 		}
 
 		/// <summary>
@@ -82,13 +96,22 @@ namespace DOL.GS
 		{
 			LootEntry entry = new LootEntry(chance, loot, count);
 			m_randomItemDrops.Add(entry);
-		}
+        }
 
-		/// <summary>
-		/// Merges two list into one big list, containing items of both and having the bigger dropCount
-		/// </summary>
-		/// <param name="list"></param>
-		public void AddAll(LootList list)
+        public void AddToSet(DbItemTemplate loot, int dropCount)
+        {
+			for (int drop = 0; drop < dropCount; drop++)
+			{
+				m_setItems.Add(loot);
+			}
+        }
+
+
+        /// <summary>
+        /// Merges two list into one big list, containing items of both and having the bigger dropCount
+        /// </summary>
+        /// <param name="list"></param>
+        public void AddAll(LootList list)
 		{
 			if (list.m_randomItemDrops != null)
 			{
@@ -108,7 +131,7 @@ namespace DOL.GS
         /// Returns a list of DbItemTemplates chosen from Random and Fixed loot.
         /// </summary>
         /// <returns></returns>
-        public DbItemTemplate[] GetLoot()
+        public List<DbItemTemplate> GetLoot()
 		{
 			List<DbItemTemplate> loot = new List<DbItemTemplate>(m_fixedItemDrops.Count + DropCount);
 			loot.AddRange(m_fixedItemDrops);
@@ -117,8 +140,7 @@ namespace DOL.GS
 
 
 
-
-			if (DropCount > 0)
+            if (DropCount > 0)
 			{
 				// Big logic change. The intended flow of the original code was to iterate over the drop list
 				// DropCount times, each iteration doing the following:
@@ -147,29 +169,81 @@ namespace DOL.GS
 
 				// new logic
 				var lootCandidates = new List<LootEntry>();
-				//Console.WriteLine($"We have {m_randomItemDrops.Count} m_randomItemDrops, loot: {loot.Count} and DropCount {DropCount}");
-				//Console.WriteLine("m_randomItemDrops.count " + m_randomItemDrops.Count);
+                //Console.WriteLine($"We have {m_randomItemDrops.Count} m_randomItemDrops, loot: {loot.Count} and DropCount {DropCount}");
+                //Console.WriteLine("m_randomItemDrops.count " + m_randomItemDrops.Count);
+                int lootCount = 0;
+				if (string.IsNullOrEmpty(LootListID)) {
+					LootListID = "";
+				}
 
-				int lootCount = 0;
-                foreach (LootEntry lootEntry in m_randomItemDrops.OrderBy(a => rng.Next()))
+				string listDropsKey = $"{LootListID}_LATEST_DROPS";
+				List<string> listDrops = _cache.Get<List<string>>(listDropsKey);
+				if (listDrops == null)
+					listDrops = new List<string>();
+
+				int countToCheck = ItemListCount / 2;
+				List<string> latestDrops = listDrops.Skip(listDrops.Count - countToCheck).ToList();
+				/*
+                Console.WriteLine(string.Join(',', latestDrops));
+
+				//How many times has GetLoot() been called on this list?
+				string listGenerationsKey = $"b{LootListID}_GENERATIONS";
+				int totalListGeneratons = _cache.Get<int>(listGenerationsKey);
+				Console.WriteLine($"--- totalListGeneratons: {totalListGeneratons} [{LootListID}] time: {GameLoop.GameLoopTime}");
+
+				string listLastDropTimesKey = $"{LootListID}_LAST_DROPS";
+                Dictionary<string, long> listLastDropTimes = _cache.Get<Dictionary<string, long>>(listLastDropTimesKey);
+				if (listLastDropTimes == null)
+					listLastDropTimes = new Dictionary<string, long>();
+
+                foreach (LootEntry lootEntry in m_randomItemDrops)
 				{
-					if (lootEntry.Chance >= Util.Random(1, 100) && lootCount < DropCount)
+					if (!listLastDropTimes.ContainsKey(lootEntry.ItemTemplate.Id_nb))
+						listLastDropTimes.Add(lootEntry.ItemTemplate.Id_nb, 0);
+                }*/
+				/*
+                var highest = m_randomItemDrops.Max(a => listLastDropTimes[a.ItemTemplate.Id_nb]);
+                foreach (LootEntry lootEntry in m_randomItemDrops.OrderBy(a => listLastDropTimes[a.ItemTemplate.Id_nb]))
+                {
+					/f*
+                    if (latestDrops.Contains(lootEntry.ItemTemplate.Id_nb))
+					{
+						Console.WriteLine($"Nope, can't drop {lootEntry.ItemTemplate.Name}, already dropped too recently");
+						continue;
+					}fs*d/
+					string itemCacheKey = $"bTOTAL_DROPS_{LootListID}_{lootEntry.ItemTemplate.Id_nb}";
+                    int totalItemDrops = _cache.Get<int>(itemCacheKey);
+					Console.WriteLine($"totalItemDrops {totalItemDrops} for {lootEntry.ItemTemplate.Id_nb} ({lootEntry.Chance}%)");
+
+					double ratio = (double)totalItemDrops / (double)totalListGeneratons;
+					if (ratio > ((double)lootEntry.Chance / 100))
+					{
+
+						//Console.WriteLine($"woah! {lootEntry.ItemTemplate.Name} droppin too much! {ratio}, lets chill");
+						//continue;
+                    }
+                    if (lootEntry.Chance >= Util.Random(1, 100) && lootCount < DropCount)
 					{
 						//lootCandidates.Add(lootEntry);
                         loot.Add(lootEntry.ItemTemplate);
-						lootCount += 1;
+						listDrops.Add(lootEntry.ItemTemplate.Id_nb);
+                        lootCount += 1;
+
+						listLastDropTimes[lootEntry.ItemTemplate.Id_nb] = GameLoop.GameLoopTime;
+
+                        _cache.Set(itemCacheKey, ++totalItemDrops);
                     }
-				}
-				// At this point, the candidate list is filled with items that passed
-				// the %chance to drop, so we need to put DropCount of them into the return loot object.
-				//
-				// Initial control thought is to use the ArrayList.RemoveAt method and change the loop control
-				// to include a check on lootCandidates.Count. This assumes that the removeAt function re-builds
-				// the array and updates ArrayList.Count. If not, we'll be throwing exceptions like mad.
+				}*/
+                // At this point, the candidate list is filled with items that passed
+                // the %chance to drop, so we need to put DropCount of them into the return loot object.
+                //
+                // Initial control thought is to use the ArrayList.RemoveAt method and change the loop control
+                // to include a check on lootCandidates.Count. This assumes that the removeAt function re-builds
+                // the array and updates ArrayList.Count. If not, we'll be throwing exceptions like mad.
 
-				// copy random winners to returned loot list
+                // copy random winners to returned loot list
 
-				/*
+                /*
 				if (lootCandidates.Count > 0)
 				{
 					for (int i = 0; i < DropCount && i < lootCandidates.Count; i++)
@@ -187,11 +261,13 @@ namespace DOL.GS
 					}
 					
 				}*/
-			}
+            }
 
-			return loot.ToArray();
+
+            return loot;
 		}
-	}
+
+    }
 
 	/// <summary>
 	/// Container class for entries in the randomdroplist

@@ -24,6 +24,7 @@ using System.Linq;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.GS.PacketHandler;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace DOL.GS
 {
@@ -68,16 +69,19 @@ namespace DOL.GS
         /// </summary>
         protected static Dictionary<string, List<DbMobXLootTemplate>> m_mobXLootTemplates = null;
 
+        private static IMemoryCache _cache;
         /// <summary>
         /// Construct a new templategenerate and load its values from database.
         /// </summary>
         public LootGeneratorTemplate()
         {
             PreloadLootTemplates();
+            _cache = new MemoryCache(new MemoryCacheOptions());
         }
 
         public static Dictionary<string, DbLootTemplate> GetLootTemplatesForName(string name)
         {
+            if (m_lootTemplates == null) return null;
             if (m_lootTemplates.ContainsKey(name.ToLower())) return m_lootTemplates[name.ToLower()];
             return null;
         }
@@ -410,6 +414,7 @@ namespace DOL.GS
                 {
                     mob.LootListID = "";
                 }
+                loot.LootListID = mob.LootListID;
                 if (player != null)
                 {
                     List<DbMobXLootTemplate> killedMobXLootTemplates = null;
@@ -447,7 +452,7 @@ namespace DOL.GS
                         } 
                         else //unnamed
                         {
-                            if (Util.Chance(50))
+                            if (Util.Chance(25))
                             {
                                 loot.DropCount = 2;
                             } else
@@ -464,9 +469,9 @@ namespace DOL.GS
                         {
                             lootTemplatesToDrop = m_lootTemplates[mob.LootListID.ToLower()];
                         }
+                        loot.ItemListCount = lootTemplatesToDrop.Count;
                         if (lootTemplatesToDrop != null)
                         {
-                            //Console.WriteLine("GenerateLoot lootTemplatesDrop 1");
                             List<DbLootTemplate> timedDrops = new List<DbLootTemplate>();
 
                             if (lootTemplatesToDrop != null)

@@ -18,6 +18,7 @@
  */
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using DOL.Database;
 
 namespace DOL.GS
@@ -50,5 +51,7 @@ namespace DOL.GS
 		/// <param name="killer"></param>
 		/// <returns>List of DbItemTemplates</returns>
 		LootList GenerateLoot(GameNPC mob, GameObject killer);
-	}
+		List<DbItemTemplate> GetLoot(LootList lootList);
+
+    }
 }

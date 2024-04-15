@@ -6,6 +6,7 @@ using System.Net.Http;
 using System.Reflection;
 using System.Text;
 using System.Threading.Channels;
+using System.Threading.Tasks;
 using DOL.AI;
 using DOL.AI.Brain;
 using DOL.Database;
@@ -2155,37 +2156,43 @@ namespace DOL.GS.Commands
                 // generated loots go in inventory
                 if (args.Length > 3 && args[3] == "invbulk")
                 {
-                    var lootList = LootGeneratorTemplate.GetLootTemplatesForName(targetMob.LootListID);
-
-					List<string> mobLoot = new List<string>();
-					foreach (DbLootTemplate lootTemplate in lootList.Values)
+					Task t = new Task(async () =>
 					{
-						DbItemTemplate drop = GameServer.Database.FindObjectByKey<DbItemTemplate>(lootTemplate.ItemTemplateID);
-						if (drop != null)
+						var lootList = LootGeneratorTemplateSets.GetLootTemplatesForName(targetMob.LootListID);
+
+						List<string> mobLoot = new List<string>();
+						foreach (DbLootTemplate lootTemplate in lootList.Values)
 						{
-							mobLoot.Add(drop.Name);
+							DbItemTemplate drop = GameServer.Database.FindObjectByKey<DbItemTemplate>(lootTemplate.ItemTemplateID);
+							if (drop != null)
+							{
+								mobLoot.Add(drop.Name);
 
+							}
+						}
+
+						for (int i = 0; i < 30; i++)
+						{
+							targetMob.AddXPGainer(client.Player, 1);
+							targetMob.DropLoot(client.Player);
+                            await Task.Delay(20);
                         }
-					}
-
-                    for (int i = 0; i < 100; i++)
-					{
-						targetMob.AddXPGainer(client.Player, 1);
-						targetMob.DropLoot(client.Player);
-                    }
 					
-                    client.Player.Out.SendMessage($" ", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                    foreach (var grp in client.Player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack).GroupBy(a => a.Name))
-					{
-						if (!mobLoot.Contains(grp.Key)) continue;
-						client.Player.Out.SendMessage($"{grp.Key} x{grp.ToList().Count}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-					}
+						client.Player.Out.SendMessage($" ", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+						foreach (var grp in client.Player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack).GroupBy(a => a.Name))
+						{
+							if (!mobLoot.Contains(grp.Key)) continue;
+							client.Player.Out.SendMessage($"{grp.Key} x{grp.ToList().Count}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+						}
+
+					});
+					t.Start();
                     return;
                 }
                 // generated loots go in inventory
                 if (args.Length > 3 && args[3] == "invbulk2")
                 {
-                    var lootList = LootGeneratorTemplate.GetLootTemplatesForName(targetMob.LootListID);
+                    var lootList = LootGeneratorTemplateSets.GetLootTemplatesForName(targetMob.LootListID);
                     List<DbItemTemplate> itemDrops = new List<DbItemTemplate>();
                     foreach (DbLootTemplate lootTemplate in lootList.Values)
                     {
@@ -2222,7 +2229,7 @@ namespace DOL.GS.Commands
                 // generated loots go in inventory
                 if (args.Length > 3 && args[3] == "invbulk3")
                 {
-                    var lootList = LootGeneratorTemplate.GetLootTemplatesForName(targetMob.LootListID);
+                    var lootList = LootGeneratorTemplateSets.GetLootTemplatesForName(targetMob.LootListID);
                     List<DbItemTemplate> dbitemDrops = new List<DbItemTemplate>();
                     foreach (DbLootTemplate lootTemplate in lootList.Values)
                     {
@@ -2238,7 +2245,7 @@ namespace DOL.GS.Commands
                     Dictionary<string, int> itemXCount = new Dictionary<string, int>();
                     for (int i = 1; i < 1000; i++)
                     {
-                        DbItemTemplate[] itemDrops = LootMgr.GetLoot(targetMob, client.Player);
+                        List<DbItemTemplate> itemDrops = LootMgr.GetLoot(targetMob, client.Player);
                         foreach (var drop in itemDrops)
                         {
 							if (!itemDropNames.Contains(drop.Name)) continue;
@@ -2262,7 +2269,7 @@ namespace DOL.GS.Commands
                 }
                 if (args.Length > 3 && args[3] == "invbulk4")
                 {
-                    var lootList = LootGeneratorTemplate.GetLootTemplatesForName(targetMob.LootListID);
+                    var lootList = LootGeneratorTemplateSets.GetLootTemplatesForName(targetMob.LootListID);
                     List<DbItemTemplate> dbitemDrops = new List<DbItemTemplate>();
                     foreach (DbLootTemplate lootTemplate in lootList.Values)
                     {
@@ -2301,7 +2308,7 @@ namespace DOL.GS.Commands
                     }
                     return;
                 }
-                DbItemTemplate[] templates = LootMgr.GetLoot(targetMob, client.Player);
+                List< DbItemTemplate> templates = LootMgr.GetLoot(targetMob, client.Player);
 				DisplayMessage(client, "[ " + targetMob.Name + "'s Loot Table - (" + targetMob.LootListID + ")]\n\n");
 				foreach (DbItemTemplate temp in templates)
 				{
@@ -2361,7 +2368,7 @@ namespace DOL.GS.Commands
 					" (" + loot.ItemTemplateID + ") Count: " + loot.Count + " Chance: " + loot.Chance*/
 
 
-				var lootList = LootGeneratorTemplate.GetLootTemplatesForName(targetMob.LootListID);
+				var lootList = LootGeneratorTemplateSets.GetLootTemplatesForName(targetMob.LootListID);
 				if (lootList == null)
 				{
 					text.Add($"Loot list {targetMob.LootListID} not found");

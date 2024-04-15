@@ -403,59 +403,7 @@ namespace DOL.GS
                     mob.LootListID = "";
                 }
 
-                ItemPropertyMatrix matrix = GetLootListMatrix(mob.LootListID.ToLower());
-                if (matrix == null)
-                {
-                    Console.WriteLine($"No matrix for {mob.LootListID.ToLower()}, setting up");
-                    Dictionary<string, DbLootTemplate> lootTemplatesToDrop = null;
-                    if (m_lootTemplates.ContainsKey(mob.LootListID.ToLower()))
-                    {
-                        lootTemplatesToDrop = m_lootTemplates[mob.LootListID.ToLower()];
-                    }
-                    if (lootTemplatesToDrop == null)
-                    {
-                        Console.WriteLine($"No drops for mob, returning");
-                        return loot;
-                    }
-
-                    var lootTemplates = lootTemplatesToDrop.Values.ToList();
-
-                    double mult = 0.75;
-                    // foreach (DbLootTemplate lootTemplate in lootTemplatesToDrop.Values)
-
-                    double baseChance = lootTemplates[0].Chance;
-
-                    int added = 0;
-                    foreach (var drop in lootTemplates.Skip(1))
-                    {
-                        double add = drop.Chance;
-                        for (int i = 0; i < added + 1; i++)
-                        {
-                            Console.WriteLine($"Multiplied baseChance {drop.Chance}");
-                            add *= mult;
-                        }
-                        added += 1;
-                        baseChance += add;
-                    }
-                    Console.WriteLine($"Final baseChance is {baseChance}");
-
-
-                    double[] probabilitiesa = new double[lootTemplates.Count];
-                    ConcurrentDictionary<string, double> probabilities = new ConcurrentDictionary<string, double>();
-                    foreach (var drop in lootTemplates)
-                    {
-                        probabilities.TryAdd(drop.ItemTemplateID, 1.0 / lootTemplates.Count);
-                        //counter[i] = 0;
-                        //maxRepeat[i] = 0;
-                        //lastOccurence[i] = -1;
-                    }
-                    matrix = new ItemPropertyMatrix()
-                    {
-                        ItemProbablities = probabilities,
-                        //BaseChance = baseChance
-                    };
-                }
-
+    
 
 
 

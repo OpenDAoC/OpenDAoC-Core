@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Collections.Specialized;
+using System.Linq;
 using System.Reflection;
 using DOL.Database;
 using log4net;
@@ -410,18 +411,26 @@ namespace DOL.GS
 		/// <param name="mob"></param>
 		/// <param name="killer"></param>
 		/// <returns></returns>
-		public static DbItemTemplate[] GetLoot(GameNPC mob, GameObject killer)
+		public static List<DbItemTemplate> GetLoot(GameNPC mob, GameObject killer)
 		{
-			LootList lootList = null;
+			List< LootList> oldSystemLootLists = new ();
 			IList generators = GetLootGenerators(mob);
-			foreach (ILootGenerator generator in generators)
+
+            List<DbItemTemplate> allLoot = new List<DbItemTemplate>();
+            foreach (ILootGenerator generator in generators)
 			{
 				try
 				{
-					if (lootList == null)
-						lootList = generator.GenerateLoot(mob, killer);
+					var lootList = generator.GenerateLoot(mob, killer);
+					var loot = generator.GetLoot(lootList);
+					if (loot != null)
+					{
+						allLoot.AddRange(loot);
+					}
 					else
-						lootList.AddAll(generator.GenerateLoot(mob, killer));
+					{
+						oldSystemLootLists.Add(lootList);
+					}
 				}
 				catch (Exception e)
 				{
@@ -429,10 +438,14 @@ namespace DOL.GS
 						log.Error("GetLoot", e);
 				}
 			}
-			if (lootList != null)
-				return lootList.GetLoot();
-			else
-				return new DbItemTemplate[0];
+			if (oldSystemLootLists.Count == 0) return allLoot;
+
+
+            foreach (var list in oldSystemLootLists)
+			{
+				allLoot.AddRange(list.GetLoot());
+            }
+			return allLoot;
 		}
 
 		/// <summary>

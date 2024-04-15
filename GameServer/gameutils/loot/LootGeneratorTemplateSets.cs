@@ -1,0 +1,584 @@
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Linq;
+using DOL.AI.Brain;
+using DOL.Database;
+using DOL.GS.PacketHandler;
+
+namespace DOL.GS
+{
+    public class LootListSet
+    {
+        public string LootListID
+        {
+            get;
+            set;
+        }
+        public List<LootListSetItem> Items
+        {
+            get;
+            set;
+        } = new List<LootListSetItem>();
+        public int LastItemIndex { get; internal set; }
+    }
+    public class LootListSetItem
+    {
+        public DbItemTemplate Item
+        {
+            get;
+            set;
+        }
+        public long LastDropTime
+        {
+            get;
+            set;
+        }
+        public long TotalDrops
+        {
+            get;
+            set;
+        }
+    }
+    /// <summary>
+    /// TemplateLootGenerator
+    /// This implementation uses LootTemplates to relate loots to a specific mob type.
+    /// Used DB Tables:
+    ///				MobxLootTemplate  (Relation between Mob and loottemplate
+    ///				LootTemplate	(loottemplate containing possible loot items)
+    /// </summary>
+    public class LootGeneratorTemplateSets : LootGeneratorBase
+    {
+        static ConcurrentDictionary<string, StaticLootList> StaticLootLists = new();
+
+        static List<LootListSet> LootListSets = new();
+
+        private static readonly log4net.ILog log =
+            log4net.LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+
+        /// <summary>
+        /// Map holding a list of DbItemTemplateIDs for each TemplateName
+        /// 1:n mapping between loottemplateName and loottemplate entries
+        /// </summary>
+        protected static Dictionary<string, Dictionary<string, DbLootTemplate>> m_lootTemplates = null;
+
+        /// <summary>
+        /// Map holding the corresponding LootTemplateName for each MobName
+        /// 1:n Mapping between Mob and LootTemplate
+        /// </summary>
+        protected static Dictionary<string, List<DbMobXLootTemplate>> m_mobXLootTemplates = null;
+
+        /// <summary>
+        /// Construct a new templategenerate and load its values from database.
+        /// </summary>
+        public LootGeneratorTemplateSets()
+        {
+            Console.WriteLine($"LootGeneratorTemplateSets - loading");
+            PreloadLootTemplates();
+            Console.WriteLine($"LootGeneratorTemplateSets - loaded");
+        }
+
+        public static Dictionary<string, DbLootTemplate> GetLootTemplatesForName(string name)
+        {
+            if (m_lootTemplates.ContainsKey(name.ToLower())) return m_lootTemplates[name.ToLower()];
+            return null;
+        }
+        public static void ReloadLootTemplates()
+        {
+            m_lootTemplates = null;
+            m_mobXLootTemplates = null;
+            PreloadLootTemplates();
+        }
+
+        /// <summary>
+        /// Loads the loottemplates
+        /// </summary>
+        /// <returns></returns>
+        protected static bool PreloadLootTemplates()
+        {
+            if (m_lootTemplates == null)
+            {
+                m_lootTemplates = new Dictionary<string, Dictionary<string, DbLootTemplate>>();
+                Dictionary<string, DbItemTemplate> itemtemplates = new Dictionary<string, DbItemTemplate>();
+
+                lock (m_lootTemplates)
+                {
+                    IList<DbLootTemplate> dbLootTemplates = null;
+
+                    try
+                    {
+                        // TemplateName (typically the mob name), DbItemTemplateID, Chance
+                        dbLootTemplates = GameServer.Database.SelectAllObjects<DbLootTemplate>();
+                        itemtemplates = GameServer.Database.SelectAllObjects<DbItemTemplate>()
+                            .ToDictionary(k => k.Id_nb.ToLower());
+                    }
+                    catch (Exception e)
+                    {
+                        if (log.IsErrorEnabled)
+                        {
+                            log.Error("LootGeneratorTemplate: LootTemplates could not be loaded:", e);
+                        }
+
+                        return false;
+                    }
+
+                    if (dbLootTemplates != null)
+                    {
+                        Dictionary<string, DbLootTemplate> loot = null;
+
+                        foreach (DbLootTemplate dbTemplate in dbLootTemplates)
+                        {
+                            if (!m_lootTemplates.TryGetValue(dbTemplate.TemplateName.ToLower(), out loot))
+                            {
+                                loot = new Dictionary<string, DbLootTemplate>();
+                                m_lootTemplates[dbTemplate.TemplateName.ToLower()] = loot;
+                            }
+
+                            DbItemTemplate drop = null;
+
+                            if (itemtemplates.ContainsKey(dbTemplate.ItemTemplateID.ToLower()))
+                                drop = itemtemplates[dbTemplate.ItemTemplateID.ToLower()];
+
+                            if (drop == null)
+                            {
+                                if (log.IsErrorEnabled)
+                                    log.Error("ItemTemplate: " + dbTemplate.ItemTemplateID +
+                                              " is not found, it is referenced from loottemplate: " +
+                                              dbTemplate.TemplateName);
+                            }
+                            else
+                            {
+                                if (!loot.ContainsKey(dbTemplate.ItemTemplateID.ToLower()))
+                                    loot.Add(dbTemplate.ItemTemplateID.ToLower(), dbTemplate);
+                            }
+                        }
+
+                        
+                        foreach (var kvp in m_lootTemplates)
+                        {
+                            //  m_lootTemplates[mob.LootListID.ToLower()];
+
+                            List<DbItemTemplate> items = new List<DbItemTemplate>();
+                            foreach (var lootTemplate in kvp.Value.Values)
+                            {
+                                DbItemTemplate drop =
+                                    GameServer.Database.FindObjectByKey<DbItemTemplate>(lootTemplate.ItemTemplateID);
+                                if (drop == null) continue;
+
+                                items.Add(drop);
+                            }
+                            LootListSets.Add(new LootListSet()
+                            {
+                                LootListID = kvp.Key.ToLower(),
+                                Items = items.Select(a => new LootListSetItem()
+                                {
+                                    Item = a,
+                                    LastDropTime = GameLoop.GameLoopTime
+                                }).ToList()
+                            });
+                        }
+                    }
+                }
+
+                log.Info("LootTemplates pre-loaded. " + LootListSets.Count + " LootListSets");
+            }
+
+            
+            return true;
+        }
+
+        /// <summary>
+        /// Reload the loot templates for this mob
+        /// </summary>
+        /// <param name="mob"></param>
+        public override void Refresh(GameNPC mob)
+        {
+            if (mob == null)
+                return;
+
+            return;
+            bool isDefaultLootTemplateRefreshed = false;
+
+            // First see if there are any MobXLootTemplates associated with this mob
+
+            var mxlts = DOLDB<DbMobXLootTemplate>.SelectObjects(DB.Column("MobName").IsEqualTo(mob.Name.ToLower()));
+
+            if (mxlts != null)
+            {
+                lock (m_mobXLootTemplates)
+                {
+                    foreach (DbMobXLootTemplate mxlt in mxlts)
+                    {
+                        List<DbMobXLootTemplate> mobxLootTemplates;
+                        if (!m_mobXLootTemplates.TryGetValue(mxlt.MobName.ToLower(), out mobxLootTemplates))
+                        {
+                            mobxLootTemplates = new List<DbMobXLootTemplate>();
+                            m_mobXLootTemplates[mxlt.MobName.ToLower()] = mobxLootTemplates;
+                        }
+
+                        mobxLootTemplates.Add(mxlt);
+
+                        RefreshLootTemplate(mxlt.LootTemplateName);
+
+
+                        if (mxlt.LootTemplateName.ToLower() == mob.Name.ToLower())
+                            isDefaultLootTemplateRefreshed = true;
+                    }
+                }
+            }
+
+            // now force a refresh of the mobs default loot template
+
+            if (isDefaultLootTemplateRefreshed == false)
+                RefreshLootTemplate(mob.Name);
+        }
+
+        protected void RefreshLootTemplate(string templateName)
+        {
+            lock (m_lootTemplates)
+            {
+                if (m_lootTemplates.ContainsKey(templateName.ToLower()))
+                {
+                    m_lootTemplates.Remove(templateName.ToLower());
+                }
+            }
+
+            var lootTemplates =
+                DOLDB<DbLootTemplate>.SelectObjects(DB.Column("TemplateName").IsEqualTo(templateName.ToLower()));
+
+            if (lootTemplates != null)
+            {
+                lock (m_lootTemplates)
+                {
+                    if (m_lootTemplates.ContainsKey(templateName.ToLower()))
+                    {
+                        m_lootTemplates.Remove(templateName.ToLower());
+                    }
+
+                    Dictionary<string, DbLootTemplate> lootList = new Dictionary<string, DbLootTemplate>();
+
+                    foreach (DbLootTemplate lt in lootTemplates)
+                    {
+                        if (lootList.ContainsKey(lt.ItemTemplateID.ToLower()) == false)
+                        {
+                            lootList.Add(lt.ItemTemplateID.ToLower(), lt);
+                        }
+                    }
+
+                    m_lootTemplates.Add(templateName.ToLower(), lootList);
+                }
+            }
+        }
+
+        public static double GetLootChanceMult(GamePlayer player, GameNPC mob)
+        {
+            if (player == null) return 0;
+            int con = (int)Math.Ceiling(player.GetConLevel(mob));
+            double chanceMult = 1.0;
+      
+            switch (con)
+            {
+                case -3: //gray
+                    chanceMult = 0;
+                    break;
+                case -2: //green
+                    chanceMult = 0.25;
+                    break;
+                case -1: //blue
+                    chanceMult = 0.75;
+                    break;
+                case 0: //yellow
+                    chanceMult = 1.0;
+                    break;
+                case 1: //org
+                    chanceMult = 1.25;
+                    break;
+                case 2: //red
+                    chanceMult = 1.50;
+                    break;
+                case 3: //purple
+                    chanceMult = 2.0;
+                    break;
+            }
+            if (con > 2.0)
+            {
+                chanceMult = 2.5;
+            }
+            /*
+             * if (con <= -3) //gray
+            {
+                chanceMult = 0;
+            } 
+            else if (con <= -2) //green
+            {
+                chanceMult = 0.25;
+            }
+            else if (con <= -1) //blue
+            {
+                chanceMult = 0.75;
+            }
+            else if (con < 0.5) //yellow
+            {
+                chanceMult = 1.0;
+            }
+            else if (con <= 2.9) //orange
+            {
+                chanceMult = 1.25;
+            }
+            else if (con <= 2) //red
+            {
+                chanceMult = 1.50;
+            }
+            else if (con > 2) //purple
+            {
+                chanceMult = 2.0;
+            }
+            */
+            return chanceMult;
+        }
+
+
+        public override int GetItemDropChance(DbLootTemplate lootTemplate, GameNPC mob, GameObject killer)
+        {
+            double lootChance = 5;
+            if (killer is GamePlayer player)
+            {
+                if (mob.Level >= 0 && mob.Level <= 5)
+                {
+                    lootChance = 20;
+                }
+                else if (mob.Level >= 6 && mob.Level <= 15)
+                {
+                    lootChance = 15;
+                }
+                else if (mob.Level >= 16 && mob.Level <= 30)
+                {
+                    lootChance = 10;
+                }
+                else
+                {
+                    lootChance = 5;
+                }
+
+                double mult = GetLootChanceMult(player, mob);
+                lootChance = (int)((double)lootChance * mult);
+                if (player.Group != null)
+                {
+                    int grpCount = player.Group.MemberCount;
+                    double percentageBoost = (1 + (grpCount * 0.05));
+                    lootChance = (int)(lootChance * percentageBoost);
+                }
+            }
+            lootChance = 100;
+            return (int)lootChance;
+        }
+
+        public override List<DbItemTemplate> GetLoot(LootList lootList)
+        {
+            List<DbItemTemplate> loot = new List<DbItemTemplate>();
+            if (lootList.DropCount == 0) return loot;
+
+            if (lootList.m_setItems != null && lootList.m_setItems.Count > 0)
+            {
+
+                LootListSet set = LootListSets.Where(a => a.LootListID.ToLower() == lootList.LootListID.ToLower()).FirstOrDefault();
+                for (int i = 1; i <= lootList.DropCount && i <= lootList.m_setItems.Count; i++)
+                {
+                    var item = set.Items.OrderBy(a => a.TotalDrops).Take(2).OrderBy(a => System.Guid.NewGuid()).FirstOrDefault();
+                    item.TotalDrops += 1;
+                    loot.Add(item.Item);
+                }
+                return loot;
+            }
+            return loot;
+        }
+        public override LootList GenerateLoot(GameNPC mob, GameObject killer)
+        {
+            LootList loot = base.GenerateLoot(mob, killer);
+
+            string XPItemKey = "XP_Item";
+            string XPItemDroppersKey = "XP_Item_Droppers";
+
+            try
+            {
+                GamePlayer player = null;
+
+                if (killer is GamePlayer)
+                {
+                    player = killer as GamePlayer;
+                }
+                else if (killer is GameNPC && (killer as GameNPC).Brain is IControlledBrain)
+                {
+                    player = ((killer as GameNPC).Brain as ControlledNpcBrain).GetPlayerOwner();
+                }
+
+                // allow the leader to decide the loot realm
+                if (player != null && player.Group != null)
+                {
+                    player = player.Group.Leader;
+                }
+
+                GamePlayer highestLevelKiller = null;
+                lock (mob.XPGainers.SyncRoot)
+                {
+                    foreach (GameObject gainer in mob.XPGainers.Keys)
+                    {
+                        GamePlayer pp = null;
+
+                        if (gainer is GamePlayer)
+                        {
+                            pp = gainer as GamePlayer;
+                        }
+                        else if (gainer is GameNPC)
+                        {
+                            IControlledBrain brain = ((GameNPC)gainer).Brain as IControlledBrain;
+                            if (brain != null)
+                            {
+                                pp = brain.GetPlayerOwner();
+                            }
+                        }
+                        if (highestLevelKiller == null || pp.Level > highestLevelKiller.Level)
+                            highestLevelKiller = pp;
+                    }
+                }
+
+                double lootChanceMult = GetLootChanceMult(highestLevelKiller, mob);
+
+
+
+                if (mob.LootListID == null)
+                {
+                    mob.LootListID = "";
+                }
+                loot.LootListID = mob.LootListID;
+                if (player != null)
+                {
+                    List<DbMobXLootTemplate> killedMobXLootTemplates = null;
+
+                    if (true || killedMobXLootTemplates == null)
+                    {
+                        //Console.WriteLine("GenerateLoot 2a");
+                        //Boss mob
+                        if (mob.Name.ToLower() != mob.Name)
+                        {
+                            loot.DropCount = 4;
+                        } 
+                        else //unnamed
+                        {
+                            if (Util.Chance(50))
+                            {
+                                loot.DropCount = 2;
+                            } else
+                            {
+                                loot.DropCount = 1;
+                            }
+                        }
+
+
+
+                        LootListSet set = LootListSets.Where(a => a.LootListID == mob.LootListID.ToLower()).FirstOrDefault();
+                        if (set == null)
+                        {
+                            Console.WriteLine($"No set for {mob.LootListID}");
+                            return loot;
+                        }
+
+
+                        int chance = GetItemDropChance(null, mob, killer);
+                        if (!Util.Chance(chance))
+                        {
+                            Console.WriteLine($"No loot! chance was {chance}");
+                            return loot;
+                        }
+                        foreach (var item in set.Items)
+                        {
+                            DbItemTemplate drop = item.Item;
+
+                            if (drop != null && (drop.Realm == (int) player.Realm || drop.Realm == 0 ||
+                                                    player.CanUseCrossRealmItems))
+                            {
+                                loot.AddToSet(drop, 1);
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                log.ErrorFormat("Error in LootGeneratorTemplate for mob {0}.  Exception: {1} {2}", mob.Name, ex.Message,
+                    ex.StackTrace);
+            }
+
+            return loot;
+        }
+
+        private GamePlayer CheckGroupForValidXpTimer(String xpItemKey, int dropCooldown, GamePlayer player)
+        {
+            //check if any group member has a valid timer to use
+            foreach (GamePlayer groupMember in player.Group.GetNearbyPlayersInTheGroup(player))
+            {
+                if ((player.CurrentZone != groupMember.CurrentZone) ||
+                    player.CurrentRegion != groupMember.CurrentRegion) continue;
+                if (player.GetDistance(groupMember) > WorldMgr.MAX_EXPFORKILL_DISTANCE) continue;
+                long tempProp = groupMember.TempProperties.GetProperty<long>(xpItemKey, 0);
+                if (tempProp == 0 || tempProp + dropCooldown < GameLoop.GameLoopTime)
+                    return groupMember;
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// Add all loot templates specified in MobXLootTemplate for an entry in LootTemplates
+        /// If the item has a 100% drop chance add it as a fixed drop to the loot list.
+        /// </summary>
+        /// <param name="mobXLootTemplate">Entry in MobXLootTemplate.</param>
+        /// <param name="lootTemplates">List of all DbItemTemplates this mob can drop and the chance to drop</param>
+        /// <param name="lootList">List to hold loot.</param>
+        /// <param name="player">Player used to determine realm</param>
+        /// <returns>lootList (for readability)</returns>
+        private LootList GenerateLootFromMobXLootTemplates(DbMobXLootTemplate mobXLootTemplates,
+            List<DbLootTemplate> lootTemplates, LootList lootList, GamePlayer player)
+        {
+            if (mobXLootTemplates == null || lootTemplates == null || player == null)
+                return lootList;
+
+            // Using Name + Realm (if ALLOW_CROSS_REALM_ITEMS) for the key to try and prevent duplicate drops
+
+            Dictionary<string, DbLootTemplate> templateList = null;
+
+            if (m_lootTemplates.ContainsKey(mobXLootTemplates.MobName.ToLower()))
+            {
+                templateList = m_lootTemplates[mobXLootTemplates.MobName.ToLower()];
+            }
+
+            if (templateList != null)
+            {
+                foreach (DbLootTemplate lootTemplate in templateList.Values)
+                {
+                    DbItemTemplate drop = GameServer.Database.FindObjectByKey<DbItemTemplate>(lootTemplate.ItemTemplateID);
+
+                    if (drop != null && (drop.Realm == (int) player.Realm || drop.Realm == 0 ||
+                                         player.CanUseCrossRealmItems))
+                    {
+                        if (lootTemplate.Chance == 100)
+                        {
+                            // Added support for specifying drop count in LootTemplate rather than relying on MobXLootTemplate DropCount
+                            if (lootTemplate.Count > 0)
+                                lootList.AddFixed(drop, lootTemplate.Count);
+                            else
+                                lootList.AddFixed(drop, mobXLootTemplates.DropCount);
+                        }
+                        else
+                        {
+                            lootTemplates.Add(lootTemplate);
+                            lootList.DropCount = Math.Max(lootList.DropCount, mobXLootTemplates.DropCount);
+                        }
+                    }
+                }
+            }
+
+            return lootList;
+        }
+    }
+}

@@ -72,7 +72,7 @@ namespace DOL.GS.Commands
                     List<DbItemTemplate> validDrops = new List<DbItemTemplate>();
                     foreach (string lootlist in mobLootListsInRegion)
                     {
-                        var lootList = LootGeneratorTemplate.GetLootTemplatesForName(lootlist);
+                        var lootList = LootGeneratorTemplateSets.GetLootTemplatesForName(lootlist);
                         if (lootList == null)
                         {
                         }

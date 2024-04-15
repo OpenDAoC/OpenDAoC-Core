@@ -3336,7 +3336,7 @@ namespace DOL.GS
 			
 			if (XPGainerList.Keys.Count == 0) return;
 
-			DbItemTemplate[] lootTemplates = LootMgr.GetLoot(this, killer);
+			List< DbItemTemplate> lootTemplates = LootMgr.GetLoot(this, killer);
 
 			foreach (DbItemTemplate lootTemplate in lootTemplates)
 			{
