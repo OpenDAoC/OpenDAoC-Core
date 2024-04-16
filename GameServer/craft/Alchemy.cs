@@ -213,6 +213,7 @@ namespace DOL.GS
         public override EnhancementPreviewResponse PreviewEnhancement(GamePlayer player, GameInventoryItem weapon, bool inclBars)
         {
             EnhancementPreviewResponse response = base.PreviewEnhancement(player, weapon, inclBars);
+            if (!string.IsNullOrEmpty(response.Error)) return response;
             foreach (var preview in response.Previews)
             {
                 if (preview.EffectiveTierDifference < -4)
@@ -260,7 +261,6 @@ namespace DOL.GS
             {
                 EnhancementSpells = GameServer.Database.SelectObjects<DbSpell>(DB.Column("PackageID").IsEqualTo("ENHANCEMENT_PROCS")).ToList();
             }
-            player.Say("Alchemist enhancing");
             int procValue = -1;
             string procType = "";
             int rnd = Util.Random(1, 100);

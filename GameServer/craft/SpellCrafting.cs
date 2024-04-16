@@ -758,6 +758,7 @@ namespace DOL.GS
         public override EnhancementPreviewResponse PreviewEnhancement(GamePlayer player, GameInventoryItem weapon, bool inclBars)
 		{
             EnhancementPreviewResponse response = base.PreviewEnhancement(player, weapon, inclBars);
+			if (!string.IsNullOrEmpty(response.Error)) return response;
 			foreach (var preview in response.Previews)
 			{
                 List<eProperty> validStatsToPick = new List<eProperty>() {

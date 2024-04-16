@@ -45,8 +45,21 @@ namespace DOL.GS
                 return "CraftersProfession.Tailor";
             }
         }
-
-		protected override bool CheckForTools(GamePlayer player, Recipe recipe)
+        public override EnhancementResult EnhanceItem(GamePlayer player, EnhancementPreview preview, DbItemUnique unique)
+        {
+            if (preview.QualityIncrease > 0)
+            {
+                unique.Quality += preview.QualityIncrease;
+                if (unique.Quality > 100) unique.Quality = 100;
+            }
+            if (preview.LevelIncrease > 0)
+            {
+                unique.Level += preview.LevelIncrease;
+                if (unique.Level > 50) unique.Level = 50;
+            }
+            return new EnhancementResult();
+        }
+        protected override bool CheckForTools(GamePlayer player, Recipe recipe)
 		{
             bool needForge = false;
 
@@ -127,6 +140,7 @@ namespace DOL.GS
         public override EnhancementPreviewResponse PreviewEnhancement(GamePlayer player, GameInventoryItem weapon, bool inclBars)
         {
             EnhancementPreviewResponse response = base.PreviewEnhancement(player, weapon, inclBars);
+            if (!string.IsNullOrEmpty(response.Error)) return response;
             foreach (var preview in response.Previews)
             {
                 int qualLevelBuff = (5 - preview.EffectiveTierDifference);

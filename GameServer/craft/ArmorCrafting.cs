@@ -114,7 +114,8 @@ namespace DOL.GS
 		public override EnhancementPreviewResponse PreviewEnhancement(GamePlayer player, GameInventoryItem weapon, bool inclBars)
 		{
             EnhancementPreviewResponse response = base.PreviewEnhancement(player, weapon, inclBars);
-			foreach (var preview in response.Previews)
+            if (!string.IsNullOrEmpty(response.Error)) return response;
+            foreach (var preview in response.Previews)
 			{
                 int qualLevelBuff = (5 - preview.EffectiveTierDifference);
                 if (qualLevelBuff > 5) qualLevelBuff = 5;

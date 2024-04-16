@@ -345,19 +345,24 @@ namespace DOL.GS
             {
                 if (mob.Level >= 0 && mob.Level <= 5)
                 {
-                    lootChance = 20;
+                    lootChance = 40;
                 }
                 else if (mob.Level >= 6 && mob.Level <= 15)
                 {
-                    lootChance = 15;
+                    lootChance = 30;
                 }
                 else if (mob.Level >= 16 && mob.Level <= 30)
                 {
-                    lootChance = 10;
+                    lootChance = 20;
                 }
                 else
                 {
-                    lootChance = 5;
+                    lootChance = 10;
+                }
+
+                if (mob.Name != mob.Name.ToLower())
+                {
+                    lootChance = 100;
                 }
 
                 double mult = GetLootChanceMult(player, mob);
@@ -369,7 +374,6 @@ namespace DOL.GS
                     lootChance = (int)(lootChance * percentageBoost);
                 }
             }
-            lootChance = 100;
             return (int)lootChance;
         }
 
@@ -381,12 +385,15 @@ namespace DOL.GS
             if (lootList.m_setItems != null && lootList.m_setItems.Count > 0)
             {
 
+                List<string> addedItems = new List<string>();
                 LootListSet set = LootListSets.Where(a => a.LootListID.ToLower() == lootList.LootListID.ToLower()).FirstOrDefault();
                 for (int i = 1; i <= lootList.DropCount && i <= lootList.m_setItems.Count; i++)
                 {
-                    var item = set.Items.OrderBy(a => a.TotalDrops).Take(2).OrderBy(a => System.Guid.NewGuid()).FirstOrDefault();
+                    var item = set.Items.Where(a => !addedItems.Contains(a.Item.Id_nb)).OrderBy(a => a.TotalDrops).Take(2).OrderBy(a => System.Guid.NewGuid()).FirstOrDefault();
+                    if (item == null) continue;
                     item.TotalDrops += 1;
                     loot.Add(item.Item);
+                    addedItems.Add(item.Item.Id_nb);
                 }
                 return loot;
             }
@@ -457,22 +464,7 @@ namespace DOL.GS
 
                     if (true || killedMobXLootTemplates == null)
                     {
-                        //Console.WriteLine("GenerateLoot 2a");
-                        //Boss mob
-                        if (mob.Name.ToLower() != mob.Name)
-                        {
-                            loot.DropCount = 4;
-                        } 
-                        else //unnamed
-                        {
-                            if (Util.Chance(50))
-                            {
-                                loot.DropCount = 2;
-                            } else
-                            {
-                                loot.DropCount = 1;
-                            }
-                        }
+    
 
 
 
@@ -483,7 +475,8 @@ namespace DOL.GS
                             return loot;
                         }
 
-
+                        loot.DropCount = Math.Max(1, (int)((double)set.Items.Count / 5));
+                        Console.WriteLine($"Dropcount is {loot.DropCount}");
                         int chance = GetItemDropChance(null, mob, killer);
                         if (!Util.Chance(chance))
                         {

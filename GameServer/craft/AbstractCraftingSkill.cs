@@ -820,11 +820,13 @@ namespace DOL.GS
         {
 
             string crafterName = EnhancementManager.GetCrafterName(this.eSkill);
-            if (CanEnhanceItem(player, weapon) != eEnhancementError.None)
+			var error = CanEnhanceItem(player, weapon);
+			Console.WriteLine($"Error {error}");
+            if (error != eEnhancementError.None)
             {
                 return new EnhancementPreviewResponse()
                 {
-                    Error = $"Something went wrong"
+                    Error = error.ToString()
                 };
             }
             SalvageCalculator calc = new SalvageCalculator();
