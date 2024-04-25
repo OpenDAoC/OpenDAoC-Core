@@ -1,14 +1,10 @@
 ﻿using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Linq;
-using System.Numerics;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using DOL.Database;
-using DOL.GS.API;
-using DOL.GS.Commands;
 using DOL.GS.Housing;
 using DOL.GS.ServerProperties;
 using ECS.Debug;
@@ -32,7 +28,6 @@ namespace DOL.GS
 
         public static int ClientCount => _clientCount; // `_clients` contains null objects.
 
-        public static List<GameClient> FakeClientsToAddToWorld = new();
         public static void Tick()
         {
             GameLoop.CurrentServiceTick = SERVICE_NAME;
@@ -42,30 +37,6 @@ namespace DOL.GS
             {
                 _lock.EnterWriteLock();
                 _clients = EntityManager.UpdateAndGetAll<GameClient>(EntityManager.EntityType.Client, out _lastValidIndex);
-
-                if (FakeClientsToAddToWorld.Count > 0)
-                {
-                    foreach (GameClient client in FakeClientsToAddToWorld.ToList())
-                    {
-                        if (client.Player == null)
-                        {
-                            log.Error($"FakeClient player is null, skipping");
-                            continue;
-                        }
-                        if (!client.EntityManagerId.IsSet)
-                        {
-                            log.Error($"FakeClient does not have a sessionId yet");
-                            continue;
-                        }
-                        client.Player.AddToWorld();
-                        client.Player.LastPositionUpdatePoint = new(client.Player.X, client.Player.Y, client.Player.Z);
-                        client.Player.LastPositionUpdateZone = client.Player.CurrentZone;
-                        client.Player.LastPositionUpdateTime = GameLoop.GameLoopTime;
-                        FakePlayerService.FakePlayers.Add(client.Player);
-                        log.Info($"Spawned fake client");
-                        FakeClientsToAddToWorld.Remove(client);
-                    }
-                }
             }
 
             Parallel.For(0, _lastValidIndex + 1, TickInternal);
@@ -91,46 +62,45 @@ namespace DOL.GS
                     case GameClient.eClientState.Linkdead:
                         return;
                     case GameClient.eClientState.CharScreen:
-                    {
-                        CheckCharScreenTimeout(client);
-                        break;
-                    }
-                    case GameClient.eClientState.Playing:
-                    {
-                        CheckInGameTimeout(client);
-                        GamePlayer player = client.Player;
-
-                        if (player?.ObjectState == GameObject.eObjectState.Active)
                         {
-                            if (ServiceUtils.ShouldTick(player.LastWorldUpdate + Properties.WORLD_PLAYER_UPDATE_INTERVAL))
-                            {
-                                startTick = GameLoop.GetCurrentTime();
-                                UpdateWorld(player);
-                                stopTick = GameLoop.GetCurrentTime();
+                            CheckCharScreenTimeout(client);
+                            break;
+                        }
+                    case GameClient.eClientState.Playing:
+                        {
+                            CheckInGameTimeout(client);
+                            GamePlayer player = client.Player;
 
-                                if (stopTick - startTick > 25)
-                                    log.Warn($"Long {SERVICE_NAME}.{nameof(UpdateWorld)} for {player.Name}({player.ObjectID}) Time: {stopTick - startTick}ms");
+                            if (player?.ObjectState == GameObject.eObjectState.Active)
+                            {
+                                if (ServiceUtils.ShouldTick(player.LastWorldUpdate + Properties.WORLD_PLAYER_UPDATE_INTERVAL))
+                                {
+                                    startTick = GameLoop.GetCurrentTime();
+                                    UpdateWorld(player);
+                                    stopTick = GameLoop.GetCurrentTime();
+
+                                    if (stopTick - startTick > 25)
+                                        log.Warn($"Long {SERVICE_NAME}.{nameof(UpdateWorld)} for {player.Name}({player.ObjectID}) Time: {stopTick - startTick}ms");
+                                }
+
+                                player.movementComponent.Tick();
                             }
 
-                            player.movementComponent.Tick();
+                            break;
                         }
-
-                        break;
-                    }
                     default:
-                    {
-                        CheckHardTimeout(client);
-                        break;
-                    }
+                        {
+                            CheckHardTimeout(client);
+                            break;
+                        }
                 }
 
                 startTick = GameLoop.GetCurrentTime();
                 client.PacketProcessor.ProcessTcpQueue();
                 stopTick = GameLoop.GetCurrentTime();
 
-                    if (stopTick - startTick > 25)
-                        log.Warn($"Long {SERVICE_NAME}.{nameof(client.PacketProcessor.ProcessTcpQueue)} for {client.Account.Name}({client.SessionID}) Time: {stopTick - startTick}ms");
-                }
+                if (stopTick - startTick > 25)
+                    log.Warn($"Long {SERVICE_NAME}.{nameof(client.PacketProcessor.ProcessTcpQueue)} for {client.Account.Name}({client.SessionID}) Time: {stopTick - startTick}ms");
             }
             catch (Exception e)
             {

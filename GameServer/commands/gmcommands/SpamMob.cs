@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using DOL.AI.Brain;
 using DOL.Database;
@@ -298,10 +299,11 @@ namespace DOL.GS.SpamMob
             return casted;
         }
 
-        protected override bool CheckDefensiveSpells(Spell spell)
+
+        protected override GameLiving FindTargetForDefensiveSpell(Spell spell)
         {
-            if (spell == null) return false;
-            if (Body.GetSkillDisabledDuration(spell) > 0) return false;
+            if (spell == null) return null;
+            if (Body.GetSkillDisabledDuration(spell) > 0) return null;
 
             bool casted = false;
 
@@ -523,7 +525,7 @@ namespace DOL.GS.SpamMob
 
             Body.TargetObject = lastTarget;
 
-            return casted;
+            return lastTarget as GameLiving ;
         }
     }
 

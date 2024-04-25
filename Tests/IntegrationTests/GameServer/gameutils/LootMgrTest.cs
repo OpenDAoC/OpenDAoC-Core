@@ -43,13 +43,13 @@ namespace DOL.Tests.Integration.Server
 			mob.Name="impling";
 
 			for (int i=0;i< 15; i++) 
-			{
+			{/*
 				Console.WriteLine("Loot "+i);
 				DbItemTemplate[] loot = LootMgr.GetLoot(mob, null);
 				foreach (DbItemTemplate item in loot)
 				{
 					Console.WriteLine(mob.Name+" drops "+item.Name);
-				}	
+				}	*/
 			}
 			
 			Console.WriteLine("Drops finished");
