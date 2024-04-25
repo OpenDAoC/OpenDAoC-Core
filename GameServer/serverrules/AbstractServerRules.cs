@@ -1239,27 +1239,15 @@ namespace DOL.GS.ServerRules
 			int npcBPValue = killedNPC.BountyPointsValue;
 			double npcExceedXPCapAmount = killedNPC.ExceedXPCapAmount;
 
-			//Need to do this before hand so we only do it once - just in case if the player levels!
-			double highestConValue = 0;
 
 			GameLiving living = de.Key as GameLiving;
 			GamePlayer player = living as GamePlayer;
 
-			GamePlayer highestPlayer = player;
-			if (player != null && player.Group != null)
-			{
-				foreach (GamePlayer gamePlayer in player.Group.GetPlayersInTheGroup())
-				{
-					if (gamePlayer.Level > highestPlayer.Level)
-						highestPlayer = gamePlayer;
-				}
-			}
+
 			
-			highestConValue = highestPlayer != null ? highestPlayer.GetConLevel(killedNPC) : living.GetConLevel(killedNPC);
 
 			if (player != null && player.Bolstered)
 			{
-				highestConValue = living.GetConLevel(killedNPC);
 				npcExpValue = player.GetExperienceValueForLevel(player.Level);
             }
 
