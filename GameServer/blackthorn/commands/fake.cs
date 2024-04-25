@@ -50,7 +50,7 @@ namespace DOL.GS.Commands
             ClientService.OnClientConnect(fakeClient);
 
 
-            ClientService.FakeClientsToAddToWorld.Add(fakeClient);
+          //  ClientService.FakeClientsToAddToWorld.Add(fakeClient);
 
         }
     }

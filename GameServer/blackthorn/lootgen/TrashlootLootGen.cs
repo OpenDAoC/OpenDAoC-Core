@@ -1220,7 +1220,7 @@ namespace DOL.GS
             GamePlayer player = killer as GamePlayer;
             if (killer is GameNPC && ((GameNPC)killer).Brain is IControlledBrain)
             {
-                player = ((ControlledNpcBrain)((GameNPC)killer).Brain).GetPlayerOwner();
+                player = ((ControlledMobBrain)((GameNPC)killer).Brain).GetPlayerOwner();
             }
             if (player == null) return loot;
             // Makes sure all the items are correctly setup, hacky, but anyway, we'll be sure everythings done properly lol
@@ -1244,7 +1244,7 @@ namespace DOL.GS
                     return loot;
                 }
 
-                int killedcon = (int)Math.Ceiling(player.GetConLevel(mob));
+                int killedcon = player.GetConLevel(mob);
 
                 //grey con dont drop loot
                 if (killedcon <= -3)

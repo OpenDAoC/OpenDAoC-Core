@@ -273,7 +273,7 @@ namespace DOL.GS
         public static double GetLootChanceMult(GamePlayer player, GameNPC mob)
         {
             if (player == null) return 0;
-            int con = (int)Math.Ceiling(player.GetConLevel(mob));
+            int con = player.GetConLevel(mob);
             double chanceMult = 1.0;
       
             switch (con)
@@ -416,7 +416,7 @@ namespace DOL.GS
                 }
                 else if (killer is GameNPC && (killer as GameNPC).Brain is IControlledBrain)
                 {
-                    player = ((killer as GameNPC).Brain as ControlledNpcBrain).GetPlayerOwner();
+                    player = ((killer as GameNPC).Brain as ControlledMobBrain).GetPlayerOwner();
                 }
 
                 // allow the leader to decide the loot realm
