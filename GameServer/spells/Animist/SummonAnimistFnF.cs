@@ -103,10 +103,9 @@ namespace DOL.GS.Spells
                 (m_pet as TurretPet).TurretSpell = m_pet.Spells[0] as Spell;
             }
 
-            (m_pet.Brain as TurretBrain).IsMainPet = false;
-            (m_pet.Brain as TurretBrain).Think();
-            Caster.UpdatePetCount(true);
-        }
+			(m_pet.Brain as TurretBrain).IsMainPet = false;
+			Caster.UpdatePetCount(true);
+		}
 
         protected override void SetBrainToOwner(IControlledBrain brain)
         {

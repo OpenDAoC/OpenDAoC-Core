@@ -438,11 +438,11 @@ namespace DOL.GS.ServerRules
 					return true;
 
 				// Anything can attack pets
-				if (defender is GameSummonedPet || defendnpc.Brain is ControlledNpcBrain)
+				if (defender is GameSummonedPet || defendnpc.Brain is ControlledMobBrain)
 					return true;
 
 				// Pets can attack everything else
-				if (attacknpc is GameSummonedPet || attacknpc.Brain is ControlledNpcBrain)
+				if (attacknpc is GameSummonedPet || attacknpc.Brain is ControlledMobBrain)
 					return true;
 
 				// Mobs can attack mobs only if they both have a faction
@@ -1239,6 +1239,8 @@ namespace DOL.GS.ServerRules
 			int npcBPValue = killedNPC.BountyPointsValue;
 			double npcExceedXPCapAmount = killedNPC.ExceedXPCapAmount;
 
+			//Need to do this before hand so we only do it once - just in case if the player levels!
+			int highestConValue;
 
 			GameLiving living = de.Key as GameLiving;
 			GamePlayer player = living as GamePlayer;
@@ -1397,10 +1399,22 @@ namespace DOL.GS.ServerRules
             /*
 			if (player != null && highestPlayer != null && highestConValue < 0)
 			{
+				int levelFromCon = 0;
+
+				// This isn't efficient, but there is currently no way to accurately calculate a level from a con level.
+				// We start at player's level minus one until we find the first level matching the target con level.
+				for (int i = player.Level - 1; i >= 0; i--)
+				{
+					if (ConLevels.GetConLevel(player.Level, i) == highestConValue)
+					{
+						levelFromCon = i;
+						break;
+					}
+				}
+
 				//challenge success, the xp needs to be reduced to the proper con
-				int lvlFromCon = (GameObject.GetLevelFromCon(player.Level, highestConValue));
-				Console.WriteLine($"uhhh lvlFromCon {lvlFromCon} highestConValue {highestConValue}");
-				expCap = (long)(GameServer.ServerRules.GetExperienceForLiving(lvlFromCon));
+				expCap = GameServer.ServerRules.GetExperienceForLiving(levelFromCon);
+			}
 
 
             }

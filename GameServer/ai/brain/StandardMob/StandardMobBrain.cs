@@ -33,8 +33,8 @@ namespace DOL.AI.Brain
         public StandardMobBrain() : base()
         {
             FSM = new FSM();
-            FSM.Add(new StandardMobState_IDLE(this));
             FSM.Add(new StandardMobState_WAKING_UP(this));
+            FSM.Add(new StandardMobState_IDLE(this));
             FSM.Add(new StandardMobState_AGGRO(this));
             FSM.Add(new StandardMobState_RETURN_TO_SPAWN(this));
             FSM.Add(new StandardMobState_PATROLLING(this));
@@ -80,7 +80,7 @@ namespace DOL.AI.Brain
             FireAmbientSentence();
 
             // Check aggro only if our aggro list is empty and we're not in combat.
-            if (AggroLevel > 0 && AggroRange > 0 && !HasAggro && !Body.AttackState && Body.CurrentSpellHandler == null)
+            if (AggroLevel > 0 && AggroRange > 0 && !HasAggro && Body.CurrentSpellHandler == null)
             {
                 CheckPlayerAggro();
                 CheckNPCAggro();
@@ -118,7 +118,7 @@ namespace DOL.AI.Brain
                 if (player.effectListComponent.ContainsEffectForEffectType(eEffect.Shade))
                     continue;
 
-                if (Properties.ALWAYS_CHECK_LOS)
+                if (Properties.CHECK_LOS_BEFORE_AGGRO)
                     // We don't know if the LoS check will be positive, so we have to ask other players
                     player.Out.SendCheckLos(Body, player, new CheckLosResponse(LosCheckForAggroCallback));
                 else
@@ -142,15 +142,15 @@ namespace DOL.AI.Brain
                 if (npc is GameTaxi or GameTrainingDummy)
                     continue;
 
-                if (Properties.ALWAYS_CHECK_LOS)
+                if (Properties.CHECK_LOS_BEFORE_AGGRO)
                 {
                     // Check LoS if either the target or the current mob is a pet
-                    if (npc.Brain is ControlledNpcBrain theirControlledNpcBrain && theirControlledNpcBrain.GetPlayerOwner() is GamePlayer theirOwner)
+                    if (npc.Brain is ControlledMobBrain theirControlledNpcBrain && theirControlledNpcBrain.GetPlayerOwner() is GamePlayer theirOwner)
                     {
                         theirOwner.Out.SendCheckLos(Body, npc, new CheckLosResponse(LosCheckForAggroCallback));
                         continue;
                     }
-                    else if (this is ControlledNpcBrain ourControlledNpcBrain && ourControlledNpcBrain.GetPlayerOwner() is GamePlayer ourOwner)
+                    else if (this is ControlledMobBrain ourControlledNpcBrain && ourControlledNpcBrain.GetPlayerOwner() is GamePlayer ourOwner)
                     {
                         ourOwner.Out.SendCheckLos(Body, npc, new CheckLosResponse(LosCheckForAggroCallback));
                         continue;
@@ -576,7 +576,7 @@ namespace DOL.AI.Brain
         /// </summary>
         protected virtual void ConvertDamageToAggroAmount(GameLiving attacker, int damage)
         {
-            if (attacker is GameNPC NpcAttacker && NpcAttacker.Brain is ControlledNpcBrain controlledBrain)
+            if (attacker is GameNPC NpcAttacker && NpcAttacker.Brain is ControlledMobBrain controlledBrain)
             {
                 damage = controlledBrain.ModifyDamageWithTaunt(damage);
 
@@ -636,7 +636,7 @@ namespace DOL.AI.Brain
             // Only BAF on players and pets of players
             if (puller is GamePlayer)
                 playerPuller = (GamePlayer) puller;
-            else if (puller is GameNPC pet && pet.Brain is ControlledNpcBrain brain)
+            else if (puller is GameNPC pet && pet.Brain is ControlledMobBrain brain)
             {
                 playerPuller = brain.GetPlayerOwner();
 
@@ -791,123 +791,110 @@ namespace DOL.AI.Brain
             Defensive
         }
 
-        /// <summary>
-        /// Checks if any spells need casting
-        /// </summary>
-        /// <param name="type">Which type should we go through and check for?</param>
         public virtual bool CheckSpells(eCheckSpellType type)
         {
-            if (Body == null || Body.Spells == null || Body.Spells.Count <= 0)
+            if (Body == null || Body.Spells == null || Body.Spells.Count == 0)
                 return false;
 
             bool casted = false;
-            List<Spell> spellsToCast = new();
-            bool needHeal = false;
 
-            if (type == eCheckSpellType.Defensive)
+            if (type is eCheckSpellType.Defensive)
             {
-                foreach (Spell spell in Body.Spells)
-                {
-                    if (Body.GetSkillDisabledDuration(spell) > 0)
-                        continue;
+                if (Body.CanCastInstantHealSpells)
+                    CheckDefensiveSpells(Body.InstantHealSpells);
 
-                    if (spell.Target is eSpellTarget.ENEMY or eSpellTarget.AREA or eSpellTarget.CONE)
-                        continue;
+                if (Body.CanCastInstantMiscSpells)
+                    CheckDefensiveSpells(Body.InstantMiscSpells);
 
-                    if (Body.ControlledBrain == null)
-                    {
-                        if (spell.SpellType == eSpellType.Pet)
-                            continue;
-                    }
+                if (Body.CanCastHealSpells)
+                    casted = CheckDefensiveSpells(Body.HealSpells);
 
-                    if (Body.ControlledBrain != null && Body.ControlledBrain.Body != null)
-                    {
-                        if (Util.Chance(30) &&
-                            Body.ControlledBrain != null &&
-                            spell.SpellType == eSpellType.Heal &&
-                            Body.GetDistanceTo(Body.ControlledBrain.Body) <= spell.Range &&
-                            Body.ControlledBrain.Body.HealthPercent < Properties.NPC_HEAL_THRESHOLD &&
-                            spell.Target != eSpellTarget.SELF)
-                        {
-                            spellsToCast.Add(spell);
-                            needHeal = true;
-                        }
-
-                        if (LivingHasEffect(Body.ControlledBrain.Body, spell) && spell.Target != eSpellTarget.SELF)
-                            continue;
-                    }
-
-                    if (!needHeal)
-                        spellsToCast.Add(spell);
-                }
-
-                if (spellsToCast.Count > 0)
-                {
-                    if (!Body.IsReturningToSpawnPoint)
-                    {
-                        Spell spellToCast = spellsToCast[Util.Random(spellsToCast.Count - 1)];
-
-                        if (spellToCast.Uninterruptible || !Body.IsBeingInterrupted)
-                            casted = CheckDefensiveSpells(spellToCast);
-                    }
-                }
+                if (!casted && Body.CanCastMiscSpells)
+                    casted = CheckDefensiveSpells(Body.MiscSpells);
             }
-            else if (type == eCheckSpellType.Offensive)
+            else if (type is eCheckSpellType.Offensive)
             {
-                foreach (Spell spell in Body.Spells)
-                {
-                    if (Body.GetSkillDisabledDuration(spell) == 0)
-                    {
-                        if (spell.CastTime > 0)
-                        {
-                            if (spell.Target is eSpellTarget.ENEMY or eSpellTarget.AREA or eSpellTarget.CONE)
-                                spellsToCast.Add(spell);
-                        }
-                    }
-                }
+                if (Body.CanCastInstantHarmfulSpells)
+                    CheckOffensiveSpells(Body.InstantHarmfulSpells);
 
-                if (spellsToCast.Count > 0)
-                {
-                    Spell spellToCast = spellsToCast[Util.Random(spellsToCast.Count - 1)];
-
-                    if (spellToCast.Uninterruptible || !Body.IsBeingInterrupted)
-                        casted = CheckOffensiveSpells(spellToCast);
-                }
+                if (Body.CanCastHarmfulSpells)
+                    casted = CheckOffensiveSpells(Body.HarmfulSpells);
             }
 
             return casted || Body.IsCasting;
+
+            bool CheckOffensiveSpells(List<Spell> spells)
+            {
+                List<Spell> spellsToCast = new(spells.Count);
+
+                foreach (Spell spell in spells)
+                {
+                    if (CanCastOffensiveSpell(spell))
+                        spellsToCast.Add(spell);
+                }
+
+                return spellsToCast.Count > 0 && Body.CastSpell(spellsToCast[Util.Random(spellsToCast.Count - 1)], m_mobSpellLine);
+
+                bool CanCastOffensiveSpell(Spell spell)
+                {
+                    if ((!spell.Uninterruptible && Body.IsBeingInterrupted) ||
+                        (spell.HasRecastDelay && Body.GetSkillDisabledDuration(spell) > 0))
+                    {
+                        return false;
+                    }
+
+                    return Body.TargetObject is GameLiving target &&
+                           Body.IsWithinRadius(target, spell.Range) &&
+                           ((spell.Duration <= 0 && !spell.IsConcentration) || !LivingHasEffect(target, spell) || spell.SpellType is eSpellType.DirectDamageWithDebuff or eSpellType.DamageSpeedDecrease);
+                }
+            }
+
+            bool CheckDefensiveSpells(List<Spell> spells)
+            {
+                // Contrary to offensive spells, we don't start with a valid target.
+                // So the idea here is to find a target, switch before calling `CastDefensiveSpell`, then retrieve our previous target.
+                List<(Spell, GameLiving)> spellsToCast = new(spells.Count);
+
+                foreach (Spell spell in spells)
+                {
+                    if (CanCastDefensiveSpell(spell, out GameLiving target))
+                        spellsToCast.Add((spell, target));
+                }
+
+                if (spellsToCast.Count == 0)
+                    return false;
+
+                GameObject oldTarget = Body.TargetObject;
+                (Spell spell, GameLiving target) spellToCast = spellsToCast[Util.Random(spellsToCast.Count - 1)];
+                Body.TargetObject = spellToCast.target;
+                bool cast = Body.CastSpell(spellToCast.spell, m_mobSpellLine);
+                Body.TargetObject = oldTarget;
+                return cast;
+
+                bool CanCastDefensiveSpell(Spell spell, out GameLiving target)
+                {
+                    target = null;
+
+                    if ((!spell.Uninterruptible && Body.IsBeingInterrupted) ||
+                        (spell.HasRecastDelay && Body.GetSkillDisabledDuration(spell) > 0))
+                    {
+                        return false;
+                    }
+
+                    target = FindTargetForDefensiveSpell(spell);
+                    return target != null;
+                }
+            }
         }
 
-        protected bool CanCastDefensiveSpell(Spell spell)
+        protected virtual GameLiving FindTargetForDefensiveSpell(Spell spell)
         {
-            if (spell == null || spell.IsHarmful)
-                return false;
-
-            // Make sure we're currently able to cast the spell.
-            if (spell.CastTime > 0 && Body.IsBeingInterrupted && !spell.Uninterruptible)
-                return false;
-
-            // Make sure the spell isn't disabled.
-            return !spell.HasRecastDelay || Body.GetSkillDisabledDuration(spell) <= 0;
-        }
-
-        /// <summary>
-        /// Checks defensive spells. Handles buffs, heals, etc.
-        /// </summary>
-        protected virtual bool CheckDefensiveSpells(Spell spell)
-        {
-            if (!CanCastDefensiveSpell(spell))
-                return false;
-
-            bool casted = false;
-
-            // clear current target, set target based on spell type, cast spell, return target to original target
-            GameObject lastTarget = Body.TargetObject;
-            Body.TargetObject = null;
+            GameLiving target = null;
 
             switch (spell.SpellType)
             {
                 #region Buffs
+
                 case eSpellType.AcuityBuff:
                 case eSpellType.AFHitsBuff:
                 case eSpellType.AllMagicResistBuff:
@@ -961,84 +948,94 @@ namespace DOL.AI.Brain
                 case eSpellType.DefensiveProc:
                 case eSpellType.DamageShield:
                 {
-                    // Buff self, if not in melee, but not each and every mob
-                    // at the same time, because it looks silly.
-                    if (!LivingHasEffect(Body, spell) && !Body.attackComponent.AttackState && Util.Chance(40) && spell.Target != eSpellTarget.PET)
+                    if (!LivingHasEffect(Body, spell) && !Body.attackComponent.AttackState && spell.Target != eSpellTarget.PET)
                     {
-                        Body.TargetObject = Body;
+                        target = Body;
                         break;
                     }
 
-                    if (Body.ControlledBrain != null && Body.ControlledBrain.Body != null && Util.Chance(40) && Body.GetDistanceTo(Body.ControlledBrain.Body) <= spell.Range && !LivingHasEffect(Body.ControlledBrain.Body, spell) && spell.Target != eSpellTarget.SELF)
+                    if (Body.ControlledBrain != null && Body.ControlledBrain.Body != null && Body.GetDistanceTo(Body.ControlledBrain.Body) <= spell.Range && !LivingHasEffect(Body.ControlledBrain.Body, spell) && spell.Target != eSpellTarget.SELF)
                     {
-                        Body.TargetObject = Body.ControlledBrain.Body;
+                        target = Body.ControlledBrain.Body;
                         break;
                     }
 
                     break;
                 }
+
                 #endregion Buffs
 
                 #region Disease Cure/Poison Cure/Summon
+
                 case eSpellType.CureDisease:
+                {
                     if (Body.IsDiseased)
                     {
-                        Body.TargetObject = Body;
+                        target = Body;
                         break;
                     }
 
                     if (Body.ControlledBrain != null && Body.ControlledBrain.Body != null && Body.ControlledBrain.Body.IsDiseased
                         && Body.GetDistanceTo(Body.ControlledBrain.Body) <= spell.Range && spell.Target != eSpellTarget.SELF)
                     {
-                        Body.TargetObject = Body.ControlledBrain.Body;
+                        target = Body.ControlledBrain.Body;
                         break;
                     }
 
                     break;
+                }
                 case eSpellType.CurePoison:
+                {
                     if (LivingIsPoisoned(Body))
                     {
-                        Body.TargetObject = Body;
+                        target = Body;
                         break;
                     }
 
                     if (Body.ControlledBrain != null && Body.ControlledBrain.Body != null && LivingIsPoisoned(Body.ControlledBrain.Body)
                         && Body.GetDistanceTo(Body.ControlledBrain.Body) <= spell.Range && spell.Target != eSpellTarget.SELF)
                     {
-                        Body.TargetObject = Body.ControlledBrain.Body;
+                        target = Body.ControlledBrain.Body;
                         break;
                     }
 
                     break;
+                }
                 case eSpellType.Summon:
-                    Body.TargetObject = Body;
+                {
+                    target = Body;
                     break;
+                }
                 case eSpellType.SummonMinion:
-                    //If the list is null, lets make sure it gets initialized!
+                {
+                    // If the list is null, lets make sure it gets initialized.
                     if (Body.ControlledNpcList == null)
                         Body.InitControlledBrainArray(2);
                     else
                     {
-                        //Let's check to see if the list is full - if it is, we can't cast another minion.
-                        //If it isn't, let them cast.
+                        // Let's check to see if the list is full - if it is, we can't cast another minion.
+                        // If it isn't, let them cast.
                         IControlledBrain[] icb = Body.ControlledNpcList;
-                        int numberofpets = 0;
+                        int numberOfPets = 0;
 
                         for (int i = 0; i < icb.Length; i++)
                         {
                             if (icb[i] != null)
-                                numberofpets++;
+                                numberOfPets++;
                         }
 
-                        if (numberofpets >= icb.Length)
+                        if (numberOfPets >= icb.Length)
                             break;
                     }
 
-                    Body.TargetObject = Body;
+                    target = Body;
                     break;
+                }
+
                 #endregion Disease Cure/Poison Cure/Summon
 
                 #region Heals
+
                 case eSpellType.CombatHeal:
                 case eSpellType.Heal:
                 case eSpellType.HealOverTime:
@@ -1046,22 +1043,10 @@ namespace DOL.AI.Brain
                 case eSpellType.OmniHeal:
                 case eSpellType.PBAoEHeal:
                 case eSpellType.SpreadHeal:
-                    if (spell.Target == eSpellTarget.SELF)
+                {
+                    if (Body.HealthPercent < Properties.NPC_HEAL_THRESHOLD)
                     {
-                        // if we have a self heal and health is less than 75% then heal, otherwise return false to try another spell or do nothing
-                        if (Body.HealthPercent < Properties.NPC_HEAL_THRESHOLD)
-                        {
-                            Body.TargetObject = Body;
-                        }
-
-                        break;
-                    }
-
-                    // Chance to heal self when dropping below 30%, do NOT spam it.
-                    if (Body.HealthPercent < (Properties.NPC_HEAL_THRESHOLD / 2.0)
-                        && Util.Chance(10) && spell.Target != eSpellTarget.PET)
-                    {
-                        Body.TargetObject = Body;
+                        target = Body;
                         break;
                     }
 
@@ -1070,15 +1055,15 @@ namespace DOL.AI.Brain
                         && Body.ControlledBrain.Body.HealthPercent < Properties.NPC_HEAL_THRESHOLD
                         && spell.Target != eSpellTarget.SELF)
                     {
-                        Body.TargetObject = Body.ControlledBrain.Body;
+                        target = Body.ControlledBrain.Body;
                         break;
                     }
 
                     break;
+                }
+
                 #endregion
 
-                //case "SummonAnimistFnF":
-                //case "SummonAnimistPet":
                 case eSpellType.SummonCommander:
                 case eSpellType.SummonDruidPet:
                 case eSpellType.SummonHunterPet:
@@ -1086,114 +1071,18 @@ namespace DOL.AI.Brain
                 case eSpellType.SummonUnderhill:
                 case eSpellType.SummonSimulacrum:
                 case eSpellType.SummonSpiritFighter:
-                    //case "SummonTheurgistPet":
+                {
                     if (Body.ControlledBrain != null)
                         break;
-                    Body.TargetObject = Body;
+
+                    target = Body;
                     break;
-
-                default:
-                    //log.Warn($"CheckDefensiveSpells() encountered an unknown spell type [{spell.SpellType}]");
-                    break;
-            }
-
-            if (Body.TargetObject != null && (spell.Duration == 0 || (Body.TargetObject is GameLiving living && LivingHasEffect(living, spell) == false)))
-                casted = Body.CastSpell(spell, m_mobSpellLine);
-
-            Body.TargetObject = lastTarget;
-            return casted;
-        }
-
-        /// <summary>
-        /// Checks offensive spells.  Handles dds, debuffs, etc.
-        /// </summary>
-        protected virtual bool CheckOffensiveSpells(Spell spell)
-        {
-            if (spell.Target is not eSpellTarget.ENEMY or eSpellTarget.AREA or eSpellTarget.CONE)
-                return false;
-
-            bool casted = false;
-
-            if (Body.TargetObject is GameLiving living && (spell.Duration == 0 || !LivingHasEffect(living, spell) || spell.SpellType == eSpellType.DirectDamageWithDebuff || spell.SpellType == eSpellType.DamageSpeedDecrease))
-            {
-                if (Body.TargetObject != Body)
-                    Body.TurnTo(Body.TargetObject);
-
-                casted = Body.CastSpell(spell, m_mobSpellLine);
-
-                if (casted)
-                {
-                    if (spell.CastTime > 0)
-                        Body.StopFollowing();
-                    else if (Body.FollowTarget != Body.TargetObject)
-                        Body.Follow(Body.TargetObject, GameNPC.STICK_MINIMUM_RANGE, GameNPC.STICK_MAXIMUM_RANGE);
                 }
-            }
-
-            return casted;
-        }
-
-        /// <summary>
-        /// Checks Instant Spells.  Handles Taunts, shouts, stuns, etc.
-        /// </summary>
-        protected virtual bool CheckInstantSpells(Spell spell)
-        {
-            GameObject lastTarget = Body.TargetObject;
-            Body.TargetObject = null;
-
-            switch (spell.SpellType)
-            {
-                #region Enemy Spells
-                case eSpellType.DirectDamage:
-                case eSpellType.Lifedrain:
-                case eSpellType.DexterityDebuff:
-                case eSpellType.StrengthConstitutionDebuff:
-                case eSpellType.CombatSpeedDebuff:
-                case eSpellType.DamageOverTime:
-                case eSpellType.MeleeDamageDebuff:
-                case eSpellType.AllStatsPercentDebuff:
-                case eSpellType.CrushSlashThrustDebuff:
-                case eSpellType.EffectivenessDebuff:
-                case eSpellType.Disease:
-                case eSpellType.Stun:
-                case eSpellType.Mez:
-                case eSpellType.Taunt:
-                    if (!LivingHasEffect(lastTarget as GameLiving, spell))
-                    {
-                        Body.TargetObject = lastTarget;
-                    }
-
+                default:
                     break;
-                #endregion
-
-                #region Combat Spells
-                case eSpellType.CombatHeal:
-                case eSpellType.DamageAdd:
-                case eSpellType.ArmorFactorBuff:
-                case eSpellType.DexterityQuicknessBuff:
-                case eSpellType.EnduranceRegenBuff:
-                case eSpellType.CombatSpeedBuff:
-                case eSpellType.AblativeArmor:
-                case eSpellType.Bladeturn:
-                case eSpellType.OffensiveProc:
-                    if (!LivingHasEffect(Body, spell))
-                    {
-                        Body.TargetObject = Body;
-                    }
-
-                    break;
-                    #endregion
             }
 
-            if (Body.TargetObject != null && (spell.Duration == 0 || (Body.TargetObject is GameLiving living && LivingHasEffect(living, spell) == false)))
-            {
-                Body.CastSpell(spell, m_mobSpellLine);
-                Body.TargetObject = lastTarget;
-                return true;
-            }
-
-            Body.TargetObject = lastTarget;
-            return false;
+            return target;
         }
 
         protected static SpellLine m_mobSpellLine = SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells);
@@ -1207,6 +1096,12 @@ namespace DOL.AI.Brain
         {
             if (target == null)
                 return true;
+
+            eEffect spellEffect = EffectService.GetEffectFromSpell(spell, m_mobSpellLine.IsBaseLine);
+
+            // Ignore effects that aren't actually effects (may be incomplete).
+            if (spellEffect is eEffect.DirectDamage or eEffect.Pet or eEffect.Unknown)
+                return false;
 
             /* all my homies hate vampires
             if (target is GamePlayer && (target as GamePlayer).CharacterClass.ID == (int)eCharacterClass.Vampiir)
@@ -1230,6 +1125,13 @@ namespace DOL.AI.Brain
             if (spellHandler != null && spellHandler.Spell.ID == spell.ID && spellHandler.Target == target)
                 return true;
 
+            ISpellHandler queuedSpellHandler = Body.castingComponent.QueuedSpellHandler;
+
+            // Do the same for our queued up spell.
+            // This can happen on charmed pets having two buffs that they're trying to cast on their owner.
+            if (queuedSpellHandler != null && queuedSpellHandler.Spell.ID == spell.ID && queuedSpellHandler.Target == target)
+                return true;
+
             // May not be the right place for that, but without that check NPCs with more than one offensive or defensive proc will only buff themselves once.
             if (spell.SpellType is eSpellType.OffensiveProc or eSpellType.DefensiveProc)
             {
@@ -1242,7 +1144,6 @@ namespace DOL.AI.Brain
                 return false;
             }
 
-            eEffect spellEffect = EffectService.GetEffectFromSpell(spell, m_mobSpellLine.IsBaseLine);
             ECSGameEffect effect = EffectListService.GetEffectOnTarget(target, spellEffect);
 
             if (effect != null)

@@ -79,60 +79,54 @@ namespace DOL.GS
             if (client?.EntityManagerId.IsSet != true)
                 return;
 
-            switch (client.ClientState)
+            long startTick;
+            long stopTick;
+
+            try
             {
-                case GameClient.eClientState.Disconnected:
-                case GameClient.eClientState.NotConnected:
-                case GameClient.eClientState.Linkdead:
-                    return;
-                case GameClient.eClientState.CharScreen:
+                switch (client.ClientState)
+                {
+                    case GameClient.eClientState.Disconnected:
+                    case GameClient.eClientState.NotConnected:
+                    case GameClient.eClientState.Linkdead:
+                        return;
+                    case GameClient.eClientState.CharScreen:
                     {
                         CheckCharScreenTimeout(client);
                         break;
                     }
-                case GameClient.eClientState.Playing:
+                    case GameClient.eClientState.Playing:
                     {
                         CheckInGameTimeout(client);
                         GamePlayer player = client.Player;
 
                         if (player?.ObjectState == GameObject.eObjectState.Active)
                         {
-                            try
+                            if (ServiceUtils.ShouldTick(player.LastWorldUpdate + Properties.WORLD_PLAYER_UPDATE_INTERVAL))
                             {
-                                if (ServiceUtils.ShouldTick(player.LastWorldUpdate + Properties.WORLD_PLAYER_UPDATE_INTERVAL))
-                                {
-                                    long startTick = GameLoop.GetCurrentTime();
-                                    UpdateWorld(player);
-                                    long stopTick = GameLoop.GetCurrentTime();
+                                startTick = GameLoop.GetCurrentTime();
+                                UpdateWorld(player);
+                                stopTick = GameLoop.GetCurrentTime();
 
-                                    if (stopTick - startTick > 25)
-                                        log.Warn($"Long {SERVICE_NAME}.{nameof(UpdateWorld)} for {player.Name}({player.ObjectID}) Time: {stopTick - startTick}ms");
-                                }
+                                if (stopTick - startTick > 25)
+                                    log.Warn($"Long {SERVICE_NAME}.{nameof(UpdateWorld)} for {player.Name}({player.ObjectID}) Time: {stopTick - startTick}ms");
+                            }
 
-                                player.movementComponent.Tick();
-                            }
-                            catch (Exception e)
-                            {
-                                ServiceUtils.HandleServiceException(e, SERVICE_NAME, client, player);
-                            }
+                            player.movementComponent.Tick();
                         }
 
                         break;
                     }
-                default:
+                    default:
                     {
                         CheckHardTimeout(client);
                         break;
                     }
-            }
+                }
 
-            try
-            {
-                if (client.PacketProcessor != null)
-                {
-                    long startTick = GameLoop.GetCurrentTime();
-                    client.PacketProcessor.ProcessTcpQueue();
-                    long stopTick = GameLoop.GetCurrentTime();
+                startTick = GameLoop.GetCurrentTime();
+                client.PacketProcessor.ProcessTcpQueue();
+                stopTick = GameLoop.GetCurrentTime();
 
                     if (stopTick - startTick > 25)
                         log.Warn($"Long {SERVICE_NAME}.{nameof(client.PacketProcessor.ProcessTcpQueue)} for {client.Account.Name}({client.SessionID}) Time: {stopTick - startTick}ms");

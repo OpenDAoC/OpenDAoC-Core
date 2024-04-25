@@ -119,7 +119,12 @@ namespace DOL.GS
 
         public virtual bool CheckInterruptTimer()
         {
-            return false;
+            if (!_owner.IsBeingInterruptedIgnoreSelfInterrupt)
+                return false;
+
+            _owner.attackComponent.StopAttack();
+            OnAimInterrupt(_owner.LastInterrupter);
+            return true;
         }
 
         public virtual void OnAimInterrupt(GameObject attacker) { }
@@ -417,6 +422,7 @@ namespace DOL.GS
         public virtual void CleanUp()
         {
             _owner.TempProperties.RemoveProperty(LAST_ATTACK_DATA);
+            _target = null;
         }
     }
 }

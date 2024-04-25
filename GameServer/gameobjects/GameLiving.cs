@@ -51,16 +51,6 @@ namespace DOL.GS
 		}
 
 		/// <summary>
-		/// Holds the AttackData object of the last left-hand attack
-		/// </summary>
-		public const string LAST_ATTACK_DATA_LH = "LastAttackDataLH";
-
-		/// <summary>
-		/// Holds the property for the result the last enemy
-		/// </summary>
-		public const string LAST_ENEMY_ATTACK_RESULT = "LastEnemyAttackResult";
-
-		/// <summary>
 		/// Can this living accept any item regardless of tradable or droppable?
 		/// </summary>
 		public virtual bool CanTradeAnyItem
@@ -566,7 +556,7 @@ namespace DOL.GS
 			return 0;
 		}
 
-		private (DbInventoryItem item, long time) m_cachedActiveWeapon;
+		private (DbInventoryItem item, eActiveWeaponSlot slot, long time) _cachedActiveWeapon;
 
         /// <summary>
         /// Returns the currently active weapon, null=natural
@@ -575,30 +565,41 @@ namespace DOL.GS
         {
             get
             {
-				// We cache the weapon since 'ActiveWeapon' can be called multiple times per tick and 'GameInventory.GetItem' is potentially expensive.
-				if (m_cachedActiveWeapon.time >= GameLoop.GameLoopTime)
-					return m_cachedActiveWeapon.item;
+                if (Inventory == null)
+                    return null;
 
-				m_cachedActiveWeapon.item = null;
-				m_cachedActiveWeapon.time = GameLoop.GameLoopTime;
+                // We cache the weapon since 'ActiveWeapon' can be called multiple times per tick and 'GameInventory.GetItem' is potentially expensive.
+                if (_cachedActiveWeapon.item != null && _cachedActiveWeapon.slot == ActiveWeaponSlot && _cachedActiveWeapon.time >= GameLoop.GameLoopTime)
+                    return _cachedActiveWeapon.item;
 
-                if (Inventory != null)
+                _cachedActiveWeapon.time = GameLoop.GameLoopTime;
+                _cachedActiveWeapon.slot = ActiveWeaponSlot;
+
+                switch (ActiveWeaponSlot)
                 {
-                    switch (ActiveWeaponSlot)
+                    case eActiveWeaponSlot.Standard:
                     {
-                        case eActiveWeaponSlot.Standard:
-							m_cachedActiveWeapon.item = Inventory.GetItem(eInventorySlot.RightHandWeapon);
-							break;
-                        case eActiveWeaponSlot.TwoHanded:
-							m_cachedActiveWeapon.item = Inventory.GetItem(eInventorySlot.TwoHandWeapon);
-							break;
-                        case eActiveWeaponSlot.Distance:
-							m_cachedActiveWeapon.item = Inventory.GetItem(eInventorySlot.DistanceWeapon);
-							break;
+                        _cachedActiveWeapon.item = Inventory.GetItem(eInventorySlot.RightHandWeapon);
+                        break;
+                    }
+                    case eActiveWeaponSlot.TwoHanded:
+                    {
+                        _cachedActiveWeapon.item = Inventory.GetItem(eInventorySlot.TwoHandWeapon);
+                        break;
+                    }
+                    case eActiveWeaponSlot.Distance:
+                    {
+                        _cachedActiveWeapon.item = Inventory.GetItem(eInventorySlot.DistanceWeapon);
+                        break;
+                    }
+                    default:
+                    {
+                        _cachedActiveWeapon.item = null;
+                        break;
                     }
                 }
 
-                return m_cachedActiveWeapon.item;
+                return _cachedActiveWeapon.item;
             }
         }
 
@@ -1053,24 +1054,18 @@ namespace DOL.GS
 		/// <summary>
 		/// Starts the interrupt timer on this living.
 		/// </summary>
-		/// <param name="duration"></param>
-		/// <param name="attackType"></param>
-		/// <param name="attacker"></param>
 		public virtual void StartInterruptTimer(int duration, eAttackType attackType, GameLiving attacker)
 		{
-			if (!IsAlive || ObjectState != eObjectState.Active)
+			if (attacker == this)
 			{
-				InterruptTime = 0;
-				InterruptAction = 0;
+				SelfInterruptTime = GameLoop.GameLoopTime + duration;
 				return;
 			}
 
-			bool interrupt = InterruptChance(attacker);
-
-			if (!interrupt)
+			if (!Util.Chance(100 + GetConLevel(attacker) * 15))
 				return;
 
-			// Dont't replace the current interrut with a shorter one.
+			// Don't replace the current interrupt with a shorter one.
 			// Otherwise a slow melee hit's interrupt duration will be made shorter by a proc for example.
 			InterruptTime = Math.Max(InterruptTime, GameLoop.GameLoopTime + duration);
 			LastInterrupter = attacker;
@@ -1083,10 +1078,8 @@ namespace DOL.GS
 					CheckRangedAttackInterrupt(attacker, attackType);
 				else if (effectListComponent.ContainsEffectForEffectType(eEffect.Volley))
 				{
-					AtlasOF_VolleyECSEffect volley = (AtlasOF_VolleyECSEffect)EffectListService.GetEffectOnTarget(this, eEffect.Volley);
-
-					if (volley != null)
-						volley.OnAttacked();
+					AtlasOF_VolleyECSEffect volley = (AtlasOF_VolleyECSEffect) EffectListService.GetEffectOnTarget(this, eEffect.Volley);
+					volley?.OnAttacked();
 				}
 			}
 		}
@@ -1097,34 +1090,11 @@ namespace DOL.GS
 		}
 
 		public GameObject LastInterrupter { get; private set; }
-
-		protected long m_interruptTime = 0;
-		public long InterruptTime
-		{
-			get => m_interruptTime;
-			private set
-			{
-				InterruptAction = GameLoop.GameLoopTime;
-				m_interruptTime = value;
-			}
-		}
-
-		protected long m_interruptAction = 0;
-		public long InterruptAction
-		{
-			get => m_interruptAction;
-			private set => m_interruptAction = value;
-		}
-
-		/// <summary>
-		/// Yields true if interrupt action is running on this living.
-		/// </summary>
-		public virtual bool IsBeingInterrupted => m_interruptTime > GameLoop.GameLoopTime;
-
-		/// <summary>
-		/// Base chance this living can be interrupted
-		/// </summary>
-		public virtual int BaseInterruptChance => 95;
+		public long InterruptTime { get; private set; }
+		public long SelfInterruptTime { get; private set; }
+		public long InterruptRemainingDuration => !IsBeingInterrupted ? 0 : Math.Max(InterruptTime, SelfInterruptTime) - GameLoop.GameLoopTime;
+		public virtual bool IsBeingInterrupted => IsBeingInterruptedIgnoreSelfInterrupt || SelfInterruptTime > GameLoop.GameLoopTime;
+		public virtual bool IsBeingInterruptedIgnoreSelfInterrupt => InterruptTime > GameLoop.GameLoopTime;
 
 		/// <summary>
 		/// How long does an interrupt last?
@@ -1135,24 +1105,6 @@ namespace DOL.GS
 		/// Additional interrupt time if interrupted again
 		/// </summary>
 		public virtual int SpellInterruptRecastAgain => Properties.SPELL_INTERRUPT_AGAIN;
-
-		public virtual bool InterruptChance(GameLiving attacker)
-		{
-			double chance;
-
-			if (attacker is GamePlayer)
-				chance = 99;
-			else
-			{
-				double mod = GetConLevel(attacker);
-				chance = BaseInterruptChance;
-				chance += mod * 10;
-				chance = Math.Max(1, chance);
-				chance = Math.Min(99, chance);
-			}
-
-			return Util.Chance((int)chance);
-		}
 
 		protected virtual bool CheckRangedAttackInterrupt(GameLiving attacker, eAttackType attackType)
 		{
@@ -1354,7 +1306,7 @@ namespace DOL.GS
 			}
 		}
 
-		public virtual double TryEvade(AttackData ad, AttackData lastAD, double attackerConLevel, int attackerCount)
+		public virtual double TryEvade(AttackData ad, AttackData lastAD, int attackerConLevel, int attackerCount)
 		{
 			// 1. A: It isn't possible to give a simple answer. The formula includes such elements
 			// as your level, your target's level, your level of evade, your QUI, your DEX, your
@@ -1432,7 +1384,7 @@ namespace DOL.GS
 			return evadeChance;
 		}
 
-		public virtual double TryParry(AttackData ad, AttackData lastAD, double attackerConLevel, int attackerCount)
+		public virtual double TryParry(AttackData ad, AttackData lastAD, int attackerConLevel, int attackerCount)
 		{
 			//1.  Dual wielding does not grant more chances to parry than a single weapon.  Grab Bag 9/12/03
 			//2.  There is no hard cap on ability to Parry.  Grab Bag 8/13/02
@@ -1524,7 +1476,7 @@ namespace DOL.GS
 			return parryChance;
 		}
 
-		public virtual double TryBlock(AttackData ad, double attackerConLevel, int attackerCount)
+		public virtual double TryBlock(AttackData ad, int attackerConLevel, int attackerCount)
 		{
 			//1.Quality does not affect the chance to block at this time.  Grab Bag 3/7/03
 			//2.Condition and enchantment increases the chance to block  Grab Bag 2/27/03
@@ -1874,7 +1826,7 @@ namespace DOL.GS
 
 			if (this is GameNPC npc)
 			{
-				var brain = npc.Brain as ControlledNpcBrain;
+				var brain = npc.Brain as ControlledMobBrain;
 
                 if (ad.Target is GamePlayer)
 				{
@@ -2178,15 +2130,10 @@ namespace DOL.GS
 				}
             }
 
-            if (effectListComponent.Effects.TryGetValue(eEffect.SpeedOfSound, out var effect) && isAttacker)
-            {
-	            EffectService.RequestImmediateCancelEffect(effect.First()); //cancel SoS when attacking
-            }
-
-			if (this is GameNPC npc && npc.Brain is ControlledNpcBrain || this is GameSummonedPet)
+			if (this is GameNPC npc && npc.Brain is ControlledMobBrain || this is GameSummonedPet)
             {
 				List<ECSGameSpellEffect> ownerEffects;
-				ControlledNpcBrain pBrain = (this as GameNPC).Brain as ControlledNpcBrain;
+				ControlledMobBrain pBrain = (this as GameNPC).Brain as ControlledMobBrain;
 				GameSummonedPet pet = this as GameSummonedPet;
 
 				if (pBrain != null)
@@ -3620,6 +3567,8 @@ namespace DOL.GS
 		{
 			// Not implemented.
 		}
+
+		public virtual void OnMaxSpeedChange() { }
 
 		#endregion
 		#region Say/Yell/Whisper/Emote/Messages

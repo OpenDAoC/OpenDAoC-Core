@@ -1,14 +1,9 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using DOL.AI.Brain;
-using DOL.AI;
-using DOL.spells;
 using System.Collections;
-using DOL.Database;
+using System.Collections.Generic;
 using System.Reflection;
+using DOL.AI.Brain;
+using DOL.Database;
 using DOL.GS.PacketHandler;
 
 namespace DOL.GS.Commands
@@ -189,7 +184,6 @@ namespace DOL.GS.Commands
                 mob.Model = 34;
 
                 //Fill the living variables
-                mob.CurrentSpeed = 0;
                 mob.MaxSpeedBase = 200;
                 mob.GuildName = "Burn Baby Burn";
                 mob.Size = 50;
@@ -266,9 +260,9 @@ namespace DOL.GS.SpamMob
                         if (spell.Target is eSpellTarget.ENEMY or eSpellTarget.AREA or eSpellTarget.CONE)
                             continue;
 
-                        if (spell.Uninterruptible && CheckDefensiveSpells(spell))
+                        if (spell.Uninterruptible && Body.CastSpell(spell, m_mobSpellLine))
                             casted = true;
-                        else if (!Body.IsBeingInterrupted && CheckDefensiveSpells(spell))
+                        else if (!Body.IsBeingInterrupted && Body.CastSpell(spell, m_mobSpellLine))
                             casted = true;
                     }
                 }
@@ -291,10 +285,9 @@ namespace DOL.GS.SpamMob
                     {
                         spellToCast = (Spell) spell_rec[Util.Random((spell_rec.Count - 1))];
 
-
-                        if (spellToCast.Uninterruptible && CheckOffensiveSpells(spellToCast))
+                        if (spellToCast.Uninterruptible && Body.CastSpell(spellToCast, m_mobSpellLine))
                             casted = true;
-                        else if (!Body.IsBeingInterrupted && CheckOffensiveSpells(spellToCast))
+                        else if (!Body.IsBeingInterrupted && Body.CastSpell(spellToCast, m_mobSpellLine))
                             casted = true;
                     }
                 }
@@ -699,5 +692,6 @@ namespace DOL.GS.SpamMob
         }
         static List<DbSpell> dbspells = null;
         public override bool IsBeingInterrupted => false;
+        public override bool IsBeingInterruptedIgnoreSelfInterrupt => false;
     }
 }

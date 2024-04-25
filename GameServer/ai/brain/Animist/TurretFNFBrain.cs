@@ -2,12 +2,14 @@ using System.Collections.Generic;
 using System.Linq;
 using DOL.GS;
 using DOL.GS.PacketHandler;
+using DOL.GS.ServerProperties;
 
 namespace DOL.AI.Brain
 {
     public class TurretFNFBrain : TurretBrain
     {
-        private List<GameLiving> _filteredAggroList = new();
+        private List<GameLiving> _filteredAggroList = [];
+        protected override bool CheckLosBeforeCastingOffensiveSpells => Properties.CHECK_LOS_BEFORE_AGGRO_FNF;
 
         public TurretFNFBrain(GameLiving owner) : base(owner)
         {
@@ -37,7 +39,7 @@ namespace DOL.AI.Brain
                 if (player.effectListComponent.ContainsEffectForEffectType(eEffect.Shade))
                     continue;
 
-                if (GS.ServerProperties.Properties.FNF_TURRETS_REQUIRE_LOS_TO_AGGRO)
+                if (Properties.CHECK_LOS_BEFORE_AGGRO_FNF)
                     player.Out.SendCheckLos(Body, player, new CheckLosResponse(LosCheckForAggroCallback));
                 else
                     AddToAggroList(player, 1);
@@ -55,14 +57,14 @@ namespace DOL.AI.Brain
                 if (npc is GameTaxi or GameTrainingDummy)
                     continue;
 
-                if (GS.ServerProperties.Properties.FNF_TURRETS_REQUIRE_LOS_TO_AGGRO)
+                if (Properties.CHECK_LOS_BEFORE_AGGRO_FNF)
                 {
-                    if (npc.Brain is ControlledNpcBrain theirControlledNpcBrain && theirControlledNpcBrain.GetPlayerOwner() is GamePlayer theirOwner)
+                    if (npc.Brain is ControlledMobBrain theirControlledNpcBrain && theirControlledNpcBrain.GetPlayerOwner() is GamePlayer theirOwner)
                     {
                         theirOwner.Out.SendCheckLos(Body, npc, new CheckLosResponse(LosCheckForAggroCallback));
                         continue;
                     }
-                    else if (this is ControlledNpcBrain ourControlledNpcBrain && ourControlledNpcBrain.GetPlayerOwner() is GamePlayer ourOwner)
+                    else if (this is ControlledMobBrain ourControlledNpcBrain && ourControlledNpcBrain.GetPlayerOwner() is GamePlayer ourOwner)
                     {
                         ourOwner.Out.SendCheckLos(Body, npc, new CheckLosResponse(LosCheckForAggroCallback));
                         continue;
@@ -97,7 +99,7 @@ namespace DOL.AI.Brain
             }
 
             _filteredAggroList.Add(living);
-            return true; 
+            return true;
         }
 
         protected override GameLiving CleanUpAggroListAndGetHighestModifiedThreat()
@@ -118,7 +120,7 @@ namespace DOL.AI.Brain
             {
                 List<GameLiving> tempAggroList = AggroList.Keys.ToList();
 
-                if (tempAggroList.Any())
+                if (tempAggroList.Count != 0)
                     return tempAggroList[Util.Random(tempAggroList.Count - 1)];
             }
 

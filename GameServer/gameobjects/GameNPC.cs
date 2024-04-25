@@ -2,7 +2,6 @@ using DOL.AI;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
-using DOL.GS.Effects;
 using DOL.GS.Housing;
 using DOL.GS.Movement;
 using DOL.GS.PacketHandler;
@@ -764,10 +763,10 @@ namespace DOL.GS
 				double movementAmount = MovementElapsedTicks * movementComponent.Velocity.X * 0.001;
 
 				if (!IsDestinationValid)
-					return (int) (m_x + movementAmount);
+					return (int) Math.Round(m_x + movementAmount);
 
 				double absMovementAmount = Math.Abs(movementAmount);
-				return Math.Abs(Destination.X - m_x) < absMovementAmount ? Destination.X : (int) (m_x + movementAmount);
+				return Math.Abs(Destination.X - m_x) < absMovementAmount ? Destination.X : (int) Math.Round(m_x + movementAmount);
 			}
 		}
 
@@ -788,10 +787,10 @@ namespace DOL.GS
 				double movementAmount = MovementElapsedTicks * movementComponent.Velocity.Y * 0.001;
 
 				if (!IsDestinationValid)
-					return (int) (m_y + movementAmount);
+					return (int) Math.Round(m_y + movementAmount);
 
 				double absMovementAmount = Math.Abs(movementAmount);
-				return Math.Abs(Destination.Y - m_y) < absMovementAmount ? Destination.Y : (int) (m_y + movementAmount);
+				return Math.Abs(Destination.Y - m_y) < absMovementAmount ? Destination.Y : (int) Math.Round(m_y + movementAmount);
 			}
 		}
 
@@ -812,10 +811,10 @@ namespace DOL.GS
 				double movementAmount = MovementElapsedTicks * movementComponent.Velocity.Z * 0.001;
 
 				if (!IsDestinationValid)
-					return (int) (m_z + movementAmount);
+					return (int) Math.Round(m_z + movementAmount);
 
 				double absMovementAmount = Math.Abs(movementAmount);
-				return Math.Abs(Destination.Z - m_z) < absMovementAmount ? Destination.Z : (int) (m_z + movementAmount);
+				return Math.Abs(Destination.Z - m_z) < absMovementAmount ? Destination.Z : (int) Math.Round(m_z + movementAmount);
 			}
 		}
 
@@ -826,6 +825,12 @@ namespace DOL.GS
 		/// </summary>
 		public override bool IsStealthed => false;// (Flags & eFlags.STEALTH) != 0;
 		public bool WasStealthed { get; private set; } = false;
+
+		public override void OnMaxSpeedChange()
+		{
+			base.OnMaxSpeedChange();
+			movementComponent.RestartCurrentMovement();
+		}
 
 		protected int m_tetherRange;
 
@@ -1986,7 +1991,13 @@ namespace DOL.GS
 			m_spawnPoint.Z = Z;
 			m_spawnHeading = Heading;
 
-			Brain?.Start();
+			if (Brain != null)
+			{
+				// Delay the first think tick a bit to prevent clients from sending positive LoS checks.
+				// when they shouldn't, which can happen right after 'SendNPCCreate' and makes mobs aggro through walls.
+				Brain.NextThinkTick = GameLoop.GameLoopTime + 750;
+				Brain.Start();
+			}
 
 			if (Mana <= 0 && MaxMana > 0)
 				Mana = MaxMana;
@@ -2098,7 +2109,7 @@ namespace DOL.GS
 					return false;
 
 				// Only move pet if it's following the owner.
-				if (Brain is ControlledNpcBrain controlledBrain && controlledBrain.WalkState != eWalkState.Follow)
+				if (Brain is ControlledMobBrain controlledBrain && controlledBrain.WalkState != eWalkState.Follow)
 					return false;
 			}
 
@@ -2227,15 +2238,17 @@ namespace DOL.GS
 		/// <param name="newBrain"></param>
 		public virtual void AddBrain(ABrain newBrain)
 		{
-			if (newBrain == null)
-				throw new ArgumentNullException("newBrain");
+			ArgumentNullException.ThrowIfNull(newBrain);
+
 			if (newBrain.IsActive)
-				throw new ArgumentException("The new brain is already active.", "newBrain");
+				throw new ArgumentException("The new brain is already active.", nameof(newBrain));
 
 			Brain.Stop();
-			ArrayList brains = new ArrayList(m_brains);
-			brains.Add(newBrain);
-			m_brains = brains; // make new array list to avoid locks in the Brain property
+			ArrayList brains = new(m_brains)
+			{
+				newBrain
+			};
+			m_brains = brains;
 			newBrain.Body = this;
 			newBrain.Start();
 		}
@@ -2768,7 +2781,7 @@ namespace DOL.GS
 
 				// Slow NPCs down when they are hurt.
 				if (CurrentSpeed > MaxSpeed)
-					CurrentSpeed = MaxSpeed;
+					OnMaxSpeedChange();
 			}
 		}
 
@@ -3280,10 +3293,6 @@ namespace DOL.GS
 			AddToWorld();
 			m_spawnPoint.X = origSpawnX;
 			m_spawnPoint.Y = origSpawnY;
-
-			// Delay the first think tick a bit to prevent clients from sending positive LoS check
-			// when they shouldn't, which can happen right after 'SendNPCCreate' and makes mobs aggro through walls.
-			Brain.NextThinkTick = GameLoop.GameLoopTime + 1250;
 			return 0;
 		}
 
@@ -3613,8 +3622,21 @@ namespace DOL.GS
 		#region Spell
 
 		private List<Spell> m_spells = new(0);
-		private ConcurrentDictionary<GameObject, (Spell, SpellLine, long)> m_castSpellLosChecks = new();
-		private bool m_spellCastedFromLosCheck;
+		private ConcurrentDictionary<GameObject, List<SpellWaitingForLosCheck>> _spellsWaitingForLosCheck = new();
+
+		public class SpellWaitingForLosCheck
+		{
+			public Spell Spell { get; set; }
+			public SpellLine SpellLine { get; set; }
+			public long RequestTime { get; set; }
+
+			public SpellWaitingForLosCheck(Spell spell, SpellLine spellLine, long requestTime)
+			{
+				Spell = spell;
+				SpellLine = spellLine;
+				RequestTime = requestTime;
+			}
+		}
 
 		/// <summary>
 		/// property of spell array of NPC
@@ -3751,7 +3773,6 @@ namespace DOL.GS
 				if (spell == null)
 					continue;
 
-
 				if (spell.IsHarmful)
 				{
 					if (spell.IsInstantCast)
@@ -3809,9 +3830,6 @@ namespace DOL.GS
 		{
 			bool casted;
 
-			if (IsIncapacitated)
-				return false;
-
 			if (checkLos)
 				casted = CastSpell(spell, line);
 			else
@@ -3834,23 +3852,29 @@ namespace DOL.GS
 		}
 
 		/// <summary>
-		/// Cast a spell with LOS check to a player
+		/// Cast a spell with LoS check if possible.
 		/// </summary>
-		/// <returns>Whether the spellcast started successfully</returns>
+		/// <returns>True if the spellcast started successfully. False otherwise or if a LoS check was initiated.</returns>
 		public override bool CastSpell(Spell spell, SpellLine line, ISpellCastingAbilityHandler spellCastingAbilityHandler = null)
 		{
-			// Good opportunity to clean up our 'm_spellTargetLosChecks'.
-			// Entries older than 3 seconds are removed, so that another check can be performed in case the previous one never was.
-			for (int i = m_castSpellLosChecks.Count - 1; i >= 0; i--)
+			// Clean up our '_spellsWaitingForLosCheck'. Entries older than 2 seconds are removed.
+			foreach (var pair in _spellsWaitingForLosCheck)
 			{
-				var element = m_castSpellLosChecks.ElementAt(i);
+				List<SpellWaitingForLosCheck> list = pair.Value;
 
-				if (GameLoop.GameLoopTime - element.Value.Item3 >= 3000)
-					m_castSpellLosChecks.TryRemove(element.Key, out _);
+				lock (((ICollection) list).SyncRoot)
+				{
+					for (int i = list.Count - 1; i >= 0; i--)
+					{
+						if (ServiceUtils.ShouldTick(list[i].RequestTime + 2000))
+							list.RemoveAt(i);
+					}
+
+					// We can keep the list if we're about to add anything to it.
+					if (list.Count == 0 && TargetObject != pair.Key)
+						_spellsWaitingForLosCheck.TryRemove(pair.Key, out _);
+				}
 			}
-
-			if (IsIncapacitated)
-				return false;
 
 			Spell spellToCast = null;
 
@@ -3865,9 +3889,6 @@ namespace DOL.GS
 
 			if (TargetObject == this || TargetObject == null)
 				return base.CastSpell(spellToCast, line);
-
-			if (spellToCast.Range > 0 && !IsWithinRadius(TargetObject, spellToCast.Range))
-				return false;
 
 			GamePlayer LosChecker = TargetObject as GamePlayer;
 
@@ -3889,42 +3910,72 @@ namespace DOL.GS
 			if (LosChecker == null)
 				return base.CastSpell(spellToCast, line, spellCastingAbilityHandler);
 
-			bool spellCastedFromLosCheck = m_spellCastedFromLosCheck;
+			_spellsWaitingForLosCheck.AddOrUpdate(TargetObject, Add, Update, new SpellWaitingForLosCheck(spellToCast, line, GameLoop.GameLoopTime));
+			return false;
 
-			if (spellCastedFromLosCheck)
-				m_spellCastedFromLosCheck = false;
+			List<SpellWaitingForLosCheck> Add(GameObject key, SpellWaitingForLosCheck arg)
+			{
+				LosChecker.Out.SendCheckLos(this, TargetObject, new CheckLosResponse(CastSpellLosCheckReply));
+				List<SpellWaitingForLosCheck> list = [arg];
+				return list;
+			}
 
-			if (m_castSpellLosChecks.TryAdd(TargetObject, new(spellToCast, line, GameLoop.GameLoopTime)))
+			List<SpellWaitingForLosCheck> Update(GameObject key, List<SpellWaitingForLosCheck> oldValue, SpellWaitingForLosCheck arg)
+			{
+				// This LoS check will not necessarily result in an actual packet being sent to the client, but it will trigger a second call to the callback.
 				LosChecker.Out.SendCheckLos(this, TargetObject, new CheckLosResponse(CastSpellLosCheckReply));
 
-			return spellCastedFromLosCheck;
+				lock (((ICollection) oldValue).SyncRoot)
+				{
+					oldValue.Add(arg);
+				}
+
+				return oldValue;
+			}
 		}
 
-		public void CastSpellLosCheckReply(GamePlayer player, eLosCheckResponse response, ushort sourceOID, ushort targetOID)
+		public virtual void CastSpellLosCheckReply(GamePlayer player, eLosCheckResponse response, ushort sourceOID, ushort targetOID)
 		{
 			GameObject target = CurrentRegion.GetObject(targetOID);
 
 			if (target == null)
 				return;
 
-			if (m_castSpellLosChecks.TryRemove(target, out (Spell, SpellLine, long) value))
+			if (!_spellsWaitingForLosCheck.TryRemove(target, out List<SpellWaitingForLosCheck> list))
+				return;
+
+			bool success = response is eLosCheckResponse.TRUE;
+			List<SpellWaitingForLosCheck> spellsWaitingForLosCheck;
+
+			lock (((ICollection) list).SyncRoot)
 			{
-				Spell spell = value.Item1;
-				SpellLine line = value.Item2;
-
-				if (response is eLosCheckResponse.TRUE && line != null && spell != null)
-				{
-					if (target is GameLiving livingTarget && livingTarget.EffectList.GetOfType<NecromancerShadeEffect>() != null)
-						target = livingTarget.ControlledBrain?.Body;
-
-					m_spellCastedFromLosCheck = CastSpell(spell, line, target as GameLiving);
-				}
-				else
-				{
-					m_spellCastedFromLosCheck = false;
-					Notify(GameLivingEvent.CastFailed, this, new CastFailedEventArgs(null, CastFailedEventArgs.Reasons.TargetNotInView));
-				}
+				spellsWaitingForLosCheck = list.ToList();
+				// Don't bother removing the list here. It'll be done by `CastSpell`.
+				list.Clear();
 			}
+
+			foreach (SpellWaitingForLosCheck spellWaitingForLosCheck in spellsWaitingForLosCheck)
+			{
+				Spell spell = spellWaitingForLosCheck.Spell;
+				SpellLine spellLine = spellWaitingForLosCheck.SpellLine;
+
+				if (success && spellLine != null && spell != null)
+					OnCastSpellLosCheckSuccess(target, spell, spellLine);
+				else
+					OnCastSpellLosCheckFail(target);
+			}
+		}
+
+		public virtual void OnCastSpellLosCheckSuccess(GameObject target, Spell spell, SpellLine spellLine)
+		{
+			CastSpell(spell, spellLine, target as GameLiving);
+		}
+
+		public virtual void OnCastSpellLosCheckFail(GameObject target)
+		{
+			// In case the NPC changes target while casting on the current one and the first LoS check was positive.
+			if (castingComponent.QueuedSpellHandler?.Target == target)
+				castingComponent.ClearUpQueuedSpellHandler();
 		}
 
 		#endregion
