@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using DOL.GS;
-using DOL.GS.Effects;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
@@ -448,7 +447,7 @@ namespace DOL.AI.Brain
             // It isn't built here because ordering all entities in the aggro list can be expensive, and we typically don't need it.
             // It's built on demand, when `GetOrderedAggroList` is called.
             OrderedAggroList.Clear();
-            int attackRange = Body.AttackRange;
+            int attackRange = Body.attackComponent.AttackRange;
             GameLiving highestThreat = null;
             KeyValuePair<GameLiving, AggroAmount> currentTarget = default;
             long highestEffectiveAggro = -1; // Assumes that negative aggro amounts aren't allowed in the list.
@@ -947,6 +946,7 @@ namespace DOL.AI.Brain
                 case eSpellType.OffensiveProc:
                 case eSpellType.DefensiveProc:
                 case eSpellType.DamageShield:
+                case eSpellType.Bladeturn:
                 {
                     if (!LivingHasEffect(Body, spell) && !Body.attackComponent.AttackState && spell.Target != eSpellTarget.PET)
                     {
@@ -986,14 +986,16 @@ namespace DOL.AI.Brain
                 }
                 case eSpellType.CurePoison:
                 {
-                    if (LivingIsPoisoned(Body))
+                    if (Body.IsPoisoned)
                     {
                         target = Body;
                         break;
                     }
 
-                    if (Body.ControlledBrain != null && Body.ControlledBrain.Body != null && LivingIsPoisoned(Body.ControlledBrain.Body)
-                        && Body.GetDistanceTo(Body.ControlledBrain.Body) <= spell.Range && spell.Target != eSpellTarget.SELF)
+                    if (Body.ControlledBrain != null &&
+                        Body.ControlledBrain.Body != null &&
+                        Body.ControlledBrain.Body.IsPoisoned &&
+                        Body.GetDistanceTo(Body.ControlledBrain.Body) <= spell.Range && spell.Target != eSpellTarget.SELF)
                     {
                         target = Body.ControlledBrain.Body;
                         break;
@@ -1177,24 +1179,6 @@ namespace DOL.AI.Brain
             }
 
             return immunityToCheck != eEffect.Unknown && EffectListService.GetEffectOnTarget(target, immunityToCheck) != null;
-        }
-
-        protected static bool LivingIsPoisoned(GameLiving target)
-        {
-            foreach (IGameEffect effect in target.EffectList)
-            {
-                //If the effect we are checking is not a gamespelleffect keep going
-                if (effect is not GameSpellEffect)
-                    continue;
-
-                GameSpellEffect spellEffect = effect as GameSpellEffect;
-
-                // if this is a DOT then target is poisoned
-                if (spellEffect.Spell.SpellType == eSpellType.DamageOverTime)
-                    return true;
-            }
-
-            return false;
         }
 
         #endregion
