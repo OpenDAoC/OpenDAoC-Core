@@ -399,12 +399,12 @@ namespace DOL.GS.SpamMob
                     }
                     break;
                 case eSpellType.CurePoison:
-                    if (LivingIsPoisoned(Body))
+                   /*8 if (LivingIsPoisoned(Body))
                     {
                         Body.TargetObject = Body;
                         break;
-                    }
-                    if (Body.ControlledBrain != null && Body.ControlledBrain.Body != null && LivingIsPoisoned(Body.ControlledBrain.Body)
+                    }*/
+                    if (Body.ControlledBrain != null && Body.ControlledBrain.Body != null /*&& LivingIsPoisoned(Body.ControlledBrain.Body)*/
                         && Body.GetDistanceTo(Body.ControlledBrain.Body) <= spell.Range && spell.Target != eSpellTarget.SELF)
                     {
                         Body.TargetObject = Body.ControlledBrain.Body;

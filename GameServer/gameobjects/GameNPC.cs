@@ -1080,7 +1080,6 @@ namespace DOL.GS
 			Flags = (eFlags)dbMob.Flags;
 			m_packageID = dbMob.PackageID;
 			m_level = dbMob.Level;
-			m_databaseLevel = dbMob.Level;
 			LootListID = dbMob.LootListID;
 			AutoSetStats(dbMob);
 			Level = dbMob.Level;
