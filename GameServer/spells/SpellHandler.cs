@@ -4103,10 +4103,8 @@ namespace DOL.GS.Spells
 				case eSpellType.Taunt:
 					dw.AddKeyValuePair("damage", Spell.Value);
 					break;
-				case eSpellType.Bolt:
 				case eSpellType.DamageAdd:
 				case eSpellType.DamageSpeedDecrease:
-                case eSpellType.DirectDamage:
                 case eSpellType.NightshadeNuke:
                     dw.AddKeyValuePair("damage", Spell.Damage);
                     break;
@@ -4117,7 +4115,9 @@ namespace DOL.GS.Spells
 				case eSpellType.Lifedrain:
 				case eSpellType.PetLifedrain:
 				case eSpellType.PowerDrainPet:
-					dw.AddKeyValuePair("damage", Spell.Damage * 10);
+                case eSpellType.DirectDamage:
+                case eSpellType.Bolt:
+                    dw.AddKeyValuePair("damage", Spell.Damage * 10);
 					break;
 				case eSpellType.DamageOverTime:
 				case eSpellType.StyleBleeding:

@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 
 namespace DOL.GS
 {
@@ -102,6 +103,17 @@ namespace DOL.GS
 
             return _conLevels[userLevel,targetLevel];
         }
+
+        public static int GetLevelFromConLevel(int userLevel, int conLevel)
+        {
+            for (int i = 0; i < MAX_LEVEL; i++)
+            {
+                if (_conLevels[userLevel, i] == conLevel) return i;
+            }
+
+            return 0;
+        }
+
 
         public static ConColor GetConColor(int conLevel)
         {

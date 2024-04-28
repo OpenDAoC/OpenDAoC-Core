@@ -4621,9 +4621,15 @@ namespace DOL.GS
 			if (player.Bolstered)
 			{
 				int conLevel = GameObject.GetConLevel(player.LevelToUse, this.Level);
-				double doo = ConLevels.GetConLevel(player.Level, conLevel);
+				double doo = ConLevels.GetLevelFromConLevel(player.Level, conLevel);
                 int constep = Math.Max(1, (player.Level + 10) / 10);
-                //Console.WriteLine($"({this.Level}) {this.Name} conLevel {conLevel}, {player.LevelToUse}, playerLevel {player.Level} returning {doo}, constep: {constep}");
+				if (Name == "demoniac familiar" && Level == 15)
+				{
+					//Console.WriteLine($"({this.Level}) {this.Name} conLevel {conLevel} ({ConLevels.GetConColor(conLevel)}, {player.LevelToUse}, playerLevel {player.Level} returning {doo}, constep: {constep}");
+				}
+
+				//return (byte)(player.Level + doo);
+
                 return (byte)doo;
 				/*
 				 * pre 2024

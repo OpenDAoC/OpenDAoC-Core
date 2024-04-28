@@ -1250,10 +1250,20 @@ namespace DOL.GS.ServerRules
 
 			if (player != null && player.Bolstered)
 			{
-				npcExpValue = player.GetExperienceValueForLevel(player.Level);
+
+                int conLevel = GameObject.GetConLevel(player.LevelToUse, killedNPC.Level);
+                double doo = ConLevels.GetLevelFromConLevel(player.Level, conLevel);
+				if (doo > killedNPC.Level)
+				{
+					//Console.WriteLine($"Downgrading from {doo} to {killedNPC.Level}");
+				}
+				//Console.WriteLine($"Giving exp based on level {doo} mob {ConLevels.GetConColor(conLevel)} {conLevel}");
+                //Console.WriteLine($"Giving exp based on level {doo} mob {ConLevels.GetConColor(conLevel)}");
+                npcExpValue = player.GetExperienceValueForLevel((int)doo);
             }
 
-			if (living is NecromancerPet)
+
+            if (living is NecromancerPet)
 			{
 				NecromancerPet necroPet = living as NecromancerPet;
 				player = ((necroPet.Brain as IControlledBrain).Owner) as GamePlayer;
@@ -1374,8 +1384,8 @@ namespace DOL.GS.ServerRules
 
 			if (player != null && player.BolsterType == EBolsterType.DownLevel)
 			{
-				xpReward = (long)((double)xpReward * 0.8);
-				player.Out.SendMessage($"Your experience points from this kill has been reduced by 20% as a result of Down Leveling.", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
+				//xpReward = (long)((double)xpReward * 0.8);
+				//player.Out.SendMessage($"Your experience points from this kill has been reduced by 20% as a result of Down Leveling.", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
 			}
             #region Challenge Code
 
