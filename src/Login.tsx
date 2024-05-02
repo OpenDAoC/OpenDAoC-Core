@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import "./Login.css";
-import { getCurrent } from '@tauri-apps/api/window';
+import { LogicalSize, getCurrent } from '@tauri-apps/api/window';
 
 import DAoCButton from "./btui/components/DAoCButton";
 import { useClientStore } from "./store/clientStore";
@@ -19,6 +19,7 @@ import { fetch } from "@tauri-apps/plugin-http";
 import WebSocket from "@tauri-apps/plugin-websocket";
 import { invoke } from "@tauri-apps/api/core";
 import { useListen } from "./hooks/useListen";
+import { getCurrent as getCurrentWindow } from '@tauri-apps/api/window';
 const isdev = true;
 
 type LoginState = "" | "missing game" | "logged in" | "ready to login" | "patching" | "settings" | "patchingold";
@@ -84,6 +85,35 @@ function Login() {
       password
     })
   }
+
+  useEffect(() => {
+    async function dstuff() {
+
+        const container = document.getElementById('mainBTUI');
+        if (!container) {
+            console.error(`autosize: Container not loaded yet?`);
+            return;
+        }
+        console.log("container", container);
+        const textScale = window.devicePixelRatio; 
+        const width = 800;
+
+        var offsetWidth = 0 + (width* textScale);
+        var offsetHeight = 0 + container.clientHeight * textScale;
+        console.log("autosize: eChanging window size to " + offsetWidth + " (" + width + ")", {
+            clientWidth: container.clientWidth,
+            realOffsetWidth: container.offsetWidth,
+            offsetWidth,
+            offsetHeight, textScale
+
+        })
+        getCurrentWindow().setSize(new LogicalSize(offsetWidth, offsetHeight));
+        //  getCurrent().setSize(new LogicalSize(offsetWidth, offsetHeight));
+
+
+    }
+    dstuff();
+}, []);
 
 
   const [currentFile, setCurrentFile] = useState<string>("")
@@ -450,7 +480,7 @@ function Login() {
     //console.log("res", res);
   }
   return (
-    <div className="select-none relative rounded-lg dlauncherBg flex flex-col justify-center items-center w-[800px] h-[600px] text-black" onContextMenu={(e: any) => onContextMenu(e)}>
+    <div id="mainBTUI" className="select-none relative rounded-lg dlauncherBg flex flex-col justify-center items-center w-[800px] h-[600px] text-black" onContextMenu={(e: any) => onContextMenu(e)}>
       <button className="text-sm top-[10px] left-[10px] absolute text-white hover:text-yellow-500 cursor-pointer z-10" onClick={() => setState("settings")}>Settings</button>
       <div className="text-sm bottom-[10px] right-[10px] absolute text-white">v{version}</div>
       <div data-tauri-drag-region className="titlebar">
