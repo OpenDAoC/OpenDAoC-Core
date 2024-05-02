@@ -7,17 +7,17 @@ import {
 import "./styles.css";
 import AuctionHouse from "./btui/auctionhouse";
 import Craft from "./btui/craft";
-import { appWindow } from "@tauri-apps/api/window";
+import { getCurrent } from '@tauri-apps/api/window';
 import { listen } from '@tauri-apps/api/event'
 import Salvage from "./btui/salvage";
 import LauncherProvider from "./components/LauncherProvider";
 import Login from "./Login";
-import { invoke } from "@tauri-apps/api";
+import { invoke } from "@tauri-apps/api/core";
 import Enhance from "./btui/enhance";
 import Macros from "./btui/macros";
 
 export const getBTToken = async (): Promise<string> => {
-  const defaultToken = "eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJleHAiOjE3MTE4MTU4NzksImFjY291bnQiOiJnZXNoIiwiY2xhaW0yIjoiY2xhaW0yLXZhbHVlIn0.cyCoaPjMIIS-MGoWXel9oq0GpBFh5bmdRzM41RnFVJZA0XXltW0VFB5i42nOZzp9bbIYrNp4qnEYniwd58g6cLtUQ4lGIPM2CUX8VoJUejS_CDs54vQi0oCqN0Vj_JFkNEJbDILKd9B9A5lz9uE_W3WVg80_DKSqLri2JvnewHZjF_nsw8ev3ZKRgQUYzNJDpemwAqVMrZ6QL9s3mqEcxsyHo8-aDP_wxvvf2LwK3d8-zlmD88GxKZwWue_84k5d-PgWB7cdODM18qBo6hSQbtNaP6jnuf_KU2Uhrr3Ut6ah7keXgrVzPOAKxNfEhm725bgjnS_h_6xuypOa_SP83A";
+  const defaultToken = "eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJleHAiOjE3MTI2MDkwODEsImFjY291bnQiOiJnZXNoIiwiY2xhaW0yIjoiY2xhaW0yLXZhbHVlIn0.HCUgWdKD9td1q34RyPEKp84SPcrsi5HqvZ12pX_UMGA4OLWV3uXFqEuXB-Io3W3jafWoY5mTCvLeVGC_x2X6GaHv-t6OvRJwE5TiMiexEmI27o1mYyIQxFYFrWbqAyiObfjCSUyOCNCot0Sg-Fj6Onn3JxYW0XjbsqnM5OJqA6ZDLZDhBg48x8ISN5avjRXUENOFQwtC0FN4fuzUKixrQdDsuxduvjp6rEqWUn6c0xayqosKM6YHXx65VXE6Gi2d6cVprnk5yLf-GyPncSV4DD025lj_uX1SS9FntFivzGT5dFelXx7KbOQRN0hHi4IOhPQA5EeG3LLNeojmLWWR5w";
 
   try {
     return (await invoke("get_token")) || defaultToken;
@@ -28,7 +28,7 @@ export const getBTToken = async (): Promise<string> => {
 }
 
 
-appWindow.onFocusChanged((focused) => {
+getCurrent().onFocusChanged((focused) => {
   console.log("onFocusChanged", focused);
 });
 

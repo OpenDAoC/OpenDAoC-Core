@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import './../shared.css'
 import './../components/tooltip.css';
 import { GetShortString, eInventorySlot, eObjectType, getItemImageUrl2 } from '../../util'
@@ -11,9 +11,11 @@ import SoldItemsTab from '../components/SoldItemsTab';
 import DAoCCheckbox from '../components/DAoCCheckbox';
 import { CONFIG } from '../../config';
 import { httpPost } from '../../http/http';
-import { appWindow } from '@tauri-apps/api/window';
 import { usePlayerInfo } from '../../hooks/usePlayerInfo';
 import itemtypes from "../../data/itemtypes.json";
+import BTUIWindow from '../components/BTUIWindow';
+import DAoCStatSelection from '../components/DAoCStatSelection';
+import { getCurrent } from '@tauri-apps/api/webview';
 
 class Menu {
   name!: string;
@@ -90,6 +92,15 @@ class SearchFilter {
   effects!: boolean;
   useableOnly!: boolean;
 
+  stat1Value?: number;
+  stat1Type?: number;
+
+  stat2Value?: number;
+  stat2Type?: number;
+
+  stat3Value?: number;
+  stat3Type?: number;
+
 }
 const DefaultSearchFilter: SearchFilter = {
   minLevel: 1,
@@ -120,7 +131,7 @@ function AuctionHouse() {
   const [selectedMenu, setSelectedMenu] = useState<Menu | undefined>(undefined);
   const [selectedItem, setSelectedItem] = useState<InventoryItem | null>(null);
 
-  const [showAdvancedFilters, setShowAdvancedFilters] = useState<boolean>(false);
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState<boolean>(true);
   const [searchFilter, setSearchFilter] = useState<SearchFilter>(DefaultSearchFilter);
 
   const { playerInfo } = usePlayerInfo();
@@ -224,6 +235,12 @@ function AuctionHouse() {
     setResults([]);
     setIsSearching(true);
     console.log("selectedMenu", selectedMenu);
+    searchFilter.stat1Value  = stat1Ref.current || 0;
+    searchFilter.stat1Type  = stat1TypeRef.current || 0;
+    searchFilter.stat2Value  = stat2Ref.current || 0;
+    searchFilter.stat2Type  = stat2TypeRef.current || 0;
+    searchFilter.stat3Value  = stat3Ref.current || 0;
+    searchFilter.stat3Type  = stat3TypeRef.current || 0;
     let response = await httpPost(`http://${CONFIG.SERVER_IP}:5000/searchmarket`, {
       searchTerm: searchFilter.searchTerm,
       // searchType: toggledMenu,
@@ -292,7 +309,7 @@ function AuctionHouse() {
   const daocInputClasses = "daocInput focus:outline-none ";
   const daocSmallInputClasses = "daocInputSmall focus:outline-none  ";
   const [toggledTab, setToggledTab] = useState<"browse" | "sell" | "sold">("browse");
-  const [minPrice, ] = useState<{
+  const [minPrice,] = useState<{
     silver: number,
     gold: number,
     platinum: number
@@ -328,154 +345,170 @@ function AuctionHouse() {
     })
 
   }, [minPrice, maxPrice])
+  const stat1Ref = useRef(null);
+  const stat1TypeRef = useRef(null);
+
+  const stat2Ref = useRef(null);
+  const stat2TypeRef = useRef(null);
+  
+  const stat3Ref = useRef(null);
+  const stat3TypeRef = useRef(null);
   return (
-    <>
-      <main className="bg_152p pl-[10px] pr-[33px]  select-none w-[1000px] h-[620px]   text-base text-white relative">
-        <button data-tauri-drag-region className='absolute left-[0px] top-0 w-[20px] h-[20px] cursor-move'></button>
-        <button onClick={() => appWindow.close()} className='absolute right-[0px] top-0 w-[30px] h-[30px]'></button>
-        <ToastContainer />
-        {toggledTab === "browse" && (
-          <div className='h-[620px]  rounded-md  rounded-bl-none'>
-            <div className='font-bold rounded-lg py-1 text-center outlineText'>
-              Market Explorer
-            </div>
-            <div className='text-left flex justify-start items-center p-2 px-2 gap-8 border-b border-neutral-700'>
-              <div>
-                <div className='mb-px text-neutral-200'>Name</div>
-
-                <input className={`px-2 ${daocInputClasses}`} value={searchFilter.searchTerm} onChange={(e) => setSearchFilter({ ...searchFilter, searchTerm: e.target.value })} />
+    <BTUIWindow width={1000}>
+      <div id="mainBTUI">
+        <div className="bg_152p pl-[10px] pr-[33px]  select-none w-[1000px] h-[620px]   text-base text-white relative">
+          <button data-tauri-drag-region className='absolute left-[0px] top-0 w-[20px] h-[20px] cursor-move'></button>
+          <button onClick={() => getCurrent().close()} className='absolute right-[0px] top-0 w-[30px] h-[30px]'></button>
+          <ToastContainer />
+          {toggledTab === "browse" && (
+            <div className='h-[620px]  rounded-md  rounded-bl-none'>
+              <div className='font-bold rounded-lg py-1 text-center outlineText'>
+                Market Explorer
               </div>
-              <div>
-                <div className='mb-px text-neutral-200'>Level Range</div>
-                <div className='flex justify-start items-start gap-2'>
-                  <input className={`px-2  ${daocSmallInputClasses}`} type="number" value={searchFilter.minLevel} onChange={(e) => setSearchFilter({ ...searchFilter, minLevel: e.target.valueAsNumber })} min={1} max={51} />
-                  <div>-</div>
-                  <input className={`px-2  ${daocSmallInputClasses}`} type="number" value={searchFilter.maxLevel} onChange={(e) => setSearchFilter({ ...searchFilter, maxLevel: e.target.valueAsNumber })} min={1} max={51} />
+              <div className='text-left flex justify-start items-center p-2 px-2 gap-8 border-b border-neutral-700'>
+                <div>
+                  <div className='mb-px text-neutral-200'>Name</div>
+
+                  <input className={`px-2 ${daocInputClasses}`} value={searchFilter.searchTerm} onChange={(e) => setSearchFilter({ ...searchFilter, searchTerm: e.target.value })} />
                 </div>
-              </div>
-
-              <div>
-                <div className='mb-px text-neutral-200'>Max Price</div>
-                <div className='flex justify-start items-center gap-px'>
-                  <input type='number' min={0} value={maxPrice.platinum} max={999} onChange={(e) => { if (e.target.valueAsNumber > 99) return; setMaxPrice({ ...minPrice, platinum: e.target.valueAsNumber }) }} className={`daocInputSmaller`} />
-                  <img src="/client/platinum.png" className='w-[12px] h-[8px] mr-2' />
-                  <input type='number' min={0} value={maxPrice.gold} max={999} onChange={(e) => { if (e.target.valueAsNumber > 999) return; setMaxPrice({ ...minPrice, gold: e.target.valueAsNumber }) }} className={`daocInputSmaller`} />
-                  <img src="/client/gold.png" className='w-[12px] h-[8px] mr-2' />
-                  <input type='number' min={0} value={maxPrice.silver} max={99} onChange={(e) => { if (e.target.valueAsNumber > 99) return; setMaxPrice({ ...minPrice, silver: e.target.valueAsNumber }) }} className='daocInputSmaller' />
-                  <img src="/client/silver.png" className='w-[12px] h-[8px] mr-2' />
-                </div>
-              </div>
-              <div className='ml-auto mt-8'>
-                <DAoCButton onClick={search} className='w-[150px]'>SEARCH</DAoCButton>
-              </div>
-            </div>
-            <div className='flex  items-stretch p- py-0 mb-4'>
-              <div className="w-[200px] text-sm px-2 pt-2 border-r border-neutral-700">
-                <div className='h-[360px] overflow-y-auto overflow-x-hidden mb-4'>
-                  {menus.map((menu) => (
-                    <div>
-                      {/*<button onClick={() => { setToggledMenu(menu.value); setToggledType(menu.value + ".") }} className={`${toggledType.includes(`${menu.value}.`) ? 'bg-[#212121] border border-l-[10px] border-yellow-600' : 'bg-[#212121] border-none '} mb-1 rounded-md w-full text-left py-2 px-2 hover:bg-neutral-700`}>{menu.name}</button>*/}
-                      <button onClick={() => { if (toggledType.startsWith(menu.value)) { setSelectedMenu(undefined); setToggledType(""); return; } setSelectedMenu(menu); setToggledMenu(menu.value); setToggledType(menu.value + ".") }} className={`toggleButton ${toggledType.includes(`${menu.value}.`) ? 'current' : ''} text-lg w-[170px] h-[36px] mb-1 rounded-md w-full text-left py-2 px-2`}>
-                        <div className='text'>{menu.name}</div>
-                      </button>
-                      {toggledType.includes(`${menu.value}.`) && (
-                        <div className={`pl-2 ${(menu.children?.length || 0) > 0 ? 'mb-2' : ''}`}>
-
-                          {menu.children?.map((child) => (
-                            <div>
-                              <button onClick={() => { if (toggledType.startsWith(`${menu.value}.${child.value}`)) { setSelectedMenu(menu); setToggledType(menu.value + "."); return; } setSelectedMenu(child); setToggledMenu(`${menu.value}.${child.value}`); setToggledType(`${menu.value}.${child.value}`) }} className={`toggleButton ${toggledType.includes(`.${child.value}`) ? 'current' : ''} mb-1 w-[165px] h-[34px] text-left py-1 px-2`}><div className="text">{child.name}</div></button>
-                              {toggledType.includes("." + child.value) && (
-                                <div className='pl-2'>
-                                  {child.children?.map((child2) => (
-                                    <div>
-                                      <button onClick={() => { setSelectedMenu(child2); setToggledMenu(`${menu.value}.${child.value}.${child2.value}`); setToggledType(`${menu.value}.${child.value}.${child2.value}`) }} className={`toggleButton ${toggledType.includes(`.${child2.value}`) ? 'current' : ''} mb-1 w-[165px] h-[34px] text-left py-1 px-2`}><div className="text">{child2.name}</div></button>
-
-                                    </div>
-                                  ))}
-
-
-                                </div>
-                              )}
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  ))}
+                <div>
+                  <div className='mb-px text-neutral-200'>Level Range</div>
+                  <div className='flex justify-start items-start gap-2'>
+                    <input className={`px-2  ${daocSmallInputClasses}`} type="number" value={searchFilter.minLevel} onChange={(e) => setSearchFilter({ ...searchFilter, minLevel: e.target.valueAsNumber })} min={1} max={51} />
+                    <div>-</div>
+                    <input className={`px-2  ${daocSmallInputClasses}`} type="number" value={searchFilter.maxLevel} onChange={(e) => setSearchFilter({ ...searchFilter, maxLevel: e.target.valueAsNumber })} min={1} max={51} />
+                  </div>
                 </div>
 
-                <DAoCButton className={`w-full ${showAdvancedFilters ? 'current' : ''}`} onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}>ADVANCED</DAoCButton>
-              </div>
-              {showAdvancedFilters ? (
-                <div className=' flex-grow overflow-hidden h-[433px] p-4'>
+                <div>
+                  <div className='mb-px text-neutral-200'>Max Price</div>
                   <div className='flex justify-start items-center gap-px'>
-                    <div className='font-bold mr-2  w-24 text-left'>Min Quality</div>
-                    <input type='number' min={0} value={searchFilter.minQuality} onChange={(e) => setSearchFilter({ ...searchFilter, minQuality: e.target.valueAsNumber })} className={`daocInputSmaller px-2`} />
-
+                    <input type='number' min={0} value={maxPrice.platinum} max={999} onChange={(e) => { if (e.target.valueAsNumber > 99) return; setMaxPrice({ ...minPrice, platinum: e.target.valueAsNumber }) }} className={`daocInputSmaller`} />
+                    <img src="/client/platinum.png" className='w-[12px] h-[8px] mr-2' />
+                    <input type='number' min={0} value={maxPrice.gold} max={999} onChange={(e) => { if (e.target.valueAsNumber > 999) return; setMaxPrice({ ...minPrice, gold: e.target.valueAsNumber }) }} className={`daocInputSmaller`} />
+                    <img src="/client/gold.png" className='w-[12px] h-[8px] mr-2' />
+                    <input type='number' min={0} value={maxPrice.silver} max={99} onChange={(e) => { if (e.target.valueAsNumber > 99) return; setMaxPrice({ ...minPrice, silver: e.target.valueAsNumber }) }} className='daocInputSmaller' />
+                    <img src="/client/silver.png" className='w-[12px] h-[8px] mr-2' />
                   </div>
-                  <DAoCCheckbox defaultValue={searchFilter.useableOnly} onToggled={() => { setSearchFilter({ ...searchFilter, useableOnly: !searchFilter.useableOnly }) }}>
-                    <div>Only Show Useable Items</div>
-                  </DAoCCheckbox>
-
-                  <DAoCCheckbox defaultValue={searchFilter.effects} onToggled={() => { }}>
-                    <div>Visual Effects</div>
-                  </DAoCCheckbox>
-
-                  <DAoCCheckbox onToggled={() => { }}>
-                    <div>Enhanced Items</div>
-                  </DAoCCheckbox>
                 </div>
-              ) : (
-                <div className=' flex-grow overflow-hidden h-[433px] rounded-md'>
-                  <div className='rounded-t-lg text-left text-[#94EF7B]  px-2 flex justify-start items-center'>
-                    <div className="w-[300px] mr-1 outlineText">Name</div>
-                    <div className="w-[100px] outlineText">Level</div>
-                    <div className="w-[150px] outlineText">Listed</div>
-                    <div className="w-[100px] outlineText">Price</div>
-                  </div>
-                  <div className='overflow-y-auto h-96'>
-                    {(isSearching) && (
-                      <div className='pt-32 text-lg font-bold outlineText'>Searching...</div>
-                    )}
-                    {(results === null && !isSearching) && (
-                      <div className='pt-32 text-lg font-bold outlineText'>No Results</div>
-                    )}
-                    {(results?.length === 0 && !isSearching) && (
-                      <div className='pt-32 text-lg font-bold outlineText'>No Results</div>
-                    )}
-                    {results?.map((item: any) => (
-                      <button className={`${selectedItem === item ? 'text-yellow-500' : ''} flex justify-start items-center px-2 text-left w-full bg-transparent`} onContextMenu={(e: any) => onContextMenu(e, item)} onClick={() => setSelectedItem(item)}>
-                        <div style={{ background: getItemImageUrl2(item?.model, 1) }} className="mr-1 cursor-pointer border border-transparent w-[32px] h-[32px]"></div>
+                <div className='ml-auto mt-8'>
+                  <DAoCButton onClick={search} className='w-[150px]'>SEARCH</DAoCButton>
+                </div>
+              </div>
+              <div className='flex  items-stretch p- py-0 mb-4'>
+                <div className="w-[200px] text-sm px-2 pt-2 border-r border-neutral-700">
+                  <div className='h-[360px] overflow-y-auto overflow-x-hidden mb-4'>
+                    {menus.map((menu) => (
+                      <div>
+                        {/*<button onClick={() => { setToggledMenu(menu.value); setToggledType(menu.value + ".") }} className={`${toggledType.includes(`${menu.value}.`) ? 'bg-[#212121] border border-l-[10px] border-yellow-600' : 'bg-[#212121] border-none '} mb-1 rounded-md w-full text-left py-2 px-2 hover:bg-neutral-700`}>{menu.name}</button>*/}
+                        <button onClick={() => { if (toggledType.startsWith(menu.value)) { setSelectedMenu(undefined); setToggledType(""); return; } setSelectedMenu(menu); setToggledMenu(menu.value); setToggledType(menu.value + ".") }} className={`toggleButton ${toggledType.includes(`${menu.value}.`) ? 'current' : ''} text-lg w-[170px] h-[36px] mb-1 rounded-md w-full text-left py-2 px-2`}>
+                          <div className='text'>{menu.name}</div>
+                        </button>
+                        {toggledType.includes(`${menu.value}.`) && (
+                          <div className={`pl-2 ${(menu.children?.length || 0) > 0 ? 'mb-2' : ''}`}>
 
-                        <div className="w-[268px]">{item.count > 1 ? item.count + ' ' + item.name : item.name}</div>
-                        <div className="w-[100px]">{item.level}</div>
-                        <div className="w-[150px]">{formatTimeAgo(item.secondsSinceList)}</div>
-                        <div className="w-[100px]">{GetShortString(item.price)}</div>
-                      </button>
+                            {menu.children?.map((child) => (
+                              <div>
+                                <button onClick={() => { if (toggledType.startsWith(`${menu.value}.${child.value}`)) { setSelectedMenu(menu); setToggledType(menu.value + "."); return; } setSelectedMenu(child); setToggledMenu(`${menu.value}.${child.value}`); setToggledType(`${menu.value}.${child.value}`) }} className={`toggleButton ${toggledType.includes(`.${child.value}`) ? 'current' : ''} mb-1 w-[165px] h-[34px] text-left py-1 px-2`}><div className="text">{child.name}</div></button>
+                                {toggledType.includes("." + child.value) && (
+                                  <div className='pl-2'>
+                                    {child.children?.map((child2) => (
+                                      <div>
+                                        <button onClick={() => { setSelectedMenu(child2); setToggledMenu(`${menu.value}.${child.value}.${child2.value}`); setToggledType(`${menu.value}.${child.value}.${child2.value}`) }} className={`toggleButton ${toggledType.includes(`.${child2.value}`) ? 'current' : ''} mb-1 w-[165px] h-[34px] text-left py-1 px-2`}><div className="text">{child2.name}</div></button>
+
+                                      </div>
+                                    ))}
+
+
+                                  </div>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
                     ))}
                   </div>
+
+                  <DAoCButton className={`w-full ${showAdvancedFilters ? 'current' : ''}`} onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}>ADVANCED</DAoCButton>
                 </div>
-              )}
-            </div>
-            <div className="py-2 bg-[#212121] rounded-md text-center flex justify-between items-center border-t border-neutral-700">
-              <div className='w-[200px]'>
-                <button className='w-[150px] btn px-8 text-xs' onClick={() => { reset() }}>Reset Filters</button>
+                {showAdvancedFilters ? (
+                  <div className=' flex-grow overflow-hidden h-[433px] p-4'>
+                    <div className='flex justify-start items-center gap-px'>
+                      <div className='font-bold mr-2  w-24 text-left'>Min Quality</div>
+                      <input type='number' min={0} value={searchFilter.minQuality} onChange={(e) => setSearchFilter({ ...searchFilter, minQuality: e.target.valueAsNumber })} className={`daocInputSmaller px-2`} />
+
+                    </div>
+                    <DAoCCheckbox defaultValue={searchFilter.useableOnly} onToggled={() => { setSearchFilter({ ...searchFilter, useableOnly: !searchFilter.useableOnly }) }}>
+                      <div>Only Show Useable Items</div>
+                    </DAoCCheckbox>
+
+                    <DAoCCheckbox defaultValue={searchFilter.effects} onToggled={() => { }}>
+                      <div>Visual Effects</div>
+                    </DAoCCheckbox>
+
+                    <DAoCCheckbox onToggled={() => { }}>
+                      <div>Enhanced Items</div>
+                    </DAoCCheckbox>
+
+                    <div className='font-bold mr-2 mt-4 w-24 text-left'>Stats</div>
+                    <DAoCStatSelection  ref={stat1Ref} refType={stat1TypeRef}></DAoCStatSelection>
+                    <DAoCStatSelection  ref={stat2Ref} refType={stat2TypeRef}></DAoCStatSelection>
+                    <DAoCStatSelection  ref={stat3Ref} refType={stat3TypeRef}></DAoCStatSelection>
+                  </div>
+                ) : (
+                  <div className=' flex-grow overflow-hidden h-[433px] rounded-md'>
+                    <div className='rounded-t-lg text-left text-[#94EF7B]  px-2 flex justify-start items-center'>
+                      <div className="w-[300px] mr-1 outlineText">Name</div>
+                      <div className="w-[100px] outlineText">Level</div>
+                      <div className="w-[150px] outlineText">Listed</div>
+                      <div className="w-[100px] outlineText">Price</div>
+                    </div>
+                    <div className='overflow-y-auto h-96'>
+                      {(isSearching) && (
+                        <div className='pt-32 text-lg font-bold outlineText'>Searching...</div>
+                      )}
+                      {(results === null && !isSearching) && (
+                        <div className='pt-32 text-lg font-bold outlineText'>No Results</div>
+                      )}
+                      {(results?.length === 0 && !isSearching) && (
+                        <div className='pt-32 text-lg font-bold outlineText'>No Results</div>
+                      )}
+                      {results?.map((item: any) => (
+                        <button className={`${selectedItem === item ? 'text-yellow-500' : ''} flex justify-start items-center px-2 text-left w-full bg-transparent`} onContextMenu={(e: any) => onContextMenu(e, item)} onClick={() => setSelectedItem(item)}>
+                          <div style={{ background: getItemImageUrl2(item?.model, 1) }} className="mr-1 cursor-pointer border border-transparent w-[32px] h-[32px]"></div>
+
+                          <div className="w-[268px]">{item.count > 1 ? item.count + ' ' + item.name : item.name}</div>
+                          <div className="w-[100px]">{item.level}</div>
+                          <div className="w-[150px]">{formatTimeAgo(item.secondsSinceList)}</div>
+                          <div className="w-[100px]">{GetShortString(item.price)}</div>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
-              {/*<button className='w-[150px] btn px-8 text-xs mr-4' disabled={selectedItem === null} onClick={() => { buyItem() }}>Buy Item</button>*/}
-              <DAoCButton className='w-[150px] text-xs mr-4' disabled={selectedItem === null} onClick={() => { buyItem() }}>Buy Item</DAoCButton>
+              <div className="py-2 bg-[#212121] rounded-md text-center flex justify-between items-center border-t border-neutral-700">
+                <div className='w-[200px]'>
+                  <button className='w-[150px] btn px-8 text-xs' onClick={() => { reset() }}>Reset Filters</button>
+                </div>
+                {/*<button className='w-[150px] btn px-8 text-xs mr-4' disabled={selectedItem === null} onClick={() => { buyItem() }}>Buy Item</button>*/}
+                <DAoCButton className='w-[150px] text-xs mr-4' disabled={selectedItem === null} onClick={() => { buyItem() }}>Buy Item</DAoCButton>
+              </div>
+
             </div>
-
-          </div>
-        )}
+          )}
 
 
 
-        {toggledTab === "sell" && (
-          <SellItemsTab error={error} />
-        )}
-        {toggledTab === "sold" && (
-          <SoldItemsTab error={error} />
-        )}
+          {toggledTab === "sell" && (
+            <SellItemsTab error={error} />
+          )}
+          {toggledTab === "sold" && (
+            <SoldItemsTab error={error} />
+          )}
+
+        </div>
         <div className="bg-transparent flex justify-start items-center px-1">
 
           {/*
@@ -498,8 +531,8 @@ function AuctionHouse() {
             </button>
           </div>
         </div>
-      </main >
-    </>
+      </div>
+    </BTUIWindow>
   )
 }
 

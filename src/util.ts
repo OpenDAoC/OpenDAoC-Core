@@ -1,8 +1,6 @@
 
 import icons from "./data/icon_data.json";
 import propertyData from './data/property_data.json';
-import crypto from 'crypto';
-import * as fs from "@tauri-apps/api/fs";
 export const getPropertyName = (property: number) => {
 
   return propertyData.find(a => property == a.name)?.value || "Nothing for " + property;

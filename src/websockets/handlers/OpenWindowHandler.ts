@@ -1,4 +1,4 @@
-import { WebviewWindow } from "@tauri-apps/api/window";
+import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
 
 export const openWindow = (dto: Dto) => {
     console.log("dto", dto);
@@ -36,6 +36,7 @@ export const openWindow = (dto: Dto) => {
         width: width,
         height: height,
         visible: true,
+        shadow: false
     })
 
 

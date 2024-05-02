@@ -1,26 +1,27 @@
-import { useEffect, useRef, useState } from "react";
-import { invoke } from "@tauri-apps/api/tauri";
+import { useEffect, useState } from "react";
 import "./Login.css";
-import { appWindow } from "@tauri-apps/api/window";
+import { getCurrent } from '@tauri-apps/api/window';
+
 import DAoCButton from "./btui/components/DAoCButton";
 import { useClientStore } from "./store/clientStore";
-import TauriWebSocket from "tauri-plugin-websocket-api";
 import { getBTToken } from "./main";
 import { emit } from "@tauri-apps/api/event";
 import { MessageType } from "./websockets/MessageType";
 import { openWindow } from "./websockets/handlers/OpenWindowHandler";
-import { Command } from '@tauri-apps/api/shell'
+import { Command } from '@tauri-apps/plugin-shell'
 import { CONFIG } from "./config";
-import { Body } from "@tauri-apps/api/http"
-import { getVersion } from '@tauri-apps/api/app';
-import * as fs from "@tauri-apps/api/fs";
-import { getClient, ResponseType } from "@tauri-apps/api/http";
-import { readTextFile, exists, createDir } from '@tauri-apps/api/fs';
-import { message, open } from '@tauri-apps/api/dialog';
-import { open as openShell } from '@tauri-apps/api/shell';
+import { getVersion } from '@tauri-apps/plugin-app';
+import * as fs from "@tauri-apps/plugin-fs";
+import { readTextFile, exists, mkdir, BaseDirectory } from '@tauri-apps/plugin-fs';
+import { message, open } from '@tauri-apps/plugin-dialog';
+import { open as openShell } from '@tauri-apps/plugin-shell';
+import { fetch } from "@tauri-apps/plugin-http";
+import WebSocket from "@tauri-apps/plugin-websocket";
+import { invoke } from "@tauri-apps/api/core";
+import { useListen } from "./hooks/useListen";
 const isdev = true;
 
-type LoginState = "" | "missing game" | "logged in" | "ready to login" | "patching" | "settings";
+type LoginState = "" | "missing game" | "logged in" | "ready to login" | "patching" | "settings" | "patchingold";
 function Login() {
   const [details, setDetails] = useState<{
     username: string,
@@ -38,21 +39,32 @@ function Login() {
   const [version, setVersion] = useState<string>("Error getting version");
   useEffect(() => {
     const last_username = localStorage.getItem("last_username") || "";
-    setDetails({
-      username: last_username,
-      password: ""
-    })
-    getVersion().then((version) => {
-      setVersion(version);
-    });
+    async function doStuff() {
+      setDetails({
+        username: last_username,
+        password: ""
+      })
+      getVersion().then((version) => {
+        setVersion(version);
+      });
 
-    readTextFile("config.json").then(contents => {
+      const doesExist = await exists("config.json", { baseDir: BaseDirectory.Resource });
+      if (!doesExist) {
+        console.log("No ocnfig file");
+        await saveConfig({
+          gamePath: ""
+        })
+      }
+      
+      const contents = await readTextFile("config.json", { baseDir: fs.BaseDirectory.Resource });
+      console.log("reading config", contents);
       const conf = JSON.parse(contents)
       setConfig(conf);
       if (conf.gamePath) {
         setState("patching")
       }
-    });
+    }
+    doStuff();
 
   }, []);
 
@@ -73,6 +85,18 @@ function Login() {
     })
   }
 
+
+  const [currentFile, setCurrentFile] = useState<string>("")
+  const handleDownloadProgressUpdate = (wspayload: any) => {
+    const { payload } = wspayload;
+    console.log("Download progress", wspayload);
+    const payloadObj = JSON.parse(payload);
+    console.log("payloadObj", payloadObj);
+    console.log("payloadObj.current_file", payloadObj.current_file);
+    setCurrentFile(payloadObj.current_file);
+  };
+  useListen('downloadprogress', handleDownloadProgressUpdate);
+
   const { setToken } = useClientStore();
   const login = async () => {
     setError("");
@@ -83,18 +107,21 @@ function Login() {
     }
     localStorage.setItem("last_username", details.username);
 
-    const client = await getClient();
-    const body = Body.json({
-      username: details.username,
-      password: details.password
-    })
+
 
     let lastMsg = "";
     try {
       lastMsg = "Logging into server";
-      const response = await client.post(`http://${CONFIG.SERVER_IP}:5000/login`, body)
+      const response = await fetch(`http://${CONFIG.SERVER_IP}:5000/login`, {
+        "method": "POST",
+        body: JSON.stringify({
+          username: details.username,
+          password: details.password
+        }),
+      });
+
       console.log("response", response);
-      let data: any = response.data;
+      let data = await response.json();
       /*
             let response = await fetch(`http://${CONFIG.SERVER_IP}:5000/login`, {
               method: "POST",
@@ -114,7 +141,8 @@ function Login() {
         lastMsg = "Got token";
         console.log("TOKEN I NRUST", token2);
         console.log("tokentokentokentoken", token);
-        if (window.__TAURI__) {
+        const win: any = window;
+        if (true) {
           console.log("TAUUUUUUUUUUUUUURRRRRIII");
           lastMsg = "Connecting to websocket";
 
@@ -123,7 +151,7 @@ function Login() {
               console.log('WebSocket event:', event.payload);
             });*/
 
-          const ws = await TauriWebSocket.connect(`ws://${CONFIG.SERVER_IP}:5001`, {
+          const ws = await WebSocket.connect(`ws://${CONFIG.SERVER_IP}:5001`, {
             "headers": {
               "blackthorn-token": token
             }
@@ -180,8 +208,7 @@ function Login() {
           console.log("running");
           try {
             //const cmd = new Command('opendaoc', [path, serverIp, details.username, details.password]);
-            const cmd = new Command('opendaoc', [path, serverIp, details.username, details.password]);
-            console.log("cmd", cmd);
+            const cmd = Command.create("opendaoc", [path, serverIp, details.username, details.password]);
             await cmd.execute();
           }
           catch (e) {
@@ -197,10 +224,10 @@ function Login() {
     }
   }
   const minimize = () => {
-    appWindow.minimize();
+    getCurrent().minimize()
   }
   const close = () => {
-    appWindow.close();
+    getCurrent().close();
   }
   const onContextMenu = async (e: any) => {
     if (isdev) return;
@@ -229,92 +256,103 @@ function Login() {
 
   const tryPatch = async () => {
     if (!config.gamePath) {
+      console.log("No path change to settings");
       setState("settings");
       return;
     }
-    const client = await getClient();
-    const data = (
-      await client.get("https://blackthorn.b-cdn.net/patchlist_stamped.txt", {
-        responseType: ResponseType.Text,
-      })
-    ).data as any;
-    console.log("patchlist", data);
-    let patchlist = data.split("\n");
+    
+    //const res = await invoke("write_text_file", { filePath: "D:\\games\\test.txt", content: "test" });
+    
+    setTimeout(() => {
+      setState("ready to login");
+    }, 1000);
+    return;
+
+    const patchlistStamp = performance.now();
+
+
+    const data = await fetch("https://blackthorn.b-cdn.net/patchlist_stamped.txt");
+    const text = await data.text();
+    const patchlistStampEnd = performance.now();
+    console.log(`Took patchlistStamp... ${patchlistStampEnd - patchlistStamp}ms`)
+    console.log("patchlist", text);
+    let patchlist = text.split("\n");
     patchlist = patchlist.splice(1, patchlist.length - 1);
     console.log("patchlist", patchlist);
 
-    if (!(await exists("dump"))) {
-      await createDir("dump");
+    if (!(await exists(`${config.gamePath}\\dump`))) {
+      await mkdir(`${config.gamePath}\\dump`);
     }
     const gamePath = config.gamePath;
 
     let done = 0;
     for (let patch of patchlist) {
-      console.log(" ");
-      const patchsplit = patch.split("|");
-      if (patchsplit.length <= 1) continue;
-      const patchurl = patchsplit[0];
-      const timestamp = patchsplit[1];
-      console.log("patchurl", patchurl);
-      console.log("timestamp", timestamp);
+      try {
+        console.log(" ");
+        const patchsplit = patch.split("|");
+        if (patchsplit.length <= 1) continue;
+        const patchurl = patchsplit[0];
+        const timestamp = Number(patchsplit[1]);
+        console.log("patchurl", patchurl);
+        console.log("timestamp", timestamp);
 
 
-      const prettyPatchUrl = patchurl.replace(/\//g, "_").replace(/\//g, "_").replace(/\/\//g, "_").replace(/\\/g, "_") + ".txt";
-      console.log("prettyPatchUrl", prettyPatchUrl);
+        const prettyPatchUrl = patchurl.replace(/\//g, "_").replace(/\//g, "_").replace(/\/\//g, "_").replace(/\\/g, "_") + ".txt";
+        console.log("prettyPatchUrl", prettyPatchUrl);
 
-      const metadataLocalPath = `D:\\games\\opendaoc2\\dump\\${prettyPatchUrl}`
-      const fileExists = await exists(metadataLocalPath);
-      let shouldDownloadAgain = false;
+        const metadataLocalPath = `${config.gamePath}\\dump\\${prettyPatchUrl}`
+        const fileExists = await exists(metadataLocalPath);
+        let shouldDownloadAgain = false;
 
-      const localPathDirectory = metadataLocalPath.split("/").slice(0, -1).join("/")
-      console.log("localPathDirectory", localPathDirectory);
-      if (!(await exists(localPathDirectory))) {
-        console.log(`Creatnig directory ${localPathDirectory}`);
-        await createDir(localPathDirectory, {
-          "recursive": true
-        });
-      }
-      console.log("Huh");
-
-      if (!fileExists) {
-        shouldDownloadAgain = true;
-      } else {
-        console.log("Reading file", metadataLocalPath);
-        const contents = await readTextFile(metadataLocalPath);
-        console.log("contents", contents);
-        const localTimestamp = Number(contents);
-        console.log(`${metadataLocalPath} timestamp`, localTimestamp);
-        if (timestamp > localTimestamp) {
-          shouldDownloadAgain = true;
-        }
-      }
-      if (shouldDownloadAgain) {
-        const gameFilePath = `${gamePath}/${patchurl}`
-        console.log("Downloading", gameFilePath);
-        const gameFilePathDirectory = gameFilePath.split("/").slice(0, -1).join("/")
-        console.log("gameFilePathDirectory", gameFilePathDirectory);
-        if (!(await exists(gameFilePathDirectory))) {
-          console.log(`Creatnig directory ${gameFilePathDirectory}`);
-          await createDir(gameFilePathDirectory, {
+        const localPathDirectory = metadataLocalPath.split("/").slice(0, -1).join("/")
+        console.log("localPathDirectory", localPathDirectory);
+        if (!(await exists(localPathDirectory))) {
+          console.log(`Creatnig directory ${localPathDirectory}`);
+          await mkdir(localPathDirectory, {
             "recursive": true
           });
         }
-        setPatchData({ ...patchData, currentFile: `${patchurl}`, total: patchlist.length });
+        console.log("Huh");
 
-        await downloadFile(`https://blackthorn.b-cdn.net/${patchurl}`, gameFilePath);
-        setPatchData({ ...patchData, currentFile: `${patchurl}`, current: done + 1, total: patchlist.length });
-        await fs.writeTextFile({
-          path: metadataLocalPath,
-          contents: timestamp,
+        if (!fileExists) {
+          shouldDownloadAgain = true;
+        } else {
+          console.log("Reading file", metadataLocalPath);
+          const contents = await readTextFile(metadataLocalPath);
+          console.log("contents", contents);
+          const localTimestamp = Number(contents);
+          console.log(`${metadataLocalPath} timestamp`, localTimestamp);
+          if (timestamp > localTimestamp) {
+            shouldDownloadAgain = true;
+          }
+        }
+        if (shouldDownloadAgain) {
+          const gameFilePath = `${gamePath}/${patchurl}`
+          console.log("Downloading", gameFilePath);
+          const gameFilePathDirectory = gameFilePath.split("/").slice(0, -1).join("/")
+          console.log("gameFilePathDirectory", gameFilePathDirectory);
+          if (!(await exists(gameFilePathDirectory))) {
+            console.log(`Creatnig directory ${gameFilePathDirectory}`);
+            await mkdir(gameFilePathDirectory, {
+              "recursive": true
+            });
+          }
+          setPatchData({ ...patchData, currentFile: `${patchurl}`, current: done + 1, total: patchlist.length });
 
-        });
-        console.log("Downloaded!");
-      } else {
-        console.log(`Don't need to download ${patchurl} now ${patchData.current}`);
-        setPatchData({ ...patchData, currentFile: `${patchurl}`, current: done + 1, total: patchlist.length });
+          await downloadFile(`https://blackthorn.b-cdn.net/${patchurl}`, gameFilePath);
+          setPatchData({ ...patchData, currentFile: `${patchurl}`, current: done + 1, total: patchlist.length });
+          await fs.writeTextFile(metadataLocalPath, timestamp.toString());
+          console.log("Downloaded!");
+        } else {
+          console.log(`Don't need to download ${patchurl} now ${patchData.current}`);
+          setPatchData({ ...patchData, currentFile: `${patchurl}`, current: done + 1, total: patchlist.length });
+        }
+        done += 1;
       }
-      done += 1;
+      catch (ex) {
 
+        await message(JSON.stringify(ex), 'Error');
+      }
       //downloadFile(patchurl, patchfile);
 
     }
@@ -333,23 +371,26 @@ function Login() {
             console.error('Error downloading file:', error);
           });*/
   };
-  const fileUrl = 'https://blackthorn.b-cdn.net/version.txt';
-  const destinationPath = 'version-file.txt';
   async function downloadFile(url: string, destination: string) {
 
+    const stamp = performance.now();
     try {
+      const dataStamp = performance.now();
 
-      const client = await getClient();
-      const data = (
-        await client.get(url, {
-          responseType: ResponseType.Binary,
-        })
-      ).data as any;
-      await fs.writeBinaryFile(
+      const data = await fetch(url);
+      const binary = await data.arrayBuffer();
+      const dataStampEnd = performance.now();
+      console.log(`dataEnd ${url}... took ${dataStampEnd - dataStamp}ms`);
+
+      const writeFileStamp = performance.now();
+      const arr1 = new Uint8Array(binary);
+      await fs.writeFile(
         destination, // Change this to where the file should be saved
-        data
+        arr1
       );
 
+      const writeFileStampEnd = performance.now();
+      console.log(`writeFile ${url}... took ${writeFileStampEnd - writeFileStamp}ms`);
       /*
             const response = await fetch(url);
       
@@ -367,6 +408,9 @@ function Login() {
     } catch (error) {
       console.error('Error downloading file:', error);
     }
+    const end = performance.now();
+    const elapsed = end - stamp;
+    console.log(`Took ${url}... ${elapsed}ms`)
   }
   const openSetGamePath = async () => {
     const selectedPath = await open({
@@ -391,11 +435,19 @@ function Login() {
   }
   const saveConfig = (conf: any) => {
     console.log("Config saved", conf);
-    fs.writeTextFile({
-      path: "config.json",
-      contents: JSON.stringify(conf),
+    fs.writeTextFile(
+      "config.json",
+      JSON.stringify(conf),
+      {
+        baseDir: BaseDirectory.Resource
+      }
 
-    });
+    );
+  }
+  const test = async () => {
+    setState("patching");
+ //   const res = await invoke("write_text_file", { filePath: "D:\\games\\test.txt", content: "test" });
+    //console.log("res", res);
   }
   return (
     <div className="select-none relative rounded-lg dlauncherBg flex flex-col justify-center items-center w-[800px] h-[600px] text-black" onContextMenu={(e: any) => onContextMenu(e)}>
@@ -458,9 +510,20 @@ function Login() {
             <div className="text-sm text-neutral-300">This may take a few minutes</div>
             <div className="bg-black relative rounded-md w-[300px] h-8 mt-4">
               <div className={`h-8 absolute top-0 left-0 w-[${percentage}px] bg-white rounded-md z-10`} style={{ width: `${percentage}px` }}></div>
-              <div className={`h-8 absolute top-0 left-0 w-full text-center rounded-md z-20 text-blue-500 mt-2 text-xs`}>{patchData.currentFile}</div>
+              <div className={`h-8 absolute top-0 left-0 w-full text-center rounded-md z-20 text-white mt-2 text-xs`}>{currentFile}</div>
             </div>
-            <div className="w-[100px] text-sm text-center mt-1 text-gray-200">{(patchData.current / patchData.total) * 100}%</div>
+            <button className="mt-4 text-gray-200 text-xs" onClick={() => setState("ready to login")}>Skip Patching</button>
+          </>
+        );
+      case "patchingold":
+        return (
+          <>
+            <div className="text-lg text-white leading-none">Downloading game files</div>
+            <div className="text-sm text-neutral-300">This may take a few minutes</div>
+            <div className="bg-black relative rounded-md w-[300px] h-8 mt-4">
+              <div className={`h-8 absolute top-0 left-0 w-full text-center rounded-md z-20 text-blue-500 mt-2 text-xs`}>{currentFile}</div>
+            </div>
+            <button className="mt-4 text-gray-200 text-xs" onClick={() => setState("ready to login")}>Skip Patching</button>
           </>
         );
       case "settings":
@@ -480,6 +543,7 @@ function Login() {
               </div>
             </button>
 
+            <DAoCButton className="py-2 my-8 w-64 text-xl" onClick={() => test()}  >test</DAoCButton>
             <DAoCButton className="py-2 my-8 w-64 text-xl" onClick={() => setState("patching")} disabled={config.gamePath === undefined}>Continue</DAoCButton>
           </div>
         );

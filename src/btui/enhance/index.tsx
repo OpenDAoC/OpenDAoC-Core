@@ -4,12 +4,10 @@ import './../components/tooltip.css';
 
 import 'react-toastify/dist/ReactToastify.css';
 
-import { appWindow } from '@tauri-apps/api/window';
+import { getCurrent } from '@tauri-apps/api/window';
 
 import icon_data from "../../data/icon_data.json";
-import { useClientStore } from '../../store/clientStore';
 import DAoCButton from '../components/DAoCButton';
-import { useListen } from '../../hooks/useListen';
 import { Disclosure } from '@headlessui/react';
 import { httpGet, httpPost } from '../../http/http';
 import { getItemImageUrl2, renderSpellIcon } from '../../util';
@@ -17,6 +15,7 @@ import { CONFIG } from '../../config';
 import Tooltip from 'rc-tooltip';
 import EnhanceItemTooltip from '../components/EnhanceItemTooltip';
 import EnhanceMaterialTooltip from '../components/EnhanceMaterialTooltip';
+import BTUIWindow from '../components/BTUIWindow';
 
 export enum EnhancementError {
   None = 0,
@@ -50,6 +49,7 @@ class ItemToEnhanceGroup {
 }
 export class EnhancePreview {
   expReward!: number;
+  expPercentage!: number;
   name!: string;
   model!: number;
   qualityIncrease!: number;
@@ -64,12 +64,8 @@ export class EnhancePreview {
   procValues?: any;
 }
 function Enhance() {
-
-
-  const isWindowActive = useClientStore((state) => state.isWindowActive);
   const [item, setItem] = useState<ItemToEnhance | undefined>(undefined);
 
-  const [isIngame, setIsIngame] = useState<boolean>(true);
 
   // const [materials, setMaterials] = useState<Material[]>([]);
   const [enhanceGroups, setEnhanceGroups] = useState<ItemToEnhanceGroup[]>([]);
@@ -89,28 +85,6 @@ function Enhance() {
     });
   }
 
-
-  const handleClientStateUpdate = (wspayload: any) => {
-    const { payload } = wspayload;
-    setIsIngame(payload === 4);
-  };
-  useListen('clientstateupdate', handleClientStateUpdate);
-
-  useEffect(() => {
-    try {
-      if (window.__TAURI__) {
-        if (!isWindowActive) {
-          //appWindow.minimize();
-          appWindow.setIgnoreCursorEvents(true);
-        } else {
-          appWindow.setIgnoreCursorEvents(false);
-        }
-      }
-    }
-    catch (e) {
-
-    }
-  }, [isWindowActive]);
   const getTierColor = (bar: any) => {
     if (!item) return "";
     const itemTier = Math.max(0, item.level / 5);
@@ -150,9 +124,7 @@ function Enhance() {
 
     return tierColor + " bg-opacity-10 hover:bg-opacity-20";
   }
-  const onContextMenu = async (e: any) => {
-    e.preventDefault();
-  }
+
   /*
   const enhanceGroups = [
     {
@@ -257,6 +229,8 @@ function Enhance() {
     )
 
   }
+  const expBubbles = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+
   const renderItemGains = () => {
     switch (crafterName) {
       case "Spellcrafter":
@@ -287,19 +261,41 @@ function Enhance() {
         <div className='text-gray-300 text-base'>+{toggledBars?.levelIncrease} item levels</div>
         <div className='text-gray-300 text-base'>+{toggledBars?.qualityIncrease}% quality</div>
         <div className='text-gray-300 text-base '>+{toggledBars?.points} {crafterName} points</div>
-        <div className='text-gray-300 text-base '>+{toggledBars?.expReward} experience</div>
+        <div className="flex justify-start items-start flex-col">
+          <div className="flex justify-start items-center gap-1 bg-black rounded-md p-[1px]">
+            {toggledBars && expBubbles.map((bubble) => {
+              if (bubble < (toggledBars.expPercentage * 0.1)) {
+                return (
+                  <img src={"/client/exp_full.png"} key={bubble} className={` rounded-full w-[8px] h-[6px]`} />
+                )
+              }
+              return (
+                <img src={"/client/exp_empty.png"} key={bubble} className={`rounded-full w-[8px] h-[6px]`} />
+              )
+            })}
+          </div>
+
+          {toggledBars && (
+            <div className="mt-[1px] relative">
+              <div className={`bg-[#8184D3] h-[1px] z-10`} style={{ width: `${120 * ((toggledBars.expPercentage * 0.1) % 1)}px` }}></div>
+              <div className={`bg-[#1D1FB2] h-[1px] w-[120px] z-10`} style={{ width: `${120 * ((toggledBars.expPercentage * 0.1) % 1)}px` }}></div>
+              <div className={`bg-[#3F43BE] h-[1px] w-[120px] z-10`} style={{ width: `${120 * ((toggledBars.expPercentage * 0.1) % 1)}px` }}></div>
+              <div className={`absolute left-0 top-0 bg-black h-[3px] z-0`} style={{ width: `${120 - (120 * ((toggledBars.expPercentage * 0.1) % 1))}px`, left: `${120 * ((toggledBars.expPercentage * 0.1) % 1)}px` }}></div>
+            </div>
+          )}
+        </div>
         <div className='text-red-500 text-base '>-{toggledBars?.barsNeeded} {toggledBars?.name}</div>
       </>
     )
   }
   return (
-    <div className={`${isWindowActive && isIngame  ? 'block' : 'pointer-events-none hidden'}`} onContextMenu={(e: any) => onContextMenu(e)}>
-      <div className='relative bg_91p w-[687px] h-[756px] pl-[20px] pr-[44px] pt-14 rounded-lg select-none'>
+    <BTUIWindow width={687}>
+      <div id="mainBTUI" className='relative bg_91p w-[687px] h-[756px] pl-[20px] pr-[44px] pt-14 rounded-lg select-none'>
 
         <div data-tauri-drag-region className=' h-[42px] cursor-move leading-[40px] absolute top-[0px] font-bold text-white text-lg left-0 w-full text-center'>
           <button data-tauri-drag-region className='absolute left-[0px] top-0 w-[20px] h-[20px] cursor-move'></button>
           <div data-tauri-drag-region>Enhance Item</div>
-          <button onClick={() => { appWindow.close() }} className='absolute right-[0px] top-0 w-[30px] h-[30px]'></button>
+          <button onClick={() => { getCurrent().close() }} className='absolute right-[0px] top-0 w-[30px] h-[30px]'></button>
         </div>
 
 
@@ -343,12 +339,18 @@ function Enhance() {
               </div>
             )}
             {item && (
-              <div className='h-full flex flex-col justify-center items-center text-white'>
+              <div className='h-full flex flex-col justify-center items-center text-white relative w-full'>
+
+
+                <svg onClick={() => { setItem(undefined); setIsComplete(false) }} xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={3} stroke="currentColor" className="absolute hover:stroke-yellow-500 left-[10px] top-[10px] w-6 h-6 cursor-pointer">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
+                </svg>
+
 
                 {isComplete && (<div className='text-white text-2xl my-2 font-bold mb-4'>Enhancement Complete</div>)}
                 <div style={{ background: getItemImageUrl2(item?.model || 1, 2) }} className="mr-1 cursor-pointer border border-transparent w-[64px] h-[64px]"></div>
                 <div className='text-white text-xl mt-2 font-bold whitespace-nowrap'>{item?.name}</div>
-                <div onClick={() => { setItem(undefined); setIsComplete(false) }} className=" text-sm px-4 mb-4 text-white hover:text-orange-500 cursor-pointer">{isComplete ? 'Enhance another item' : 'Choose different item'}</div>
+
                 {renderItemGains()}
 
                 {!isComplete && (<DAoCButton disabled={toggledBars && (toggledBars?.barsCount < toggledBars?.barsNeeded)} onClick={() => { enhanceItem() }} className="py-4 px-4 py-2 rounded-lg my-8 mb-2 border border-black">Enhance</DAoCButton>)}
@@ -392,7 +394,7 @@ function Enhance() {
           </div>
         </div>
       </div >
-    </div>
+    </BTUIWindow>
   )
 }
 export default Enhance

@@ -1,15 +1,15 @@
-import { Body, getClient } from "@tauri-apps/api/http";
 import { getBTToken } from "../main";
+import { fetch as tauriFetch } from "@tauri-apps/plugin-http";
 
 export const httpGet = async (url: string) => {
 
     const token = await getBTToken();
-    if (window.__TAURI__) {
-        const client = await getClient();
-        const { data } = await client.get(url, {
+    if (isInExecutable()) {
+        const response = await tauriFetch(url, {
+            method: "GET",
             headers: { "BT": token }
         });
-        return data;
+        return await response.json();
     } else {
         let response = await fetch(url, {
             method: "GET",
@@ -20,13 +20,14 @@ export const httpGet = async (url: string) => {
     }
 }
 export const httpPost = async (url: string, bodyData: any) => {
-    const body = Body.json(bodyData);
     const token = await getBTToken();
-    if (window.__TAURI__) {
-        const client = await getClient();
-        const { data } = await client.post(url, body, {
-            headers: { "BT": token }
+    if (isInExecutable()) {
+        const response = await tauriFetch(url, {
+            method: "POST",
+            body: JSON.stringify(bodyData),
+            headers: { "Content-type": "application/json; charset=UTF-8", "BT": token }
         });
+        const data = await response.json();
         return data;
     } else {
         let response = await fetch(url, {
@@ -37,4 +38,9 @@ export const httpPost = async (url: string, bodyData: any) => {
         const data = await response.json();
         return data;
     }
+}
+export const isInExecutable = () => {
+    const win: any = window;
+    return true;
+    return win.window.__TAURI__ !== undefined;
 }

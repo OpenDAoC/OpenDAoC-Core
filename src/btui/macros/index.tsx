@@ -4,9 +4,8 @@ import './../components/tooltip.css';
 
 import 'react-toastify/dist/ReactToastify.css';
 
-import { appWindow } from '@tauri-apps/api/window';
+import { getCurrent } from '@tauri-apps/api/window';
 
-import { useClientStore } from '../../store/clientStore';
 import icon_data from "../../data/icon_data.json";
 import DAoCButton from '../components/DAoCButton';
 import { useListen } from '../../hooks/useListen';
@@ -14,6 +13,7 @@ import { createMacro, getMacros } from '../api/macros';
 import { useInterval } from '../../hooks/useInterval';
 import { MessageType } from '../../websockets/MessageType';
 import { renderSpellIcon } from '../../util';
+import BTUIWindow from '../components/BTUIWindow';
 
 
 export class Macro {
@@ -51,38 +51,10 @@ for (let i = 0; i <= 500; i += 7) {
 console.log("spells", spells);
 
 function Macros() {
-
-
-  const isWindowActive = useClientStore((state) => state.isWindowActive);
-
-  const [isIngame, setIsIngame] = useState<boolean>(true);
-  useEffect(() => {
-    try {
-      if (window.__TAURI__) {
-        if (!isWindowActive) {
-          //appWindow.minimize();
-          appWindow.setIgnoreCursorEvents(true);
-        } else {
-          appWindow.setIgnoreCursorEvents(false);
-        }
-      }
-    }
-    catch (e) {
-
-    }
-  }, [isWindowActive]);
-
-  const handleClientStateUpdate = (wspayload: any) => {
-    const { payload } = wspayload;
-    setIsIngame(payload === 4);
-  };
-  useListen('clientstateupdate', handleClientStateUpdate);
-
-
   const handleWebsocketMsg = (message: any) => {
     if (message.payload.Type == MessageType.ClientState) {
       //close the window when client state changes
-      appWindow.close();
+      getCurrent().close();
     }
   };
   useListen('websocketmessage', handleWebsocketMsg);
@@ -112,7 +84,7 @@ function Macros() {
   }, [currentMacro]);
   const [isChangingIcon, setIsChangingIcon] = useState(false);
 
-  
+
 
   useEffect(() => {
 
@@ -189,114 +161,113 @@ function Macros() {
   };
   const addToMacro = (text: string) => {
     const macro: Macro = Object.assign(new Macro(), currentMacro!)
-    
+
     macro.command = macro.command + text + "\n";
     macro.dirty = true;
     setCurrentMacro(macro);
 
   }
-  const onContextMenu = async (e: any) => {
-    e.preventDefault();
-  }
   return (
-    <div className={`${isWindowActive && isIngame ? 'block' : 'pointer-events-none hidden'}`} onContextMenu={(e: any) => onContextMenu(e)}>
-      <main className="relative bg w-[461px] h-[756px] pl-[11px] pr-[34px] bg_61p select-none text-base rounded-md text-white">
-        <div data-tauri-drag-region className=' h-[42px] leading-[40px] absolute top-[0px] font-bold text-lg left-0 w-full text-center'>Macros</div>
-        <button onClick={() => appWindow.close()} className='absolute right-[0px] top-0 w-[30px] h-[30px]'></button>
-        <div className='w-full p-4 pt-14 h-full'>
-          <div className='h-[655px] w-full flex flex-col'>
-            <div className="overflow-y-scroll flex justify-start items-start flex-wrap gap-4">
-              <div className="w-full flex justify-start items-start flex-wrap gap-[30px]">
-                {existingMacros?.map((macro) => {
-                  return (
-                    <button onClick={() => setCurrentMacro(macro)} className=" rounded-md w-[64px] h-[64px]" style={{ filter: `brightness(${getBrightnessAmountForItem(macro)}%)`, "background": renderSpellIcon(icon_data.find(a => a.spellId === macro!.icon)?.iconLocation) }}>
-                      <div className='text-xs opacity-50'>{macro.name}</div>
-                    </button>
+    <BTUIWindow width={461}>
+      <div id="mainBTUI">
+        <main className="relative bg w-[461px] h-[756px] pl-[11px] pr-[34px] bg_61p select-none text-base rounded-md text-white">
+          <div data-tauri-drag-region className=' h-[42px] leading-[40px] absolute top-[0px] font-bold text-lg left-0 w-full text-center'>Macros</div>
+          <button onClick={() => getCurrent().close()} className='absolute right-[0px] top-0 w-[30px] h-[30px]'></button>
+          <div className='w-full p-4 pt-14 h-full'>
+            <div className='h-[655px] w-full flex flex-col'>
+              <div className="overflow-y-scroll flex justify-start items-start flex-wrap gap-4">
+                <div className="w-full flex justify-start items-start flex-wrap gap-[30px]">
+                  {existingMacros?.map((macro) => {
+                    return (
+                      <button onClick={() => setCurrentMacro(macro)} className=" rounded-md w-[64px] h-[64px]" style={{ filter: `brightness(${getBrightnessAmountForItem(macro)}%)`, "background": renderSpellIcon(icon_data.find(a => a.spellId === macro!.icon)?.iconLocation) }}>
+                        <div className='text-xs opacity-50'>{macro.name}</div>
+                      </button>
 
-                  )
-                })}
-                {slots.map((_, index) => {
-                  if (existingMacros.length + index >= 30) return null;
-                  return (
-                    <button onClick={() => onCreateMacro()} className="relative rounded-md w-[64px] h-[64px] bg-neutral-800 border border-neutral-600">
-                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="alignMiddle2 w-6 h-6">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                      </svg>
+                    )
+                  })}
+                  {slots.map((_, index) => {
+                    if (existingMacros.length + index >= 30) return null;
+                    return (
+                      <button onClick={() => onCreateMacro()} className="relative rounded-md w-[64px] h-[64px] bg-neutral-800 border border-neutral-600">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="alignMiddle2 w-6 h-6">
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                        </svg>
 
-                    </button>
+                      </button>
 
-                  )
-                })}
+                    )
+                  })}
+                </div>
+
               </div>
 
-            </div>
 
+              <div className='w-full flex justify-start items-center mt-2 gap-2'>
+                <button onClick={() => setIsChangingIcon(!isChangingIcon)} className="relative shrink-0 rounded-md w-[64px] h-[64px] " style={{ "background": renderSpellIcon(icon_data.find(a => a.spellId === currentMacro?.icon)?.iconLocation) }}>
+                  {(isChangingIcon && currentMacro) && (
+                    <div className="bg_61p absolute left-[0px] top-[-16px] w-[420px] z-10 bg-neutral-700 rounded-md p-6 py-16 pb-4 pr-12">
+                      <div className="absolute left-0 top-[5px] w-full font-bold text-xl">Select an Icon</div>
+                      <div className=' flex  h-[300px]  justify-start items-start flex-wrap gap-[7px] overflow-y-scroll' >
+                        {spells.map((spell,) => {
+                          return (
+                            <button onClick={() => setCurrentMacro({ ...currentMacro, dirty: true, command: currentMacro?.command, objectId: currentMacro!.objectId, icon: spell.spellId, name: currentMacro!.name })} className="relative rounded-md w-[64px] h-[64px]" style={{ "background": renderSpellIcon(spell.iconLocation) }}>
 
-            <div className='w-full flex justify-start items-center mt-2 gap-2'>
-              <button onClick={() => setIsChangingIcon(!isChangingIcon)} className="relative shrink-0 rounded-md w-[64px] h-[64px] " style={{ "background": renderSpellIcon(icon_data.find(a => a.spellId === currentMacro?.icon)?.iconLocation) }}>
-                {(isChangingIcon && currentMacro) && (
-                  <div className="bg_61p absolute left-[0px] top-[-16px] w-[420px] z-10 bg-neutral-700 rounded-md p-6 py-16 pb-4 pr-12">
-                    <div className="absolute left-0 top-[5px] w-full font-bold text-xl">Select an Icon</div>
-                    <div className=' flex  h-[300px]  justify-start items-start flex-wrap gap-[7px] overflow-y-scroll' >
-                      {spells.map((spell,) => {
-                        return (
-                          <button onClick={() => setCurrentMacro({ ...currentMacro, dirty: true, command: currentMacro?.command, objectId: currentMacro!.objectId, icon: spell.spellId, name: currentMacro!.name })} className="relative rounded-md w-[64px] h-[64px]" style={{ "background": renderSpellIcon(spell.iconLocation) }}>
+                            </button>
 
-                          </button>
-
-                        )
-                      })}
-                    </div>
-                  </div>
-                )}
-              </button>
-              {currentMacro && (
-                <>
-                  <input value={currentMacro?.name} onChange={(e) => setCurrentMacro({ ...currentMacro, name: e.target.value, dirty: true })} className=' bg-transparent focus:outline-none focus:border-none  text-2xl' />
-
-                </>
-              )}
-
-            </div>
-            {currentMacro && (
-              <div className='mt-2 w-full'>
-                <div className='text-base text-left'>Enter Macro Commands:</div>
-                <div className="flex justify-start items-center gap-2 mb-2 flex-wrap">
-                  <DAoCButton className="py-3 text-sm" onClick={() => { setCommandHelper("cast") }}>Cast</DAoCButton>
-                  <DAoCButton className="py-3 text-sm" onClick={() => { setCommandHelper("style") }}>Style</DAoCButton>
-                  <DAoCButton className="py-3 text-sm" onClick={() => { setCommandHelper("target") }}>Target</DAoCButton>
-                </div>
-                <div className="relative w-full">
-                  <textarea placeholder='/target self                                                                        /cast spellname                                                                        /bind                                                                              /dance                                                                        /style style name' style={{ resize: "none" }} value={currentMacro?.command}
-                    onKeyUp={handleCursorPosition}
-                    onChange={(e) => { console.log("changed", e); setCurrentMacro({ ...currentMacro, command: e.target.value, dirty: true }) }} className='bg-neutral-800 w-full border-2 border-neutral-700 rounded-lg focus:border-neutral-500 focus:outline-none p-1 text-base' rows={8} />
-                  {commandHelper === "cast" && (
-                    <div className="absolute left-0 top-0 w-full bg-neutral-900">
-                      <div>Enter a spell to cast</div>
-                      <input className="text-black px-2" />
-                    </div>
-                  )}
-                  {commandHelper === "target" && (
-                    <div className="absolute left-0 top-0 w-full bg-neutral-900">
-                      <div>Select the type of target</div>
-                      <div className="w-full flex justify-between items-center gap-2 mb-2 flex-wrap">
-                        <button className="py-1 text-sm border border-neutral-600 rounded-md px-8" onClick={() => { addToMacro("/target self"); setCommandHelper("") }}>Self</button>
-                        <button className="py-1 text-sm border border-neutral-600 rounded-md px-8" onClick={() => { addToMacro("/target leader"); setCommandHelper("")  }}>Group Leader</button>
-                        <button className="py-1 text-sm border border-neutral-600 rounded-md px-8" onClick={() => { addToMacro("/target pet"); setCommandHelper("")  }}>Pet</button>
+                          )
+                        })}
                       </div>
                     </div>
                   )}
-                </div>
+                </button>
+                {currentMacro && (
+                  <>
+                    <input value={currentMacro?.name} onChange={(e) => setCurrentMacro({ ...currentMacro, name: e.target.value, dirty: true })} className=' bg-transparent focus:outline-none focus:border-none  text-2xl' />
+
+                  </>
+                )}
+
               </div>
-            )}
+              {currentMacro && (
+                <div className='mt-2 w-full'>
+                  <div className='text-base text-left'>Enter Macro Commands:</div>
+                  <div className="flex justify-start items-center gap-2 mb-2 flex-wrap">
+                    <DAoCButton className="py-3 text-sm" onClick={() => { setCommandHelper("cast") }}>Cast</DAoCButton>
+                    <DAoCButton className="py-3 text-sm" onClick={() => { setCommandHelper("style") }}>Style</DAoCButton>
+                    <DAoCButton className="py-3 text-sm" onClick={() => { setCommandHelper("target") }}>Target</DAoCButton>
+                  </div>
+                  <div className="relative w-full">
+                    <textarea placeholder='/target self                                                                        /cast spellname                                                                        /bind                                                                              /dance                                                                        /style style name' style={{ resize: "none" }} value={currentMacro?.command}
+                      onKeyUp={handleCursorPosition}
+                      onChange={(e) => { console.log("changed", e); setCurrentMacro({ ...currentMacro, command: e.target.value, dirty: true }) }} className='bg-neutral-800 w-full border-2 border-neutral-700 rounded-lg focus:border-neutral-500 focus:outline-none p-1 text-base' rows={8} />
+                    {commandHelper === "cast" && (
+                      <div className="absolute left-0 top-0 w-full bg-neutral-900">
+                        <div>Enter a spell to cast</div>
+                        <input className="text-black px-2" />
+                      </div>
+                    )}
+                    {commandHelper === "target" && (
+                      <div className="absolute left-0 top-0 w-full bg-neutral-900">
+                        <div>Select the type of target</div>
+                        <div className="w-full flex justify-between items-center gap-2 mb-2 flex-wrap">
+                          <button className="py-1 text-sm border border-neutral-600 rounded-md px-8" onClick={() => { addToMacro("/target self"); setCommandHelper("") }}>Self</button>
+                          <button className="py-1 text-sm border border-neutral-600 rounded-md px-8" onClick={() => { addToMacro("/target leader"); setCommandHelper("") }}>Group Leader</button>
+                          <button className="py-1 text-sm border border-neutral-600 rounded-md px-8" onClick={() => { addToMacro("/target pet"); setCommandHelper("") }}>Pet</button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+            <div className='mt-auto w-full flex justify-between items-center py-2'>
+              <DAoCButton onClick={() => { onCreateMacro() }} className='py-4'>Create Macro</DAoCButton>
+              <DAoCButton onClick={() => { saveMacro() }} className='py-4'>Save Macro</DAoCButton>
+            </div>
           </div>
-          <div className='mt-auto w-full flex justify-between items-center py-2'>
-            <DAoCButton onClick={() => { onCreateMacro() }} className='py-4'>Create Macro</DAoCButton>
-            <DAoCButton onClick={() => { saveMacro() }} className='py-4'>Save Macro</DAoCButton>
-          </div>
-        </div>
-      </main >
-    </div>
+        </main >
+      </div>
+    </BTUIWindow>
   )
 }
 export default Macros

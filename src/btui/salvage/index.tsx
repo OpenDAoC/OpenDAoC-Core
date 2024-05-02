@@ -14,10 +14,10 @@ import { getPlayerInfo } from '../api/player';
 import ItemTooltip from '../components/ItemTooltip';
 import Tooltip from 'rc-tooltip';
 import { Link } from 'react-router-dom';
-import { appWindow } from '@tauri-apps/api/window';
-import { useClientStore } from '../../store/clientStore';
+import { getCurrent } from '@tauri-apps/api/window';
 import { MessageType } from '../../websockets/MessageType';
 import { useListen } from '../../hooks/useListen';
+import BTUIWindow from '../components/BTUIWindow';
 
 
 function Salvage() {
@@ -49,7 +49,7 @@ function Salvage() {
       updatePlayerInfo();
     } else if (message.payload.Type == MessageType.ClientState) {
       //close the window when client state changes
-      appWindow.close();
+      getCurrent().close();
     }
   };
   useListen('websocketmessage', handleWebsocketMsg);
@@ -140,100 +140,91 @@ function Salvage() {
   const onClickSalvage = () => {
     salvageItems(selectedItemIds);
   }
-  const [isIngame, setIsIngame] = useState<boolean>(true);
-  const handleClientStateUpdate = (wspayload: any) => {
-    const { payload } = wspayload;
-    setIsIngame(payload === 4);
-  };
-  useListen('clientstateupdate', handleClientStateUpdate);
-
-  const isWindowActive = useClientStore((state) => state.isWindowActive);
-  const onContextMenu = async (e: any) => {
-    e.preventDefault();
-  }
   return (
-    <div className={`${isWindowActive && isIngame ? 'block' : 'pointer-events-none hidden'}`} onContextMenu={(e: any) => onContextMenu(e)}>
-      <main className="text-xs relative w-[461px] h-[756px] pl-[11px] pr-[34px] select-none bg_61p  overflow-y-auto  text-white text-base flex justify-start items-start gap-4">
-        <button data-tauri-drag-region className='absolute left-[0px] top-0 w-[20px] h-[20px] cursor-move'></button>
-        <button onClick={() => appWindow.close()} className='absolute right-[0px] top-0 w-[30px] h-[30px]'></button>
-        <div className='h-full w-full flex flex-col'>
-          <div data-tauri-drag-region className='flex justify-between items-center rounded-t-md p-2 pr-0 sticky top-0'>
-            <div className='text-lg font-bold'>Salvage</div>
-            <div className='flex justify-start items-center'>
+    <BTUIWindow width={461}>
+      <div id="mainBTUI">
+        <main className="text-xs relative w-[461px] h-[756px] pl-[11px] pr-[34px] select-none bg_61p  overflow-y-auto  text-white text-base flex justify-start items-start gap-4">
+          <button data-tauri-drag-region className='absolute left-[0px] top-0 w-[20px] h-[20px] cursor-move'></button>
+          <button onClick={() => getCurrent().close()} className='absolute right-[0px] top-0 w-[30px] h-[30px]'></button>
+          <div className='h-full w-full flex flex-col'>
+            <div data-tauri-drag-region className='flex justify-between items-center rounded-t-md p-2 pr-0 sticky top-0'>
+              <div className='text-lg font-bold'>Salvage</div>
+              <div className='flex justify-start items-center'>
 
-              <div>{playerInfo?.craftSkill}</div>
-              <div className="ml-2 bg-neutral-900 relative w-[100px] h-6 rounded-md">
-                <div className='absolute inset-0 text-sm mt-px'>{playerInfo?.craftSkillValue}/1100</div>
-                <div className="absolute inset-0 bg-yellow-500 h-6" style={{ width: '10%' }}></div>
+                <div>{playerInfo?.craftSkill}</div>
+                <div className="ml-2 bg-neutral-900 relative w-[100px] h-6 rounded-md">
+                  <div className='absolute inset-0 text-sm mt-px'>{playerInfo?.craftSkillValue}/1100</div>
+                  <div className="absolute inset-0 bg-yellow-500 h-6" style={{ width: '10%' }}></div>
+                </div>
               </div>
+
+            </div>
+            <div className='p-4 py-2'>
+              {inventoryItems.length === 0 && (<div className='text-center text-neutral-400 my-32'>Your inventory does not contain any salvageable items</div>)}
+
+              {inventoryItems.length > 0 && (
+                <>
+                  <div className='h-[460px] overflow-y-auto  w-[v500px] gap-0'>
+                    {slots.map((slot,) => {
+                      const item = inventoryItems[slot];
+                      return (
+                        <button className="flex justify-start items-center mt-1" onClick={() => onSelectItem(item)}>
+                          {!item && (
+                            <div className="w-[32px] h-[32px] bordser border-neutfral-500 rounded-full"></div>
+                          )}
+                          {item && (
+                            <>
+                              <Tooltip overlayClassName='pop-in pointer-events-none' destroyTooltipOnHide={true} placement="top" trigger={['hover']} overlay={<ItemTooltip playerLevel={playerInfo?.level || 1} showIcon={false} item={item} />}>
+                                <div className="flex justify-start items-center" style={{ filter: `brightness(${getBrightnessAmountForItem(item)}%)` }}>
+                                  <button style={{ background: getItemImageUrl2(item?.model, 1) }} className={`${selectedItemIds.includes(item.objectId) ? 'bordder-2 bordedr-neutral-100' : ''} relative rounded-sm cursor-pointer   w-[32px] h-[32px]`}>
+
+                                  </button>
+                                  <div className='ml-1'>{item.count > 1 ? item.count + ' ' + item.name + 's' : item.name}</div>
+                                </div>
+                              </Tooltip>
+                            </>
+                          )}
+                        </button>
+                      )
+                    })}
+                  </div>
+
+                  <div className="text-left mt-4 mb-2 text-yellow-500">You will gain:</div>
+                  <div className='w-f[500px] h-[150px] overflow-y-auto gap-0'>
+                    {materialsToReceive.map((item,) => (
+                      <div className='flex justify-start items-center'>
+                        <div className='p-2 text-center w-12'>{item.count}</div>
+                        <div style={{ background: getItemImageUrl2(item?.model, 1) }} className={`${selectedItemIds.includes(item.objectId) ? 'bordder-2 bordedr-neutral-100' : ''} relative rounded-lg cursor-pointer w-[32px] h-[32px]`}>
+                          {selectedItemIds.includes(item.objectId) && (<div className='absolute border-4 border-yellow-300 inset-0 w-full h-full rounded-lg'></div>)}
+                        </div>
+                        <div className='pl-1'>{item.name}</div>
+                      </div>
+                    ))}
+                  </div>
+
+                </>
+              )}
+
+            </div>
+            <div className="mt-8 flex justify-end items-center  w-full p-2 pr-0 mt-auto">
+
+
+              <DAoCButton disabled={selectedItemIds.length === 0} onClick={onClickSalvage} className='ml-4 w-32'>Salvage</DAoCButton>
             </div>
 
           </div>
-          <div className='p-4 py-2'>
-            {inventoryItems.length === 0 && (<div className='text-center text-neutral-400 my-32'>Your inventory does not contain any salvageable items</div>)}
+        </main >
 
-            {inventoryItems.length > 0 && (
-              <>
-                <div className='h-[460px] overflow-y-auto  w-[v500px] gap-0'>
-                  {slots.map((slot,) => {
-                    const item = inventoryItems[slot];
-                    return (
-                      <button className="flex justify-start items-center mt-1" onClick={() => onSelectItem(item)}>
-                        {!item && (
-                          <div className="w-[32px] h-[32px] bordser border-neutfral-500 rounded-full"></div>
-                        )}
-                        {item && (
-                          <>
-                            <Tooltip overlayClassName='pop-in pointer-events-none' destroyTooltipOnHide={true} placement="top" trigger={['hover']} overlay={<ItemTooltip playerLevel={playerInfo?.level || 1} showIcon={false} item={item} />}>
-                              <div className="flex justify-start items-center" style={{ filter: `brightness(${getBrightnessAmountForItem(item)}%)` }}>
-                                <button style={{ background: getItemImageUrl2(item?.model, 1) }} className={`${selectedItemIds.includes(item.objectId) ? 'bordder-2 bordedr-neutral-100' : ''} relative rounded-sm cursor-pointer   w-[32px] h-[32px]`}>
-
-                                </button>
-                                <div className='ml-1'>{item.count > 1 ? item.count + ' ' + item.name + 's' : item.name}</div>
-                              </div>
-                            </Tooltip>
-                          </>
-                        )}
-                      </button>
-                    )
-                  })}
-                </div>
-
-                <div className="text-left mt-4 mb-2 text-yellow-500">You will gain:</div>
-                <div className='w-f[500px] h-[150px] overflow-y-auto gap-0'>
-                  {materialsToReceive.map((item,) => (
-                    <div className='flex justify-start items-center'>
-                      <div className='p-2 text-center w-12'>{item.count}</div>
-                      <div style={{ background: getItemImageUrl2(item?.model, 1) }} className={`${selectedItemIds.includes(item.objectId) ? 'bordder-2 bordedr-neutral-100' : ''} relative rounded-lg cursor-pointer w-[32px] h-[32px]`}>
-                        {selectedItemIds.includes(item.objectId) && (<div className='absolute border-4 border-yellow-300 inset-0 w-full h-full rounded-lg'></div>)}
-                      </div>
-                      <div className='pl-1'>{item.name}</div>
-                    </div>
-                  ))}
-                </div>
-
-              </>
-            )}
-
-          </div>
-          <div className="mt-8 flex justify-end items-center  w-full p-2 pr-0 mt-auto">
-
-
-            <DAoCButton disabled={selectedItemIds.length === 0} onClick={onClickSalvage} className='ml-4 w-32'>Salvage</DAoCButton>
-          </div>
-
+        <div className='px-4 flex justify-start items-center'>
+          <Link to="/btui/craft">
+            <DAoCButton onClick={() => { }} className='w-32 rounded-b-lg'>Craft</DAoCButton>
+          </Link>
+          <Link to="/btui/salvage">
+            <DAoCButton disabled={true} onClick={() => { }} className='ml-4 w-32 rounded-b-lg'>Salvage</DAoCButton>
+          </Link>
         </div>
-      </main >
-
-      <div className='px-4 flex justify-start items-center'>
-        <Link to="/btui/craft">
-          <DAoCButton onClick={() => { }} className='w-32 rounded-b-lg'>Craft</DAoCButton>
-        </Link>
-        <Link to="/btui/salvage">
-          <DAoCButton disabled={true} onClick={() => { }} className='ml-4 w-32 rounded-b-lg'>Salvage</DAoCButton>
-        </Link>
       </div>
-    </div>
+    </BTUIWindow>
   )
 }
 
