@@ -329,6 +329,7 @@ namespace DOL.GS.API
                 });
             });
 
+            api.MapPost("/choose-craft-skill", async c => await ChooseCraftSkill.Handle(c));
             api.MapPost("/merchant/buy-ingredients", async c => await BuyCraftIngredients.Handle(c));
             api.MapPost("/craft-item", async c => await CraftItem.Handle(c));
             api.MapPost("/salvage-items", async c => await SalvageItems.Handle(c));

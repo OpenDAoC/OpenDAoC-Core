@@ -127,6 +127,15 @@ using log4net;
 
 namespace DOL.GS.SalvageCalc
 {
+    public enum ESalvageMaterialType : int
+    {
+        Cloth = 1,
+        Leather = 1,
+        Strips = 2,
+        Wood = 3,
+        Metal = 4,
+
+    }
     public struct SalvageReturn
     {
         /// <summary>
@@ -2137,6 +2146,34 @@ namespace DOL.GS.SalvageCalc
                         break;
                 }
 
+            switch (ObjectType)
+            {
+                case (int)eObjectType.Magical:
+                    switch (ItemType)
+                    {
+                        case (int)eInventorySlot.LeftRing:
+                        case (int)eInventorySlot.RightRing:
+                        case (int)eInventorySlot.LeftBracer:
+                        case (int)eInventorySlot.RightBracer:
+                        case (int)eInventorySlot.Jewelry:
+                        case (int)eInventorySlot.Neck:
+                            MaterialType = (int)ESalvageMaterialType.Metal;
+                            MaterialSize = 1;
+                            Yield.Count = 1;
+                            break;
+                        case (int)eInventorySlot.Cloak:
+                            MaterialType = (int)ESalvageMaterialType.Cloth;
+                            MaterialSize = 1;
+                            Yield.Count = 1;
+                            break;
+                        case (int)eInventorySlot.Waist:
+                            MaterialType = (int)ESalvageMaterialType.Leather;
+                            MaterialSize = 1;
+                            Yield.Count = 1;
+                            break;
+                    }
+                    break;
+            }
             #endregion
 
 
@@ -2319,9 +2356,12 @@ namespace DOL.GS.SalvageCalc
             }
 
             Yield.Count = (int) (Yield.Count * Properties.SALVAGE_YIELD_MULTIPLIER);
+            if (Item.Object_Type == (int)eObjectType.Magical)
+            {
+                Yield.Count = 1;
+            }
 
             #region AtlasROGs
-                
             if (Description.Contains("Atlas ROG"))
             {
                 Yield.Count = 2;

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using DOL.Database;
+using DOL.GS.API;
 using DOL.GS.PacketHandler;
 
 namespace DOL.GS
@@ -300,17 +301,36 @@ namespace DOL.GS
 				m_player.OnItemEquipped(item, eInventorySlot.Invalid);
 
 			(item as IGameInventoryItem)?.OnReceive(m_player);
-			return true;
+
+			if (m_player is BTPlayer p)
+				p.WebSocket.SendUpdateInventory();
+            return true;
 		}
 
-		public override bool RemoveItem(DbInventoryItem item)
-		{
-			return RemoveItem(item, true);
+        public override bool AddTemplate(DbInventoryItem sourceItem, int count, eInventorySlot minSlot, eInventorySlot maxSlot)
+        {
+            bool added = base.AddTemplate(sourceItem, count, minSlot, maxSlot);
+			if (added)
+			{
+
+                if (m_player is BTPlayer p)
+                    p.WebSocket.SendUpdateInventory();
+            }
+			return added;
+        }
+
+        public override bool RemoveItem(DbInventoryItem item)
+        {
+            if (m_player is BTPlayer p)
+                p.WebSocket.SendUpdateInventory();
+            return RemoveItem(item, true);
 		}
 
 		public override bool RemoveItemWithoutDbDeletion(DbInventoryItem item)
-		{
-			return RemoveItem(item, false);
+        {
+            if (m_player is BTPlayer p)
+                p.WebSocket.SendUpdateInventory();
+            return RemoveItem(item, false);
 		}
 
 		private bool RemoveItem(DbInventoryItem item, bool markForDeletion)
@@ -353,7 +373,9 @@ namespace DOL.GS
 				m_player.SwitchQuiver(eActiveQuiverSlot.None, true);
 
 			(item as IGameInventoryItem)?.OnLose(m_player);
-			return true;
+            if (m_player is BTPlayer p)
+                p.WebSocket.SendUpdateInventory();
+            return true;
 		}
 
 		public override bool AddCountToStack(DbInventoryItem item, int count)
@@ -366,7 +388,9 @@ namespace DOL.GS
 				return false;
 			}
 
-			return base.AddCountToStack(item, count);
+            if (m_player is BTPlayer p)
+                p.WebSocket.SendUpdateInventory();
+            return base.AddCountToStack(item, count);
 		}
 
 		public override bool RemoveCountFromStack(DbInventoryItem item, int count)
@@ -382,7 +406,9 @@ namespace DOL.GS
 			if (item.Count <= 0)
 				item.PendingDatabaseAction = PendingDatabaseAction.DELETE;
 
-			return base.RemoveCountFromStack(item, count);
+            if (m_player is BTPlayer p)
+                p.WebSocket.SendUpdateInventory();
+            return base.RemoveCountFromStack(item, count);
 		}
 
 		#endregion Add/Remove

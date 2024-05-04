@@ -66,15 +66,14 @@ namespace DOL.GS
 		{
             DbSalvageYield salvageYield = null;
 
-			if (!IsAllowedToBeginWork(player, item))
+            if (!IsAllowedToBeginWork(player, item))
 			{
 				return 0;
-			}
+            }
+            // int salvageLevel = CraftingMgr.GetItemCraftLevel(item) / 100;
+            // if(salvageLevel > 9) salvageLevel = 9; // max 9
 
-			// int salvageLevel = CraftingMgr.GetItemCraftLevel(item) / 100;
-			// if(salvageLevel > 9) salvageLevel = 9; // max 9
-
-			var whereClause = WhereClause.Empty;
+            var whereClause = WhereClause.Empty;
 
 			// if (item.SalvageYieldID == 0)
 			// {
@@ -147,8 +146,8 @@ namespace DOL.GS
 				}
 			}
 			else
-			{
-				var sCalc = new SalvageCalculator();
+            {
+                var sCalc = new SalvageCalculator();
 				
 				var ReturnSalvage = sCalc.GetSalvage(player, item);
 				if (item.PackageID == "trashloot")
@@ -158,7 +157,7 @@ namespace DOL.GS
 				salvageYield = new DbSalvageYield();
 				salvageYield.Count = ReturnSalvage.Count;
 				salvageYield.MaterialId_nb = (string) ReturnSalvage.ID;
-			}
+            }
 
 			if (salvageYield.MaterialId_nb == "")
 			{
@@ -196,7 +195,7 @@ namespace DOL.GS
 			player.CraftTimer.Properties.SetProperty(SALVAGED_ITEM, item);
 			player.CraftTimer.Properties.SetProperty(SALVAGE_YIELD, salvageYield);
 
-			player.CraftTimer.Start(seconds * 1000);
+            player.CraftTimer.Start(seconds * 1000);
 			return 1;
 		}
 		
@@ -227,7 +226,7 @@ namespace DOL.GS
             Multiplier = Multiplier > 99 ? 100 : Multiplier;//Not more then 100
 
             //Magic items cannot be salvaged so give them cloth value
-            item.Object_Type = item.Object_Type == 41 ? 32 : item.Object_Type;
+            //item.Object_Type = item.Object_Type == 41 ? 32 : item.Object_Type;
 
 			/*
             int Percent = (int) player.GetCraftingSkillValue(CraftingMgr.GetSecondaryCraftingSkillToWorkOnItem(item)) * 100 / CraftingMgr.GetItemCraftLevel(item);
@@ -605,9 +604,8 @@ namespace DOL.GS
 					player.Out.SendMessage("This item cannot be salvaged.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return false;
 			}
-
-			// using negative numbers to indicate item cannot be salvaged
-			if (item.SalvageYieldID < 0)
+            // using negative numbers to indicate item cannot be salvaged
+            if (item.SalvageYieldID < 0)
 			{
 				if (!mute)
 					player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client, "Salvage.BeginWork.NoSalvage", item.Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
