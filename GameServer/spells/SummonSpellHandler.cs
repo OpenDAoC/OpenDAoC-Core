@@ -143,6 +143,7 @@ namespace DOL.GS.Spells
 			m_pet.Heading = heading;
 			m_pet.CurrentRegion = region;
 			m_pet.Realm = Caster.Realm;
+			m_pet.SetPetLevel();
 
 			if (m_isSilent)
 				m_pet.IsSilent = true;
