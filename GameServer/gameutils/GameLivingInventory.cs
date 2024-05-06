@@ -1241,7 +1241,7 @@ namespace DOL.GS
 		/// <summary>
 		/// Commits changes if all started changes are finished
 		/// </summary>
-		public void CommitChanges()
+		public virtual void CommitChanges()
 		{
 			int changes = Interlocked.Decrement(ref m_changesCounter);
 			if (changes < 0)

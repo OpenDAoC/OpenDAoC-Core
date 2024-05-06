@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using DOL.Database;
 using DOL.GS.API;
 using DOL.GS.PacketHandler;
@@ -32,12 +33,18 @@ namespace DOL.GS
 		{
 			m_player = player;
 		}
-		/// <summary>
-		/// Loads the inventory from the DataBase
-		/// </summary>
-		/// <param name="inventoryID">The inventory ID</param>
-		/// <returns>success</returns>
-		public override bool LoadFromDatabase(string inventoryID)
+
+        public override void CommitChanges()
+        {
+            base.CommitChanges();
+            (this.m_player as BTPlayer).WebSocket.SendUpdateInventory();
+        }
+        /// <summary>
+        /// Loads the inventory from the DataBase
+        /// </summary>
+        /// <param name="inventoryID">The inventory ID</param>
+        /// <returns>success</returns>
+        public override bool LoadFromDatabase(string inventoryID)
 		{
 			lock (LockObject)
 			{
@@ -302,8 +309,6 @@ namespace DOL.GS
 
 			(item as IGameInventoryItem)?.OnReceive(m_player);
 
-			if (m_player is BTPlayer p)
-				p.WebSocket.SendUpdateInventory();
             return true;
 		}
 
@@ -312,24 +317,17 @@ namespace DOL.GS
             bool added = base.AddTemplate(sourceItem, count, minSlot, maxSlot);
 			if (added)
 			{
-
-                if (m_player is BTPlayer p)
-                    p.WebSocket.SendUpdateInventory();
             }
 			return added;
         }
 
         public override bool RemoveItem(DbInventoryItem item)
         {
-            if (m_player is BTPlayer p)
-                p.WebSocket.SendUpdateInventory();
             return RemoveItem(item, true);
 		}
 
 		public override bool RemoveItemWithoutDbDeletion(DbInventoryItem item)
         {
-            if (m_player is BTPlayer p)
-                p.WebSocket.SendUpdateInventory();
             return RemoveItem(item, false);
 		}
 
@@ -373,8 +371,7 @@ namespace DOL.GS
 				m_player.SwitchQuiver(eActiveQuiverSlot.None, true);
 
 			(item as IGameInventoryItem)?.OnLose(m_player);
-            if (m_player is BTPlayer p)
-                p.WebSocket.SendUpdateInventory();
+
             return true;
 		}
 
@@ -387,9 +384,6 @@ namespace DOL.GS
 
 				return false;
 			}
-
-            if (m_player is BTPlayer p)
-                p.WebSocket.SendUpdateInventory();
             return base.AddCountToStack(item, count);
 		}
 
@@ -406,8 +400,6 @@ namespace DOL.GS
 			if (item.Count <= 0)
 				item.PendingDatabaseAction = PendingDatabaseAction.DELETE;
 
-            if (m_player is BTPlayer p)
-                p.WebSocket.SendUpdateInventory();
             return base.RemoveCountFromStack(item, count);
 		}
 

@@ -54,7 +54,7 @@ namespace DOL.GS
             {
                 enhancer
             };
-            
+            /*
             foreach (var near in player.GetPlayersInRadius(500))
             {
                 if (near.Name == player.Name) continue;
@@ -66,7 +66,7 @@ namespace DOL.GS
                     Items = enhancerItems.Select(a => new EnhanceItem(a, player, craftSkill)).ToList()
                 };
                 players.Add(nearByEnhance);
-            }
+            }*/
             string crafterName = EnhancementManager.GetCrafterName(player.CraftingPrimarySkill);
             await c.Response.WriteAsJsonAsync(new
             {
