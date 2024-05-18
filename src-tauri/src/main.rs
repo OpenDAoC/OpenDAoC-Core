@@ -208,6 +208,7 @@ async fn download_files_from_patchlist() -> Result<()> {
 }*/
 fn main() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_dialog::init())

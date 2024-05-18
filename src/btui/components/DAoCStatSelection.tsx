@@ -1,6 +1,6 @@
 
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import propertyData from './../../data/property_data.json';
 const availablePropertyies: any[] = propertyData.filter(a => {
     if (a.name >= 98 && a.name <= 114) return false; //catacombs
@@ -21,8 +21,7 @@ export default function DAoCStatSelection({ ref, refType }: Props) {
 
 
 
-    const [showSelectStat, setShowSelectStat] = useState<boolean>(false);
-    const filterRef = useRef<HTMLInputElement>(null);
+    const [showSelectStat, setShowSelectStat] = useState<boolean>(false); 
 
     const [filter, setFilter] = useState<string>("");
     const [filteredStats, setFilteredStats] = useState<any[]>(availablePropertyies);
@@ -49,7 +48,7 @@ export default function DAoCStatSelection({ ref, refType }: Props) {
 
             </div>
             <div>
-                <input type='number' ref={ref} min={0} max={999} onChange={(e) => { }} className={`daocInputSmaller`} />
+                <input type='number' ref={ref} min={0} max={999} onChange={(_) => { }} className={`daocInputSmaller`} />
 
             </div>
         </div>

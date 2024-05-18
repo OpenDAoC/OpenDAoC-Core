@@ -20,7 +20,7 @@
     ]
   },
   "productName": "Blackthorn Launcher",
-  "version": "0.1.1",
+  "version": "0.1.7",
   "identifier": "com.blackthorn",
   "plugins": {
     "updater": {

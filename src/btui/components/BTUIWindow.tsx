@@ -1,4 +1,3 @@
-import { getCurrent } from "@tauri-apps/api/webview";
 import { getCurrent as getCurrentWindow } from '@tauri-apps/api/window';
 import { useEffect, useState } from "react";
 import { useClientStore } from "../../store/clientStore";
@@ -34,10 +33,9 @@ export default function BTUIWindow({ children, width }: Props) {
                 return;
             }
             console.log("container", container);
-            const textScale = window.devicePixelRatio; 
+            const textScale = window.devicePixelRatio;
 
-            const webViewSize = await getCurrent().size();
-            var offsetWidth = 0 + (width* textScale);
+            var offsetWidth = 0 + (width * textScale);
             var offsetHeight = 0 + container.clientHeight * textScale;
             console.log("autosize: eChanging window size to " + offsetWidth + " (" + width + ")", {
                 clientWidth: container.clientWidth,
@@ -52,7 +50,7 @@ export default function BTUIWindow({ children, width }: Props) {
 
         }
         dstuff();
-    }, [children]);
+    }, []);
 
     useEffect(() => {
         try {
@@ -70,12 +68,12 @@ export default function BTUIWindow({ children, width }: Props) {
         }
     }, [isWindowActive]);
 
-    const onContextMenu = async (e: any) => {
+    const onContextMenu = async (_: any) => {
         //e.preventDefault();
     }
 
     return (
-        <> 
+        <>
             <main className={`${isWindowActive && isIngame ? 'block' : 'pointer-events-none  hidden'}`} onContextMenu={(e: any) => onContextMenu(e)}>
                 {children}
             </main>

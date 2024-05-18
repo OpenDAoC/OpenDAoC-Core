@@ -362,7 +362,7 @@ function AuctionHouse() {
           <ToastContainer />
           {toggledTab === "browse" && (
             <div className='h-[620px]  rounded-md  rounded-bl-none'>
-              <div className='font-bold rounded-lg py-1 text-center outlineText'>
+              <div data-tauri-drag-region className='font-bold rounded-lg py-1 text-center outlineText'>
                 Market Explorer
               </div>
               <div className='text-left flex justify-start items-center p-2 px-2 gap-8 border-b border-neutral-700'>

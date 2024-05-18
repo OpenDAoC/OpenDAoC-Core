@@ -16,7 +16,6 @@ export default function LauncherProvider({  }: Props) {
         async () => {
             if (isInExecutable()) {
                 const daocActive: boolean = await invoke("is_daoc_active");
-                console.log("daocActive", daocActive);
                 const storeisWindowActive = useClientStore.getState().isWindowActive
                 if (daocActive !== storeisWindowActive) {
                     //emit("daocActiveChanged", daocActive)

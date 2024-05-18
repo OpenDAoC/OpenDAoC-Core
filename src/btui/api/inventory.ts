@@ -2,11 +2,8 @@ import { CONFIG } from "../../config";
 import { getBTToken } from "../../main";
 import { httpGet, httpPost } from "../../http/http";
 
-export const getInventoryItems = async () => {
-    console.log("getInventoryItems");
-    console.log("getInventoryItems");
-    console.log("GetInventoryItems", await getBTToken());
-    console.log("GetInventoryItems", await getBTToken());
+export const getInventoryItems = async () => { 
+    console.log("GetInventoryItems called", await getBTToken());
 
     const data = await httpGet(`http://${CONFIG.SERVER_IP}:5000/backpackItems`);
     console.log("invitems", data);

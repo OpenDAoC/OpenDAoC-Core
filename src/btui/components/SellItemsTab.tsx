@@ -80,7 +80,7 @@ export default function SellItemsTab({ error }: Props) {
     }
     return (
         <div className='h-[620px]'>
-            <div className='font-bold rounded-lg py-1 text-center outlineText'>
+            <div data-tauri-drag-region className='font-bold rounded-lg py-1 text-center outlineText'>
                 Market Explorer
             </div>
             <div className='text-left flex justify-start items-center p-2 px-2 gap-4 border border-neutral-700'>

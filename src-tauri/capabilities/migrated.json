@@ -7,9 +7,34 @@
     "/btui/craft",
     "/btui/enhance",
     "/btui/salvage",
-    "/btui/macros"
+    "/btui/macros",
+    "/btui/auctionhouse"
   ],
   "permissions": [
+    {
+      "identifier": "shell:allow-execute",
+      "allow": [
+        {
+          "name": "opendaoc",
+          "cmd": "connect.exe",
+          "args": [
+            {
+              "validator": "\\S+"
+            },
+            {
+              "validator": "\\S+"
+            },
+            {
+              "validator": "\\S+"
+            },
+            {
+              "validator": "\\S+"
+            }
+          ],
+          "sidecar": false
+        }
+      ]
+    },
     "path:default",
     "event:default",
     "window:default",
@@ -29,6 +54,7 @@
     "webview:allow-set-webview-size",
     "webview:allow-create-webview-window",
     "webview:allow-webview-size",
+    "webview:allow-webview-close",
     {
       "identifier": "fs:scope",
       "allow": [
@@ -47,6 +73,9 @@
       "allow": [
         {
           "url": "http://localhost:5000/*"
+        },
+        {
+          "url": "http://49.13.73.75:5000/*"
         }
       ]
     },
@@ -55,6 +84,9 @@
       "allow": [
         {
           "url": "http://localhost:5000/*"
+        },
+        {
+          "url": "http://49.13.73.75:5000/*"
         }
       ]
     },
@@ -63,8 +95,12 @@
       "allow": [
         {
           "url": "http://localhost:5001/*"
+        },
+        {
+          "url": "http://49.13.73.75:5001/*"
         }
       ]
-    }
+    },
+    "shell:default"
   ]
 }

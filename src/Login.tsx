@@ -10,7 +10,7 @@ import { MessageType } from "./websockets/MessageType";
 import { openWindow } from "./websockets/handlers/OpenWindowHandler";
 import { Command } from '@tauri-apps/plugin-shell'
 import { CONFIG } from "./config";
-import { getVersion } from '@tauri-apps/plugin-app';
+import { getTauriVersion, getVersion } from '@tauri-apps/api/app';
 import * as fs from "@tauri-apps/plugin-fs";
 import { readTextFile, exists, mkdir, BaseDirectory } from '@tauri-apps/plugin-fs';
 import { message, open } from '@tauri-apps/plugin-dialog';
@@ -171,7 +171,6 @@ function Login() {
         lastMsg = "Got token";
         console.log("TOKEN I NRUST", token2);
         console.log("tokentokentokentoken", token);
-        const win: any = window;
         if (true) {
           console.log("TAUUUUUUUUUUUUUURRRRRIII");
           lastMsg = "Connecting to websocket";

@@ -470,7 +470,6 @@ function Craft() {
   const getCraftSkill = () => {
     if (!chosenCraftSkill) return "";
     //
-    console.log("getCraftSKill", playerInfo);
     switch (chosenCraftSkill) {
       case "Armorcrafting":
         return playerInfo?.craftSkills["ArmorCrafting"];
