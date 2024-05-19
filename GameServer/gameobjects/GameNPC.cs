@@ -3076,10 +3076,7 @@ namespace DOL.GS
 		/// <param name="target"></param>
 		public void SwitchToMelee(GameObject target)
 		{
-			// Tolakram: Order is important here.  First StopAttack, then switch weapon
-			StopFollowing();
 			attackComponent.StopAttack();
-
 			DbInventoryItem twohand = Inventory.GetItem(eInventorySlot.TwoHandWeapon);
 			DbInventoryItem righthand = Inventory.GetItem(eInventorySlot.RightHandWeapon);
 
@@ -3089,7 +3086,8 @@ namespace DOL.GS
 			{
 				if (Util.Chance(50))
 					SwitchWeapon(eActiveWeaponSlot.TwoHanded);
-				else SwitchWeapon(eActiveWeaponSlot.Standard);
+				else
+					SwitchWeapon(eActiveWeaponSlot.Standard);
 			}
 			else
 				SwitchWeapon(eActiveWeaponSlot.Standard);
@@ -3403,10 +3401,7 @@ namespace DOL.GS
 					DbInventoryItem invitem;
 
 					if (lootTemplate is DbItemUnique)
-					{
-						GameServer.Database.AddObject(lootTemplate);
 						invitem = GameInventoryItem.Create(lootTemplate as DbItemUnique);
-					}
 					else
 						invitem = GameInventoryItem.Create(lootTemplate);
 

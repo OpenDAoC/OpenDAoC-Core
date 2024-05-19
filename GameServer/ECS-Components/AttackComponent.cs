@@ -383,7 +383,8 @@ namespace DOL.GS
             }
             else
             {
-                double speed = NpcWeaponSpeed() * 100 * (1.0 - (owner.GetModified(eProperty.Quickness) - 60) / 500.0);
+                double speed = NpcWeaponSpeed(mainWeapon) * 100 * (1.0 - (owner.GetModified(eProperty.Quickness) - 60) / 500.0);
+
                 if (owner is GameSummonedPet pet)
                 {
                     if (pet != null)
@@ -421,21 +422,16 @@ namespace DOL.GS
         }
 
         /// <summary>
-        /// Gets the speed of a NPC's weapon, based on its ActiveWeaponSlot.
-        /// DbInventoryItem.SPD_ABS isn't set for NPCs, so this method must be used instead.
+        /// InventoryItem.SPD_ABS isn't set for NPCs, so this method must be used instead.
         /// </summary>
-        public int NpcWeaponSpeed()
+        public static int NpcWeaponSpeed(DbInventoryItem weapon)
         {
-            switch (owner.ActiveWeaponSlot)
+            return weapon?.SlotPosition switch
             {
-                default:
-                case eActiveWeaponSlot.Standard:
-                    return 30;
-                case eActiveWeaponSlot.TwoHanded:
-                    return 40;
-                case eActiveWeaponSlot.Distance:
-                    return 45;
-            }
+                Slot.TWOHAND => 40,
+                Slot.RANGED => 45,
+                _ => 30,
+            };
         }
 
         public double AttackDamage(DbInventoryItem weapon, out double damageCap)
@@ -503,7 +499,7 @@ namespace DOL.GS
             }
             else
             {
-                double damage = (1.0 + owner.LevelToUse / Properties.PVE_MOB_DAMAGE_F1 + owner.LevelToUse * owner.LevelToUse / Properties.PVE_MOB_DAMAGE_F2) * NpcWeaponSpeed() * 0.1;
+                double damage = (1.0 + owner.LevelToUse / Properties.PVE_MOB_DAMAGE_F1 + owner.LevelToUse * owner.LevelToUse / Properties.PVE_MOB_DAMAGE_F2) * NpcWeaponSpeed(weapon) * 0.1;
 
                 if (weapon == null ||
                     weapon.SlotPosition == Slot.RIGHTHAND ||
@@ -767,8 +763,8 @@ namespace DOL.GS
                     }
                 }
             }
-            else if (owner is GameNPC && m_startAttackTarget != null)
-                NpcStartAttack(m_startAttackTarget);
+            else if (owner is GameNPC)
+                NpcStartAttack();
             else
                 LivingStartAttack();
         }
@@ -783,18 +779,6 @@ namespace DOL.GS
 
             if (owner.ActiveWeaponSlot == eActiveWeaponSlot.Distance)
             {
-                // NPCs aren't allowed to prepare their ranged attack while moving or out of range.
-                if (owner is GameNPC npcOwner)
-                {
-                    if (!npcOwner.IsWithinRadius(npcOwner.TargetObject, AttackRange - 30))
-                    {
-                        StopAttack();
-                        return false;
-                    }
-                    else if (npcOwner.IsMoving)
-                        npcOwner.StopMoving();
-                }
-
                 if (owner.rangeAttackComponent.RangedAttackState != eRangedAttackState.Aim && attackAction.CheckInterruptTimer())
                     return false;
 
@@ -805,18 +789,12 @@ namespace DOL.GS
             return true;
         }
 
-        private void NpcStartAttack(GameObject attackTarget)
+        private void NpcStartAttack()
         {
             GameNPC npc = owner as GameNPC;
 
-            if (npc.FollowTarget != attackTarget)
-            {
-                npc.StopMoving();
-                npc.TurnTo(attackTarget);
-            }
-
-            npc.FireAmbientSentence(GameNPC.eAmbientTrigger.fighting, attackTarget);
-            npc.TargetObject = attackTarget;
+            npc.FireAmbientSentence(GameNPC.eAmbientTrigger.fighting, m_startAttackTarget);
+            npc.TargetObject = m_startAttackTarget;
 
             if (npc.Brain is IControlledBrain brain)
             {
@@ -824,16 +802,35 @@ namespace DOL.GS
                     return;
             }
 
-            LivingStartAttack();
-
-            if (AttackState)
+            // NPCs aren't allowed to prepare their ranged attack while moving or out of range.
+            if (npc.ActiveWeaponSlot == eActiveWeaponSlot.Distance)
             {
-                // Archer mobs sometimes bug and keep trying to fire at max range unsuccessfully so force them to get just a tad closer.
-                if (npc.ActiveWeaponSlot == eActiveWeaponSlot.Distance)
-                    npc.Follow(attackTarget, AttackRange - 30, npc.StickMaximumRange);
-                else
-                    npc.Follow(attackTarget, npc.StickMinimumRange, npc.StickMaximumRange);
+                if (!npc.IsWithinRadius(npc.TargetObject, AttackRange - 30))
+                {
+                    StopAttack();
+                    npc.Follow(m_startAttackTarget, npc.StickMinimumRange, npc.StickMaximumRange);
+                    return;
+                }
+
+                if (npc.IsMoving)
+                    npc.StopMoving();
             }
+
+            if (LivingStartAttack())
+            {
+                if (m_startAttackTarget != npc.FollowTarget)
+                {
+                    if (npc.IsMoving)
+                        npc.StopMoving();
+
+                    if (npc.ActiveWeaponSlot == eActiveWeaponSlot.Distance)
+                        npc.TurnTo(m_startAttackTarget);
+
+                    npc.Follow(m_startAttackTarget, npc.StickMinimumRange, npc.StickMaximumRange);
+                }
+            }
+            else if (npc.ActiveWeaponSlot == eActiveWeaponSlot.Distance)
+                npc.TurnTo(m_startAttackTarget);
         }
 
         public void StopAttack()
