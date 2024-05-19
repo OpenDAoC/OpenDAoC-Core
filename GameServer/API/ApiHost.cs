@@ -405,7 +405,8 @@ namespace DOL.GS.API
                     return;
                 }
                 Console.WriteLine("Trying to buy " + dto.objectId);
-                DbInventoryItem item = GameServer.Database.SelectObject<DbInventoryItem>(DB.Column("Inventory_ID").IsEqualTo(dto.objectId));
+
+                DbInventoryItem item = player.Inventory.AllItems.Where(a => a.ObjectId == dto.objectId).FirstOrDefault();
                 if (item == null)
                 {
                     await c.Response.WriteAsJsonAsync(new
@@ -451,8 +452,10 @@ namespace DOL.GS.API
                 Console.WriteLine($"Listed item for sale {item.ObjectId}");
 
                 MarketCache.AddItem(item);
-                GameServer.Database.SaveObject(item);
+                player.Inventory.SaveIntoDatabase(player.InternalID);
 
+                item.Dirty = true;
+                GameServer.Database.SaveObject(item);
                 await c.Response.WriteAsJsonAsync(new
                 {
                     success = true,

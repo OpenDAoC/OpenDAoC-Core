@@ -122,6 +122,7 @@ namespace DOL.GS
 
             MarketCache.RemoveItem(item);
             DOL.GS.GameServer.Database.SaveObject(item);
+            player.Inventory.SaveIntoDatabase(player.InternalID);
 
             DBMail mail = new DBMail()
             {
