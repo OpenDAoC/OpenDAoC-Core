@@ -5288,7 +5288,7 @@ namespace DOL.GS
                 }
                 else if (Level < MaxLevel && Experience >= ExperienceForNextLevel)
                 {
-                    Level++;
+                    Level++; 
                 }
             }
 

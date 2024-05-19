@@ -1,5 +1,6 @@
 using DOL.Database;
 using DOL.GS;
+using DOL.GS.PacketHandler;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -32,8 +33,9 @@ namespace DOL.GS
 
             controller = npcs.Where(a => a is ExploratonAreaControllerNPC).FirstOrDefault();*/
         }
-        public override void OnPlayerEnter(GamePlayer player)
+        public override void OnPlayerEnter(GamePlayer p)
         {
+            BTPlayer player = p as BTPlayer;
             TryLinkToController();
             if (controller == null)
             {
@@ -42,7 +44,7 @@ namespace DOL.GS
                 return;
             }
 
-            DBPlayerExplored dbEntity = GameServer.Database.SelectObject<DBPlayerExplored>(DB.Column("PlayerID").IsEqualTo(player.DBCharacter.ObjectId).And(DB.Column("EntityID").IsEqualTo(controller.InternalID)));
+            DBPlayerExplored dbEntity =  GameServer.Database.SelectObject<DBPlayerExplored>(DB.Column("PlayerID").IsEqualTo(player.DBCharacter.ObjectId).And(DB.Column("EntityID").IsEqualTo(controller.InternalID)));
             if (dbEntity != null)
             {
                // player.Say("I already discovered this area (nerd)");
@@ -69,9 +71,25 @@ namespace DOL.GS
                 } else if (player.Level <= 50) {
                     mult = 10;
                 }
-
+                 
+                long currentLevelExp = player.ExperienceForNextLevel - player.ExperienceForCurrentLevel;
                 long xp = GameServer.ServerRules.GetExperienceForLiving(player.Level) * mult;
-                player.GainExperience(eXPSource.Quest, xp);
+                long maxEnhanceExpThisLevel = currentLevelExp / 5;
+                if (player.Settings.ExplorationExpThisLevel + xp > maxEnhanceExpThisLevel)
+                {
+                    xp = maxEnhanceExpThisLevel - player.Settings.ExplorationExpThisLevel;
+                    player.Out.SendMessage($"You have reached the maximum amount of experience you can gain from exploring for this level!", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
+                }
+                /*
+                player.Out.SendMessage($"Exploration xp this lvl: {player.Settings.ExplorationExpThisLevel.ToString("N0")}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                player.Out.SendMessage($"maxEnhanceExpThisLevel: {maxEnhanceExpThisLevel.ToString("N0")}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                player.Out.SendMessage($"currentLevelExp: {currentLevelExp.ToString("N0")}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                player.Out.SendMessage($"GAINED: {(player.Experience - player.ExperienceForCurrentLevel).ToString("N0")}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);*/
+                if (xp > 0)
+                {
+                    player.GainExperience(eXPSource.Exploration, xp);
+                }
+
             }
             base.OnPlayerEnter(player);
         }

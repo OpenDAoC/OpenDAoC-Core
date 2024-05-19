@@ -210,7 +210,7 @@ namespace DOL.GS
 			return item.Quality - 92;
 		}
 
-        public override EnhancementPreviewResponse PreviewEnhancement(GamePlayer player, GameInventoryItem weapon, bool inclBars)
+        public override EnhancementPreviewResponse PreviewEnhancement(BTPlayer player, GameInventoryItem weapon, bool inclBars)
         {
             EnhancementPreviewResponse response = base.PreviewEnhancement(player, weapon, inclBars);
             if (!string.IsNullOrEmpty(response.Error)) return response;
@@ -255,7 +255,7 @@ namespace DOL.GS
             return response;
         }
 
-        public override EnhancementResult EnhanceItem(GamePlayer player, EnhancementPreview preview, DbItemUnique weapon)
+        public override EnhancementResult EnhanceItem(GamePlayer player, EnhancementPreview preview, DbItemUnique weapon, GameInventoryItem originalItem)
         {
             if (EnhancementSpells.Count == 0)
             {

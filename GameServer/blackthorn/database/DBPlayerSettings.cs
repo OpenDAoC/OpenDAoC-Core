@@ -33,6 +33,7 @@ namespace DOL.Database
     {
         private string m_playerId;
         private long m_worldCmMoney;
+        private long m_ExplorationExpThisLevel;
 
         [DataElement(AllowDbNull = false, Index = true)]
         [PrimaryKey]
@@ -61,7 +62,31 @@ namespace DOL.Database
             }
         }
 
+        [DataElement(AllowDbNull = false)]
+        public long CraftExpThisLevel
+        { 
+            get;
+            set;
+        }
 
+        [DataElement(AllowDbNull = false)]
+        public long EnhanceExpThisLevel
+        {
+            get;
+            set;
+        }
+        [DataElement(AllowDbNull = false)]
+        public long ExplorationExpThisLevel
+        {
+            get
+            {
+                return m_ExplorationExpThisLevel;
+            }
+            set
+            {
+                m_ExplorationExpThisLevel = value;
+            }
+        }
         [ScriptLoadedEvent]
         public static void OnScriptCompiled(DOLEvent e, object sender, EventArgs args)
         {

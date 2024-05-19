@@ -68,7 +68,7 @@ namespace DOL.GS
                 return;
             }
             GameInventoryItem item = new GameInventoryItem(dbItem);
-            EnhancementPreviewResponse response = craftSkill.PreviewEnhancement(playerToEnhance, item, false);
+            EnhancementPreviewResponse response = craftSkill.PreviewEnhancement(playerToEnhance as BTPlayer, item, false);
             await c.Response.WriteAsJsonAsync(response);
         }
     }

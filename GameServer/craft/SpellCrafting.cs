@@ -755,7 +755,7 @@ namespace DOL.GS
                 return false;
             }
         }
-        public override EnhancementPreviewResponse PreviewEnhancement(GamePlayer player, GameInventoryItem weapon, bool inclBars)
+        public override EnhancementPreviewResponse PreviewEnhancement(BTPlayer player, GameInventoryItem weapon, bool inclBars)
 		{
             EnhancementPreviewResponse response = base.PreviewEnhancement(player, weapon, inclBars);
 			if (!string.IsNullOrEmpty(response.Error)) return response;
@@ -891,20 +891,21 @@ namespace DOL.GS
             }
 			return response;
 		}
-        public override EnhancementResult EnhanceItem(GamePlayer player, EnhancementPreview preview, DbItemUnique unique)
+        public override EnhancementResult EnhanceItem(GamePlayer player, EnhancementPreview preview, DbItemUnique unique, GameInventoryItem originalItem)
         {
-			if (string.IsNullOrEmpty(preview.statToAdd) || preview.statToAddValue == 0)
+            if (string.IsNullOrEmpty(preview.statToAdd) || preview.statToAddValue == 0)
 			{
 				player.Out.SendMessage($"Something went wrong, no stat to add?", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
 
 				return null;
             }
-			eProperty statToAdd = SkillBase.GetPropertyFromName(preview.statToAdd);
+			//eProperty statToAdd = SkillBase.GetPropertyFromName(preview.statToAdd);
+			eProperty statToAdd = player.TempProperties.GetProperty<eProperty>(SC_ENHANCE_PROPERTY(originalItem));
             for (int i = 0; i < 10; i++)
             {
                 if (unique.GetBonusType2(i) == 0)
                 {
-                    player.Debug($"{i} is empty, adding stat here");
+                    player.Out.SendMessage($"{i} is empty, adding stat here", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                     unique.SetBonusAmount2(i, preview.statToAddValue);
                     unique.SetBonusType(i, (int)statToAdd);
 

@@ -330,7 +330,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 
 							GameLiving questGiver = client.Player.TargetObject as GameLiving;
 
-							ChatUtil.SendDebugMessage(client, $"Quest ID: {questID}");
+							ChatUtil.SendDebugMessage(client, $"Quest ID[]: {questID}");
 
 							if (questID == 0)
 								return; // questID == 0, wrong ID ?
@@ -444,20 +444,21 @@ namespace DOL.GS.PacketHandler.Client.v168
 						if (objectType == 29)
 						{
 							int index = objectId & 0x0F;
-							ushort questID = (ushort)((extraId >> 5) | (ushort)(objectId >> 4));
-							GameLiving questGiver = null;
+							ushort questID =  (ushort)((extraId << 12) | (ushort)(objectId >> 4));
+                            GameLiving questGiver = null;
 							if (client.Player.TargetObject is GameLiving) //- Unty
 								questGiver = (GameLiving)client.Player.TargetObject;
 
-							ChatUtil.SendDebugMessage(client, $"Quest ID: {questID}");
+							//ChatUtil.SendDebugMessage(client, $"Quest ID.: {questID}");
 
 							if (questID == 0)
 								return;
-							questID = (ushort)(objectId >> 4);
+							//questID = (ushort)(objectId >> 4);
                             DQRewardQ dqrq = null;
                             foreach (DBRewardQuest d in GameObject.DQRewardCache)
                             {
-                                if (d.ID == questID)
+                                //ChatUtil.SendDebugMessage(client, $"Quest id: {d.ID} v {questID} {extraId} - {objectId} {(objectId >> 4)}  index:{index}");
+                                if (d.ID == questID - DQRewardQ.DQREWARDQ_CLIENTOFFSET)
 								{
                                     List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == d.ID).ToList();
                                     dqrq = new DQRewardQ(d, steps);
@@ -465,6 +466,11 @@ namespace DOL.GS.PacketHandler.Client.v168
                                 }
                             }
 
+							//ugly workaround
+							if (dqrq == null && client.Player.TargetObject is GameObject tobj) {
+								dqrq = tobj.DataQuestList.FirstOrDefault();
+
+                            }
                             if (dqrq != null)
                             {
                                 List<DbItemTemplate> rewards = null;
@@ -479,11 +485,18 @@ namespace DOL.GS.PacketHandler.Client.v168
                                 {
                                     item = rewards[index];
                                 }
+                            } else
+							{
+
+                                ChatUtil.SendDebugMessage(client, $"Quest missing: {questID}");
                             }
                         }
 
 						if (item == null)
-							return;
+                        {
+							ChatUtil.SendDebugMessage(client, $"Missing item");
+                            return;
+						}
 
 						caption = item.Name;
 

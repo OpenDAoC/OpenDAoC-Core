@@ -108,7 +108,17 @@ namespace DOL.GS
                 if (player.CraftingPrimarySkill == recipe.RequiredCraftingSkill)
                 {
                     long xp = CraftingMgr.GetXPGainForRecipe(recipe.Level, player.Level);
-                    player.GainExperience(eXPSource.Crafting, xp);
+                    long currentLevelExp = player.ExperienceForNextLevel - player.ExperienceForCurrentLevel;
+                    long maxCraftExpThisLevel = currentLevelExp / 5;
+                    if (player.Settings.CraftExpThisLevel + xp > maxCraftExpThisLevel)
+                    {
+                        xp = maxCraftExpThisLevel - player.Settings.CraftExpThisLevel;
+                        player.Out.SendMessage($"You have reached the maximum amount of experience you can gain from crafting for this level!", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
+                    }
+                    if (xp > 0)
+                    {
+                        player.GainExperience(eXPSource.Crafting, xp);
+                    }
                     
                 } else
                 {

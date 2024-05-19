@@ -48,6 +48,7 @@ namespace DOL.GS
 
             if (lastAwardTick + TICK_INTERVAL <= GameLoop.GameLoopTime)
             {
+                log.Info($"ParticipationService trying to reward");
                 //Console.WriteLine($"PROCESSING PARTICIPATION AWARDS");
                 List<Participant> list = EntityManager.UpdateAndGetAll<Participant>(EntityManager.EntityType.Participant, out int lastValidIndex);
             
@@ -61,8 +62,15 @@ namespace DOL.GS
 
                     try
                     {
-                        ProcessAward(participant);
+
+                        int previousPoints = participant.TotalEffort;
+                        bool rewarded = ProcessAward(participant);
+
                         DecayParticipation(participant);
+                        if (rewarded)
+                        {
+                            participant.Participator.Out.SendMessage($"Your war efforts have been rewarded with experience and realm points!\nYou now have a total of {previousPoints} contribution points.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                        }
                         AllParticipants.Add(participant);
                     }
                     catch (Exception e)
@@ -70,6 +78,7 @@ namespace DOL.GS
                         ServiceUtils.HandleServiceException(e, SERVICE_NAME, participant, participant.Participator);
                     }
                 });
+                log.Info($"ParticipationService finished rewarding");
 
                 lastAwardTick = GameLoop.GameLoopTime;
             }
@@ -77,10 +86,11 @@ namespace DOL.GS
             Diagnostics.StopPerfCounter(SERVICE_NAME);
         }
 
-        private static void ProcessAward(Participant part)
+        //Returns true if the player received any type of award, false otherwise
+        private static bool ProcessAward(Participant part)
         {
             GamePlayer participant = part.Participator;
-            if (participant == null || part.TotalEffort < 1) return;
+            if (participant == null || part.TotalEffort < 1) return false;
             
             var awardXP = (int)Math.Round((participant.ExperienceForNextLevel - participant.ExperienceForCurrentLevel) * 0.3 * (1 - participant.Level/100.0));
             var awardRP = (int)Math.Round(300 * (participant.Level/35.0));
@@ -118,10 +128,14 @@ namespace DOL.GS
                     break;
             }
 
-            if(awardXP > 0 || awardRP > 0 || awardGold > 0) participant.Out.SendMessage("Your realm awards you for your efforts.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             if(awardXP > 0) participant.GainExperience(eXPSource.Task, awardXP, false);
             if(awardRP > 0) participant.GainRealmPoints(awardRP, false);
             if(awardGold > 0) participant.AddMoney(EMoneySource.Participation, Money.GetMoney(0,0,awardGold,Util.Random(99),Util.Random(99)));
+
+
+            if (awardXP > 0 || awardRP > 0 || awardGold > 0) return true;
+
+            return false;
         }
 
         private static void DecayParticipation(Participant part)
@@ -135,6 +149,7 @@ namespace DOL.GS
         private static void AddPlayerParticipation(Participant part, eParticipationType partType)
         {
             //Console.WriteLine($"Calculating participation for {part.Participator.Name} for type {partType} | totalEffort before {part.TotalEffort}");
+            int before = part.TotalEffort;
             switch (partType)
             {
                 case eParticipationType.Player:
@@ -162,6 +177,12 @@ namespace DOL.GS
             }
 
             if (part.TotalEffort > 100) part.TotalEffort = 100;
+            int gained = part.TotalEffort - before;
+            if (gained > 0)
+            {
+                part.Participator.Out.SendMessage($"Your war efforts have been rewarded with {gained} contribution points.\nYou now have a total of {part.TotalEffort} contribution points.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            }
+            //part.Participator.Out.SendMessage($"You now have {part.TotalEffort} participation points.", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
         }
 
         private static int CalculateAwardFromParticipation(int currentKills, eParticipationType type)

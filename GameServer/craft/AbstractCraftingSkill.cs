@@ -816,7 +816,7 @@ namespace DOL.GS
         #endregion
 
 
-        public virtual EnhancementPreviewResponse PreviewEnhancement(GamePlayer player, GameInventoryItem weapon, bool inclBars)
+        public virtual EnhancementPreviewResponse PreviewEnhancement(BTPlayer player, GameInventoryItem weapon, bool inclBars)
         {
 
             string crafterName = EnhancementManager.GetCrafterName(this.eSkill);
@@ -910,12 +910,27 @@ namespace DOL.GS
                 {
                     xp = xp / player.Group.GetPlayersInTheGroup().Count;
                 }
-				int neededBars = salvage.Count;
+                long currentLevelExperience = player.GetExperienceValueForLevel(player.Level + 1) - player.GetExperienceValueForLevel(player.Level);
+                long maxXp = currentLevelExperience / 5;
+
+                if (xp > maxXp)
+                {
+                    xp = maxXp;
+                }
+
+                long maxEnhanceExpThisLevel = currentLevelExperience / 3;
+                if (player.Settings.EnhanceExpThisLevel + xp > maxEnhanceExpThisLevel)
+                {
+                    xp = maxEnhanceExpThisLevel - player.Settings.EnhanceExpThisLevel;
+                    player.Out.SendMessage($"You have reached the maximum amount of experience you can gain from enhancing for this level!", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
+                }
+				if (xp < 0) xp = 0;
+
+                int neededBars = salvage.Count;
 				if (eSkill == eCraftingSkill.Alchemy || eSkill == eCraftingSkill.SpellCrafting)
 					neededBars *= 2;
 
-
-				long currentLevelExperience = player.GetExperienceValueForLevel(player.Level + 1) - player.GetExperienceValueForLevel(player.Level);
+				 
 				double expPercentage = (double)xp / (double)currentLevelExperience;
                 EnhancementPreview preview = new EnhancementPreview()
                 {
@@ -970,7 +985,7 @@ namespace DOL.GS
                 player.Out.SendMessage($"This item is no longer yours!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return eEnhancementError.NoLongerYours;
             }
-            if (item.Level > player.Level + 5)
+            if (item.Level > player.Level + 10)
             {
                 player.Out.SendMessage($"This item is too powerful for you to enhance!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return eEnhancementError.TooPowerful;
@@ -1014,7 +1029,7 @@ namespace DOL.GS
         }
 
 
-        public virtual EnhancementResult HandleEnhancement(GamePlayer player, GameInventoryItem weapon, List<eCraftingSkill> secondarySkills, string barsId)
+        public virtual EnhancementResult HandleEnhancement(BTPlayer player, GameInventoryItem weapon, List<eCraftingSkill> secondarySkills, string barsId)
         {
             EnhancementPreviewResponse previewResponse = PreviewEnhancement(player, weapon, true);
             if (!string.IsNullOrEmpty(previewResponse.Error))
@@ -1041,14 +1056,14 @@ namespace DOL.GS
             DbItemUnique unique = new DbItemUnique(weapon.Template);
 
 
-            //bool canImproveItem = EnhancementManager.CanImproveItem(player, weapon, craftSkill, out tierGap);
+			//bool canImproveItem = EnhancementManager.CanImproveItem(player, weapon, craftSkill, out tierGap);
 
 
 
 
 
 
-            /*
+			/*
              * 30 Weaponcraft, Item level 22
              *      playerCraftTier: 1
              *      itemTier: 4
@@ -1071,7 +1086,8 @@ namespace DOL.GS
              * 
              */
 
-            EnhancementResult enhanceResult = EnhanceItem(player, preview, unique);
+			GameInventoryItem originalItem = weapon;
+			EnhancementResult enhanceResult = EnhanceItem(player, preview, unique, originalItem);
 
 
 
@@ -1154,13 +1170,44 @@ namespace DOL.GS
 
             if (player.Group == null)
             {
-                player.GainExperience(eXPSource.Crafting, preview.ExpReward);
+				long xp = preview.ExpReward;
+                long currentLevelExp = player.ExperienceForNextLevel - player.ExperienceForCurrentLevel;
+                long maxEnhanceExpThisLevel = currentLevelExp / 3;
+                if (player.Settings.EnhanceExpThisLevel + xp > maxEnhanceExpThisLevel)
+                {
+                    xp = maxEnhanceExpThisLevel - player.Settings.EnhanceExpThisLevel;
+                    player.Out.SendMessage($"You have reached the maximum amount of experience you can gain from enhancing for this level!", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
+                }
+				if (xp > 0)
+				{
+					player.GainExperience(eXPSource.Enhancing, xp);
+				}
             }
             else
-            {
+            { 
                 foreach (GamePlayer p in player.Group.GetPlayersInTheGroup())
                 {
-                    p.GainExperience(eXPSource.Crafting, preview.ExpReward);
+					BTPlayer pp = p as BTPlayer;
+					long xp = preview.ExpReward;
+                    long currentLevelExp = player.ExperienceForNextLevel - player.ExperienceForCurrentLevel;
+                    long maxXp = currentLevelExp / 5; 
+					 
+                    if (xp > maxXp)
+					{
+						xp = maxXp; 
+					}
+
+					long maxEnhanceExpThisLevel = currentLevelExp / 3;
+					if (pp.Settings.EnhanceExpThisLevel + xp > maxEnhanceExpThisLevel)
+					{
+						xp = maxEnhanceExpThisLevel - pp.Settings.EnhanceExpThisLevel;
+						pp.Out.SendMessage($"You have reached the maximum amount of experience you can gain from enhancing for this level!", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
+					}
+
+					if (xp > 0)
+					{
+						p.GainExperience(eXPSource.Enhancing, xp);
+					}
                 }
             }
 
@@ -1171,8 +1218,9 @@ namespace DOL.GS
             }
             return enhanceResult;
         }
-        public virtual EnhancementResult EnhanceItem(GamePlayer player, EnhancementPreview preview, DbItemUnique unique)
-		{
+        public virtual EnhancementResult EnhanceItem(GamePlayer player, EnhancementPreview preview, DbItemUnique unique, GameInventoryItem originalItem)
+
+        {
 			return new EnhancementResult()
 			{
 

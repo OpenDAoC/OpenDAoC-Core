@@ -45,7 +45,7 @@ namespace DOL.GS
                 return "CraftersProfession.Tailor";
             }
         }
-        public override EnhancementResult EnhanceItem(GamePlayer player, EnhancementPreview preview, DbItemUnique unique)
+        public override EnhancementResult EnhanceItem(GamePlayer player, EnhancementPreview preview, DbItemUnique unique, GameInventoryItem originalItem)
         {
             if (preview.QualityIncrease > 0)
             {
@@ -137,7 +137,7 @@ namespace DOL.GS
         protected override void ApplyMagicalEffect(GamePlayer player, DbInventoryItem item)
         {
         }
-        public override EnhancementPreviewResponse PreviewEnhancement(GamePlayer player, GameInventoryItem weapon, bool inclBars)
+        public override EnhancementPreviewResponse PreviewEnhancement(BTPlayer player, GameInventoryItem weapon, bool inclBars)
         {
             EnhancementPreviewResponse response = base.PreviewEnhancement(player, weapon, inclBars);
             if (!string.IsNullOrEmpty(response.Error)) return response;

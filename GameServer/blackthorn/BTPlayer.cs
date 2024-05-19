@@ -17,6 +17,7 @@ using System.Numerics;
 using log4net.Repository.Hierarchy;
 using DOL.GS.Spells;
 using static DOL.Database.DbArtifactBonus;
+using System.Runtime;
 
 namespace DOL.GS
 {
@@ -300,15 +301,23 @@ namespace DOL.GS
             }
         }
 
+        DBPlayerSettings m_settings;
         public DBPlayerSettings Settings
         {
             get
             {
-                return GameServer.Database.FindObjectByKey<DBPlayerSettings>(this.DBCharacter.ObjectId);
+                if (m_settings == null)
+                {
+                    m_settings = GameServer.Database.FindObjectByKey<DBPlayerSettings>(this.DBCharacter.ObjectId);
+                }
+                return m_settings;
             }
         }
-
-
+        public override void SaveIntoDatabase()
+        {
+            base.SaveIntoDatabase();
+            GameServer.Database.SaveObject(this.Settings);
+        }
         //yesss lets write some lazy code
         bool receivedEntryMessage = false;
         public override bool AddToWorld()
@@ -357,7 +366,20 @@ namespace DOL.GS
         {
 
             base.GainExperience(xpSource, expTotal, expCampBonus, expGroupBonus, expOutpostBonus, blackthornBonus, sendMessage, allowMultiply, notify);
-        }
+
+            switch (xpSource)
+            {
+                case eXPSource.Enhancing:
+                    Settings.EnhanceExpThisLevel += expTotal;
+                    break;
+                case eXPSource.Crafting:
+                    Settings.CraftExpThisLevel += expTotal;
+                    break;
+                case eXPSource.Exploration:
+                    Settings.ExplorationExpThisLevel += expTotal; 
+                    break;
+            }
+        } 
         public override void OnRevive(DOLEvent e, object sender, EventArgs args)
         {
             base.OnRevive(e, sender, args);
@@ -379,6 +401,17 @@ namespace DOL.GS
             {
                 RefreshBolsterEffect();
                 RefreshWorld();
+            }
+            DBPlayerSettings settings = this.Settings;
+            if (settings != null)
+            {
+                settings.EnhanceExpThisLevel = 0;
+                settings.CraftExpThisLevel = 0;
+                settings.ExplorationExpThisLevel = 0;
+            } else
+            {
+                Console.WriteLine($"This shouldn't be hpapening");
+                //Out.SendMessage($"Something went wrong regarding leveling up", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
             }
         }
         public override void Release(eReleaseType releaseCommand, bool forced)
