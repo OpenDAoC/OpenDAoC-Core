@@ -239,7 +239,7 @@ namespace DOL.GS
             {
                 if (m_styles.TryGetValue(style.ID, out Style existingStyle))
                 {
-                    style.Level = existingStyle.Level;
+                    existingStyle.Level = style.Level;
                     return;
                 }
 
