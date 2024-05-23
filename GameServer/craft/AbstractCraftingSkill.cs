@@ -917,7 +917,7 @@ namespace DOL.GS
                     xp = maxXp;
                 }
 
-                long maxEnhanceExpThisLevel = currentLevelExperience / 3;
+                long maxEnhanceExpThisLevel = currentLevelExperience / 2;
                 if (player.Settings.EnhanceExpThisLevel + xp > maxEnhanceExpThisLevel)
                 {
                     xp = maxEnhanceExpThisLevel - player.Settings.EnhanceExpThisLevel;

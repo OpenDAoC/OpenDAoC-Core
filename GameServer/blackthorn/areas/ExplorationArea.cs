@@ -74,7 +74,7 @@ namespace DOL.GS
                  
                 long currentLevelExp = player.ExperienceForNextLevel - player.ExperienceForCurrentLevel;
                 long xp = GameServer.ServerRules.GetExperienceForLiving(player.Level) * mult;
-                long maxEnhanceExpThisLevel = currentLevelExp / 5;
+                long maxEnhanceExpThisLevel = currentLevelExp / 2;
                 if (player.Settings.ExplorationExpThisLevel + xp > maxEnhanceExpThisLevel)
                 {
                     xp = maxEnhanceExpThisLevel - player.Settings.ExplorationExpThisLevel;
