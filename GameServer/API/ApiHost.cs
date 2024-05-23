@@ -128,7 +128,15 @@ namespace DOL.GS.API
                 string username = request.username;
                 username = username.ToLower();
                 string password = request.password;
-                string version = request.version;
+                string version = "";
+                try
+                {
+                    version = request.version;
+                }
+                catch (Exception e)
+                {
+
+                }
                 if (string.IsNullOrEmpty(version))
                 {
                     version = "0.0.0";
