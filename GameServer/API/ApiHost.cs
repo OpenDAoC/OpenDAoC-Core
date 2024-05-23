@@ -128,6 +128,11 @@ namespace DOL.GS.API
                 string username = request.username;
                 username = username.ToLower();
                 string password = request.password;
+                string version = request.version;
+                if (string.IsNullOrEmpty(version))
+                {
+                    version = "0.0.0";
+                }
 
                 if (string.IsNullOrEmpty(username) || string.IsNullOrEmpty(password))
                 {
@@ -172,9 +177,10 @@ namespace DOL.GS.API
                      .WithAlgorithm(algorithm)
                      .AddClaim("exp", DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeSeconds())
                      .AddClaim("account", username)
-                     .AddClaim("claim2", "claim2-value")
+                     .AddClaim("version", version)
                      .Encode();
 
+                Launcher.UpdateAccountVersion(username, version);
 
                 BlackthornWebSocket.AccountTokens.AddOrUpdate(username.ToLower(), token, (key, oldValue) => token);
 

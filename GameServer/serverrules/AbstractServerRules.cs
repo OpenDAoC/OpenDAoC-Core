@@ -1929,8 +1929,11 @@ namespace DOL.GS.ServerRules
 						killedPlayer.GainRealmPoints(reward);
 					}
 				}
-				
-				ParticipationService.PlayerKillsPlayer(expGainPlayer); //register rvr participation
+
+                if (expGainPlayer is GamePlayer)
+				{
+					ParticipationService.PlayerKillsPlayer(expGainPlayer); //register rvr participation
+				}
 
 				double damagePercent = (float)de.Value / totalDamage;
 

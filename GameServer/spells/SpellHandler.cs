@@ -2564,9 +2564,22 @@ namespace DOL.GS.Spells
 			 */
 
 			int hitChance = m_caster.GetModified(eProperty.ToHitBonus);
-
 			if (m_caster is GameNPC)
+			{
 				hitChance += (int)(87.5 - (target.LevelToUse - m_caster.LevelToUse));
+				if (target.LevelToUse > m_caster.Level + 20)
+				{
+					hitChance -= 10;
+				}
+                else if (target.LevelToUse > m_caster.Level + 10)
+                {
+                    hitChance -= 5;
+                }
+                else if (target.LevelToUse > m_caster.Level + 5)
+                {
+                    hitChance -= 3;
+                }
+            }
 			else
 			{
 				hitChance += 88 + (spellLevel - target.LevelToUse) / 2;
@@ -2574,7 +2587,7 @@ namespace DOL.GS.Spells
 				if (target is GameNPC)
 				{
 					int mobScalar = m_caster.GetConLevel(target);
-					hitChance -= (int) (mobScalar * Properties.PVE_SPELL_CONHITPERCENT);
+					hitChance -= (int)(mobScalar * Properties.PVE_SPELL_CONHITPERCENT);
 					hitChance += Math.Max(0, target.attackComponent.Attackers.Count - 1) * Properties.MISSRATE_REDUCTION_PER_ATTACKERS;
 				}
 			}
@@ -2620,7 +2633,9 @@ namespace DOL.GS.Spells
 				}
 			}
 
-			return 100 - CalculateToHitChance(target);
+			int hitchance = CalculateToHitChance(target);
+
+            return 100 - hitchance;
 		}
 
 		public virtual bool CheckSpellResist(GameLiving target)
@@ -3382,7 +3397,9 @@ namespace DOL.GS.Spells
 			int adjustedDamage = damage;
 
 			if (hitChance < 55)
-				adjustedDamage += (int) (adjustedDamage * (hitChance - 55) * Properties.SPELL_HITCHANCE_DAMAGE_REDUCTION_MULTIPLIER * 0.01);
+			{
+                adjustedDamage += (int)(adjustedDamage * (hitChance - 55) * Properties.SPELL_HITCHANCE_DAMAGE_REDUCTION_MULTIPLIER * 0.01);
+			}
 
 			return Math.Max(adjustedDamage, 1);
 		}

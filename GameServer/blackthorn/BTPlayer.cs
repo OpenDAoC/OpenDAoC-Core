@@ -356,6 +356,17 @@ namespace DOL.GS
                     Out.SendMessage($"Try out our custom crafting experience by using the /craft command!", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                     Out.SendMessage($"Try out our brand new Enhancing feature by using the /enhance command!", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                     Out.SendMessage($"Talk to a Market Explorer in housing to try out our brand new Market feature, you can buy and sell items from Level 1!", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+
+                    string accountVersion = Launcher.GetAccountVersion(Client.Account.Name);
+                    string latestLauncher = Launcher.GetLatestLauncherVersion().Result;
+                    Console.WriteLine("latestLauncher" + latestLauncher);
+                    if (latestLauncher != accountVersion)
+                    {
+                        Out.SendMessage($"You are using an old version of the Blackthorn Launcher, please head to https://blackthorn-daoc.com/launcher to download the latest version.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                        Out.SendMessage($"You are using an old version of the Blackthorn Launcher, please head to https://blackthorn-daoc.com/launcher to download the latest version.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                        Out.SendMessage($"You are using an old version of the Blackthorn Launcher, please head to https://blackthorn-daoc.com/launcher to download the latest version.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    }
+                    //Out.SendMessage($"Launcher Version: {accountVersion}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                 }
                 return true;
             }

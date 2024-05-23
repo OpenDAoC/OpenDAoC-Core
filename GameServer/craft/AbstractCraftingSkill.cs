@@ -6,6 +6,7 @@ using System.Reflection;
 using DOL.Database;
 using DOL.Events;
 using DOL.GS.API;
+using DOL.GS.GameEvents;
 using DOL.GS.PacketHandler;
 using DOL.GS.SalvageCalc;
 using DOL.GS.ServerProperties;
@@ -859,6 +860,7 @@ namespace DOL.GS
             //SalvageMaterial salvageMat = EnhancementManager.SALVAGE_MATERIALS.Where(a => a.Realm == player.Realm && a.Id_nb == bars.Id_nb).FirstOrDefault();
             List<EnhancementPreview> previews = new List<EnhancementPreview>();
 
+            bool boughtOrCrafted = MerchantData.IsSoldOnMerchant(weapon) || weapon.IsCrafted;
             var potentialMaterials = EnhancementManager.SALVAGE_MATERIALS.Where(a => a.Realm == player.Realm && (int)a.Type == salvage.MaterialType).ToList();
             foreach (SalvageMaterial bars in potentialMaterials.OrderBy(a => a.Tier))
             {
@@ -874,6 +876,7 @@ namespace DOL.GS
 
 
                 int itemCraftSkill = weapon.Level * 20;
+				
                 int itemTier = EnhancementManager.GetSkillTier(itemCraftSkill);
 
                 //combinedTier = 5
@@ -892,7 +895,6 @@ namespace DOL.GS
                 int effectiveTierDifference = itemTier - combinedTier;
 
 
-
                 int points = (10 - effectiveTierDifference);
                 if (itemTier < playerCraftSkillTier - 1)
                 {
@@ -903,8 +905,21 @@ namespace DOL.GS
                     player.Out.SendMessage($"[Tip] You can use lower value materials in order to gain the same amount of craft skill points!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     points = 10;
                 }
+                if (boughtOrCrafted)
+                {
+                    Console.WriteLine("Weapon is boughtOrCrafted");
+                    points = points / 5;
+                }
+                else
+                {
+                    Console.WriteLine(" :( not boughtOrCrafted");
+                }
 
-				long xp = CraftingMgr.GetXPGainForRecipe(weapon.Level * 20, player.Level) * 5;
+                long xp = CraftingMgr.GetXPGainForRecipe(weapon.Level * 20, player.Level) * 5;
+				if (boughtOrCrafted)
+				{
+					xp = 0;
+				}
                 if (player.Group != null)
                 {
                     xp = xp / player.Group.GetPlayersInTheGroup().Count;
@@ -923,7 +938,9 @@ namespace DOL.GS
                     xp = maxEnhanceExpThisLevel - player.Settings.EnhanceExpThisLevel;
                     player.Out.SendMessage($"You have reached the maximum amount of experience you can gain from enhancing for this level!", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
                 }
-				if (xp < 0) xp = 0;
+                long maxXpGain = GameServer.ServerRules.GetExperienceForLiving(player.Level) * 1;
+				if (xp > maxXpGain) xp = maxXpGain;
+                if (xp < 0) xp = 0;
 
                 int neededBars = salvage.Count;
 				if (eSkill == eCraftingSkill.Alchemy || eSkill == eCraftingSkill.SpellCrafting)
@@ -1189,14 +1206,15 @@ namespace DOL.GS
 					BTPlayer pp = p as BTPlayer;
 					long xp = preview.ExpReward;
                     long currentLevelExp = player.ExperienceForNextLevel - player.ExperienceForCurrentLevel;
-                    long maxXp = currentLevelExp / 5; 
-					 
-                    if (xp > maxXp)
+        
+                    long maxXpGain = GameServer.ServerRules.GetExperienceForLiving(player.Level) * 5;
+   
+                    if (xp > maxXpGain)
 					{
-						xp = maxXp; 
+						xp = maxXpGain; 
 					}
 
-					long maxEnhanceExpThisLevel = currentLevelExp / 3;
+					long maxEnhanceExpThisLevel = currentLevelExp / 2;
 					if (pp.Settings.EnhanceExpThisLevel + xp > maxEnhanceExpThisLevel)
 					{
 						xp = maxEnhanceExpThisLevel - pp.Settings.EnhanceExpThisLevel;
