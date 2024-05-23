@@ -15,7 +15,7 @@ import { usePlayerInfo } from '../../hooks/usePlayerInfo';
 import itemtypes from "../../data/itemtypes.json";
 import BTUIWindow from '../components/BTUIWindow';
 import DAoCStatSelection from '../components/DAoCStatSelection';
-import { getCurrent } from '@tauri-apps/api/webview';
+import {  getCurrent } from "@tauri-apps/api/window";
 
 class Menu {
   name!: string;

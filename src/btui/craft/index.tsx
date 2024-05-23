@@ -115,29 +115,10 @@ function Craft() {
     });
   }
 
-  useEffect(() => {
-    const container = document.getElementById('main');
-    if (!container) {
-      console.error(`Container not loaded yet?`);
-      return;
-    }
-    const textScale = window.devicePixelRatio;
-    var offsetWidth = 20 + container.clientWidth * textScale;
-    var offsetHeight = 50 + container.clientHeight * textScale;
 
-    console.log("Changing window size", {
-      clientWidth: container.clientWidth,
-      realOffsetWidth: container.offsetWidth,
-      offsetWidth,
-      offsetHeight, textScale
-
-    })
-    getCurrent().setSize(new LogicalSize(offsetWidth, offsetHeight));
-
-
-  }, []);
   const [craftData,] = useState<any>([]);
   const [craftCategories, setCraftCategories] = useState<any>([]);
+  const [parentCraftCategories, setParentCraftCategories] = useState<any>([]);
   const [selectedItem, setSelectedItem] = useState<any>(craftData[0]);
   const [countToCraft, setCountToCraft] = useState<number>(1);
 
@@ -254,13 +235,13 @@ function Craft() {
   }, []);
 
   const updatePlayerInfo = async () => {
-    const data = await getPlayerInfo(); 
+    const data = await getPlayerInfo();
     if (data.error) {
       error(data.error);
       return;
     }
-    setPlayerInfo(data); 
-    if (!chosenCraftSkill || chosenCraftSkill === "BasicCrafting") { 
+    setPlayerInfo(data);
+    if (!chosenCraftSkill || chosenCraftSkill === "BasicCrafting") {
       setChosenCraftSkill(data.craftSkill);
     }
   }
@@ -336,11 +317,19 @@ function Craft() {
       "items": cd,
       name: "All"
     }]
+    const playerCraftSkill = getCraftSkill();
     for (let craftItem of cd) {
       let split = craftItem.name.split(' ');
-      let categoryName = split[split.length - 1];
+      let categoryName = "";
+      if (split.length >= 3) {
+        categoryName = split[split.length - 2] + " " + split[split.length - 1]
+      } else if (split.length >= 2) {
+        categoryName = split[split.length - 1]
+      } else {
+        categoryName = craftItem.name;
+      }
       if (!categoryName.endsWith("s")) {
-        categoryName += "s";
+        //categoryName += "s";
       }
       let category = categories.find(a => a.name.toLowerCase() === categoryName.toLowerCase());
       if (!category) {
@@ -350,16 +339,54 @@ function Craft() {
         }
         categories.push(category);
       }
-      category.items.push(craftItem);
+      if (playerCraftSkill + 100 >= craftItem.skill) {
+        category.items.push(craftItem);
+      }
     }
+
+    let localParentCategories = [];
+    for (let category of categories) {
+      let parentCategoryName = category.name.includes(" ") ? category.name.split(' ')[0] : 'parent';
+      let existingParent: any = localParentCategories.find(b => b.name === parentCategoryName);
+      if (!existingParent) {
+        existingParent = {
+          name: parentCategoryName,
+          children: [],
+          lowestSkill: 1000
+        }
+        localParentCategories.push(existingParent);
+      }
+      existingParent.children.push(category);
+      for (let item of category.items) {
+        existingParent.lowestSkill = Math.min(existingParent.lowestSkill, item.skill);
+      }
+      console.log("existingPArent", existingParent);
+    }
+    console.log("localParentCategories", localParentCategories);
+    localParentCategories.sort((a, b) => {
+      return a.lowestSkill - b.lowestSkill;
+    })
+    setParentCraftCategories(localParentCategories);
+    /*
     categories.sort((a: CraftCategory, b: CraftCategory) => {
       return a.name.localeCompare(b.name);
+    })*/
+    categories.sort((a: CraftCategory, b: CraftCategory) => {
+      let aLowest = 0;
+      for (let item of a.items) {
+        aLowest = Math.min(aLowest, item.skill);
+      }
+      let bLowest = 0;
+      for (let item of b.items) {
+        bLowest = Math.min(bLowest, item.skill);
+      }
+      return aLowest - bLowest;
     })
     setCraftCategories(categories);
     //setCraftData(cd);
 
     if (openedCategories.length === 0) {
-      setOpenedCategories(["All"]);
+      //setOpenedCategories(["All"]);
     }
 
 
@@ -487,7 +514,7 @@ function Craft() {
     return playerInfo?.craftSkills[chosenCraftSkill];
   }
 
-  const onChangeCraftSkill = async(skill: eCraftingSkill) => {
+  const onChangeCraftSkill = async (skill: eCraftingSkill) => {
     const { error } = await changeCraftSkill(skill);
     if (error) {
       console.log("error", error);
@@ -628,31 +655,33 @@ function Craft() {
                     </Menu>
 
                     <div className="ml-2 bg-neutral-900 relative w-[100px] h-6 rounded-md">
-                      <div className='absolute inset-0 text-sm leading-none alignMiddle'>{getCraftSkill()}/1100</div>
+                      <div className='absolute inset-0 text-sm leading-none alignMiddle' style={{zIndex: 100}}>{getCraftSkill()}/1100</div>
                       <div className="absolute inset-0 bg-yellow-500 h-6" style={{ width: (getCraftSkill() / 1100) * 100 + '%' }}></div>
                     </div>
                   </div>
 
                 </div>
                 <div className='h-[370px] w-full overflow-y-auto'>
-                  {craftCategories.map((category: any) => (
-                    <div className='px-2'>
-                      <button className='flex justify-start items-center' onClick={() => onClickCategory(category)}>
-                        <div className={`w-[12px] h-[12px] rounded-full flex-none ${openedCategories.includes(category.name) ? 'bg-neutral-300' : 'border border-neutral-300'}`}></div>
-                        <button className='text-left font-bold w-full px-1'>{category.name}</button>
-                      </button>
-                      {openedCategories.includes(category.name) && category.items.map((item: any) => (
-
-                        <button key={item.id_nb} onClick={() => setSelectedItem(item)} className={`${getCraftItemClassName(item)} px-4 w-full text-xs flex justify-start items-center`}>
-                          <Tooltip overlayClassName='pop-in pointer-events-none' destroyTooltipOnHide={true} placement="top" trigger={['hover']} overlay={<ItemTooltip playerLevel={playerInfo?.level || 1} showIcon={false} item={item.item} />}>
-                            <div style={{ background: getItemImageUrl2(item?.model, 1) }} className="mr-1 rounded-lg cursor-pointer border border-transparent w-[32px] h-[32px]"></div>
-
-                          </Tooltip>
-                          <div>{item.name}</div>
-                          <div className='ml-auto'>{item.skill}</div>
+                  {parentCraftCategories.map((parent: any) => (
+                    parent.children.map((category: any) => (
+                      <div className='px-2'>
+                        <button className='flex justify-start items-center' onClick={() => onClickCategory(category)}>
+                          <div className={`w-[12px] h-[12px] rounded-full flex-none ${openedCategories.includes(category.name) ? 'bg-neutral-300' : 'border border-neutral-300'}`}></div>
+                          <button className='text-left font-bold w-full px-1'>{category.name}</button>
                         </button>
-                      ))}
-                    </div>
+                        {openedCategories.includes(category.name) && category.items.map((item: any) => (
+
+                          <button key={item.id_nb} onClick={() => setSelectedItem(item)} className={`${getCraftItemClassName(item)} px-4 w-full text-xs flex justify-start items-center`}>
+                            <Tooltip overlayClassName='pop-in pointer-events-none' destroyTooltipOnHide={true} placement="top" trigger={['hover']} overlay={<ItemTooltip playerLevel={playerInfo?.level || 1} showIcon={false} item={item.item} />}>
+                              <div style={{ background: getItemImageUrl2(item?.model, 1) }} className="mr-1 rounded-lg cursor-pointer border border-transparent w-[32px] h-[32px]"></div>
+
+                            </Tooltip>
+                            <div>{item.name.replace(" " + category.name, "")}</div>
+                            <div className='ml-auto'>{item.skill}</div>
+                          </button>
+                        ))}
+                      </div>
+                    ))
                   ))}
                 </div>
                 <div className='border-t border-neutral-800 text-white min-h-[60px] w-full p-2 py-2'>
@@ -742,24 +771,23 @@ class CraftCategory {
     this.items = [];
   }
 }
-export enum eCraftingSkill
-{
-	NoCrafting = 0,
-	WeaponCrafting = 1,
-	ArmorCrafting = 2,
-	SiegeCrafting = 3,
-	Alchemy = 4,
-	MetalWorking = 6,
-	LeatherCrafting = 7,
-	ClothWorking = 8,
-	GemCutting = 9,
-	HerbalCrafting = 10,
-	Tailoring = 11,
-	Fletching = 12,
-	SpellCrafting = 13,
-	WoodWorking = 14,
-	BasicCrafting = 15,
-	_Last = 15,
+export enum eCraftingSkill {
+  NoCrafting = 0,
+  WeaponCrafting = 1,
+  ArmorCrafting = 2,
+  SiegeCrafting = 3,
+  Alchemy = 4,
+  MetalWorking = 6,
+  LeatherCrafting = 7,
+  ClothWorking = 8,
+  GemCutting = 9,
+  HerbalCrafting = 10,
+  Tailoring = 11,
+  Fletching = 12,
+  SpellCrafting = 13,
+  WoodWorking = 14,
+  BasicCrafting = 15,
+  _Last = 15,
 }
 export default Craft
 

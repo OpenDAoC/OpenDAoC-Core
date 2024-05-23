@@ -44,7 +44,12 @@ export default function BTUIWindow({ children, width }: Props) {
                 offsetHeight, textScale
 
             })
-            getCurrentWindow().setSize(new LogicalSize(offsetWidth, offsetHeight));
+            try {
+                getCurrentWindow().setSize(new LogicalSize(offsetWidth, offsetHeight));
+            }
+            catch (e) {
+
+            }
             //  getCurrent().setSize(new LogicalSize(offsetWidth, offsetHeight));
 
 
@@ -74,7 +79,7 @@ export default function BTUIWindow({ children, width }: Props) {
 
     return (
         <>
-            <main className={`${isWindowActive && isIngame ? 'block' : 'pointer-events-none  hidden'}`} onContextMenu={(e: any) => onContextMenu(e)}>
+            <main className={`${true || (isWindowActive && isIngame) ? 'block' : 'pointer-events-none  hidden'}`} onContextMenu={(e: any) => onContextMenu(e)}>
                 {children}
             </main>
         </>

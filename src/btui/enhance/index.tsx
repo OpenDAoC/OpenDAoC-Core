@@ -231,6 +231,33 @@ function Enhance() {
   }
   const expBubbles = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
+  const renderExpBar = () => {
+    return (
+      <div className="flex justify-start items-start flex-col">
+        <div className="flex justify-start items-center gap-1 bg-black rounded-md p-[1px]">
+          {toggledBars && expBubbles.map((bubble) => {
+            if (bubble < (toggledBars.expPercentage * 0.1)) {
+              return (
+                <img src={"/client/exp_full.png"} key={bubble} className={` rounded-full w-[8px] h-[6px]`} />
+              )
+            }
+            return (
+              <img src={"/client/exp_empty.png"} key={bubble} className={`rounded-full w-[8px] h-[6px]`} />
+            )
+          })}
+        </div>
+
+        {toggledBars && (
+          <div className="mt-[1px] relative">
+            <div className={`bg-[#8184D3] h-[1px] z-10`} style={{ width: `${120 * ((toggledBars.expPercentage * 0.1) % 1)}px` }}></div>
+            <div className={`bg-[#1D1FB2] h-[1px] w-[120px] z-10`} style={{ width: `${120 * ((toggledBars.expPercentage * 0.1) % 1)}px` }}></div>
+            <div className={`bg-[#3F43BE] h-[1px] w-[120px] z-10`} style={{ width: `${120 * ((toggledBars.expPercentage * 0.1) % 1)}px` }}></div>
+            <div className={`absolute left-0 top-0 bg-black h-[3px] z-0`} style={{ width: `${120 - (120 * ((toggledBars.expPercentage * 0.1) % 1))}px`, left: `${120 * ((toggledBars.expPercentage * 0.1) % 1)}px` }}></div>
+          </div>
+        )}
+      </div>
+    )
+  }
   const renderItemGains = () => {
     switch (crafterName) {
       case "Spellcrafter":
@@ -238,7 +265,7 @@ function Enhance() {
           <>
             <div className='text-gray-300 text-base'>+{toggledBars?.statToAddValue} {toggledBars?.statToAdd}</div>
             <div className='text-gray-300 text-base '>+{toggledBars?.points} {crafterName} points</div>
-            <div className='text-gray-300 text-base '>+{toggledBars?.expReward} experience</div>
+            {renderExpBar()}
             <div className='text-red-500 text-base '>-{toggledBars?.barsNeeded} {toggledBars?.name}</div>
           </>
         )
@@ -247,7 +274,7 @@ function Enhance() {
         return (
           <>
             <div className='text-gray-300 text-base '>+{toggledBars?.points} {crafterName} points</div>
-            <div className='text-gray-300 text-base '>+{toggledBars?.expReward} experience</div>
+            {renderExpBar()}
             <div className='text-gray-300 text-base '>+1 proc</div>
             {renderProcs(toggledBars)}
 
@@ -261,29 +288,7 @@ function Enhance() {
         <div className='text-gray-300 text-base'>+{toggledBars?.levelIncrease} item levels</div>
         <div className='text-gray-300 text-base'>+{toggledBars?.qualityIncrease}% quality</div>
         <div className='text-gray-300 text-base '>+{toggledBars?.points} {crafterName} points</div>
-        <div className="flex justify-start items-start flex-col">
-          <div className="flex justify-start items-center gap-1 bg-black rounded-md p-[1px]">
-            {toggledBars && expBubbles.map((bubble) => {
-              if (bubble < (toggledBars.expPercentage * 0.1)) {
-                return (
-                  <img src={"/client/exp_full.png"} key={bubble} className={` rounded-full w-[8px] h-[6px]`} />
-                )
-              }
-              return (
-                <img src={"/client/exp_empty.png"} key={bubble} className={`rounded-full w-[8px] h-[6px]`} />
-              )
-            })}
-          </div>
-
-          {toggledBars && (
-            <div className="mt-[1px] relative">
-              <div className={`bg-[#8184D3] h-[1px] z-10`} style={{ width: `${120 * ((toggledBars.expPercentage * 0.1) % 1)}px` }}></div>
-              <div className={`bg-[#1D1FB2] h-[1px] w-[120px] z-10`} style={{ width: `${120 * ((toggledBars.expPercentage * 0.1) % 1)}px` }}></div>
-              <div className={`bg-[#3F43BE] h-[1px] w-[120px] z-10`} style={{ width: `${120 * ((toggledBars.expPercentage * 0.1) % 1)}px` }}></div>
-              <div className={`absolute left-0 top-0 bg-black h-[3px] z-0`} style={{ width: `${120 - (120 * ((toggledBars.expPercentage * 0.1) % 1))}px`, left: `${120 * ((toggledBars.expPercentage * 0.1) % 1)}px` }}></div>
-            </div>
-          )}
-        </div>
+        {renderExpBar()}
         <div className='text-red-500 text-base '>-{toggledBars?.barsNeeded} {toggledBars?.name}</div>
       </>
     )

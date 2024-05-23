@@ -10,7 +10,7 @@ import { MessageType } from "./websockets/MessageType";
 import { openWindow } from "./websockets/handlers/OpenWindowHandler";
 import { Command } from '@tauri-apps/plugin-shell'
 import { CONFIG } from "./config";
-import { getTauriVersion, getVersion } from '@tauri-apps/api/app';
+import { getVersion } from '@tauri-apps/api/app';
 import * as fs from "@tauri-apps/plugin-fs";
 import { readTextFile, exists, mkdir, BaseDirectory } from '@tauri-apps/plugin-fs';
 import { message, open } from '@tauri-apps/plugin-dialog';
@@ -146,7 +146,8 @@ function Login() {
         "method": "POST",
         body: JSON.stringify({
           username: details.username,
-          password: details.password
+          password: details.password,
+          version
         }),
       });
 
@@ -571,8 +572,6 @@ function Login() {
                 </div>
               </div>
             </button>
-
-            <DAoCButton className="py-2 my-8 w-64 text-xl" onClick={() => test()}  >test</DAoCButton>
             <DAoCButton className="py-2 my-8 w-64 text-xl" onClick={() => setState("patching")} disabled={config.gamePath === undefined}>Continue</DAoCButton>
           </div>
         );
