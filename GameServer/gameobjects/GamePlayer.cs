@@ -6470,6 +6470,19 @@ namespace DOL.GS
             }
         }
 
+        public override int WeaponSpecLevel(eObjectType objectType, int slotPosition)
+        {
+            // Use axe spec if left hand axe is not in the left hand slot.
+            if (objectType == eObjectType.LeftAxe && slotPosition != Slot.LEFTHAND)
+                return GameServer.ServerRules.GetObjectSpecLevel(this, eObjectType.Axe);
+
+            // Use left axe spec if axe is in the left hand slot.
+            if (slotPosition == Slot.LEFTHAND && objectType == eObjectType.Axe)
+                return GameServer.ServerRules.GetObjectSpecLevel(this, eObjectType.LeftAxe);
+
+            return GameServer.ServerRules.GetObjectSpecLevel(this, objectType);
+        }
+
         /// <summary>
         /// determines current weaponspeclevel
         /// </summary>
@@ -6482,14 +6495,8 @@ namespace DOL.GS
 
             if (weapon == null)
                 return 0;
-            // use axe spec if left hand axe is not in the left hand slot
-            if (weapon.Object_Type == (int)eObjectType.LeftAxe && weapon.SlotPosition != Slot.LEFTHAND)
-                return GameServer.ServerRules.GetObjectSpecLevel(this, eObjectType.Axe);
-            // use left axe spec if axe is in the left hand slot
-            if (weapon.SlotPosition == Slot.LEFTHAND
-                && weapon.Object_Type == (int)eObjectType.Axe)
-                return GameServer.ServerRules.GetObjectSpecLevel(this, eObjectType.LeftAxe);
-            return GameServer.ServerRules.GetObjectSpecLevel(this, (eObjectType)weapon.Object_Type);
+
+            return WeaponSpecLevel((eObjectType) weapon.Object_Type, weapon.SlotPosition);
         }
 
         public virtual String GetWeaponSpec(DbInventoryItem weapon)
@@ -9160,12 +9167,8 @@ namespace DOL.GS
         /// </summary>
         public virtual void RefreshWorld()
         {
-            foreach (GameNPC npc in GetNPCsInRadius(WorldMgr.VISIBILITY_DISTANCE + 200))
-            {
-                Out.SendNPCCreate(npc);
-                if (npc.Inventory != null)
-                    Out.SendLivingEquipmentUpdate(npc);
-            }
+            foreach (GameNPC npc in GetNPCsInRadius(WorldMgr.VISIBILITY_DISTANCE))
+                ClientService.CreateNpcForPlayer(this, npc);
 
             foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
             {
