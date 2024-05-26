@@ -152,7 +152,7 @@ namespace DOL.GS
             }
             finally
             {
-                if (Properties.CRAFTING_ADJUST_PRODUCT_PRICE)
+                if (Properties.CRAFTING_ADJUST_PRODUCT_PRICE && recipe != null)
                     recipe.SetRecommendedProductPriceInDB();
                 recipeCache[recipeDatabaseID] = recipe;
             }

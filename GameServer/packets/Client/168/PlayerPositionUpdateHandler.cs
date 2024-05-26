@@ -95,10 +95,16 @@ namespace DOL.GS.PacketHandler.Client.v168
             float zSpeed = packet.ReadFloatLowEndian();
             ushort sessionId = packet.ReadShort();
 
-            if (client.Version >= GameClient.eClientVersion.Version1127)
-                packet.ReadShort(); // object ID
+            ushort test = 0;
+            if (client.Version >= GameClient.eClientVersion.Version1127) {
+                test = packet.ReadShort(); // object ID
+            }
 
             ushort zoneId = packet.ReadShort();
+            if (zoneId == short.MaxValue)
+            {
+                log.Error($"Player is attempting to zone into an invalid zoneId {zoneId} - {x}, {y}, {z}, {sessionId} test:{test} version: {client.Version.ToString()}");
+            }
             ushort state = packet.ReadShort();
             ushort fallingDamage = packet.ReadShort();
             ushort heading = packet.ReadShort();

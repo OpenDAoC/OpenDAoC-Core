@@ -4863,12 +4863,22 @@ namespace DOL.GS
             }
         }
 
+        public static int GetLevelForExp(long exp)
+        {
+            for (int i = ScaledXPForLevel.Length - 1; i >= 0; i--)
+            {
+                if (exp >= ScaledXPForLevel[i]) return i;
+            }
+            return 0;
+        }
+
         /// <summary>
         /// A table that holds the required XP/Level
         /// This must include a final entry for MaxLevel + 1
         /// </summary>
         private static readonly long[] XPForLevel =
         {
+
             0, // xp to level 1
             50, // xp to level 2
             250, // xp to level 3
@@ -12803,7 +12813,9 @@ namespace DOL.GS
                 {
                     m_craftingSkills[skill] = count + m_craftingSkills[skill];
                     CraftingProgressMgr.TrackChange(this, m_craftingSkills);
-                    Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainCraftingSkill.GainSkill", count, craftingSkill.Name, m_craftingSkills[skill]), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    if (Client.Account.Name != "gesh") {
+                        Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainCraftingSkill.GainSkill", count, craftingSkill.Name, m_craftingSkills[skill]), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    }
                     int currentSkillLevel = GetCraftingSkillValue(skill);
                     if (HasPlayerReachedNewCraftingTitle(currentSkillLevel))
                     {
@@ -12960,6 +12972,8 @@ namespace DOL.GS
             }
             return false;
         }
+
+        
         public virtual bool ChangeCraftingSkill(eCraftingSkill skill, int newValue)
         {
             if (skill == eCraftingSkill.NoCrafting) return false;
@@ -12976,7 +12990,10 @@ namespace DOL.GS
                     {
                         m_craftingSkills[skill] = newValue;
                         CraftingProgressMgr.TrackChange(this, m_craftingSkills);
-                        Out.SendMessage("You gain skill in " + craftingSkill.Name + "! (" + newValue + ").", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                        if (Client.Account.Name != "gesh")
+                        {
+                            Out.SendMessage("You gain skill in " + craftingSkill.Name + "! (" + newValue + ").", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                        }
                         return true;
                     }
                 } else

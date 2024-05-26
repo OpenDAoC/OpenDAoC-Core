@@ -1179,7 +1179,8 @@ namespace DOL.GS
 					weight += itemWeight;
 				}
 				
-				return weight/10 + base.InventoryWeight;;
+				int basev = weight/10 + base.InventoryWeight;;
+				return basev / 10;
 			}
 		}
 

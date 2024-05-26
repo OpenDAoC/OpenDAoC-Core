@@ -126,9 +126,13 @@ namespace DOL.GS
             }
             var chanceToMakeItem = CalculateChanceToMakeItem(player, recipe.Level);
 			player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "AbstractCraftingSkill.CraftItem.BeginWork", recipe.Product.Name, chanceToMakeItem.ToString()), eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
-			player.Out.SendTimerWindow(LanguageMgr.GetTranslation(player.Client.Account.Language, "AbstractCraftingSkill.CraftItem.CurrentlyMaking", recipe.Product.Name), craftingTime);
+			if (craftingTime > 0)
+			{
+				player.Out.SendTimerWindow(LanguageMgr.GetTranslation(player.Client.Account.Language, "AbstractCraftingSkill.CraftItem.CurrentlyMaking", recipe.Product.Name), craftingTime);
 
-			player.Stealth(false);
+
+				player.Stealth(false);
+			}
 
 			//StartCraftingTimerAndSetCallBackMethod(player, recipe, craftingTime);
 			player.craftComponent.StartCraft(recipe, this, craftingTime);
@@ -307,7 +311,7 @@ namespace DOL.GS
 					}
 				}
 
-				if (missingMaterials != null)
+				if (missingMaterials != null && player.Client.Account.PrivLevel == (uint)ePrivLevel.Player)
 				{
 					player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "AbstractCraftingSkill.CheckRawMaterial.NoIngredients", recipe.Product.Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 					player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "AbstractCraftingSkill.CheckRawMaterial.YouAreMissing", recipe.Product.Name), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
@@ -316,7 +320,7 @@ namespace DOL.GS
 						player.Out.SendMessage(materialName, eChatType.CT_Important, eChatLoc.CL_ChatWindow);
 					}
 
-					if (player.Client.Account.PrivLevel == (uint)ePrivLevel.Player) return false;
+					return false;
 				}
 
 				return true;

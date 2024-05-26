@@ -362,9 +362,9 @@ namespace DOL.GS
                     Console.WriteLine("latestLauncher" + latestLauncher);
                     if (latestLauncher != accountVersion)
                     {
-                        Out.SendMessage($"You are using an old version of the Blackthorn Launcher, please head to https://blackthorn-daoc.com/launcher to download the latest version.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                        Out.SendMessage($"You are using an old version of the Blackthorn Launcher, please head to https://blackthorn-daoc.com/launcher to download the latest version.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                        Out.SendMessage($"You are using an old version of the Blackthorn Launcher, please head to https://blackthorn-daoc.com/launcher to download the latest version.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                        Out.SendMessage($"You are using an old version of the Blackthorn Launcher, please head to https://blackthorn-daoc.com/launcher to download the latest version ({latestLauncher}). You are currently using ({accountVersion})", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                        Out.SendMessage($"You are using an old version of the Blackthorn Launcher, please head to https://blackthorn-daoc.com/launcher to download the latest version ({latestLauncher}). You are currently using ({accountVersion})", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                        Out.SendMessage($"You are using an old version of the Blackthorn Launcher, please head to https://blackthorn-daoc.com/launcher to download the latest version ({latestLauncher}). You are currently using ({accountVersion})", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                     }
                     //Out.SendMessage($"Launcher Version: {accountVersion}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                 }
@@ -496,7 +496,6 @@ namespace DOL.GS
             var basebase = base.GetSpecList();
             if (MacroSpecialization != null)
             {
-                Console.WriteLine($"             Added macro spec");
                 basebase.Add(MacroSpecialization);
             }
             return basebase;

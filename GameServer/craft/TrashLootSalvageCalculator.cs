@@ -243,7 +243,7 @@ namespace DOL.GS.SalvageCalc
 
             if (data.Item1 == 0)
             {
-                log.Error("TrasHLootSalvageCalculator - nothing for " + item.Name);
+                //log.Info("TrasHLootSalvageCalculator - nothing for " + item.Name);
                 return eCraftingSkill.BasicCrafting;
             }
             return (eCraftingSkill)data.Item1;
@@ -378,6 +378,7 @@ namespace DOL.GS.SalvageCalc
            // Console.WriteLine("Using calc");
             SalvageCalculator calc = new SalvageCalculator();
             var  normalCalc = calc.GetSalvage(Player, item, false, tier);
+            normalCalc.Count = normalCalc.Count / 2;
             return normalCalc;
             /*
             //int tier = (int)Math.Floor((double)secondarySkill / 100) + 1;

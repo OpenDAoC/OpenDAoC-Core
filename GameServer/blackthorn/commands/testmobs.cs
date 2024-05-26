@@ -48,14 +48,14 @@ namespace DOL.GS.Commands
         public void OnCommand(GameClient client, string[] args)
         {
             BTPlayer player = client.Player as BTPlayer;
-
+             
             List<int> models = new List<int>()
             {
 
             };
             byte model = 99;
             
-            for (byte level = (byte)(player.Level - 3); level <= player.Level + 5; level++)
+            for (byte level = (byte)(player.Level - 5); level <= player.Level + 10; level++)
             {
                 for (int i = 1; i <= 3; i++)
                 {
@@ -63,8 +63,8 @@ namespace DOL.GS.Commands
                     npc.Name = "pig";
                     npc.Model = model;
                     npc.Level = level;
-                    npc.X = player.X + Util.Random(-100, 100);
-                    npc.Y = player.Y + Util.Random(-100, 100);
+                    npc.X = player.X + Util.Random(-200, 200);
+                    npc.Y = player.Y + Util.Random(-200, 200);
                     npc.Z = player.Z;
                     npc.CurrentRegion = player.CurrentRegion;
                     npc.AddToWorld();

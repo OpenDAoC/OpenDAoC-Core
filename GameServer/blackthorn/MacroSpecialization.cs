@@ -13,7 +13,10 @@ namespace DOL.GS
         {
             m_line = new SpellLine("Macros", "Macros", "Macros", true);
         }
-
+        public override bool Trainable
+        {
+            get { return false; }
+        }
 
         //GetLinesSpellsForLiving
         public override IDictionary<SpellLine, List<Skill>> GetLinesSpellsForLiving(GameLiving living)
