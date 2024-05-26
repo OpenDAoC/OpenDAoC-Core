@@ -25,6 +25,8 @@ namespace DOL.GS
     public class AttackComponent : IManagedEntity
     {
         private static int CHECK_ATTACKERS_INTERVAL = 1000;
+        private static double INHERENT_WEAPON_SKILL = 15.0;
+        private static double INHERENT_ARMOR_FACTOR = 12.5;
 
         public GameLiving owner;
         public WeaponAction weaponAction;
@@ -1210,8 +1212,8 @@ namespace DOL.GS
                     }
 
                     double specModifier = CalculateSpecModifier(ad.Target, spec);
-                    double weaponSkill = CalculateWeaponSkill(ad.Target, weapon, specModifier, out double baseWeaponSkill);
-                    double armorMod = CalculateTargetArmor(ad.Target, ad.ArmorHitLocation, out double bonusArmorFactor, out double armorFactor, out double absorb);
+                    double weaponSkill = CalculateWeaponSkill(weapon, specModifier, out double baseWeaponSkill);
+                    double armorMod = CalculateTargetArmor(ad.Target, ad.ArmorHitLocation, out double armorFactor, out double absorb);
                     double damageMod = weaponSkill / armorMod;
 
                     //blackthorn custom change, makes armor matter a bit less for under level 10
@@ -1662,31 +1664,32 @@ namespace DOL.GS
             return ad;
         }
 
-        public double CalculateWeaponSkill(GameLiving target, DbInventoryItem weapon, double specModifier, out double baseWeaponSkill)
+        public double CalculateWeaponSkill(DbInventoryItem weapon, double specModifier, out double baseWeaponSkill)
         {
-            baseWeaponSkill = 1 + owner.GetWeaponSkill(weapon);
-            return CalculateWeaponSkill(target, baseWeaponSkill, 1 + RelicMgr.GetRelicBonusModifier(owner.Realm, eRelicType.Strength), specModifier);
+            baseWeaponSkill = owner.GetWeaponSkill(weapon);
+            return CalculateWeaponSkill(baseWeaponSkill, 1 + RelicMgr.GetRelicBonusModifier(owner.Realm, eRelicType.Strength), specModifier);
         }
 
-        public double CalculateWeaponSkill(GameLiving target, double baseWeaponSkill, double relicBonus, double specModifier)
+        public double CalculateWeaponSkill(double baseWeaponSkill, double relicBonus, double specModifier)
         {
+            double weaponSkill = (baseWeaponSkill + INHERENT_WEAPON_SKILL) * specModifier;
+
             if (owner is GamePlayer)
-                return baseWeaponSkill * relicBonus * specModifier;
+                weaponSkill *= relicBonus;
 
-            baseWeaponSkill += target.LevelToUse * 65 / 50.0;
-
-            if (owner.LevelToUse < 10)
-                baseWeaponSkill *= 1 - 0.05 * (10 - owner.LevelToUse);
-
-            return baseWeaponSkill;
+            return weaponSkill;
         }
 
         public double CalculateSpecModifier(GameLiving target, int spec)
         {
-            double specModifier;
+            double lowerLimit;
+            double upperLimit;
 
             if (owner is GamePlayer playerOwner)
             {
+                if (playerOwner.SpecLock > 0)
+                    return playerOwner.SpecLock;
+
                 // Characters below level 5 get a bonus to their spec to help with the very wide variance at this level range.
                 // Target level, lower bound at 2, lower bound at 1:
                 // 0 | 1      | 0.25
@@ -1698,9 +1701,7 @@ namespace DOL.GS
                 // Absolute minimum spec is set to 1 to prevent an issue where the lower bound (with staffs for example) would slightly rise with the target's level.
                 // Also prevents negative values.
                 spec = Math.Max(owner.LevelToUse < 5 ? 2 : 1, spec);
-                double lowerLimit = Math.Min(0.75 * (spec - 1) / (target.EffectiveLevel + 1) + 0.25, 1.0);
-                double upperLimit = Math.Min(Math.Max(1.25 + (3.0 * (spec - 1) / (target.EffectiveLevel + 1) - 2) * 0.25, 1.25), 1.50);
-                
+                lowerLimit = Math.Min(0.75 * (spec - 1) / (target.LevelToUse + 1) + 0.25, 1.0);
                 if (playerOwner.Bolstered) {
                     if (lowerLimit < 1.0)
                     {
@@ -1708,43 +1709,27 @@ namespace DOL.GS
                     }
                     //upperLimit = 1.0;
                 }
-                
-                int varianceRange = (int) (upperLimit * 100 - lowerLimit * 100);
-                specModifier = playerOwner.SpecLock > 0 ? playerOwner.SpecLock : lowerLimit + Util.Random(varianceRange) * 0.01;
+                upperLimit = Math.Min(Math.Max(1.25 + (3.0 * (spec - 1) / (target.LevelToUse + 1) - 2) * 0.25, 1.25), 1.50);
             }
             else
             {
-                int minimum;
-                int maximum;
-
-                if (owner is GameEpicBoss)
-                {
-                    minimum = 95;
-                    maximum = 105;
-                }
-                else
-                {
-                    minimum = 75;
-                    maximum = 125;
-                }
-
-                specModifier = (Util.Random(maximum - minimum) + minimum) * 0.01;
+                lowerLimit = 0.9;
+                upperLimit = 1.1;
             }
 
-            return specModifier;
+            double varianceRange = upperLimit - lowerLimit;
+            return lowerLimit + Util.RandomDouble() * varianceRange;
         }
 
-        private const int ARMOR_FACTOR_LEVEL_SCALAR = 25;
 
-        public double CalculateTargetArmor(GameLiving target, eArmorSlot armorSlot)
+        public static double CalculateTargetArmor(GameLiving target, eArmorSlot armorSlot, out double armorFactor, out double absorb)
         {
-            return CalculateTargetArmor(target, armorSlot, out _, out _, out _);
-        }
+            armorFactor = target.GetArmorAF(armorSlot) + INHERENT_ARMOR_FACTOR;
 
-        public double CalculateTargetArmor(GameLiving target, eArmorSlot armorSlot, out double bonusArmorFactor, out double armorFactor, out double absorb)
-        {
-            bonusArmorFactor = owner is GamePlayer && target is not GamePlayer ? 0 : target.LevelToUse * ARMOR_FACTOR_LEVEL_SCALAR / 50.0;
-            armorFactor = bonusArmorFactor + target.GetArmorAF(armorSlot);
+            // Gives an extra 0.4~20 bonus AF to players. Ideally this should be done in `ArmorFactorCalculator`.
+            if (target is GamePlayer)
+                armorFactor += target.LevelToUse * 20 / 50.0;
+
             absorb = target.GetArmorAbsorb(armorSlot);
             return absorb >= 1 ? double.MaxValue : armorFactor / (1 - absorb);
         }
@@ -2271,7 +2256,7 @@ namespace DOL.GS
                         penetrate = true;
                     }
                 }
-                else if (ad.IsMeleeAttack && !Util.ChanceDouble(bladeturn.SpellHandler.Caster.Level / (double) ad.Attacker.Level))
+                else if (ad.IsMeleeAttack && !Util.ChanceDouble(bladeturn.SpellHandler.Caster.LevelToUse / (double) ad.Attacker.LevelToUse))
                     penetrate = true;
 
                 if (penetrate)
