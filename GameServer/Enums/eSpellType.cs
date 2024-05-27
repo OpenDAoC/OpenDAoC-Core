@@ -339,7 +339,7 @@ namespace DOL.GS
         ZahurEnduProc =332,
         ZoSummon =333,
         ZoAura =334,
-
+        SummonRecharger = 335,
         Macro = 336,
 
 
