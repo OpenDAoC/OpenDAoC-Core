@@ -1266,10 +1266,11 @@ namespace DOL.GS.ServerRules
 			long campBonus = CalculateCampBonus();
 			long groupBonus = CalculateGroupBonus();
 			long outpostBonus = CalculateOutpostBonus();
+			long blackthornBonus = 0;
 			long totalReward = baseXpReward + campBonus + groupBonus + outpostBonus;
 
 			ShowXpStatsToPlayer();
-			living.GainExperience(eXPSource.NPC, totalReward, campBonus, groupBonus, outpostBonus, true, true, true); // XP Rate is handled in GainExperience
+			living.GainExperience(eXPSource.NPC, totalReward, campBonus, groupBonus, outpostBonus, blackthornBonus, true, true, true); // XP Rate is handled in GainExperience
 
 			void RewardRealmPoints()
 			{
@@ -1296,8 +1297,6 @@ namespace DOL.GS.ServerRules
 				if (realmPoints > 0)
 					living.GainRealmPoints(realmPoints);
 			}
-            if (xpReward > expCap)
-                xpReward = expCap;
 
 			void RewardBountyPoints()
 			{

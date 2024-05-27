@@ -820,12 +820,11 @@ namespace DOL.GS
         #endregion
 
 
-        public virtual EnhancementPreviewResponse PreviewEnhancement(BTPlayer player, GameInventoryItem weapon, bool inclBars)
+        public virtual EnhancementPreviewResponse PreviewEnhancement(BTPlayer player, GameInventoryItem weapon, bool inclBars, bool silent = false)
         {
 
             string crafterName = EnhancementManager.GetCrafterName(this.eSkill);
-			var error = CanEnhanceItem(player, weapon);
-			Console.WriteLine($"Error {error}");
+			var error = CanEnhanceItem(player, weapon, false, silent);
             if (error != eEnhancementError.None)
             {
                 return new EnhancementPreviewResponse()
@@ -906,17 +905,18 @@ namespace DOL.GS
                 }
                 if (points > 10)
                 {
-                    player.Out.SendMessage($"[Tip] You can use lower value materials in order to gain the same amount of craft skill points!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+					if (!silent)
+					{
+						player.Out.SendMessage($"[Tip] You can use lower value materials in order to gain the same amount of craft skill points!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+					}
                     points = 10;
                 }
                 if (boughtOrCrafted)
                 {
-                    Console.WriteLine("Weapon is boughtOrCrafted");
                     points = points / 5;
                 }
                 else
-                {
-                    Console.WriteLine(" :( not boughtOrCrafted");
+                { 
                 }
 
                 long xp = CraftingMgr.GetXPGainForRecipe(weapon.Level * 20, player.Level) * 5;
@@ -940,7 +940,10 @@ namespace DOL.GS
                 if (player.Settings.EnhanceExpThisLevel + xp > maxEnhanceExpThisLevel)
                 {
                     xp = maxEnhanceExpThisLevel - player.Settings.EnhanceExpThisLevel;
-                    player.Out.SendMessage($"You have reached the maximum amount of experience you can gain from enhancing for this level!", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
+					if (!silent)
+					{
+						player.Out.SendMessage($"You have reached the maximum amount of experience you can gain from enhancing for this level!", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
+					}
                 }
                 long maxXpGain = GameServer.ServerRules.GetExperienceForLiving(player.Level) * 1;
 				if (xp > maxXpGain) xp = maxXpGain;
@@ -992,7 +995,7 @@ namespace DOL.GS
 				return true;
 			}
 		}
-        public virtual eEnhancementError CanEnhanceItem(GamePlayer player, DbInventoryItem item, bool ignoreCraftCheck = false)
+        public virtual eEnhancementError CanEnhanceItem(GamePlayer player, DbInventoryItem item, bool ignoreCraftCheck = false, bool silent = false)
         {
             string crafterName = EnhancementManager.GetCrafterName(eSkill);
             if (item.Description.Contains($"Upgraded by {crafterName}"))
@@ -1002,37 +1005,55 @@ namespace DOL.GS
 
             if (item.OwnerID != player.ObjectId)
             {
-                player.Out.SendMessage($"This item is no longer yours!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				if (!silent)
+				{
+					player.Out.SendMessage($"This item is no longer yours!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				}
                 return eEnhancementError.NoLongerYours;
             }
             if (item.Level > player.Level + 10)
             {
-                player.Out.SendMessage($"This item is too powerful for you to enhance!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				if (!silent)
+				{
+					player.Out.SendMessage($"This item is too powerful for you to enhance!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				}
                 return eEnhancementError.TooPowerful;
             }
             if (item.Level < 1)
             {
-                player.Out.SendMessage($"This item can not be enhanced", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				if (!silent)
+				{
+					player.Out.SendMessage($"This item can not be enhanced", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				}
                 return eEnhancementError.CanNotBeEnhanced;
             }
 
             eCraftingSkill itemCraftSkill = CraftingMgr.GetCraftingSkill(item);
             if (itemCraftSkill != eSkill && ignoreCraftCheck == false && HasItemCraftSkillCheck)
             {
-                player.Debug($"You need {itemCraftSkill} to enhance this item");
-                player.Out.SendMessage($"You are not trained to enhance this item!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				if (!silent)
+				{
+					player.Debug($"You need {itemCraftSkill} to enhance this item");
+					player.Out.SendMessage($"You are not trained to enhance this item!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				}
                 return eEnhancementError.NotTrained;
             }
 
 
             int itemCraftSkillLevel = item.Level * 20;
             int playerCraftSkillLevel = player.GetCraftingSkillValue(itemCraftSkill);
-            player.Debug($"itemCraftraft: {itemCraftSkillLevel}, playerCraft: {playerCraftSkillLevel}");
+			if (!silent)
+			{
+				player.Debug($"itemCraftraft: {itemCraftSkillLevel}, playerCraft: {playerCraftSkillLevel}");
+			}
 
             int itemTier = EnhancementManager.GetSkillTier(itemCraftSkillLevel);
             int playerTier = EnhancementManager.GetSkillTier(playerCraftSkillLevel);
             int diff = 5 - (itemTier - playerTier);
-            player.Debug($"itemTier: {itemTier}, playerTier: {playerTier}, diff: {diff}");
+			if (!silent)
+			{
+				player.Debug($"itemTier: {itemTier}, playerTier: {playerTier}, diff: {diff}");
+			}
 
             //Level 25 item = 500
             //Player has 300 

@@ -173,37 +173,28 @@ namespace DOL.GS.Quests
 						return;
 
 					int lowestCon = int.MaxValue;
-					lock (target.XPGainers.SyncRoot)
-					{
-						if (target.XPGainers.Keys.Count == 0)
-						{
-							return;
-						}
-						foreach (GameObject gainer in target.XPGainers.Keys)
-						{
-							if (gainer is GamePlayer)
-							{
-								if (gainer.LevelToUse <= GameLiving.NoXPForLevel.Length)
-								{
-									if (target.LevelToUse <= GameLiving.NoXPForLevel[gainer.Level])
-									{
-										lowestCon = -3;
-									}
-								}
-								else
-								{
-									int con = gainer.GetConLevel(target);
-									if (con < lowestCon)
-									{
-										lowestCon = con;
-									}
-								}
-							}
-						}
-					}
+                    lock (target.XPGainers.SyncRoot)
+                    {
+                        if (target.XPGainers.Keys.Count == 0)
+                        {
+                            return;
+                        }
+                        foreach (GameObject gainer in target.XPGainers.Keys)
+                        {
+                            if (gainer is GamePlayer)
+                            {
+                                int con = gainer.GetConLevel(target);
 
-					// The following lines allow the GM to drop the task item
-					if (player.Client.Account.PrivLevel != 1)
+                                if (con < lowestCon)
+                                {
+                                    lowestCon = con;
+                                }
+                            }
+                        }
+                    }
+
+                    // The following lines allow the GM to drop the task item
+                    if (player.Client.Account.PrivLevel != 1)
 						lowestCon = 0;
 
 					//Only add task Loot if not killing grays
@@ -357,7 +348,7 @@ namespace DOL.GS.Quests
 		/// <returns>The GameMob Searched</returns>
 		public static GameNPC GetRandomMob(GamePlayer Player)
 		{
-			int minLevel = GameLiving.NoXPForLevel[Player.Level]+2;
+			int minLevel = Player.Level - 2;
 			int maxLevel = Player.Level;
 			GameNPC npc = Player.CurrentZone.GetRandomNPC(eRealm.None, minLevel,maxLevel);
 			

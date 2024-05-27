@@ -65,7 +65,7 @@ namespace DOL.GS.PropertyCalc
                         return Properties.RELIC_DOORS_HEALTH;
 
                     int baseHealth = gameKeep.BaseLevel * Properties.KEEP_DOORS_BASE_HEALTH;
-                    baseHealth += (int) (baseHealth * (gameKeep.LevelToUse - 1) * Properties.KEEP_DOORS_HEALTH_UPGRADE_MODIFIER);
+                    baseHealth += (int) (baseHealth * (gameKeep.Level - 1) * Properties.KEEP_DOORS_HEALTH_UPGRADE_MODIFIER);
                     return baseHealth;
                 }
 

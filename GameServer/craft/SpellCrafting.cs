@@ -755,9 +755,9 @@ namespace DOL.GS
                 return false;
             }
         }
-        public override EnhancementPreviewResponse PreviewEnhancement(BTPlayer player, GameInventoryItem weapon, bool inclBars)
-		{
-            EnhancementPreviewResponse response = base.PreviewEnhancement(player, weapon, inclBars);
+        public override EnhancementPreviewResponse PreviewEnhancement(BTPlayer player, GameInventoryItem weapon, bool inclBars, bool silent = false)
+        {
+            EnhancementPreviewResponse response = base.PreviewEnhancement(player, weapon, inclBars, silent);
 			if (!string.IsNullOrEmpty(response.Error)) return response;
 			foreach (var preview in response.Previews)
 			{
