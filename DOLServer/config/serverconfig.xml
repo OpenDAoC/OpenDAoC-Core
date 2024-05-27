@@ -2,8 +2,8 @@
 <root>
     <Server>
         <Port>10300</Port>
-        <IP>0.0.0.0</IP>
-        <RegionIP>127.0.0.1</RegionIP>
+        <IP>192.168.0.171</IP>
+        <RegionIP>192.168.0.171</RegionIP>
         <RegionPort>10400</RegionPort>
         <UdpIP>0.0.0.0</UdpIP>
         <UdpPort>10400</UdpPort>
@@ -21,7 +21,7 @@
         <GMActionLoggerName>gmactions</GMActionLoggerName>
         <InvalidNamesFile>./config/invalidnames.txt</InvalidNamesFile>
         <DBType>MYSQL</DBType>
-        <DBConnectionString>server=localhost;port=3306;database=blackthorn;userid=root;password=zmodgesh;treattinyasboolean=false</DBConnectionString>
+        <DBConnectionString>server=192.168.0.171;port=3306;database=blackthorn;userid=root;password=w0rldD1sney!;treattinyasboolean=false</DBConnectionString>
         <DBAutosave>True</DBAutosave>
         <DBAutosaveInterval>10</DBAutosaveInterval>
         <CpuUse>8</CpuUse>
