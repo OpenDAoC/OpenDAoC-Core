@@ -9585,9 +9585,10 @@ namespace DOL.GS
             get => m_diving;
             set
             {
-                if (CurrentZone == null) return;
+                // Force the diving state instead of trusting the client.
+                value = IsUnderwater;
 
-                if (!CurrentZone.IsDivingEnabled && value && Client.Account.PrivLevel == 1)
+                if (value && !CurrentZone.IsDivingEnabled && Client.Account.PrivLevel == 1)
                 {
                     Z += 1;
                     Out.SendPlayerJump(false);
