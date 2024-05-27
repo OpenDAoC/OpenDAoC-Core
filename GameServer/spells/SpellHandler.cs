@@ -2569,16 +2569,17 @@ namespace DOL.GS.Spells
 				hitChance += (int)(87.5 - (target.LevelToUse - m_caster.LevelToUse));
 				if (target.LevelToUse > m_caster.Level + 20)
 				{
-					hitChance -= 10;
+					hitChance -= 20;
 				}
                 else if (target.LevelToUse > m_caster.Level + 10)
                 {
-                    hitChance -= 5;
+                    hitChance -= 10;
                 }
                 else if (target.LevelToUse > m_caster.Level + 5)
                 {
-                    hitChance -= 3;
+                    hitChance -= 6;
                 }
+				
             }
 			else
 			{
