@@ -2567,19 +2567,26 @@ namespace DOL.GS.Spells
 			if (m_caster is GameNPC)
 			{
 				hitChance += (int)(87.5 - (target.LevelToUse - m_caster.LevelToUse));
-				if (target.LevelToUse > m_caster.Level + 20)
+				if (target.LevelToUse >= m_caster.Level + 20)
 				{
-					hitChance -= 20;
+					hitChance -= 10;
 				}
-                else if (target.LevelToUse > m_caster.Level + 10)
+                else if (target.LevelToUse >= m_caster.Level + 10)
                 {
-                    hitChance -= 10;
+                    hitChance -= 5;
                 }
-                else if (target.LevelToUse > m_caster.Level + 5)
+                else if (target.LevelToUse >= m_caster.Level + 5)
                 {
-                    hitChance -= 6;
+                    hitChance -= 3;
                 }
 				
+				if (m_caster is TheurgistIcePet)
+				{
+                    if (target.LevelToUse >= m_caster.Level + 10)
+                    {
+                        hitChance -= 10;
+                    }
+                }
             }
 			else
 			{
