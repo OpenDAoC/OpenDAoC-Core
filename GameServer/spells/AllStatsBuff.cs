@@ -11,13 +11,13 @@ namespace DOL.GS.Spells
 	[SpellHandlerAttribute("AllStatsBarrel")]
 	public class AllStatsBarrel : SingleStatBuff
 	{
-		public static List<int> BuffList = new List<int> {62178,62180,62181,62182,62183,62184};
-		private int strengthID = 62179;
-		private int conID = 62180;
-		private int strenghtConID = 62182;
-		private int dexID = 62181;
-		private int dexQuickID = 62184;
-		private int acuityID = 62183;
+		public static List<int> BuffList = new List<int> {62183,62184,62185,62186,62187,62188};
+		private int strengthID = 62183;
+		private int conID = 62184;
+		private int strenghtConID = 62186;
+		private int dexID = 62185;
+		private int dexQuickID = 62188;
+		private int acuityID = 62187;
 		//private int hasteID = 8071;
 
         public override bool StartSpell(GameLiving target)
