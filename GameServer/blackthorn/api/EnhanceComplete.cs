@@ -55,7 +55,7 @@ namespace DOL.GS
                 return;
             }
             AbstractCraftingSkill craftSkill = CraftingMgr.getSkillbyEnum(player.CraftingPrimarySkill);
-            GameInventoryItem item = new GameInventoryItem(dbItem);
+            GameInventoryItem item = dbItem as GameInventoryItem;
             EnhancementResult response = craftSkill.HandleEnhancement(player, item, EnhancementManager.GetSecondaries(player.CraftingPrimarySkill), dto.barsId);
             await c.Response.WriteAsJsonAsync(response);
         }

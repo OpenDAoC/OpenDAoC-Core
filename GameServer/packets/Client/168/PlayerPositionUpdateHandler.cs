@@ -101,6 +101,7 @@ namespace DOL.GS.PacketHandler.Client.v168
             if (zoneId == short.MaxValue)
             {
                 log.Error($"Player is attempting to zone into an invalid zoneId {zoneId} - {x}, {y}, {z}, {sessionId} version: {client.Version.ToString()}");
+                return;
             }
             State state = (State) packet.ReadByte();
             packet.Skip(1); // Unknown.
