@@ -18,9 +18,43 @@ using log4net.Repository.Hierarchy;
 using DOL.GS.Spells;
 using static DOL.Database.DbArtifactBonus;
 using System.Runtime;
+using log4net.Core;
 
 namespace DOL.GS
 {
+    public enum EPlayerAction : int
+    {
+        [StringValue("None")]
+        None = 0,
+
+        [StringValue("SalvageItem")]
+        SalvageItem = 1,
+
+        [StringValue("CraftItem")]
+        CraftItem = 2,
+
+        [StringValue("EnhanceItem")]
+        EnhanceItem = 3,
+
+        [StringValue("KillMob")]
+        KillMob = 4,
+
+        [StringValue("InteractWithNPC")]
+        InteractWithNPC = 5,
+
+
+        [StringValue("UseCommand")]
+        UseCommand = 6,
+
+        [StringValue("UseAbility")]
+        UseAbility = 7,
+
+        [StringValue("ChooseCraftSkill")]
+        ChooseCraftSkill = 8,
+
+        [StringValue("ItemAdded")]
+        ItemAdded = 9
+    }
     public class BTPlayer : GamePlayer
     {
         public bool IsTesting
@@ -40,7 +74,37 @@ namespace DOL.GS
             if (!IsTesting) return;
             base.Debug(msg);
         }
-        
+
+
+
+        //public event EventHandler<CraftItemEventArgs> OnItemCrafted;
+        public event EventHandler<SalvageEventArgs> OnItemSalvaged;
+        public event EventHandler<ExecuteCommandEventArgs> OnUseCommand;
+        public event EventHandler<UseAbilityEventArgs> OnUseAbility;
+        public event EventHandler<UseAbilityEventArgs> OnChooseCraftSkill;
+        public event EventHandler<ItemAddedArgs> OnItemAdded;
+
+        public void OnDoAction(EPlayerAction action, EventArgs eventArgs)
+        {
+            switch (action)
+            {
+                case EPlayerAction.SalvageItem:
+                    OnItemSalvaged?.Invoke(this, eventArgs as SalvageEventArgs);
+                    break;
+                case EPlayerAction.UseCommand:
+                    OnUseCommand?.Invoke(this, eventArgs as ExecuteCommandEventArgs);
+                    break;
+                case EPlayerAction.UseAbility:
+                    OnUseAbility?.Invoke(this, eventArgs as UseAbilityEventArgs);
+                    break;
+                case EPlayerAction.ChooseCraftSkill:
+                    OnChooseCraftSkill?.Invoke(this, eventArgs as UseAbilityEventArgs);
+                    break;
+                case EPlayerAction.ItemAdded:
+                    OnItemAdded?.Invoke(this, eventArgs as ItemAddedArgs);
+                    break;
+            }
+        }
         public override void Notify(DOLEvent e, object sender, EventArgs args)
         {
             base.Notify(e, sender, args);
@@ -104,6 +168,9 @@ namespace DOL.GS
             this.AddQuest(dq);
             this.Out.SendSoundEffect(7, 0, 0, 0, 0, 0);
             this.Out.SendMessage("You have acquired the quest: " + dq.Name, eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
+
+
+            this.WebSocket.SendRefetchQuests();
         }
         public override void Die(GameObject killer)
         {
@@ -548,6 +615,16 @@ namespace DOL.GS
         {
             get;
             set;
+        }
+
+        public override void OnProgressQuestStep(DQRewardQ quest, DQRQuestGoal step)
+        {
+            base.OnProgressQuestStep(quest, step);
+            if (WebSocket != null)
+            {
+                Console.WriteLine($"Sending quest websocket update");
+                WebSocket.SendUpdateQuestProgress(quest, step);
+            }
         }
     }
 }

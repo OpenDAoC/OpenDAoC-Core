@@ -360,6 +360,9 @@ namespace DOL.GS.API
             api.MapPost("/enhance/preview", async c => await EnhancePreview.Handle(c));
             api.MapPost("/enhance/complete", async c => await EnhanceComplete.Handle(c));
 
+
+            api.MapGet("/quests/get", async c => await GetQuests.Handle(c));
+
             api.MapGet("/player/{name}/gold-sources", async c =>
             {
 

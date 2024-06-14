@@ -471,6 +471,7 @@ namespace DOL.GS
 			player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "Salvage.Proceed.GetBackMaterial", materialCount, rawMaterial.Name, itemToSalvage.Name), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 
             player.Notify(GamePlayerEvent.SalvageItem, player, new SalvageEventArgs(itemToSalvage));
+			player.OnDoAction(EPlayerAction.SalvageItem, new SalvageEventArgs(itemToSalvage));
 
             player.WebSocket.SendUpdateInventory();
 

@@ -20,6 +20,7 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using DOL.Events;
 using DOL.GS.ServerProperties;
 using DOL.GS.Styles;
 using log4net;
@@ -152,9 +153,15 @@ namespace DOL.GS.PacketHandler.Client.v168
 					{
 						IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler(ability.KeyName);
 
+
+						if (player is BTPlayer btp)
+						{
+							btp.OnDoAction(EPlayerAction.UseAbility, new UseAbilityEventArgs(ability.KeyName));
+						}
 						if (handler != null)
 						{
 							handler.Execute(ability, player);
+							
 							return;
 						}
 
@@ -316,7 +323,11 @@ namespace DOL.GS.PacketHandler.Client.v168
 					{
 						Ability ab = (Ability)sk;
 						IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler(ab.KeyName);
-						if (handler != null)
+                        if (player is BTPlayer btp)
+                        {
+                            btp.OnDoAction(EPlayerAction.UseAbility, new UseAbilityEventArgs(ab.KeyName));
+                        }
+                        if (handler != null)
 						{
 							handler.Execute(ab, player);
 							return 0;

@@ -47,8 +47,7 @@ namespace DOL.GS.Commands
 
         public void OnCommand(GameClient client, string[] args)
         {
-            BTPlayer player = client.Player as BTPlayer;
-             
+            BTPlayer player = client.Player as BTPlayer; 
             List<int> models = new List<int>()
             {
 

@@ -1,0 +1,150 @@
+﻿using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using BlackthornLauncher;
+using DOL.Database;
+using log4net;
+using Microsoft.AspNetCore.Http;
+using Newtonsoft.Json;
+using DOL.GS.API;
+using DOL.GS.Quests;
+
+namespace DOL.GS
+{
+    public class GetQuests
+    {
+        private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
+
+        static List<int> INTRODUCTION_QUEST_IDs = new List<int>()
+        {
+
+        };
+
+        public static List<BTUIQuest> GetPlayerQuests(BTPlayer player)
+        {
+
+            List<BTUIQuest> btQuests = player.QuestList.Keys.Where(a => a is DQRewardQ).Select(a => new BTUIQuest(a as DQRewardQ)).ToList();
+
+            foreach (BTUIQuest quest in btQuests)
+            {
+                quest.Category = INTRODUCTION_QUEST_IDs.Contains(quest.ID) ? "Blackthorn" : "Journal";
+            }
+            return btQuests;
+        }
+        public static async Task Handle(HttpContext c)
+        {
+            using var reader = new StreamReader(c.Request.Body);
+           
+            string btToken = c.Request.Headers["BT"];
+            if (string.IsNullOrEmpty(btToken))
+            {
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = "no auth"
+                });
+                return;
+            }
+
+            BTPlayer player = BlackthornWebSocket.GetPlayerFromToken(btToken);
+            if (player == null)
+            {
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = "no player found"
+                });
+                return;
+            }
+
+            List<BTUIQuest> btQuests = GetPlayerQuests(player);
+            await c.Response.WriteAsJsonAsync(new
+            {
+                success = true,
+                quests = btQuests
+            });
+        }
+    }
+
+    public class BTUIQuest
+    {
+        public BTUIQuest(DQRewardQ quest) {
+            ID = quest.ID;
+            Name = quest.Name;
+            Description = quest.Description;
+            Steps = new List<BTUIQuestStep>();
+            CurrentStepId = quest.CurrentGoal.DBStepID;
+            foreach (var goal in quest.Goals)
+            {
+                Steps.Add(new BTUIQuestStep()
+                {
+                    ID = goal.DBStepID,
+                    Description = goal.Description,
+                    Current = goal.Current,
+                    Max = goal.Target,
+                    isComplete = goal.Current >= goal.Target
+                });
+            }
+        }
+        public int ID
+        {
+            get;
+            set;
+        }
+        public int CurrentStepId
+        {
+            get;
+            set;
+        }
+        public string Name
+        {
+            get;
+            set;
+        }
+        public string Description
+        {
+            get;
+            set;
+        }
+        public List<BTUIQuestStep> Steps
+        {
+            get;
+            set;
+        }
+        public string Category
+        {
+            get; set;
+        }
+
+    }
+    public class BTUIQuestStep
+    {
+        public int ID
+        {
+            get;
+            set;
+        }
+        public string Description
+        {
+            get;
+            set;
+        }
+        public int Current
+        {
+            get;
+            set;
+        }
+        public int Max
+        {
+            get;
+            set;
+        }
+        public bool isComplete
+        {
+            get;
+            set;
+        }
+    }
+}

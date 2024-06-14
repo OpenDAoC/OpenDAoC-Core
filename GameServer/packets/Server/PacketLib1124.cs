@@ -52,10 +52,12 @@ namespace DOL.GS.PacketHandler
 			}
 		}
 
+		static int equipmentUpdates = 0;
 		public override void SendLivingEquipmentUpdate(GameLiving living)
 		{
 			if (m_gameClient.Player.IsSimulatedPlayer) return;
-			using (GSTCPPacketOut pak = new GSTCPPacketOut(GetPacketCode(eServerPackets.EquipmentUpdate)))
+			equipmentUpdates += 1;
+            using (GSTCPPacketOut pak = new GSTCPPacketOut(GetPacketCode(eServerPackets.EquipmentUpdate)))
 			{
 				ICollection<DbInventoryItem> items = null;
 				if (living.Inventory != null)
@@ -122,15 +124,18 @@ namespace DOL.GS.PacketHandler
 			}
 		}
 
+		static int npcCreates = 0;
 		public override void SendNPCCreate(GameNPC npc)
 		{
 			if (m_gameClient.Player == null || npc.IsVisibleTo(m_gameClient.Player) == false)
 				return;
 			if (m_gameClient.Player.IsSimulatedPlayer) return;
 
+			npcCreates += 1;
 
-			// Mines are not shown to enemy players.
-			if (npc is GameMine)
+
+            // Mines are not shown to enemy players.
+            if (npc is GameMine)
 			{
 				if (GameServer.ServerRules.IsAllowedToAttack((npc as GameMine).Owner, m_gameClient.Player, true))
 					return;

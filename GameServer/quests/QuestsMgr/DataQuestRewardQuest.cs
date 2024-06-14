@@ -167,7 +167,7 @@ namespace DOL.GS.Quests
             m_questPlayer = null;
             m_step = 1;
             m_dataQuest = dataQuest;
-            ParseQuestData(steps);
+            ParseQuestData(null, steps);
             
             if (Goals.Count > 0)
             {
@@ -187,7 +187,7 @@ namespace DOL.GS.Quests
             m_startObject = startingObject;
             m_lastErrorText = "";
             //ParseSearchAreas();
-            ParseQuestData(steps);
+            ParseQuestData(null, steps);
             if (Goals.Count > 0)
             {
                 CurrentGoal = Goals[0];
@@ -237,16 +237,15 @@ namespace DOL.GS.Quests
             m_dataQuestSteps = steps;
 
             m_charQuest = charQuest;
-            ParseQuestData(steps);
+            ParseQuestData(questingPlayer, steps);
             ParseDQCustomProperties();
 
             var firstUncompleteStep = Goals.OrderBy(A => A.GoalIndex).Where(A => A.Current < A.Target).FirstOrDefault();
             if (firstUncompleteStep != null)
             {
                 CurrentGoal = firstUncompleteStep;
+                CurrentGoal.Load();
             }
-
-            Console.WriteLine($"Stage 2 add has {m_DQcustomProperties.Count} m_DQcustomProperties");
         }
 
         /// <summary>
@@ -272,7 +271,7 @@ namespace DOL.GS.Quests
                 m_startObject = sourceObject;
             }
 
-            ParseQuestData(steps);
+            ParseQuestData(questingPlayer, steps);
             ParseDQCustomProperties();
 
 
@@ -280,6 +279,7 @@ namespace DOL.GS.Quests
             if (firstUncompleteStep != null)
             {
                 CurrentGoal = firstUncompleteStep;
+                CurrentGoal.Load();
             }
         }
 
@@ -301,7 +301,7 @@ namespace DOL.GS.Quests
         /// It's important to remember that there must be an entry, even if empty, for each column for each step.
         /// For example; something|||something for a 4 part quest
         /// </summary>
-        protected void ParseQuestData(List<DBRewardQuestStep> steps)
+        protected void ParseQuestData(GamePlayer player, List<DBRewardQuestStep> steps)
         {
             if (m_dataQuest == null)
                 return;
@@ -317,7 +317,6 @@ namespace DOL.GS.Quests
                 //newgoals = AddGoal(dbStepId, m_questGoals[i], m_goalType[i], m_goalRepeatNo[i], collectItem, m_goalTargetName[i]);
                 // public DQRQuestGoal(int dbStepId, DQRewardQ quest, string description, GoalType type, int index, int target, string questItem, string targetobject)
                 // var goal = new DQRQuestGoal(dbStepId, this, description, type, m_goals.Count + 1, targetNumber, questItem, targetObject);
-                Console.WriteLine("Parsing " + steps.Count + " quest steps");
                 m_goals = new List<DQRQuestGoal>();
                 foreach (DBRewardQuestStep step in steps.OrderBy(a => a.Index))
                 {
@@ -334,12 +333,11 @@ namespace DOL.GS.Quests
                     m_yOffset.Add(step.YOffset);
                     m_zoneID.Add(step.ZoneID);
 
-                    DQRQuestGoal goal = new DQRQuestGoal(step.ID, this, step.Description, (DQRQuestGoal.GoalType)step.StepType, step.Index, step.RepeatNo, step.CollectItemTemplate, step.TargetName);
+                    //DQRQuestGoal goal = new DQRQuestGoal(step.ID, this, step.Description, (DQRQuestGoal.GoalType)step.StepType, step.Index, step.RepeatNo, step.CollectItemTemplate, step.TargetName);
+                    DQRQuestGoal goal = new DQRQuestGoal(player as BTPlayer, step, this);
                     goal.AdvanceText = step.AdvanceText;
                     goal.CollectionItemTemplate = step.CollectItemTemplate;
                     goal.TargetText = step.TargetText;
-                    goal.Requirement = step.Requirement;
-                    goal.RequirementType = step.RequirementType;
                     goal.XOffset = step.XOffset;
                     goal.YOffset = step.YOffset;
                     goal.ZoneID = step.ZoneID;
@@ -722,7 +720,6 @@ namespace DOL.GS.Quests
             get {
 
                 string summary = m_dataQuest.Summary;
-                Console.WriteLine($"Getting description");
                 if (m_dataQuest.Summary.Contains("{trashloot}"))
                 {
                     if (this.QuestPlayer != null)
@@ -1331,11 +1328,34 @@ namespace DOL.GS.Quests
         }
 
 
+        public virtual void ProceedQuest()
+        {
+            if (CurrentGoal.Current >= CurrentGoal.Target)
+            {
+                m_questPlayer.Debug($"Going to next step");
+                foreach (var goal in Goals.OrderBy(a => a.GoalIndex))
+                {
+                    if (goal.Current < goal.Target)
+                    {
+                        CurrentGoal = goal;
+                        CurrentGoal.Load();
+                        m_questPlayer.Debug($"Now on step {goal.DBStepID}");
+                        break;
+                    }
+                }
+                m_questPlayer.Out.SendQuestListUpdate();
+            }
+            foreach (GameNPC npc in m_questPlayer.GetNPCsInRadius(WorldMgr.VISIBILITY_DISTANCE))
+            {
+                UpdateQuestIndicator(npc, m_questPlayer);
+            }
+        }
         /// <summary>
         /// Try to advance the quest step, doing any actions required to start the next step
         /// </summary>		
         protected virtual bool AdvanceQuestStep(GameObject obj = null)
         {
+            //olddd
             try
             {
                 bool advance = false;
@@ -1349,6 +1369,7 @@ namespace DOL.GS.Quests
                 {
 
                     CurrentGoal.Advance();
+                    m_questPlayer.OnProgressQuestStep(this, CurrentGoal);
                     //_questPlayer.Out.SendQuestListUpdate(); //TODO check which is better, this call, or the one in the questgoal.advance
 
 
@@ -1360,6 +1381,7 @@ namespace DOL.GS.Quests
                             return true;
                         }
                     }
+
 
                     if (CurrentGoal.Current >= CurrentGoal.Target)
                     {
@@ -1453,7 +1475,6 @@ namespace DOL.GS.Quests
                 }
             }
             m_charQuest.CustomPropertiesString = builder.ToString();
-            Console.WriteLine("m_charQuest.CustomPropertiesString " + m_charQuest.CustomPropertiesString);
             SaveIntoDatabase();
         }
         /// <summary>
@@ -1487,9 +1508,40 @@ namespace DOL.GS.Quests
         {
             try
             {
+                // Interact to check quest offer
+                if (e == GameObjectEvent.Interact)
+                {
+                    var a = args as InteractEventArgs;
+                    var o = sender as GameObject;
+                    var p = a.Source as GamePlayer;
+
+                    if (p != null && o != null)
+                    {
+                        if (this.CheckQuestQualification(p))
+                        {
+                            if (DBDataQuest.Autocomplete)
+                            {
+                                // m_questPlayer.AddQuest
+
+                                p.Out.SendQuestRewardWindow(o, p, this);
+                            }
+                            else if (!DBDataQuest.Autocomplete)
+                            {
+
+                                CheckOfferQuest(p, o);
+                            }
+                        }
+                    }
+
+                    return;
+                }
+                return;
+
                 GamePlayer player = sender as GamePlayer;
+                Console.WriteLine("asdasd 2 " + e.Name);
                 if (player != null)
                 {
+                    
                     foreach (AbstractQuest quest in player.QuestList.Keys)
                     {
                         // Handle Data Reward Quest here.
@@ -1510,32 +1562,7 @@ namespace DOL.GS.Quests
 
                 }
 
-                // Interact to check quest offer
-                if (e == GameObjectEvent.Interact)
-                {
-                    var a = args as InteractEventArgs;
-                    var o = sender as GameObject;
-                    var p = a.Source as GamePlayer;
-
-                    Console.WriteLine($"Notify :) " + this.ID + " - " + this.ClientQuestID);
-                    if (p != null && o != null)
-                    {
-                        if (this.CheckQuestQualification(p)) { 
-                            if (DBDataQuest.Autocomplete) 
-                            { 
-                                // m_questPlayer.AddQuest
-
-                                p.Out.SendQuestRewardWindow(o, p, this);
-                            } else if (!DBDataQuest.Autocomplete)
-                            {
-
-                                CheckOfferQuest(p, o);
-                            }
-                        }
-                    }
-
-                    return;
-                }
+                
 
 
                 // Interact when already doing quest
@@ -1571,24 +1598,20 @@ namespace DOL.GS.Quests
                 foreach (DQRQuestGoal goal in Goals)
                 {
                     if (goal.IsAchieved) continue;
-                    if (goal.RequirementType != e.Name)
+                    if (goal.RequirementType.GetStringValue() != e.Name)
                     {
                         //Console.WriteLine($"Goal step RequirementType {goal.RequirementType} does not match {e.Name}");
                         continue;
                     }
-                    Console.WriteLine("Checkiiiiiing" + goal.RequirementType);
                     bool advanceStep = false;
                     if (goal.Requirement == null)
                     {
-                        Console.WriteLine($"Goal step {goal.DBStepID} has no cstom requirements?");
                         advanceStep = true;
                     }
                     else
                     {
-                        Console.WriteLine($"Checking step requirements :)");
 
                         bool areGoalRequirementsFulfilled = goal.AreRequirementsFulfilled(args);
-                        Console.WriteLine($"Checked step ! {areGoalRequirementsFulfilled}");
                         if (!areGoalRequirementsFulfilled) continue;
                         advanceStep = true;
                     }

@@ -6,6 +6,7 @@ using System.Reflection;
 using System.Threading.Tasks;
 using BlackthornLauncher;
 using DOL.Database;
+using DOL.Events;
 using DOL.GS.PacketHandler;
 using log4net;
 using Microsoft.AspNetCore.Http;
@@ -74,6 +75,7 @@ namespace DOL.GS
                 return;
             }
             player.CraftingPrimarySkill = dto.craftSkill;
+            player.OnDoAction(EPlayerAction.CraftItem, new ChooseCraftingSkillEventArgs(player.CraftingPrimarySkill));
             player.Out.SendUpdatePlayer();
             player.Out.SendUpdateCraftingSkills();
             await c.Response.WriteAsJsonAsync(new

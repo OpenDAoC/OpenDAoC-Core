@@ -537,7 +537,13 @@ namespace DOL.Database
 				{
 					return (int)Math.Round((double)(Template.Weight * m_count * 0.6)) ;
 				}
-				return (int)Math.Round((double)(Template.Weight * m_count)) ;
+				int totalWeight = (int)Math.Round((double)(Template.Weight * m_count));
+
+				if (PackageID == "CRAFTING_MATERIAL")
+				{
+					totalWeight = totalWeight / 10;
+				}
+				return totalWeight;
 			}
 			set { Template.Weight = value; }
 		}

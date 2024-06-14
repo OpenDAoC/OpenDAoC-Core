@@ -19,6 +19,7 @@
 using System;
 using System.Collections.Generic;
 using DOL.Database;
+using DOL.Events;
 using DOL.GS.PacketHandler;
 using DOL.Language;
 using static DOL.GS.LootGeneratorUniqueItem;
@@ -336,11 +337,12 @@ namespace DOL.GS.Trainer
 
         const string TEMP_KEY = "SELECTED_CRAFT_SKILL";
 
-        protected virtual void CraftNpcDialogResponse(GamePlayer player, byte response)
+        protected virtual void CraftNpcDialogResponse(GamePlayer p, byte response)
         {
             if (response != 0x01)
                 return; //declined
 
+            BTPlayer player = p as BTPlayer;
             eCraftingSkill craftskill = player.TempProperties.GetProperty<eCraftingSkill>(TEMP_KEY);
             player.CraftingPrimarySkill = craftskill;
 
@@ -369,6 +371,7 @@ namespace DOL.GS.Trainer
                     break;
             }
 
+            player.OnDoAction(EPlayerAction.CraftItem, new ChooseCraftingSkillEventArgs(player.CraftingPrimarySkill));
 
             player.Out.SendUpdatePlayer();
             player.Out.SendUpdateCraftingSkills();

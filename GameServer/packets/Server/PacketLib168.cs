@@ -4064,8 +4064,8 @@ namespace DOL.GS.PacketHandler
 			pak.WriteByte((byte) (item.PlacementMode - 2));
 		}
 
-		public virtual void SendDelveInfo(string info)
-		{
+		public virtual void SendDelveInfo(string info, string from = "")
+        {
 		}
 	}
 }

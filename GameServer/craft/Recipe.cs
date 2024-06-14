@@ -68,6 +68,10 @@ namespace DOL.GS
 
         public void SetRecommendedProductPriceInDB()
         {
+            foreach (var ingredient in ingredients)
+            {
+                ingredient.Material.PackageID = "Crafting Material";
+            }
             var product = Product;
             var totalPrice = CostToCraft;
             bool updatePrice = !(product.Name.EndsWith("metal bars") ||

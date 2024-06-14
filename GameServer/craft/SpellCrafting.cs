@@ -746,7 +746,7 @@ namespace DOL.GS
 
 		#endregion
 
-		public string SC_ENHANCE_PROPERTY (GameInventoryItem weapon) => $"SC_ENHANCE_PROPERTY_{weapon.Id_nb}";
+		public string SC_ENHANCE_PROPERTY (int tier, GameInventoryItem weapon) => $"SC_ENHANCE_PROPERTY_{weapon.Id_nb}_t:{tier}";
 
         public override bool HasItemCraftSkillCheck
         {
@@ -759,6 +759,7 @@ namespace DOL.GS
         {
             EnhancementPreviewResponse response = base.PreviewEnhancement(player, weapon, inclBars, silent);
 			if (!string.IsNullOrEmpty(response.Error)) return response;
+			List<eProperty> previewProperties = new List<eProperty>();
 			foreach (var preview in response.Previews)
 			{
                 List<eProperty> validStatsToPick = new List<eProperty>() {
@@ -785,17 +786,23 @@ namespace DOL.GS
                 }
 
                 eProperty propertyToAdd = eProperty.Undefined;
-				if (player.TempProperties.GetProperty<eProperty>(SC_ENHANCE_PROPERTY(weapon)) != default(eProperty))
+				if (player.TempProperties.GetProperty<eProperty>(SC_ENHANCE_PROPERTY(preview.Tier, weapon)) != default(eProperty))
 				{
-					propertyToAdd = player.TempProperties.GetProperty<eProperty>(SC_ENHANCE_PROPERTY(weapon));
+					propertyToAdd = player.TempProperties.GetProperty<eProperty>(SC_ENHANCE_PROPERTY(preview.Tier, weapon));
+					previewProperties.Add(propertyToAdd);
                 }
 
-                double div = (double)(4 + preview.EffectiveTierDifference);
-                if (div > 8)
-                    div = 8;
+				//double div = (double)(4 + preview.EffectiveTierDifference);
+				//double div = (double)(preview.EffectiveTierDifference * 2);
+				//double div = (double)(((double)preview.EffectiveTierDifference * (double)preview.EffectiveTierDifference * (double)preview.EffectiveTierDifference) / 1);
+				double div = (double)(((double)preview.EffectiveTierDifference));
+                if (div > 16)
+                    div = 16;
 
-                if (div < 4)
-                    div = 4;
+                if (div < 1)
+                    div = 1;
+
+				
 
                 double wepUtil = weapon.GetTotalUtility();
                 if (weapon.IsCrafted || wepUtil == 0)
@@ -814,10 +821,11 @@ namespace DOL.GS
                 //cap total util after enhancement to 55
                 if (itemUtility + addedStatUtilityValue > 55)
                 {
-                    addedStatUtilityValue = 5;
+					//addedStatUtilityValue = 5;
+					addedStatUtilityValue = 55 - itemUtility;
                 }
 
-                player.Debug($"addedStatUtilityValue {addedStatUtilityValue} for effectiveTierDifference {preview.EffectiveTierDifference} div {div}, wepUtil {wepUtil} level {weapon.Level}");
+                player.Debug($"{preview.Name} addedStatUtilityValue {addedStatUtilityValue} for effectiveTierDifference {preview.EffectiveTierDifference} div {div}, wepUtil {wepUtil} level {weapon.Level}   afterutil: {itemUtility + addedStatUtilityValue}");
 
                 int addedStatValue = 0;
                 //idk why loop . i im tired
@@ -836,7 +844,7 @@ namespace DOL.GS
                         };
                         int maxStatForLevel = (int)((double)player.Level * 1.5d);
 
-                        propertyToAdd = playerMainProperties.Where(a => player.ItemBonus[a] < maxStatForLevel).FirstOrDefault();
+                        propertyToAdd = playerMainProperties.Where(a => !previewProperties.Contains(a) && player.ItemBonus[a] < maxStatForLevel).FirstOrDefault();
                         if (propertyToAdd != eProperty.Undefined)
                         {
                             player.Debug($"Set stat to one of the main stats as it's below {maxStatForLevel}");
@@ -849,6 +857,8 @@ namespace DOL.GS
                         validStatsToPick = validStatsToPick.OrderBy(a => System.Guid.NewGuid().ToString()).ToList();
                         foreach (var valid in validStatsToPick)
                         {
+							if (previewProperties.Contains(valid)) continue;
+
                             int maxForLevel = 0;
                             if (valid >= eProperty.Resist_First && valid <= eProperty.Resist_Last)
                             {
@@ -882,14 +892,16 @@ namespace DOL.GS
 
                     }
                 }
+				previewProperties.Add(propertyToAdd);
                 if (addedStatValue <= 0) addedStatValue = 1;
 
-				player.TempProperties.SetProperty(SC_ENHANCE_PROPERTY(weapon), propertyToAdd);
+				player.TempProperties.SetProperty(SC_ENHANCE_PROPERTY(preview.Tier, weapon), propertyToAdd);
 				preview.statToAdd = SkillBase.GetPropertyName(propertyToAdd);
 				preview.statToAddValue = (int)addedStatUtilityValue;
 
             }
-			return response;
+
+            return response;
 		}
         public override EnhancementResult EnhanceItem(GamePlayer player, EnhancementPreview preview, DbItemUnique unique, GameInventoryItem originalItem)
         {
@@ -900,7 +912,7 @@ namespace DOL.GS
 				return null;
             }
 			//eProperty statToAdd = SkillBase.GetPropertyFromName(preview.statToAdd);
-			eProperty statToAdd = player.TempProperties.GetProperty<eProperty>(SC_ENHANCE_PROPERTY(originalItem));
+			eProperty statToAdd = player.TempProperties.GetProperty<eProperty>(SC_ENHANCE_PROPERTY(preview.Tier,originalItem));
             for (int i = 0; i < 10; i++)
             {
                 if (unique.GetBonusType2(i) == 0)

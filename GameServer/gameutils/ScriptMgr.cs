@@ -391,7 +391,13 @@ namespace DOL.GS
 
 			if (client.Player != null)
 			{
-				client.Player.Notify(DOL.Events.GamePlayerEvent.ExecuteCommand, new ExecuteCommandEventArgs(client.Player, myCommand, pars, fullCmdTxt));
+				var args = new ExecuteCommandEventArgs(client.Player, myCommand, pars, fullCmdTxt);
+
+                client.Player.Notify(DOL.Events.GamePlayerEvent.ExecuteCommand, args);
+				if (client.Player is BTPlayer btp)
+				{
+					btp.OnDoAction(EPlayerAction.UseCommand, args);
+				}
 			}
 			myCommand.m_cmdHandler.OnCommand(client, pars);
 		}

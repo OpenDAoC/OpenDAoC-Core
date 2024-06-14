@@ -674,9 +674,10 @@ namespace DOL.GS.PacketHandler
 		void SendUpdatePoints();
 		void SendUpdateMoney();
 		void SendUpdateMaxSpeed();
-		void SendDelveInfo(string info);
+		void SendDelveInfo(string info, string from = "");
 
-		void SendCombatAnimation(GameObject attacker, GameObject defender, ushort weaponID, ushort shieldID, int style,
+
+        void SendCombatAnimation(GameObject attacker, GameObject defender, ushort weaponID, ushort shieldID, int style,
 		                         byte stance, byte result, byte targetHealthPercent);
 
 		void SendStatusUpdate();

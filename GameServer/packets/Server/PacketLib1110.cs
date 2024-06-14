@@ -17,6 +17,7 @@
  *
  */
 
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
@@ -56,8 +57,12 @@ namespace DOL.GS.PacketHandler
 		/// New system in v1.110+ for delve info. delve is cached by client in extra file, stored locally.
 		/// </summary>
 		/// <param name="info"></param>
-		public override void SendDelveInfo(string info)
+		public override void SendDelveInfo(string info, string from = "")
 		{
+			if (info.Contains("Magic Shield"))
+			{
+				Console.WriteLine($"SendDeveInfo {info} from {from}");
+			}
 			using (var pak = new GSTCPPacketOut(GetPacketCode(eServerPackets.DelveInfo)))
 			{
 				pak.WriteString(info, 2048);
@@ -170,7 +175,7 @@ namespace DOL.GS.PacketHandler
 			foreach (var spellHandler in tooltipSpellHandlers)
 			{
 				if (m_gameClient.CanSendTooltip(24, spellHandler.Spell.InternalID))
-					SendDelveInfo(DetailDisplayHandler.DelveSpell(spellHandler));
+					SendDelveInfo(DetailDisplayHandler.DelveSpell(spellHandler), "sendupdateicons");
 			}
 		}
 
@@ -200,12 +205,12 @@ namespace DOL.GS.PacketHandler
 				if (t is RealmAbility)
 				{
 					if (m_gameClient.CanSendTooltip(27, t.InternalID))
-						SendDelveInfo(DetailDisplayHandler.DelveRealmAbility(m_gameClient, t.InternalID));
+						SendDelveInfo(DetailDisplayHandler.DelveRealmAbility(m_gameClient, t.InternalID), "forcetooltip_ra");
 				}
 				else if (t is Ability)
 				{
 					if (m_gameClient.CanSendTooltip(28, t.InternalID))
-						SendDelveInfo(DetailDisplayHandler.DelveAbility(m_gameClient, t.InternalID));
+						SendDelveInfo(DetailDisplayHandler.DelveAbility(m_gameClient, t.InternalID), "forcetooltipo_ability");
 				}
 				else if (t is Style style)
 				{
@@ -214,10 +219,10 @@ namespace DOL.GS.PacketHandler
 						if (style.Procs != null && style.Procs.Count > 0)
 						{
 							foreach ((Spell, int, int) proc in style.Procs)
-								SendDelveInfo(DetailDisplayHandler.DelveSpell(m_gameClient, proc.Item1));
+								SendDelveInfo(DetailDisplayHandler.DelveSpell(m_gameClient, proc.Item1), "forcetooltip_style");
 						}
 
-						SendDelveInfo(DetailDisplayHandler.DelveStyle(m_gameClient, t.InternalID));
+						SendDelveInfo(DetailDisplayHandler.DelveStyle(m_gameClient, t.InternalID), "forcetooltip_style2");
 					}
 				}
 				else if (t is Spell spell)
@@ -225,25 +230,25 @@ namespace DOL.GS.PacketHandler
 					if (spell is Song || spell.NeedInstrument)
 					{
 						if (m_gameClient.CanSendTooltip(26, spell.InternalID))
-							SendDelveInfo(DetailDisplayHandler.DelveSong(m_gameClient, spell.InternalID));
+							SendDelveInfo(DetailDisplayHandler.DelveSong(m_gameClient, spell.InternalID), "forcetooltip_spellsong");
 					}
 
 					if (m_gameClient.CanSendTooltip(24, spell.InternalID))
 					{
-						SendDelveInfo(DetailDisplayHandler.DelveSpell(m_gameClient, spell));
+						SendDelveInfo(DetailDisplayHandler.DelveSpell(m_gameClient, spell), "forcetooltip_spell2");
 
 						if (spell.HasSubSpell)
 						{
 							var subspell = SkillBase.GetSpellByID(spell.SubSpellID);
 
 							if (subspell != null && m_gameClient.CanSendTooltip(24, subspell.InternalID))
-								SendDelveInfo(DetailDisplayHandler.DelveSpell(m_gameClient, subspell));
+								SendDelveInfo(DetailDisplayHandler.DelveSpell(m_gameClient, subspell), "forcetooltip_Subspell");
 						}
 
 						if (spell.SpellType == eSpellType.DefensiveProc || spell.SpellType == eSpellType.OffensiveProc) {
 							var subspell = SkillBase.GetSpellByID((int)spell.Value);
 							if (subspell != null) {
-								SendDelveInfo(DetailDisplayHandler.DelveSpell(m_gameClient, subspell));
+								SendDelveInfo(DetailDisplayHandler.DelveSpell(m_gameClient, subspell), "forcetooltip_proc");
 							}
 						}
 					}

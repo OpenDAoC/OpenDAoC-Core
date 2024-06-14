@@ -46,12 +46,14 @@ namespace DOL.GS.Quests
     public class DQRQuestGoal
     {
         private DQRewardQ m_quest;
-        private int m_dbStepId;
+        private BTPlayer m_player;
+        private DBRewardQuestStep m_QuestStep;
         private string m_description;
         private int m_current, m_target;
         DbItemTemplate goalItem = null;
         private object m_Requirements = null;
-        private string m_RequirementType = null;
+        private object m_PlayerRequirement = null;
+        private EPlayerAction m_RequirementType = EPlayerAction.None;
         public enum GoalType : byte
         {
             Search = 2,				// Search in a specified location to advance the goal.
@@ -66,9 +68,9 @@ namespace DOL.GS.Quests
         /// <summary>
         /// Constructs a new QuestGoal.
         /// </summary>		
-        public DQRQuestGoal(int dbStepId, DQRewardQ quest, string description, GoalType type, int index, int target, string questItem, string targetobject)
+        public DQRQuestGoal(DBRewardQuestStep dbStep, DQRewardQ quest, string description, GoalType type, int index, int target, string questItem, string targetobject)
         {
-            m_dbStepId = dbStepId;
+            m_QuestStep = dbStep;
             m_quest = quest;
             m_description = description;
             Type = type;
@@ -82,7 +84,100 @@ namespace DOL.GS.Quests
                 goalItem = GameServer.Database.FindObjectByKey<DbItemTemplate>(questItem);
             }
         }
+        public DQRQuestGoal(BTPlayer player, DBRewardQuestStep step, DQRewardQ quest)
+        {
+            m_QuestStep = step;
+            m_player = player;
+            m_quest = quest;
+            m_description = step.Description;
+            Type = (DQRQuestGoal.GoalType)step.StepType;
+            GoalIndex = step.Index;
+            m_current = 0;
+            m_target = 0;
+            Target = step.RepeatNo;
+            TargetObject = step.TargetName;
+            Requirement = step.Requirement;
+            RequirementType = BTUtils.PlayerActionFromString(step.RequirementType); ;
+            m_PlayerRequirement = step.PlayerRequirement;
+            if (!string.IsNullOrEmpty(step.CollectItemTemplate))
+            {
+                goalItem = GameServer.Database.FindObjectByKey<DbItemTemplate>(step.CollectItemTemplate);
+            }
+        }
+        public void Load()
+        {
+            if (Player == null)
+            {
+                Console.WriteLine($"No player yet, can't load quest step stuff");
+                return;
+            }
+            Console.WriteLine($"Loading quest step stuff for {RequirementType} {RequirementType.GetStringValue()}");
+            switch (RequirementType)
+            {
+                case EPlayerAction.UseAbility:
+                    Player.OnUseAbility += OnStepProgress;
+                    break;
+                case EPlayerAction.UseCommand:
+                    Player.OnUseCommand += OnStepProgress;
+                    break;
+                case EPlayerAction.SalvageItem:
+                    Player.OnItemSalvaged += OnStepProgress;
+                    break;
+                case EPlayerAction.ChooseCraftSkill:
+                    Player.OnChooseCraftSkill += OnStepProgress;
+                    break;
+                case EPlayerAction.ItemAdded:
+                    Player.OnItemAdded += OnStepProgress;
+                    break;
+            }
+        }
+        public void OnStepProgress(object sender, EventArgs args)
+        {
+            Console.WriteLine($"wooo onStepprogress! " + RequirementType);
+            BTPlayer player = sender as BTPlayer;
+            bool proceed = this.AreRequirementsFulfilled(args);
+            Console.WriteLine($"Proceed? {proceed}");
 
+            bool playerProceed = ArePlayerRequirementsFulfilled(player);
+            if (!playerProceed)
+            {
+                player.Out.SendMessage($"Sadly u dont meet da requirements", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+            }
+            if (proceed && playerProceed)
+            {
+                this.Advance();
+                if (Current >= Target)
+                {
+                    switch (RequirementType)
+                    {
+                        case EPlayerAction.UseAbility:
+                            Player.OnUseAbility -= OnStepProgress;
+                            break;
+                        case EPlayerAction.UseCommand:
+                            Player.OnUseCommand -= OnStepProgress;
+                            break;
+                        case EPlayerAction.SalvageItem:
+                            Player.OnItemSalvaged -= OnStepProgress;
+                            break;
+                        case EPlayerAction.ChooseCraftSkill:
+                            Player.OnChooseCraftSkill -= OnStepProgress;
+                            break;
+                        case EPlayerAction.ItemAdded:
+                            Player.OnItemAdded -= OnStepProgress;
+                            break;
+                    }
+                    m_quest.ProceedQuest();
+                }
+                Player.OnProgressQuestStep(this.m_quest, this);
+            }
+        }
+        public BTPlayer Player 
+        { 
+            get
+            {
+                return m_player;
+            }
+        }
         /// <summary>
         /// Ready-to-use description of the goal and its current status.
         /// </summary>
@@ -107,7 +202,7 @@ namespace DOL.GS.Quests
             get {
                 if (m_quest.QuestPlayer != null)
                 {
-                    string description = $"Quest Goal: {m_description} ({Current}/{Target})";
+                    string description = $"Quest Goal: {m_description}";
                     if (m_description.Contains("{trashloot}"))
                     {
                         foreach (var item in this.m_quest.QuestPlayer.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
@@ -120,7 +215,7 @@ namespace DOL.GS.Quests
                     }
                     return description;
                 }
-                return m_quest.QuestPlayer != null ? String.Format("Quest Goal: {0} ({1}/{2})", m_description, Current, Target) : m_description; 
+                return m_quest.QuestPlayer != null ? String.Format("Quest Goal: {0}", m_description) : m_description; 
             }
         }
 
@@ -153,7 +248,8 @@ namespace DOL.GS.Quests
         {
             get
             {
-                return m_dbStepId;
+                if (m_QuestStep == null) return 0;
+                return m_QuestStep.ID;
             }
         }
 
@@ -284,7 +380,12 @@ namespace DOL.GS.Quests
             get { return m_Requirements; }
             set { m_Requirements = value;  }
         }
-        public string RequirementType
+        public object PlayerRequirement
+        {
+            get { return m_PlayerRequirement; }
+            set { m_PlayerRequirement = value; }
+        }
+        public EPlayerAction RequirementType
         {
             get { return m_RequirementType; }
             set { m_RequirementType = value; }
@@ -313,6 +414,24 @@ namespace DOL.GS.Quests
                 return false;
 
             if (questJson.ContainsKey("equalsOrUnder") && !CheckPropertiesPayload(eventArgs, questJson["equalsOrUnder"], eRequirementCheckType.EqualsOrUnder))
+                return false;
+
+            return true;
+        }
+        public bool ArePlayerRequirementsFulfilled(BTPlayer player)
+        {
+            if (PlayerRequirement == null) return true;
+            Console.WriteLine($"PlayerRequirement {Newtonsoft.Json.JsonConvert.SerializeObject(PlayerRequirement)}");
+            Console.WriteLine("PlayerRequirement " + JsonConvert.DeserializeObject(PlayerRequirement.ToString()));
+            JObject questJson = JObject.Parse(PlayerRequirement.ToString());
+
+            if (questJson.ContainsKey("equalsOrOver") && !CheckPropertiesPayload(player, questJson["equalsOrOver"], eRequirementCheckType.EqualsOrOver))
+                return false;
+
+            if (questJson.ContainsKey("equals") && !CheckPropertiesPayload(player, questJson["equals"], eRequirementCheckType.Equals))
+                return false;
+
+            if (questJson.ContainsKey("equalsOrUnder") && !CheckPropertiesPayload(player, questJson["equalsOrUnder"], eRequirementCheckType.EqualsOrUnder))
                 return false;
 
             return true;

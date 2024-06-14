@@ -25,7 +25,7 @@ using DOL.GS.Spells;
 
 namespace DOL.Events
 {
-    class SalvageEventArgs : EventArgs
+    public class SalvageEventArgs : EventArgs
     {
         public SalvageEventArgs(DbInventoryItem item)
         {

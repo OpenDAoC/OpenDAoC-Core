@@ -37,7 +37,7 @@ namespace DOL.GS
     public class GamePlayer : GameLiving
     {
        // public const int BOLSTER_LEVEL = 35;
-        private const int SECONDS_TO_QUIT_ON_LINKDEATH = 60;
+        private const int SECONDS_TO_QUIT_ON_LINKDEATH = 30;
 
         private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
 
@@ -9110,6 +9110,10 @@ namespace DOL.GS
         /// </summary>
         public virtual void RefreshWorld()
         {
+            this.NpcUpdateCache.Clear();
+            this.ItemUpdateCache.Clear();
+            this.DoorUpdateCache.Clear();
+            /*
             foreach (GameNPC npc in GetNPCsInRadius(WorldMgr.VISIBILITY_DISTANCE))
                 ClientService.CreateNpcForPlayer(this, npc);
 
@@ -9129,7 +9133,7 @@ namespace DOL.GS
                         Out.SendLivingEquipmentUpdate(player);
                     }
                 }
-            }
+            }*/
         }
 
         //Eden - Move to bind, and check if the loc is allowed
@@ -15153,6 +15157,8 @@ namespace DOL.GS
 
         public long MovementUpdates { get; internal set; }
         public ConcurrentDictionary<int, Spell> BolsterSpellMap { get; set; }
+
+        public virtual void OnProgressQuestStep(DQRewardQ quest, DQRQuestGoal step) {  }
     }
     public enum EBolsterType : int
     {

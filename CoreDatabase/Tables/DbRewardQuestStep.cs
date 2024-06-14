@@ -46,6 +46,8 @@ namespace DOL.Database
         private ushort m_TargetRegionID;
         private object m_requirement;
         private string m_requirementType;
+
+        private object m_playerRequirement;
         public DBRewardQuestStep()
         {
         }
@@ -215,6 +217,14 @@ namespace DOL.Database
         {
             get { return m_requirement; }
             set { m_requirement = value; Dirty = true; }
+        }
+
+
+        [DataElement(AllowDbNull = true)]
+        public object PlayerRequirement
+        {
+            get { return m_playerRequirement; }
+            set { m_playerRequirement = value; Dirty = true; }
         }
     }
 }

@@ -906,28 +906,28 @@ namespace DOL.GS.PacketHandler.Client.v168
 					if (client.CanSendTooltip(24, objectId))
 					{
 						var spell = SkillBase.GetSpellByTooltipID(objectId);
-						client.Out.SendDelveInfo(DelveSpell(client, spell));
+						client.Out.SendDelveInfo(DelveSpell(client, spell), "hmmspellsnew");
 					}
 					break;
 				case 25://StylesNew
 					if (client.CanSendTooltip(25, objectId))
-	                    client.Out.SendDelveInfo(DelveStyle(client, objectId));
+	                    client.Out.SendDelveInfo(DelveStyle(client, objectId), "hmmstylesnew");
                     break;
 				case 26://SongsNew
 					{
 						if (client.CanSendTooltip(26, objectId))
-							client.Out.SendDelveInfo(DelveSong(client, objectId));
+							client.Out.SendDelveInfo(DelveSong(client, objectId), "hmmsongsnew");
 						var spell = SkillBase.GetSpellByTooltipID(objectId);
-						client.Out.SendDelveInfo(DelveSpell(client, spell));
+						client.Out.SendDelveInfo(DelveSpell(client, spell), "songsnew");
 					}
 					break;
 				case 27://RANew
 					if (client.CanSendTooltip(27, objectId))
-	                   client.Out.SendDelveInfo(DelveRealmAbility(client, objectId));
+	                   client.Out.SendDelveInfo(DelveRealmAbility(client, objectId), "ranew");
                     break;
 				case 28://AbilityNew
                     if (client.CanSendTooltip(28, objectId))
-				        client.Out.SendDelveInfo(DelveAbility(client, objectId));
+				        client.Out.SendDelveInfo(DelveAbility(client, objectId), "abilnew");
 			        break;
 				#endregion
 				#region ChampionAbilities delve from trainer window

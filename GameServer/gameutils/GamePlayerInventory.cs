@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using DOL.Database;
+using DOL.Events;
 using DOL.GS.API;
 using DOL.GS.PacketHandler;
 
@@ -37,6 +38,7 @@ namespace DOL.GS
         public override void CommitChanges()
         {
             base.CommitChanges();
+			m_player.Say("Committed inventory changes");
             (this.m_player as BTPlayer).WebSocket.SendUpdateInventory();
         }
         /// <summary>
@@ -324,7 +326,14 @@ namespace DOL.GS
 			if (IsEquippedSlot((eInventorySlot) item.SlotPosition))
 				m_player.OnItemEquipped(item, eInventorySlot.Invalid);
 
-			(item as IGameInventoryItem)?.OnReceive(m_player);
+
+            m_player.Notify(PlayerInventoryEvent.ItemAdded, this, new ItemAddedArgs(item));
+			if (m_player is BTPlayer btp)
+			{
+				btp.OnDoAction(EPlayerAction.ItemAdded, new ItemAddedArgs(item));
+            }
+
+            (item as IGameInventoryItem)?.OnReceive(m_player);
 
             return true;
 		}
@@ -1175,12 +1184,14 @@ namespace DOL.GS
 					if ((eInventorySlot) item.SlotPosition < eInventorySlot.FirstBackpack || (eInventorySlot)item.SlotPosition > eInventorySlot.LastBackpack)
 						continue;
 					var itemWeight = item.Weight;
-					if (item.Description.Contains("Atlas ROG")) itemWeight = (int)(itemWeight * 0.75);
+
+                    if (item.Description.Contains("Atlas ROG")) itemWeight = (int)(itemWeight * 0.75);
 					weight += itemWeight;
 				}
+
 				
 				int basev = weight/10 + base.InventoryWeight;;
-				return basev / 10;
+				return basev;
 			}
 		}
 
