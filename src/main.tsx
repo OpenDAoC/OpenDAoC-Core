@@ -15,9 +15,10 @@ import { invoke } from "@tauri-apps/api/core";
 import Enhance from "./btui/enhance";
 import Macros from "./btui/macros";
 import Journal from "./btui/journal";
+import BTMenu from "./btui/menu";
 
 export const getBTToken = async (): Promise<string> => {
-  const defaultToken = "eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJleHAiOjE3MTI2MDkwODEsImFjY291bnQiOiJnZXNoIiwiY2xhaW0yIjoiY2xhaW0yLXZhbHVlIn0.HCUgWdKD9td1q34RyPEKp84SPcrsi5HqvZ12pX_UMGA4OLWV3uXFqEuXB-Io3W3jafWoY5mTCvLeVGC_x2X6GaHv-t6OvRJwE5TiMiexEmI27o1mYyIQxFYFrWbqAyiObfjCSUyOCNCot0Sg-Fj6Onn3JxYW0XjbsqnM5OJqA6ZDLZDhBg48x8ISN5avjRXUENOFQwtC0FN4fuzUKixrQdDsuxduvjp6rEqWUn6c0xayqosKM6YHXx65VXE6Gi2d6cVprnk5yLf-GyPncSV4DD025lj_uX1SS9FntFivzGT5dFelXx7KbOQRN0hHi4IOhPQA5EeG3LLNeojmLWWR5w";
+  const defaultToken = "eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJleHAiOjE3MTcwMTM4NzAsImFjY291bnQiOiJnZXNoIiwidmVyc2lvbiI6IjEuMC4wIn0.E_VeaGGkUZ_NgYQo5dV5QeHDOJQasbyN8bY1n7ftEU-EjFhwlvrwpwFzoGUKcXko4IDBjSsLyCApAsgAebJdbCvonn9kr3mm623O5x7h9dhw4wvkSZrmjIOTEXanwfrbyIYJpTlfRWhdNeFFo2u1U8icF-HmxY2OWHsNfU5XNZJJYnRTTBbmJgKWPTDwzypp2SP0l2BG6SMwlmXfKy281hxxddZBlJh4Rci01CkaayKM778MKBt1vIHIpkG6oPqF6-4TDkbywb2UkQf0U_RH2-v5p_51thvI8mQbHs2p083neGRUOMGulL31PKEgVA-S69dWfHx8CX-yCgMv5UH-LQ";
 
   try {
     return (await invoke("get_token")) || defaultToken;
@@ -66,6 +67,10 @@ const router = createBrowserRouter([
     path: "/btui/journal",
     element: <Journal />,
   },
+  {
+    path: "/btui/menu",
+    element: <BTMenu/>
+  }
 ]);
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(

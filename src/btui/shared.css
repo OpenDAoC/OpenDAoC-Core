@@ -279,3 +279,10 @@ input[type=number] {
   left: 50%;
   transform: translate(-50%, -50%);
 }
+
+.menuButton {
+  z-index: 900;
+}
+.menuButton:hover {
+  filter: sepia(100%);
+}

@@ -14,7 +14,7 @@ export function usePlayerInfo() {
     refetch();
   }, []);
 
-  const refetch = async() => {
+  const refetch = async () => {
     const data = await getPlayerInfo();
     if (data.error) {
       setError(data.error);
@@ -22,7 +22,6 @@ export function usePlayerInfo() {
       console.error(data.error);
       return;
     }
-    console.log("woop player info", data);
     setInfo(data);
     cached = data;
   }

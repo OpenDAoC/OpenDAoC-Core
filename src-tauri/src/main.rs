@@ -17,9 +17,32 @@ use std::fs;
 use std::fs::File;
 use std::io::copy;
 use std::io::{self, Write};
+use std::{ptr, ffi::c_void, mem::size_of};
 use tauri::Event;
 use tauri::Manager;
 use tempfile::Builder;
+use windows::Win32::UI::Controls::SetWindowThemeAttribute;
+use windows::Win32::UI::Controls::WTNCA_NODRAWCAPTION;
+use windows::Win32::UI::Controls::{WTA_NONCLIENT, WTNCA_NODRAWICON, WTNCA_NOSYSMENU, WTNCA_NOMIRRORHELP};
+use windows::{
+    Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM},
+    Win32::UI::WindowsAndMessaging::{
+        GetWindowLongW, WS_EX_LAYERED, WS_EX_TRANSPARENT, SetWindowLongPtrW, SetWindowLongPtrA, GetWindowLongPtrW, GWL_EXSTYLE, WS_EX_NOACTIVATE,
+        SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOCOPYBITS, SWP_NOOWNERZORDER, SWP_NOSENDCHANGING,
+        SWP_NOZORDER,
+    },
+};
+use raw_window_handle::{HasRawWindowHandle, RawWindowHandle};
+use winapi::um::winuser::{SetForegroundWindow, FindWindowA};
+use std::ptr::null_mut;
+use std::ffi::CString;
+
+extern crate winapi;
+extern crate user32;/*
+use crate::{
+    windows_api::WindowsApi,
+};*/
+
 error_chain! {
      foreign_links {
          Io(std::io::Error);
@@ -39,23 +62,96 @@ struct AppState {
 struct DownloadProgress {
     current_file: String,
 }
-/*
+struct WinThemeAttribute {
+    flag: u32,
+    mask: u32
+  }
+static mut TAURI_HWND: Option<HWND> = None;
 #[tauri::command]
-fn modify_window_style(window: tauri::Window) {
+fn modify_window_style() {//window: tauri::Window) {
     #[cfg(target_os = "windows")]
     {
+
+        
+       // let hwnd = window.hwnd();
+        unsafe {
+            use windows::Win32::UI::WindowsAndMessaging::*;
+        /* let hwnd = window.hwnd().unwrap();
+            //let hwnd = HWND(window.hwnd().unwrap() as isize);
+            let ex_style = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);*/
+
+            /*
+            
+            let hwnd = window.hwnd().unwrap();
+            let nindex = GWL_EXSTYLE;
+            let style = GetWindowLongPtrA(hwnd, nindex) as u32 | WS_EX_TOOLWINDOW.0 as u32;
+            SetWindowLongPtrA(hwnd, nindex, style as isize);*/
+
+           //let cur_style = GetWindowLongW(hwnd, GWL_EXSTYLE) as u32;
+           /* let raw_window_handle = window;//.raw_window_handle();
+                if let RawWindowHandle::Win32(handle) = raw_window_handle {
+                    TAURI_HWND = Some(HWND(handle.hwnd as isize));
+                }*/
+
+                // Replace "window_class_name" and "window_name" with the appropriate values.
+                //let window_name = CString::new("VLC Media Player").unwrap();  
+                let window_name = CString::new("daoc").unwrap();  
+                //Dark Age of Camelot
+                unsafe{   
+                    let window_handle = user32::FindWindowA(std::ptr::null_mut(), window_name.as_ptr());        
+                    user32::SetForegroundWindow(window_handle);
+                    user32::ShowWindow(window_handle, 9);       
+                }
+
+            /*
+            SetWindowLongW(
+                hwnd,
+                GWL_EXSTYLE,
+                (cur_style | WS_EX_TRANSPARENT | WS_EX_LAYERED | WS_EX_NOACTIVATE) as i32,
+            );
+            */
+/*
+            let win_handle = window.hwnd().unwrap();
+            let win_clone = win_handle.clone();
+            update_bg_color(&HWND(win_clone.0));*/
+
+
+        }
+
+       // SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex_style | WS_EX_NOACTIVATE.0 as isize);
+        /*
+        let nindex = GWL_EXSTYLE;
+        let style = GetWindowLongPtrA(hwnd, nindex) as u32 | WS_EX_TOOLWINDOW.0 as u32;
+        SetWindowLongPtrA(hwnd, nindex, style as isize);*/
+        /*
         use winapi::um::winuser::{SWP_FRAMECHANGED, SWP_NOMOVE, SWP_NOSIZE, SetWindowPos};
-        let hwnd = window.hwnd().unwrap() as HWND;
+        let hwnd = window.hwnd().unwrap() as HWND;  
         let current_style = unsafe { GetWindowLongPtrA(hwnd, GWL_STYLE) };
         let new_style = current_style;
 
         unsafe {
             SetWindowLongPtrA(hwnd, GWL_STYLE, new_style as isize);
             SetWindowPos(hwnd, std::ptr::null_mut(), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_FRAMECHANGED);
-        }
+        }*/
     }
 }
-*/
+
+#[cfg(target_os = "windows")]
+fn update_bg_color(hwnd: &HWND) {
+    let flags = WTNCA_NODRAWCAPTION | WTNCA_NODRAWICON;
+    let mask  = WTNCA_NODRAWCAPTION | WTNCA_NODRAWICON | WTNCA_NOSYSMENU | WTNCA_NOMIRRORHELP;
+    let options = WinThemeAttribute { flag: flags, mask };
+  
+    unsafe {
+      SetWindowThemeAttribute(
+        HWND(hwnd.0),
+        WTA_NONCLIENT,
+        ptr::addr_of!(options) as *const c_void,
+        size_of::<WinThemeAttribute>().try_into().unwrap()
+      ).unwrap();
+    }
+}
+
 // Learn more about Tauri commands at https://tauri.app/v1/guides/features/command
 #[tauri::command]
 fn greet(name: &str) -> String {
@@ -66,8 +162,11 @@ fn greet(name: &str) -> String {
 fn is_daoc_active() -> bool {
     match get_active_window() {
         Ok(active_window) => {
-            //println!("active window: {:#?}", active_window);
+            println!("active window: {:#?}", active_window);
 
+            if active_window.title == "BTUI" {
+                modify_window_style();
+            }
             active_window.app_name == "Dark Age of Camelot" || active_window.title == "BTUI"
         }
         Err(()) => {
@@ -206,6 +305,8 @@ async fn download_files_from_patchlist() -> Result<()> {
     copy(&mut content.as_bytes(), &mut dest)?;
     Ok(())
 }*/
+
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_shell::init())
@@ -222,7 +323,8 @@ fn main() {
             is_daoc_active,
             get_token,
             set_token,
-            write_text_file
+            write_text_file,
+            modify_window_style
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

@@ -19,8 +19,9 @@ serde_json = "1.0"
 active-win-pos-rs = "0.8"
 tauri-plugin-websocket = "2.0.0-beta.3"
 winapi = { version = "0.3", features = ["winuser"] }
+user32-sys = "0.2.0"
 raw-window-handle = "0.4"
-windows = "0.23.0"
+windows = { version="0.48.0", features= ["Win32_Foundation", "Win32_UI", "Win32_UI_WindowsAndMessaging", "Win32_UI_Controls"] }
 tokio = { version = "1", features = ["full"] }
 tokio-tungstenite = "0.15"
 futures-util = "0.3"

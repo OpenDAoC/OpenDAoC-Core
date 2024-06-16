@@ -9,13 +9,17 @@ import { getCurrent } from '@tauri-apps/api/window';
 import icon_data from "../../data/icon_data.json";
 import DAoCButton from '../components/DAoCButton';
 import { Disclosure } from '@headlessui/react';
-import { httpGet, httpPost } from '../../http/http';
+import { httpGet, httpPost, isInExecutable } from '../../http/http';
 import { getItemImageUrl2, renderSpellIcon } from '../../util';
 import { CONFIG } from '../../config';
 import Tooltip from 'rc-tooltip';
 import EnhanceItemTooltip from '../components/EnhanceItemTooltip';
 import EnhanceMaterialTooltip from '../components/EnhanceMaterialTooltip';
 import BTUIWindow from '../components/BTUIWindow';
+import ExperienceBar from '../components/ExperienceBar';
+import { listen } from '@tauri-apps/api/event';
+import { useClientStore } from '../../store/clientStore';
+import { MessageType } from '../../websockets/MessageType';
 
 export enum EnhancementError {
   None = 0,
@@ -66,6 +70,7 @@ export class EnhancePreview {
 function Enhance() {
   const [item, setItem] = useState<ItemToEnhance | undefined>(undefined);
 
+  const [player, setPlayer] = useState<string>("");
 
   // const [materials, setMaterials] = useState<Material[]>([]);
   const [enhanceGroups, setEnhanceGroups] = useState<ItemToEnhanceGroup[]>([]);
@@ -74,6 +79,49 @@ function Enhance() {
   const [enhancePreviews, setEnhancePreviews] = useState<EnhancePreview[]>([]);
   const [isComplete, setIsComplete] = useState<boolean>(false);
   const [crafterName, setCrafterName] = useState<string>("");
+
+  const messages = useClientStore((state) => state.messages);
+  const setMessages = useClientStore((state) => state.setMessages);
+  useEffect(() => {
+
+    if (messages.length === 0) return;
+    const newMessage = messages[messages.length - 1];
+    console.log(`Workaround received new message`, newMessage);
+    if (newMessage.payload.Type === MessageType.UpdateInventory) {
+      console.log("Getting inventory!");
+      onClickItem(player, item!);
+    } else if (newMessage.payload.Type == MessageType.ClientState) {
+      //close the window when client state changes
+      getCurrent().close();
+    }
+
+  }, [messages]);
+
+  useEffect(() => {
+
+    let unlisten: any = null;
+    if (isInExecutable()) {
+      const subscribeEvent = async () => {
+        unlisten = listen("websocketmessage", async (message: any) => {
+
+          const nn = [...messages, message];
+          if (nn.length > 50) {
+            nn.shift();
+          }
+          setMessages(nn);
+
+        });
+      };
+      subscribeEvent();
+    }
+    return () => {
+
+      if (unlisten) {
+        unlisten.then((f: any) => f());
+      }
+    }
+  }, []);
+
   useEffect(() => {
     getEnhanceGroups();
   }, []);
@@ -146,6 +194,7 @@ function Enhance() {
       setEnhancePreviews(response.previews);
       setToggledBars(response.previews[0]);
       setItem(item);
+      setPlayer(player);
     });
   }
   const enhanceItem = () => {
@@ -229,35 +278,6 @@ function Enhance() {
     )
 
   }
-  const expBubbles = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-
-  const renderExpBar = () => {
-    return (
-      <div className="flex justify-start items-start flex-col">
-        <div className="flex justify-start items-center gap-1 bg-black rounded-md p-[1px]">
-          {toggledBars && expBubbles.map((bubble) => {
-            if (bubble < (toggledBars.expPercentage * 0.1)) {
-              return (
-                <img src={"/client/exp_full.png"} key={bubble} className={` rounded-full w-[8px] h-[6px]`} />
-              )
-            }
-            return (
-              <img src={"/client/exp_empty.png"} key={bubble} className={`rounded-full w-[8px] h-[6px]`} />
-            )
-          })}
-        </div>
-
-        {toggledBars && (
-          <div className="mt-[1px] relative">
-            <div className={`bg-[#8184D3] h-[1px] z-10`} style={{ width: `${120 * ((toggledBars.expPercentage * 0.1) % 1)}px` }}></div>
-            <div className={`bg-[#1D1FB2] h-[1px] w-[120px] z-10`} style={{ width: `${120 * ((toggledBars.expPercentage * 0.1) % 1)}px` }}></div>
-            <div className={`bg-[#3F43BE] h-[1px] w-[120px] z-10`} style={{ width: `${120 * ((toggledBars.expPercentage * 0.1) % 1)}px` }}></div>
-            <div className={`absolute left-0 top-0 bg-black h-[3px] z-0`} style={{ width: `${120 - (120 * ((toggledBars.expPercentage * 0.1) % 1))}px`, left: `${120 * ((toggledBars.expPercentage * 0.1) % 1)}px` }}></div>
-          </div>
-        )}
-      </div>
-    )
-  }
   const renderItemGains = () => {
     switch (crafterName) {
       case "Spellcrafter":
@@ -265,7 +285,7 @@ function Enhance() {
           <>
             <div className='text-gray-300 text-base'>+{toggledBars?.statToAddValue} {toggledBars?.statToAdd}</div>
             <div className='text-gray-300 text-base '>+{toggledBars?.points} {crafterName} points</div>
-            {renderExpBar()}
+            {toggledBars && <ExperienceBar expPercentage={toggledBars.expPercentage}/>}
             <div className='text-red-500 text-base '>-{toggledBars?.barsNeeded} {toggledBars?.name}</div>
           </>
         )
@@ -274,7 +294,7 @@ function Enhance() {
         return (
           <>
             <div className='text-gray-300 text-base '>+{toggledBars?.points} {crafterName} points</div>
-            {renderExpBar()}
+            {toggledBars && <ExperienceBar expPercentage={toggledBars.expPercentage}/>}
             <div className='text-gray-300 text-base '>+1 proc</div>
             {renderProcs(toggledBars)}
 
@@ -288,7 +308,7 @@ function Enhance() {
         <div className='text-gray-300 text-base'>+{toggledBars?.levelIncrease} item levels</div>
         <div className='text-gray-300 text-base'>+{toggledBars?.qualityIncrease}% quality</div>
         <div className='text-gray-300 text-base '>+{toggledBars?.points} {crafterName} points</div>
-        {renderExpBar()}
+        {toggledBars && <ExperienceBar expPercentage={toggledBars.expPercentage}/>}
         <div className='text-red-500 text-base '>-{toggledBars?.barsNeeded} {toggledBars?.name}</div>
       </>
     )

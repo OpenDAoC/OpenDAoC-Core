@@ -23,6 +23,11 @@ export const openWindow = (dto: Dto) => {
                 width = 690;
                 height = 756;
                 break;
+            case "Menu":
+                url = "/btui/menu";
+                width = 3440;
+                height =1440;
+                break;
         }
     new WebviewWindow(url, {
         url: url,
@@ -36,7 +41,10 @@ export const openWindow = (dto: Dto) => {
         width: width,
         height: height,
         visible: true,
-        shadow: false
+        shadow: false,
+        "center": true,
+        
+        
     })
 
 

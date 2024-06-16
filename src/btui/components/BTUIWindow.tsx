@@ -79,7 +79,7 @@ export default function BTUIWindow({ children, width }: Props) {
 
     return (
         <>
-            <main className={`${true || (isWindowActive && isIngame) ? 'block' : 'pointer-events-none  hidden'}`} onContextMenu={(e: any) => onContextMenu(e)}>
+            <main className={`${false || (isWindowActive && isIngame) ? 'block' : 'pointer-events-none  hidden'}`} onContextMenu={(e: any) => onContextMenu(e)}>
                 {children}
             </main>
         </>

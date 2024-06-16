@@ -2,8 +2,40 @@
 @tailwind components;
 @tailwind utilities;
 
+@font-face {
+  font-family: "OldStyle3";
+  src: url("../font/OLDSSCH_.TTF");
+}
+@font-face {
+  font-family: "Imperator";
+  src: url("../font/imperator/Imperator.ttf");
+}
+@font-face {
+  font-family: "Ysabeau";
+  src: url("../font/ysabeau/YsabeauOffice-Regular.ttf");
+}
+@font-face {
+  font-family: "YsabeauBold";
+  src: url("../font/ysabeau/YsabeauOffice-Bold.ttf");
+}
+.imperator {
+  font-family: 'Imperator';
+}
+.oldStyle3 {
+  font-family: 'OldStyle3';
+}
+body { 
+  
+  font-family: 'Ysabeau';
+}
+.ysabeau {
+  font-family: 'Ysabeau';
+}
+.ysabeauBold {
+  font-family: 'YsabeauBold';
+}
 :root {
-  font-family: Inter, Avenir, Helvetica, Arial, sans-serif;
+  font-family: 'Ysabeau';
   font-size: 16px;
   line-height: 24px;
   font-weight: 400;

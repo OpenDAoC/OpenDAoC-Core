@@ -13,3 +13,7 @@ export const changeCraftSkill = async (skill: eCraftingSkill) => {
         craftSkill: skill
     });
 }
+export const getQuests = async () => {
+    let data = await httpGet(`http://${CONFIG.SERVER_IP}:5000/quests/get`);
+    return data;
+}

@@ -27,7 +27,7 @@ export default function LauncherProvider({  }: Props) {
                     // useClientStore.setState({ isWindowActive: daocActive })
                 }
             }
-        }, 200
+        }, 2000
     )
     return (
         <></>

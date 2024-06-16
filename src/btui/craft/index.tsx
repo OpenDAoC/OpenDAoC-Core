@@ -19,7 +19,7 @@ import woodworkStatic from '../../data/crafting/craft_woodworking.json';
 import clothworkingStatic from '../../data/crafting/craft_clothworking.json';
 import { useInterval } from '../../hooks/useInterval';
 import { buyIngredients, craftItem, getInventoryItems } from '../api/inventory';
-import { LogicalSize, getCurrent } from "@tauri-apps/api/window";
+import { getCurrent } from "@tauri-apps/api/window";
 import { changeCraftSkill, getPlayerInfo } from '../api/player';
 import { Link } from 'react-router-dom';
 import { useClientStore } from '../../store/clientStore';
@@ -135,19 +135,21 @@ function Craft() {
   const chosenCraftSkill = useClientStore((state) => state.chosenCraftSkill);
   const setChosenCraftSkill = useClientStore((state) => state.setChosenCraftSkill);
 
+  const [searchItemsToShow, setSearchItemsToShow] = useState<any[]>([]);
 
   const messages = useClientStore((state) => state.messages);
   const setMessages = useClientStore((state) => state.setMessages);
 
   // const [chosenCraftSkill, setChosenCraftSkill] = useState<CraftSkillType | undefined>(undefined);
+   
   useEffect(() => {
     try {
       if (isInExecutable()) {
         if (!isWindowActive) {
           //getCurrent().minimize()
-          getCurrent().setIgnoreCursorEvents(true);
+          //getCurrent().setIgnoreCursorEvents(true);
         } else {
-          getCurrent().setIgnoreCursorEvents(false);
+          //getCurrent().setIgnoreCursorEvents(false);
         }
       }
     }
@@ -180,8 +182,6 @@ function Craft() {
 
     if (messages.length === 0) return;
     const newMessage = messages[messages.length - 1];
-    console.log(`Workaround received new message`, newMessage);
-    console.log("numb is :" + numb);
     if (newMessage.payload.Type === MessageType.UpdateInventory) {
       console.log("Getting inventory!");
       refetchInventory();
@@ -524,9 +524,33 @@ function Craft() {
     updatePlayerInfo();
 
   }
+  const onSearchChange = (e: any) => {
+    console.log("onSearchChange search", e);
+    const search = e.target.value.toLowerCase();
+    console.log("onSearchChange we la search for '" + search + "'");
+    if (!search) {
+      console.log("onSearchChange nothin");
+      setSearchItemsToShow([]);
+      return;
+    }
+
+    const toShow = [];
+    for (let parent of parentCraftCategories) { 
+      for (let category of parent.children) {
+        if (category.name === "All" || category.name === "all") continue;
+
+        console.log("onSearchChange category", category);
+        toShow.push(...category.items.filter((item: any) => item.name.toLowerCase().includes(search)));
+
+      }
+    }
+    toShow.sort((a, b) => a.skill - b.skill);
+    console.log("onSearchChange toShow", toShow);
+    setSearchItemsToShow(toShow);
+  }
   return (
     <BTUIWindow width={461}>
-      <div id="mainBTUI">
+      <div id="mainBTUI" className="ysabeau">
         <div className={`text-sm relative w-[461px] h-[756px] pl-[11px] pr-[34px] select-none bg_61p  overflow-y-auto  text-white text-base flex flex-col justify-start items-start gap-4`}>
           <button data-tauri-drag-region className='absolute left-[0px] top-0 w-[20px] h-[20px] cursor-move'></button>
           <button onClick={() => getCurrent().close()} className='absolute right-[0px] top-0 w-[30px] h-[30px]'></button>
@@ -536,7 +560,7 @@ function Craft() {
             <div className='w-full h-full  flex flex-col'>
               <div>
                 <div data-tauri-drag-region className='flex justify-between items-center rounded-t-md p-2 pr-0 sticky top-0'>
-                  <div className='text-lg font-bold'>Craft</div>
+                  <div className='text-lg font-bold ysabeauBold'>Craft</div>
                   <div className='flex justify-start items-center'>
 
 
@@ -616,7 +640,7 @@ function Craft() {
             <div className='w-full h-full  flex flex-col'>
               <div>
                 <div data-tauri-drag-region className='flex justify-between items-center rounded-t-md p-2 pr-0 sticky top-0'>
-                  <div className='text-lg font-bold'>Craft</div>
+                  <div className='text-lg font-bold ysabeauBold'>Craft</div>
                   <div className='flex justify-start items-center'>
 
 
@@ -644,7 +668,7 @@ function Craft() {
                             {craftSkills.map((skill: any) => (
                               <Menu.Item key={skill.name}>
                                 {({ }) => (
-                                  <button className="w-full mb-2 text-xs text-left hover:text-yellow-500" onClick={() => setChosenCraftSkill(skill.name)}>{skill.name}</button>
+                                  <button className="w-full mb-2 text-xs text-left hover:text-yellow-500" onClick={() => {setChosenCraftSkill(skill.name); setSearchItemsToShow([])} }>{skill.name}</button>
                                 )}
                               </Menu.Item>
                             ))}
@@ -655,14 +679,25 @@ function Craft() {
                     </Menu>
 
                     <div className="ml-2 bg-neutral-900 relative w-[100px] h-6 rounded-md">
-                      <div className='absolute inset-0 text-sm leading-none alignMiddle' style={{zIndex: 100}}>{getCraftSkill()}/1100</div>
+                      <div className='absolute inset-0 text-sm leading-none alignMiddle' style={{ zIndex: 100 }}>{getCraftSkill()}/1100</div>
                       <div className="absolute inset-0 bg-yellow-500 h-6" style={{ width: (getCraftSkill() / 1100) * 100 + '%' }}></div>
                     </div>
                   </div>
 
                 </div>
-                <div className='h-[370px] w-full overflow-y-auto'>
-                  {parentCraftCategories.map((parent: any) => (
+                <div className='h-[370px] w-full overflow-y-auto text-left'>
+                  <input className="px-2 mx-2 my-1 w-[370px] bg-neutral-800 focus:outline-none" placeholder="Search for an item" onChange={(e) => onSearchChange(e)} />
+                  {searchItemsToShow.length > 0 && searchItemsToShow.map((item: any) => (
+                    <button key={'searchitem' + item.id_nb} onClick={() => setSelectedItem(item)} className={`${getCraftItemClassName(item)} px-4 w-full text-xs flex justify-start items-center`}>
+                      <Tooltip overlayClassName='pop-in pointer-events-none' destroyTooltipOnHide={true} placement="top" trigger={['hover']} overlay={<ItemTooltip playerLevel={playerInfo?.level || 1} showIcon={false} item={item.item} />}>
+                        <div style={{ background: getItemImageUrl2(item?.model, 1) }} className="mr-1 rounded-lg cursor-pointer border border-transparent w-[32px] h-[32px]"></div>
+
+                      </Tooltip>
+                      <div>{item.name}</div>
+                      <div className='ml-auto'>{item.skill}</div>
+                    </button>
+                  ))}
+                  {searchItemsToShow.length === 0 && parentCraftCategories.map((parent: any) => (
                     parent.children.map((category: any) => (
                       <div className='px-2'>
                         <button className='flex justify-start items-center' onClick={() => onClickCategory(category)}>
@@ -752,12 +787,12 @@ function Craft() {
 
         <div className='px-4 flex justify-start items-center'>
           <Link to="/btui/craft">
-            <DAoCButton disabled={true} onClick={() => { }} className='w-32 rounded-b-lg'>Craft</DAoCButton>
+            <DAoCButton disabled={true} onClick={() => { }} className='w-32 rounded-b-lg ysabeauBold'>Craft</DAoCButton>
           </Link>
           <Link to="/btui/salvage">
-            <DAoCButton onClick={() => { }} className='ml-4 w-32 rounded-b-lg'>Salvage</DAoCButton>
+            <DAoCButton onClick={() => { }} className='ml-4 w-32 rounded-b-lg ysabeauBold'>Salvage</DAoCButton>
           </Link>
-          <DAoCButton onClick={() => { openWindow({ WindowName: "Enhance" }) }} className='ml-4 w-32 rounded-b-lg'>Enhance</DAoCButton>
+          <DAoCButton onClick={() => { openWindow({ WindowName: "Enhance" }) }} className='ml-4 w-32 rounded-b-lg ysabeauBold'>Enhance</DAoCButton>
         </div>
       </div>
     </BTUIWindow>
