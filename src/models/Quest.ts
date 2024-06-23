@@ -2,6 +2,7 @@ class Quest {
     id!: number;
     name!: string;
     description!: string;
+    playerRequirementText?: string;
     steps: QuestStep[] = [];
     category!: string;
     currentStepId!: number;
@@ -9,6 +10,11 @@ class Quest {
     isComplete!: boolean;
     isLocked?: boolean;
     showProgressBar?: boolean;
+    expReward?: number;
+    moneyReward?: number;
+    finishType?: number;
+    position?: number;
+    minLevel?: number;
 
 }
 class QuestStep {

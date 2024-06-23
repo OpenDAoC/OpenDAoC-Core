@@ -244,6 +244,9 @@ function Login() {
           catch (e) {
             console.error("Can't run command", e);
           }
+          setTimeout(() => {
+            setState("ready to login"); 
+          }, 30000);
         }
 
       }
@@ -521,7 +524,6 @@ function Login() {
             <input value={details.username} onChange={(e) => setUsername(e.target.value)} className="border border-black hover:border-none hover:outline-none rounded-sm px-2 py-2 mb-2 bg-neutral-100 w-96" placeholder="Account Name" />
             <input type="password" value={details.password} onChange={(e) => setPassword(e.target.value)} className="border border-black rounded-sm px-2 py-2 bg-neutral-100 w-96" placeholder="Account Password" />
             <DAoCButton onClick={login} className="w-64 py-2 my-8 text-xl">Login</DAoCButton>
-            <button onClick={() => { invoke("modify_window_style"); console.log("invoked"); }}>Invoke</button>
           </>
         );
       case "logged in":

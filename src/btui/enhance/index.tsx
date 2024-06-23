@@ -80,51 +80,23 @@ function Enhance() {
   const [isComplete, setIsComplete] = useState<boolean>(false);
   const [crafterName, setCrafterName] = useState<string>("");
 
-  const messages = useClientStore((state) => state.messages);
-  const setMessages = useClientStore((state) => state.setMessages);
-  useEffect(() => {
 
-    if (messages.length === 0) return;
-    const newMessage = messages[messages.length - 1];
-    console.log(`Workaround received new message`, newMessage);
-    if (newMessage.payload.Type === MessageType.UpdateInventory) {
+  
+  const onWebsocketMessage = (message: any) => {
+    console.log(`Workaround received new message`, message);
+    if (message.payload.Type === MessageType.UpdateInventory) {
       console.log("Getting inventory!");
       onClickItem(player, item!);
-    } else if (newMessage.payload.Type == MessageType.ClientState) {
+    } else if (message.payload.Type == MessageType.ClientState) {
       //close the window when client state changes
       getCurrent().close();
     }
-
-  }, [messages]);
-
-  useEffect(() => {
-
-    let unlisten: any = null;
-    if (isInExecutable()) {
-      const subscribeEvent = async () => {
-        unlisten = listen("websocketmessage", async (message: any) => {
-
-          const nn = [...messages, message];
-          if (nn.length > 50) {
-            nn.shift();
-          }
-          setMessages(nn);
-
-        });
-      };
-      subscribeEvent();
-    }
-    return () => {
-
-      if (unlisten) {
-        unlisten.then((f: any) => f());
-      }
-    }
-  }, []);
+  }
 
   useEffect(() => {
     getEnhanceGroups();
   }, []);
+
   const getEnhanceGroups = () => {
 
     httpGet(`http://${CONFIG.SERVER_IP}:5000/enhance/get-players`).then((response) => {
@@ -173,15 +145,6 @@ function Enhance() {
     return tierColor + " bg-opacity-10 hover:bg-opacity-20";
   }
 
-  /*
-  const enhanceGroups = [
-    {
-      name: "My Items",
-    },
-    {
-      name: "Zyfrig's Items",
-    }
-  ]*/
   const onClickItem = (player: string, item: ItemToEnhance) => {
 
     if (item.enhancementError !== EnhancementError.None) return;
@@ -314,7 +277,7 @@ function Enhance() {
     )
   }
   return (
-    <BTUIWindow width={687}>
+    <BTUIWindow width={687} onWebsocketMessage={onWebsocketMessage}>
       <div id="mainBTUI" className='relative bg_91p w-[687px] h-[756px] pl-[20px] pr-[44px] pt-14 rounded-lg select-none'>
 
         <div data-tauri-drag-region className=' h-[42px] cursor-move leading-[40px] absolute top-[0px] font-bold text-white text-lg left-0 w-full text-center'>

@@ -6,10 +6,10 @@ import 'react-toastify/dist/ReactToastify.css';
 
 import './radial.css'
 import BTUIWindow from '../components/BTUIWindow';
-import { Menu, MenuItem, SubMenu } from "@spaceymonk/react-radial-menu";
 import { useClientStore } from '../../store/clientStore';
 import { getCurrent } from "@tauri-apps/api/window";
 import { isInExecutable } from '../../http/http';
+import Tooltip from 'rc-tooltip';
 
 function BTMenu() {
 
@@ -45,89 +45,25 @@ function BTMenu() {
     }
   }, [isWindowActive]);
   return (
-    <BTUIWindow width={687}>
-      <div id="mainBTUI" className='text-red-500 pointer-events-none relative w-[3440px] h-[1440p] select-none'>
-        <div
-          // right click event
-          onContextMenu={(e) => {
-            //e.preventDefault();
-            /*
-            setShow(true);
-            // if your div is not full screen, you should remove the offset
-            // via getBoundingClientRect().left and getBoundingClientRect().top
-            // check `src/stories/BasicControls.stories.tsx` for an example
-            setPosition({ x: e.clientX, y: e.clientY });*/
-          }}
-    
-          className='radial relative pointer-events-auto'
-        >
-          <img onClick={() => setShow(!show)} src="/icon.png" className="menuButton fixed left-[1690px] top-[490px] w-16 h-16 cursor-pointer"/>
-          <Menu
-            centerX={position.x}
-            centerY={position.y}
-            innerRadius={70}
-            outerRadius={180}
-            show={show}
-            animation={["fade", "scale"]}
-            animationTimeout={150}
-            drawBackground
-            
-          >
-            <SubMenu
-              onDisplayClick={handleDisplayClick}
-              onItemClick={handleSubMenuClick}
-              itemView="My Character"
-              data="2. Sub Menu"
-              displayPosition="bottom"
-            >
-
-              <MenuItem onItemClick={handleItemClick} data="1. Item">
-                <div className='text-white'>Tome</div>
-              </MenuItem>
-              <MenuItem onItemClick={handleItemClick} data="2.1. Item">
-                <div className='text-white'>Train</div>
-              </MenuItem>
-              <MenuItem onItemClick={handleItemClick} data="2.2. Item">
-                <div className='text-white'>Class Builder</div>
-              </MenuItem>
-
-            </SubMenu>
-
-            <SubMenu
-              onDisplayClick={handleDisplayClick}
-              onItemClick={handleSubMenuClick}
-              itemView="Social"
-              data="2. Sub Menu"
-              displayPosition="bottom"
-            >
-              <MenuItem onItemClick={handleItemClick} data="2.1. Item">
-                <div className='text-white'>Friends</div>
-              </MenuItem>
-              <MenuItem onItemClick={handleItemClick} data="2.2. Item">
-                <div className='text-white'>Guild</div>
-              </MenuItem>
-            </SubMenu>
-
-            <SubMenu
-              onDisplayClick={handleDisplayClick}
-              onItemClick={handleSubMenuClick}
-              itemView="Craft"
-              data="Craft"
-              displayPosition="bottom"
-              className="text-red-500"
-            
-            >
-              <MenuItem onItemClick={handleItemClick} data="2.1. Item">
-                <div className='text-white'>Craft Items</div>
-              </MenuItem>
-              <MenuItem onItemClick={handleItemClick} data="2.2. Item">
-                <div className='text-white'>Enhance</div>
-              </MenuItem>
-              <MenuItem onItemClick={handleItemClick} data="2.2. Item">
-                <div className='text-white'>Salvage</div>
-              </MenuItem>
-            </SubMenu>
-          </Menu>
+    <BTUIWindow width={500}>
+      <div id="mainBTUI" className='text-white bg-red-500 rounded-md border border-neutral-500 bg-neutral-900 mt-[30px]   relative w-[500px] p-2 select-none '>
+        <button data-tauri-drag-region className='absolute left-[0px] top-0 w-[20px] h-[20px] cursor-move border border-neutral-500 rounded-lg'></button>
+        <div className=' flex justify-start items-center gap-2 pt-16 '>
+          <Tooltip overlayClassName='pop-in pointer-events-none bg-black  w-16 text-center px-4 rounded-md' destroyTooltipOnHide={true} placement="top" trigger={['click']} overlay={<div className="text-white bg-black">Craft</div>}>
+            <button className='hoverChangeColor border border-neutral-500 rounded-md'>
+              <img src="/client/alchemy.jpg" className='w-[32px] h-[32px] rounded-md ' />
+            </button>
+          </Tooltip>
+          <Tooltip overlayClassName='pop-in pointer-events-none bg-black h-4 w-16 text-center px-4 rounded-md' destroyTooltipOnHide={true} placement="top" trigger={['hover']} overlay={<div className="text-white bg-black w-full text-center">Enhance</div>}>
+            <button className='hoverChangeColor text-[0.4em] border border-neutral-500 rounded-md w-[32px] h-[32px] '>
+              Enhance
+            </button>
+          </Tooltip>
+          <Tooltip overlayClassName='pop-in pointer-events-none bg-opacity-0' destroyTooltipOnHide={true} placement="top" trigger={['hover']} overlay={<div className="text-white bg-black">Tome</div>}>
+            <button className='hoverChangeColor text-[0.4em] border border-neutral-500 rounded-md w-[32px] h-[32px] '>
+              Tome
+            </button>
+          </Tooltip>
         </div>
       </div >
     </BTUIWindow>

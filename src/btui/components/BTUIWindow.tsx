@@ -4,19 +4,55 @@ import { useClientStore } from "../../store/clientStore";
 import { useListen } from "../../hooks/useListen";
 import { isInExecutable } from "../../http/http";
 import { LogicalSize } from "@tauri-apps/api/window";
+import { listen } from '@tauri-apps/api/event';
+import { MessageType } from '../../websockets/MessageType';
 
 
 
 interface Props {
     children: any;
     width: number;
+    onWebsocketMessage?: (message: any) => void;
 }
 
-export default function BTUIWindow({ children, width }: Props) {
+export default function BTUIWindow({ children, width, onWebsocketMessage }: Props) {
 
 
     const isWindowActive = useClientStore((state) => state.isWindowActive);
     const [isIngame, setIsIngame] = useState<boolean>(true);
+    const messages = useClientStore((state) => state.messages);
+    const setMessages = useClientStore((state) => state.setMessages);
+
+    useEffect(() => {
+
+        let unlisten: any = null;
+        if (isInExecutable()) {
+            const subscribeEvent = async () => {
+                unlisten = listen("websocketmessage", async (message: any) => {
+                    if (message.payload.Type == MessageType.ClientState) {
+                        //close the window when client state changes
+                        getCurrentWindow().close();
+                    }
+                    if (onWebsocketMessage) {
+                        onWebsocketMessage(message);
+                    }
+                    const nn = [...messages, message];
+                    if (nn.length > 50) {
+                        nn.shift();
+                    }
+                    setMessages(nn);
+
+                });
+            };
+            subscribeEvent();
+        }
+        return () => {
+
+            if (unlisten) {
+                unlisten.then((f: any) => f());
+            }
+        }
+    }, []);
 
     const handleClientStateUpdate = (wspayload: any) => {
         const { payload } = wspayload;
@@ -73,8 +109,8 @@ export default function BTUIWindow({ children, width }: Props) {
         }
     }, [isWindowActive]);
 
-    const onContextMenu = async (_: any) => {
-        //e.preventDefault();
+    const onContextMenu = async (e: any) => {
+        e.preventDefault();
     }
 
     return (

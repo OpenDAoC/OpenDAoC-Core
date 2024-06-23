@@ -286,3 +286,7 @@ input[type=number] {
 .menuButton:hover {
   filter: sepia(100%);
 }
+.hoverChangeColor:hover {
+
+  filter: sepia(150%);
+}

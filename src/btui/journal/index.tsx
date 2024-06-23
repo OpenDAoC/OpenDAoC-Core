@@ -17,6 +17,12 @@ import { useClientStore } from '../../store/clientStore';
 import { MessageType } from '../../websockets/MessageType';
 import { isInExecutable } from '../../http/http';
 import { listen } from '@tauri-apps/api/event';
+import { getItemImageUrl2 } from '../../util';
+import ItemTooltip from '../components/ItemTooltip';
+import { InventoryItem } from '../auctionhouse';
+import Tooltip from 'rc-tooltip';
+import DetailedQuest from '../components/DetailedQuest';
+import { usePlayerInventory } from '../../hooks/usePlayerInventory';
 
 class QuestCategory {
   name!: string;
@@ -40,7 +46,7 @@ function Journal() {
 
 
 
-  const [selectedQuest, setSelectedQuest] = useState<Quest | null>(null);
+  const [selectedQuestId, setSelectedQuestId] = useState<number>(-1);
   const { questsError, quests, refetchQuests, forceSetQuests } = useGetQuests();
 
 
@@ -71,8 +77,9 @@ function Journal() {
         };
         newCategories.push(category);
       }
-      category.quests.push(quest);
+      category.quests.push({ ...quest });
     }
+    console.log("newCategories", newCategories);
 
     setQuestCategories(newCategories);
 
@@ -80,17 +87,31 @@ function Journal() {
 
   const messages = useClientStore((state) => state.messages);
   const setMessages = useClientStore((state) => state.setMessages);
-  useEffect(() => {
 
-    if (messages.length === 0) return;
-    const newMessage = messages[messages.length - 1];
-    if (newMessage.payload.Type === MessageType.RefetchQuests) {
+
+  const onWebsocketMessage = (message: any) => {
+    console.log(`Workaround received new message`, message);
+    if (message.payload.Type === MessageType.RefetchQuests) {
       console.log("refetching quests");
-      refetchQuests();
-    } else if (newMessage.payload.Type == MessageType.UpdateQuestProgress) {
-      console.log("updating quest progress", newMessage);
+      refetchQuests().then(a => {
+        console.log("Quests successfully refetched!!");
+        console.log("refetched quests", quests);
+/*
+        const selectedId = selectedQuest?.id;
+        if (selectedId) {
+          setSelectedQuest(null);
+          const nqu = quests.find(q => q.id === selectedId);
+          if (nqu) {
+            setSelectedQuest(nqu);
+          }
+          console.log("successfully reshowed selected quest")
+        }*/
 
-      const { questId, stepId, steps, currentStepId } = newMessage.payload.Data;
+      })
+    } else if (message.payload.Type == MessageType.UpdateQuestProgress) {
+      console.log("updating quest progress", message);
+
+      const { questId, stepId, steps, currentStepId } = message.payload.Data;
       const newQuests = [...quests];
       const quest = newQuests.find(q => q.id === questId);
       if (!quest) {
@@ -115,6 +136,11 @@ function Journal() {
         step.isComplete = step.current >= step.max;
       }
       /*
+      if (selectedQuest?.id === questId) {
+        setSelectedQuest(null);
+        setSelectedQuest(quest);
+      }*/
+      /*
       for (let updatedStep of steps) {
 
         let step = quest.steps.find(s => s.id === stepId);
@@ -135,35 +161,10 @@ function Journal() {
       }*/
       console.log("newQuests", newQuests);
       forceSetQuests(newQuests);
-
     }
+  }
 
-  }, [messages]);
 
-  useEffect(() => {
-
-    let unlisten: any = null;
-    if (isInExecutable()) {
-      const subscribeEvent = async () => {
-        unlisten = listen("websocketmessage", async (message: any) => {
-
-          const nn = [...messages, message];
-          if (nn.length > 50) {
-            nn.shift();
-          }
-          setMessages(nn);
-
-        });
-      };
-      subscribeEvent();
-    }
-    return () => {
-
-      if (unlisten) {
-        unlisten.then((f: any) => f());
-      }
-    }
-  }, []);
 
   /*
   const questCategories_old: QuestCategory[] = [
@@ -237,11 +238,12 @@ function Journal() {
     }
   ]*/
 
+  const { inventoryItems } = usePlayerInventory();
   if (questCategories?.length === 0) {
     return (<div>loading</div>)
   }
   return (
-    <BTUIWindow width={1000}>
+    <BTUIWindow width={1000} onWebsocketMessage={onWebsocketMessage}>
       <div id="mainBTUI">
         <div className={`bg_152p pl-[10px] pr-[33px]  select-none w-[1000px] h-[657px] pt-[35px] select-none bg-black  overflow-y-auto  text-white text-base flex flex-col justify-start items-start gap-4`}>
           <button data-tauri-drag-region className='absolute left-[0px] top-0 w-[20px] h-[20px] cursor-move'></button>
@@ -250,7 +252,7 @@ function Journal() {
           <div className="flex justify-start items-start gap-2 w-full m-1 mt-2 ysabeau">
             <div className="bg-neutral-900 h-[570px] border border-neutral-800 rounded-md w-[300px] p-2">
               <div className="text-center ysabeauBold text-lg mb-2 ">Quests</div>
-              <div className="text-left">
+              <div className="text-left max-h-[520px] overflow-y-auto">
 
 
                 {questCategories.map((category) => (
@@ -263,7 +265,7 @@ function Journal() {
                       {
                         category.quests.map((quest) => (
 
-                          <button key={quest.id} className={`${selectedQuest?.name === quest.name ? 'text-yellow-300' : ''} bg-black ysabeauBold w-full border border-neutral-800 px-2 py-1 mb-1 text-base flex gap-1 justify-start items-center`} onClick={() => setSelectedQuest(quest)}>
+                          <button key={quest.id} className={`${selectedQuestId === quest.id ? 'text-yellow-300' : ''} bg-black text-left ysabeauBold w-full border border-neutral-800 px-2 py-1 mb-1 text-sm text-gray-300 flex gap-1 justify-start items-center`} onClick={() => setSelectedQuestId(quest.id)}>
                             {!quest.isLocked && (<BoringCheckbox defaultValue={quest.isComplete} onToggled={() => { }} />)}
                             {quest.isLocked && (
                               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="rgb(85, 85, 85)" className="size-5">
@@ -281,69 +283,7 @@ function Journal() {
                 ))}
               </div>
             </div>
-            <div className="bg-neutral-900 rounded-md w-[635px] max-h-[570px] overflow-y-auto p-2 text-left">
-              <div className='flex justify-start items-center gap-2'>
-                <div className="w-16 h-16 border border-neutral-800 relative">
-                  <img src="/client/mid.png" className='w-12 h-12 absolute' style={{ left: "50%", top: "50%", transform: "translateX(-50%) translateY(-50%)" }} />
-                </div>
-                <div className="leading-none">
-                  <div className=' mb-px ysabeauBold'>Blackthorn</div>
-                  <div>{selectedQuest?.name}</div>
-
-                </div>
-              </div>
-              <div className="mt-2">{selectedQuest?.description}</div>
-              <div className="mt-2 border border-neutral-800 bg-black px-2 py-1">
-                <div className=' mb-1 font-bold ysabeauBold'>OBJECTIVES:</div>
-                <div className="mb-3 border-b border-neutral-700 border-opacity-80 pb-4">
-                  <div className='flex justify-start items-center gap-2' >
-                    <div>
-                      <div className='text-green-500'>Quest complete, return to Desben in Mularn for your reward.</div>
-                    </div>
-                  </div>
-
-                </div>
-                {selectedQuest?.steps!.map((step, index) => (
-                  <div key={step.id} className="mb-3 border-b border-neutral-700 border-opacity-80 pb-4">
-                    <div className={`flex justify-start items-center gap-2 ${step.id !== selectedQuest?.currentStepId && step.current < step.max ? 'opacity-20' : ''}`} key={index}>
-                      <BoringCheckbox defaultValue={step.isComplete} onToggled={() => { }} />
-                      <div>
-                        <div>{step.description}</div>
-                        {(step.max > 1) && (
-                          <div className="flex justify-start items-center">
-                            <div className="w-[200px] bg-black border border-neutral-800 h-[5px] relative">
-                              <div className="bg-gradient-to-r from-fuchsia-600 to-pink-600 h-[5px] absolute top-0 left-0" style={{transition:"1s all", width: (200 * (step.current / step.max))}}></div>
-                            </div>
-                            <div className="ml-1 text-sm leading-none relative">
-                              <div className='absolute left-0 top-0 alignMiddle'>{step.current}/{step.max}</div>
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-
-                  </div>
-                ))}
-              </div>
-              <div className="mt-2 px-2 py-1 leading-none">
-                <div className='text-purple-200 mb-1 leading-none ysabeauBold'>REWARDS:</div>
-                <div className="text-sm leading-none">You will receive:</div>
-
-                <div className="flex justify-start gap-4 mt-2">
-                  <div className="border border-neutral-800 bg-black px-2 py-2 flex justify-end gap-2 items-start">
-                    <ExperienceBar expPercentage={1} />
-                    <div className="ysabeauBold">XP</div>
-
-                  </div>
-                  <div className="border border-neutral-800 bg-black px-2 py-2 flex justify-end gap-2 items-start">
-
-                    <DAoCGold price={1000} includeText={false} />
-
-
-                  </div>
-                </div>
-              </div>
-            </div>
+            {selectedQuestId >= 0 && (<DetailedQuest quest={quests.find(a => a.id === selectedQuestId)} inventoryItems={inventoryItems} />)}
           </div>
 
 
@@ -352,5 +292,4 @@ function Journal() {
     </BTUIWindow >
   )
 }
-export default Journal
-
+export default Journal;

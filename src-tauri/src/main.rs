@@ -12,36 +12,42 @@ use tokio_tungstenite::{connect_async, tungstenite::protocol::Message};
 use url::Url;
 //use std::{fs::File, io::Write};
 use error_chain::error_chain;
+use raw_window_handle::{HasRawWindowHandle, RawWindowHandle};
 use serde_json::json;
+use std::ffi::CString;
 use std::fs;
 use std::fs::File;
 use std::io::copy;
 use std::io::{self, Write};
-use std::{ptr, ffi::c_void, mem::size_of};
+use std::ptr::null_mut;
+use std::{ffi::c_void, mem::size_of, ptr};
 use tauri::Event;
 use tauri::Manager;
 use tempfile::Builder;
+use winapi::um::winuser::{FindWindowA};
+use winapi::shared::windef;
 use windows::Win32::UI::Controls::SetWindowThemeAttribute;
 use windows::Win32::UI::Controls::WTNCA_NODRAWCAPTION;
-use windows::Win32::UI::Controls::{WTA_NONCLIENT, WTNCA_NODRAWICON, WTNCA_NOSYSMENU, WTNCA_NOMIRRORHELP};
+use windows::Win32::UI::Controls::{
+    WTA_NONCLIENT, WTNCA_NODRAWICON, WTNCA_NOMIRRORHELP, WTNCA_NOSYSMENU,
+};
+use winapi::um::winuser::SetForegroundWindow;
 use windows::{
-    Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM},
+    Win32::Foundation::{LPARAM, LRESULT, WPARAM},
     Win32::UI::WindowsAndMessaging::{
-        GetWindowLongW, WS_EX_LAYERED, WS_EX_TRANSPARENT, SetWindowLongPtrW, SetWindowLongPtrA, GetWindowLongPtrW, GWL_EXSTYLE, WS_EX_NOACTIVATE,
+        GetWindowLongPtrW, GetWindowLongW, SetWindowLongPtrA, SetWindowLongPtrW, GWL_EXSTYLE,
         SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOCOPYBITS, SWP_NOOWNERZORDER, SWP_NOSENDCHANGING,
-        SWP_NOZORDER,
+        SWP_NOZORDER, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TRANSPARENT,
     },
 };
-use raw_window_handle::{HasRawWindowHandle, RawWindowHandle};
-use winapi::um::winuser::{SetForegroundWindow, FindWindowA};
-use std::ptr::null_mut;
-use std::ffi::CString;
 
-extern crate winapi;
-extern crate user32;/*
-use crate::{
-    windows_api::WindowsApi,
-};*/
+use winapi::shared::windef::HWND;
+use winapi::shared::windef::HWND__;
+extern crate user32;
+ /*
+                     use crate::{
+                         windows_api::WindowsApi,
+                     };*/
 
 error_chain! {
      foreign_links {
@@ -64,44 +70,47 @@ struct DownloadProgress {
 }
 struct WinThemeAttribute {
     flag: u32,
-    mask: u32
-  }
+    mask: u32,
+}
 static mut TAURI_HWND: Option<HWND> = None;
+//static mut DAOC_HWND: HWND = None;
+// Obtain a mutable pointer to daoc_hwnd
+
+static mut DAOC_HWND_PTR: Option<HWND> = None;
 #[tauri::command]
-fn modify_window_style() {//window: tauri::Window) {
+fn modify_window_style() {
+    //window: tauri::Window) {
     #[cfg(target_os = "windows")]
     {
-
-        
-       // let hwnd = window.hwnd();
+        // let hwnd = window.hwnd();
         unsafe {
             use windows::Win32::UI::WindowsAndMessaging::*;
-        /* let hwnd = window.hwnd().unwrap();
+            /* let hwnd = window.hwnd().unwrap();
             //let hwnd = HWND(window.hwnd().unwrap() as isize);
             let ex_style = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);*/
 
             /*
-            
+
             let hwnd = window.hwnd().unwrap();
             let nindex = GWL_EXSTYLE;
             let style = GetWindowLongPtrA(hwnd, nindex) as u32 | WS_EX_TOOLWINDOW.0 as u32;
             SetWindowLongPtrA(hwnd, nindex, style as isize);*/
 
-           //let cur_style = GetWindowLongW(hwnd, GWL_EXSTYLE) as u32;
-           /* let raw_window_handle = window;//.raw_window_handle();
-                if let RawWindowHandle::Win32(handle) = raw_window_handle {
-                    TAURI_HWND = Some(HWND(handle.hwnd as isize));
-                }*/
+            //let cur_style = GetWindowLongW(hwnd, GWL_EXSTYLE) as u32;
+            /* let raw_window_handle = window;//.raw_window_handle();
+            if let RawWindowHandle::Win32(handle) = raw_window_handle {
+                TAURI_HWND = Some(HWND(handle.hwnd as isize));
+            }*/
 
-                // Replace "window_class_name" and "window_name" with the appropriate values.
-                //let window_name = CString::new("VLC Media Player").unwrap();  
-                let window_name = CString::new("daoc").unwrap();  
-                //Dark Age of Camelot
-                unsafe{   
-                    let window_handle = user32::FindWindowA(std::ptr::null_mut(), window_name.as_ptr());        
-                    user32::SetForegroundWindow(window_handle);
-                    user32::ShowWindow(window_handle, 9);       
-                }
+            // Replace "window_class_name" and "window_name" with the appropriate values.
+            //let window_name = CString::new("VLC Media Player").unwrap();
+            /* let window_name = CString::new("daoc").unwrap();
+            //Dark Age of Camelot
+            unsafe{
+                let window_handle = user32::FindWindowA(std::ptr::null_mut(), window_name.as_ptr());
+                user32::SetForegroundWindow(window_handle);
+                user32::ShowWindow(window_handle, 9);
+            }*/
 
             /*
             SetWindowLongW(
@@ -110,22 +119,20 @@ fn modify_window_style() {//window: tauri::Window) {
                 (cur_style | WS_EX_TRANSPARENT | WS_EX_LAYERED | WS_EX_NOACTIVATE) as i32,
             );
             */
-/*
+            /*
             let win_handle = window.hwnd().unwrap();
             let win_clone = win_handle.clone();
             update_bg_color(&HWND(win_clone.0));*/
-
-
         }
 
-       // SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex_style | WS_EX_NOACTIVATE.0 as isize);
+        // SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex_style | WS_EX_NOACTIVATE.0 as isize);
         /*
         let nindex = GWL_EXSTYLE;
         let style = GetWindowLongPtrA(hwnd, nindex) as u32 | WS_EX_TOOLWINDOW.0 as u32;
         SetWindowLongPtrA(hwnd, nindex, style as isize);*/
         /*
         use winapi::um::winuser::{SWP_FRAMECHANGED, SWP_NOMOVE, SWP_NOSIZE, SetWindowPos};
-        let hwnd = window.hwnd().unwrap() as HWND;  
+        let hwnd = window.hwnd().unwrap() as HWND;
         let current_style = unsafe { GetWindowLongPtrA(hwnd, GWL_STYLE) };
         let new_style = current_style;
 
@@ -136,37 +143,103 @@ fn modify_window_style() {//window: tauri::Window) {
     }
 }
 
-#[cfg(target_os = "windows")]
-fn update_bg_color(hwnd: &HWND) {
-    let flags = WTNCA_NODRAWCAPTION | WTNCA_NODRAWICON;
-    let mask  = WTNCA_NODRAWCAPTION | WTNCA_NODRAWICON | WTNCA_NOSYSMENU | WTNCA_NOMIRRORHELP;
-    let options = WinThemeAttribute { flag: flags, mask };
-  
-    unsafe {
-      SetWindowThemeAttribute(
-        HWND(hwnd.0),
-        WTA_NONCLIENT,
-        ptr::addr_of!(options) as *const c_void,
-        size_of::<WinThemeAttribute>().try_into().unwrap()
-      ).unwrap();
-    }
-}
+
 
 // Learn more about Tauri commands at https://tauri.app/v1/guides/features/command
 #[tauri::command]
 fn greet(name: &str) -> String {
     format!("Hello, {}! You've been greeted from Rust!", name)
 }
+/*
+active window: ActiveWindow {
+    title: "Dark Age of Camelot © 2001-2021 Electronic Arts Inc. All Rights Reserved.",
+    process_path: "D:\\games\\opendaoc2\\game1127.dll",
+    app_name: "Dark Age of Camelot",
+    window_id: "HWND(200050)",
+    process_id: 4428,
+    position: WindowPosition {
+        x: 0.0,
+        y: 0.0,
+        width: 3440.0,
+        height: 1440.0,
+    },
+}
+    */
 
 #[tauri::command]
 fn is_daoc_active() -> bool {
     match get_active_window() {
         Ok(active_window) => {
-            println!("active window: {:#?}", active_window);
+            //println!("active window: {:#?}", active_window);
 
             if active_window.title == "BTUI" {
-                modify_window_style();
+                //modify_window_style();
+                let window_name = CString::new("daoc").unwrap();
+                //Dark Age of Camelot
+                unsafe {
+                    /*let window_handle = user32::FindWindowA(std::ptr::null_mut(), window_name.as_ptr());
+                    user32::SetForegroundWindow(window_handle);
+                    user32::ShowWindow(window_handle, 9);       */
+                    // user32::SetForegroundWindow(daoc_hwnd_ptr);
+                    // user32::ShowWindow(daoc_hwnd_ptr, 9);
+                }
+                unsafe {
+                    
+                    let window_name = CString::new(
+                        "Dark Age of Camelot © 2001-2021 Electronic Arts Inc. All Rights Reserved.",
+                    )
+                    .unwrap();
+                    let window_handle =
+                        user32::FindWindowA(std::ptr::null_mut(), window_name.as_ptr());
+
+                    //let hwndd: *mut HWND__ = DAOC_HWND_PTR;
+
+                    /* 
+                    let hwnd_raw = match DAOC_HWND_PTR {
+                        Some(hwnd) => hwnd as *mut winapi::windef::HWND__,
+                        None => std::ptr::null_mut(), // or handle this case according to your logic
+                    };*/
+                    let hwnd_raw = match DAOC_HWND_PTR {
+                        Some(hwnd) => hwnd as *mut winapi::shared::windef::HWND__,
+                        None => std::ptr::null_mut(), // or handle this case according to your logic
+                    };
+
+                    println!("active window_handle: {:#?}", hwnd_raw);
+                    //SetForegroundWindow(hwnd_raw);
+                    //user32::ShowWindow(hwnd_raw, 9);
+                }
             }
+            /* 
+            if active_window.app_name == "Dark Age of Camelot" {
+                //DAOC_HWND = active_window.window_id.replace("HWND(", "").replace(")", "");
+                //DAOC_HWND = HWND(active_window.window_id as isize);
+                //DAOC_HWND = active_window.window_id;
+
+                let hwnd_number = active_window
+                    .window_id
+                    .trim_start_matches("HWND(")
+                    .trim_end_matches(")")
+                    .parse::<i32>();
+
+                match hwnd_number {
+                    Ok(hwnd_number) => {
+                        // Convert the number to HWND type
+                        unsafe {
+                            //let hwnd: HWND = HWND(hwnd_number.try_into().unwrap()); // as HWND;
+                            let hwnd: HWND = hwnd_number as HWND;
+                            DAOC_HWND_PTR = wrap_hwnd(hwnd);
+                            
+                            //DAOC_HWND = hwnd
+                            // Now you have hwnd which is of type HWND
+                            println!("Converted HWND: {:?}", hwnd);
+                        }
+                    }
+                    Err(_) => {
+                        println!("Failed to parse HWND number from string");
+                    }
+                }
+                //println!("DAOC_HWND: {:#?}", DAOC_HWND);
+            }*/
             active_window.app_name == "Dark Age of Camelot" || active_window.title == "BTUI"
         }
         Err(()) => {
@@ -174,6 +247,10 @@ fn is_daoc_active() -> bool {
             false
         }
     }
+}
+
+fn wrap_hwnd(hwnd: HWND) -> Option<HWND> {
+    return Some(hwnd);
 }
 
 #[tauri::command]
@@ -305,7 +382,6 @@ async fn download_files_from_patchlist() -> Result<()> {
     copy(&mut content.as_bytes(), &mut dest)?;
     Ok(())
 }*/
-
 
 fn main() {
     tauri::Builder::default()

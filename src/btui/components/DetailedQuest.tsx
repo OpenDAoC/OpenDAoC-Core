@@ -1,0 +1,153 @@
+import Tooltip from "rc-tooltip";
+import { InventoryItem } from "../auctionhouse";
+import BoringCheckbox from "./BoringCheckbox";
+import DAoCGold from "./DAoCGold";
+import ExperienceBar from "./ExperienceBar";
+import { getItemImageUrl2 } from "../../util";
+import ItemTooltip from "./ItemTooltip";
+import DAoCButton from "./DAoCButton";
+import { completeQuest } from "../api/player";
+
+
+
+interface Props {
+    quest?: Quest;
+    inventoryItems: InventoryItem[];
+}
+
+export default function DetailedQuest({ quest, inventoryItems }: Props) {
+
+
+
+    const renderStepDescription = (step: QuestStep) => {
+
+        if (true) {
+
+            return (
+                <div className="flex justify-start items-center gap-1">
+                    {step.description.split(' ').map((word, index) => {
+                        if (word === "{trashloot}") {
+
+                            const trashloot = inventoryItems.find(item => item.isTrash);
+                            if (trashloot) {
+                                return (
+                                    <Tooltip overlayClassName='pop-in pointer-events-none' destroyTooltipOnHide={true} placement="top" trigger={['hover']} overlay={<ItemTooltip playerLevel={12} showIcon={false} item={trashloot} />}>
+                                        <div className="flex justify-start items-center">
+                                            <div style={{ background: getItemImageUrl2(trashloot.model, 1) }} className="mr-1 rounded-lg cursor-pointer border border-transparent w-[33px] h-[32px]"></div>
+                                            <div>{trashloot.name}</div>
+                                        </div>
+                                    </Tooltip>
+                                )
+                            }
+                            return <div>you need to find some trash loot</div>
+                        }
+                        return <div>{word}</div>;
+                    })}
+                </div>
+            )
+
+        }
+
+        return step.description;/*
+    return (
+      <div className="flex justify-start items-center gap-1">
+        <div>Salvage the </div>
+        <div className=''>
+          <Tooltip overlayClassName='pop-in pointer-events-none' destroyTooltipOnHide={true} placement="top" trigger={['hover']} overlay={<ItemTooltip playerLevel={12} showIcon={false} item={item} />}>
+            <div  className="flex justify-start items-center">
+              <div style={{ background: getItemImageUrl2(113, 1) }} className="mr-1 rounded-lg cursor-pointer border border-transparent w-[33px] h-[32px]"></div>
+              <div>{item.name}</div>
+            </div>
+          </Tooltip>
+        </div>
+        <div>in your inventory</div>
+      </div >
+    )*/
+    }
+
+    const allStepsComplete = quest?.steps?.every(step => step.isComplete);
+    if (!quest) {
+        return null;
+    }
+    return (
+        <div className="bg-neutral-900 rounded-md w-[635px] h-[570px] overflow-y-auto p-2 text-left">
+            <div className='flex justify-start items-center gap-2'>
+                <div className="w-16 h-16 border border-neutral-800 relative">
+                    <img src="/client/mid.png" className='w-12 h-12 absolute' style={{ left: "50%", top: "50%", transform: "translateX(-50%) translateY(-50%)" }} />
+                </div>
+                <div className="leading-none">
+                    <div className=' mb-px ysabeauBold'>Blackthorn</div>
+                    <div>{quest?.name}</div>
+
+                </div>
+
+                {(quest.finishType === 1 && allStepsComplete && !quest.isComplete) ? (
+                    <DAoCButton className="ml-auto" onClick={() => { completeQuest(quest.id); console.log("completeQuest called"); }}>Complete Quest</DAoCButton>
+                ) : null}
+                {(quest.isComplete) ? (
+                    <div className="ml-auto text-yellow-500">Quest Completed</div>
+                ) : null}
+            </div>
+            {!quest?.isLocked && (<div className="mt-2">{quest?.description}</div>)}
+            {quest?.isLocked && (<div className='text-red-500'>{quest.playerRequirementText}</div>)}
+            {!quest?.isLocked && (
+                <div className="mt-2 border border-neutral-800 bg-black px-2 py-1">
+                    <div className=' mb-1 font-bold ysabeauBold'>OBJECTIVES:</div>
+                    {/*<div className="mb-3 border-b border-neutral-700 border-opacity-80 pb-4">
+                        <div className='flex justify-start items-center gap-2' >
+                            <div>
+                                <div className='text-green-500'>Quest complete, return to Desben in Mularn for your reward.</div>
+                            </div>
+                        </div>
+
+                    </div>*/}
+                    {quest?.steps!.map((step, index) => (
+                        <div key={step.id} className="mb-3 border-b border-neutral-700 border-opacity-80 pb-4">
+                            <div className={`flex justify-start items-center gap-2 ${step.id !== quest?.currentStepId && step.current < step.max ? 'opacity-20' : ''}`} key={index}>
+                                <BoringCheckbox defaultValue={step.isComplete} onToggled={() => { }} />
+                                <div>
+
+                                    <div>{renderStepDescription(step)}</div>
+                                    {(step.max > 1) && (
+                                        <div className="flex justify-start items-center">
+                                            <div className="w-[200px] bg-black border border-neutral-800 h-[5px] relative">
+                                                <div className="bg-gradient-to-r from-fuchsia-600 to-pink-600 h-[5px] absolute top-0 left-0" style={{ transition: "1s all", width: (200 * (step.current / step.max)) }}></div>
+                                            </div>
+                                            <div className="ml-1 text-sm leading-none relative">
+                                                <div className='absolute left-0 top-0 alignMiddle'>{step.current}/{step.max}</div>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+
+                        </div>
+                    ))}
+                </div>
+            )}
+            {!quest.isComplete && (
+                <div className="mt-2 px-2 py-1 leading-none">
+                    <div className='text-purple-200 mb-1 leading-none ysabeauBold'>REWARDS:</div>
+                    <div className="text-sm leading-none">You will receive:</div>
+
+                    <div className="flex justify-start gap-4 mt-2">
+                        {(quest.expReward && quest.expReward > 0) ? (
+                            <div className="border border-neutral-800 bg-black px-2 py-2 flex justify-end gap-2 items-start">
+                                <ExperienceBar expPercentage={quest.expReward || 0} />
+                                <div className="ysabeauBold">XP</div>
+
+                            </div>
+                        ) : null}
+                        <div className="border border-neutral-800 bg-black px-2 py-2 flex justify-end gap-2 items-start">
+
+                            <DAoCGold price={quest.moneyReward || 0} includeText={false} />
+
+
+                        </div>
+                    </div>
+                </div>
+            )}
+        </div>
+    )
+
+}

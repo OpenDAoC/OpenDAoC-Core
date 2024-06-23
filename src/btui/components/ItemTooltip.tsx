@@ -105,7 +105,7 @@ export default function ItemTooltip({ item, showIcon, playerLevel }: Props) {
                     )}
                 </div>
             )}
-            <div className="bg-black border border-yellow-500 border-opacity-50 rounded-md text-white p-1 text-xss">
+            <div className="bg-black border border-yellow-500 border-opacity-20 rounded-md text-white p-1 text-xss">
                 <div className={`${itemInfo?.nameColor} text-xss leading-none mb-px`}>{item?.name}</div>
 
                 <div className="px-0">
@@ -114,6 +114,7 @@ export default function ItemTooltip({ item, showIcon, playerLevel }: Props) {
                     <div className="flex flex-col justify-between w-full items-start leading-none">
 
                         <div className="">{itemInfo?.typeName}</div>
+                        {(!itemInfo?.isArmor && !itemInfo?.isWeapon) && (<div className="">{item.count} count</div>)}
                         {itemInfo?.isArmor && (<div className="">Factor: {item?.dps_af}</div>)}
                         {itemInfo?.isArmor && (<div className="">Absorb: {item?.spd_abs}%</div>)}
                         {itemInfo?.damageType && (<div className="">{itemInfo?.damageType} Damage</div>)}

@@ -137,8 +137,6 @@ function Craft() {
 
   const [searchItemsToShow, setSearchItemsToShow] = useState<any[]>([]);
 
-  const messages = useClientStore((state) => state.messages);
-  const setMessages = useClientStore((state) => state.setMessages);
 
   // const [chosenCraftSkill, setChosenCraftSkill] = useState<CraftSkillType | undefined>(undefined);
    
@@ -158,65 +156,18 @@ function Craft() {
     }
   }, [isWindowActive]);
 
-  /*
-    const handleWebsocketMsg = (message: any) => {
-      console.log("handleWebsocketMsg: " + numb);
-      console.log("handleWebsocketMsg: " + numb);
-      console.log("handleWebsocketMsg: " + numb);
-      console.log("handleWebsocketMsg: " + numb);
-      console.log("handleWebsocketMsg: " + numb);
-      console.log("handleWebsocketMsg: " + numb);
-  
-      if (message.payload.Type === MessageType.UpdateInventory) {
-        console.log("Getting inventory!");
-        refetchInventory();
-        updatePlayerInfo();
-      } else if (message.payload.Type == MessageType.ClientState) {
-        //close the window when client state changes
-        getCurrent().close();
-      }
-    };
-    useListen('websocketmessage', handleWebsocketMsg);*/
 
-  useEffect(() => {
-
-    if (messages.length === 0) return;
-    const newMessage = messages[messages.length - 1];
-    if (newMessage.payload.Type === MessageType.UpdateInventory) {
+  const onWebsocketMessage = (message: any) => {
+    if (message.payload.Type === MessageType.UpdateInventory) {
       console.log("Getting inventory!");
       refetchInventory();
       updatePlayerInfo();
-    } else if (newMessage.payload.Type == MessageType.ClientState) {
+    } else if (message.payload.Type == MessageType.ClientState) {
       //close the window when client state changes
       getCurrent().close();
     }
-
-  }, [messages]);
-
-  useEffect(() => {
-
-    let unlisten: any = null;
-    if (isInExecutable()) {
-      const subscribeEvent = async () => {
-        unlisten = listen("websocketmessage", async (message: any) => {
-
-          const nn = [...messages, message];
-          if (nn.length > 50) {
-            nn.shift();
-          }
-          setMessages(nn);
-
-        });
-      };
-      subscribeEvent();
-    }
-    return () => {
-
-      if (unlisten) {
-        unlisten.then((f: any) => f());
-      }
-    }
-  }, []);
+  }
+ 
 
   const { inventoryItems, refetchInventory } = usePlayerInventory();
 
@@ -549,7 +500,7 @@ function Craft() {
     setSearchItemsToShow(toShow);
   }
   return (
-    <BTUIWindow width={461}>
+    <BTUIWindow width={461} onWebsocketMessage={onWebsocketMessage}>
       <div id="mainBTUI" className="ysabeau">
         <div className={`text-sm relative w-[461px] h-[756px] pl-[11px] pr-[34px] select-none bg_61p  overflow-y-auto  text-white text-base flex flex-col justify-start items-start gap-4`}>
           <button data-tauri-drag-region className='absolute left-[0px] top-0 w-[20px] h-[20px] cursor-move'></button>
