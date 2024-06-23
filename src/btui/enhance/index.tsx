@@ -9,7 +9,7 @@ import { getCurrent } from '@tauri-apps/api/window';
 import icon_data from "../../data/icon_data.json";
 import DAoCButton from '../components/DAoCButton';
 import { Disclosure } from '@headlessui/react';
-import { httpGet, httpPost, isInExecutable } from '../../http/http';
+import { httpGet, httpPost } from '../../http/http';
 import { getItemImageUrl2, renderSpellIcon } from '../../util';
 import { CONFIG } from '../../config';
 import Tooltip from 'rc-tooltip';
@@ -17,8 +17,6 @@ import EnhanceItemTooltip from '../components/EnhanceItemTooltip';
 import EnhanceMaterialTooltip from '../components/EnhanceMaterialTooltip';
 import BTUIWindow from '../components/BTUIWindow';
 import ExperienceBar from '../components/ExperienceBar';
-import { listen } from '@tauri-apps/api/event';
-import { useClientStore } from '../../store/clientStore';
 import { MessageType } from '../../websockets/MessageType';
 
 export enum EnhancementError {

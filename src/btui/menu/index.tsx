@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import './../shared.css'
 import './../components/tooltip.css';
 
@@ -7,26 +7,11 @@ import 'react-toastify/dist/ReactToastify.css';
 import './radial.css'
 import BTUIWindow from '../components/BTUIWindow';
 import { useClientStore } from '../../store/clientStore';
-import { getCurrent } from "@tauri-apps/api/window";
 import { isInExecutable } from '../../http/http';
 import Tooltip from 'rc-tooltip';
 
 function BTMenu() {
 
-  const [show, setShow] = useState(true);
-  const [position, setPosition] = useState({ x: 1720, y: 520 });
-
-  // You can also use separate handler for each item
-  const handleItemClick = (event: any, index: number, data: any) => {
-    console.log(`[MenuItem] ${data} clicked`);
-    setShow(false); // you should handle your menu visibility yourself
-  };
-  const handleSubMenuClick = (event: any, index: number, data: any) => {
-    console.log(`[SubMenu] ${data} clicked`);
-  };
-  const handleDisplayClick = (event: any, index: number, data: any) => {
-    console.log(`[Display] ${position} clicked`);
-  };
 
   const isWindowActive = useClientStore((state) => state.isWindowActive);
   useEffect(() => {

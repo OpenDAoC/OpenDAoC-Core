@@ -13,6 +13,7 @@ class Quest {
     expReward?: number;
     moneyReward?: number;
     finishType?: number;
+    isFinished?: boolean;
     position?: number;
     minLevel?: number;
 

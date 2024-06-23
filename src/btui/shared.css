@@ -290,3 +290,28 @@ input[type=number] {
 
   filter: sepia(150%);
 }
+
+@keyframes handInAnim {
+  0% {
+    @apply text-yellow-200; 
+    transform: scale(0.95) translateX(-50%) translateY(-50%);
+   }
+  50% {
+    @apply text-yellow-400; 
+    transform: scale(1.05) translateX(-50%) translateY(-50%); 
+  }
+  100% {
+    @apply text-yellow-200; 
+    transform: scale(0.95) translateX(-50%) translateY(-50%);
+   }
+}
+.handInAnim {
+  
+  transform: scale(0.9) translateX(-50%) translateY(-50%);
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  animation-name: handInAnim;
+  animation-duration: 0.5s;
+  animation-iteration-count: infinite;
+}

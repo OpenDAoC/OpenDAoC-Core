@@ -25,7 +25,7 @@ export default function DetailedQuest({ quest, inventoryItems }: Props) {
 
             return (
                 <div className="flex justify-start items-center gap-1">
-                    {step.description.split(' ').map((word, index) => {
+                    {step.description.split(' ').map((word) => {
                         if (word === "{trashloot}") {
 
                             const trashloot = inventoryItems.find(item => item.isTrash);
@@ -81,10 +81,10 @@ export default function DetailedQuest({ quest, inventoryItems }: Props) {
 
                 </div>
 
-                {(quest.finishType === 1 && allStepsComplete && !quest.isComplete) ? (
+                {(quest.finishType === 1 && allStepsComplete && !quest.isFinished) ? (
                     <DAoCButton className="ml-auto" onClick={() => { completeQuest(quest.id); console.log("completeQuest called"); }}>Complete Quest</DAoCButton>
                 ) : null}
-                {(quest.isComplete) ? (
+                {(quest.isFinished) ? (
                     <div className="ml-auto text-yellow-500">Quest Completed</div>
                 ) : null}
             </div>
@@ -125,7 +125,7 @@ export default function DetailedQuest({ quest, inventoryItems }: Props) {
                     ))}
                 </div>
             )}
-            {!quest.isComplete && (
+            {!quest.isFinished && (
                 <div className="mt-2 px-2 py-1 leading-none">
                     <div className='text-purple-200 mb-1 leading-none ysabeauBold'>REWARDS:</div>
                     <div className="text-sm leading-none">You will receive:</div>

@@ -6,7 +6,6 @@ import DAoCButton from '../components/DAoCButton';
 
 import { toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
-import { listen } from '@tauri-apps/api/event';
 import weaponcraftStatic from '../../data/crafting/craft_weaponcraft.json';
 import acStatic from '../../data/crafting/craft_armorcraft.json';
 import scStatic from '../../data/crafting/craft_spellcraft.json';
@@ -171,7 +170,7 @@ function Craft() {
 
   const { inventoryItems, refetchInventory } = usePlayerInventory();
 
-  const [numb, setNumber] = useState<string>("defaultnumb?? how.");
+  const [, setNumber] = useState<string>("defaultnumb?? how.");
   useEffect(() => {
     console.log("Craft grabbing initial info");
     console.log("Craft grabbing initial info");

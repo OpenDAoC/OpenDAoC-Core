@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { getPlayerInfo, getQuests } from '../btui/api/player';
+import { getQuests } from '../btui/api/player';
 
 let cached: Quest[] = [];
 export function useGetQuests() {

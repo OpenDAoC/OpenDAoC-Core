@@ -1,22 +1,13 @@
 import './../shared.css'
 import './../components/tooltip.css';
-import DAoCButton from '../components/DAoCButton';
 
 import 'react-toastify/dist/ReactToastify.css';
 import { getCurrent } from "@tauri-apps/api/window";
-import { Link } from 'react-router-dom';
-import { openWindow } from '../../websockets/handlers/OpenWindowHandler';
 import BTUIWindow from '../components/BTUIWindow';
-import DAoCCheckbox from '../components/DAoCCheckbox';
-import ExperienceBar from '../components/ExperienceBar';
-import DAoCGold from '../components/DAoCGold';
 import { useEffect, useState } from 'react';
 import BoringCheckbox from '../components/BoringCheckbox';
 import { useGetQuests } from '../../hooks/useGetQuests';
-import { useClientStore } from '../../store/clientStore';
 import { MessageType } from '../../websockets/MessageType';
-import { isInExecutable } from '../../http/http';
-import { listen } from '@tauri-apps/api/event';
 import DetailedQuest from '../components/DetailedQuest';
 import { usePlayerInventory } from '../../hooks/usePlayerInventory';
 
@@ -43,7 +34,7 @@ function Journal() {
 
 
   const [selectedQuestId, setSelectedQuestId] = useState<number>(-1);
-  const { questsError, quests, refetchQuests, forceSetQuests } = useGetQuests();
+  const { quests, refetchQuests, forceSetQuests } = useGetQuests();
 
 
   console.log("Wehave quests", quests);
@@ -81,33 +72,31 @@ function Journal() {
 
   }, [quests]);
 
-  const messages = useClientStore((state) => state.messages);
-  const setMessages = useClientStore((state) => state.setMessages);
 
 
   const onWebsocketMessage = (message: any) => {
     console.log(`Workaround received new message`, message);
     if (message.payload.Type === MessageType.RefetchQuests) {
       console.log("refetching quests");
-      refetchQuests().then(a => {
+      refetchQuests().then(_ => {
         console.log("Quests successfully refetched!!");
         console.log("refetched quests", quests);
-/*
-        const selectedId = selectedQuest?.id;
-        if (selectedId) {
-          setSelectedQuest(null);
-          const nqu = quests.find(q => q.id === selectedId);
-          if (nqu) {
-            setSelectedQuest(nqu);
-          }
-          console.log("successfully reshowed selected quest")
-        }*/
+        /*
+                const selectedId = selectedQuest?.id;
+                if (selectedId) {
+                  setSelectedQuest(null);
+                  const nqu = quests.find(q => q.id === selectedId);
+                  if (nqu) {
+                    setSelectedQuest(nqu);
+                  }
+                  console.log("successfully reshowed selected quest")
+                }*/
 
       })
     } else if (message.payload.Type == MessageType.UpdateQuestProgress) {
       console.log("updating quest progress", message);
 
-      const { questId, stepId, steps, currentStepId } = message.payload.Data;
+      const { questId, steps, currentStepId } = message.payload.Data;
       const newQuests = [...quests];
       const quest = newQuests.find(q => q.id === questId);
       if (!quest) {
@@ -117,6 +106,8 @@ function Journal() {
       quest.steps = [...quest.steps];
       quest.currentStepId = currentStepId;
       console.log("updatedSteps", steps);
+
+      let isComplete = true;
       for (let step of quest.steps) {
         const updatedStep = steps.find((s: any) => s.stepId === step.id);
         if (!updatedStep) {
@@ -130,7 +121,11 @@ function Journal() {
         console.log("its now ", step.current, step.max, step.isComplete);
         step.max = updatedStep.target || updatedStep.max;
         step.isComplete = step.current >= step.max;
+        if (!step.isComplete) {
+          isComplete = false;
+        }
       }
+      quest.isComplete = isComplete;
       /*
       if (selectedQuest?.id === questId) {
         setSelectedQuest(null);
@@ -262,12 +257,17 @@ function Journal() {
                         category.quests.map((quest) => (
 
                           <button key={quest.id} className={`${selectedQuestId === quest.id ? 'text-yellow-300' : ''} bg-black text-left ysabeauBold w-full border border-neutral-800 px-2 py-1 mb-1 text-sm text-gray-300 flex gap-1 justify-start items-center`} onClick={() => setSelectedQuestId(quest.id)}>
-                            {!quest.isLocked && (<BoringCheckbox defaultValue={quest.isComplete} onToggled={() => { }} />)}
-                            {quest.isLocked && (
+                            {((!quest.isLocked && !quest.isComplete) || quest.isFinished) ? (<BoringCheckbox defaultValue={quest.isFinished} showHalfValue={quest.steps.some(a => a.current > 0)} onToggled={() => { }} />) : null}
+                            {(quest.isLocked && !quest.isComplete) ? (
                               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="rgb(85, 85, 85)" className="size-5">
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z" />
                               </svg>
 
+                            ) : null}
+                            {(quest.isComplete && !quest.isFinished) && (
+                              <div className='w-5 h-5 text-center text-yellow-200  text-2xl relative'>
+                                  <div className="handInAnim">!</div>
+                              </div>
                             )}
                             <div className={`ml-1 ${quest.isLocked ? 'opacity-30' : ''}`}>{quest.name}</div>
                           </button>

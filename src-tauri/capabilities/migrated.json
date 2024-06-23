@@ -50,6 +50,7 @@
     "window:allow-set-title",
     "window:allow-set-size",
     "dialog:allow-open",
+    "dialog:allow-message",
     "dialog:allow-save",
     "dialog:default",
     "webview:allow-set-webview-size",
