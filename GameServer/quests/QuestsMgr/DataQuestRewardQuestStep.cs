@@ -18,6 +18,7 @@ using DOL.GS.Finance;
 using static DOL.GS.Quests.DQRQuestGoal;
 using Newtonsoft.Json.Linq;
 using Newtonsoft.Json;
+using System.Runtime.ConstrainedExecution;
 
 namespace DOL.GS.Quests
 {
@@ -433,7 +434,10 @@ namespace DOL.GS.Quests
         public bool AreRequirementsFulfilled(EventArgs eventArgs)
         {
             if (Requirement == null) return true;
-            if (Newtonsoft.Json.JsonConvert.SerializeObject(Requirement) == "\"null\"") return true;
+            string ser = Newtonsoft.Json.JsonConvert.SerializeObject(Requirement);
+            if (ser == "\"null\"") return true;
+            if (ser == "{}") return true;
+            if (ser == "\"{}\"") return true;
 
             Console.WriteLine($"RequirementStr {Newtonsoft.Json.JsonConvert.SerializeObject(Requirement)}");
             Console.WriteLine("REquirement " + JsonConvert.DeserializeObject(Requirement.ToString()));

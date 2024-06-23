@@ -32,17 +32,13 @@ namespace DOL.GS
             List<BTUIQuest> btFinishedQuests = player.GetFinishedQuests().Where(a => a is DQRewardQ).Select(a => new BTUIQuest(a as DQRewardQ)).ToList();
             foreach (var qq in btFinishedQuests)
             {
-                qq.IsComplete = true;
+                qq.IsFinished = true;
                 foreach (var step in qq.Steps)
                 {
                     step.isComplete = true;
                 }
             }
             btQuests.AddRange(btFinishedQuests);
-            foreach (var qq in btQuests)
-            {
-                player.Say(qq.Name);
-            }
 
             foreach (BTUIQuest quest in btQuests)
             {
@@ -183,6 +179,7 @@ namespace DOL.GS
             get;
             set;
         }
+        public bool IsFinished { get; set; }
     }
     public class BTUIQuestStep
     {
