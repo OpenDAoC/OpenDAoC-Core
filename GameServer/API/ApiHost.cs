@@ -362,6 +362,7 @@ namespace DOL.GS.API
 
 
             api.MapGet("/quests/get", async c => await GetQuests.Handle(c));
+            api.MapPost("/quests/finish", async c => await FinishQuest.Handle(c));
 
             api.MapGet("/player/{name}/gold-sources", async c =>
             {

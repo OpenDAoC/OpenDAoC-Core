@@ -53,7 +53,10 @@ namespace DOL.GS
         ChooseCraftSkill = 8,
 
         [StringValue("ItemAdded")]
-        ItemAdded = 9
+        ItemAdded = 9,
+
+        [StringValue("ChangeRegion")]
+        ChangeRegion = 10
     }
     public class BTPlayer : GamePlayer
     {
@@ -75,14 +78,26 @@ namespace DOL.GS
             base.Debug(msg);
         }
 
-
+        public override bool MoveTo(ushort regionID, int x, int y, int z, ushort heading)
+        {
+            if (base.MoveTo(regionID, x, y, z, heading))
+            {
+                OnDoAction(EPlayerAction.ChangeRegion, new MoveToEventArgs(regionID, x, y, z, heading));
+                return true;
+            }
+            return false;
+        }
 
         //public event EventHandler<CraftItemEventArgs> OnItemCrafted;
         public event EventHandler<SalvageEventArgs> OnItemSalvaged;
         public event EventHandler<ExecuteCommandEventArgs> OnUseCommand;
+        public event EventHandler<EnhanceEventArgs> OnEnhanceItem;
         public event EventHandler<UseAbilityEventArgs> OnUseAbility;
         public event EventHandler<UseAbilityEventArgs> OnChooseCraftSkill;
         public event EventHandler<ItemAddedArgs> OnItemAdded;
+        public event EventHandler<MoveToEventArgs> OnChangedRegion;
+        public event EventHandler<InteractWithEventArgs> OnInteractWithNPC;
+        public event EventHandler<EnemyKilledEventArgs> OnEnemyKilled;
 
         public void OnDoAction(EPlayerAction action, EventArgs eventArgs)
         {
@@ -102,6 +117,18 @@ namespace DOL.GS
                     break;
                 case EPlayerAction.ItemAdded:
                     OnItemAdded?.Invoke(this, eventArgs as ItemAddedArgs);
+                    break;
+                case EPlayerAction.ChangeRegion:
+                    OnChangedRegion?.Invoke(this, eventArgs as MoveToEventArgs);
+                    break;
+                case EPlayerAction.EnhanceItem:
+                    OnEnhanceItem?.Invoke(this, eventArgs as EnhanceEventArgs);
+                    break;
+                case EPlayerAction.InteractWithNPC:
+                    OnInteractWithNPC?.Invoke(this, eventArgs as InteractWithEventArgs);
+                    break;
+                case EPlayerAction.KillMob:
+                    OnEnemyKilled?.Invoke(this, eventArgs as EnemyKilledEventArgs);
                     break;
             }
         }
@@ -152,7 +179,32 @@ namespace DOL.GS
                 }
             }
         }
-        public void GiveQuest(int questId)
+
+        public override void EnemyKilled(GameLiving enemy)
+        {
+            if (Group != null)
+            {
+                foreach (BTPlayer player in Group.GetPlayersInTheGroup())
+                {
+                    if (player == this)
+                        continue;
+
+                    if (enemy.attackComponent.Attackers.ContainsKey(player))
+                        continue;
+
+                    if (IsWithinRadius(player, WorldMgr.MAX_EXPFORKILL_DISTANCE) && enemy is GameNPC)
+                        player.OnDoAction(EPlayerAction.KillMob, new EnemyKilledEventArgs(enemy));
+                }
+            } else if (enemy is GameNPC)
+            {
+                this.OnDoAction(EPlayerAction.KillMob, new EnemyKilledEventArgs(enemy));
+
+            }
+
+
+            base.EnemyKilled(enemy);
+        }
+        public void GiveQuest(int questId, bool isSilent = false)
         {
             DBRewardQuest dbQuest = GameObject.DQRewardCache.Where(a => a.ID == questId).FirstOrDefault();
             if (dbQuest == null)
@@ -166,9 +218,12 @@ namespace DOL.GS
             DQRewardQ dq = new DQRewardQ(this, steps, dbQuest, charQuest);
             dq.Step = 1;
             this.AddQuest(dq);
-            this.Out.SendSoundEffect(7, 0, 0, 0, 0, 0);
-            this.Out.SendMessage("You have acquired the quest: " + dq.Name, eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
-
+            if (!isSilent)
+            {
+                this.Out.SendSoundEffect(7, 0, 0, 0, 0, 0);
+                this.Out.SendMessage("You have acquired the quest: " + dq.Name, eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
+            }
+            
 
             this.WebSocket.SendRefetchQuests();
         }
@@ -391,6 +446,22 @@ namespace DOL.GS
         {
             if (base.AddToWorld())
             {
+                var doneOrInProgressDbQuestIds = this.GetFinishedQuests().Where(a => a is DQRewardQ).Select(a => a as DQRewardQ).Select(a => a.DBDataQuest.ID).ToList();
+                foreach (var quest in this.QuestList.Keys)
+                {
+                    if (quest is DQRewardQ rquest)
+                    {
+                        doneOrInProgressDbQuestIds.Add(rquest.DBDataQuest.ID);
+                    }
+                }
+                foreach (var questId in GetQuests.INTRODUCTION_QUEST_IDs)
+                {
+                    if (!doneOrInProgressDbQuestIds.Contains(questId))
+                    {
+                        GiveQuest(questId);
+                    }
+                }
+
                 if (Client.Account.PrivLevel >= (uint)ePrivLevel.GM || Client.Account.Name == "geshi")
                 {
 
@@ -423,6 +494,9 @@ namespace DOL.GS
                     Out.SendMessage($"Try out our custom crafting experience by using the /craft command!", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                     Out.SendMessage($"Try out our brand new Enhancing feature by using the /enhance command!", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                     Out.SendMessage($"Talk to a Market Explorer in housing to try out our brand new Market feature, you can buy and sell items from Level 1!", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    Out.SendMessage($"--------", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    Out.SendMessage($"Update (23rd June):", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    Out.SendMessage($"100s of temporary quests have been added across mainland albion, midgard and hibernia. Try out our new /j feature!", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
 
                     string accountVersion = Launcher.GetAccountVersion(Client.Account.Name);
                     string latestLauncher = Launcher.GetLatestLauncherVersion().Result;
@@ -623,7 +697,7 @@ namespace DOL.GS
             if (WebSocket != null)
             {
                 Console.WriteLine($"Sending quest websocket update");
-                WebSocket.SendUpdateQuestProgress(quest, step);
+                WebSocket.SendUpdateQuestProgress(quest);
             }
         }
     }

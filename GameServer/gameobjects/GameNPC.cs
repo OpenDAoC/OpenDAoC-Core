@@ -2523,6 +2523,10 @@ namespace DOL.GS
 			if (!base.Interact(player))
 				return false;
 
+			if (player is BTPlayer pp)
+			{
+				pp.OnDoAction(EPlayerAction.InteractWithNPC, new InteractWithEventArgs(this));
+			}
 			if (!GameServer.ServerRules.IsSameRealm(this, player, true) && Faction != null && Faction.GetStandingToFaction(player) >= Faction.Standing.HOSTILE)
 			{
 				player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameNPC.Interact.DirtyLook",

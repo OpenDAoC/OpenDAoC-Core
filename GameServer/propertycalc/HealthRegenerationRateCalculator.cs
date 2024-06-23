@@ -40,6 +40,10 @@ namespace DOL.GS.PropertyCalc
                     regen *= 1.75;
             }
 
+            if (regen >= living.MaxHealth * 0.25)
+            {
+                regen = living.MaxHealth * 0.25;
+            }
             regen *= ServerProperties.Properties.HEALTH_REGEN_RATE;
 
             double decimals = regen - (int) regen;

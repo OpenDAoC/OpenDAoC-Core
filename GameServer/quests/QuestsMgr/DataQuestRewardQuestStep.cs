@@ -129,6 +129,18 @@ namespace DOL.GS.Quests
                 case EPlayerAction.ItemAdded:
                     Player.OnItemAdded += OnStepProgress;
                     break;
+                case EPlayerAction.ChangeRegion:
+                    Player.OnChangedRegion += OnStepProgress;
+                    break;
+                case EPlayerAction.EnhanceItem:
+                    Player.OnEnhanceItem += OnStepProgress;
+                    break;
+                case EPlayerAction.InteractWithNPC:
+                    Player.OnInteractWithNPC += OnStepProgress;
+                    break;
+                case EPlayerAction.KillMob:
+                    Player.OnEnemyKilled += OnStepProgress;
+                    break;
             }
         }
         public void OnStepProgress(object sender, EventArgs args)
@@ -164,6 +176,18 @@ namespace DOL.GS.Quests
                             break;
                         case EPlayerAction.ItemAdded:
                             Player.OnItemAdded -= OnStepProgress;
+                            break;
+                        case EPlayerAction.ChangeRegion:
+                            Player.OnChangedRegion -= OnStepProgress;
+                            break;
+                        case EPlayerAction.EnhanceItem:
+                            Player.OnEnhanceItem -= OnStepProgress;
+                            break;
+                        case EPlayerAction.InteractWithNPC:
+                            Player.OnInteractWithNPC -= OnStepProgress;
+                            break;
+                        case EPlayerAction.KillMob:
+                            Player.OnEnemyKilled -= OnStepProgress;
                             break;
                     }
                     m_quest.ProceedQuest();
@@ -203,6 +227,7 @@ namespace DOL.GS.Quests
                 if (m_quest.QuestPlayer != null)
                 {
                     string description = $"Quest Goal: {m_description}";
+                    /*
                     if (m_description.Contains("{trashloot}"))
                     {
                         foreach (var item in this.m_quest.QuestPlayer.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
@@ -212,10 +237,10 @@ namespace DOL.GS.Quests
                                 description = description.Replace("{trashloot}", item.Name);
                             }
                         }
-                    }
-                    return description;
+                    }*/
+                    return $"Quest Goal: {m_description} {Current}/{Target}";
                 }
-                return m_quest.QuestPlayer != null ? String.Format("Quest Goal: {0}", m_description) : m_description; 
+                return m_quest.QuestPlayer != null ? String.Format("Quest Goal: {0} {1}/{2}", m_description, Current, Target) : m_description; 
             }
         }
 
@@ -250,6 +275,14 @@ namespace DOL.GS.Quests
             {
                 if (m_QuestStep == null) return 0;
                 return m_QuestStep.ID;
+            }
+        }
+
+        public DBRewardQuestStep DBGoal
+        {
+           get
+            {
+                return m_QuestStep;
             }
         }
 
@@ -399,6 +432,9 @@ namespace DOL.GS.Quests
         }
         public bool AreRequirementsFulfilled(EventArgs eventArgs)
         {
+            if (Requirement == null) return true;
+            if (Newtonsoft.Json.JsonConvert.SerializeObject(Requirement) == "\"null\"") return true;
+
             Console.WriteLine($"RequirementStr {Newtonsoft.Json.JsonConvert.SerializeObject(Requirement)}");
             Console.WriteLine("REquirement " + JsonConvert.DeserializeObject(Requirement.ToString()));
             if (eventArgs is ExecuteCommandEventArgs)
@@ -407,6 +443,10 @@ namespace DOL.GS.Quests
             }
             JObject questJson = JObject.Parse(Requirement.ToString());
 
+            if (!questJson.ContainsKey("equalsOrOver") && !questJson.ContainsKey("equals") && !questJson.ContainsKey("equalsOrUnder"))
+            {
+                return false;
+            }
             if (questJson.ContainsKey("equalsOrOver") && !CheckPropertiesPayload(eventArgs, questJson["equalsOrOver"], eRequirementCheckType.EqualsOrOver))
                 return false;
 
@@ -436,7 +476,7 @@ namespace DOL.GS.Quests
 
             return true;
         }
-        static bool CheckPropertiesPayload(object payload, JToken questToken, eRequirementCheckType checkType)
+        public static bool CheckPropertiesPayload(object payload, JToken questToken, eRequirementCheckType checkType)
         {
             if (questToken == null)
             {

@@ -25,7 +25,7 @@ using DOL.GS.Spells;
 
 namespace DOL.Events
 {
-    class EnhanceEventArgs : EventArgs
+    public class EnhanceEventArgs : EventArgs
     {
         public EnhanceEventArgs(DbInventoryItem item)
         {

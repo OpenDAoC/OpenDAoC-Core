@@ -57,6 +57,8 @@ namespace DOL.Database
 
         private int m_startQuestIdOnFinish;
 
+        private object m_playerRequirement;
+        private string m_playerRequirementText;
         public DBRewardQuest()
         {
         }
@@ -310,5 +312,47 @@ namespace DOL.Database
 
         [DataElement(AllowDbNull = true)]
         public bool Autocomplete { get; set; }
+
+
+
+        [DataElement(AllowDbNull = true)]
+        public object PlayerRequirement
+        {
+            get { return m_playerRequirement; }
+            set { m_playerRequirement = value; Dirty = true; }
+        }
+
+        [DataElement(AllowDbNull = true)]
+        public string PlayerRequirementText
+        {
+            get
+            {
+                return m_playerRequirementText;
+            }
+            set
+            {
+                m_playerRequirementText = value;
+            }
+        }
+
+
+        [DataElement(AllowDbNull = true)]
+        public int FinishType
+        {
+            get;
+            set;
+        }
+
+        [DataElement(AllowDbNull = true)]
+        public int Position
+        {
+            get;
+            set;
+        }
+    }
+    public enum eQuestFinishType
+    {
+        None = 0,
+        Button = 1,
     }
 }

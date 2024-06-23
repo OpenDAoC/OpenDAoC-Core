@@ -12576,12 +12576,14 @@ namespace DOL.GS
         public bool AddQuest(AbstractQuest quest)
         {
             if (IsDoingQuest(quest) != null)
+            {
                 return false;
+            }
 
             if (!AvailableQuestIndexes.TryDequeue(out byte index))
                 index = (byte) QuestList.Count;
 
-            QuestList.TryAdd(quest, index);
+            bool addedq = QuestList.TryAdd(quest, index);
             quest.OnQuestAssigned(this);
             Out.SendQuestUpdate(quest);
             return true;
@@ -12594,6 +12596,17 @@ namespace DOL.GS
         /// <returns>the quest if player is doing the quest or null if not</returns>
         public AbstractQuest IsDoingQuest(AbstractQuest quest)
         {
+            if (quest is DQRewardQ questReward)
+            {
+                foreach (AbstractQuest questInList in QuestList.Keys)
+                {
+                    if (questInList is DQRewardQ qInList)
+                    {
+                        if (qInList.DBDataQuest.ID == questReward.DBDataQuest.ID) return qInList;
+                    }
+                }
+                return null;
+            }
             foreach (AbstractQuest questInList in QuestList.Keys)
             {
                 if (questInList.GetType().Equals(quest.GetType()) && questInList.IsDoingQuest())

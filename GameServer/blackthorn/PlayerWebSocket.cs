@@ -46,7 +46,7 @@ namespace DOL.GS
             string str = JsonConvert.SerializeObject(msg);
             BTWebSocketServer.SendTo(token, str);
         }
-        public void SendUpdateQuestProgress(DQRewardQ quest, DQRQuestGoal step)
+        public void SendUpdateQuestProgress(DQRewardQ quest)
         {
             string token = BlackthornWebSocket.GetPlayerToken(player);
 
@@ -64,7 +64,6 @@ namespace DOL.GS
                 {
                     questId = quest.ID,
                     currentStepId = quest.CurrentGoal.DBStepID,
-                    stepId = step.DBStepID,
                     isComplete = quest.CheckGoalsCompleted(),
                     steps
                 }

@@ -1207,6 +1207,7 @@ namespace DOL.GS
             player.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { newInventoryItem });
 
             player.Notify(GamePlayerEvent.EnhanceItem, player, new EnhanceEventArgs(weapon));
+			player.OnDoAction(EPlayerAction.EnhanceItem, new EnhanceEventArgs(weapon));
 
 
             if (player.Group == null)

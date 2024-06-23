@@ -14,6 +14,8 @@ using DOL.GS.PacketHandler;
 using log4net;
 using System.Collections.Specialized;
 using System.Text;
+using Newtonsoft.Json.Linq;
+using static DOL.GS.Quests.DQRQuestGoal;
 
 namespace DOL.GS.Quests
 {
@@ -200,6 +202,30 @@ namespace DOL.GS.Quests
         protected readonly HybridDictionary m_DQcustomProperties = new HybridDictionary();
 
 
+        public bool IsLocked
+        {
+            get
+            {
+                if (DBDataQuest.PlayerRequirement == null) return false;
+                if (m_questPlayer == null) return false;
+
+                JObject questJson = JObject.Parse(DBDataQuest.PlayerRequirement.ToString());
+
+                if (questJson.ContainsKey("equalsOrOver") && !DQRQuestGoal.CheckPropertiesPayload(m_questPlayer, questJson["equalsOrOver"], eRequirementCheckType.EqualsOrOver))
+                {
+                    return true;
+                }
+                if (questJson.ContainsKey("equals") && !DQRQuestGoal.CheckPropertiesPayload(m_questPlayer, questJson["equals"], eRequirementCheckType.Equals))
+                {
+                    return true;
+                }
+
+                if (questJson.ContainsKey("equalsOrUnder") && !DQRQuestGoal.CheckPropertiesPayload(m_questPlayer, questJson["equalsOrUnder"], eRequirementCheckType.EqualsOrUnder))
+                    return true;
+
+                return false;
+            }
+        }
         /// <summary>
         /// This method parses the custom properties string of the m_dbQuest
         /// into the HybridDictionary for easier use and access
@@ -720,6 +746,7 @@ namespace DOL.GS.Quests
             get {
 
                 string summary = m_dataQuest.Summary;
+                /*
                 if (m_dataQuest.Summary.Contains("{trashloot}"))
                 {
                     if (this.QuestPlayer != null)
@@ -732,7 +759,7 @@ namespace DOL.GS.Quests
                             }
                         }
                     }
-                }
+                }*/
                 return summary;
             }
         }
@@ -1316,6 +1343,7 @@ namespace DOL.GS.Quests
                     return false;
                 }
             }
+            /*
             ++Step;
             // all current goals are completed, increase step so we can see if there are more Steps
             if (Step <= Goals.Count)
@@ -1323,7 +1351,7 @@ namespace DOL.GS.Quests
                 AddNewGoals();
                 return false;
             }
-
+            */
             return true;
         }
 
@@ -1747,6 +1775,12 @@ namespace DOL.GS.Quests
                                     player.Out.SendCustomTextWindow(giver.Name + " says", finalMsg);
                                 }
                             }
+                            player.Out.SendQuestListUpdate();
+
+                            if (player is BTPlayer btp)
+                            {
+                                btp.WebSocket.SendRefetchQuests();
+                            }
                             break;
                         }
                     }
@@ -1838,9 +1872,8 @@ namespace DOL.GS.Quests
 
                     if (RewardMoney > 0)
                     {
-                        var rewardMoney = Money.GetCopper(RewardMoney);
-                        m_questPlayer.AddMoney(EMoneySource.QuestReward, rewardMoney);
-                        m_questPlayer.SendSystemMessage($"You are awarded {Money.GetString(rewardMoney)}!");
+                        m_questPlayer.AddMoney(EMoneySource.QuestReward, RewardMoney);
+                        m_questPlayer.SendSystemMessage($"You are awarded {Money.GetString(RewardMoney)} ({RewardMoney} copper)!");
                         InventoryLogging.LogInventoryAction("(QUEST;" + Name + ")", QuestPlayer, eInventoryActionType.Quest, RewardMoney);
                     }
                     if (DBDataQuest.RewardType != 0 && !string.IsNullOrEmpty(DBDataQuest.Reward))
@@ -1900,6 +1933,7 @@ namespace DOL.GS.Quests
             {
                 if (q is DQRewardQ && (q as DQRewardQ).ID == ID)
                 {
+                    Console.WriteLine($"Eww nooooo");
                     (q as DQRewardQ).CharDataQuest.Step = 0;
                     (q as DQRewardQ).CharDataQuest.Count++;
                     addq = false;

@@ -17,19 +17,36 @@ namespace DOL.GS
     {
         private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
 
-        static List<int> INTRODUCTION_QUEST_IDs = new List<int>()
+        public static List<int> INTRODUCTION_QUEST_IDs = new List<int>()
         {
-
+            2,
+            4,
+            9
         };
 
         public static List<BTUIQuest> GetPlayerQuests(BTPlayer player)
         {
 
             List<BTUIQuest> btQuests = player.QuestList.Keys.Where(a => a is DQRewardQ).Select(a => new BTUIQuest(a as DQRewardQ)).ToList();
+    
+            List<BTUIQuest> btFinishedQuests = player.GetFinishedQuests().Where(a => a is DQRewardQ).Select(a => new BTUIQuest(a as DQRewardQ)).ToList();
+            foreach (var qq in btFinishedQuests)
+            {
+                qq.IsComplete = true;
+                foreach (var step in qq.Steps)
+                {
+                    step.isComplete = true;
+                }
+            }
+            btQuests.AddRange(btFinishedQuests);
+            foreach (var qq in btQuests)
+            {
+                player.Say(qq.Name);
+            }
 
             foreach (BTUIQuest quest in btQuests)
             {
-                quest.Category = INTRODUCTION_QUEST_IDs.Contains(quest.ID) ? "Blackthorn" : "Journal";
+                quest.Category = INTRODUCTION_QUEST_IDs.Contains(quest.ID) ? "Introduction" : "Journal";
             }
             return btQuests;
         }
@@ -75,13 +92,22 @@ namespace DOL.GS
             Name = quest.Name;
             Description = quest.Description;
             Steps = new List<BTUIQuestStep>();
-            CurrentStepId = quest.CurrentGoal.DBStepID;
+            CurrentStepId = quest.CurrentGoal == null ? -1 :  quest.CurrentGoal.DBStepID;
+            IsLocked = quest.IsLocked;
+            PlayerRequirementText = quest.DBDataQuest.PlayerRequirementText;
+            ExpReward = quest.ExperiencePercent(quest.QuestPlayer);
+            MoneyReward = quest.DBDataQuest.RewardMoney;
+            FinishType = quest.DBDataQuest.FinishType;
+            IsComplete = quest.GoalsCompleted();
+            Position = quest.DBDataQuest.Position;
+            MinLevel = quest.DBDataQuest.MinLevel;
+
             foreach (var goal in quest.Goals)
             {
                 Steps.Add(new BTUIQuestStep()
                 {
                     ID = goal.DBStepID,
-                    Description = goal.Description,
+                    Description = goal.DBGoal.Description,
                     Current = goal.Current,
                     Max = goal.Target,
                     isComplete = goal.Current >= goal.Target
@@ -117,7 +143,46 @@ namespace DOL.GS
         {
             get; set;
         }
-
+        public bool IsLocked
+        {
+            get;
+            set;
+        }
+        public string PlayerRequirementText
+        {
+            get;
+            set;
+        }
+        public long ExpReward
+        {
+            get;
+            set;
+        }
+        public long MoneyReward
+        {
+            get;
+            set;
+        }
+        public int FinishType
+        {
+            get;
+            set;
+        }
+        public bool IsComplete
+        {
+            get;
+            set;
+        }
+        public int Position
+        {
+            get;
+            set;
+        }
+        public int MinLevel
+        {
+            get;
+            set;
+        }
     }
     public class BTUIQuestStep
     {
