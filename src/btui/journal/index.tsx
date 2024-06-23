@@ -17,10 +17,6 @@ import { useClientStore } from '../../store/clientStore';
 import { MessageType } from '../../websockets/MessageType';
 import { isInExecutable } from '../../http/http';
 import { listen } from '@tauri-apps/api/event';
-import { getItemImageUrl2 } from '../../util';
-import ItemTooltip from '../components/ItemTooltip';
-import { InventoryItem } from '../auctionhouse';
-import Tooltip from 'rc-tooltip';
 import DetailedQuest from '../components/DetailedQuest';
 import { usePlayerInventory } from '../../hooks/usePlayerInventory';
 
