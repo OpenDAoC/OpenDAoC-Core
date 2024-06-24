@@ -2015,10 +2015,24 @@ namespace DOL.GS
 			return true;
 		}
 
-		/// <summary>
-		/// Fill the ambient text list for this NPC
-		/// </summary>
-		protected virtual void BuildAmbientTexts()
+		public virtual void OnAfterAddToWorld()
+		{
+			/*
+			if (this.Name != this.Name.ToLower()) 
+			{
+				bool isBoss = this.GetNPCsInRadius(10000).Where(a => a != this && !a.Flags.HasFlag(eFlags.PEACE)).ToList().Count > 1;
+
+                foreach (GameNPC npc in this.GetNPCsInRadius(10000))
+				{
+
+				}
+			}*/
+		}
+
+        /// <summary>
+        /// Fill the ambient text list for this NPC
+        /// </summary>
+        protected virtual void BuildAmbientTexts()
 		{
 			// list of ambient texts
 			if (!string.IsNullOrEmpty(Name))

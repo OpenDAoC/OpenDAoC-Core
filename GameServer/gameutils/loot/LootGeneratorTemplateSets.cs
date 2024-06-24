@@ -362,7 +362,8 @@ namespace DOL.GS
 
                 if (mob.Name != mob.Name.ToLower())
                 {
-                    lootChance = 100;
+                    lootChance = lootChance * 3;
+                    if (lootChance > 100) lootChance = 100;
                 }
 
                 double mult = GetLootChanceMult(player, mob);
@@ -475,7 +476,28 @@ namespace DOL.GS
                             return loot;
                         }
 
-                        loot.DropCount = Math.Max(1, (int)((double)set.Items.Count / 5));
+                        //loot.DropCount = Math.Max(1, (int)((double)set.Items.Count / 5));
+                        loot.DropCount = 1;
+                        if (mob.Level <= 4)
+                        {
+                            loot.DropCount = Util.Random(1, 2);
+                        } else
+                        {
+                            int threeChance = mob.Name != mob.Name.ToLower() ? 30 : 5;
+                            int twoChance = mob.Name != mob.Name.ToLower() ? 60 : 5;
+                            if (Util.Chance(threeChance))
+                            {
+                                loot.DropCount = 3;
+                            }
+                            else if (Util.Chance(twoChance))
+                            {
+                                loot.DropCount = 2;
+                            } else
+                            {
+                                loot.DropCount = 1;
+                            }
+                        }
+
                         Console.WriteLine($"Dropcount is {loot.DropCount}");
                         int chance = GetItemDropChance(null, mob, killer);
                         if (!Util.Chance(chance))

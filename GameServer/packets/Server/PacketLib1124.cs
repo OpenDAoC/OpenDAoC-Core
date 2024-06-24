@@ -788,7 +788,7 @@ namespace DOL.GS.PacketHandler
                     pak.WriteByte((byte)index);
                     pak.WriteByte((byte)rquest.Name.Length);
                     var currentGoal = rquest.CurrentGoal;
-                    List<DQRQuestGoal> validGoals = rquest.Goals.Where(A => A.GoalIndex <= currentGoal.GoalIndex).ToList();
+                    List<DQRQuestGoal> validGoals = rquest.Goals.Where(A => A.GoalIndex <= (currentGoal == null ? 0 : currentGoal.GoalIndex)).ToList();
                     if (currentGoal == null && rquest.Goals != null && rquest.Goals.Count > 0)
                     {
                         Console.WriteLine($"CurrentGoal is null with quests.. uhh {rquest.QuestPlayer.ObjectID} - {rquest.ID}");

@@ -94,7 +94,6 @@ namespace DOL.GS.Quests
             Type = (DQRQuestGoal.GoalType)step.StepType;
             GoalIndex = step.Index;
             m_current = 0;
-            m_target = 0;
             Target = step.RepeatNo;
             TargetObject = step.TargetName;
             Requirement = step.Requirement;
@@ -112,36 +111,38 @@ namespace DOL.GS.Quests
                 Console.WriteLine($"No player yet, can't load quest step stuff");
                 return;
             }
-            Console.WriteLine($"Loading quest step stuff for {RequirementType} {RequirementType.GetStringValue()}");
-            switch (RequirementType)
+            if (Current < Target)
             {
-                case EPlayerAction.UseAbility:
-                    Player.OnUseAbility += OnStepProgress;
-                    break;
-                case EPlayerAction.UseCommand:
-                    Player.OnUseCommand += OnStepProgress;
-                    break;
-                case EPlayerAction.SalvageItem:
-                    Player.OnItemSalvaged += OnStepProgress;
-                    break;
-                case EPlayerAction.ChooseCraftSkill:
-                    Player.OnChooseCraftSkill += OnStepProgress;
-                    break;
-                case EPlayerAction.ItemAdded:
-                    Player.OnItemAdded += OnStepProgress;
-                    break;
-                case EPlayerAction.ChangeRegion:
-                    Player.OnChangedRegion += OnStepProgress;
-                    break;
-                case EPlayerAction.EnhanceItem:
-                    Player.OnEnhanceItem += OnStepProgress;
-                    break;
-                case EPlayerAction.InteractWithNPC:
-                    Player.OnInteractWithNPC += OnStepProgress;
-                    break;
-                case EPlayerAction.KillMob:
-                    Player.OnEnemyKilled += OnStepProgress;
-                    break;
+                switch (RequirementType)
+                {
+                    case EPlayerAction.UseAbility:
+                        Player.OnUseAbility += OnStepProgress;
+                        break;
+                    case EPlayerAction.UseCommand:
+                        Player.OnUseCommand += OnStepProgress;
+                        break;
+                    case EPlayerAction.SalvageItem:
+                        Player.OnItemSalvaged += OnStepProgress;
+                        break;
+                    case EPlayerAction.ChooseCraftSkill:
+                        Player.OnChooseCraftSkill += OnStepProgress;
+                        break;
+                    case EPlayerAction.ItemAdded:
+                        Player.OnItemAdded += OnStepProgress;
+                        break;
+                    case EPlayerAction.ChangeRegion:
+                        Player.OnChangedRegion += OnStepProgress;
+                        break;
+                    case EPlayerAction.EnhanceItem:
+                        Player.OnEnhanceItem += OnStepProgress;
+                        break;
+                    case EPlayerAction.InteractWithNPC:
+                        Player.OnInteractWithNPC += OnStepProgress;
+                        break;
+                    case EPlayerAction.KillMob:
+                        Player.OnEnemyKilled += OnStepProgress;
+                        break;
+                }
             }
         }
         public void OnStepProgress(object sender, EventArgs args)
@@ -308,7 +309,6 @@ namespace DOL.GS.Quests
                 String propertyValue = m_quest.GetDQCustomProperty(String.Format("step{0}Current", DBStepID));
                 if (propertyValue == null)
                 {
-                    Console.WriteLine("Resetting to 0, no proeprty value");
                     Current = 0;
                     return Current;
                 }

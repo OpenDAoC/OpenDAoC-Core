@@ -16,6 +16,7 @@ using System.Collections.Specialized;
 using System.Text;
 using Newtonsoft.Json.Linq;
 using static DOL.GS.Quests.DQRQuestGoal;
+using DOL.GS.API;
 
 namespace DOL.GS.Quests
 {
@@ -262,9 +263,12 @@ namespace DOL.GS.Quests
             m_dataQuest = dataQuest;
             m_dataQuestSteps = steps;
 
+            Console.WriteLine("DQRewardQ 3 with CharacterXRewardQuest");
+            Console.WriteLine("DQRewardQ 3 with CharacterXRewardQuest");
+            Console.WriteLine("DQRewardQ 3 with CharacterXRewardQuest");
             m_charQuest = charQuest;
-            ParseQuestData(questingPlayer, steps);
             ParseDQCustomProperties();
+            ParseQuestData(questingPlayer, steps);
 
             var firstUncompleteStep = Goals.OrderBy(A => A.GoalIndex).Where(A => A.Current < A.Target).FirstOrDefault();
             if (firstUncompleteStep != null)
@@ -1947,6 +1951,10 @@ namespace DOL.GS.Quests
             }
 
 
+            List<int> questIdsToHide = m_questPlayer.TempProperties.GetProperty<List<int>>("QUEST_IDS_TO_HIDE");
+            if (questIdsToHide == null) questIdsToHide = new List<int>();
+            questIdsToHide.Add(this.ID);
+            m_questPlayer.TempProperties.SetProperty("QUEST_IDS_TO_HIDE", questIdsToHide);
 
             // TODO swap sound depending on realm
             m_questPlayer.Out.SendSoundEffect(11, 0, 0, 0, 0, 0);

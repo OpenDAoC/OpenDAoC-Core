@@ -1,4 +1,4 @@
-﻿
+﻿ 
 using System;
 using System.Collections;
 using System.Linq;
@@ -58,9 +58,12 @@ namespace DOL.GS.Commands
             List<GameNPC> potentialGivers = new();
             List<GameNPC> potentialStepNPCs = new();
 
-            potentialGivers = WorldMgr.GetNPCsFromRegion(client.Player.CurrentRegionID).Where(a => a is GameHastener == false && a is GameTeleporter == false && a is ExplorationAreaControllerNPC == false && a is GameTrainingDummy == false).OrderBy(a => System.Guid.NewGuid().ToString()).ToList();
-            potentialStepNPCs = WorldMgr.GetNPCsFromRegion(client.Player.CurrentRegionID).Where(a => a is GameHastener == false && a is GameTeleporter == false && a is ExplorationAreaControllerNPC == false && a is GameTrainingDummy == false).OrderBy(a => System.Guid.NewGuid().ToString()).ToList();
+            List<string> takenNames = new List<string>();
 
+            potentialGivers = WorldMgr.GetNPCsFromRegion(client.Player.CurrentRegionID).Where(a => a.Realm != eRealm.None && a.Name != "New Mob" &&  a is GameHastener == false && a is GameTeleporter == false && a is ExplorationAreaControllerNPC == false && a is GameTrainingDummy == false).OrderBy(a => System.Guid.NewGuid().ToString()).ToList();
+            potentialStepNPCs = WorldMgr.GetNPCsFromRegion(client.Player.CurrentRegionID).Where(a => a.Name != "New Mob" && a.GetType().FullName == "DOL.GS.GameNPC" && a is GameHastener == false && a is GameTeleporter == false && a is ExplorationAreaControllerNPC == false && a is GameTrainingDummy == false).OrderBy(a => System.Guid.NewGuid().ToString()).ToList();
+
+            potentialGivers = potentialGivers.Where(a => potentialGivers.Where(b => a.Name == b.Name).ToList().Count <= 1).ToList();
             //capital cities
             /*
             if (Util.Chance(30))
@@ -83,6 +86,8 @@ namespace DOL.GS.Commands
 
 
             int addedQuests = 0;
+            int hmms = 0;
+            int wrongs = 0;
             foreach (GameNPC npc in potentialGivers)
             {
                 
@@ -93,8 +98,6 @@ namespace DOL.GS.Commands
 
                 if (npc.TempProperties.GetProperty<bool>("gen_q") == true) continue;
 
-                var dupes = potentialGivers.Where(A => A.Name == npc.Name).ToList();
-                if (dupes.Count >= 2) continue;
                 List<GameNPC> stepNpcs = new List<GameNPC>();
 
                 List<DBRewardQuestStep> questSteps = new List<DBRewardQuestStep>();
@@ -107,6 +110,7 @@ namespace DOL.GS.Commands
                 {
                     questName = $"{NAME_PREFIXES[Util.Random(0, NAME_PREFIXES.Count - 1)].Replace("{name}", npc.Name)}";
                 }
+                hmms += 1;
                 DBRewardQuest dbQuest = new DBRewardQuest()
                 {
                      Name = questName,
@@ -130,11 +134,20 @@ namespace DOL.GS.Commands
 
                      
                 };
+
+                
+
                 dbQuest.StoryText = dbQuest.Summary;
-                byte questLevel = (byte)Util.Random(1, 50);
-                dbQuest.MinLevel = (byte)(questLevel - 1);
+                byte questLevel = (byte)Util.Random(1, 50); 
+
+                /*bsyte questLevel = 1;
+                var questLvlMobs = potentialStepNPCs.Where(a => a.Realm == eRealm.None && !a.Flags.HasFlag(GameNPC.eFlags.PEACE) && npc.GetDistanceTo(a) <= maxRange).ToList();
+                questLevel = (byte)Util.Random(questLvlMobs.Min(a => a.Level), questLvlMobs.Max(a => a.Level));*/
+
+                dbQuest.MinLevel = (byte)(questLevel - 4);
                 dbQuest.MaxLevel = (byte)(questLevel + 1);
                 
+
                 if (questLevel < 10)
                 {
                     dbQuest.MinLevel = (byte)(questLevel - 1);
@@ -147,11 +160,17 @@ namespace DOL.GS.Commands
                 if (dbQuest.MinLevel > 55)
                 {
                     client.Player.Say($"Something went wrong generatnig for {npc.Name}");
+                    wrongs += 1;
                     continue;
                 }
-                client.Player.Say($"Generated {questName} level {dbQuest.MinLevel} - {dbQuest.MaxLevel}");
-                dbQuest.Name += $" ({dbQuest.MinLevel}-{dbQuest.MaxLevel})";
-                int stepCount = Util.Random(1, 2);
+
+                int maxRange = dbQuest.MinLevel >= 15 ? 100000 : 20000;
+                if (dbQuest.MinLevel >= 40)
+                {
+                    maxRange = 100000;
+                }
+                //dbQuest.Name += $" ({dbQuest.MinLevel}-{dbQuest.MaxLevel})";
+                int stepCount = 2;
                 if (Util.Chance(30) && questLevel > 10)
                 {
                     stepCount += 1;
@@ -160,6 +179,15 @@ namespace DOL.GS.Commands
                 {
                     stepCount += 1;
                 }
+                if (stepCount < 3 && dbQuest.MinLevel >= 40)
+                {
+                    stepCount = 3;
+                }
+                if (Util.Chance(40) && questLevel >= 40)
+                {
+                    stepCount += 1;
+                }
+
                 for (int i = 1; i <= stepCount; i++)
                 {
                     string stepRequirement = null;
@@ -174,13 +202,23 @@ namespace DOL.GS.Commands
                     {
                         stepAction = EPlayerAction.EnhanceItem;
                         count = Util.Random(1, 5);
+                        if (dbQuest.MaxLevel < 10)
+                        {
+                            count = Util.Random(1, 2);
+                        }
                         description = $"Enhance {count} items!";
+                        stepRequirement = "{\"equalsOrOver\":{\"Item\":{\"Level\": " + dbQuest.MinLevel + "}}}";
                     } 
                     else if (Util.Chance(10))
                     {
                         stepAction = EPlayerAction.SalvageItem;
                         count = Util.Random(1, 5) * 5;
+                        if (dbQuest.MaxLevel < 10) {
+                            count = Util.Random(1, 2) * 5;
+                        }
                         description = $"Salvage {count} items!";
+                        //stepRequirement = "{\"equalsOrOver\":{\"Item\":{\"Level\":\"" + dbQuest.MinLevel + "\"}}}"
+                        stepRequirement = "{\"equalsOrOver\":{\"Item\":{\"Level\": " + dbQuest.MinLevel + "}}}";
                     }
                     else if (Util.Chance(20))
                     {
@@ -190,6 +228,7 @@ namespace DOL.GS.Commands
                         foreach (GameNPC potential in potentialStepNPCs.Where(a => !a.Flags.HasFlag(GameNPC.eFlags.CANTTARGET) && a.Flags.HasFlag(GameNPC.eFlags.PEACE) && ((dbQuest.MinLevel > 10 && a.GetDistanceTo(npc) <= 50000) || (a.GetDistanceTo(npc) < 13000))).OrderBy(a => System.Guid.NewGuid().ToString()).OrderBy(a => System.Guid.NewGuid().ToString()))
                         {
                             if (stepNpcs.Exists(b => b.Name == potential.Name)) continue;
+                            if (takenNames.Contains(potential.Name)) continue;
                             GameNPC stepNpcClose = stepNpcs.Where(a => a.GetDistanceTo(potential) < 50000).FirstOrDefault();
                             if (stepNpcs.Count == 0 || stepNpcClose != null)
                             {
@@ -199,7 +238,7 @@ namespace DOL.GS.Commands
                         }
                         if (randomNPC == null)
                         {
-                            client.Player.Say($"Something went wrong getting random npc");
+                           // client.Player.Say($"Something went wrong getting random npc");
                             continue;
                         }
                         description = $"Find {randomNPC.Name} in {randomNPC.CurrentZone.Description}!";
@@ -207,7 +246,8 @@ namespace DOL.GS.Commands
                         yOffset = randomNPC.Y - (randomNPC.CurrentZone.YOffset);// * 65536);
                         zoneID = randomNPC.CurrentZone.ID;
                         stepNpcs.Add(randomNPC);
-                       // stepRequirement = "{\"Name\":\"" + randomNPC.Name + "\"}";
+                        takenNames.Add(randomNPC.Name);
+                        // stepRequirement = "{\"Name\":\"" + randomNPC.Name + "\"}";
                         stepRequirement = "{\"equals\":{\"Target\":{\"Name\":\"" + randomNPC.Name + "\"}}}";
 
                     }
@@ -233,10 +273,12 @@ namespace DOL.GS.Commands
                         if (Util.Chance(30)) //boss
                         {
                             checkType = "boss";
-                            foreach (GameNPC potential in potentialStepNPCs.Where(a => (dbQuest.MinLevel >= 15 || a.GetDistanceTo(npc) < 20000) && a.Realm == eRealm.None && a.Level >= dbQuest.MinLevel && a.Level <= dbQuest.MaxLevel && a.Name != a.Name.ToLower() && !a.Flags.HasFlag(GameNPC.eFlags.PEACE) && a.GetDistanceTo(npc) >= 2000).OrderBy(a => System.Guid.NewGuid().ToString()))
+                            foreach (GameNPC potential in potentialStepNPCs.Where(a => a.GetDistanceTo(npc) < maxRange && a.Realm == eRealm.None && a.Level >= dbQuest.MinLevel && a.Level <= dbQuest.MaxLevel && a.Name != a.Name.ToLower() && !a.Flags.HasFlag(GameNPC.eFlags.PEACE) && a.GetDistanceTo(npc) >= 2000).OrderBy(a => System.Guid.NewGuid().ToString()))
                             {
                                 if (stepNpcs.Exists(b => b.Name == potential.Name)) continue;
+                                if (takenNames.Contains(potential.Name)) continue;
                                 GameNPC stepNpcClose = stepNpcs.Where(a => a.GetDistanceTo(potential) < 50000).FirstOrDefault();
+
                                 if (stepNpcs.Count == 0 || stepNpcClose != null)
                                 {
                                     randomMob = potential;
@@ -247,11 +289,17 @@ namespace DOL.GS.Commands
                         } else
                         {
                             checkType = "normal mobs";
-                            var potentials = potentialStepNPCs.Where(a => (dbQuest.MinLevel >= 15 || a.GetDistanceTo(npc) < 20000) && a.Realm == eRealm.None && a.Level >= dbQuest.MinLevel && a.Level <= dbQuest.MaxLevel && a.Name == a.Name.ToLower() && !a.Flags.HasFlag(GameNPC.eFlags.PEACE) && a.GetDistanceTo(npc) >= 2000).OrderBy(a => System.Guid.NewGuid().ToString());
+
+                            var potentials = potentialStepNPCs.Where(a => a.GetDistanceTo(npc) < maxRange && a.Realm == eRealm.None && a.Level >= dbQuest.MinLevel && a.Level <= dbQuest.MaxLevel && a.Name == a.Name.ToLower() && !a.Flags.HasFlag(GameNPC.eFlags.PEACE) && a.GetDistanceTo(npc) >= 2000).OrderBy(a => System.Guid.NewGuid().ToString());
                            //client.Player.Say($"potentials {potentials.ToList().Count} alrdy {stepNpcs.Count} in there :<");
                             foreach (GameNPC potential in potentials)
                             {
                                 if (stepNpcs.Exists(b => b.Name == potential.Name)) continue;
+
+                                if (takenNames.Contains(potential.Name)) continue;
+
+                                List<GameNPC> sameNamedPotentials = potential.GetNPCsInRadius(30000).Where(a => a.Name == potential.Name).ToList();
+                                if (sameNamedPotentials.Count < 6) continue;
 
                                 if (dbQuest.MinLevel < 15)
                                 {
@@ -267,7 +315,7 @@ namespace DOL.GS.Commands
                         }
                         if (randomMob == null)
                         {
-                            client.Player.Say($"{npc.Name} Something went wrong getting random {checkType} between {dbQuest.MinLevel} - {dbQuest.MaxLevel}");
+                            client.Player.Say($"{npc.Name} Something went wrong getting random {checkType} between {dbQuest.MinLevel} - {dbQuest.MaxLevel} maxRange:{maxRange}");
                             continue;
                         }
                         description = $"Kill {randomMob.Name}'s in {randomMob.CurrentZone.Description}!";
@@ -283,6 +331,8 @@ namespace DOL.GS.Commands
                         yOffset = randomMob.Y - (randomMob.CurrentZone.YOffset);// * 65536);
                         zoneID = randomMob.CurrentZone.ID;
                         stepNpcs.Add(randomMob);
+                        takenNames.Add(randomMob.Name);
+
 
                     }
                     DBRewardQuestStep dbStep = new DBRewardQuestStep()
@@ -302,15 +352,25 @@ namespace DOL.GS.Commands
                     questSteps.Add(dbStep);
 
                 }
-                //GameServer.Database.AddObject(dbQuest);
-
-                dbQuest.RewardXP = (long)(GameServer.ServerRules.GetExperienceForLiving(dbQuest.MaxLevel) * stepCount * (dbQuest.MaxLevel));
-                dbQuest.RewardMoney = (dbQuest.MaxLevel * dbQuest.MaxLevel * 6) * 10;
-                if (questSteps.Count == 0)
+                if (questSteps.Count <= 1)
                 {
-                    client.Player.Say($"Something went wrong with {npc.Name}");
+                    //client.Player.Say($"Something went wrong with {npc.Name}");
+                    wrongs += 1;
                     continue;
                 }
+                if (!questSteps.Exists(a => a.RequirementType == EPlayerAction.KillMob.GetStringValue()))
+                {
+
+                    client.Player.Say($"No kill step, can't do it");
+                    wrongs += 1;
+                    continue;
+                }
+                //GameServer.Database.AddObject(dbQuest);
+
+                client.Player.Say($"Generated {questName} level {dbQuest.MinLevel} - {dbQuest.MaxLevel} ");
+                dbQuest.RewardXP = (long)(GameServer.ServerRules.GetExperienceForLiving(dbQuest.MaxLevel - 1) * stepCount * (dbQuest.MaxLevel - 1));
+                dbQuest.RewardMoney = (dbQuest.MaxLevel * dbQuest.MaxLevel * 8) * 10;
+
                 string sql = "insert into rewardquest (Name, StartNPC, StartRegionID, Summary, StoryText, AcceptText, MaxCount, MinLevel, MaxLevel, RewardMoney, RewardXP, FinishType) values (";
                 sql += $"'{GameServer.Database.Escape(dbQuest.Name)}', '{GameServer.Database.Escape(dbQuest.StartNPC)}', {dbQuest.StartRegionID}, '{GameServer.Database.Escape(dbQuest.Summary)}', '{GameServer.Database.Escape(dbQuest.StoryText)}',  '{GameServer.Database.Escape(dbQuest.AcceptText)}',";
                 sql += $" {dbQuest.MaxCount}, {dbQuest.MinLevel}, {dbQuest.MaxLevel}, {dbQuest.RewardMoney}, {dbQuest.RewardXP}, {dbQuest.FinishType}";
@@ -351,7 +411,7 @@ namespace DOL.GS.Commands
                 }
 
             }
-            client.Player.Say($"Done, added {addedQuests} quests");
+            client.Player.Say($"Done, added {addedQuests} quests {potentialGivers.Count} potentialGivers and {hmms} hmms  {wrongs} wrongs");
         }
     }
 }

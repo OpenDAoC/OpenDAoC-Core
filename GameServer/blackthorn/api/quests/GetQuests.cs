@@ -28,14 +28,19 @@ namespace DOL.GS
         {
 
             List<BTUIQuest> btQuests = player.QuestList.Keys.Where(a => a is DQRewardQ).Select(a => new BTUIQuest(a as DQRewardQ)).ToList();
-    
-            List<BTUIQuest> btFinishedQuests = player.GetFinishedQuests().Where(a => a is DQRewardQ).Select(a => new BTUIQuest(a as DQRewardQ)).ToList();
+
+            List<int> questIdsToHide = player.TempProperties.GetProperty<List<int>>("QUEST_IDS_TO_HIDE");
+            if (questIdsToHide == null) questIdsToHide = new List<int>();
+            List<BTUIQuest> btFinishedQuests = player.GetFinishedQuests().Where(a => a is DQRewardQ).Select(a => new BTUIQuest(a as DQRewardQ)).Where(a => (!questIdsToHide.Contains(a.ID) || INTRODUCTION_QUEST_IDs.Contains(a.ID))).ToList();
+
+
             foreach (var qq in btFinishedQuests)
             {
                 qq.IsFinished = true;
                 foreach (var step in qq.Steps)
                 {
                     step.isComplete = true;
+                    step.Current = step.Max;
                 }
             }
             btQuests.AddRange(btFinishedQuests);
@@ -97,6 +102,7 @@ namespace DOL.GS
             IsComplete = quest.GoalsCompleted();
             Position = quest.DBDataQuest.Position;
             MinLevel = quest.DBDataQuest.MinLevel;
+            MaxLevel = quest.DBDataQuest.MaxLevel;
 
             foreach (var goal in quest.Goals)
             {
@@ -175,6 +181,11 @@ namespace DOL.GS
             set;
         }
         public int MinLevel
+        {
+            get;
+            set;
+        }
+        public int MaxLevel
         {
             get;
             set;

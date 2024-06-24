@@ -826,6 +826,13 @@ namespace DOL.GS
                 }
             }
 
+
+            foreach (GameObject obj in m_objects)
+            {
+                if (!(obj is GameNPC npc)) continue;
+                npc.OnAfterAddToWorld();
+            }
+
             if (staticObjs.Count > 0)
             {
                 foreach (DbWorldObject item in staticObjs)
