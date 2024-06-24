@@ -16,6 +16,9 @@ class Quest {
     isFinished?: boolean;
     position?: number;
     minLevel?: number;
+    maxLevel?: number;
+
+    nameColor?: string;
 
 }
 class QuestStep {

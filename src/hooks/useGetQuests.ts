@@ -1,14 +1,21 @@
 import { useEffect, useState } from 'react'
 import { getQuests } from '../btui/api/player';
+import { usePlayerInfo } from './usePlayerInfo';
+import { getConLevel } from '../util';
 
 let cached: Quest[] = [];
 export function useGetQuests() {
 
   const [quests, setQuests] = useState<Quest[]>(cached);
   const [error, setError] = useState<string>("");
+
+  const { playerInfo } = usePlayerInfo();
+
   useEffect(() => {
-    refetch();
-  }, []);
+    if (playerInfo) {
+      refetch();
+    }
+  }, [playerInfo]);
 
   const refetch = async () => {
     const data = await getQuests();
@@ -22,6 +29,33 @@ export function useGetQuests() {
     for (let quest of data.quests) {
       if (!quest.position) quest.position = 0;
       if (!quest.minLevel) quest.minLevel = 0;
+
+      if (playerInfo) {
+
+        let con = getConLevel(quest.maxLevel - 1, playerInfo.level)
+        if (con >= 3) {
+          quest.nameColor = "daoc-purple";
+        }
+        else if (con === 2) {
+          quest.nameColor = "daoc-red";
+        }
+        else if (con === 1) {
+          quest.nameColor = "daoc-orange";
+        }
+        else if (con === 0) {
+          quest.nameColor = "daoc-yellow";
+        }
+        else if (con === -1) {
+          quest.nameColor = "daoc-blue";
+        } else if (con === -2) {
+          quest.nameColor = "daoc-green";
+        } else {
+          quest.nameColor = "daoc-gray";
+        }
+      } else {
+        console.log("No player info")
+      }
+
     }
     data.quests.sort((a: Quest, b: Quest) => {
       if (a.position !== b.position) {

@@ -42,6 +42,7 @@
     "window:allow-close",
     "window:allow-start-dragging",
     "window:allow-set-ignore-cursor-events",
+    "window:allow-set-focus",
     "app:default",
     "resources:default",
     "menu:default",

@@ -269,7 +269,7 @@ function Journal() {
                                   <div className="handInAnim">!</div>
                               </div>
                             )}
-                            <div className={`ml-1 ${quest.isLocked ? 'opacity-30' : ''}`}>{quest.name}</div>
+                            <div className={`ml-1 ${quest.isLocked ? 'opacity-30' : ''}`}>{quest.name} {category.name !== 'Introduction' ? (<span className={`${quest.nameColor}`}>({quest.minLevel}-{quest.maxLevel})</span>) : null}</div>
                           </button>
 
                         ))
