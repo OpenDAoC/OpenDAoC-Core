@@ -3,13 +3,14 @@ using System.Reflection;
 using System.Runtime.InteropServices.JavaScript;
 using DOL.AI.Brain;
 using DOL.GS.PacketHandler;
+using DOL.GS.Scripts;
 
 namespace DOL.GS.Spells
 {
     [SpellHandler("SummonRecharger")]
     public class SummonRechargerSpellHandler : SpellHandler
     {
-        protected Recharger RechargerNPC;
+        protected SummonedRecharger RechargerNPC;
         protected ECSGameTimer timer;
 
         public SummonRechargerSpellHandler(GameLiving caster, Spell spell, SpellLine line)
@@ -22,13 +23,13 @@ namespace DOL.GS.Spells
             var template = NpcTemplateMgr.GetTemplate((int) m_spell.Value);
             
             if (template.ClassType == "")
-                RechargerNPC = new Recharger();
+                RechargerNPC = new SummonedRecharger();
             else
             {
                 try
                 {
-                    RechargerNPC = new Recharger();
-                    RechargerNPC = (Recharger) Assembly.GetAssembly(typeof (GameServer)).CreateInstance(template.ClassType, false);
+                    RechargerNPC = new SummonedRecharger();
+                    RechargerNPC = (SummonedRecharger) Assembly.GetAssembly(typeof (GameServer)).CreateInstance(template.ClassType, false);
                 }
                 catch (Exception e)
                 {
@@ -38,7 +39,7 @@ namespace DOL.GS.Spells
                 {
                     try
                     {
-                        RechargerNPC = (Recharger) Assembly.GetExecutingAssembly().CreateInstance(template.ClassType, false);
+                        RechargerNPC = (SummonedRecharger) Assembly.GetExecutingAssembly().CreateInstance(template.ClassType, false);
                     }
                     catch (Exception e)
                     {
