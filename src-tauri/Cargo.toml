@@ -35,6 +35,8 @@ tempfile = "3"
 error-chain = "0.12.4"
 reqwest = { version = "0.12.4", features = ["json"] }
 fs = "0.0.5"
+zip = "2.1.1"
+zip-extensions = "0.8.0"
 
 [features]
 # this feature is used for production builds or when `devPath` points to the filesystem

@@ -56,13 +56,13 @@ function Login() {
           gamePath: ""
         })
       }
-      
       const contents = await readTextFile("config.json", { baseDir: fs.BaseDirectory.Resource });
       console.log("reading config", contents);
       const conf = JSON.parse(contents)
       setConfig(conf);
       if (conf.gamePath) {
-        setState("patching")
+        setState("ready to login");
+        //setState("patching")
       }
     }
     doStuff();
@@ -89,31 +89,31 @@ function Login() {
   useEffect(() => {
     async function dstuff() {
 
-        const container = document.getElementById('mainBTUI');
-        if (!container) {
-            console.error(`autosize: Container not loaded yet?`);
-            return;
-        }
-        console.log("container", container);
-        const textScale = window.devicePixelRatio; 
-        const width = 800;
+      const container = document.getElementById('mainBTUI');
+      if (!container) {
+        console.error(`autosize: Container not loaded yet?`);
+        return;
+      }
+      console.log("container", container);
+      const textScale = window.devicePixelRatio;
+      const width = 800;
 
-        var offsetWidth = 0 + (width* textScale);
-        var offsetHeight = 0 + container.clientHeight * textScale;
-        console.log("autosize: eChanging window size to " + offsetWidth + " (" + width + ")", {
-            clientWidth: container.clientWidth,
-            realOffsetWidth: container.offsetWidth,
-            offsetWidth,
-            offsetHeight, textScale
+      var offsetWidth = 0 + (width * textScale);
+      var offsetHeight = 0 + container.clientHeight * textScale;
+      console.log("autosize: eChanging window size to " + offsetWidth + " (" + width + ")", {
+        clientWidth: container.clientWidth,
+        realOffsetWidth: container.offsetWidth,
+        offsetWidth,
+        offsetHeight, textScale
 
-        })
-        getCurrentWindow().setSize(new LogicalSize(offsetWidth, offsetHeight));
-        //  getCurrent().setSize(new LogicalSize(offsetWidth, offsetHeight));
+      })
+      getCurrentWindow().setSize(new LogicalSize(offsetWidth, offsetHeight));
+      //  getCurrent().setSize(new LogicalSize(offsetWidth, offsetHeight));
 
 
     }
     dstuff();
-}, []);
+  }, []);
 
 
   const [currentFile, setCurrentFile] = useState<string>("")
@@ -245,7 +245,7 @@ function Login() {
             console.error("Can't run command", e);
           }
           setTimeout(() => {
-            setState("ready to login"); 
+            setState("ready to login");
           }, 30000);
         }
 
@@ -293,9 +293,8 @@ function Login() {
       setState("settings");
       return;
     }
-    
-    //const res = await invoke("write_text_file", { filePath: "D:\\games\\test.txt", content: "test" });
-    
+
+    const res = await invoke("write_text_file", { gamePath: config.gamePath, filePath: "D:\\games\\test.txt", content: "test" });
     setTimeout(() => {
       setState("ready to login");
     }, 1000);
@@ -464,7 +463,7 @@ function Login() {
     };
     setConfig(conf);
     saveConfig(conf);
-
+    setState("patching")
   }
   const saveConfig = (conf: any) => {
     console.log("Config saved", conf);
@@ -523,7 +522,10 @@ function Login() {
           <>
             <input value={details.username} onChange={(e) => setUsername(e.target.value)} className="border border-black hover:border-none hover:outline-none rounded-sm px-2 py-2 mb-2 bg-neutral-100 w-96" placeholder="Account Name" />
             <input type="password" value={details.password} onChange={(e) => setPassword(e.target.value)} className="border border-black rounded-sm px-2 py-2 bg-neutral-100 w-96" placeholder="Account Password" />
-            <DAoCButton onClick={login} className="w-64 py-2 my-8 text-xl">Login</DAoCButton>
+            <div className=" my-8 flex flex-col justify-center items-center">
+              <DAoCButton onClick={login} className="w-64 py-2 text-xl">Login</DAoCButton>
+              <DAoCButton onClick={() => setState("patching")} className="w-32 py-2 text-xl mt-4">Patch</DAoCButton>
+            </div>
           </>
         );
       case "logged in":

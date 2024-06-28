@@ -2,6 +2,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 use active_win_pos_rs::get_active_window;
 use futures_util::{SinkExt, StreamExt};
+use std::io::BufReader;
 use std::sync::Arc;
 use std::sync::Mutex;
 use tauri::State;
@@ -19,19 +20,22 @@ use std::fs;
 use std::fs::File;
 use std::io::copy;
 use std::io::{self, Write};
+use std::path::PathBuf;
 use std::ptr::null_mut;
 use std::{ffi::c_void, mem::size_of, ptr};
 use tauri::Event;
 use tauri::Manager;
 use tempfile::Builder;
-use winapi::um::winuser::{FindWindowA};
 use winapi::shared::windef;
+use winapi::shared::windef::HWND;
+use winapi::shared::windef::HWND__;
+use winapi::um::winuser::FindWindowA;
+use winapi::um::winuser::SetForegroundWindow;
 use windows::Win32::UI::Controls::SetWindowThemeAttribute;
 use windows::Win32::UI::Controls::WTNCA_NODRAWCAPTION;
 use windows::Win32::UI::Controls::{
     WTA_NONCLIENT, WTNCA_NODRAWICON, WTNCA_NOMIRRORHELP, WTNCA_NOSYSMENU,
 };
-use winapi::um::winuser::SetForegroundWindow;
 use windows::{
     Win32::Foundation::{LPARAM, LRESULT, WPARAM},
     Win32::UI::WindowsAndMessaging::{
@@ -40,14 +44,13 @@ use windows::{
         SWP_NOZORDER, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TRANSPARENT,
     },
 };
-
-use winapi::shared::windef::HWND;
-use winapi::shared::windef::HWND__;
+use zip_extensions::*;
+use zip::ZipArchive;
 extern crate user32;
- /*
-                     use crate::{
-                         windows_api::WindowsApi,
-                     };*/
+/*
+use crate::{
+    windows_api::WindowsApi,
+};*/
 
 error_chain! {
      foreign_links {
@@ -143,8 +146,6 @@ fn modify_window_style() {
     }
 }
 
-
-
 // Learn more about Tauri commands at https://tauri.app/v1/guides/features/command
 #[tauri::command]
 fn greet(name: &str) -> String {
@@ -184,7 +185,6 @@ fn is_daoc_active() -> bool {
                     // user32::ShowWindow(daoc_hwnd_ptr, 9);
                 }
                 unsafe {
-                    
                     let window_name = CString::new(
                         "Dark Age of Camelot © 2001-2021 Electronic Arts Inc. All Rights Reserved.",
                     )
@@ -194,7 +194,7 @@ fn is_daoc_active() -> bool {
 
                     //let hwndd: *mut HWND__ = DAOC_HWND_PTR;
 
-                    /* 
+                    /*
                     let hwnd_raw = match DAOC_HWND_PTR {
                         Some(hwnd) => hwnd as *mut winapi::windef::HWND__,
                         None => std::ptr::null_mut(), // or handle this case according to your logic
@@ -209,7 +209,7 @@ fn is_daoc_active() -> bool {
                     //user32::ShowWindow(hwnd_raw, 9);
                 }
             }
-            /* 
+            /*
             if active_window.app_name == "Dark Age of Camelot" {
                 //DAOC_HWND = active_window.window_id.replace("HWND(", "").replace(")", "");
                 //DAOC_HWND = HWND(active_window.window_id as isize);
@@ -228,7 +228,7 @@ fn is_daoc_active() -> bool {
                             //let hwnd: HWND = HWND(hwnd_number.try_into().unwrap()); // as HWND;
                             let hwnd: HWND = hwnd_number as HWND;
                             DAOC_HWND_PTR = wrap_hwnd(hwnd);
-                            
+
                             //DAOC_HWND = hwnd
                             // Now you have hwnd which is of type HWND
                             println!("Converted HWND: {:?}", hwnd);
@@ -264,17 +264,37 @@ fn set_token(val: &str, state: State<AppState>) {
     let mut token = state.token.lock().unwrap();
     *token = val.to_string()
 }
+
+
 #[tauri::command]
-async fn write_text_file(window: tauri::Window, file_path: String, content: String) {
-    println!("WebviewWindow: {}", window.label());
-    let mut file = File::create(&file_path);
+async fn write_text_file(window: tauri::Window, game_path: String, content: String) {
+    println!("game_path: {}", game_path);
+    //let mut file = File::create(&file_path);
     //let file = File::open(&file_path);
     //file.expect("REASON").write_all(&content)
-    file.expect("REASON").write_all(b"babb, world!!!");
-    download_files_from_patchlist(window).await;
+
+    /* works
+    let zip_path = PathBuf::from("D:/games/opendaoc4/frontiers/NIFS/archive.zip");
+    let dest_dir = PathBuf::from("D:/games/opendaoc4/frontiers/NIFS");
+    zip_extract(&zip_path, &dest_dir);*/
+    // Open the zip file
+    /*
+    let file = File::open(&zip_path)?;
+    let reader = BufReader::new(file);
+
+    // Create a ZipArchive
+    let mut archive = ZipArchive::new(reader)?;
+
+    // Extract the archive to the destination directory
+    archive.extract(&dest_dir);
+*/
+    
+    //file.expect("REASON").write_all(b"babb, world!!!");
+    download_files_from_patchlist(window, game_path).await;
 }
 async fn download_files_from_patchlist(
     window: tauri::Window,
+    game_path: String
 ) -> std::result::Result<(), Box<dyn std::error::Error>> {
     let patchlist_url = "https://blackthorn.b-cdn.net/patchlist_stamped.txt";
     let patchlist_text = reqwest::get(patchlist_url).await?.text().await?;
@@ -286,6 +306,10 @@ async fn download_files_from_patchlist(
             println!("Skipping {}", line);
             continue;
         }
+        if line.contains("zip") == false {
+            println!("Skipping {}", line);
+           // continue;
+        }
 
         let parts: Vec<&str> = line.split('|').collect();
         let my_data = DownloadProgress {
@@ -295,7 +319,8 @@ async fn download_files_from_patchlist(
         let serialized_data = serde_json::to_string(&my_data).expect("failed to serialize data");
         window.emit("downloadprogress", Some(json!(serialized_data)));
 
-        let filename = "D:\\games\\opendaoc4\\".to_owned() + parts[0];
+        //let filename = "D:\\games\\opendaoc_june\\".to_owned() + parts[0];
+        let filename = game_path.to_owned() + "\\" + parts[0];
         let url = "https://blackthorn.b-cdn.net/".to_string() + parts[0];
         println!("Downloading: {}", url);
         download_file(url, filename.to_string()).await?;
@@ -345,10 +370,28 @@ async fn download_file(
 
     // Checking if the request was successful
     if response.status().is_success() {
-        println!("successful");
+        println!("successful download");
         // Copying the response body to the file
         let content = response.bytes().await?;
         file.write_all(&content)?;
+
+        //\frontiers/NIFS/archive.zip
+        let pathc = path.clone();
+
+        if pathc.contains("zip") {
+            println!("unzipping");
+            
+            let dest_path = &pathc.replace("/archive.zip", "").to_string();
+            let zip_path = PathBuf::from(pathc.clone());
+            let dest_dir = PathBuf::from(dest_path.clone());
+            println!("unzipping to {}", dest_path);
+            zip_extract(&zip_path, &dest_dir);
+
+           // let target_path = path.replace("/archive.zip", "/josh");
+            println!("unzipped to {}", dest_path);
+           // let mut archive = zip::ZipArchive::new(file)?;
+           // archive.extract(&target_path)?;
+        }
         println!("Downloaded: {}", path);
     } else {
         println!("fail");
