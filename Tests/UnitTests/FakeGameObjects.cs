@@ -8,7 +8,7 @@ using System.Collections.Generic;
 
 namespace DOL.Tests.Unit.Gameserver
 {
-    public class FakePlayer : GamePlayer
+    public class FakePlayer : BTPlayer
     {
         public ICharacterClass fakeCharacterClass = new DefaultCharacterClass();
         public int modifiedSpecLevel;

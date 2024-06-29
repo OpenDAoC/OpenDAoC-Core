@@ -88,7 +88,7 @@ namespace DOL.GS.Commands
                 return;
             }
 
-            foreach (GamePlayer otherPlayer in ClientService.GetPlayersForRealmWideChatMessage(client.Player))
+            foreach (GamePlayer otherPlayer in ClientService.GetPlayers())
             {
                 // Message: [ADVICE {0}] {1}: {2}
                 ChatUtil.SendAdviceMessage(otherPlayer, "Social.SendAdvice.Msg.Channel", GetRealmString(client.Player.Realm), client.Player.Name, msg);

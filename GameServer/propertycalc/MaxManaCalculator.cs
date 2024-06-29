@@ -67,7 +67,7 @@ namespace DOL.GS.PropertyCalc
 					}
 				}
 
-				int manaBase = player.CalculateMaxMana(player.Level, player.GetModified((eProperty)manaStat));
+				int manaBase = player.CalculateMaxMana(player.LevelToUse, player.GetModified((eProperty)manaStat));
 				int itemBonus = living.ItemBonus[(int)property];
 				int poolBonus = living.ItemBonus[(int)eProperty.PowerPool];
 				int abilityBonus = living.AbilityBonus[(int)property]; 

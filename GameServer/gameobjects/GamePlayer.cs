@@ -15170,6 +15170,7 @@ namespace DOL.GS
 
         public long MovementUpdates { get; internal set; }
         public ConcurrentDictionary<int, Spell> BolsterSpellMap { get; set; }
+        public int ZonedCount { get; set; }
 
         public virtual void OnProgressQuestStep(DQRewardQ quest, DQRQuestGoal step) {  }
     }

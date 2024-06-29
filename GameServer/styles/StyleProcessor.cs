@@ -343,6 +343,12 @@ namespace DOL.GS.Styles
 					bool staticGrowth = style.StealthRequirement; // Static growth is not a function of (effective) weapon speed.
 					double talyGrowth = style.GrowthRate;
 					double talySpec = living.GetModifiedSpecLevel(style.Spec);
+					if (living is GamePlayer btp && btp.Bolstered)
+					{
+						int skillBonus = btp.BolsterLevel / 5 + 1;
+						talySpec = btp.BolsterLevel + skillBonus;
+
+                    }
 					double talySpeed = living.attackComponent.AttackSpeed(weapon) * 0.001;
 
 					if (staticGrowth)
@@ -389,6 +395,10 @@ namespace DOL.GS.Styles
 					{
 						double modifiedGrowthRate = talyGrowth * talySpec * talySpeed / unstyledDamageCap;
 						styleDamage = modifiedGrowthRate * unstyledDamage;
+
+
+
+
 						styleDamageCap = modifiedGrowthRate * unstyledDamageCap;
 
 						// Force styles do at least 1 damage to make level 2 styles actually do something.
@@ -400,7 +410,8 @@ namespace DOL.GS.Styles
 						}
 					}
 
-					if (player != null)
+
+                    if (player != null)
 						styleDamage = styleDamage * player.GetModified(eProperty.StyleDamage) * 0.01;
 
 					// Style absorb bonus.

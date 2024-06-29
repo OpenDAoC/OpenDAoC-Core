@@ -823,9 +823,18 @@ namespace DOL.GS.PacketHandler
                         pak.WriteShortLowEndian(0x00);  // unknown
                         pak.WriteShortLowEndian((ushort)goal.Type);
                         pak.WriteShortLowEndian(0x00);  // unknown
-                        pak.WriteShortLowEndian((ushort)goal.ZoneID);
-                        pak.WriteShortLowEndian((ushort)goal.XOffset);
-                        pak.WriteShortLowEndian((ushort)goal.YOffset);
+						if (rquest.CurrentGoal == null || rquest.CurrentGoal.DBStepID != goal.DBStepID)
+                        {
+                            pak.WriteShortLowEndian(0);
+                            pak.WriteShortLowEndian(0);
+							pak.WriteShortLowEndian(0);
+						}
+						else
+                        {
+                            pak.WriteShortLowEndian((ushort)goal.ZoneID);
+                            pak.WriteShortLowEndian((ushort)goal.XOffset);
+							pak.WriteShortLowEndian((ushort)goal.YOffset);
+						}
                         pak.WriteByte((byte)((goal.IsAchieved) ? 0x01 : 0x00));
                         if (goal.QuestItem == null)
                         {

@@ -12,6 +12,7 @@ using DOL.GS.SalvageCalc;
 using DOL.GS.ServerProperties;
 using DOL.Language;
 using log4net;
+using static System.Net.Mime.MediaTypeNames;
 
 namespace DOL.GS
 {
@@ -840,6 +841,25 @@ namespace DOL.GS
             //List<SalvageMaterial> validSalvageMats = EnhancementManager.SALVAGE_MATERIALS.Where(A => A.Realm == player.Realm && (int)A.Type == salvage.MaterialType).ToList();
             var inventoryBars = player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack).Where(a => EnhancementManager.SALVAGE_MATERIALS.Exists(A => a.Id_nb == A.Id_nb && A.Realm == player.Realm && (int)A.Type == salvage.MaterialType)).ToList();
 
+/*
+			var tests = player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack).ToList();
+			foreach ( var test in tests )
+			{
+				foreach (var mat in EnhancementManager.SALVAGE_MATERIALS)
+				{
+					if ((int)mat.Realm != test.Realm) continue;
+					if (test.Id_nb != "arcanite_metal_bars" && mat.Id_nb != "arcanite_metal_bars") continue;
+					if (mat.Type == (SalvageMaterialType)salvage.MaterialType)
+					{
+						continue;
+					}
+                    if (mat.Type == (SalvageMaterialType)salvage.MaterialType)
+					{
+                        Console.WriteLine($"Hittt");
+					}
+					Console.WriteLine($"{test.Id_nb} v mat: {mat.Id_nb} equals?:{test.Id_nb == mat.Id_nb}, realm: {test.Realm} vs realm:{mat.Realm}");
+				}
+			} */
             //List <SalvageMaterial> validSalvageMats = EnhancementManager.SALVAGE_MATERIALS.Where(A => inventoryIdNbs.ContainsKey(A.Id_nb) && A.Realm == player.Realm && (int)A.Type == salvage.MaterialType).ToList();
 
             /*

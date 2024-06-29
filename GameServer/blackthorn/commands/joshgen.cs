@@ -54,6 +54,7 @@ namespace DOL.GS.Commands
                         return;
             */
 
+            List<DBRewardQuestStep> allDbSteps = GameServer.Database.SelectAllObjects<DBRewardQuestStep>().ToList();
 
             List<GameNPC> potentialGivers = new();
             List<GameNPC> potentialStepNPCs = new();
@@ -201,22 +202,22 @@ namespace DOL.GS.Commands
                     if (Util.Chance(10))
                     {
                         stepAction = EPlayerAction.EnhanceItem;
-                        count = Util.Random(1, 5);
+                        count = Util.Random(1, 3);
                         if (dbQuest.MaxLevel < 10)
                         {
                             count = Util.Random(1, 2);
                         }
-                        description = $"Enhance {count} items!";
+                        description = $"Enhance {count} level {dbQuest.MinLevel}+ items!";
                         stepRequirement = "{\"equalsOrOver\":{\"Item\":{\"Level\": " + dbQuest.MinLevel + "}}}";
                     } 
                     else if (Util.Chance(10))
                     {
                         stepAction = EPlayerAction.SalvageItem;
-                        count = Util.Random(1, 5) * 5;
+                        count = Util.Random(1, 3) * 5;
                         if (dbQuest.MaxLevel < 10) {
                             count = Util.Random(1, 2) * 5;
                         }
-                        description = $"Salvage {count} items!";
+                        description = $"Salvage {count} level {dbQuest.MinLevel}+ items!";
                         //stepRequirement = "{\"equalsOrOver\":{\"Item\":{\"Level\":\"" + dbQuest.MinLevel + "\"}}}"
                         stepRequirement = "{\"equalsOrOver\":{\"Item\":{\"Level\": " + dbQuest.MinLevel + "}}}";
                     }
@@ -297,6 +298,12 @@ namespace DOL.GS.Commands
                                 if (stepNpcs.Exists(b => b.Name == potential.Name)) continue;
 
                                 if (takenNames.Contains(potential.Name)) continue;
+                                if (allDbSteps.Exists(a => a.Description.Contains($"Kill {potential.Name}s ")))
+                                {
+                                    //client.Player.Say($"Skip {potential.Name} already has a step");
+                                   // client.Player.Say($"------------");
+                                    continue;
+                                }
 
                                 List<GameNPC> sameNamedPotentials = potential.GetNPCsInRadius(30000).Where(a => a.Name == potential.Name).ToList();
                                 if (sameNamedPotentials.Count < 6) continue;
@@ -318,7 +325,7 @@ namespace DOL.GS.Commands
                             client.Player.Say($"{npc.Name} Something went wrong getting random {checkType} between {dbQuest.MinLevel} - {dbQuest.MaxLevel} maxRange:{maxRange}");
                             continue;
                         }
-                        description = $"Kill {randomMob.Name}'s in {randomMob.CurrentZone.Description}!";
+                        description = $"Kill {randomMob.Name}s in {randomMob.CurrentZone.Description}!";
                         if (count == 1)
                         {
                             description = $"Kill {randomMob.Name} in {randomMob.CurrentZone.Description}!";
@@ -381,6 +388,7 @@ namespace DOL.GS.Commands
                 DBRewardQuest questInDb = GameServer.Database.SelectObject<DBRewardQuest>(DB.Column("Summary").IsEqualTo(dbQuest.Summary).And(DB.Column("StartNPC").IsEqualTo(npc.Name)));
                 foreach (var dbstep in questSteps)
                 {
+                    allDbSteps.Add(dbstep);
                     dbstep.QuestID = questInDb.ID;
                     string stepSql = "insert into rewardqueststep (QuestID, Description, StepType, RepeatNo, XOffset, YOffset, ZoneID, Requirement, RequirementType) values (";
                     //stepSql += $"{dbstep.QuestID}, '{GameServer.Database.Escape(dbstep.Description)}', 3, {dbstep.RepeatNo}, {dbstep.XOffset}, {dbstep.YOffset}, {dbstep.ZoneID}, '{GameServer.Database.Escape(Newtonsoft.Json.JsonConvert.SerializeObject(dbstep.Requirement))}', '{GameServer.Database.Escape(dbstep.RequirementType)}'";

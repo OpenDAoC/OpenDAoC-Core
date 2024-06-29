@@ -806,7 +806,7 @@ namespace DOL.GS.SalvageCalc
                         #endregion
                         break;
                     case 34:    //Studded 34
-                        MaterialType = 2; //Strips
+                        MaterialType = 4; //Strips
                         #region ItemType Determines Slot
                         switch (ItemType)
                         {
@@ -1190,7 +1190,7 @@ namespace DOL.GS.SalvageCalc
                         #endregion
                         break;
                     case 37:    //Reinforced 37
-                        MaterialType = 2; //Strips
+                        MaterialType = 4; //Strips
                         #region ItemType Determines Slot
                         switch (ItemType)
                         {
@@ -2184,8 +2184,7 @@ namespace DOL.GS.SalvageCalc
             if (!Item.IsCrafted && Yield.Tier > 0 && Item.Level < 49)
             {
                 --Yield.Tier; DropPenalty = true;
-            }*/
-
+            }*/ 
             switch (MaterialType)
             {
                 case 0: //Cloth

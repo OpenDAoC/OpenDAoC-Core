@@ -292,7 +292,7 @@ namespace DOL.Tests
 			if (SendUpdateMaxSpeedMethod != null) SendUpdateMaxSpeedMethod(this);
 		}
 		public Action<TestPacketLib, string> SendDelveInfoMethod { get; set; }
-		public void SendDelveInfo(string info)
+		public void SendDelveInfo(string info, string ff)
 		{
 			if (SendDelveInfoMethod != null) SendDelveInfoMethod(this, info);
 		}

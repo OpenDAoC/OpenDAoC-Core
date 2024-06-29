@@ -1702,14 +1702,17 @@ namespace DOL.GS
                 // Also prevents negative values.
                 spec = Math.Max(owner.LevelToUse < 5 ? 2 : 1, spec);
                 lowerLimit = Math.Min(0.75 * (spec - 1) / (target.LevelToUse + 1) + 0.25, 1.0);
-                if (playerOwner.Bolstered) {
+                
+                upperLimit = Math.Min(Math.Max(1.25 + (3.0 * (spec - 1) / (target.LevelToUse + 1) - 2) * 0.25, 1.25), 1.50);
+                if (playerOwner.Bolstered)
+                {
                     if (lowerLimit < 1.0)
                     {
                         lowerLimit = 1.0;
                     }
-                    //upperLimit = 1.0;
+                    upperLimit = 1.5;
                 }
-                upperLimit = Math.Min(Math.Max(1.25 + (3.0 * (spec - 1) / (target.LevelToUse + 1) - 2) * 0.25, 1.25), 1.50);
+                //target.Say($"SpecModifier is {lowerLimit} - {upperLimit} spec: {spec}");
             }
             else
             {

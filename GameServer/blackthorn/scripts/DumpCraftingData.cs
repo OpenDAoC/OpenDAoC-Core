@@ -36,6 +36,7 @@ namespace DOL.GS.GameEvents
         public static async void OnScriptLoaded(DOLEvent e, object sender, EventArgs args)
         {
             return;
+
             log.Info("Generating static data");
             var allCraftedItems = GameServer.Database.SelectAllObjects<DbCraftedItem>();
 
@@ -92,6 +93,7 @@ namespace DOL.GS.GameEvents
 
 
             }
+            
             log.Info($"got cooked items");
             foreach (var grp in cookedCraftItems.GroupBy(a => a.skillType))
             {
