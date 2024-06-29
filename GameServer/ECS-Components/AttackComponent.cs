@@ -16,8 +16,6 @@ using DOL.GS.SkillHandler;
 using DOL.GS.Spells;
 using DOL.GS.Styles;
 using DOL.Language;
-using DOL.GS.PlayerClass;
-using static DOL.GS.GameLiving;
 using static DOL.GS.GameObject;
 
 namespace DOL.GS
@@ -98,14 +96,14 @@ namespace DOL.GS
                 StartAttack();
             }
 
-            attackAction.Tick();
-
-            if (weaponAction?.AttackFinished == true)
-                weaponAction = null;
-
-            if (weaponAction is null && !AttackState)
+            if (attackAction.Tick())
             {
-                attackAction.CleanUp();
+                if (weaponAction?.AttackFinished == true)
+                    weaponAction = null;
+            }
+            else
+            {
+                weaponAction = null;
                 EntityManager.Remove(this);
             }
         }
@@ -2030,7 +2028,7 @@ namespace DOL.GS
             GameSpellEffect grapple = null;
             GameSpellEffect brittleguard = null;
 
-            AttackData lastAttackData = owner.TempProperties.GetProperty<AttackData>(LAST_ATTACK_DATA, null);
+            AttackData lastAttackData = owner.attackComponent.attackAction.LastAttackData;
             bool defenseDisabled = ad.Target.IsMezzed | ad.Target.IsStunned | ad.Target.IsSitting;
 
             GamePlayer playerOwner = owner as GamePlayer;
@@ -2213,17 +2211,19 @@ namespace DOL.GS
                 if (ad.Attacker is GamePlayer misser && misser.UseDetailedCombatLog)
                 {
                     misser.Out.SendMessage($"miss rate on target: {missChance}% rand: {missRoll * 100:0.##}", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
-                    misser.Out.SendMessage($"Your chance to fumble: {100 * ad.Attacker.ChanceToFumble:0.##}% rand: {100 * missRoll:0.##}", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
+
+                    if (ad.AttackType != AttackData.eAttackType.Ranged)
+                        misser.Out.SendMessage($"Your chance to fumble: {100 * ad.Attacker.ChanceToFumble:0.##}% rand: {100 * missRoll:0.##}", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
                 }
 
                 if (ad.Target is GamePlayer missee && missee.UseDetailedCombatLog)
                     missee.Out.SendMessage($"chance to be missed: {missChance}% rand: {missRoll * 100:0.##}", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
 
-                // Check for normal fumbles.
-                // NOTE: fumbles are a subset of misses, and a player can only fumble if the attack would have been a miss anyways.
                 if (missChance > missRoll * 100)
                 {
-                    if (ad.Attacker.ChanceToFumble > missRoll)
+                    // Check for normal fumbles.
+                    // Fumbles are a subset of misses, and a player can only fumble if the attack would have been a miss anyways.
+                    if (ad.AttackType != AttackData.eAttackType.Ranged && ad.Attacker.ChanceToFumble > missRoll)
                         return eAttackResult.Fumbled;
 
                     return eAttackResult.Missed;
