@@ -288,7 +288,7 @@ namespace DOL.GS
                         {
                             handler.Execute(null, this);
                         }
-                        RefreshWorld();
+                        ClearUpdateCaches();
                     }
                     break;
                 case EBolsterType.DownLevel:
@@ -310,7 +310,7 @@ namespace DOL.GS
             {
                 handler.Execute(null, this);
             }
-            RefreshWorld();
+            ClearUpdateCaches();
         }
 
 
@@ -548,7 +548,7 @@ namespace DOL.GS
                 {
                     handler.Execute(null, this);
                 }
-                RefreshWorld();
+                ClearUpdateCaches();
             }
         }
         public override void OnLevelUp(int previouslevel)
@@ -558,7 +558,7 @@ namespace DOL.GS
             if (Bolstered)
             {
                 RefreshBolsterEffect();
-                RefreshWorld();
+                ClearUpdateCaches();
             }
             DBPlayerSettings settings = this.Settings;
             if (settings != null)

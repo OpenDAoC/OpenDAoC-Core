@@ -322,7 +322,7 @@ namespace DOL.GS
                         {
                             handler.Execute(null, Player);
                         }
-                        Player.RefreshWorld();
+                        Player.ClearUpdateCaches();
                     }
                     else
                     {

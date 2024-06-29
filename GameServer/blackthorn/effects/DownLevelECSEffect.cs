@@ -286,7 +286,7 @@ namespace DOL.GS
 
             OwnerPlayer.Out.SendUpdatePlayer();
             OwnerPlayer.DownLevelTo = 0;
-            OwnerPlayer.RefreshWorld();
+            OwnerPlayer.ClearUpdateCaches();
             OwnerPlayer.Out.SendMessage($"Your level has been returned to normal", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
 
         }

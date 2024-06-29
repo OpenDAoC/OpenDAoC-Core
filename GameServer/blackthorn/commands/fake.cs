@@ -149,7 +149,7 @@ namespace DOL.GS.Commands
                 byte lvl = byte.Parse(text.Split(' ')[1]);
                 LinkedPlayer.Level = lvl;
                 LinkedPlayer.Health = LinkedPlayer.MaxHealth;
-                player.RefreshWorld();
+                player.ClearUpdateCaches();
                 this.Say($"I have successfully updated {LinkedPlayer.Name}'s level to {lvl}!");
             }
             return true;
