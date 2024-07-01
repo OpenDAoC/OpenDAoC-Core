@@ -41,17 +41,30 @@ namespace DOL.GS
 
         public static HashSet<Participant> AllParticipants = new HashSet<Participant>();
 
-        public static void Tick()
+        public static void Debug(string msg)
+        {
+            log.Info(msg);
+            foreach (GamePlayer player in ClientService.GetPlayers())
+            {
+                if ( player.Client.Account.PrivLevel >= (uint)ePrivLevel.Admin)
+                {
+                    player.Out.SendMessage(msg, eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+                }
+            }
+
+        }
+        public static void Tick(bool isDebugging = false)
         {
             GameLoop.CurrentServiceTick = SERVICE_NAME;
             Diagnostics.StartPerfCounter(SERVICE_NAME);
 
             if (lastAwardTick + TICK_INTERVAL <= GameLoop.GameLoopTime)
             {
-                log.Info($"ParticipationService trying to reward");
+                Debug($"ParticipationService trying to reward");
                 //Console.WriteLine($"PROCESSING PARTICIPATION AWARDS");
                 List<Participant> list = EntityManager.UpdateAndGetAll<Participant>(EntityManager.EntityType.Participant, out int lastValidIndex);
-            
+
+                Debug($"There are {list.Count} participators");
                 // Remove objects from one sub zone, and add them to another.
                 Parallel.For(0, lastValidIndex + 1, i =>
                 {
@@ -75,12 +88,19 @@ namespace DOL.GS
                     }
                     catch (Exception e)
                     {
+                        log.Error($"Something went wrong with ParticipationService");
                         ServiceUtils.HandleServiceException(e, SERVICE_NAME, participant, participant.Participator);
                     }
                 });
-                log.Info($"ParticipationService finished rewarding");
+                Debug($"ParticipationService finished rewarding");
 
                 lastAwardTick = GameLoop.GameLoopTime;
+            } else
+            {
+                if (isDebugging)
+                {
+                    Debug("PAricipationSErvice cant tick yet");
+                }
             }
 
             Diagnostics.StopPerfCounter(SERVICE_NAME);
@@ -128,7 +148,8 @@ namespace DOL.GS
                     break;
             }
 
-            if(awardXP > 0) participant.GainExperience(eXPSource.Task, awardXP, false);
+            Debug($"ParticipationService rewarded {participant.Name}");
+            if (awardXP > 0) participant.GainExperience(eXPSource.Task, awardXP, false);
             if(awardRP > 0) participant.GainRealmPoints(awardRP, false);
             if(awardGold > 0) participant.AddMoney(EMoneySource.Participation, Money.GetMoney(0,0,awardGold,Util.Random(99),Util.Random(99)));
 

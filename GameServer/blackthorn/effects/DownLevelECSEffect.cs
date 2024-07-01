@@ -245,12 +245,13 @@ namespace DOL.GS
                 OwnerPlayer.Say($"aff buff +{afBuff}");*/
 
                 int afBuff = GetLevelAFCap(OwnerPlayer, OwnerPlayer.LevelToUse) - GetLevelAFCap(OwnerPlayer, OwnerPlayer.Level);
-                Console.WriteLine($"Giving {afBuff} AF");
+                Console.WriteLine($"ahhh Giving {afBuff} AF");
                 OwnerPlayer.BlackthornCategory[(int)eProperty.ArmorFactor] += afBuff;
                 AddGivenBuffBonus4Bonus(eProperty.ArmorFactor, afBuff);
 
                 OwnerPlayer.Health = OwnerPlayer.MaxHealth;
                 OwnerPlayer.UpdatePlayerStatus();
+                Console.WriteLine($"ahhh Giving {afBuff} AF now got {OwnerPlayer.GetModified(eProperty.ArmorFactor)}");
 
                 OwnerPlayer.Out.SendUpdatePlayer();
               

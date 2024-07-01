@@ -83,6 +83,11 @@ namespace DOL.GS.Commands
                             client.Player.Out.SendMessage($"Enter a level below your current level", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                             return;
                         }
+                        if (level < 10)
+                        {
+                            client.Player.Out.SendMessage($"You can't downlevel to a level under 10", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                            return;
+                        }
                         player.EffectList.CancelAll();
                         if (player.ControlledBrain != null)
                         {

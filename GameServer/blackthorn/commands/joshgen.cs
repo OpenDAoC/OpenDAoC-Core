@@ -199,29 +199,29 @@ namespace DOL.GS.Commands
                     int yOffset = 0;
                     int zoneID = 0;
 
-                    if (Util.Chance(10))
+                    if (Util.Chance(5) && !questSteps.Exists(a => a.RequirementType == EPlayerAction.EnhanceItem.GetStringValue()))
                     {
                         stepAction = EPlayerAction.EnhanceItem;
                         count = Util.Random(1, 3);
                         if (dbQuest.MaxLevel < 10)
                         {
-                            count = Util.Random(1, 2);
+                            count = 1;
                         }
                         description = $"Enhance {count} level {dbQuest.MinLevel}+ items!";
                         stepRequirement = "{\"equalsOrOver\":{\"Item\":{\"Level\": " + dbQuest.MinLevel + "}}}";
                     } 
-                    else if (Util.Chance(10))
+                    else if (Util.Chance(10) && !questSteps.Exists(a => a.RequirementType == EPlayerAction.SalvageItem.GetStringValue()))
                     {
                         stepAction = EPlayerAction.SalvageItem;
-                        count = Util.Random(1, 3) * 5;
+                        count = Util.Random(1, 3) * 2;
                         if (dbQuest.MaxLevel < 10) {
-                            count = Util.Random(1, 2) * 5;
+                            count = Util.Random(1, 2) * 2;
                         }
                         description = $"Salvage {count} level {dbQuest.MinLevel}+ items!";
                         //stepRequirement = "{\"equalsOrOver\":{\"Item\":{\"Level\":\"" + dbQuest.MinLevel + "\"}}}"
                         stepRequirement = "{\"equalsOrOver\":{\"Item\":{\"Level\": " + dbQuest.MinLevel + "}}}";
                     }
-                    else if (Util.Chance(20))
+                    else if (Util.Chance(15))
                     {
                         stepAction = EPlayerAction.InteractWithNPC;
                         count = 1;
@@ -269,6 +269,11 @@ namespace DOL.GS.Commands
                         {
                             count = Util.Random(1, 3) * 3;
                         }
+                        if (dbQuest.MinLevel < 5)
+                        {
+                            count = Util.Random(2, 3);
+                        }
+                        
                         GameNPC randomMob = null;
                         string checkType = "";
                         if (Util.Chance(30)) //boss
@@ -278,6 +283,10 @@ namespace DOL.GS.Commands
                             {
                                 if (stepNpcs.Exists(b => b.Name == potential.Name)) continue;
                                 if (takenNames.Contains(potential.Name)) continue;
+                                if (allDbSteps.Exists(a => a.Description.Contains($"Kill {potential.Name}s ")))
+                                {
+                                    continue;
+                                }
                                 GameNPC stepNpcClose = stepNpcs.Where(a => a.GetDistanceTo(potential) < 50000).FirstOrDefault();
 
                                 if (stepNpcs.Count == 0 || stepNpcClose != null)
@@ -298,10 +307,8 @@ namespace DOL.GS.Commands
                                 if (stepNpcs.Exists(b => b.Name == potential.Name)) continue;
 
                                 if (takenNames.Contains(potential.Name)) continue;
-                                if (allDbSteps.Exists(a => a.Description.Contains($"Kill {potential.Name}s ")))
+                                if (allDbSteps.Exists(a => a.Description.Contains($"Kill {potential.Name} ")))
                                 {
-                                    //client.Player.Say($"Skip {potential.Name} already has a step");
-                                   // client.Player.Say($"------------");
                                     continue;
                                 }
 

@@ -456,7 +456,7 @@ namespace DOL.GS
 
                 if (mob.LootListID == null)
                 {
-                    mob.LootListID = "";
+                    mob.LootListID = mob.Name.ToLower();
                 }
                 loot.LootListID = mob.LootListID;
                 if (player != null)

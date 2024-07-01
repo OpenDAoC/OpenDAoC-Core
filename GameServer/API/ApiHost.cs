@@ -536,9 +536,6 @@ namespace DOL.GS.API
                     });
                     return;
                 }
-
-
-                log.Info($"items in backpack");
                 GamePlayer player = BlackthornWebSocket.GetPlayerFromToken(btToken);
                 if (player == null)
                 {
@@ -582,7 +579,6 @@ namespace DOL.GS.API
                     }
                     items.Add(appItem);
                 }
-                log.Info($"Got {items.Count} items in inventory");
                 await c.Response.WriteAsJsonAsync(new
                 {
                     success = true,

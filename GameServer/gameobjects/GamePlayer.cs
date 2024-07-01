@@ -6308,6 +6308,9 @@ namespace DOL.GS
                     }
 
                     int itemAFCap = Level << 1;
+                    if (LevelToUse < Level) {
+                        itemAFCap = LevelToUse << 1;
+                    }
                     if (RealmLevel > 39)
                         itemAFCap += 2;
                     switch ((eObjectType)item.Object_Type)
@@ -6361,10 +6364,11 @@ namespace DOL.GS
                 }
 
                 eaf += BaseBuffBonusCategory[(int)eProperty.ArmorFactor]; // base buff before cap
-                int eafcap = (int)(10 * Level * (1 + abs * 0.01));
+                eaf += BlackthornCategory[(int)eProperty.ArmorFactor]; // base buff before cap
+                int eafcap = (int)(10 * LevelToUse * (1 + abs * 0.01));
                 if (eaf > eafcap)
                     eaf = eafcap;
-                eaf += (int)Math.Min(Level * 1.875, SpecBuffBonusCategory[(int)eProperty.ArmorFactor])
+                eaf += (int)Math.Min(LevelToUse * 1.875, SpecBuffBonusCategory[(int)eProperty.ArmorFactor])
                        - DebuffCategory[(int)eProperty.ArmorFactor]
                        + BuffBonusCategory4[(int)eProperty.ArmorFactor]
                        + Math.Min(Level, ItemBonus[(int)eProperty.ArmorFactor]);
@@ -6537,7 +6541,7 @@ namespace DOL.GS
             if (item == null) return 0;
             double eaf = item.DPS_AF + BaseBuffBonusCategory[(int)eProperty.ArmorFactor]; // base AF buff
 
-            int itemAFcap = Level;
+            int itemAFcap = LevelToUse;
             if (RealmLevel > 39)
                 itemAFcap++;
             if (item.Object_Type != (int)eObjectType.Cloth)

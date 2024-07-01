@@ -2364,7 +2364,13 @@ namespace DOL.GS.Commands
 					" (" + loot.ItemTemplateID + ") Count: " + loot.Count + " Chance: " + loot.Chance*/
 
 
-				var lootList = LootGeneratorTemplateSets.GetLootTemplatesForName(targetMob.LootListID);
+				string lootListId = targetMob.LootListID;
+				if (string.IsNullOrEmpty(lootListId))
+				{
+					lootListId = targetMob.Name.ToLower();
+				}
+
+                var lootList = LootGeneratorTemplateSets.GetLootTemplatesForName(lootListId);
 				if (lootList == null)
 				{
 					text.Add($"Loot list {targetMob.LootListID} not found");

@@ -189,11 +189,10 @@ namespace DOL.GS
                     if (player == this)
                         continue;
 
-                    if (enemy.attackComponent.Attackers.ContainsKey(player))
-                        continue;
-
                     if (IsWithinRadius(player, WorldMgr.MAX_EXPFORKILL_DISTANCE) && enemy is GameNPC)
+                    {
                         player.OnDoAction(EPlayerAction.KillMob, new EnemyKilledEventArgs(enemy));
+                    }
                 }
             } else if (enemy is GameNPC)
             {

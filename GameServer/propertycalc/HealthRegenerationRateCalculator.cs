@@ -1,3 +1,5 @@
+using DOL.AI.Brain;
+
 namespace DOL.GS.PropertyCalc
 {
     /// <summary>
@@ -32,7 +34,10 @@ namespace DOL.GS.PropertyCalc
                 if (npc.InCombat)
                     regen /= 2.0;
                 else if (npc is not NecromancerPet)
+                {
                     regen *= 5;
+                }
+
             }
             else if (living is GamePlayer)
             {

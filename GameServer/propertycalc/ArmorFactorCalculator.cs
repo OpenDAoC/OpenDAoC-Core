@@ -35,7 +35,9 @@ namespace DOL.GS.PropertyCalc
                 case GuardLord:
                     return CalculateLivingArmorFactor(living, property, 12.0, 134.0, false);
                 default:
-                    return CalculateLivingArmorFactor(living, property, 12.0, 200.0, false);
+                    {
+                        return CalculateLivingArmorFactor(living, property, 12.0, 200.0, false);
+                    }
             }
 
             static int CalculatePlayerArmorFactor(GameLiving living, eProperty property)
@@ -45,6 +47,7 @@ namespace DOL.GS.PropertyCalc
                 armorFactor -= Math.Abs(living.DebuffCategory[(int) property]);
                 armorFactor += Math.Min(living.LevelToUse, living.ItemBonus[(int) property]);
                 armorFactor += living.BuffBonusCategory4[(int) property];
+                armorFactor += living.BlackthornCategory[(int)property];
                 armorFactor /= 6;
                 return Math.Max(1, armorFactor);
             }
