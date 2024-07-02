@@ -454,7 +454,7 @@ namespace DOL.GS
 
 
 
-                if (mob.LootListID == null)
+                if (string.IsNullOrEmpty(mob.LootListID))
                 {
                     mob.LootListID = mob.Name.ToLower();
                 }
@@ -472,7 +472,7 @@ namespace DOL.GS
                         LootListSet set = LootListSets.Where(a => a.LootListID == mob.LootListID.ToLower()).FirstOrDefault();
                         if (set == null)
                         {
-                            Console.WriteLine($"No set for {mob.LootListID}");
+                            Console.WriteLine($"No set for {mob.LootListID} we have {LootListSets.Count} sets");
                             return loot;
                         }
 
@@ -512,6 +512,7 @@ namespace DOL.GS
                             if (drop != null && (drop.Realm == (int) player.Realm || drop.Realm == 0 ||
                                                     player.CanUseCrossRealmItems))
                             {
+                                Console.WriteLine($"adding item to set {item.Item.Name}");
                                 loot.AddToSet(drop, 1);
                             }
                         }

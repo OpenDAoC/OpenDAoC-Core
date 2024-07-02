@@ -382,7 +382,7 @@ namespace DOL.GS.Commands
                 //GameServer.Database.AddObject(dbQuest);
 
                 client.Player.Say($"Generated {questName} level {dbQuest.MinLevel} - {dbQuest.MaxLevel} ");
-                dbQuest.RewardXP = (long)(GameServer.ServerRules.GetExperienceForLiving(dbQuest.MaxLevel - 1) * stepCount * (dbQuest.MaxLevel - 1));
+                dbQuest.RewardXP = (long)(GameServer.ServerRules.GetExperienceForLiving(dbQuest.MaxLevel - 1) * stepCount * (dbQuest.MaxLevel - 2));
                 dbQuest.RewardMoney = (dbQuest.MaxLevel * dbQuest.MaxLevel * 8) * 10;
 
                 string sql = "insert into rewardquest (Name, StartNPC, StartRegionID, Summary, StoryText, AcceptText, MaxCount, MinLevel, MaxLevel, RewardMoney, RewardXP, FinishType) values (";
