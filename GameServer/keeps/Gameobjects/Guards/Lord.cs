@@ -204,7 +204,7 @@ namespace DOL.GS.Keeps
             }
             
             if(CurrentZone is {ID: 299})
-                foreach (var player in XPGainers.Keys.OfType<GamePlayer>().ToList())
+                foreach (var player in XPGainers.Keys.OfType<BTPlayer>().ToList())
                 {
                     ParticipationService.PlayerKillsLord(player); //register participation
                 }

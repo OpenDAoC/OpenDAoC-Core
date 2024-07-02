@@ -6825,11 +6825,11 @@ namespace DOL.GS
             {
                 ((GamePlayer)killer).Out.SendMessage(LanguageMgr.GetTranslation(((GamePlayer)killer).Client.Account.Language, "GamePlayer.Die.YouKilled", GetName(0, false)), eChatType.CT_PlayerDied, eChatLoc.CL_SystemWindow);
                 ((GamePlayer)killer).Out.SendMessage(playerMessage, messageType, eChatLoc.CL_SystemWindow);
-                ParticipationService.DiesToPlayer(this);
+                ParticipationService.DiesToPlayer(this as BTPlayer);
             }
             
             if(killer is GameKeepGuard && killer.CurrentZone is {ID: 299})
-                ParticipationService.DiesToGuard(this);
+                ParticipationService.DiesToGuard(this as BTPlayer);
 
             List<GamePlayer> players;
 

@@ -37,9 +37,9 @@ namespace DOL.GS
         private const int DIE_TO_PLAYER_CONTRIBUTION = 10;
         private const int DIE_TO_GUARD_CONTRIBUTION = 3;
 
+       // private const long TICK_INTERVAL = 300000; // 5 minutes = 300000 ms
         private const long TICK_INTERVAL = 300000; // 5 minutes = 300000 ms
 
-        public static HashSet<Participant> AllParticipants = new HashSet<Participant>();
 
         public static void Debug(string msg)
         {
@@ -62,16 +62,17 @@ namespace DOL.GS
             {
                 Debug($"ParticipationService trying to reward");
                 //Console.WriteLine($"PROCESSING PARTICIPATION AWARDS");
-                List<Participant> list = EntityManager.UpdateAndGetAll<Participant>(EntityManager.EntityType.Participant, out int lastValidIndex);
+                // List<Participant> list = EntityManager.UpdateAndGetAll<Participant>(EntityManager.EntityType.Participant, out int lastValidIndex);
+
+                List<BTPlayer> list = ClientService.GetPlayers().Where(a => a.CurrentZone != null && a.CurrentZone.ID == 299).Select(a => a as BTPlayer).ToList();
 
                 Debug($"There are {list.Count} participators");
                 // Remove objects from one sub zone, and add them to another.
-                Parallel.For(0, lastValidIndex + 1, i =>
+                Parallel.For(0, list.Count, i =>
                 {
-                    Participant participant = list[i];
-
-                    if (participant?.EntityManagerId.IsSet != true)
-                        return;
+                    BTPlayer player = list[i];
+                    Debug($"rewarding {player.Name}");
+                    ThidParticipant participant = player.ThidParticipant;
 
                     try
                     {
@@ -84,12 +85,10 @@ namespace DOL.GS
                         {
                             participant.Participator.Out.SendMessage($"Your war efforts have been rewarded with experience and realm points!\nYou now have a total of {previousPoints} contribution points.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                         }
-                        AllParticipants.Add(participant);
                     }
                     catch (Exception e)
                     {
                         log.Error($"Something went wrong with ParticipationService");
-                        ServiceUtils.HandleServiceException(e, SERVICE_NAME, participant, participant.Participator);
                     }
                 });
                 Debug($"ParticipationService finished rewarding");
@@ -107,14 +106,14 @@ namespace DOL.GS
         }
 
         //Returns true if the player received any type of award, false otherwise
-        private static bool ProcessAward(Participant part)
+        private static bool ProcessAward(ThidParticipant part)
         {
             GamePlayer participant = part.Participator;
             if (participant == null || part.TotalEffort < 1) return false;
             
             var awardXP = (int)Math.Round((participant.ExperienceForNextLevel - participant.ExperienceForCurrentLevel) * 0.3 * (1 - participant.Level/100.0));
-            var awardRP = (int)Math.Round(300 * (participant.Level/35.0));
-            var awardGold = (int)Math.Round(20 * (participant.Level/35.0));
+            var awardRP = (int)Math.Round(300 * (participant.LevelToUse/35.0));
+            var awardGold = (int)Math.Round(20 * (participant.LevelToUse / 35.0));
 
             switch (part.TotalEffort)
             {
@@ -159,7 +158,7 @@ namespace DOL.GS
             return false;
         }
 
-        private static void DecayParticipation(Participant part)
+        private static void DecayParticipation(ThidParticipant part)
         {
             if (part.TotalEffort == 100) part.TotalEffort += 50; //add bonus award for being max participation
             part.TotalEffort /= 2;
@@ -167,7 +166,7 @@ namespace DOL.GS
             part.ResetKills();
         }
 
-        private static void AddPlayerParticipation(Participant part, eParticipationType partType)
+        private static void AddPlayerParticipation(ThidParticipant part, eParticipationType partType)
         {
             //Console.WriteLine($"Calculating participation for {part.Participator.Name} for type {partType} | totalEffort before {part.TotalEffort}");
             int before = part.TotalEffort;
@@ -236,62 +235,49 @@ namespace DOL.GS
             return Math.Max(0, value);
         }
 
-        private static void ResetParticipation(Participant part)
+        private static void ResetParticipation(ThidParticipant part)
         {
             part.ResetParticipation();
         }
 
-        private static void RemoveParticipant(Participant part)
+        private static void RemoveParticipant(ThidParticipant part)
         {
             part.TotalEffort = 0;
-            EntityManager.Remove(part);
         }
+         
 
-        private static Participant GetParticipantForPlayer(GamePlayer player)
-        {
-            var participant = AllParticipants.FirstOrDefault(p => p.Participator != null && p.Participator.Equals(player));
-            if(participant == null) participant = Participant.Create(player);
-            return participant;
-        }
-
-        public static void PlayerKillsPlayer(GamePlayer killer)
-        {
-            var participant = GetParticipantForPlayer(killer);
-            AddPlayerParticipation(participant, eParticipationType.Player);
+        public static void PlayerKillsPlayer(BTPlayer killer)
+        { 
+            AddPlayerParticipation(killer.ThidParticipant, eParticipationType.Player);
         }
         
-        public static void PlayerKillsGuard(GamePlayer killer)
+        public static void PlayerKillsGuard(BTPlayer killer)
         {
-            var participant = GetParticipantForPlayer(killer);
-            AddPlayerParticipation(participant, eParticipationType.Guard);
+            AddPlayerParticipation(killer.ThidParticipant, eParticipationType.Guard);
         }
         
-        public static void PlayerKillsLord(GamePlayer killer)
-        {
-            var participant = GetParticipantForPlayer(killer);
-            AddPlayerParticipation(participant, eParticipationType.Lord);
+        public static void PlayerKillsLord(BTPlayer killer)
+        { 
+            AddPlayerParticipation(killer.ThidParticipant, eParticipationType.Lord);
         }
         
-        public static void PlayerKillsMob(GamePlayer killer)
-        {
-            var participant = GetParticipantForPlayer(killer);
-            AddPlayerParticipation(participant, eParticipationType.Mob);
+        public static void PlayerKillsMob(BTPlayer killer)
+        { 
+            AddPlayerParticipation(killer.ThidParticipant, eParticipationType.Mob);
         }
 
-        public static void DiesToPlayer(GamePlayer deadGuy)
-        {
-            var participant = GetParticipantForPlayer(deadGuy);
-            AddPlayerParticipation(participant, eParticipationType.PlayerDeath);
+        public static void DiesToPlayer(BTPlayer deadGuy)
+        { 
+            AddPlayerParticipation(deadGuy.ThidParticipant, eParticipationType.PlayerDeath);
         }
 
-        public static void DiesToGuard(GamePlayer deadGuy)
-        {
-            var participant = GetParticipantForPlayer(deadGuy);
-            AddPlayerParticipation(participant, eParticipationType.GuardDeath);
+        public static void DiesToGuard(BTPlayer deadGuy)
+        { 
+            AddPlayerParticipation(deadGuy.ThidParticipant, eParticipationType.GuardDeath);
         }
     }
 
-    public class Participant : IManagedEntity
+    public class ThidParticipant
     {
         public GamePlayer Participator { get; private set; }
         public int PlayerKills = 0;
@@ -299,27 +285,13 @@ namespace DOL.GS
         public int GuardKills = 0;
         public int MobKills = 0;
         public int TotalEffort = 0;
-        
-        public EntityManagerId EntityManagerId { get; set; } = new(EntityManager.EntityType.Participant, true);
 
-        private Participant(GamePlayer participant)
+
+        public ThidParticipant(GamePlayer participant)
         {
             Initialize(participant);
         }
 
-        public static Participant Create(GamePlayer participator)
-        {
-            if (EntityManager.TryReuse(EntityManager.EntityType.Participant, out Participant participant, out int index))
-                participant.Initialize(participator);
-            else
-            {
-                participant = new(participator);
-                EntityManager.Add(participant);
-                ParticipationService.AllParticipants.Add(participant);
-            }
-            
-            return participant;
-        }
 
         private void Initialize(GamePlayer participator)
         {

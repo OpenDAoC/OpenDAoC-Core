@@ -1169,7 +1169,7 @@ namespace DOL.GS.ServerRules
 			{
 				if (de.Key is GameLiving living)
 				{
-					var player = living as GamePlayer;
+					var player = living as BTPlayer;
 					
 					if(player is {CurrentZone.ID: 299}) ParticipationService.PlayerKillsMob(player); //register participation
 
@@ -1837,9 +1837,9 @@ namespace DOL.GS.ServerRules
 					}
 				}
 
-                if (expGainPlayer is GamePlayer)
+                if (expGainPlayer is BTPlayer b)
 				{
-					ParticipationService.PlayerKillsPlayer(expGainPlayer); //register rvr participation
+					ParticipationService.PlayerKillsPlayer(b); //register rvr participation
 				}
 
 				double damagePercent = (float)de.Value / totalDamage;

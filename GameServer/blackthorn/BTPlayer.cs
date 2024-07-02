@@ -65,11 +65,17 @@ namespace DOL.GS
             get;
             set;
         }
+        public ThidParticipant ThidParticipant
+        {
+            get;
+            set;
+        }
 
         private static readonly log4net.ILog log = log4net.LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         public BTPlayer(GameClient client, DbCoreCharacter dbChar) : base(client, dbChar)
         {
             WebSocket = new PlayerWebSocket(this);
+            ThidParticipant = new ThidParticipant(this);
         }
 
         public override void Debug(string msg)

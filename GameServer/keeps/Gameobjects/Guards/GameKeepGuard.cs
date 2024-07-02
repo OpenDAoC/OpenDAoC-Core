@@ -63,7 +63,7 @@ namespace DOL.GS.Keeps
 		public override void ProcessDeath(GameObject killer)
 		{
 			if(CurrentZone is {ID: 299})
-				foreach (var player in XPGainers.Keys.OfType<GamePlayer>().ToList())
+				foreach (var player in XPGainers.Keys.OfType<BTPlayer>().ToList())
 				{
 					ParticipationService.PlayerKillsGuard(player); //register participation
 				}
