@@ -118,8 +118,11 @@ namespace DOL.AI.Brain
                     continue;
 
                 if (Properties.CHECK_LOS_BEFORE_AGGRO)
+                {
                     // We don't know if the LoS check will be positive, so we have to ask other players
+
                     player.Out.SendCheckLos(Body, player, new CheckLosResponse(LosCheckForAggroCallback));
+                }
                 else
                 {
                     AddToAggroList(player, 1);
@@ -335,6 +338,12 @@ namespace DOL.AI.Brain
             {
                 oldValue.Base = Math.Max(0, oldValue.Base + arg);
                 return oldValue;
+            }
+
+            if (HasAggro && FSM.GetCurrentState().StateType != eFSMStateType.AGGRO)
+            {
+                FSM.SetCurrentState(eFSMStateType.AGGRO);
+                FSM.Think();
             }
         }
 

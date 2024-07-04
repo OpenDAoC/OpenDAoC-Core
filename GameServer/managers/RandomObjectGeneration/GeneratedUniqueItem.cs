@@ -10663,7 +10663,7 @@ namespace DOL.GS
         // the following are doubled up to work around an apparent mid-number bias to the random number generator
 
         // note that weapon array has been adjusted to add weight to more commonly used items
-        private static eObjectType[] AlbionWeapons = new eObjectType[]
+        public static eObjectType[] AlbionWeapons = new eObjectType[]
         {
             eObjectType.ThrustWeapon,
             eObjectType.CrushingWeapon,
@@ -10693,7 +10693,7 @@ namespace DOL.GS
             eObjectType.Crossbow,
         };
 
-        private static eObjectType[] AlbionArmor = new eObjectType[]
+        public static eObjectType[] AlbionArmor = new eObjectType[]
         {
             eObjectType.Cloth,
             eObjectType.Leather,
@@ -10706,7 +10706,7 @@ namespace DOL.GS
             eObjectType.Chain,
             eObjectType.Plate,
         };
-        private static eObjectType[] MidgardWeapons = new eObjectType[]
+        public static eObjectType[] MidgardWeapons = new eObjectType[]
         {
             eObjectType.Sword,
             eObjectType.Hammer,
@@ -10728,7 +10728,7 @@ namespace DOL.GS
             eObjectType.HandToHand,
         };
 
-        private static eObjectType[] MidgardArmor = new eObjectType[]
+        public static eObjectType[] MidgardArmor = new eObjectType[]
         {
             eObjectType.Cloth,
             eObjectType.Leather,
@@ -10740,7 +10740,7 @@ namespace DOL.GS
             eObjectType.Chain,
         };
 
-        private static eObjectType[] HiberniaWeapons = new eObjectType[]
+        public static eObjectType[] HiberniaWeapons = new eObjectType[]
         {
             eObjectType.Blades,
             eObjectType.Blunt,
@@ -10768,7 +10768,7 @@ namespace DOL.GS
 			eObjectType.MaulerStaff,//Maulers
         };
 
-        private static eObjectType[] HiberniaArmor = new eObjectType[]
+        public static eObjectType[] HiberniaArmor = new eObjectType[]
         {
             eObjectType.Cloth,
             eObjectType.Leather,

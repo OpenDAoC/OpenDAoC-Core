@@ -78,6 +78,7 @@ namespace DOL.AI.Brain
                 return;
             }
 
+            //Console.WriteLine($"IDLE CheckProximityAggro time {DateTime.UtcNow.Minute}:{DateTime.UtcNow.Second}:{DateTime.UtcNow.Millisecond}");
             if (_brain.CheckProximityAggro())
             {
                 _brain.FSM.SetCurrentState(eFSMStateType.AGGRO);
@@ -127,6 +128,7 @@ namespace DOL.AI.Brain
 
         public override void Think()
         {
+            //Console.WriteLine($"AggroState.Think {DateTime.Now.Hour}:{DateTime.Now.Minute}:{DateTime.Now.Second}:{DateTime.Now.Millisecond}");
             if (!_brain.HasAggro)
             {
                 _brain.FSM.SetCurrentState(eFSMStateType.IDLE);

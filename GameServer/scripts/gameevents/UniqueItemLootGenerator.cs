@@ -199,7 +199,7 @@ namespace DOL.GS
                 {
                     toachance = true;
                 }
-                else if (mob.Name.ToLower() != mob.Name)
+                else if (mob.IsNamed)
                 {
                     chance += NAMED_ROG_CHANCE;
                 }

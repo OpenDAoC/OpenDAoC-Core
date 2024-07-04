@@ -2015,19 +2015,22 @@ namespace DOL.GS
 			return true;
 		}
 
+		public string logs;
+		public bool AfterAddToWorldHook = false;
 		public virtual void OnAfterAddToWorld()
 		{
-			/*
-			if (this.Name != this.Name.ToLower()) 
+			if (AfterAddToWorldHook) return;
+
+			
+			if (!this.Flags.HasFlag(eFlags.PEACE) && this.Name != this.Name.ToLower()) 
 			{
-				bool isBoss = this.GetNPCsInRadius(10000).Where(a => a != this && !a.Flags.HasFlag(eFlags.PEACE)).ToList().Count > 1;
+				var near = this.CurrentRegion.GetNPCsInRadius(new Point3D(X, Y, Z), 10000);
+				this.IsNamed = near.Where(a => a != this && a.Name.ToLower() == this.Name.ToLower() && !a.Flags.HasFlag(eFlags.PEACE)).ToList().Count == 0;
+		
+			}
+			AfterAddToWorldHook = true;
 
-                foreach (GameNPC npc in this.GetNPCsInRadius(10000))
-				{
-
-				}
-			}*/
-		}
+        }
 
         /// <summary>
         /// Fill the ambient text list for this NPC
@@ -2455,10 +2458,46 @@ namespace DOL.GS
 			}
 
 			list.Add(message);
-			return list;
+			//this is absolutely terrible lol
+			if (!AfterAddToWorldHook)
+			{
+				this.OnAfterAddToWorld();
+			}
+			if (BlackthornUtils.IsTest)
+			{
+				string lootListId = LootListID;
+				if (string.IsNullOrEmpty(lootListId))
+				{
+					lootListId = Name.ToLower();
+				}
+
+
+				var lootList = LootGeneratorTemplateSets.GetLootTemplatesForName(lootListId);
+				if (lootList == null || lootList.Values.Count == 0)
+				{
+					list.Add($"This monster has no loot!");
+                } else
+				{
+					list.Add($"This monster has {lootList.Values.Count} potential items to drop!");
+				}
+			}
+			if (IsNamed)
+			{
+				list.Add($"This is a named monster!");
+			}
+			if (!string.IsNullOrEmpty(logs))
+			{
+				list.Add($"Debug: {logs}");
+			}
+            return list;
+		}
+		public bool IsNamed
+		{
+			get;
+			set;
 		}
 
-		/*		/// <summary>
+        /*		/// <summary>
 				/// Pronoun of this NPC in case you need to refer it in 3rd person
 				/// http://webster.commnet.edu/grammar/cases.htm
 				/// </summary>
@@ -2502,14 +2541,14 @@ namespace DOL.GS
 						case 2: if(firstLetterUppercase) return "It"; else return "it";
 					}
 				}*/
-		#endregion
+        #endregion
 
-		#region Interact/WhisperReceive/SayTo
+        #region Interact/WhisperReceive/SayTo
 
-		/// <summary>
-		/// The possible ambient triggers for GameNPC actions (e.g., killing, roaming, dying)
-		/// </summary>
-		public enum eAmbientTrigger
+        /// <summary>
+        /// The possible ambient triggers for GameNPC actions (e.g., killing, roaming, dying)
+        /// </summary>
+        public enum eAmbientTrigger
 		{
 			spawning,
 			dying,

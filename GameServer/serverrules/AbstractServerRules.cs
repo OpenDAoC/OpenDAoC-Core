@@ -1321,7 +1321,7 @@ namespace DOL.GS.ServerRules
 			{
 				Group group = player?.Group;
 
-				if (player != null && player.Bolstered)
+                if (player != null && player.Bolstered && player.Group == null)
 				{
 					int conLevel = GameObject.GetConLevel(player.LevelToUse, killedNPC.Level);
 					double doo = ConLevels.GetLevelFromConLevel(player.Level, conLevel);
@@ -1362,13 +1362,13 @@ namespace DOL.GS.ServerRules
 
 				foreach (GamePlayer gamePlayer in player.Group.GetPlayersInTheGroup())
 				{
-					if (gamePlayer.Level > highestLevelPlayerInGroup.Level)
+					if (gamePlayer.LevelToUse > highestLevelPlayerInGroup.LevelToUse)
 						highestLevelPlayerInGroup = gamePlayer;
 				}
 
-				ConColor conColorForHighestLevelPlayerInGroup = ConLevels.GetConColor(highestLevelPlayerInGroup.GetConLevel(killedNPC));
-
-				if (conColorForHighestLevelPlayerInGroup == ConColor.GREY)
+				//ConColor conColorForHighestLevelPlayerInGroup = ConLevels.GetConColor(highestLevelPlayerInGroup.GetConLevel(killedNPC));
+				ConColor conColorForHighestLevelPlayerInGroup = ConLevels.GetConColor(ConLevels.GetConLevel(highestLevelPlayerInGroup.LevelToUse, killedNPC.LevelToUse));
+                if (conColorForHighestLevelPlayerInGroup == ConColor.GREY)
 					return 0;
 
 				ConColor conColorThreshold;
@@ -1398,9 +1398,9 @@ namespace DOL.GS.ServerRules
 				if (conColorForHighestLevelPlayerInGroup < ConColor.YELLOW)
 				{
 					// Downwards loop. Return the first level found.
-					for (int i = player.Level - 1; i > 1; i--)
+					for (int i = player.LevelToUse - 1; i > 1; i--)
 					{
-						if (ConLevels.GetConColor(ConLevels.GetConLevel(player.Level, i)) == conColorForHighestLevelPlayerInGroup)
+						if (ConLevels.GetConColor(ConLevels.GetConLevel(player.LevelToUse, i)) == conColorForHighestLevelPlayerInGroup)
 						{
 							level = i;
 							break;
@@ -1409,12 +1409,12 @@ namespace DOL.GS.ServerRules
 				}
 				else if (conColorForHighestLevelPlayerInGroup > ConColor.YELLOW)
 				{
-					level = player.Level + 1;
+					level = player.LevelToUse + 1;
 
 					for (int i = level; i < 51; i++)
 					{
 						// Upwards loop. Continue until we find the highest level matching this color.
-						ConColor color = ConLevels.GetConColor(ConLevels.GetConLevel(player.Level, i));
+						ConColor color = ConLevels.GetConColor(ConLevels.GetConLevel(player.LevelToUse, i));
 
 						if (color == conColorForHighestLevelPlayerInGroup)
 							level = i;
@@ -1423,7 +1423,7 @@ namespace DOL.GS.ServerRules
 					}
 				}
 				else if (conColorForHighestLevelPlayerInGroup == ConColor.YELLOW)
-					level = player.Level;
+					level = player.LevelToUse;
 
 				if (player.XPLogState is eXPLogState.Verbose)
 					player.Out.SendMessage($"Base XP set to match the one of a level {level} NPC", eChatType.CT_System, eChatLoc.CL_SystemWindow);

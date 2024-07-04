@@ -29,6 +29,8 @@ namespace DOL.AI
 
         public virtual void SetCurrentState(eFSMStateType stateType)
         {
+
+            //Console.WriteLine($"Set state {stateType} {DateTime.Now.Hour}:{DateTime.Now.Minute}:{DateTime.Now.Second}:{DateTime.Now.Millisecond}");
             _state?.Exit();
             _states.TryGetValue(stateType, out _state);
             _state?.Enter();

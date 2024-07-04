@@ -446,7 +446,7 @@ namespace DOL.GS
                     {
                         //Console.WriteLine("GenerateLoot 2a");
                         //Boss mob
-                        if (mob.Name.ToLower() != mob.Name)
+                        if (mob.IsNamed)
                         {
                             loot.DropCount = 4;
                         } 
@@ -645,7 +645,7 @@ namespace DOL.GS
                                 player);
 
                             //Boss mob
-                            if (mob.Name.ToLower() != mob.Name)
+                            if (mob.IsNamed)
                             {
                                 loot.DropCount = 4;
                             }

@@ -512,8 +512,15 @@ namespace DOL.GS
                             if (drop != null && (drop.Realm == (int) player.Realm || drop.Realm == 0 ||
                                                     player.CanUseCrossRealmItems))
                             {
-                                Console.WriteLine($"adding item to set {item.Item.Name}");
+                               
                                 loot.AddToSet(drop, 1);
+                            } else
+                            {
+                                if (drop == null)
+                                {
+                                    Console.WriteLine($"nulleh");
+
+                                }
                             }
                         }
                     }
