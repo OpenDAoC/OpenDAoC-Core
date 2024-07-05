@@ -100,7 +100,7 @@ function Login() {
       const width = 800;
 
       var offsetWidth = 0 + (width * textScale);
-      var offsetHeight = 0 + container.clientHeight * textScale;=
+      var offsetHeight = 0 + container.clientHeight * textScale;
       /*console.log("autosize: eChanging window size to " + offsetWidth + " (" + width + ")", {
         clientWidth: container.clientWidth,
         realOffsetWidth: container.offsetWidth,
