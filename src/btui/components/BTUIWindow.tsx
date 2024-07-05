@@ -1,4 +1,4 @@
-import { getCurrent as getCurrentWindow } from '@tauri-apps/api/window';
+import { getCurrent, getCurrent as getCurrentWindow } from '@tauri-apps/api/window';
 import { useEffect, useState } from "react";
 import { useClientStore } from "../../store/clientStore";
 import { useListen } from "../../hooks/useListen";
@@ -69,17 +69,20 @@ export default function BTUIWindow({ children, width, onWebsocketMessage }: Prop
                 return;
             }
             console.log("container", container);
-            const textScale = window.devicePixelRatio;
+            let textScale = window.devicePixelRatio;
+            const scaleFactor = await (await getCurrent()).scaleFactor();
+            textScale = textScale / scaleFactor;
 
             var offsetWidth = 0 + (width * textScale);
             var offsetHeight = 0 + container.clientHeight * textScale;
-            console.log("autosize: eChanging window size to " + offsetWidth + " (" + width + ")", {
+            /*console.log("aaautosize: eChanging window size to " + offsetWidth + " (" + width + ")", {
                 clientWidth: container.clientWidth,
                 realOffsetWidth: container.offsetWidth,
                 offsetWidth,
-                offsetHeight, textScale
+                offsetHeight, textScale,
+                screen: window.screen
 
-            })
+            })*/
             try {
                 getCurrentWindow().setSize(new LogicalSize(offsetWidth, offsetHeight));
             }

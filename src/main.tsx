@@ -18,7 +18,7 @@ import Journal from "./btui/journal";
 import BTMenu from "./btui/menu";
 
 export const getBTToken = async (): Promise<string> => {
-  const defaultToken = "eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJleHAiOjE3MTkyNTIyNDcsImFjY291bnQiOiJnZXNoIiwidmVyc2lvbiI6IjEuMC4wIn0.aYLrZ-BfPZl_LjjLxOaDomPw9DY3UAUbtT-Mz0aVN935mOGLmeTlHv_N-n3vvQ5jFb-AAI3a4bjmGwBPljcfNe17TS28_gfnDv-cZEVGETVYh-4FfubE8GS8v4-5LlxsJL0TNILGCYjF5-FwQEMXeaCDkQBGWeR6TfRmBKzjtUMouie5tLKvcNxoKDHwW4VLx4Zd4zp0IJdw2uCo0Qk1stj7V01RKmV7f_l5IUkzDEimi1EohV7t9df3TpmIW6fMvAuNkFo7ePhp6RN3grSrutlVzYTlM-1ywEnrfQV02sDVMtCeFbaFCy776DvaXD56fW1YP4L_DAy7jLzwExR-Wg";
+  const defaultToken = "eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJleHAiOjE3MTk2NjE5MTMsImFjY291bnQiOiJnZXNoIiwidmVyc2lvbiI6IjEuMC4wIn0.Ai3Fy3Tqfnri2Id4uTnB1-lRG18NIaeRmxS_GlulCD96bJqsHexWXeppnqpWtQUDPTgROi98Kpl6OOyFBV0w67KFbkHSf_CVPQ3qpS-AuFQln_7t0RgINUMDwLVWeDAk14YEd1dMZflygDlITbnPRkEiRSwQTzKXo3qePT_m8k6bTjG1-3v7T732OfUrgmyEDtOpYZOJYIrYXPqEJA3GLY0wBnMK2K0R1jU__jx3rCwjTeifC4aJBiG7st3N0d6c86Pk34M3sB1JbB1WPLwWLnq2Tr1pT_cHFXo-IgUDb8fH4MShAgv5YyOSQahVH0V_V3rBHez65QEgrb3Fh5slbw";
 
   try {
     return (await invoke("get_token")) || defaultToken;

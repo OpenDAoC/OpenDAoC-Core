@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import "./Login.css";
-import { LogicalSize, getCurrent } from '@tauri-apps/api/window';
+import { LogicalSize, getCurrent, } from '@tauri-apps/api/window';
 
 import DAoCButton from "./btui/components/DAoCButton";
 import { useClientStore } from "./store/clientStore";
@@ -94,19 +94,22 @@ function Login() {
         console.error(`autosize: Container not loaded yet?`);
         return;
       }
-      console.log("container", container);
-      const textScale = window.devicePixelRatio;
+      let textScale = window.devicePixelRatio;
+      const scaleFactor = await (await getCurrent()).scaleFactor();
+      textScale = textScale / scaleFactor;
       const width = 800;
 
       var offsetWidth = 0 + (width * textScale);
-      var offsetHeight = 0 + container.clientHeight * textScale;
-      console.log("autosize: eChanging window size to " + offsetWidth + " (" + width + ")", {
+      var offsetHeight = 0 + container.clientHeight * textScale;=
+      /*console.log("autosize: eChanging window size to " + offsetWidth + " (" + width + ")", {
         clientWidth: container.clientWidth,
         realOffsetWidth: container.offsetWidth,
         offsetWidth,
-        offsetHeight, textScale
-
-      })
+        offsetHeight, 
+        textScale,
+        screen: window.screen,
+        scaleFactor: await (await getCurrent()).scaleFactor()
+      });*/
       getCurrentWindow().setSize(new LogicalSize(offsetWidth, offsetHeight));
       //  getCurrent().setSize(new LogicalSize(offsetWidth, offsetHeight));
 
@@ -294,7 +297,7 @@ function Login() {
       return;
     }
 
-    const res = await invoke("write_text_file", { gamePath: config.gamePath, filePath: "D:\\games\\test.txt", content: "test" });
+    await invoke("write_text_file", { gamePath: config.gamePath, filePath: "D:\\games\\test.txt", content: "test" });
     setTimeout(() => {
       setState("ready to login");
     }, 1000);

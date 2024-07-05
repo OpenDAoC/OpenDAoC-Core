@@ -8,7 +8,7 @@ interface Props {
 }
 
 function convertPriceToMetals(price: number) {
-    const PLATINUM_VALUE = 100000;
+    const PLATINUM_VALUE = 10_000_000;
     const GOLD_VALUE = 10000;
     const SILVER_VALUE = 100;
 
