@@ -351,11 +351,12 @@ namespace DOL.AI.Brain
                 return oldValue;
             }
 
+            /*
             if (HasAggro && FSM.GetCurrentState().StateType != eFSMStateType.AGGRO)
             {
                 FSM.SetCurrentState(eFSMStateType.AGGRO);
                 FSM.Think();
-            }
+            }*/
         }
 
         public virtual void RemoveFromAggroList(GameLiving living)
