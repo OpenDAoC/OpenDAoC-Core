@@ -87,6 +87,10 @@ namespace DOL.GS.Spells
                 }
             }
 
+            if (target is GamePlayer p && p.Bolstered) {
+                duration = Math.Min(30, duration);
+            }
+
             return (int)duration;
         }
 

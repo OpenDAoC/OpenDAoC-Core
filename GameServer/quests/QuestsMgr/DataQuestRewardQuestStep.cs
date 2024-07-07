@@ -111,6 +111,12 @@ namespace DOL.GS.Quests
                 Console.WriteLine($"No player yet, can't load quest step stuff");
                 return;
             }
+            if (DBStepID == 36940)
+            {
+                Console.WriteLine($"Step Load {Current}/{Target} - {DBStepID}");
+                Console.WriteLine($"Step Load");
+                Console.WriteLine($"Step Load");
+            }
             if (Current < Target)
             {
                 switch (RequirementType)

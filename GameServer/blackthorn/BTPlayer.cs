@@ -190,11 +190,20 @@ namespace DOL.GS
         {
             if (Group != null)
             {
+               /* int highestLevel = Group.GetPlayersInTheGroup().Max(a => a.LevelToUse);
+                if (highestLevel > enemy.Level + 8)
+                {
+                    foreach (BTPlayer player in Group.GetPlayersInTheGroup())
+                    {
+                        player.Out.SendMessage($"
+                    }
+                }*/
                 foreach (BTPlayer player in Group.GetPlayersInTheGroup())
                 {
                     if (player == this)
                         continue;
 
+                    
                     if (IsWithinRadius(player, WorldMgr.MAX_EXPFORKILL_DISTANCE) && enemy is GameNPC)
                     {
                         player.OnDoAction(EPlayerAction.KillMob, new EnemyKilledEventArgs(enemy));

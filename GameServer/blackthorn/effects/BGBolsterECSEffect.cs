@@ -233,10 +233,11 @@ namespace DOL.GS
                 OwnerPlayer.BuffBonusCategory4[(int)eProperty.ArmorFactor] += afBuff;
                 AddGivenBonus(eProperty.ArmorFactor, afBuff);
                 OwnerPlayer.Say($"aff buff +{afBuff}");*/
-
+                /*
                 int afBuff = GetLevelAFCap(OwnerPlayer, OwnerPlayer.LevelToUse) - GetLevelAFCap(OwnerPlayer, OwnerPlayer.Level);
                 OwnerPlayer.BuffBonusCategory4[(int)eProperty.ArmorFactor] += afBuff;
                 AddGivenBuffBonus4Bonus(eProperty.ArmorFactor, afBuff);
+                OwnerPlayer.Say($"giving {afBuff} AF");*/
 
 
 
@@ -372,8 +373,43 @@ namespace DOL.GS
 
             //   eaf += BaseBuffBonusCategory[(int)eProperty.ArmorFactor]; // base buff before cap
             int eafcap = (int)(10 * level * (1 + abs * 0.01));
+            Console.WriteLine("uhhh");
             if (eaf > eafcap)
+            {
                 eaf = eafcap;
+                Console.WriteLine($"Capped to {eafcap}");
+                OwnerPlayer.Say($"Calling af to {eafcap}");
+            }
+
+            OwnerPlayer.Say($"AF cap for {level} is {eaf}");
+
+
+            if (true)
+            {
+                if (bestLevel == ArmorLevel.Cloth)
+                {
+                    return level * 6;
+                }
+                return level * 6 * 2;
+                /*
+                switch (bestLevel)
+                {
+                    case ArmorLevel.Cloth:
+                        return level;
+                    case ArmorLevel.Leather:
+                        abs = 10;
+                        break;
+                    case ArmorLevel.Studded:
+                        abs = 19;
+                        break;
+                    case ArmorLevel.Chain:
+                        abs = 27;
+                        break;
+                    case ArmorLevel.Plate:
+                        abs = 34;
+                        break;
+                }*/
+            }
 
             return eaf;
         }

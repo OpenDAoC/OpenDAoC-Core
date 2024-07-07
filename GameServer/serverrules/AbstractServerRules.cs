@@ -327,6 +327,8 @@ namespace DOL.GS.ServerRules
 			if (attacker == null || defender == null)
 				return false;
 
+			if (attacker is GameGuard && defender is GameTrainingDummy) return false;
+
 			//dead things can't attack
 			if (!defender.IsAlive || !attacker.IsAlive)
 				return false;
@@ -1321,7 +1323,7 @@ namespace DOL.GS.ServerRules
 			{
 				Group group = player?.Group;
 
-                if (player != null && player.Bolstered && player.Group == null)
+                if (player != null && player.Bolstered && (player.Group == null || player.Group.MemberCount == 1))
 				{
 					int conLevel = GameObject.GetConLevel(player.LevelToUse, killedNPC.Level);
 					double doo = ConLevels.GetLevelFromConLevel(player.Level, conLevel);
@@ -1334,6 +1336,7 @@ namespace DOL.GS.ServerRules
 					return player.GetExperienceValueForLevel((int)doo);
 				}
 
+				
 				if (group == null)
 					return killedNPC.ExperienceValue;
 
@@ -1367,14 +1370,18 @@ namespace DOL.GS.ServerRules
 				}
 
 				//ConColor conColorForHighestLevelPlayerInGroup = ConLevels.GetConColor(highestLevelPlayerInGroup.GetConLevel(killedNPC));
-				ConColor conColorForHighestLevelPlayerInGroup = ConLevels.GetConColor(ConLevels.GetConLevel(highestLevelPlayerInGroup.LevelToUse, killedNPC.LevelToUse));
+				var highestConLvl = ConLevels.GetConLevel(highestLevelPlayerInGroup.LevelToUse, killedNPC.LevelToUse);
+                double lvlFromCon = ConLevels.GetLevelFromConLevel(player.Level, highestConLvl);
+
+                ConColor conColorForHighestLevelPlayerInGroup = ConLevels.GetConColor(highestConLvl);
                 if (conColorForHighestLevelPlayerInGroup == ConColor.GREY)
 					return 0;
 
 				ConColor conColorThreshold;
+				long expValue = player.GetExperienceValueForLevel((int)lvlFromCon);
 
-				// Thresholds according to the comment above.
-				if (groupMemberCount >= 8)
+                // Thresholds according to the comment above.
+                if (groupMemberCount >= 8)
 					conColorThreshold = ConColor.RED;
 				else if (groupMemberCount >= 4)
 					conColorThreshold = ConColor.ORANGE;
@@ -1383,12 +1390,12 @@ namespace DOL.GS.ServerRules
 
 				// If the con color for the highest level player in the group is above the threshold for "challenge code" to be activated.
 				if (conColorForHighestLevelPlayerInGroup >= conColorThreshold)
-					return killedNPC.ExperienceValue / groupMemberCount;
+					return expValue / groupMemberCount;
 
 				// If we're checking the highest level player, or if the npc is of the same or higher con level for us.
 				// We shouldn't try to treat the NPC as if it was of a different con color if it's already of that color to us (this could raise or lower the experience).
 				if (highestLevelPlayerInGroup == player || ConLevels.GetConColor(player.GetConLevel(killedNPC)) <= conColorForHighestLevelPlayerInGroup)
-					return killedNPC.ExperienceValue / groupMemberCount;
+					return expValue / groupMemberCount;
 
 				// Find an adequate NPC level so that its con color for the player being handled matches the con color of the highest level player in the group.
 				// If it's below yellow, loop downwards; if it's above yellow, loop upwards; if it's yellow, use our own level.

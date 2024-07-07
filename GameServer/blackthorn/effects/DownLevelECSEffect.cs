@@ -159,7 +159,7 @@ namespace DOL.GS
                                 continue;
                             }
                             var upgradedSpell = grpAvailableSpells[(grpAvailableSpells.Count - grpCurrentSpells.Count) + i];
-                           // OwnerPlayer.Say($"{spell.Name} downgraded to {upgradedSpell.Name}");
+                            //OwnerPlayer.Say($"{spell.Name} downgraded to {upgradedSpell.Name}");
                             //var upgradedSpell = grpAvailableSpells[grpAvailableSpells.Count - (i + 1)];
                             spellMapping.TryAdd(spell.ID, upgradedSpell);
                         }
@@ -186,10 +186,12 @@ namespace DOL.GS
                     (eProperty)OwnerPlayer.CharacterClass.TertiaryStat,
                     eProperty.Constitution
                 };
+
+                double bolsterLevel = (double)OwnerPlayer.BolsterLevel;
                 foreach (eProperty property in statProperties)
                 {
 
-                    int maxItemBonus = (int)((double)OwnerPlayer.BolsterLevel * 1.5);
+                    int maxItemBonus = (int)((double)bolsterLevel * 1.5);
                     //int currentItemBonus = (int)((double)OwnerPlayer.Level * 1.5);
 
                     
@@ -200,7 +202,7 @@ namespace DOL.GS
                     if (classStats.Contains(property) && currentPercentage < 0.3)
                     {
                         currentPercentage = 0.3;
-                    }
+                    } 
 
                     int targetItemBonus = (int)(currentPercentage * maxItemBonus);
 
@@ -244,14 +246,16 @@ namespace DOL.GS
                 AddGivenBonus(eProperty.ArmorFactor, afBuff);
                 OwnerPlayer.Say($"aff buff +{afBuff}");*/
 
-                int afBuff = GetLevelAFCap(OwnerPlayer, OwnerPlayer.LevelToUse) - GetLevelAFCap(OwnerPlayer, OwnerPlayer.Level);
+                /*
+                int lvlToUse = OwnerPlayer.LevelToUse - 5;
+                int afBuff = GetLevelAFCap(OwnerPlayer, lvlToUse) - GetLevelAFCap(OwnerPlayer, OwnerPlayer.Level);
                 Console.WriteLine($"ahhh Giving {afBuff} AF");
                 OwnerPlayer.BlackthornCategory[(int)eProperty.ArmorFactor] += afBuff;
-                AddGivenBuffBonus4Bonus(eProperty.ArmorFactor, afBuff);
+                AddGivenBuffBonus4Bonus(eProperty.ArmorFactor, afBuff);*/
 
                 OwnerPlayer.Health = OwnerPlayer.MaxHealth;
                 OwnerPlayer.UpdatePlayerStatus();
-                Console.WriteLine($"ahhh Giving {afBuff} AF now got {OwnerPlayer.GetModified(eProperty.ArmorFactor)}");
+                //Console.WriteLine($"ahhh Giving {afBuff} AF now got {OwnerPlayer.GetModified(eProperty.ArmorFactor)}");
 
                 OwnerPlayer.Out.SendUpdatePlayer();
               

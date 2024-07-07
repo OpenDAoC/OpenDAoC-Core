@@ -483,8 +483,8 @@ namespace DOL.GS
                             loot.DropCount = Util.Random(1, 2);
                         } else
                         {
-                            int threeChance = mob.Name != mob.Name.ToLower() ? 30 : 5;
-                            int twoChance = mob.Name != mob.Name.ToLower() ? 60 : 5;
+                            int threeChance = mob.IsNamed ? 30 : 5;
+                            int twoChance = mob.IsNamed ? 60 : 5;
                             if (Util.Chance(threeChance))
                             {
                                 loot.DropCount = 3;
@@ -497,7 +497,6 @@ namespace DOL.GS
                                 loot.DropCount = 1;
                             }
                         }
-
                         Console.WriteLine($"Dropcount is {loot.DropCount}");
                         int chance = GetItemDropChance(null, mob, killer);
                         if (!Util.Chance(chance))

@@ -1211,6 +1211,7 @@ namespace DOL.GS
 
                     double specModifier = CalculateSpecModifier(ad.Target, spec);
                     double weaponSkill = CalculateWeaponSkill(weapon, specModifier, out double baseWeaponSkill);
+
                     double armorMod = CalculateTargetArmor(ad.Target, ad.ArmorHitLocation, out double armorFactor, out double absorb);
                     double damageMod = weaponSkill / armorMod;
 
@@ -1291,6 +1292,10 @@ namespace DOL.GS
                         ApplyTargetConversionRegen(ad.Target, (int) conversionAmount);
                     }
 
+                    if (playerOwner != null)
+                        {
+                            playerOwner.Out.SendMessage($"Hitting {ad.ArmorHitLocation}", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
+                        }
                     if (playerOwner != null && playerOwner.UseDetailedCombatLog)
                         PrintDetailedCombatLog(playerOwner, armorFactor, absorb, armorMod, baseWeaponSkill, specModifier, weaponSkill, damageMod, baseDamageCap, styleDamageCap);
 
@@ -1709,6 +1714,10 @@ namespace DOL.GS
                         lowerLimit = 1.0;
                     }
                     upperLimit = 1.5;
+                }
+                if (playerOwner != null && playerOwner.UseDetailedCombatLog)
+                {
+                    playerOwner.Out.SendMessage($"SpecMod: {lowerLimit} - {upperLimit}", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
                 }
                 //target.Say($"SpecModifier is {lowerLimit} - {upperLimit} spec: {spec}");
             }

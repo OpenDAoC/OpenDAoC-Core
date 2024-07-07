@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using DOL.GS.Effects;
 using DOL.GS.PacketHandler;
@@ -16,6 +17,18 @@ namespace DOL.GS.Spells
             return new NearsightECSGameEffect(initParams);
         }
 
+        protected override int CalculateEffectDuration(GameLiving target, double effectiveness)
+        {
+            int baseDur = base.CalculateEffectDuration(target, effectiveness);
+			if (target is BTPlayer p)
+			{
+				if (p.Bolstered)
+				{
+					baseDur = Math.Min(30, baseDur);
+				}
+			}
+			return baseDur;
+        }
         public override void ApplyEffectOnTarget(GameLiving target)
         {
 			target.StartInterruptTimer(target.SpellInterruptDuration, AttackData.eAttackType.Spell, Caster);
@@ -57,6 +70,7 @@ namespace DOL.GS.Spells
             return base.CalculateSpellResistChance(target);
 
         }
+
 		/// <summary>
 		/// When an applied effect starts
 		/// duration spells only

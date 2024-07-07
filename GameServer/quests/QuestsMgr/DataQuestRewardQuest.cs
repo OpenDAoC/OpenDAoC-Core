@@ -269,12 +269,15 @@ namespace DOL.GS.Quests
             m_charQuest = charQuest;
             ParseDQCustomProperties();
             ParseQuestData(questingPlayer, steps);
-
-            var firstUncompleteStep = Goals.OrderBy(A => A.GoalIndex).Where(A => A.Current < A.Target).FirstOrDefault();
-            if (firstUncompleteStep != null)
+            if (charQuest.Count == 0)
             {
-                CurrentGoal = firstUncompleteStep;
-                CurrentGoal.Load();
+
+                var firstUncompleteStep = Goals.OrderBy(A => A.GoalIndex).Where(A => A.Current < A.Target).FirstOrDefault();
+                if (firstUncompleteStep != null)
+                {
+                    CurrentGoal = firstUncompleteStep;
+                    CurrentGoal.Load();
+                }
             }
         }
 

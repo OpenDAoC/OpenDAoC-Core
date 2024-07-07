@@ -6539,7 +6539,20 @@ namespace DOL.GS
             if (slot == eArmorSlot.NOTSET) return 0;
             DbInventoryItem item = Inventory.GetItem((eInventorySlot)slot);
             if (item == null) return 0;
-            double eaf = item.DPS_AF + BaseBuffBonusCategory[(int)eProperty.ArmorFactor]; // base AF buff
+
+            int itemAf = item.DPS_AF;
+            if (Bolstered)
+            {
+                if (item.Object_Type == (int)eObjectType.Cloth)
+                {
+                    itemAf = LevelToUse;
+                } else
+                {
+                    itemAf = LevelToUse * 2;
+                }
+            }
+            double eaf = itemAf + BaseBuffBonusCategory[(int)eProperty.ArmorFactor]; // base AF buff
+
 
             int itemAFcap = LevelToUse;
             if (RealmLevel > 39)
@@ -6555,6 +6568,8 @@ namespace DOL.GS
             // my test shows that qual is added after AF buff
             eaf *= item.Quality * 0.01 * item.Condition / item.MaxCondition;
 
+            var modifiedAf = GetModified(eProperty.ArmorFactor);
+            Say($"Modified AF: {modifiedAf}");
             eaf += GetModified(eProperty.ArmorFactor);
             //eaf *= 4.67; // compensate *4.67 in damage formula
 
