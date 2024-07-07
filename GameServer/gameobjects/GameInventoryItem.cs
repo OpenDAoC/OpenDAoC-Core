@@ -42,9 +42,10 @@ namespace DOL.GS
         //blackthorn, force everything to realm 0
         public override int Realm { get
             {
-                if (OwnerID.Contains("forsale"))
+                if (OwnerID != null && OwnerID.Contains("forsale"))
                 {
-                    return this.Realm;
+                    //return (int)eRealm.None;
+                    return base.Realm;
                 }
                 return (int)eRealm.None;
             }

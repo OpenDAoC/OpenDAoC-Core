@@ -90,7 +90,7 @@ namespace DOL.GS
             int toSkip = (search.page - 1) * 100;
 
             List<DbInventoryItem> marketItems = null;
-            Console.WriteLine($"Sorting by {search.sortBy}");
+            Console.WriteLine($"Sorting by {search.sortBy} - {MarketCache.Items.Count} marketitems");
             switch (search.sortBy)
             {
                 case "name":

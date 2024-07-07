@@ -254,20 +254,31 @@ namespace DOL.GS.API
                 }
 
                 log.Info($"API search Attempt");
-                var dbItems = BlackthornMarketSearch.SearchMarket(player, request);
-                var items = dbItems.Select(A => new AppInventoryItem(A)).ToList();
-
-
-                if (player != null)
+                try
                 {
-                    player.TempProperties.SetProperty("MARKET_SEARCH_RESULTS", dbItems);
+                    var dbItems = BlackthornMarketSearch.SearchMarket(player, request);
+                    var items = dbItems.Select(A => new AppInventoryItem(A)).ToList();
+
+
+                    if (player != null)
+                    {
+                        player.TempProperties.SetProperty("MARKET_SEARCH_RESULTS", dbItems);
+                    }
+                    log.Info($"Got {items.Count} items for market");
+                    await c.Response.WriteAsJsonAsync(new
+                    {
+                        success = true,
+                        items
+                    });
                 }
-                log.Info($"Got {items.Count} items for market");
-                await c.Response.WriteAsJsonAsync(new
+                catch (Exception ex)
                 {
-                    success = true,
-                    items
-                });
+                    await c.Response.WriteAsJsonAsync(new
+                    {
+                        success = false,
+                        items = new List<AppInventoryItem>()
+                    });
+                }
             });
             api.MapPost("/delveItem", async c =>
             {
