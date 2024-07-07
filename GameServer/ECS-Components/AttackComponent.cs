@@ -1292,7 +1292,7 @@ namespace DOL.GS
                         ApplyTargetConversionRegen(ad.Target, (int) conversionAmount);
                     }
 
-                    if (playerOwner != null)
+                    if (playerOwner != null  && playerOwner.UseDetailedCombatLog)
                         {
                             playerOwner.Out.SendMessage($"Hitting {ad.ArmorHitLocation}", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
                         }

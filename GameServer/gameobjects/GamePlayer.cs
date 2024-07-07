@@ -6569,7 +6569,6 @@ namespace DOL.GS
             eaf *= item.Quality * 0.01 * item.Condition / item.MaxCondition;
 
             var modifiedAf = GetModified(eProperty.ArmorFactor);
-            Say($"Modified AF: {modifiedAf}");
             eaf += GetModified(eProperty.ArmorFactor);
             //eaf *= 4.67; // compensate *4.67 in damage formula
 
