@@ -13008,63 +13008,26 @@ namespace DOL.GS
 
 				lock (CraftingLock)
 				{
-					foreach (string skill in Util.SplitCSV(DBCharacter.SerializedCraftingSkills))
-					{
-						string[] values = skill.Split('|');
-						//Load by crafting skill name
-						if (values[0].Length > 3)
-						{
-							int i = 0;
-							switch (values[0])
-							{
-									case "WeaponCrafting": i = 1; break;
-									case "ArmorCrafting": i = 2; break;
-									case "SiegeCrafting": i = 3; break;
-									case "Alchemy": i = 4; break;
-									case "MetalWorking": i = 6; break;
-									case "LeatherCrafting": i = 7; break;
-									case "ClothWorking": i = 8; break;
-									case "GemCutting": i = 9; break;
-									case "HerbalCrafting": i = 10; break;
-									case "Tailoring": i = 11; break;
-									case "Fletching": i = 12; break;
-									case "SpellCrafting": i = 13; break;
-									case "WoodWorking": i = 14; break;
-									case "BasicCrafting": i = 15; break;
+                    m_craftingSkills = new Dictionary<eCraftingSkill, int>();
+                    foreach (var character in Client.Account.Characters.Where(a => a.Realm == DBCharacter.Realm))
+                    {
+                        var otherCharacterSkills = GetCraftDict(character);
+                        foreach (var skill in otherCharacterSkills)
+                        {
+                            if (!m_craftingSkills.ContainsKey(skill.Key))
+                            {
+                                m_craftingSkills.Add(skill.Key, skill.Value);
+                            }
+                            else if (skill.Value > m_craftingSkills[skill.Key])
+                            {
+                                Console.WriteLine($"{character.Name} has {skill.Key} {skill.Value}!! overwrite");
+                                m_craftingSkills[skill.Key] = skill.Value;
+                            }
+                        }
+                    }
+                    //m_craftingSkills = GetCraftDict(DBCharacter);
 
-							}
-							if (!m_craftingSkills.ContainsKey((eCraftingSkill)i))
-							{
-								if (IsCraftingSkillDefined(Convert.ToInt32(values[0])))
-								{
-									if (DOL.GS.ServerProperties.Properties.CRAFTING_MAX_SKILLS)
-										m_craftingSkills.Add((eCraftingSkill)i, AbstractCraftingSkill.subSkillCap);
-									else
-										m_craftingSkills.Add((eCraftingSkill)i, Convert.ToInt32(values[1]));
-								}
-								else
-								{
-									log.Error("Tried to load invalid CraftingSkill :" + values[0]);
-								}
-							}
-						}
-						//Load by number
-						else if (!m_craftingSkills.ContainsKey((eCraftingSkill)Convert.ToInt32(values[0])))
-						{
-							if(IsCraftingSkillDefined(Convert.ToInt32(values[0])))
-							{
-								if (DOL.GS.ServerProperties.Properties.CRAFTING_MAX_SKILLS)
-									m_craftingSkills.Add((eCraftingSkill)Convert.ToInt32(values[0]), AbstractCraftingSkill.subSkillCap);
-								else
-									m_craftingSkills.Add((eCraftingSkill)Convert.ToInt32(values[0]), Convert.ToInt32(values[1]));
-							}
-							else
-							{
-								log.Error("Tried to load invalid CraftingSkill :"+values[0]);
-							}
-						}
-					}
-				}
+                }
 			}
 			catch (Exception e)
 			{
@@ -13073,6 +13036,67 @@ namespace DOL.GS
 			}
         }
 
+        public Dictionary<eCraftingSkill, int> GetCraftDict(DbCoreCharacter character)
+        {
+            Dictionary<eCraftingSkill, int> skills = new Dictionary<eCraftingSkill, int>();
+            foreach (string skill in Util.SplitCSV(character.SerializedCraftingSkills))
+            {
+                string[] values = skill.Split('|');
+                //Load by crafting skill name
+                if (values[0].Length > 3)
+                {
+                    int i = 0;
+                    switch (values[0])
+                    {
+                        case "WeaponCrafting": i = 1; break;
+                        case "ArmorCrafting": i = 2; break;
+                        case "SiegeCrafting": i = 3; break;
+                        case "Alchemy": i = 4; break;
+                        case "MetalWorking": i = 6; break;
+                        case "LeatherCrafting": i = 7; break;
+                        case "ClothWorking": i = 8; break;
+                        case "GemCutting": i = 9; break;
+                        case "HerbalCrafting": i = 10; break;
+                        case "Tailoring": i = 11; break;
+                        case "Fletching": i = 12; break;
+                        case "SpellCrafting": i = 13; break;
+                        case "WoodWorking": i = 14; break;
+                        case "BasicCrafting": i = 15; break;
+
+                    }
+                    if (!skills.ContainsKey((eCraftingSkill)i))
+                    {
+                        if (IsCraftingSkillDefined(Convert.ToInt32(values[0])))
+                        {
+                            if (DOL.GS.ServerProperties.Properties.CRAFTING_MAX_SKILLS)
+                                skills.Add((eCraftingSkill)i, AbstractCraftingSkill.subSkillCap);
+                            else
+                                skills.Add((eCraftingSkill)i, Convert.ToInt32(values[1]));
+                        }
+                        else
+                        {
+                            log.Error("Tried to load invalid CraftingSkill :" + values[0]);
+                        }
+                    }
+                }
+                //Load by number
+                else if (!skills.ContainsKey((eCraftingSkill)Convert.ToInt32(values[0])))
+                {
+                    if (IsCraftingSkillDefined(Convert.ToInt32(values[0])))
+                    {
+                        if (DOL.GS.ServerProperties.Properties.CRAFTING_MAX_SKILLS)
+                            skills.Add((eCraftingSkill)Convert.ToInt32(values[0]), AbstractCraftingSkill.subSkillCap);
+                        else
+                            skills.Add((eCraftingSkill)Convert.ToInt32(values[0]), Convert.ToInt32(values[1]));
+                    }
+                    else
+                    {
+                        log.Error("Tried to load invalid CraftingSkill :" + values[0]);
+                    }
+                }
+            }
+            return skills;
+        }
         private bool IsCraftingSkillDefined(int craftingSkillToCheck)
         {
             return Enum.IsDefined(typeof(eCraftingSkill), craftingSkillToCheck);

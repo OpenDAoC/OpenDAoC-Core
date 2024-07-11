@@ -188,16 +188,9 @@ namespace DOL.GS
 
         public override void EnemyKilled(GameLiving enemy)
         {
+            /*
             if (Group != null)
             {
-               /* int highestLevel = Group.GetPlayersInTheGroup().Max(a => a.LevelToUse);
-                if (highestLevel > enemy.Level + 8)
-                {
-                    foreach (BTPlayer player in Group.GetPlayersInTheGroup())
-                    {
-                        player.Out.SendMessage($"
-                    }
-                }*/
                 foreach (BTPlayer player in Group.GetPlayersInTheGroup())
                 {
                     if (player == this)
@@ -213,9 +206,12 @@ namespace DOL.GS
             {
                 this.OnDoAction(EPlayerAction.KillMob, new EnemyKilledEventArgs(enemy));
 
+            }*/
+
+            if (enemy is GameNPC)
+            {
+                this.OnDoAction(EPlayerAction.KillMob, new EnemyKilledEventArgs(enemy));
             }
-
-
             base.EnemyKilled(enemy);
         }
         public void GiveQuest(int questId, bool isSilent = false)

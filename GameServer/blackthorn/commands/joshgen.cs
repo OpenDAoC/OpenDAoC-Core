@@ -170,6 +170,10 @@ namespace DOL.GS.Commands
                 {
                     maxRange = 100000;
                 }
+                if (npc.CurrentRegion.IsDungeon)
+                {
+                    maxRange = 20000;
+                }
                 //dbQuest.Name += $" ({dbQuest.MinLevel}-{dbQuest.MaxLevel})";
                 int stepCount = 2;
                 if (Util.Chance(30) && questLevel > 10)
@@ -382,8 +386,8 @@ namespace DOL.GS.Commands
                 //GameServer.Database.AddObject(dbQuest);
 
                 client.Player.Say($"Generated {questName} level {dbQuest.MinLevel} - {dbQuest.MaxLevel} ");
-                dbQuest.RewardXP = (long)(GameServer.ServerRules.GetExperienceForLiving(dbQuest.MaxLevel - 1) * stepCount * (dbQuest.MaxLevel - 2));
-                dbQuest.RewardMoney = (dbQuest.MaxLevel * dbQuest.MaxLevel * 8) * 10;
+                dbQuest.RewardXP = (long)(GameServer.ServerRules.GetExperienceForLiving(dbQuest.MaxLevel - 3) * stepCount * (dbQuest.MaxLevel - 3));
+                dbQuest.RewardMoney = (dbQuest.MaxLevel * dbQuest.MaxLevel * 9) * 10;
 
                 string sql = "insert into rewardquest (Name, StartNPC, StartRegionID, Summary, StoryText, AcceptText, MaxCount, MinLevel, MaxLevel, RewardMoney, RewardXP, FinishType) values (";
                 sql += $"'{GameServer.Database.Escape(dbQuest.Name)}', '{GameServer.Database.Escape(dbQuest.StartNPC)}', {dbQuest.StartRegionID}, '{GameServer.Database.Escape(dbQuest.Summary)}', '{GameServer.Database.Escape(dbQuest.StoryText)}',  '{GameServer.Database.Escape(dbQuest.AcceptText)}',";

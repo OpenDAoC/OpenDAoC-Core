@@ -108,14 +108,7 @@ namespace DOL.GS.Quests
         {
             if (Player == null)
             {
-                Console.WriteLine($"No player yet, can't load quest step stuff");
                 return;
-            }
-            if (DBStepID == 36940)
-            {
-                Console.WriteLine($"Step Load {Current}/{Target} - {DBStepID}");
-                Console.WriteLine($"Step Load");
-                Console.WriteLine($"Step Load");
             }
             if (Current < Target)
             {
@@ -153,10 +146,8 @@ namespace DOL.GS.Quests
         }
         public void OnStepProgress(object sender, EventArgs args)
         {
-            Console.WriteLine($"wooo onStepprogress! " + RequirementType);
             BTPlayer player = sender as BTPlayer;
             bool proceed = this.AreRequirementsFulfilled(args);
-            Console.WriteLine($"Proceed? {proceed}");
 
             bool playerProceed = ArePlayerRequirementsFulfilled(player);
             if (!playerProceed)
@@ -318,7 +309,6 @@ namespace DOL.GS.Quests
                     Current = 0;
                     return Current;
                 }
-                //Console.WriteLine("Current is " + propertyValue);
                 return Int16.Parse(propertyValue);
             }
             set
@@ -445,11 +435,8 @@ namespace DOL.GS.Quests
             if (ser == "{}") return true;
             if (ser == "\"{}\"") return true;
 
-            Console.WriteLine($"RequirementStr {Newtonsoft.Json.JsonConvert.SerializeObject(Requirement)}");
-            Console.WriteLine("REquirement " + JsonConvert.DeserializeObject(Requirement.ToString()));
             if (eventArgs is ExecuteCommandEventArgs)
             {
-                //Console.WriteLine("EventArgs " + JsonConvert.SerializeObject(eventArgs));
             }
             JObject questJson = JObject.Parse(Requirement.ToString());
 
@@ -471,8 +458,6 @@ namespace DOL.GS.Quests
         public bool ArePlayerRequirementsFulfilled(BTPlayer player)
         {
             if (PlayerRequirement == null) return true;
-            Console.WriteLine($"PlayerRequirement {Newtonsoft.Json.JsonConvert.SerializeObject(PlayerRequirement)}");
-            Console.WriteLine("PlayerRequirement " + JsonConvert.DeserializeObject(PlayerRequirement.ToString()));
             JObject questJson = JObject.Parse(PlayerRequirement.ToString());
 
             if (questJson.ContainsKey("equalsOrOver") && !CheckPropertiesPayload(player, questJson["equalsOrOver"], eRequirementCheckType.EqualsOrOver))
@@ -503,51 +488,42 @@ namespace DOL.GS.Quests
                 var questValue = property.Value;
 
                 //var firstValue = firstJson[propName];
-                //Console.WriteLine($"Checking {property.Path}");
                 string pathToCheck = propName;// property.Path.Replace("equalsOrOver.", "");
                 object firstValue = GetPropValue(payload, pathToCheck);
 
 
                 if (firstValue == null)
                 {
-                    Console.WriteLine("Could not find " + pathToCheck + " hmmm: " + propName);
-                    Console.WriteLine(Newtonsoft.Json.JsonConvert.SerializeObject(payload));
                     return false;
                 }
-                //Console.WriteLine("Its something.. " + Newtonsoft.Json.JsonConvert.SerializeObject(firstValue) + " vs " + questValue);
 
 
                 if (property.Value.Type == JTokenType.Object)
                 {
                     if (!CheckPropertiesPayload(firstValue, questValue, checkType))
                     {
-                        Console.WriteLine($"fail 1 on {firstValue} v {questValue}");
                         return false;
                     }
                 }
                 else
                 {
-                    //Console.WriteLine("hmm.. " + Newtonsoft.Json.JsonConvert.SerializeObject(firstValue) + " vs " + questValue);
                     switch (checkType)
                     {
                         case eRequirementCheckType.EqualsOrUnder:
                             if (!IsValueEqualOrUnderPayload(firstValue, questValue))
                             {
-                                Console.WriteLine($"fail... '{firstValue}' and '{questValue}' do not match");
                                 return false;
                             }
                             break;
                         case eRequirementCheckType.Equals:
                             if (!IsValueEqualPayload(firstValue, questValue))
                             {
-                                Console.WriteLine($"fail... '{firstValue}' and '{questValue}' do not match");
                                 return false;
                             }
                             break;
                         case eRequirementCheckType.EqualsOrOver:
                             if (!IsValueEqualOrAbovePayload(firstValue, questValue))
                             {
-                                Console.WriteLine($"fail... '{firstValue}' and '{questValue}' do not match");
                                 return false;
                             }
                             break;
@@ -575,10 +551,8 @@ namespace DOL.GS.Quests
         {
             if (questValue.Type == JTokenType.Integer || questValue.Type == JTokenType.Float)
             {
-                // Console.WriteLine($"{double.Parse(firstValue.ToString())} v {double.Parse(questValue.ToString())}");
                 return double.Parse(firstValue.ToString()) >= double.Parse(questValue.ToString());
             }
-            //Console.WriteLine($"COMPARING {firstValue} v {questValue}");
             return firstValue.ToString().Equals(questValue.ToString()); // For other types like strings, booleans, etc.
         }
 
@@ -586,10 +560,8 @@ namespace DOL.GS.Quests
         {
             if (questValue.Type == JTokenType.Integer || questValue.Type == JTokenType.Float)
             {
-                // Console.WriteLine($"{double.Parse(firstValue.ToString())} v {double.Parse(questValue.ToString())}");
                 return double.Parse(firstValue.ToString()) <= double.Parse(questValue.ToString());
             }
-            //Console.WriteLine($"COMPARING {firstValue} v {questValue}");
             return firstValue.ToString().Equals(questValue.ToString()); // For other types like strings, booleans, etc.
         }
         static bool IsValueEqualPayload(object firstValue, JToken questValue)

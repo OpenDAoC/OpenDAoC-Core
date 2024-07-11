@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Reflection;
 using DOL.GS.PacketHandler;
 using DOL.Language;
@@ -104,7 +105,17 @@ namespace DOL.GS
 
                 _owner.TempProperties.SetProperty(CRAFT_QUEUE_REMAINING_PROPERTY, --remainingToCraft);
                 skill.BuildCraftedItem(_owner, recipe);
-                skill.GainCraftingSkillPoints(_owner, recipe);
+
+                List<eCraftingSkill> validSkills = EnhancementManager.GetSecondaries(player.CraftingPrimarySkill);
+                validSkills.Add(player.CraftingPrimarySkill);
+                if (validSkills.Contains(recipe.RequiredCraftingSkill))
+                {
+                    skill.GainCraftingSkillPoints(_owner, recipe);
+                } else
+                {
+                    player.Out.SendMessage($"You gain no skill points due to this not being your primary crafting skill!", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
+
+                }
                 if (player.CraftingPrimarySkill == recipe.RequiredCraftingSkill)
                 {
                     long xp = CraftingMgr.GetXPGainForRecipe(recipe.Level, player.Level);

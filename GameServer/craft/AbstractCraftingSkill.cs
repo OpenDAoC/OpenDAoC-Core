@@ -894,13 +894,16 @@ namespace DOL.GS
 
                 int playerCraftSkill = player.GetCraftingSkillValue(eSkill);
                 int playerCraftSkillTier = (int)Math.Floor((double)playerCraftSkill / 100) + 1;
+                if (playerCraftSkillTier > 9) playerCraftSkillTier = 9;
 
                 int combinedTier = (int)Math.Floor(((double)playerCraftSkillTier + (double)bars.Tier) / 2);
+                if (combinedTier > 9) combinedTier = 9;
 
 
                 int itemCraftSkill = weapon.Level * 20;
 				
                 int itemTier = EnhancementManager.GetSkillTier(itemCraftSkill);
+				if (itemTier > 9) itemTier = 9;
 
                 //combinedTier = 5
                 //itemTier = 2
@@ -1021,6 +1024,11 @@ namespace DOL.GS
             if (item.Description.Contains($"Upgraded by {crafterName}"))
             {
                 return eEnhancementError.AlreadyEnhanced;
+            }
+            if (item.Level >= 45)
+            {
+				return eEnhancementError.ItemTooHighLevel;
+
             }
 
             if (item.OwnerID != player.ObjectId)

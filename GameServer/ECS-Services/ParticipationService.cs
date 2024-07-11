@@ -43,6 +43,7 @@ namespace DOL.GS
 
         public static void Debug(string msg)
         {
+            /*
             log.Info(msg);
             foreach (GamePlayer player in ClientService.GetPlayers())
             {
@@ -51,7 +52,7 @@ namespace DOL.GS
                     player.Out.SendMessage(msg, eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
                 }
             }
-
+            */
         }
         public static void Tick(bool isDebugging = false)
         {

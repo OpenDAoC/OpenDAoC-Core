@@ -21,7 +21,8 @@ namespace DOL.GS
         AlreadyHasProc = 6,
         ProcSpellMissing = 7,
         AlreadyEnhanced = 8,
-        CanNotBeEnhanced = 9
+        CanNotBeEnhanced = 9,
+        ItemTooHighLevel = 10
 
     }
 }

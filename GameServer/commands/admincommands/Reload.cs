@@ -165,6 +165,7 @@ namespace DOL.GS.Commands
 				{
 					ReloadMobs(client.Player, region, args[2], arg);
 				}
+				LootGeneratorTemplateSets.ReloadLootTemplates();
 			}
 
 			if (args[1] == "object" || args[1] == "Object")

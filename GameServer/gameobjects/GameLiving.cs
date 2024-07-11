@@ -2220,7 +2220,10 @@ namespace DOL.GS
 				}
 
 				foreach (GamePlayer player in playerAttackers)
+				{
+
 					player.EnemyKilled(this);
+				}
 
 				foreach (var q in DataQuestList)
 					q.Notify(GameLivingEvent.Dying, this, new DyingEventArgs(killer, playerAttackers));

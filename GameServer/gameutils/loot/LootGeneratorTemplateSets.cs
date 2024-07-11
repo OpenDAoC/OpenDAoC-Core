@@ -87,6 +87,7 @@ namespace DOL.GS
         {
             m_lootTemplates = null;
             m_mobXLootTemplates = null;
+            LootListSets.Clear();
             PreloadLootTemplates();
         }
 
