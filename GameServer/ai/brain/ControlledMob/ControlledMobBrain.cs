@@ -465,7 +465,7 @@ namespace DOL.AI.Brain
 					case Abilities.ChargeAbility:
 					{
 						if (Body.TargetObject is GameLiving target &&
-							GameServer.ServerRules.IsAllowedToAttack(Body, target, true) &&
+                            GameServer.ServerRules.IsAllowedToAttack(Body, target, true) &&
 							!Body.IsWithinRadius(target, 500))
 						{
 							ChargeAbility charge = Body.GetAbility<ChargeAbility>();

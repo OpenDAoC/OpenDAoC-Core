@@ -10,7 +10,7 @@ namespace DOL.GS.Utils
         private const int DECKS_COUNT = 1;
         private const int CARDS_PER_DECK_COUNT = 100;
 
-        private ConcurrentStack<int> _cards = new();
+        public ConcurrentStack<int> _cards = new();
         private object _lock = new();
 
         public PlayerDeck()

@@ -41,7 +41,6 @@ namespace DOL.GS
                 EPlayerAction valAction = (EPlayerAction)val;
                 if (valAction.GetStringValue() == actionStr)
                 {
-                    Console.WriteLine($"Woop returned valaction {valAction}");
                     return valAction;
                 }
             }

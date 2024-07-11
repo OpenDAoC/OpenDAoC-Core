@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace GameServer.blackthorn.realmhonor
+namespace DOL.GS
 {
     public enum ERealmHonorSkills
     {
@@ -71,5 +71,7 @@ namespace GameServer.blackthorn.realmhonor
             new RealmHonorSkill(ERealmHonorSkills.Crafting_Masterpiece, "Masterpiece", $"Increases the chance of getting a masterpiece"),
             new RealmHonorSkill(ERealmHonorSkills.Crafting_GlowSkinPattern, "GlowSkinPattern,", $"Unlock the chance to obtain a glow or skin pattern from an item upon salvaging it ("),
         };
+
+
     }
 }

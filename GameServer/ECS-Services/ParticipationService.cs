@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using DOL.Database;
 using DOL.GS.API;
 using DOL.GS.PacketHandler;
+using DOL.GS.Spells;
 using ECS.Debug;
 using log4net;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -84,7 +85,7 @@ namespace DOL.GS
                         DecayParticipation(participant);
                         if (rewarded)
                         {
-                            participant.Participator.Out.SendMessage($"Your war efforts have been rewarded with experience and realm points!\nYou now have a total of {previousPoints} contribution points.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                            participant.Participator.Out.SendMessage($"Your war efforts have been rewarded with experience and realm points!\nYou now have a total of {participant.TotalEffort} contribution points.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                         }
                     }
                     catch (Exception e)

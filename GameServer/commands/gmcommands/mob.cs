@@ -259,6 +259,13 @@ namespace DOL.GS.Commands
 				client.Out.SendMessage(ex.ToString(), eChatType.CT_System, eChatLoc.CL_PopupWindow);
 				DisplaySyntax(client);
 			}
+			if (client.Player.TargetObject is GameNPC npc)
+			{
+				if (npc.NPCTemplate != null && npc.NPCTemplate.ReplaceMobValues)
+				{
+					client.Player.Out.SendMessage($"Be careful, your changes may be overwritten, this mob uses an NPCTemplate with ReplaceMobValues=true, you should edit values on the npctemplate instead, not the mob", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+				}
+			}
 		}
 
         private void scaling(GameClient client, GameNPC targetMob, string[] args) {
