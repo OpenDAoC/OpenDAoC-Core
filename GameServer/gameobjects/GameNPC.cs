@@ -169,21 +169,10 @@ namespace DOL.GS
 			get => base.Level;
 			set
 			{
-				bool bMaxHealth = m_health >= MaxHealth;
+				base.Level = value;
+				AutoSetStats();
 
-				if (Level != value)
-				{
-					// This is a newly created NPC, so notify nearby players of its creation
-					if (Level < 1 && ObjectState == eObjectState.Active)
-						ClientService.CreateNpcForPlayers(this);
-
-					base.Level = value;
-					AutoSetStats();  // Recalculate stats when level changes
-				}
-				else
-					base.Level = value;
-
-				if (bMaxHealth)
+				if (m_health > MaxHealth)
 					m_health = MaxHealth;
 			}
 		}
@@ -1049,10 +1038,9 @@ namespace DOL.GS
 			Flags = (eFlags)dbMob.Flags;
 			m_packageID = dbMob.PackageID;
 			m_level = dbMob.Level;
-			LootListID = dbMob.LootListID;
-			AutoSetStats(dbMob);
-			Level = dbMob.Level;
+			AutoSetStats(); // Uses level and npctemplate (should be null at this point).
 			m_health = MaxHealth;
+			LootListID = dbMob.LootListID;
 			MeleeDamageType = (eDamageType)dbMob.MeleeDamageType;
 
 			if (MeleeDamageType == 0)
@@ -1282,14 +1270,20 @@ namespace DOL.GS
 				NPCTemplate = template as NpcTemplate;
 				HandleTemplateOnlyProperties();
 				HandleLevelFromNewTemplate();
+				AutoSetStats();
 				HandleSpells();
 				HandleStyles();
 				HandleAbilities();
 			}
 			else
 			{
-				HandleLevel();
-				HandleSpells();
+				if (HandleLevel())
+				{
+					// If the level has changed.
+					AutoSetStats();
+					HandleSpells();
+					// Styles and abilities currently don't need to be refreshed.
+				}
 			}
 
 			// Everything below this point overwrites what is in the mob table.
@@ -1329,11 +1323,15 @@ namespace DOL.GS
 				if (template.ReplaceMobValues &&
 					_templateLevels != null &&
 					_templateLevels.Count > 0 &&
-					byte.TryParse(_templateLevels[Util.Random(0, _templateLevels.Count - 1)], out byte newLevel) &&
-					Level != newLevel)
+					byte.TryParse(_templateLevels[Util.Random(0, _templateLevels.Count - 1)], out byte newLevel))
 				{
-					Level = newLevel;
-					return true;
+					if (Level != newLevel)
+					{
+						Level = newLevel;
+						return true;
+					}
+
+					return false;
 				}
 
 				_templateLevels = null;
@@ -3117,8 +3115,11 @@ namespace DOL.GS
 			// Increase substantially the base interrupt timer duration for non player controlled NPCs
 			// so that they don't start attacking immediately after the attacker's melee swing interval.
 			// It makes repositioning them easier without having to constantly attack them.
-			if (Brain is not IControlledBrain controlledBrain || controlledBrain.GetPlayerOwner() == null)
-				duration += 2500;
+			if (attacker != this)
+			{
+				if (Brain is not IControlledBrain controlledBrain || controlledBrain.GetPlayerOwner() == null)
+					duration += 2500;
+			}
 
 			base.StartInterruptTimer(duration, attackType, attacker);
 		}
@@ -3137,10 +3138,7 @@ namespace DOL.GS
 			return interrupted;
 		}
 
-		public override bool StartInterruptTimerOnItselfOnMeleeAttack()
-		{
-			return false;
-		}
+		public override int SelfInterruptDurationOnMeleeAttack => AttackSpeed(ActiveWeapon) / 2;
 
 		/// <summary>
 		/// The time to wait before each mob respawn

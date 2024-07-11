@@ -33,17 +33,7 @@ namespace DOL.GS
 					return false;
 			}
 			INpcTemplate npcTemplate = NpcTemplateMgr.GetTemplate(700000001);
-			if (npcTemplate != null)
-			{
-				LoadTemplate(npcTemplate);
-				Strength = npcTemplate.Strength;
-				Dexterity = npcTemplate.Dexterity;
-				Constitution = npcTemplate.Constitution;
-				Quickness = npcTemplate.Quickness;
-				Piety = npcTemplate.Piety;
-				Intelligence = npcTemplate.Intelligence;
-				Empathy = npcTemplate.Empathy;
-			}
+			LoadTemplate(npcTemplate);
 
 			MorganaBrain sbrain = new MorganaBrain();
 			SetOwnBrain(sbrain);
@@ -300,13 +290,6 @@ namespace DOL.GS
 		{
 			INpcTemplate npcTemplate = NpcTemplateMgr.GetTemplate(700000009);
 			LoadTemplate(npcTemplate);
-			Strength = npcTemplate.Strength;
-			Dexterity = npcTemplate.Dexterity;
-			Constitution = npcTemplate.Constitution;
-			Quickness = npcTemplate.Quickness;
-			Piety = npcTemplate.Piety;
-			Intelligence = npcTemplate.Intelligence;
-			Empathy = npcTemplate.Empathy;
 			++Morgana.BechardCount;
 			BechardKilled = false;
 
@@ -461,13 +444,6 @@ namespace DOL.GS
 		{
 			INpcTemplate npcTemplate = NpcTemplateMgr.GetTemplate(700000008);
 			LoadTemplate(npcTemplate);
-			Strength = npcTemplate.Strength;
-			Dexterity = npcTemplate.Dexterity;
-			Constitution = npcTemplate.Constitution;
-			Quickness = npcTemplate.Quickness;
-			Piety = npcTemplate.Piety;
-			Intelligence = npcTemplate.Intelligence;
-			Empathy = npcTemplate.Empathy;
 			++Morgana.SilchardeCount;
 			SilchardeKilled = false;
 
