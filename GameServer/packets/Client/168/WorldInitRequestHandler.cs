@@ -57,6 +57,8 @@ namespace DOL.GS.PacketHandler.Client.v168
                     client.Player.PlayerSimType = ePlayerSimType.WIZARD_PBAOE;
                     System.Console.WriteLine($"Simmed player connected");
                 }
+                if (client.Account.PrivLevel > 0)
+                    client.Player.Stealth(true);
 
                 if (!charFound)
                 {
