@@ -766,10 +766,27 @@ namespace DOL.GS.Commands
 
 			if (mobName != "")
 			{
-				targetMob.Name = CheckName(mobName, client);
-				targetMob.LootListID = targetMob.Name;
-				targetMob.SaveIntoDatabase();
-				client.Out.SendMessage("Mob name changed to: " + targetMob.Name, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				if (targetMob.NPCTemplate != null && targetMob.NPCTemplate.ReplaceMobValues)
+				{
+					string oldValue = targetMob.NPCTemplate.Name;
+					targetMob.NPCTemplate.Name = CheckName(mobName, client);
+                    var allNpcs = WorldMgr.GetNPCsByTemplateId(targetMob.NPCTemplate.TemplateId);
+					foreach (GameNPC npc in allNpcs)
+					{
+						npc.LoadTemplate(targetMob.NPCTemplate, true);
+					}
+					targetMob.NPCTemplate.SaveIntoDatabase();
+					client.Out.SendMessage($"Changed {allNpcs.Count} mobs with the same npctemplate from name {oldValue} to {targetMob.NPCTemplate.Name}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+
+				}
+				else
+				{
+					targetMob.Name = CheckName(mobName, client);
+					targetMob.LootListID = targetMob.Name;
+					targetMob.SaveIntoDatabase();
+					client.Out.SendMessage("Mob name changed to: " + targetMob.Name, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				}
 			}
 			else
 			{
@@ -802,9 +819,25 @@ namespace DOL.GS.Commands
 				else
 				{
 
-                    targetMob.LootListID = lootListId;
-					targetMob.SaveIntoDatabase();
-                    client.Out.SendMessage($"Changed mob with name {targetMob.Name} and level {targetMob.Level} lootlistid to {lootListId}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+					if (targetMob.NPCTemplate != null)
+					{
+						string oldValue = targetMob.LootListID;
+						var allNpcs = WorldMgr.GetNPCsByTemplateId(targetMob.NPCTemplate.TemplateId);
+						foreach (GameNPC npc in allNpcs)
+						{
+							npc.LootListID = lootListId;
+                            npc.SaveIntoDatabase();
+                        }
+						client.Out.SendMessage($"Changed {allNpcs.Count} mobs with the same npctemplate from lootlist {oldValue} to {targetMob.LootListID}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+
+					}
+					else
+					{
+						targetMob.LootListID = lootListId;
+						targetMob.SaveIntoDatabase();
+						client.Out.SendMessage($"Changed mob with name {targetMob.Name} and level {targetMob.Level} lootlistid to {lootListId}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+					}
                 }
             }
             else
@@ -1495,18 +1528,39 @@ namespace DOL.GS.Commands
 
 		private void level(GameClient client, GameNPC targetMob, string[] args)
 		{
-			byte level;
 
-			if (args.Length > 2 && byte.TryParse(args[2], out level))
+			if (targetMob.NPCTemplate != null && targetMob.NPCTemplate.ReplaceMobValues)
 			{
-				targetMob.Level = level;
-				targetMob.SaveIntoDatabase();
-				client.Out.SendMessage("Mob level changed to: " + targetMob.Level, eChatType.CT_System, eChatLoc.CL_SystemWindow);
-			}
-			else
-			{
-				DisplaySyntax(client, args[1]);
-			}
+				Console.WriteLine($"huh");
+				string oldValue = targetMob.NPCTemplate.Level;
+				targetMob.NPCTemplate.Level = args[2];
+                var allNpcs = WorldMgr.GetNPCsByTemplateId(targetMob.NPCTemplate.TemplateId);
+                foreach (GameNPC npc in allNpcs)
+                {
+                    npc.LoadTemplate(targetMob.NPCTemplate, true);
+                }
+				targetMob.NPCTemplate.SaveIntoDatabase();
+                client.Out.SendMessage($"Changed {allNpcs.Count} mobs with the same npctemplate from Level {oldValue} to {targetMob.NPCTemplate.Level}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+
+            } 
+			else {
+
+                Console.WriteLine($"hsaduh");
+                byte level;
+
+                if (args.Length > 2 && byte.TryParse(args[2], out level))
+                {
+                    targetMob.Level = level;
+                    targetMob.SaveIntoDatabase();
+                    client.Out.SendMessage("Mob level changed to: " + targetMob.Level, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                }
+                else
+                {
+                    DisplaySyntax(client, args[1]);
+                }
+            }
+                
 		}
 
 		private void levela(GameClient client, GameNPC targetMob, string[] args)
@@ -2897,8 +2951,23 @@ namespace DOL.GS.Commands
 			{
 				DisplayMessage(client, "No template found for " + id, new object[] { });
 				return;
-			}
+            }
+            GameNPC mob = new GameNPC(template);
+            mob.X = client.Player.X;
+            mob.Y = client.Player.Y;
+            mob.Z = client.Player.Z;
+            mob.Heading = client.Player.Heading;
+            mob.CurrentRegion = client.Player.CurrentRegion;
+            mob.LoadedFromScript = false; // allow saving
 
+            var allNpcs = WorldMgr.GetNPCsByTemplateId(id);
+			mob.LootListID = allNpcs.Where(a => !string.IsNullOrEmpty(a.LootListID)).FirstOrDefault()?.LootListID;
+            mob.AddToWorld();
+            mob.SaveIntoDatabase();
+            DisplayMessage(client, "Created npc based on template " + id, new object[] { });
+
+
+            /*
 			if (targetMob == null)
 			{
 				GameNPC mob = new GameNPC(template);
@@ -2908,6 +2977,7 @@ namespace DOL.GS.Commands
 				mob.Heading = client.Player.Heading;
 				mob.CurrentRegion = client.Player.CurrentRegion;
 				mob.AddToWorld();
+				mob.SaveIntoDatabase();
 				DisplayMessage(client, "Created npc based on template " + id, new object[] { });
 			}
 			else
@@ -2915,10 +2985,11 @@ namespace DOL.GS.Commands
 				targetMob.LoadTemplate(template);
 				targetMob.BroadcastLivingEquipmentUpdate();
 				targetMob.NPCTemplate = template as NpcTemplate;
-				targetMob.SaveIntoDatabase();
+                mob.LoadedFromScript = false; // allow saving
+                targetMob.SaveIntoDatabase();
 				DisplayMessage(client, "Updated npc based on template " + id, new object[] { });
-			}
-		}
+			}*/
+        }
 
 		void npctCreate(GameClient client, GameNPC targetMob, string[] args)
 		{

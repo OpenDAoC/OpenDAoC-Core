@@ -709,6 +709,11 @@ namespace DOL.GS.ServerRules
 			if (player != null && player.Client.Account.PrivLevel > (uint)ePrivLevel.Player)
 				return true;
 
+			if ((item.SPD_ABS <= 20 || item.SPD_ABS >= 60) && item.Object_Type >= (int)eObjectType._FirstWeapon && item.Object_Type <= (int)eObjectType._LastWeapon)
+			{
+				return false;
+			}
+
 			// allow usage of all house items
 			if ((item.Object_Type == 0 || item.Object_Type >= (int)eObjectType._FirstHouse) && item.Object_Type <= (int)eObjectType._LastHouse)
 				return true;

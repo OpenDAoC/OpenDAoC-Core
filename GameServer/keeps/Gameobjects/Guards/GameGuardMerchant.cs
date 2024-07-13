@@ -410,8 +410,8 @@ namespace DOL.GS
 
 		#region NPCTemplate
 
-		public override void LoadTemplate(INpcTemplate template)
-		{
+		public override void LoadTemplate(INpcTemplate template, bool forceRefresh = false)
+        {
 			base.LoadTemplate(template);
 
 			if (template != null && string.IsNullOrEmpty(template.ItemsListTemplateID) == false)

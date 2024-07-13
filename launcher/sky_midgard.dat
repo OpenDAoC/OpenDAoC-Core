@@ -88,7 +88,7 @@ cloud_bot_speed2    = 12.0
 dawn_ambient_light = 157,127,167 ;248,166,255 ;light violet
 day_ambient_light = 178,208,255 ;204,224,255 ;skylight color
 dusk_ambient_light = 132,130,176
-night_ambient_light = 76,76,191
+night_ambient_light = 158,158,255
 
 dawn_ambient_light_amount = 0.4
 day_ambient_light_amount = 0.6  
@@ -103,7 +103,7 @@ night_dynamic_light = 255,255,255
 dawn_dynamic_light_amount = 0.5
 day_dynamic_light_amount = 0.5
 dusk_dynamic_light_amount = 0.65
-night_dynamic_light_amount = 0.10
+night_dynamic_light_amount = 0.50
 
 dawn_distance_fog  = 157,127,167 ;dusty purple
 day_distance_fog   = 184,201,229

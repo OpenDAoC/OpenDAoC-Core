@@ -62,6 +62,8 @@ namespace DOL.GS
 		protected byte m_visibleActiveWeaponSlot;
 		protected int m_factionid;
 
+		private DbNpcTemplate m_dbNpcTemplate;
+
 		/// <summary>
 		/// Constructs a new NpcTemplate
 		/// </summary>
@@ -71,7 +73,9 @@ namespace DOL.GS
 			if (data == null)
 				throw new ArgumentNullException("data");
 
-			m_templateId = data.TemplateId;
+            m_dbNpcTemplate = data;
+
+            m_templateId = data.TemplateId;
             m_translationId = data.TranslationId;
 			m_name = data.Name;
             m_suffix = data.Suffix;
@@ -340,7 +344,15 @@ namespace DOL.GS
 		public string Name
 		{
 			get { return m_name; }
-			set { m_name = value; }
+			set
+			{
+				m_name = value;
+				if (m_dbNpcTemplate != null)
+				{
+					m_dbNpcTemplate.Name = value;
+
+				}
+			}
 		}
 
         /// <summary>
@@ -424,7 +436,16 @@ namespace DOL.GS
 		public string Level
 		{
 			get { return m_level; }
-			set { m_level = value; }
+			set
+			{
+				m_level = value;
+
+                if (m_dbNpcTemplate != null)
+                {
+                    m_dbNpcTemplate.Level = value;
+
+                }
+            }
 		}
 
 		public string EquipmentTemplateID
@@ -639,16 +660,25 @@ namespace DOL.GS
 
 		public virtual void SaveIntoDatabase()
 		{
+			if (m_dbNpcTemplate != null)
+			{
+				bool saved = GameServer.Database.SaveObject(m_dbNpcTemplate);
+				Console.WriteLine($"Saved template {saved} {m_dbNpcTemplate.TemplateId}");
+				return;
+			}
+
+
 			DbNpcTemplate tmp = GameServer.Database.FindObjectByKey<DbNpcTemplate>(TemplateId);
-			bool add = false;
+            bool add = false;
 
 			if (tmp == null)
 			{
 				tmp = new DbNpcTemplate();
 				add = true;
 			}
+            m_dbNpcTemplate = tmp;
 
-			if (TemplateId == 0)
+            if (TemplateId == 0)
 				tmp.TemplateId = GetNextFreeTemplateId();
 			else
 				tmp.TemplateId = TemplateId;
@@ -734,9 +764,15 @@ namespace DOL.GS
 			}
 
 			if (add)
-				GameServer.Database.AddObject(tmp);
+			{
+				bool added = GameServer.Database.AddObject(tmp);
+                Console.WriteLine($"added? {added}");
+            }
 			else
-				GameServer.Database.SaveObject(tmp);
+			{
+				bool saved = GameServer.Database.SaveObject(tmp);
+				Console.WriteLine($"Saved? {saved}");
+			}
 		}
 	}
 }

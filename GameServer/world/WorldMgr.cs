@@ -811,13 +811,19 @@ namespace DOL.GS
 				.SelectMany(objs => objs).ToList();
 		}
 
-		/// <summary>
-		/// Searches for all NPCs with the given type and realm in ALL regions!
-		/// </summary>
-		/// <param name="type"></param>
-		/// <param name="realm"></param>
-		/// <returns></returns>
-		public static List<GameNPC> GetNPCsByType(Type type, eRealm realm)
+        public static List<GameNPC> GetNPCsByTemplateId(int templateId)
+        {
+            return m_regions.Values.Select(r => r.Objects.OfType<GameNPC>().Where(npc => npc.NPCTemplate != null && npc.NPCTemplate.TemplateId == templateId))
+                .SelectMany(objs => objs).ToList();
+        }
+
+        /// <summary>
+        /// Searches for all NPCs with the given type and realm in ALL regions!
+        /// </summary>
+        /// <param name="type"></param>
+        /// <param name="realm"></param>
+        /// <returns></returns>
+        public static List<GameNPC> GetNPCsByType(Type type, eRealm realm)
 		{
 			return m_regions.Values.Select(r => r.Objects.OfType<GameNPC>().Where(npc => npc.Realm == realm && type.IsInstanceOfType(npc)))
 				.SelectMany(objs => objs).ToList();

@@ -1255,14 +1255,14 @@ namespace DOL.GS
 		private List<string> _templateSizes;
 		private List<string> _templateEquipmentIds;
 
-		public virtual void LoadTemplate(INpcTemplate template)
+		public virtual void LoadTemplate(INpcTemplate template, bool forceRefresh = false)
 		{
 			if (template == null)
 				return;
 
 			// Some properties don't have to be reloaded if we're reusing the same template.
 			// Some properties are also randomized and will be changed even if the template doesn't change.
-			bool isNewTemplate = NPCTemplate != template; 
+			bool isNewTemplate = NPCTemplate != template || forceRefresh; 
 
 			// We need the level to be set before assigning spells to scale pet spells.
 			if (isNewTemplate)
@@ -1276,8 +1276,9 @@ namespace DOL.GS
 				HandleAbilities();
 			}
 			else
-			{
-				if (HandleLevel())
+            {
+				HandleLevelFromNewTemplate();
+                if (HandleLevel())
 				{
 					// If the level has changed.
 					AutoSetStats();
@@ -2486,6 +2487,11 @@ namespace DOL.GS
 			if (!string.IsNullOrEmpty(logs))
 			{
 				list.Add($"Debug: {logs}");
+			}
+			if (player.Client.Account.PrivLevel >= (uint)ePrivLevel.GM)
+			{
+				list.Add($"Mob loot list: {this.LootListID}");
+
 			}
             return list;
 		}

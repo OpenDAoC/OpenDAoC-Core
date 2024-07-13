@@ -88,23 +88,23 @@ debug_storm_percent=1.0
 [lights_and_fog_clear]
 dawn_ambient_light =128,161,255 
 day_ambient_light =160,207,255
-dusk_ambient_light =166,166,255  
-night_ambient_light =76,76,191
+dusk_ambient_light =166,166,255 
+night_ambient_light =158,158,255
 
-dawn_ambient_light_amount =0.45
-day_ambient_light_amount =0.6
-dusk_ambient_light_amount =0.45
-night_ambient_light_amount =0.35
+dawn_ambient_light_amount =0.9
+day_ambient_light_amount =1.2
+dusk_ambient_light_amount =0.90
+night_ambient_light_amount =1.0
 
 dawn_dynamic_light =255,102,0
 day_dynamic_light =255,248,211
 dusk_dynamic_light =229,81,35
 night_dynamic_light =255,255,255
 
-dawn_dynamic_light_amount =0.6
-day_dynamic_light_amount =0.7
-dusk_dynamic_light_amount =0.6
-night_dynamic_light_amount =0.1
+dawn_dynamic_light_amount =1.2
+day_dynamic_light_amount =1.4
+dusk_dynamic_light_amount =1.2
+night_dynamic_light_amount =0.5
 
 dawn_distance_fog  =137,93,64 
 day_distance_fog   =102,153,199
@@ -117,10 +117,10 @@ day_ambient_light =255,255,255
 dusk_ambient_light =255,255,255
 night_ambient_light =255,255,255
 
-dawn_ambient_light_amount =0.35
-day_ambient_light_amount =0.6
-dusk_ambient_light_amount =0.35
-night_ambient_light_amount =0.2
+dawn_ambient_light_amount =0.70
+day_ambient_light_amount =1.2
+dusk_ambient_light_amount =0.7
+night_ambient_light_amount =0.5
 
 dawn_dynamic_light =255,255,255
 day_dynamic_light =255,255,255

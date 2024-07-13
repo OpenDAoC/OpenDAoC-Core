@@ -88,12 +88,12 @@ cloud_bot_speed2    =9.0
 dawn_ambient_light =128,161,255
 day_ambient_light =178,208,255
 dusk_ambient_light =166,166,255  
-night_ambient_light =76,76,191
+night_ambient_light =158,158,255
 
 dawn_ambient_light_amount =0.90
 day_ambient_light_amount =1.0
 dusk_ambient_light_amount =0.90
-night_ambient_light_amount =0.70
+night_ambient_light_amount =1.0
 
 dawn_dynamic_light =255,102,0
 day_dynamic_light =255,225,178 
@@ -102,8 +102,8 @@ night_dynamic_light =255,255,255
 
 dawn_dynamic_light_amount =0.65
 day_dynamic_light_amount =0.6
-dusk_dynamic_light_amount =0.65
-night_dynamic_light_amount =0.1
+dusk_dynamic_light_amount =0.8
+night_dynamic_light_amount =0.5
 
 dawn_distance_fog  =131,100,104
 day_distance_fog   =141,170,217
@@ -116,10 +116,10 @@ day_ambient_light =255,255,255
 dusk_ambient_light =255,255,255
 night_ambient_light =255,255,255
 
-dawn_ambient_light_amount =0.35
-day_ambient_light_amount =0.6
-dusk_ambient_light_amount =0.35
-night_ambient_light_amount =0.2
+dawn_ambient_light_amount =0.5
+day_ambient_light_amount =0.7
+dusk_ambient_light_amount =0.5
+night_ambient_light_amount =0.3
 
 dawn_dynamic_light =255,255,255
 day_dynamic_light =255,255,255
