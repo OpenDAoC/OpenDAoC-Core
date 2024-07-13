@@ -9,6 +9,7 @@ using DOL.GS.Effects;
 using DOL.GS.PacketHandler;
 using DOL.GS.PlayerClass;
 using DOL.GS.Quests.Triggers;
+using DOL.GS.RealmAbilities;
 using DOL.GS.ServerProperties;
 using DOL.GS.SkillHandler;
 using DOL.Language;
@@ -2580,14 +2581,9 @@ namespace DOL.GS.Spells
 					hitChance += (int)effect.SpellHandler.Spell.Value;
 			}
 
-			// Check for active RAs.
-			if (m_caster.effectListComponent.ContainsEffectForEffectType(eEffect.MajesticWill))
-			{
-				ECSGameEffect effect = m_caster.effectListComponent.GetAllEffects().FirstOrDefault(e => e.EffectType == eEffect.MajesticWill);
-
-				if (effect != null)
-					hitChance += (int)effect.Effectiveness * 5;
-			}
+			AtlasOF_MajesticWill raMagesticWill = m_caster.GetAbility<AtlasOF_MajesticWill>();
+			if (raMagesticWill != null)
+				hitChance += raMagesticWill.GetAmountForLevel(raMagesticWill.Level);
 
 			return hitChance;
 		}

@@ -6,67 +6,57 @@ using DOL.GS.Spells;
 namespace DOL.GS.RealmAbilities
 {
 
-    public class AtlasOF_MajesticWill : TimedRealmAbility
-    {
-        public AtlasOF_MajesticWill(DbAbility dba, int level) : base(dba, level) { }
-        
-        int m_duration = 60000; // 30s
+    public class AtlasOF_MajesticWill : RAPropertyEnhancer
+	{
+        public AtlasOF_MajesticWill(DbAbility dba, int level) : base(dba, level, eProperty.Undefined) { }
 
-        public override int MaxLevel { get { return 3; } }
-        public override int CostForUpgrade(int currentLevel) { return AtlasRAHelpers.GetCommonUpgradeCostFor3LevelsRA(currentLevel); }
-        public override int GetReUseDelay(int level) { return 1800; } // 30 mins
+        public override int MaxLevel { get { return 9; } }
+        public override int CostForUpgrade(int currentLevel)
+		{
+			switch (currentLevel)
+			{
+				case 0: return 1;
+				case 1: return 1;
+				case 2: return 1;
+				case 3: return 2;
+				case 4: return 2;
+				case 5: return 2;
+				case 6: return 3;
+				case 7: return 3;
+				case 8: return 3;
+				default: return 1000;
+			}
+		}
 
-        public override void Execute(GameLiving living)
-        {
-            GamePlayer player = living as GamePlayer;
-            if (CheckPreconditions(living, DEAD | SITTING | MEZZED | STUNNED)) return;
+		public override int GetAmountForLevel(int level)
+		{
+			if (level < 1) { return 0; }
+			switch (level)
+			{
+				case 1: return 1;
+				case 2: return 2;
+				case 3: return 3;
+				case 4: return 4;
+				case 5: return 5;
+				case 6: return 6;
+				case 7: return 7;
+				case 8: return 8;
+				case 9: return 9;
 
-            DisableSkill(living);
+				default: return 0;
+			}
+		}
+		protected override string ValueUnit { get { return "%"; } }
 
-            new AtlasOF_MajesticWillECSEffect(new ECSGameEffectInitParams(player, m_duration, Level, CreateSpell(living)));
-        }
-        
-        private SpellHandler CreateSpell(GameLiving owner)
-        {
-            DbSpell tmpSpell = new DbSpell();
-            tmpSpell.Name = "Majestic Will";
-            tmpSpell.Icon = 4239;
-            tmpSpell.ClientEffect = 7065;
-            tmpSpell.Damage = 0;
-            tmpSpell.DamageType = 0;
-            tmpSpell.Target = "Self";
-            tmpSpell.Radius = 0;
-            tmpSpell.Type = eSpellType.OffensiveProc.ToString();
-            tmpSpell.Value = 0;
-            tmpSpell.Duration = 60;
-            tmpSpell.Pulse = 0;
-            tmpSpell.PulsePower = 0;
-            tmpSpell.Power = 0;
-            tmpSpell.CastTime = 0;
-            tmpSpell.EffectGroup = 0; // stacks with other damage adds
-            tmpSpell.Range = 0;
-            tmpSpell.Description = "Your targets chance of resisting your spells is reduced by 5% per level per level of this ability for 60 seconds.";
-            SpellLine spellLine = new SpellLine("RAs", "RealmAbilities", "RealmAbilities", true);
-            SpellHandler tmpHandler = new SpellHandler(owner, new Spell(tmpSpell, 0) , spellLine); // make spell level 0 so it bypasses the spec level adjustment code
-            return tmpHandler;
-        }
-        
-        public override IList<string> DelveInfo
+		public override IList<string> DelveInfo
         {
             get
             {
                 var delveInfoList = new List<string>();
-                delveInfoList.Add("Your targets chance of resisting your spells is reduced by 5% per level per level of this ability for 60 seconds.");
-                delveInfoList.Add("Casting time: instant");
-
+                delveInfoList.Add("Your targets chance of resisting your spells is reduced by 1% per level per level of this ability");
+                delveInfoList.Add("Passive Ability");
                 return delveInfoList;
             }
-        }
-        
-        public override void AddEffectsInfo(IList<string> list)
-        {
-            list.Add("Your targets chance of resisting your spells is reduced by 5% per level per level of this ability for 60 seconds.");
-            list.Add("Casting time: instant");
         }
     }
 }
