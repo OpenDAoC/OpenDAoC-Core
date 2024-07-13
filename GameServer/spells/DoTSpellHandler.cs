@@ -325,8 +325,16 @@ namespace DOL.GS.Spells
         {
 			if (CriticalDamage > 0 || !firstTick)
 				return CriticalDamage;
+			int criticalChance = 0;
+			if (m_spellLine.KeyName == GlobalSpellsLines.Mundane_Poisons)
+			{
+				 criticalChance = Caster.DotCriticalChance;
+			}
+			else
+			{
+				criticalChance = Caster.SpellCriticalChance;
 
-			int criticalChance = Caster.DotCriticalChance;
+			}
 
 			if (criticalChance < 0)
 				return 0;
