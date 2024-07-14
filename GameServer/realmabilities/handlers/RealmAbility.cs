@@ -130,7 +130,7 @@ namespace DOL.GS.RealmAbilities
 
 		public override bool CheckRequirement(GamePlayer player)
 		{
-			return true;
+			return player.Level >=40;
 		}
 
 		public virtual int GetReUseDelay(int level)
