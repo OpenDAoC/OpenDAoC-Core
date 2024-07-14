@@ -13,7 +13,7 @@ namespace DOL.GS.RealmAbilities
         public AtlasOF_MysticCrystalLoreAbility(DbAbility dba, int level) : base(dba, level) { }
         public override bool CheckRequirement(GamePlayer player)
         {
-            return player.Level >= 40;
+            return true;
         }
         public override int CostForUpgrade(int currentLevel) { return AtlasRAHelpers.GetCommonUpgradeCostFor3LevelsRA(currentLevel); }
         
