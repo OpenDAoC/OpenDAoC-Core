@@ -103,7 +103,7 @@ night_dynamic_light = 255,255,255
 dawn_dynamic_light_amount = 0.5
 day_dynamic_light_amount = 0.5
 dusk_dynamic_light_amount = 0.65
-night_dynamic_light_amount = 0.50
+night_dynamic_light_amount = 0.2
 
 dawn_distance_fog  = 157,127,167 ;dusty purple
 day_distance_fog   = 184,201,229
