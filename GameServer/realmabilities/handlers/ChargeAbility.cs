@@ -4,72 +4,71 @@ using DOL.GS;
 using DOL.GS.PacketHandler;
 using DOL.GS.Effects;
 using DOL.Database;
+using DOL.GS.Spells;
+using static System.Net.Mime.MediaTypeNames;
 
 namespace DOL.GS.RealmAbilities
 {
-	public class ChargeAbility : TimedRealmAbility
+	public class ChargeAbility : TimedRealmAbility, ISpellCastingAbilityHandler
 	{
 		public const int DURATION = 15000;
+		public const int SPEED_DURATION = 5000;
 
+		private DbSpell m_speed_dbspell;
+		private Spell m_speed_spell = null;
+		private SpellLine m_speed_spellline;
+		private GamePlayer m_player;
 		public ChargeAbility(DbAbility dba, int level) : base(dba, level) { }
+
+		public Spell Spell { get { return m_speed_spell; } }
+		public SpellLine SpellLine { get { return m_speed_spellline; } }
+		public Ability Ability { get { return this; } }
 
 		// no charge when snared
 		public override bool CheckPreconditions(GameLiving living, long bitmask)
 		{
 			lock (living.EffectList)
 			{
-				//foreach (IGameEffect effect in living.EffectList)
-				//{
-				//	if (effect is GameSpellEffect)
-				//	{
-				//		GameSpellEffect oEffect = (GameSpellEffect)effect;
-				//		if (oEffect.Spell.SpellType.ToString().ToLower().IndexOf("speeddecrease") != -1 && oEffect.Spell.Value != 99)
-				//		{
-				//			GamePlayer player = living as GamePlayer;
-				//			if (player != null) player.Out.SendMessage("You may not use this ability while snared!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-				//			return true;
-				//		}
-				//	}
-				//}
 				var effect = EffectListService.GetSpellEffectOnTarget(living, eEffect.MovementSpeedDebuff);
 				if (effect != null && effect.SpellHandler.Spell.Value != 99)
-                {
+				{
 					GamePlayer player = living as GamePlayer;
-                    if (player != null) player.Out.SendMessage("You may not use this ability while snared!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    return true;
-                }
+					if (player != null) player.Out.SendMessage("You may not use this ability while snared!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+					return true;
+				}
 			}
 			return base.CheckPreconditions(living, bitmask);
 		}
-		
+
+
+		public virtual void CreateSpell()
+		{
+			m_speed_spell = SkillBase.GetSpellByID(30678);
+			m_speed_spellline = new SpellLine("RAs", "RealmAbilities", "RealmAbilities", true);
+		}
 		public override void Execute(GameLiving living)
 		{
 			if (living == null) return;
 			if (CheckPreconditions(living, DEAD | SITTING | MEZZED | STUNNED)) return;
 			if (living.TargetObject == null || living.TargetObject is not GamePlayer ||
-			    (living.TargetObject is GamePlayer enemy && enemy.Realm == living.Realm))
+				(living.TargetObject is GamePlayer enemy && enemy.Realm == living.Realm))
 			{
 				if(living is GamePlayer p)p.Out.SendMessage($"You can only charge enemy players.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return;
 			}
+			if (living is GamePlayer player)
+				m_player = player;
 
-			//if (living.TempProperties.getProperty("Charging", false)
-			//	|| living.EffectList.CountOfType(typeof(SpeedOfSoundEffect), typeof(ArmsLengthEffect), typeof(ChargeEffect)) > 0)
-			//{
-			//	if (living is GamePlayer)
-			//		((GamePlayer)living).Out.SendMessage("You already an effect of that type!", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
-			//	return;
-			//}
 			ChargeECSGameEffect charge = (ChargeECSGameEffect)EffectListService.GetEffectOnTarget(living, eEffect.Charge);
-			//ChargeEffect charge = living.EffectList.GetOfType<ChargeEffect>();
 			if (charge != null)
 				charge.Cancel(false);
-			//if (living is GamePlayer)
-			//	((GamePlayer)living).Out.SendUpdateMaxSpeed();
 
-			//new ChargeEffect().Start(living);
+			CreateSpell();
+
 			new ChargeECSGameEffect(new ECSGameEffectInitParams(living, DURATION, 1, null));
-			DisableSkill(living);
+
+			if (m_speed_spell != null)
+				m_player.CastSpell(m_speed_spell, m_speed_spellline, this);
 		}
 
 		public override int GetReUseDelay(int level)
@@ -99,27 +98,29 @@ namespace DOL.GS.RealmAbilities
 				return 600;
 			}*/
 		}
+		public override int MaxLevel { get { return 1; } }
 
 		public override bool CheckRequirement(GamePlayer player)
 		{
-			return player.Level >= 45;
+			return player.Level >= 40;
 		}
 
 		public override void AddDelve(ref MiniDelveWriter w)
 		{
-			w.AddKeyValuePair("Charge: ", "Target does not consume endurance while sprinting for the duration.");
+			w.AddKeyValuePair("Charge: ", "Target does not consume endurance while sprinting for the duration. and Recieves a 135% speed boost");
 		}
 		
 		public override void AddEffectsInfo(IList<string> list)
 		{
 			list.Add("Target: Self");
-			list.Add("Duration: 60 sec");
+			list.Add("Duration: 15 sec - Sprint cost");
+			list.Add("Duration: 5 sec - Speed Boost");
 			list.Add("Casting time: instant");
 		}
 
 		public override void AddReUseDelayInfo(IList<string> list)
 		{
-			list.Add("Re-Use Time: 15 minutes");
+			list.Add("Re-Use Time: 5 minutes");
 		}
 	}
 }
