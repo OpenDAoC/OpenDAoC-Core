@@ -4,6 +4,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
+using DOL.Database;
 using DOL.GS;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
@@ -860,6 +861,10 @@ namespace DOL.AI.Brain
 
                 if (!casted && Body.CanCastMiscSpells)
                     casted = CheckDefensiveSpells(Body.MiscSpells);
+                if (Body is TurretPet turretBody && turretBody.TurretSpell != null)
+                {
+                    casted = CheckDefensiveSpells(new List<Spell>() { turretBody.TurretSpell });
+                }
             }
             else if (type is eCheckSpellType.Offensive)
             {
@@ -868,6 +873,10 @@ namespace DOL.AI.Brain
 
                 if (Body.CanCastHarmfulSpells)
                     casted = CheckOffensiveSpells(Body.HarmfulSpells);
+                if (Body is TurretPet offenceTurretBody && offenceTurretBody.TurretSpell != null)
+                {
+                    casted = CheckOffensiveSpells(new List<Spell>() { offenceTurretBody.TurretSpell });
+                }
             }
 
             return casted || Body.IsCasting;

@@ -160,6 +160,7 @@ namespace DOL.GS
         Ichor,
         BGBolster,
         DownLevel,
+        SeveringTheTether,
 
 
         HeatColdMatterDebuff,

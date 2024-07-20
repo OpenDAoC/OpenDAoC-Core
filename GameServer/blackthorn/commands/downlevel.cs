@@ -91,7 +91,7 @@ namespace DOL.GS.Commands
                         player.EffectList.CancelAll();
                         if (player.ControlledBrain != null)
                         {
-                            player.CommandNpcRelease();
+                            player.CommandNpcRelease(true);
                         }
 
 

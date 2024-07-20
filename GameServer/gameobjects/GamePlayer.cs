@@ -1013,7 +1013,7 @@ namespace DOL.GS
                 mychatgroup.RemovePlayer(this);
 
             if (ControlledBrain != null)
-                CommandNpcRelease();
+                CommandNpcRelease(true);
 
             if (SiegeWeapon != null)
                 SiegeWeapon.ReleaseControl();
@@ -7001,7 +7001,7 @@ namespace DOL.GS
             }
 
             if (this.ControlledBrain != null)
-                CommandNpcRelease();
+                CommandNpcRelease(true);
 
             if (this.SiegeWeapon != null)
                 SiegeWeapon.ReleaseControl();
@@ -9027,7 +9027,7 @@ namespace DOL.GS
                 CurrentRegion.Notify(RegionEvent.PlayerLeave, CurrentRegion, new RegionPlayerEventArgs(this));
 
                 if (ControlledBrain != null)
-                    CommandNpcRelease();
+                    CommandNpcRelease(true);
             }
             else
             {
@@ -13281,9 +13281,16 @@ namespace DOL.GS
         /// Releases controlled object
         /// (delegates to CharacterClass)
         /// </summary>
-        public virtual void CommandNpcRelease()
+        public virtual void CommandNpcRelease(bool force = false)
         {
-            CharacterClass.CommandNpcRelease();
+			IControlledBrain npc = ControlledBrain;
+
+			if (!force && npc.Body.IsConfused)
+			{
+				Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.CommandNpcAttack.IsConfused", npc.Body.Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+			CharacterClass.CommandNpcRelease();
         }
 
         /// <summary>
