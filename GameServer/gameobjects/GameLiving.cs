@@ -31,8 +31,6 @@ namespace DOL.GS
 		private static readonly log4net.ILog log = log4net.LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
 		public static int IN_COMBAT_DURATION = 10000;
 
-		public int UsedConcentration;
-
 		public ConcurrentDictionary<eSpellType, Spell> ActivePulseSpells { get; } = new();
 
 		#region Combat
@@ -1158,13 +1156,6 @@ namespace DOL.GS
 					}
 				}
 			}
-		}
-
-		/// <summary>
-		/// When a ranged attack is finished this is called in order to check LOS for next attack
-		/// </summary>
-		public virtual void RangedAttackFinished()
-		{
 		}
 
 		/// <summary>

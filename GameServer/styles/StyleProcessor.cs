@@ -340,21 +340,17 @@ namespace DOL.GS.Styles
 				}
 				else
 				{
-					bool staticGrowth = style.StealthRequirement; // Static growth is not a function of (effective) weapon speed.
-					double talyGrowth = style.GrowthRate;
-					double talySpec = living.GetModifiedSpecLevel(style.Spec);
+					double spec = living.GetModifiedSpecLevel(style.Spec);
 					if (living is GamePlayer btp && btp.Bolstered)
 					{
 						int skillBonus = btp.BolsterLevel / 5 + 1;
-						talySpec = btp.BolsterLevel + skillBonus;
+						spec = btp.BolsterLevel + skillBonus;
 
                     }
-					double talySpeed = living.attackComponent.AttackSpeed(weapon) * 0.001;
 
-					if (staticGrowth)
+					// Stealth openers are unaffected by weapon speed.
+					if (style.StealthRequirement)
 					{
-						int spec = Math.Min(living.LevelToUse, living.GetModifiedSpecLevel(style.Spec));
-
 						switch (style.ID)
 						{
 							case 335: //Backstab I
@@ -393,7 +389,9 @@ namespace DOL.GS.Styles
 					}
 					else
 					{
-						double modifiedGrowthRate = talyGrowth * talySpec * talySpeed / unstyledDamageCap;
+						double growthRate = style.GrowthRate;
+						double attackSpeed = living.attackComponent.AttackSpeed(weapon) * 0.001;
+						double modifiedGrowthRate = growthRate * spec * attackSpeed / unstyledDamageCap;
 						styleDamage = modifiedGrowthRate * unstyledDamage;
 
 
@@ -403,7 +401,7 @@ namespace DOL.GS.Styles
 
 						// Force styles do at least 1 damage to make level 2 styles actually do something.
 						// Don't forget to ignore the cap. Do it only if the style has a GR.
-						if (styleDamage < 1 && talyGrowth > 0)
+						if (styleDamage < 1 && growthRate > 0)
 						{
 							styleDamage = 1;
 							styleDamageCap = 0;

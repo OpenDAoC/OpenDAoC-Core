@@ -17,9 +17,9 @@ namespace DOL.GS.Spells
             return new NearsightECSGameEffect(initParams);
         }
 
-        protected override int CalculateEffectDuration(GameLiving target, double effectiveness)
+        protected override int CalculateEffectDuration(GameLiving target)
         {
-            int baseDur = base.CalculateEffectDuration(target, effectiveness);
+            int baseDur = base.CalculateEffectDuration(target);
 			if (target is BTPlayer p)
 			{
 				if (p.Bolstered)
