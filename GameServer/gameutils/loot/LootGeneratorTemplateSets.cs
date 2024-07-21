@@ -39,6 +39,10 @@ namespace DOL.GS
             get;
             set;
         }
+        public byte Realm {
+            get;
+            set;
+        }
     }
     /// <summary>
     /// TemplateLootGenerator
@@ -159,23 +163,27 @@ namespace DOL.GS
                         {
                             //  m_lootTemplates[mob.LootListID.ToLower()];
 
-                            List<DbItemTemplate> items = new List<DbItemTemplate>();
+                           // List<DbItemTemplate> items = new List<DbItemTemplate>();
+                            List<LootListSetItem> listItems = new List<LootListSetItem>();
                             foreach (var lootTemplate in kvp.Value.Values)
                             {
                                 DbItemTemplate drop =
                                     GameServer.Database.FindObjectByKey<DbItemTemplate>(lootTemplate.ItemTemplateID);
                                 if (drop == null) continue;
 
-                                items.Add(drop);
+                                //items.Add(drop);
+                                listItems.Add(new LootListSetItem()
+                                {
+                                    Item = drop,
+                                    Realm = lootTemplate.Realm,
+                                    LastDropTime = GameLoop.GameLoopTime
+                                });
+
                             }
                             LootListSets.Add(new LootListSet()
                             {
                                 LootListID = kvp.Key.ToLower(),
-                                Items = items.Select(a => new LootListSetItem()
-                                {
-                                    Item = a,
-                                    LastDropTime = GameLoop.GameLoopTime
-                                }).ToList()
+                                Items = listItems
                             });
                         }
                     }
@@ -393,6 +401,7 @@ namespace DOL.GS
                 {
                     var item = set.Items.Where(a => !addedItems.Contains(a.Item.Id_nb)).OrderBy(a => a.TotalDrops).Take(2).OrderBy(a => System.Guid.NewGuid()).FirstOrDefault();
                     if (item == null) continue;
+                  
                     item.TotalDrops += 1;
                     loot.Add(item.Item);
                     addedItems.Add(item.Item.Id_nb);
@@ -507,19 +516,23 @@ namespace DOL.GS
                         }
                         foreach (var item in set.Items)
                         {
-                            DbItemTemplate drop = item.Item;
+                            if (item.Realm == 0 || item.Realm == (byte)killer.Realm)
+                            {
+                                DbItemTemplate drop = item.Item;
 
-                            if (drop != null && (drop.Realm == (int) player.Realm || drop.Realm == 0 ||
-                                                    player.CanUseCrossRealmItems))
-                            {
-                               
-                                loot.AddToSet(drop, 1);
-                            } else
-                            {
-                                if (drop == null)
+                                if (drop != null && (drop.Realm == (int)player.Realm || drop.Realm == 0 ||
+                                                        player.CanUseCrossRealmItems))
                                 {
-                                    Console.WriteLine($"nulleh");
 
+                                    loot.AddToSet(drop, 1);
+                                }
+                                else
+                                {
+                                    if (drop == null)
+                                    {
+                                        Console.WriteLine($"nulleh");
+
+                                    }
                                 }
                             }
                         }

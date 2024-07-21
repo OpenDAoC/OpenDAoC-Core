@@ -63,6 +63,13 @@ namespace DOL.Database
 				Dirty = true;
 				m_count = value;
 			}
-		}
-	}
+        }
+
+        [DataElement(AllowDbNull = false)]
+        public byte Realm
+        {
+			get;
+			set;
+        }
+    }
 }
