@@ -42,7 +42,7 @@ namespace DOL.GS.PropertyCalc
 				-living.AbilityBonus[(int)property];
 
 			if (living.HasAbility(Abilities.Stoicism))
-				percent -= 25;
+				percent -= 20;
 
 			return Math.Max(1, percent);
 		}

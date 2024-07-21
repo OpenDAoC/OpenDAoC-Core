@@ -31,9 +31,9 @@ namespace DOL.GS.PropertyCalc
             if (regen == 0 && player != null)
                 regen++;
 
-            AtlasOF_RAEndRegenEnhancer raTireless = living.GetAbility<AtlasOF_RAEndRegenEnhancer>();
+            bool hasTireless = living.HasAbility(Abilities.Tireless);
 
-            if (raTireless != null)
+            if (hasTireless)
                 regen++;
 
             /*    Patch 1.87 - COMBAT AND REGENERATION CHANGES
@@ -58,7 +58,7 @@ namespace DOL.GS.PropertyCalc
                 if (regenBuff > 0)
                     regen = regenBuff;
 
-                if (player != null && raTireless != null)
+                if (player != null && hasTireless)
                     regen++;
             }
 

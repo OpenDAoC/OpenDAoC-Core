@@ -21,8 +21,10 @@ namespace DOL.GS.RealmAbilities
 
 		public override int CostForUpgrade(int level) { return 10; }
 
-		public override bool CheckRequirement(GamePlayer player) { return true; }
-
+		public override bool CheckRequirement(GamePlayer player)
+		{
+			return true;
+		}
 		public override void Execute(GameLiving living)
 		{
 			if (CheckPreconditions(living, DEAD | SITTING | MEZZED | STUNNED)) return;
