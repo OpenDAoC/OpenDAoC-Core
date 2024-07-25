@@ -51,7 +51,7 @@ namespace DOL.GS.Trainer
 			// check if class matches.
 			if (player.CharacterClass.ID == (int) TrainedClass)
 			{
-                player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "BardTrainer.Interact.Text2", this.Name), eChatType.CT_System, eChatLoc.CL_PopupWindow);
+                player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "BardTrainer.Interact.Text2", this.Name,  player.GetName(0, false)), eChatType.CT_System, eChatLoc.CL_PopupWindow);
 			}
 			else
 			{
@@ -80,17 +80,18 @@ namespace DOL.GS.Trainer
 		/// <returns></returns>
 		public override bool WhisperReceive(GameLiving source, string text)
 		{
-			if (!base.WhisperReceive(source, text)) return false;
-			GamePlayer player = source as GamePlayer;
-			
-			switch (text) {
-				case "song":
-					// promote player to other class
-					if (CanPromotePlayer(player)) {
-						PromotePlayer(player, (int)eCharacterClass.Bard, "Welcome then, " + source.GetName(0, false) + ", to the Bard's life. Here, take this. Keep it well, " + source.GetName(0, false) + ", for the tools of our trade can be quite expensive.", null);
-						player.ReceiveItem(this,WEAPON_ID1);
-					}
-					break;
+            if (!base.WhisperReceive(source, text)) return false;
+            GamePlayer player = source as GamePlayer;
+            String lowerCase = text.ToLower();
+            
+            if (lowerCase == LanguageMgr.GetTranslation(player.Client.Account.Language, "BardTrainer.WhisperReceiveCase.Text1"))
+            {	
+                // promote player to other class
+                if (CanPromotePlayer(player)) 
+                { 
+                    PromotePlayer(player, (int)eCharacterClass.Bard, "Welcome then, " + source.GetName(0, false) + ", to the Bard's life. Here, take this. Keep it well, " + source.GetName(0, false) + ", for the tools of our trade can be quite expensive.", null); 
+                    player.ReceiveItem(this,WEAPON_ID1);
+                }
 			}
 			return true;
 		}
