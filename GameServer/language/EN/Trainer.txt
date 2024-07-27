@@ -30,6 +30,7 @@ PaladinTrainer.Interact.Text2:              {0} says: 'A Paladin's honor and dut
 PaladinTrainer.Interact.Text3:
 PaladinTrainer.Interact.Text4:
 PaladinTrainer.WhisperReceive.Text1:        Welcome, {0}. You are now a Paladin. Take this gift to aid you in your noble quest. May your sword and spirit be ever strong.
+PaladinTrainer.WhisperReceive.Text2:        Very well then! Choose your weapon, and your initiation into the Church of Albion will be complete. Would you prefer to wield a [crushing weapon], a [slashing weapon], a [thrusting weapon], or a [two-handed weapon]?
 PaladinTrainer.WhisperReceiveCase.Text1:    path of chivalry
 
 # /WizardTrainer
@@ -78,6 +79,7 @@ MercenaryTrainer.Interact.Text2:            {0} says: 'A Mercenary must be adapt
 MercenaryTrainer.Interact.Text3:
 MercenaryTrainer.Interact.Text4:
 MercenaryTrainer.WhisperReceive.Text1:      Welcome, {0}. You are now a Mercenary. Take this gift to aid you in your battles. Fight with skill and honor.
+MercenaryTrainer.WhisperReceive.Text2:      Very well then! Choose your weapon, and your initiation into the ranks of the Mercenaries will be complete. Would you prefer a [slashing weapon], a [thrusting weapon], or a [crushing weapon]?
 MercenaryTrainer.WhisperReceiveCase.Text1:  path of war
 
 # /ScoutTrainer
@@ -91,11 +93,11 @@ ScoutTrainer.WhisperReceiveCase.Text1:      path of the hawk
 # /InfiltratorTrainer
 InfiltratorTrainer.Interact.Text1:              {0} says: 'Infiltrators are masters of stealth and subterfuge, excelling in sneaking behind enemy lines and striking with deadly precision. They are skilled in the use of daggers and poisons, making them formidable assassins. Do you wish to be trained as an Infiltrator and follow the [Path of Shadows]?'
 InfiltratorTrainer.Interact.Text2:              {0} says: 'Patience and precision are the keys to an Infiltrator's success, {1}. Hone your skills and strike when the moment is right.'
-InfiltratorTrainer.Interact.Text3:
+InfiltratorTrainer.Interact.Text3:              
 InfiltratorTrainer.Interact.Text4:
 InfiltratorTrainer.WhisperReceive.Text1:        Welcome, {0}. You are now an Infiltrator. Take this gift to aid you in your covert operations. May your steps be silent and your strikes lethal.
+InfiltratorTrainer.WhisperReceive.Text2:        As an Infiltrator, you must choose your weapon wisely. Would you prefer to wield a [slashing weapon] or a [thrusting weapon]?
 InfiltratorTrainer.WhisperReceiveCase.Text1:    path of shadows
-
 
 # /ArmsmanTrainer
 ArmsmanTrainer.Interact.Text1:              {0} says: 'Armsmen are the backbone of Albion’s military, excelling in the use of heavy armor and powerful weapons. They are formidable frontline fighters who can endure and dish out great damage. Do you wish to be trained as an Armsman and follow the [Path of Valor]?'
@@ -103,6 +105,7 @@ ArmsmanTrainer.Interact.Text2:              {0} says: 'Strength and endurance ar
 ArmsmanTrainer.Interact.Text3:
 ArmsmanTrainer.Interact.Text4:
 ArmsmanTrainer.WhisperReceive.Text1:        Welcome, {0}. You are now an Armsman. Take this gift to aid you in your battles. May your strength and valor lead you to victory.
+ArmsmanTrainer.WhisperReceive.Text2:        Very well then! Choose your weapon, and your initiation into the ranks of the Armsmen will be complete. Would you prefer a [slashing weapon], a [thrusting weapon], a [crushing weapon], or a [polearm weapon]?
 ArmsmanTrainer.WhisperReceiveCase.Text1:    path of valor
 
 # /ReaverTrainer
@@ -111,6 +114,7 @@ ReaverTrainer.Interact.Text2:               {0} says: 'Master the balance betwee
 ReaverTrainer.Interact.Text3:
 ReaverTrainer.Interact.Text4:
 ReaverTrainer.WhisperReceive.Text1:         Welcome, {0}. You are now a Reaver. Take this gift to aid you in your quest for retribution. May your strikes be deadly and your spirit unyielding.
+ReaverTrainer.WhisperReceive.Text2:         Very well then! Choose your weapon, and your initiation into the Church of Albion will be complete. Would you prefer a flexible [slashing weapon] or a flexible [crushing weapon]?
 ReaverTrainer.WhisperReceiveCase.Text1:     path of retribution
 
 ## Hibernia
