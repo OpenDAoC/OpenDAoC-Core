@@ -83,18 +83,17 @@ namespace DOL.GS.Trainer
             if (!base.WhisperReceive(source, text)) return false;
             GamePlayer player = source as GamePlayer;
             String lowerCase = text.ToLower();
-            
+
             if (lowerCase == LanguageMgr.GetTranslation(player.Client.Account.Language, "EldritchTrainer.WhisperReceiveCase.Text1"))
-            {	
+            {
                 // promote player to other class
-                if (CanPromotePlayer(player)) 
-                { 
-                    PromotePlayer(player, (int)eCharacterClass.Eldritch, "I can give you the gift of knowledge, but wisdom you must seek on your own. I welcome you, " + source.GetName(0, false) + ". Here, take this welcoming gift. Use it wisely.", null); 
-                    player.ReceiveItem(this,WEAPON_ID1);
+                if (CanPromotePlayer(player))
+                {
+                    PromotePlayer(player, (int)eCharacterClass.Eldritch, LanguageMgr.GetTranslation(player.Client.Account.Language, "EldritchTrainer.WhisperReceive.Text1", player.GetName(0, false)), null);
+                    player.ReceiveItem(this, WEAPON_ID1);
                 }
-                
-			}
-			return true;
+            }
+            return true;
 		}
 	}
 }
