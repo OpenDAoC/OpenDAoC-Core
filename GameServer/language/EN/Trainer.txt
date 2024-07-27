@@ -113,34 +113,106 @@ RangerTrainer.Interact.Text4:
 RangerTrainer.WhisperReceive.Text1:         Welcome, {0}. You are now among the Rangers. Take this gift to help you navigate the wilds and strike your enemies from afar. May your aim be true.
 RangerTrainer.WhisperReceiveCase.Text1:     path of the wild
 
+
 ## Midgard
+# /BerserkerTrainer
+BerserkerTrainer.Interact.Text1:                {0} says: 'Berserkers are fierce warriors who channel their rage into devastating melee attacks. They can enter a frenzied state, increasing their damage output significantly. Do you wish to be trained as a Berserker and follow the [Path of Rage]?'
+BerserkerTrainer.Interact.Text2:                {0} says: 'To master the Berserker's fury, you must learn to control your anger, {1}. It is both your greatest weapon and your greatest challenge.'
+BerserkerTrainer.Interact.Text3:
+BerserkerTrainer.Interact.Text4:
+BerserkerTrainer.WhisperReceive.Text1:          Welcome, {0}. You are now a Berserker. Take this gift to aid you in unleashing your fury in battle. Fight with honor and rage.
+BerserkerTrainer.WhisperReceiveCase.Text1:      path of rage
+
 # /BonedancerTrainer
-BonedancerTrainer.Interact.Text1:			{0} sagt: "Willkommen junger Mystiker. Wollt Ihr etwas über den Gott Bogdar und die Knochentänzer zu erfahren? Er existierte schon vor den Göttern der Nordmänner. Bogdar ist der Totengott der Valkyn. Er beurteilt jeden tote Seele und entscheidet über ihr nächstes Leben. Bogdar gibt den Knochentänzern die Kraft, die Skelette toter Körper zu beleben und daraus Kreaturen herbeizurufen, die sie kontrollieren. In höheren Erfahrungsstufen können sie mehr als ein Skelett rufen, aber nur den Kommandanten befehligen. Alle Helfer werden dann von diesem kontrolliert. Stirbt er, werden alle Helfer zerstört; daher muss er dafür sorgen, dass der Kommandant am Leben bleibt. Später können Knochentänzer drei verschiedene Helfer rufen. Bis sie an Wissen und Macht gewonnen haben, können sie nur einen untoten Kommandanten beschwören, später aber verschiedene Helfer, je nach dem Pfad, den sie studieren. Wollt Ihr [dem Hause Bogdar beitreten] und den Pfad der Knochentänzer beschreiten?"
-BonedancerTrainer.Interact.Text2:		
-BonedancerTrainer.Interact.Text3:		
-BonedancerTrainer.Interact.Text4:		
-BonedancerTrainer.ReceiveItem.Text1:		
-BonedancerTrainer.WhisperReceive.Text1:			Bogdar heißt Euch mit einem Geschenk willkommen, {0}.
-BonedancerTrainer.WhisperReceiveCase.Text1:		dem hause bogdar beitreten
+BonedancerTrainer.Interact.Text1:               {0} says: 'Bonedancers can animate the skeletal remains of fallen warriors to fight for them. They command an array of undead minions to overwhelm their enemies. Do you wish to be trained as a Bonedancer and follow the [Path of Bone]?'
+BonedancerTrainer.Interact.Text2:               {0} says: 'Mastering the Bonedancer's art requires patience and control, {1}. Your minions are an extension of your will.'
+BonedancerTrainer.Interact.Text3:
+BonedancerTrainer.Interact.Text4:
+BonedancerTrainer.WhisperReceive.Text1:         Welcome, {0}. You are now a Bonedancer. Take this gift to aid you in commanding your undead army. May your minions serve you well.
+BonedancerTrainer.WhisperReceiveCase.Text1:     path of bone
 
-# /Spiritmaster
-SpiritmasterTrainer.Interact.Text1:			{0} sagt: "Willkommen! Seid Ihr hergekommen auf der Suche nach Wissen um die Königin der nordischen Unterwelt, Hel, und ihren Anhängern, den Geisterbeschwörern? Ihre göttliche Gunst gibt dem Geisterbeschwörer die Fähigkeit, die Geister gefallener Soldaten Midgards aus der Unterwelt an die Oberfläche zu rufen, um im Kampf gegen Albion und Hibernia zu helfen. Auch sind sie in der Lage, ihre Feinde zu schwächen und große Gruppen von ihnen mit ihren hypnotisierenden Flächenzaubern zu kontrollieren. Auch können sie lernen, ihre eigenen Geisterkämpfer zu stärken. Wollt Ihr Eurem Schicksal folgen und [dem Hause Hel beitreten]?"
-SpiritmasterTrainer.Interact.Text2:				
-SpiritmasterTrainer.Interact.Text3:				
-SpiritmasterTrainer.Interact.Text4:				
-SpiritmasterTrainer.ReceiveItem.Text1:			
-SpiritmasterTrainer.WhisperReceive.Text1:		Wir heißen Euch in den Reihen der Geisterbeschwörer willkommen.
-SpiritmasterTrainer.WhisperReceiveCase.Text1:		dem hause hel beitreten
+# /HealerTrainer
+HealerTrainer.Interact.Text1:                   {0} says: 'Healers are vital to any group, using their abilities to mend wounds and bolster their allies. They can also protect their comrades with powerful defensive spells. Do you wish to be trained as a Healer and follow the [Path of Life]?'
+HealerTrainer.Interact.Text2:                   {0} says: 'Healing is a sacred duty, {1}. Your power will be the difference between life and death for your allies.'
+HealerTrainer.Interact.Text3:
+HealerTrainer.Interact.Text4:
+HealerTrainer.WhisperReceive.Text1:             Welcome, {0}. You are now a Healer. Take this gift to aid you in your sacred duty. May your hands bring life and protection.
+HealerTrainer.WhisperReceiveCase.Text1:         path of life
 
-# /Valkyrie
-ValkyrieTrainer.Interact.Text1:				{0} sagt: "Der Orden der Walküren wurde von zwei betörend schönen und verwaisten Zwillingsschwestern namens Sigrun und Brynhild gegründet, die seit ihrer Geburt behaupteten, die geehrten Toten aus Walhalla sprechen zu hören. Die Stimmen warnten die Schwestern schon in jungen Jahren, dass eine große Krise auf die Einwohner Midgards zukommen werde, und befahlen ihnen, den Orden der Walküren zu gründen, um das Reich zu verteidigen. Walküren werden ausgebildet, im Kampf Nahkampfwaffen und Magie einzusetzen, um ihre Feinde zu schädigen. Sie können Schwerter, Schilde und Speere benutzen und sie können im Kampf spezielle Manöver einsetzen, die nur Walküren beherrschen. Ihre Magie, Odins Wille genannt, beeinträchtigt hauptsächlich Feinde in einem kegelförmigen Wirkungskreis vor der Walküre. Walküren haben außerdem die Macht, die Gefallenen aus Walhalla zu rufen. Wollt Ihr dem [Hause Odin beitreten] und eine Walküre werden?"
-ValkyrieTrainer.Interact.Text2:				
-ValkyrieTrainer.Interact.Text3:				
-ValkyrieTrainer.Interact.Text4:				
-ValkyrieTrainer.ReceiveItem.Text1:			
-ValkyrieTrainer.WhisperReceive.Text1:			Ihr seid nun eine Walküre des Hauses Odin. Macht Odins Namen Ehre. Odin wünscht Euch ein Geschenk zu verleihen. Ihr könnt wählen, ob Ihr Furcht in die Herzen der Feinde Midgards sähen wollt, indem Ihr ein [Schwert] oder einen [Speer] gegen sie richtet.
-ValkyrieTrainer.WhisperReceive.Text2:			Ihr bekommt ein Geschenk von Odin.
-ValkyrieTrainer.WhisperReceiveCase.Text1:		hause odin beitreten
-ValkyrieTrainer.WhisperReceiveCase.Text2:		schwert
-ValkyrieTrainer.WhisperReceiveCase.Text3:		speer
+# /HunterTrainer
+HunterTrainer.Interact.Text1:                   {0} says: 'Hunters are masters of the bow and experts in tracking and survival. They can tame beasts to fight alongside them. Do you wish to be trained as a Hunter and follow the [Path of the Beast]?'
+HunterTrainer.Interact.Text2:                   {0} says: 'A Hunter's skills are honed through patience and keen observation, {1}. Become one with the wild.'
+HunterTrainer.Interact.Text3:
+HunterTrainer.Interact.Text4:
+HunterTrainer.WhisperReceive.Text1:             Welcome, {0}. You are now a Hunter. Take this gift to aid you in your hunts. May your aim be true and your beast loyal.
+HunterTrainer.WhisperReceiveCase.Text1:         path of the beast
+
+# /SkaldTrainer
+SkaldTrainer.Interact.Text1:                    {0} says: 'Skalds are warrior-poets who inspire their allies with powerful songs and tales. They can wield weapons while chanting spells that boost morale and hinder enemies. Do you wish to be trained as a Skald and follow the [Path of Song]?'
+SkaldTrainer.Interact.Text2:                    {0} says: 'A Skald's voice is as important as their blade, {1}. Use both to lead and inspire.'
+SkaldTrainer.Interact.Text3:
+SkaldTrainer.Interact.Text4:
+SkaldTrainer.WhisperReceive.Text1:              Welcome, {0}. You are now a Skald. Take this gift to aid you in your journeys. May your songs inspire courage and your blade strike true.
+SkaldTrainer.WhisperReceiveCase.Text1:          path of song
+
+# /WarriorTrainer
+WarriorTrainer.Interact.Text1:                  {0} says: 'Warriors are the backbone of Midgard's armies, excelling in various forms of melee combat. They are tough and resilient, able to withstand great damage. Do you wish to be trained as a Warrior and follow the [Path of the Shield]?'
+WarriorTrainer.Interact.Text2:                  {0} says: 'A Warrior must be steadfast and strong, {1}. Your resolve will be tested in battle.'
+WarriorTrainer.Interact.Text3:
+WarriorTrainer.Interact.Text4:
+WarriorTrainer.WhisperReceive.Text1:            Welcome, {0}. You are now a Warrior. Take this gift to aid you in your battles. Stand firm and fight with honor.
+WarriorTrainer.WhisperReceiveCase.Text1:        path of the shield
+
+# /ShamanTrainer
+ShamanTrainer.Interact.Text1:                   {0} says: 'Shamans wield the powers of nature and the spirits to heal and support their allies, as well as to debilitate their foes. Do you wish to be trained as a Shaman and follow the [Path of the Spirit]?'
+ShamanTrainer.Interact.Text2:                   {0} says: 'As a Shaman, {1}, you must learn to balance your powers for both offense and defense.'
+ShamanTrainer.Interact.Text3:
+ShamanTrainer.Interact.Text4:
+ShamanTrainer.WhisperReceive.Text1:             Welcome, {0}. You are now a Shaman. Take this gift to aid you in your spiritual journey. May the spirits guide and protect you.
+ShamanTrainer.WhisperReceiveCase.Text1:         path of the spirit
+
+# /ShadowbladeTrainer
+ShadowbladeTrainer.Interact.Text1:              {0} says: 'Shadowblades are stealthy assassins who use their agility and cunning to strike from the shadows. They excel in ambush tactics and dealing swift, lethal blows. Do you wish to be trained as a Shadowblade and follow the [Path of Shadows]?'
+ShadowbladeTrainer.Interact.Text2:              {0} says: 'Stealth and precision are your greatest tools, {1}. Master them to become a true Shadowblade.'
+ShadowbladeTrainer.Interact.Text3:
+ShadowbladeTrainer.Interact.Text4:
+ShadowbladeTrainer.WhisperReceive.Text1:        Welcome, {0}. You are now a Shadowblade. Take this gift to aid you in your stealthy endeavors. Strike swiftly and disappear.
+ShadowbladeTrainer.WhisperReceiveCase.Text1:    path of shadows
+
+# /SavageTrainer
+SavageTrainer.Interact.Text1:                   {0} says: 'Savages are brutal fighters who use their primal instincts and ferocity in battle. They can dual-wield weapons and perform powerful attacks. Do you wish to be trained as a Savage and follow the [Path of the Beast]?'
+SavageTrainer.Interact.Text2:                   {0} says: 'Harness your inner beast, {1}, and let your instincts guide you in battle.'
+SavageTrainer.Interact.Text3:
+SavageTrainer.Interact.Text4:
+SavageTrainer.WhisperReceive.Text1:             Welcome, {0}. You are now a Savage. Take this gift to aid you in unleashing your primal fury. Fight with savagery and honor.
+SavageTrainer.WhisperReceiveCase.Text1:         path of the beast
+
+# /ThaneTrainer
+ThaneTrainer.Interact.Text1:                    {0} says: 'Thanes are mighty warriors who can call upon the power of Thor to smite their enemies with lightning. They blend melee combat with powerful magic. Do you wish to be trained as a Thane and follow the [Path of Thunder]?'
+ThaneTrainer.Interact.Text2:                    {0} says: 'As a Thane, {1}, you must balance your strength and your magical prowess to be effective.'
+ThaneTrainer.Interact.Text3:
+ThaneTrainer.Interact.Text4:
+ThaneTrainer.WhisperReceive.Text1:              Welcome, {0}. You are now a Thane. Take this gift to aid you in wielding the power of Thor. May your strikes be as fierce as lightning.
+ThaneTrainer.WhisperReceiveCase.Text1:          path of thunder
+
+# /RunemasterTrainer
+RunemasterTrainer.Interact.Text1:               {0} says: 'Runemasters are masters of ancient runes, harnessing their power to cast potent spells that can damage, protect, or control. They excel in both offensive and defensive magic. Do you wish to be trained as a Runemaster and follow the [Path of Runes]?'
+RunemasterTrainer.Interact.Text2:               {0} says: 'The power of the runes is vast, {1}. It takes wisdom and patience to master them fully.'
+RunemasterTrainer.Interact.Text3:
+RunemasterTrainer.Interact.Text4:
+RunemasterTrainer.WhisperReceive.Text1:         Welcome, {0}. You are now a Runemaster. Take this gift to aid you in mastering the ancient runes. May your spells be powerful and precise.
+RunemasterTrainer.WhisperReceiveCase.Text1:     path of runes
+
+# /SpiritmasterTrainer
+SpiritmasterTrainer.Interact.Text1:             {0} says: 'Spiritmasters commune with the spirits of the dead, summoning them to fight and casting powerful spells to control the battlefield. They wield both destructive and controlling magic. Do you wish to be trained as a Spiritmaster and follow the [Path of Spirits]?'
+SpiritmasterTrainer.Interact.Text2:             {0} says: 'The spirits you command must be respected, {1}. Treat them well, and they will serve you faithfully.'
+SpiritmasterTrainer.Interact.Text3:
+SpiritmasterTrainer.Interact.Text4:
+SpiritmasterTrainer.WhisperReceive.Text1:       Welcome, {0}. You are now a Spiritmaster. Take this gift to aid you in your spiritual journey. May the spirits guide and protect you.
+SpiritmasterTrainer.WhisperReceiveCase.Text1:   path of spirits
+
+
+
+
+
 
