@@ -43,6 +43,8 @@
     "window:allow-start-dragging",
     "window:allow-set-ignore-cursor-events",
     "window:allow-set-focus",
+    "window:allow-destroy",
+    "window:allow-set-position",
     "app:default",
     "resources:default",
     "menu:default",
@@ -58,6 +60,7 @@
     "webview:allow-create-webview-window",
     "webview:allow-webview-size",
     "webview:allow-webview-close",
+    "webview:allow-set-webview-zoom",
     {
       "identifier": "fs:scope",
       "allow": [
@@ -66,6 +69,9 @@
         },
         {
           "path": "$RESOURCE/*"
+        },
+        {
+          "path": "$RESOURCE/data/*"
         }
       ]
     },

@@ -12,8 +12,8 @@ import { useListen } from '../../hooks/useListen';
 import { createMacro, getMacros } from '../api/macros';
 import { useInterval } from '../../hooks/useInterval';
 import { MessageType } from '../../websockets/MessageType';
-import { renderSpellIcon } from '../../util';
-import BTUIWindow from '../components/BTUIWindow';
+import { renderSpellIcon, WindowType } from '../../util';
+import BTUIWindow  from '../components/BTUIWindow';
 
 
 export class Macro {
@@ -168,9 +168,9 @@ function Macros() {
 
   }
   return (
-    <BTUIWindow width={461}>
+    <BTUIWindow containerClassName='bg w-[461px] h-[756px]' type={WindowType.Macros}>
       <div id="mainBTUI">
-        <main className="relative bg w-[461px] h-[756px] pl-[11px] pr-[34px] bg_61p select-none text-base rounded-md text-white">
+        <main className="relative pl-[11px] pr-[34px] bg_61p select-none text-base rounded-md text-white">
           <div data-tauri-drag-region className=' h-[42px] leading-[40px] absolute top-[0px] font-bold text-lg left-0 w-full text-center'>Macros</div>
           <button onClick={() => getCurrent().close()} className='absolute right-[0px] top-0 w-[30px] h-[30px]'></button>
           <div className='w-full p-4 pt-14 h-full'>

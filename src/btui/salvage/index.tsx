@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import './../shared.css'
 import './../components/tooltip.css';
-import { getItemImageUrl2 } from '../../util'
+import { getItemImageUrl2, WindowType } from '../../util'
 import DAoCButton from '../components/DAoCButton';
 
 import { toast } from 'react-toastify';
@@ -141,9 +141,9 @@ function Salvage() {
     salvageItems(selectedItemIds);
   }
   return (
-    <BTUIWindow width={461}>
+    <BTUIWindow containerClassName='bg_61p w-[461px] h-[756px]'   type={WindowType.Salvage}>
       <div id="mainBTUI">
-        <main className="text-xs relative w-[461px] h-[756px] pl-[11px] pr-[34px] select-none bg_61p  overflow-y-auto  text-white text-base flex justify-start items-start gap-4">
+        <main className="text-xs relative pl-[11px] pr-[34px] select-none  overflow-y-auto  text-white text-base flex justify-start items-start gap-4">
           <button data-tauri-drag-region className='absolute left-[0px] top-0 w-[20px] h-[20px] cursor-move'></button>
           <button onClick={() => getCurrent().close()} className='absolute right-[0px] top-0 w-[30px] h-[30px]'></button>
           <div className='h-full w-full flex flex-col'>

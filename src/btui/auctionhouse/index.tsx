@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import './../shared.css'
 import './../components/tooltip.css';
-import { GetShortString, eInventorySlot, eObjectType, getItemImageUrl2 } from '../../util'
+import { GetShortString, WindowType, eInventorySlot, eObjectType, getItemImageUrl2 } from '../../util'
 import DAoCButton from '../components/DAoCButton';
 import SellItemsTab, { formatTimeAgo } from '../components/SellItemsTab';
 
@@ -354,9 +354,9 @@ function AuctionHouse() {
   const stat3Ref = useRef(null);
   const stat3TypeRef = useRef(null);
   return (
-    <BTUIWindow width={1000}>
+    <BTUIWindow type={WindowType.AuctionHouse} containerClassName='bg_152p  w-[1000px] h-[620px]'>
       <div id="mainBTUI">
-        <div className="bg_152p pl-[10px] pr-[33px]  select-none w-[1000px] h-[620px]   text-base text-white relative">
+        <div className=" pl-[10px] pr-[33px]  select-none   text-base text-white relative">
           <button data-tauri-drag-region className='absolute left-[0px] top-0 w-[20px] h-[20px] cursor-move'></button>
           <button onClick={() => getCurrent().close()} className='absolute right-[0px] top-0 w-[30px] h-[30px]'></button>
           <ToastContainer />

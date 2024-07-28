@@ -3,13 +3,14 @@ import './../components/tooltip.css';
 
 import 'react-toastify/dist/ReactToastify.css';
 import { getCurrent } from "@tauri-apps/api/window";
-import BTUIWindow from '../components/BTUIWindow';
+import BTUIWindow  from '../components/BTUIWindow';
 import { useEffect, useState } from 'react';
 import BoringCheckbox from '../components/BoringCheckbox';
 import { useGetQuests } from '../../hooks/useGetQuests';
 import { MessageType } from '../../websockets/MessageType';
 import DetailedQuest from '../components/DetailedQuest';
 import { usePlayerInventory } from '../../hooks/usePlayerInventory';
+import { WindowType } from '../../util';
 
 class QuestCategory {
   name!: string;
@@ -231,12 +232,12 @@ function Journal() {
 
   const { inventoryItems } = usePlayerInventory();
   if (questCategories?.length === 0) {
-    return (<div>loading</div>)
+    //return (<div>loading</div>)
   }
   return (
-    <BTUIWindow width={1000} onWebsocketMessage={onWebsocketMessage}>
+    <BTUIWindow type={WindowType.Journal} onWebsocketMessage={onWebsocketMessage} containerClassName={'bg_152p w-[1000px] h-[657px]'}>
       <div id="mainBTUI">
-        <div className={`bg_152p pl-[10px] pr-[33px]  select-none w-[1000px] h-[657px] pt-[35px] select-none bg-black  overflow-y-auto  text-white text-base flex flex-col justify-start items-start gap-4`}>
+        <div className={`pl-[10px] pr-[33px]  select-none pt-[35px] select-none  overflow-y-auto  text-white text-base flex flex-col justify-start items-start gap-4`}>
           <button data-tauri-drag-region className='absolute left-[0px] top-0 w-[20px] h-[20px] cursor-move'></button>
           <button onClick={() => getCurrent().close()} className='absolute right-[0px] top-0 w-[30px] h-[30px]'></button>
 

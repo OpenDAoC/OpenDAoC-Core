@@ -44,8 +44,8 @@ use windows::{
         SWP_NOZORDER, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TRANSPARENT,
     },
 };
-use zip_extensions::*;
 use zip::ZipArchive;
+use zip_extensions::*;
 extern crate user32;
 /*
 use crate::{
@@ -267,6 +267,17 @@ fn set_token(val: &str, state: State<AppState>) {
 
 
 #[tauri::command]
+fn get_exe_path() -> String{
+    let exe_path = std::env::current_exe();
+    match exe_path {
+        Ok(exe_path) => {
+            let exe_path_str = exe_path.to_str().unwrap();
+            exe_path_str.to_string()
+        }
+        Err(_) => "error".to_string()
+    }
+}
+#[tauri::command]
 async fn write_text_file(window: tauri::Window, game_path: String, content: String) {
     println!("game_path: {}", game_path);
     //let mut file = File::create(&file_path);
@@ -279,22 +290,22 @@ async fn write_text_file(window: tauri::Window, game_path: String, content: Stri
     zip_extract(&zip_path, &dest_dir);*/
     // Open the zip file
     /*
-    let file = File::open(&zip_path)?;
-    let reader = BufReader::new(file);
+        let file = File::open(&zip_path)?;
+        let reader = BufReader::new(file);
 
-    // Create a ZipArchive
-    let mut archive = ZipArchive::new(reader)?;
+        // Create a ZipArchive
+        let mut archive = ZipArchive::new(reader)?;
 
-    // Extract the archive to the destination directory
-    archive.extract(&dest_dir);
-*/
-    
+        // Extract the archive to the destination directory
+        archive.extract(&dest_dir);
+    */
+
     //file.expect("REASON").write_all(b"babb, world!!!");
     download_files_from_patchlist(window, game_path).await;
 }
 async fn download_files_from_patchlist(
     window: tauri::Window,
-    game_path: String
+    game_path: String,
 ) -> std::result::Result<(), Box<dyn std::error::Error>> {
     let patchlist_url = "https://blackthorn.b-cdn.net/patchlist_stamped.txt";
     let patchlist_text = reqwest::get(patchlist_url).await?.text().await?;
@@ -308,7 +319,7 @@ async fn download_files_from_patchlist(
         }
         if line.contains("zip") == false {
             println!("Skipping {}", line);
-           // continue;
+            // continue;
         }
 
         let parts: Vec<&str> = line.split('|').collect();
@@ -380,17 +391,17 @@ async fn download_file(
 
         if pathc.contains("zip") {
             println!("unzipping");
-            
+
             let dest_path = &pathc.replace("/archive.zip", "").to_string();
             let zip_path = PathBuf::from(pathc.clone());
             let dest_dir = PathBuf::from(dest_path.clone());
             println!("unzipping to {}", dest_path);
             zip_extract(&zip_path, &dest_dir);
 
-           // let target_path = path.replace("/archive.zip", "/josh");
+            // let target_path = path.replace("/archive.zip", "/josh");
             println!("unzipped to {}", dest_path);
-           // let mut archive = zip::ZipArchive::new(file)?;
-           // archive.extract(&target_path)?;
+            // let mut archive = zip::ZipArchive::new(file)?;
+            // archive.extract(&target_path)?;
         }
         println!("Downloaded: {}", path);
     } else {
@@ -443,7 +454,8 @@ fn main() {
             get_token,
             set_token,
             write_text_file,
-            modify_window_style
+            modify_window_style,
+            get_exe_path
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

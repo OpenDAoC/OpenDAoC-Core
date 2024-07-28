@@ -20,6 +20,7 @@ import WebSocket from "@tauri-apps/plugin-websocket";
 import { invoke } from "@tauri-apps/api/core";
 import { useListen } from "./hooks/useListen";
 import { getCurrent as getCurrentWindow } from '@tauri-apps/api/window';
+import { WindowType } from "./util";
 const isdev = true;
 
 type LoginState = "" | "missing game" | "logged in" | "ready to login" | "patching" | "settings" | "patchingold";
@@ -38,6 +39,7 @@ function Login() {
     gamePath: ""
   })
   const [version, setVersion] = useState<string>("Error getting version");
+  const [executablePath, setExecutablePath] = useState<string>("notfound");
   useEffect(() => {
     const last_username = localStorage.getItem("last_username") || "";
     async function doStuff() {
@@ -48,6 +50,12 @@ function Login() {
       getVersion().then((version) => {
         setVersion(version);
       });
+      if (!(await exists(`data`, { baseDir: BaseDirectory.Resource }))) {
+        await mkdir(`data`, { baseDir: BaseDirectory.Resource });
+      }
+
+      const executableDirPath: string = await invoke("get_exe_path");
+      console.log("executable", executableDirPath);
 
       const doesExist = await exists("config.json", { baseDir: BaseDirectory.Resource });
       if (!doesExist) {
@@ -56,6 +64,7 @@ function Login() {
           gamePath: ""
         })
       }
+      setExecutablePath(executableDirPath);
       const contents = await readTextFile("config.json", { baseDir: fs.BaseDirectory.Resource });
       console.log("reading config", contents);
       const conf = JSON.parse(contents)
@@ -86,9 +95,8 @@ function Login() {
     })
   }
 
-  useEffect(() => {
-    async function dstuff() {
-
+  const resizeWindow = async () => {
+    try {
       const container = document.getElementById('mainBTUI');
       if (!container) {
         console.error(`autosize: Container not loaded yet?`);
@@ -101,6 +109,9 @@ function Login() {
 
       var offsetWidth = 0 + (width * textScale);
       var offsetHeight = 0 + container.clientHeight * textScale;
+      console.log("rect", {
+        offsetWidth, offsetHeight
+      })
       /*console.log("autosize: eChanging window size to " + offsetWidth + " (" + width + ")", {
         clientWidth: container.clientWidth,
         realOffsetWidth: container.offsetWidth,
@@ -112,6 +123,15 @@ function Login() {
       });*/
       getCurrentWindow().setSize(new LogicalSize(offsetWidth, offsetHeight));
       //  getCurrent().setSize(new LogicalSize(offsetWidth, offsetHeight));
+    }
+    catch (err) {
+
+    }
+  }
+  useEffect(() => {
+    async function dstuff() {
+
+      resizeWindow();
 
 
     }
@@ -131,6 +151,7 @@ function Login() {
   useListen('downloadprogress', handleDownloadProgressUpdate);
 
   const { setToken } = useClientStore();
+   const { windowScales } = useClientStore();
   const login = async () => {
     setError("");
 
@@ -239,6 +260,7 @@ function Login() {
           let path = config.gamePath + "\\game1127.dll";
           let serverIp = CONFIG.SERVER_IP;
           console.log("running");
+          if (details.username === "gesh") return;
           try {
             //const cmd = new Command('opendaoc', [path, serverIp, details.username, details.password]);
             const cmd = Command.create("opendaoc", [path, serverIp, details.username, details.password]);
@@ -464,9 +486,12 @@ function Login() {
       ...config,
       gamePath: selectedPath?.toString() || ""
     };
+    const oldPath = conf.gamePath;
     setConfig(conf);
     saveConfig(conf);
-    setState("patching")
+    if (oldPath !== conf.gamePath) {
+      setState("patching")
+    }
   }
   const saveConfig = (conf: any) => {
     console.log("Config saved", conf);
@@ -479,9 +504,40 @@ function Login() {
 
     );
   }
+  const [scale, ] = useState<number>(1);
+  useEffect(() => {
+
+    const requiredAr = 600 / 800;
+
+    try {
+      const unlisten = getCurrent().onResized(async ({ payload: size }) => {
+        console.log('Window resized', size);
+        // getCurrent().setSize(new LogicalSize(size.width, size.height)
+
+        const requiredHeight = size.width * requiredAr;
+        const currentSize = await getCurrentWindow().outerSize();
+        console.log("currentSize", currentSize);
+        if (currentSize.height !== requiredHeight) {
+          //getCurrentWindow().setSize(new LogicalSize(size.width, requiredHeight));
+        }
+        //setScale(size.width / 800);
+      });
+      return () => {
+        unlisten.then((a: () => void) => {
+          a();
+        })
+      }
+    }
+    catch (err) {
+
+    }
+  }, []);
+
   return (
-    <div id="mainBTUI" className="select-none relative rounded-lg dlauncherBg flex flex-col justify-center items-center w-[800px] h-[600px] text-black" onContextMenu={(e: any) => onContextMenu(e)}>
+    <div id="mainBTUI" style={{ transform: `scale(${scale})`, translate: `0% -0%` }} className="select-none relative rounded-lg dlauncherBg flex flex-col justify-center items-center w-[800px] h-[600px] text-black" onContextMenu={(e: any) => onContextMenu(e)}>
+      {(executablePath.includes("Program Files") || config?.gamePath.includes("Program Files")) && (<div className="fixed left-0 top-0 bg-red-500 text-white w-full text-center py-2">If you are having any issues, please move the launcher & game directory outside of Program Files.</div>)}
       <button className="text-sm top-[10px] left-[10px] absolute text-white hover:text-yellow-500 cursor-pointer z-10" onClick={() => setState("settings")}>Settings</button>
+
       <div className="text-sm bottom-[10px] right-[10px] absolute text-white">v{version}</div>
       <div data-tauri-drag-region className="titlebar">
         <div onClick={minimize} className="titlebar-button" id="titlebar-minimize">
@@ -516,8 +572,7 @@ function Login() {
       </div>
     </div >
   );
-
-
+ 
   function RenderState(state: LoginState) {
     switch (state) {
       case "ready to login":
@@ -575,6 +630,10 @@ function Login() {
                 </div>
               </div>
             </button>
+
+            {windowScales?.map((scale) => (
+              <div className="text-left bg-neutral-800 border border-neutral-600 p-2 rounded-md w-[400px]">{WindowType[scale.window]}</div>
+            ))}
             <DAoCButton className="py-2 my-8 w-64 text-xl" onClick={() => setState("patching")} disabled={config.gamePath === undefined}>Continue</DAoCButton>
           </div>
         );

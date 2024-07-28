@@ -16,9 +16,11 @@ import Enhance from "./btui/enhance";
 import Macros from "./btui/macros";
 import Journal from "./btui/journal";
 import BTMenu from "./btui/menu";
+import RealmHonor from "./btui/realmhonor"; 
+import { isInExecutable } from "./http/http";
 
 export const getBTToken = async (): Promise<string> => {
-  const defaultToken = "eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJleHAiOjE3MTk2NjE5MTMsImFjY291bnQiOiJnZXNoIiwidmVyc2lvbiI6IjEuMC4wIn0.Ai3Fy3Tqfnri2Id4uTnB1-lRG18NIaeRmxS_GlulCD96bJqsHexWXeppnqpWtQUDPTgROi98Kpl6OOyFBV0w67KFbkHSf_CVPQ3qpS-AuFQln_7t0RgINUMDwLVWeDAk14YEd1dMZflygDlITbnPRkEiRSwQTzKXo3qePT_m8k6bTjG1-3v7T732OfUrgmyEDtOpYZOJYIrYXPqEJA3GLY0wBnMK2K0R1jU__jx3rCwjTeifC4aJBiG7st3N0d6c86Pk34M3sB1JbB1WPLwWLnq2Tr1pT_cHFXo-IgUDb8fH4MShAgv5YyOSQahVH0V_V3rBHez65QEgrb3Fh5slbw";
+  const defaultToken = "eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJleHAiOjE3MjA3MzExNjYsImFjY291bnQiOiJnZXNoIiwidmVyc2lvbiI6IjEuMC4wIn0.WxytoxllYxp22IpoHjKxkHmp7j1rTj0OO66NKle82SzEeckinHaV09TebuEv_LXGws8zpKEsnZdaDUkTjlyt-kveCxzenWc4vZVJ6zkSwptS5dZyqOUQg6yw25jun1pguniojI1Tlr8r8RXD6JsjGTOlHPN2X-FfiqtkmdVpMYCWs05tl7uooVZQbw7RZ1BAMgj1MKrtj6CBxdl25kkmSH4Myp5Ct7TYC1jzXsXGZawT3JC5jjTvRqLdfDSBq0476ok8-ecaWf7SBf1OyF4zRKfHnvdPCXF6576PWUIMRwREYAN3MdlWBPSlDpr4vhheyO3ij12LUOL6f9cXobhspQ";
 
   try {
     return (await invoke("get_token")) || defaultToken;
@@ -29,10 +31,11 @@ export const getBTToken = async (): Promise<string> => {
 }
 
 
-
-listen("websocketmessage", (message) => {
-  console.log("main websocket", message);
-});
+if (isInExecutable()) {
+  listen("websocketmessage", (message) => {
+    console.log("main websocket", message);
+  });
+}
 
 const router = createBrowserRouter([
   {
@@ -68,8 +71,12 @@ const router = createBrowserRouter([
     element: <Journal />,
   },
   {
+    path: "/btui/realmhonor",
+    element: <RealmHonor />,
+  },
+  {
     path: "/btui/menu",
-    element: <BTMenu/>
+    element: <BTMenu />
   }
 ]);
 

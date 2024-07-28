@@ -1,27 +1,85 @@
 import { getCurrent, getCurrent as getCurrentWindow } from '@tauri-apps/api/window';
-import { useEffect, useState } from "react";
+import { getCurrent as getCurrentWebView } from '@tauri-apps/api/webview';
+import { useEffect, useRef, useState } from "react";
 import { useClientStore } from "../../store/clientStore";
 import { useListen } from "../../hooks/useListen";
-import { isInExecutable } from "../../http/http";
-import { LogicalSize } from "@tauri-apps/api/window";
+import { isInExecutable } from "../../http/http"; 
 import { listen } from '@tauri-apps/api/event';
 import { MessageType } from '../../websockets/MessageType';
 
+import * as fs from "@tauri-apps/plugin-fs";
+import { BaseDirectory } from '@tauri-apps/api/path'; 
+import { WindowType } from '../../util';
+import DAoCButton from './DAoCButton';
 
+let ws = 1;
 
 interface Props {
-    children: any;
-    width: number;
+    containerClassName: string;
+    type: WindowType;
+    children: any; 
     onWebsocketMessage?: (message: any) => void;
 }
 
-export default function BTUIWindow({ children, width, onWebsocketMessage }: Props) {
+export default function BTUIWindow({ containerClassName, type, children, onWebsocketMessage }: Props) {
 
 
     const isWindowActive = useClientStore((state) => state.isWindowActive);
     const [isIngame, setIsIngame] = useState<boolean>(true);
     const messages = useClientStore((state) => state.messages);
     const setMessages = useClientStore((state) => state.setMessages);
+
+    useEffect(() => {
+        console.log("Location changed", window.location);
+        const queryString = window.location.search;
+        const urlParams = new URLSearchParams(queryString);
+        console.log("urlParams", urlParams);
+        const wss = Number(urlParams.get('windowScale')) || 1;
+        console.log("windowScale", wss);
+        setWindowScale(wss);
+        ws = wss;
+    }, [window.location]);
+    useEffect(() => {
+        /*
+        getCurrentWindow().onMoved(({ payload: position }) => {
+            console.log('Window moved', position);
+        });*/
+        if (isInExecutable()) {
+            /*
+            try {
+                fs.readTextFile(`data/window_${WindowType[type]}`, { baseDir: BaseDirectory.Resource }).then((data) => {
+                    const pos = JSON.parse(data);
+                    console.log(`Read file :)`, pos);
+                    getCurrentWindow().setPosition(new LogicalPosition(pos.x, pos.y));
+                }).catch((e) => {
+                    console.error(e);
+                });
+            }
+            catch (e) {
+
+            }*/
+
+            try {
+                getCurrentWindow().onCloseRequested(async (_event) => {
+                    const pos = await getCurrentWindow().outerPosition();
+                    const scaleFactor = await (await getCurrent()).scaleFactor();
+                    pos.x = pos.x / scaleFactor;
+                    pos.y = pos.y / scaleFactor;
+                    const windowSettings = {
+                        ...pos,
+                        windowScale: ws
+                    }
+                    console.log("SAING");
+                    console.log("SAING");
+                    console.log("SAING");
+                    await fs.writeTextFile(`data/window_${WindowType[type]}`, JSON.stringify(windowSettings), { baseDir: BaseDirectory.Resource });
+                });
+            }
+            catch (e) {
+
+            }
+        }
+    }, []);
 
     useEffect(() => {
 
@@ -60,41 +118,83 @@ export default function BTUIWindow({ children, width, onWebsocketMessage }: Prop
     };
     useListen('clientstateupdate', handleClientStateUpdate);
 
+    const [initialised, setInitialised] = useState(false);
+
+    const lastWindowScale = useRef<number>(1);
+    const [windowScale, setWindowScale] = useState<number>(1);
+
     useEffect(() => {
         async function dstuff() {
-
-            const container = document.getElementById('mainBTUI');
-            if (!container) {
-                console.error(`autosize: Container not loaded yet?`);
-                return;
-            }
-            console.log("container", container);
-            let textScale = window.devicePixelRatio;
-            const scaleFactor = await (await getCurrent()).scaleFactor();
-            textScale = textScale / scaleFactor;
-
-            var offsetWidth = 0 + (width * textScale);
-            var offsetHeight = 0 + container.clientHeight * textScale;
-            /*console.log("aaautosize: eChanging window size to " + offsetWidth + " (" + width + ")", {
-                clientWidth: container.clientWidth,
-                realOffsetWidth: container.offsetWidth,
-                offsetWidth,
-                offsetHeight, textScale,
-                screen: window.screen
-
-            })*/
             try {
-                getCurrentWindow().setSize(new LogicalSize(offsetWidth, offsetHeight));
+                const container = document.getElementById('mainBTUI');
+                if (!container) {
+                    console.error(`autosize: Container not loaded yet?`);
+                    return;
+                }
+                let textScale = window.devicePixelRatio / lastWindowScale.current;;
+                const scaleFactor = await (await getCurrent()).scaleFactor();
+                textScale = textScale / scaleFactor;
+                //  textScale = windowScale / textScale;
+
+
+                /*
+                    Round 1:
+                        Scale 1
+                        devicePixelRatio: 1.1
+                    Round 2:
+                        Scale 0.5   
+
+
+
+                    get the real via:
+                        textScale = textScale 
+                */
+
+                const newScale = windowScale;// 0.5;
+
+                // width = 500 base
+
+                //last scale was 0.5, so now we're at 250, but the new scale is 200
+                //so we need width = 1000
+
+                //windowWidth / lastScale = (250 / 0.5) = 500
+
+                /*
+                var offsetWidth = 0 + (width * textScale);
+                var offsetHeight = 0 + container.clientHeight * textScale;
+                offsetWidth *= newScale;
+                offsetHeight *= newScale;
+                console.log(`${windowScale} (was ${lastWindowScale.current}) autoresize: eChanging window size to " + offsetWidth + " (" + width + ")`, {
+                    clientWidth: container.clientWidth,
+                    realOffsetWidth: container.offsetWidth,
+                    offsetWidth,
+                    offsetHeight, textScale,
+                    screen: window.screen,
+                    windowScale,
+                    devicePixelRatio: window.devicePixelRatio,
+                    scaleFactor
+
+
+                })*/
+                await Promise.allSettled([
+                    getCurrentWebView().setZoom(newScale),
+                    //getCurrentWindow().setSize(new LogicalSize(offsetWidth, offsetHeight))
+                ]);
+                setInitialised(true)
             }
             catch (e) {
-
+                console.error(`autosize: Error changing window size `, e)
             }
             //  getCurrent().setSize(new LogicalSize(offsetWidth, offsetHeight));
-
+            lastWindowScale.current = windowScale;
 
         }
-        dstuff();
-    }, []);
+        if (isInExecutable()) {
+            dstuff();
+        } else {
+            setInitialised(true);
+        }
+    }, [windowScale]);
 
     useEffect(() => {
         try {
@@ -116,10 +216,60 @@ export default function BTUIWindow({ children, width, onWebsocketMessage }: Prop
         e.preventDefault();
     }
 
+    const [showSettings, setShowSettings] = useState<boolean>(false);
+    const changeScale = async (scale: number) => {
+        //   getCurrentWebView().setZoom(scale);
+        setWindowScale(scale);
+        const pos = await getCurrentWindow().outerPosition();
+        ws = scale;
+        const windowSettings = {
+            ...pos,
+            windowScale: ws
+        }
+        console.log("SAING");
+        console.log("SAING");
+        console.log("SAING");
+        await fs.writeTextFile(`data/window_${WindowType[type]}`, JSON.stringify(windowSettings), { baseDir: BaseDirectory.Resource });
+
+    }
+    const renderContent = () => {
+        if (showSettings) {
+            return (
+                <div className="pt-16 text-white px-8">
+                    <div className="font-bold">Window Scale</div>
+                    <div className="flex justify-center items-center flex-wrap w-full gap-0">
+                        <DAoCButton onClick={() => { changeScale(0.50) }} className="py-4">50%</DAoCButton>
+                        <DAoCButton onClick={() => { changeScale(0.75) }} className="py-4">75%</DAoCButton>
+                        <DAoCButton onClick={() => { changeScale(1.0) }} className="py-4">100%</DAoCButton>
+                        <DAoCButton onClick={() => { changeScale(1.25) }} className="py-4">125%</DAoCButton>
+                        <DAoCButton onClick={() => { changeScale(1.50) }} className="py-4">150%</DAoCButton>
+                    </div>
+
+                    <div className="flex justify-center items-center flex-wrap w-full gap-0 mt-16 font-bold">
+                        <DAoCButton onClick={() => { setShowSettings(false) }} className="py-4">Continue</DAoCButton>
+                    </div>
+                </div>
+            )
+        }
+        return children;
+    }
+    const alwaysShow = false;
     return (
         <>
-            <main className={`${false || (isWindowActive && isIngame) ? 'block' : 'pointer-events-none  hidden'}`} onContextMenu={(e: any) => onContextMenu(e)}>
-                {children}
+            <main id="mainBTUI" className={`${containerClassName} relative ${alwaysShow || (isWindowActive && isIngame) ? 'block' : 'pointer-events-none  hidden'} ${initialised || alwaysShow ? 'o' : 'opacity-0'}`} onContextMenu={(e: any) => onContextMenu(e)}>
+                {/*<div className="bg-red-500 text-white p-4">{initialised ? 'initialised' : ' not yet'}</div>*/}
+                <button data-tauri-drag-region className='absolute left-[0px] top-0 w-[20px] h-[20px] cursor-move z-10 '></button>
+                <button onClick={() => { try { getCurrent().close(); } catch (err) { } }} className='absolute z-10 right-[0px] top-0 w-[30px] h-[30px]'></button>
+                <button onClick={() => { setShowSettings(true) }} className='absolute z-10 bottom-[0px] right-0  w-[20px] h-[20px] p-2'>
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="#FFFFFF" className="size-3">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 4.5 15 15m0 0V8.25m0 11.25H8.25" />
+                    </svg>
+
+
+                </button>
+                <div>
+                    {renderContent()}
+                </div>
             </main>
         </>
     )

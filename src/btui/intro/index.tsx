@@ -6,11 +6,12 @@ import 'react-toastify/dist/ReactToastify.css';
 
 import { getCurrent } from '@tauri-apps/api/window';
 
-import BTUIWindow from '../components/BTUIWindow';
+import BTUIWindow  from '../components/BTUIWindow';
+import { WindowType } from '../../util';
 
 function Introduction() {
   return (
-    <BTUIWindow width={687}>
+    <BTUIWindow containerClassName='' type={WindowType.Intro}>
       <div id="mainBTUI" className='relative bg_91p w-[687px] h-[756px] pl-[20px] pr-[44px] pt-14 rounded-lg select-none'>
 
         <div data-tauri-drag-region className=' h-[42px] cursor-move leading-[40px] absolute top-[0px] font-bold text-white text-lg left-0 w-full text-center'>

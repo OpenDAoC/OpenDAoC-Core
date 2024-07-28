@@ -1,4 +1,5 @@
-import { create } from 'zustand'
+import { create } from 'zustand' 
+import { WindowType } from '../util';
 
 
 interface ClientState {
@@ -12,6 +13,7 @@ interface ClientState {
     setToken: (t: string) => void;
     messages: Array<any>;
     setMessages: (t: Array<any>) => void;
+    windowScales: { window: WindowType, scale: number }[];
 }
 export const useClientStore = create<ClientState>((set) => ({
     chosenCraftSkill: "",
@@ -21,5 +23,9 @@ export const useClientStore = create<ClientState>((set) => ({
     token: "eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJleHAiOjE3MDY0NTE2MTYsImFjY291bnQiOiJnZXNoIiwiY2xhaW0yIjoiY2xhaW0yLXZhbHVlIn0.S2OjAAnb_vyWWB2LHBcNDcm8gn8OhS28tErRrbmUZf5Zsf1boCnfyiKn8HX9DgBhQP6pTV9keEzXO6QddRe-pAXTqrgnrYL84LcFSmfC5td99al-rafijZhNTRFKKUMseP_kPIlSTF0WXAUhjAtCwEkhhRf5CS0Ar2Dv6VUkDYMIKWZy2VkKKDEScMLwlzBmcbH0WNDDmTkLUrx-flUAUfrGNbI_sO3zY_6TpE1pkHevXzdwganI0PrwYHuRs1Cvq_i6kMOS3vBO5gUjH3F43WZAmKetQfH1XvaIJMrRx0qxCH3e26Qf0ASl2m15za6yluWYVEQ0kh-zTnpYADu26A",
     setToken: (t: string) => set({ token: t }),
     messages: [],
-    setMessages: (msgs: Array<any>) => set({ messages: msgs })
+    setMessages: (msgs: Array<any>) => set({ messages: msgs }),
+    windowScales: [{
+        window: WindowType.Craft,
+        scale: 1
+    }]
 }))

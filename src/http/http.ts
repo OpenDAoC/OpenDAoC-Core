@@ -41,7 +41,10 @@ export const httpPost = async (url: string, bodyData: any) => {
 }
 export const isInExecutable = () => {
     const win: any = window;
-    return '__TAURI_INTERNALS__' in win;
-    return win.__TAURI_INTERNALS__ !== undefined
-    return win.window.__TAURI__ !== undefined;
+    try {
+        return '__TAURI_INTERNALS__' in win;
+    }
+    catch (err) {
+        return false;
+    }
 }

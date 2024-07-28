@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useState } from 'react'
 import './../shared.css'
 import './../components/tooltip.css';
-import { getItemImageUrl2 } from '../../util'
+import { getItemImageUrl2, WindowType } from '../../util'
 import DAoCButton from '../components/DAoCButton';
 
 import { toast } from 'react-toastify';
@@ -499,11 +499,9 @@ function Craft() {
     setSearchItemsToShow(toShow);
   }
   return (
-    <BTUIWindow width={461} onWebsocketMessage={onWebsocketMessage}>
-      <div id="mainBTUI" className="ysabeau">
-        <div className={`text-sm relative w-[461px] h-[756px] pl-[11px] pr-[34px] select-none bg_61p  overflow-y-auto  text-white text-base flex flex-col justify-start items-start gap-4`}>
-          <button data-tauri-drag-region className='absolute left-[0px] top-0 w-[20px] h-[20px] cursor-move'></button>
-          <button onClick={() => getCurrent().close()} className='absolute right-[0px] top-0 w-[30px] h-[30px]'></button>
+    <BTUIWindow containerClassName=' w-[461px] h-[756px] bg_61p' type={WindowType.Craft}  onWebsocketMessage={onWebsocketMessage}>
+      <div className="ysabeau">
+        <div className={`text-sm relative pl-[11px] pr-[34px] w-[461px] h-[756px] select-none  overflow-y-auto  text-white text-base flex flex-col justify-start items-start gap-4`}>
 
           {chosenCraftSkill == 'BasicCrafting' && (
 

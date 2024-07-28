@@ -26,6 +26,18 @@ export const getPropertyLineText = (i: number, item: any) => {
   return line;
 
 }
+export enum WindowType {
+  Craft,
+  Journal,
+  AuctionHouse,
+  Enhance,
+  Intro,
+  Menu,
+  RealmHonor,
+  Salvage,
+  Macros
+
+}
 export const getItemImageUrl = (itemModel?: number, smaller: boolean = false) => {
 
   let imgUrl = "";

@@ -5,10 +5,11 @@ import './../components/tooltip.css';
 import 'react-toastify/dist/ReactToastify.css';
 
 import './radial.css'
-import BTUIWindow from '../components/BTUIWindow';
+import BTUIWindow  from '../components/BTUIWindow';
 import { useClientStore } from '../../store/clientStore';
 import { isInExecutable } from '../../http/http';
 import Tooltip from 'rc-tooltip';
+import { WindowType } from '../../util';
 
 function BTMenu() {
 
@@ -30,7 +31,7 @@ function BTMenu() {
     }
   }, [isWindowActive]);
   return (
-    <BTUIWindow width={500}>
+    <BTUIWindow containerClassName=''  type={WindowType.Menu}>
       <div id="mainBTUI" className='text-white bg-red-500 rounded-md border border-neutral-500 bg-neutral-900 mt-[30px]   relative w-[500px] p-2 select-none '>
         <button data-tauri-drag-region className='absolute left-[0px] top-0 w-[20px] h-[20px] cursor-move border border-neutral-500 rounded-lg'></button>
         <div className=' flex justify-start items-center gap-2 pt-16 '>
