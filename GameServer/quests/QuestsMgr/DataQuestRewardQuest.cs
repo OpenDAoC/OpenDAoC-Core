@@ -1931,7 +1931,10 @@ namespace DOL.GS.Quests
             }
             // Remove this quest from the players active quest list and either
             // Add or update the quest in the players finished list
-            m_questPlayer.QuestList.Remove(this, out byte qindex);
+            if (m_questPlayer.QuestList.TryRemove(this, out byte qindex))
+            {
+                m_questPlayer.AvailableQuestIndexes.Enqueue(qindex);
+            }
             m_questPlayer.Out.SendQuestListUpdate();
 
             bool addq = true;
@@ -2320,7 +2323,10 @@ namespace DOL.GS.Quests
          
             if (m_questPlayer.QuestList.ContainsKey(this))
             {
-                m_questPlayer.QuestList.Remove(this, out byte index);
+                if (m_questPlayer.QuestList.TryRemove(this, out byte qindex))
+                {
+                    m_questPlayer.AvailableQuestIndexes.Enqueue(qindex);
+                }
             }
 
             if (m_charQuest.Count == 0)
