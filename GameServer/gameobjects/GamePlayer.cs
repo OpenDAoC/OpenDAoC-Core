@@ -2594,7 +2594,7 @@ namespace DOL.GS
         protected override int HealthRegenerationTimerCallback(ECSGameTimer callingTimer)
         {
             if (Health < MaxHealth)
-                ChangeHealth(this, eHealthChangeType.Regenerate, GetModified(eProperty.HealthRegenerationRate));
+                ChangeHealth(this, eHealthChangeType.Regenerate, GetModified(eProperty.HealthRegenerationAmount));
 
             bool atMaxHealth = Health >= MaxHealth;
 
@@ -2603,7 +2603,7 @@ namespace DOL.GS
                 if (atMaxHealth)
                     DamageRvRMemory = 0;
                 else
-                    DamageRvRMemory -= Math.Max(GetModified(eProperty.HealthRegenerationRate), 0);
+                    DamageRvRMemory -= Math.Max(GetModified(eProperty.HealthRegenerationAmount), 0);
             }
 
             if (atMaxHealth)
@@ -2646,7 +2646,7 @@ namespace DOL.GS
 
             if (Endurance < MaxEndurance || sprinting)
             {
-                int regen = GetModified(eProperty.EnduranceRegenerationRate);
+                int regen = GetModified(eProperty.EnduranceRegenerationAmount);
                 int endChant = GetModified(eProperty.FatigueConsumption);
                 ECSGameEffect charge = EffectListService.GetEffectOnTarget(this, eEffect.Charge);
                 int longWind = 5;
@@ -2761,14 +2761,11 @@ namespace DOL.GS
         /// <summary>
         /// Calculate max mana for this player based on level and mana stat level
         /// </summary>
-        /// <param name="level"></param>
-        /// <param name="manaStat"></param>
-        /// <returns></returns>
         public virtual int CalculateMaxMana(int level, int manaStat)
         {
-            int maxpower = 0;
+            int maxPower = 0;
 
-            //Special handling for Vampiirs:
+            // Special handling for Vampiirs:
             /* There is no stat that affects the Vampiir's power pool or the damage done by its power based spells.
              * The Vampiir is not a focus based class like, say, an Enchanter.
              * The Vampiir is a lot more cut and dried than the typical casting class.
@@ -2785,36 +2782,15 @@ namespace DOL.GS
              * Strength ALSO affects the size of the power pool for a Vampiir sort of.
              * Your INNATE strength (the number of attribute points your character has for strength) has no effect at all.
              * Extra points added through ITEMS, however, does increase the size of your power pool.
-
              */
-            if (CharacterClass.ManaStat != eStat.UNDEFINED || CharacterClass.ID == (int)eCharacterClass.Vampiir)
-            {
-                maxpower = Math.Max(5, (level * 5) + (manaStat - 50));
-            }
-            else if (CharacterClass.ManaStat == eStat.UNDEFINED && Champion && ChampionLevel > 0)
-            {
-                maxpower = 100; // This is a guess, need feedback
-            }
 
-            #region Calculation : AtlasOF_EtheralBond
-            // --- [START] --- AtlasOF_EtherealBond --------------------------------------------------------
-            AtlasOF_EtherealBondAbility raEtherealBond = GetAbility<AtlasOF_EtherealBondAbility>();
-            if (raEtherealBond != null)
-            {
-                if (raEtherealBond.Level > 0)
-                {
-                    maxpower += (maxpower * raEtherealBond.Level) / 100;
-                }
-            }
-            // --- [ END ] --- AtlasOF_EtherealBond --------------------------------------------------------
-            #endregion
+            if (CharacterClass.ManaStat is not eStat.UNDEFINED || (eCharacterClass) CharacterClass.ID is eCharacterClass.Vampiir)
+                maxPower = Math.Max(5, level * 5 + (manaStat - 50));
+            else if (Champion && ChampionLevel > 0)
+                maxPower = 100; // This is a guess, need feedback.
 
-            if (maxpower < 0)
-                maxpower = 0;
-
-            return maxpower;
+            return Math.Max(0, maxPower);
         }
-
 
         /// <summary>
         /// Gets/sets the object mana
@@ -6255,7 +6231,7 @@ namespace DOL.GS
         {
             get
             {
-                int range = 150; // Increase default melee range to 150 to help with higher latency players. Was 128.
+                int range = 128;
 
                 if (TargetObject is GameKeepComponent)
                     range += 150;
@@ -6420,11 +6396,11 @@ namespace DOL.GS
         public override int WeaponSpecLevel(eObjectType objectType, int slotPosition)
         {
             // Use axe spec if left hand axe is not in the left hand slot.
-            if (objectType == eObjectType.LeftAxe && slotPosition != Slot.LEFTHAND)
+            if (objectType is eObjectType.LeftAxe && slotPosition is not Slot.LEFTHAND)
                 return GameServer.ServerRules.GetObjectSpecLevel(this, eObjectType.Axe);
 
             // Use left axe spec if axe is in the left hand slot.
-            if (slotPosition == Slot.LEFTHAND && objectType == eObjectType.Axe)
+            if (slotPosition is Slot.LEFTHAND && objectType is eObjectType.Axe)
                 return GameServer.ServerRules.GetObjectSpecLevel(this, eObjectType.LeftAxe);
 
             return GameServer.ServerRules.GetObjectSpecLevel(this, objectType);
@@ -6446,39 +6422,28 @@ namespace DOL.GS
             return WeaponSpecLevel((eObjectType) weapon.Object_Type, weapon.SlotPosition);
         }
 
-        public virtual String GetWeaponSpec(DbInventoryItem weapon)
-        {
-            if (weapon == null)
-                return null;
-            // use axe spec if left hand axe is not in the left hand slot
-            if (weapon.Object_Type == (int)eObjectType.LeftAxe && weapon.SlotPosition != Slot.LEFTHAND)
-                return SkillBase.ObjectTypeToSpec(eObjectType.Axe);
-            // use left axe spec if axe is in the left hand slot
-            if (weapon.SlotPosition == Slot.LEFTHAND
-                && (weapon.Object_Type == (int)eObjectType.Axe
-                    || weapon.Object_Type == (int)eObjectType.Sword
-                    || weapon.Object_Type == (int)eObjectType.Hammer))
-                return SkillBase.ObjectTypeToSpec(eObjectType.LeftAxe);
-            return SkillBase.ObjectTypeToSpec((eObjectType)weapon.Object_Type);
-        }
-
         /// <summary>
         /// determines current weaponspeclevel
         /// </summary>
+        public int WeaponBaseSpecLevel(eObjectType objectType, int slotPosition)
+        {
+            // Use axe spec if left hand axe is not in the left hand slot.
+            if (objectType is eObjectType.LeftAxe && slotPosition is not Slot.LEFTHAND)
+                return GameServer.ServerRules.GetObjectBaseSpecLevel(this, eObjectType.Axe);
+
+            // Use left axe spec if axe is in the left hand slot.
+            if (slotPosition is Slot.LEFTHAND && objectType is eObjectType.Axe)
+                return GameServer.ServerRules.GetObjectBaseSpecLevel(this, eObjectType.LeftAxe);
+
+            return GameServer.ServerRules.GetObjectBaseSpecLevel(this, objectType);
+        }
+
         public int WeaponBaseSpecLevel(DbInventoryItem weapon)
         {
             if (weapon == null)
                 return 0;
-            // use axe spec if left hand axe is not in the left hand slot
-            if (weapon.Object_Type == (int)eObjectType.LeftAxe && weapon.SlotPosition != Slot.LEFTHAND)
-                return GameServer.ServerRules.GetBaseObjectSpecLevel(this, eObjectType.Axe);
-            // use left axe spec if axe is in the left hand slot
-            if (weapon.SlotPosition == Slot.LEFTHAND
-                && (weapon.Object_Type == (int)eObjectType.Axe
-                    || weapon.Object_Type == (int)eObjectType.Sword
-                    || weapon.Object_Type == (int)eObjectType.Hammer))
-                return GameServer.ServerRules.GetBaseObjectSpecLevel(this, eObjectType.LeftAxe);
-            return GameServer.ServerRules.GetBaseObjectSpecLevel(this, (eObjectType)weapon.Object_Type);
+
+            return WeaponBaseSpecLevel((eObjectType) weapon.Object_Type, weapon.SlotPosition);
         }
 
         /// <summary>

@@ -11,10 +11,10 @@ namespace DOL.GS.PropertyCalc
     /// BuffBonusCategory4 unused
     /// BuffBonusMultCategory1 unused
     /// </summary>
-    [PropertyCalculator(eProperty.EnduranceRegenerationRate)]
-    public class EnduranceRegenerationRateCalculator : PropertyCalculator
+    [PropertyCalculator(eProperty.EnduranceRegenerationAmount)]
+    public class EnduranceRegenerationAmountCalculator : PropertyCalculator
     {
-        public EnduranceRegenerationRateCalculator() { }
+        public EnduranceRegenerationAmountCalculator() { }
 
         public override int CalcValue(GameLiving living, eProperty property)
         {
@@ -31,9 +31,9 @@ namespace DOL.GS.PropertyCalc
             if (regen == 0 && player != null)
                 regen++;
 
-            bool hasTireless = living.HasAbility(Abilities.Tireless);
+            AtlasOF_RAEndRegenEnhancer raTireless = living.GetAbility<AtlasOF_RAEndRegenEnhancer>();
 
-            if (hasTireless)
+            if (raTireless != null)
                 regen++;
 
             /*    Patch 1.87 - COMBAT AND REGENERATION CHANGES
@@ -58,7 +58,7 @@ namespace DOL.GS.PropertyCalc
                 if (regenBuff > 0)
                     regen = regenBuff;
 
-                if (player != null && hasTireless)
+                if (player != null && raTireless != null)
                     regen++;
             }
 
@@ -67,13 +67,7 @@ namespace DOL.GS.PropertyCalc
             if (regen < 0)
                 regen = 0;
             else
-                regen *= ServerProperties.Properties.ENDURANCE_REGEN_RATE;
-
-            double decimals = regen - (int) regen;
-
-            // Compensate for int rounding.
-            if (Util.ChanceDouble(decimals))
-                regen += 1;
+                regen *= ServerProperties.Properties.ENDURANCE_REGEN_AMOUNT_MODIFIER;
 
             return (int) regen;
         }
