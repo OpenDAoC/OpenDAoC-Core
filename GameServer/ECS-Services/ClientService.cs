@@ -66,21 +66,11 @@ namespace DOL.GS
                         break;
                     }
                     case GameClient.eClientState.Playing:
-                    {
-                        CheckInGameTimeout(client);
-                        GamePlayer player = client.Player;
-
-                        if (player?.ObjectState is GameObject.eObjectState.Active)
-                        {
-                            CheckCharScreenTimeout(client);
-                            break;
-                        }
-                    case GameClient.eClientState.Playing:
                         {
                             CheckInGameTimeout(client);
                             GamePlayer player = client.Player;
 
-                            if (player?.ObjectState == GameObject.eObjectState.Active)
+                            if (player?.ObjectState is GameObject.eObjectState.Active)
                             {
                                 if (ServiceUtils.ShouldTick(player.LastWorldUpdate + Properties.WORLD_PLAYER_UPDATE_INTERVAL))
                                 {
