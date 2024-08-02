@@ -3178,6 +3178,15 @@ namespace DOL.GS
 		{
 			get
 			{
+				if (m_respawnInterval == 0) return 0;
+
+				if (this.IsNamed)
+				{
+					return (1000 * 60 * 4);
+                }
+				return 180000;
+
+                /*
 				if (m_respawnInterval > 0 || m_respawnInterval < 0)
 					return m_respawnInterval;
 
@@ -3201,8 +3210,8 @@ namespace DOL.GS
 				{
 					int add = (Level - 65) + ServerProperties.Properties.NPC_MIN_RESPAWN_INTERVAL;
 					return (minutes + add) * 60000;
-				}
-			}
+				}*/
+            }
 			set
 			{
 				m_respawnInterval = value;
