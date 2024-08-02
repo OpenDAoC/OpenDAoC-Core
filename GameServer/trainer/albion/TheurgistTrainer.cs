@@ -46,30 +46,30 @@ namespace DOL.GS.Trainer
 		/// <returns></returns>
 		public override bool Interact(GamePlayer player)
 		{
-			if (!base.Interact(player)) return false;
+            if (!base.Interact(player)) return false;
 			
-			// check if class matches.
-			if (player.CharacterClass.ID == (int)TrainedClass)
-			{
-				OfferTraining(player);
-			}
-			else
-			{
-				// perhaps player can be promoted
-				if (CanPromotePlayer(player))
-				{
-					player.Out.SendMessage(this.Name + " says, \"Do you desire to [join the Defenders of Albion] and feel the magic of creation as a Theurgist?\"",eChatType.CT_Say,eChatLoc.CL_PopupWindow);
-					if (!player.IsLevelRespecUsed)
-					{
-						OfferRespecialize(player);
-					}
-				}
-				else
-				{
-					CheckChampionTraining(player);
-				}
-			}
-			return true;
+            // check if class matches.
+            if (player.CharacterClass.ID == (int) TrainedClass)
+            {
+                player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "TheurgistTrainer.Interact.Text2", this.Name,  player.GetName(0, false)), eChatType.CT_Say, eChatLoc.CL_ChatWindow);
+            }
+            else
+            {
+                // perhaps player can be promoted
+                if (CanPromotePlayer(player))
+                {
+                    player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "TheurgistTrainer.Interact.Text1", this.Name), eChatType.CT_System, eChatLoc.CL_PopupWindow);
+                    if (!player.IsLevelRespecUsed)
+                    {
+                        OfferRespecialize(player);
+                    }
+                }
+                else
+                {
+                    CheckChampionTraining(player);
+                }
+            }
+            return true;
 		}
 
 		/// <summary>
@@ -80,19 +80,20 @@ namespace DOL.GS.Trainer
 		/// <returns></returns>
 		public override bool WhisperReceive(GameLiving source, string text)
 		{
-			if (!base.WhisperReceive(source, text)) return false;
-			GamePlayer player = source as GamePlayer;
-			
-			switch (text) {
-				case "join the Defenders of Albion":
-					// promote player to other class
-					if (CanPromotePlayer(player)) {
-						PromotePlayer(player, (int)eCharacterClass.Theurgist, "I know you shall do your best to guard the realm from those that would harm it! To help you with this task, here is a gift from the Defenders! Use it well!", null);
-						player.ReceiveItem(this,WEAPON_ID);
-					}
-					break;
-			}
-			return true;
+            if (!base.WhisperReceive(source, text)) return false;
+            GamePlayer player = source as GamePlayer;
+            String lowerCase = text.ToLower();
+            
+            if (lowerCase == LanguageMgr.GetTranslation(player.Client.Account.Language, "TheurgistTrainer.WhisperReceiveCase.Text1"))
+            {	
+                // promote player to other class
+                if (CanPromotePlayer(player)) 
+                {
+                    PromotePlayer(player, (int)eCharacterClass.Theurgist, LanguageMgr.GetTranslation(player.Client.Account.Language, "TheurgistTrainer.WhisperReceive.Text1", player.GetName(0, false)), null);
+                    player.ReceiveItem(this,WEAPON_ID);
+                }
+            }
+            return true;
 		}
 	}
 }

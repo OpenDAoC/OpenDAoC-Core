@@ -54,7 +54,7 @@ namespace DOL.AI.Brain
             {
                 // See if the pet is too far away, if so release it!
                 if (brain.IsMainPet && !brain.Body.IsWithinRadius(brain.Owner, ControlledMobBrain.MAX_OWNER_FOLLOW_DIST))
-                    playerOwner.CommandNpcRelease();
+                    playerOwner.CommandNpcRelease(true);
             }
 
             // Handle state changes.
@@ -98,7 +98,7 @@ namespace DOL.AI.Brain
             {
                 // See if the pet is too far away, if so release it!
                 if (brain.IsMainPet && !brain.Body.IsWithinRadius(brain.Owner, ControlledMobBrain.MAX_OWNER_FOLLOW_DIST))
-                    playerOwner.CommandNpcRelease();
+                    playerOwner.CommandNpcRelease(true);
             }
 
             if (brain.AggressionState == eAggressionState.Passive)
@@ -169,7 +169,7 @@ namespace DOL.AI.Brain
             {
                 // See if the pet is too far away, if so release it!
                 if (brain.IsMainPet && !brain.Body.IsWithinRadius(brain.Owner, ControlledMobBrain.MAX_OWNER_FOLLOW_DIST))
-                    playerOwner.CommandNpcRelease();
+                    playerOwner.CommandNpcRelease(true);
             }
 
             // Handle state changes.

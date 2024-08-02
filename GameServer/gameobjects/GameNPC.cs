@@ -2214,7 +2214,7 @@ namespace DOL.GS
 			if (newBrain.IsActive)
 				throw new ArgumentException("The new brain is already active.", nameof(newBrain));
 
-			Brain.Stop();
+			Brain.Pause();
 			ArrayList brains = new(m_brains)
 			{
 				newBrain

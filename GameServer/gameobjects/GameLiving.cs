@@ -1992,20 +1992,21 @@ namespace DOL.GS
 
 			if (this is GameNPC npc && npc.Brain is ControlledMobBrain || this is GameSummonedPet)
             {
-				List<ECSGameSpellEffect> ownerEffects;
+				List<ECSGameSpellEffect> ownerEffects = new List<ECSGameSpellEffect>();
 				ControlledMobBrain pBrain = (this as GameNPC).Brain as ControlledMobBrain;
 				GameSummonedPet pet = this as GameSummonedPet;
 
 				if (pBrain != null)
 					ownerEffects = pBrain.Owner.effectListComponent.GetSpellEffects(eEffect.MovementSpeedBuff);
-				else
+				else if (pet.Owner != null)
 					ownerEffects = pet.Owner.effectListComponent.GetSpellEffects(eEffect.MovementSpeedBuff);
 
 				for (int i = 0; i < ownerEffects.Count; i++)
 				{
 					if (isAttacker || ownerEffects[i] is not ECSGameSpellEffect spellEffect || spellEffect.SpellHandler.Spell.Target != eSpellTarget.SELF)
 						EffectService.RequestImmediateCancelEffect(ownerEffects[i]);
-				}				
+				}
+				
             }
         }
 

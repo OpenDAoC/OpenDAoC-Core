@@ -60,6 +60,16 @@ namespace DOL.AI
         }
 
         /// <summary>
+        /// Stops the brain thinking, for use when being replaced by a new brain
+        /// </summary>
+        /// <returns>true if stopped</returns>
+        public virtual bool Pause()
+        {
+            FSM?.SetCurrentState(eFSMStateType.IDLE);
+            return EntityManager.Remove(this);
+        }
+
+        /// <summary>
         /// Receives all messages of the body
         /// </summary>
         /// <param name="e">The event received</param>

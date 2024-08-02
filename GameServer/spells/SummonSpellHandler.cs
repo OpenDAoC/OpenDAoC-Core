@@ -201,13 +201,24 @@ namespace DOL.GS.Spells
 		/// <param name="arguments"></param>
 		protected virtual void OnNpcReleaseCommand(DOLEvent e, object sender, EventArgs arguments)
 		{
-			if (sender is not GameNPC pet || pet.Brain is not IControlledBrain petBrain)
+			if (sender is not GameNPC pet)
 				return;
-
-			GameLiving petOwner = petBrain.Owner;
-
-			if (petOwner.ControlledBrain == petBrain)
-				petOwner.SetControlledBrain(null);
+			GameLiving petOwner;
+			 if ( pet.Brain is IControlledBrain petBrain)
+			{
+				petOwner = petBrain.Owner;
+				if (petOwner.ControlledBrain == petBrain)
+					petOwner.SetControlledBrain(null);
+			} else if (pet.Brain is AttackOwnerBrain atkBrain)
+			{
+				petOwner = atkBrain.m_owner;
+				if (petOwner.ControlledBrain != null && petOwner.ControlledBrain.Body == atkBrain.Body)
+					petOwner.SetControlledBrain(null);
+			}
+			else
+			{
+				return;
+			}
 
 			foreach (var ability in pet.effectListComponent.GetAbilityEffects())
 			{

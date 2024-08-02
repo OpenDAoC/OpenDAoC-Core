@@ -1,6 +1,8 @@
-﻿using System.Linq;
+﻿using System;
+using System.Linq;
 using DOL.AI.Brain;
 using DOL.Events;
+using DOL.GS.Effects;
 using DOL.GS.PacketHandler;
 using DOL.GS.Spells;
 using DOL.Language;
@@ -51,6 +53,10 @@ namespace DOL.GS
             }
 
             charmSpellHandler.SendEffectAnimation(charmMob, 0, false, 1);
+            if (EffectListService.GetEffectOnTarget(charmMob, eEffect.SeveringTheTether) is AtlasOF_SeveringTheTetherECSEffect severingEffect)
+            {
+                severingEffect.ApplyBrain();
+            }
         }
 
         public override void OnStopEffect()
@@ -124,6 +130,16 @@ namespace DOL.GS
                 }
 
                 keepSongAlive = charmMob.IsAlive && charmMob.IsWithinRadius(casterPlayer, ControlledMobBrain.MAX_OWNER_FOLLOW_DIST);
+                if (newBrain is IOldAggressiveBrain)
+                {
+                    if (EffectListService.GetEffectOnTarget(charmMob, eEffect.SeveringTheTether) is AtlasOF_SeveringTheTetherECSEffect severingEffect)
+                    {
+                        newBrain.FSM.SetCurrentState(eFSMStateType.AGGRO);
+                        newBrain.ForceAddToAggroList(SpellHandler.Caster, 999999);
+                        charmMob.StartAttack(SpellHandler.Caster);
+                        charmMob.LastAttackedByEnemyTickPvE = GameLoop.GameLoopTime;
+                    }
+                }
             }
 
             if (!keepSongAlive)
