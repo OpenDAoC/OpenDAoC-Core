@@ -33,7 +33,7 @@ namespace DOL.GS
                 // Remove objects from one sub zone, and add them to another.
                 Parallel.ForEach(FakePlayers, fakePlayer =>
                 {
-                    fakePlayer.LastPositionUpdateTime = GameLoop.GameLoopTime;
+                    fakePlayer.LastPositionUpdatePacketReceivedTime = GameLoop.GameLoopTime;
 
                     try
                     {

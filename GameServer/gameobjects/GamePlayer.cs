@@ -38,13 +38,8 @@ namespace DOL.GS
     public class GamePlayer : GameLiving
     {
         private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
-
-        private const int SECONDS_TO_QUIT_ON_LINKDEATH = 60;
-
-        private const int SECONDS_TO_QUIT_ON_LINKDEATH = 30;
-
-        private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
-
+         
+        private const int SECONDS_TO_QUIT_ON_LINKDEATH = 30; 
         public ePlayerSimType PlayerSimType
         {
             get;
@@ -91,7 +86,6 @@ namespace DOL.GS
         private readonly object m_LockObject = new();
         public new PlayerMovementComponent movementComponent;
 
-        public override eGameObjectType GameObjectType => eGameObjectType.PLAYER;
         public ChainedActions ChainedActions { get; }
         public double SpecLock { get; set; }
         public long LastWorldUpdate { get; set; }
