@@ -1046,38 +1046,33 @@ namespace DOL.GS
 
 			// Proc chance is 2.5% per SPD, i.e. 10% for a 3.5 SPD weapon. - Tolakram, changed average speed to 3.5
 
-			int procChance = (int)Math.Ceiling(((weapon.ProcChance > 0 ? weapon.ProcChance : 10) * (weapon.SPD_ABS / 35.0)));
+            double procChance = (weapon.ProcChance > 0 ? weapon.ProcChance : 10) * (weapon.SPD_ABS / 35.0);
 
             //Error protection and log for Item Proc's
             Spell procSpell = null;
             Spell procSpell1 = null;
+
             if (this is GamePlayer)
             {
-                SpellLine line = SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects);
-                if (line != null)
-                {
-                    procSpell = SkillBase.FindSpell(weapon.ProcSpellID, line);
-                    procSpell1 = SkillBase.FindSpell(weapon.ProcSpellID1, line);
+                procSpell = SkillBase.GetSpellByID(weapon.ProcSpellID);
+                procSpell1 = SkillBase.GetSpellByID(weapon.ProcSpellID1);
 
-                    if (procSpell == null && weapon.ProcSpellID != 0)
-                    {
-                        log.ErrorFormat("- Proc ID {0} Not Found on item: {1} ", weapon.ProcSpellID, weapon.Template.Id_nb);
-                    }
-                    if (procSpell1 == null && weapon.ProcSpellID1 != 0)
-                    {
-                        log.ErrorFormat("- Proc1 ID {0} Not Found on item: {1} ", weapon.ProcSpellID1, weapon.Template.Id_nb);
-                    }
+                if (procSpell == null && weapon.ProcSpellID != 0)
+                {
+                    log.ErrorFormat("- Proc ID {0} Not Found on item: {1} ", weapon.ProcSpellID, weapon.Template.Id_nb);
+                }
+                if (procSpell1 == null && weapon.ProcSpellID1 != 0)
+                {
+                    log.ErrorFormat("- Proc1 ID {0} Not Found on item: {1} ", weapon.ProcSpellID1, weapon.Template.Id_nb);
                 }
             }
 
             // Proc #1
-            if (procSpell != null && Util.Chance(procChance))
-
+            if (procSpell != null && Util.ChanceDouble(procChance))
                 StartWeaponMagicalEffect(weapon, ad, SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects), weapon.ProcSpellID, false);
 
             // Proc #2
-            if (procSpell1 != null && Util.Chance(procChance))
-
+            if (procSpell1 != null && Util.ChanceDouble(procChance))
                 StartWeaponMagicalEffect(weapon, ad, SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects), weapon.ProcSpellID1, false);
 
 			// Poison
@@ -1113,17 +1108,15 @@ namespace DOL.GS
 		/// </summary>
 		protected virtual void StartWeaponMagicalEffect(DbInventoryItem weapon, AttackData ad, SpellLine spellLine, int spellID, bool ignoreLevel)
 		{
-			if (weapon == null)
+			if (ad == null || weapon == null)
 				return;
 
 			if (spellLine == null)
-			{
 				spellLine = SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects);
-			}
 
-			if (spellLine != null && ad != null && weapon != null)
+			if (ad != null)
 			{
-				Spell procSpell = SkillBase.FindSpell(spellID, spellLine);
+				Spell procSpell = SkillBase.GetSpellByID(spellID);
 
 				if (procSpell != null)
 				{
