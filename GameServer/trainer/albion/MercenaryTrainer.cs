@@ -84,17 +84,15 @@ namespace DOL.GS.Trainer
 		{				
 			 if (!base.WhisperReceive(source, text)) return false;
             GamePlayer player = source as GamePlayer;
-            String lowerCase = text.ToLower();
             
-            if (lowerCase == LanguageMgr.GetTranslation(player.Client.Account.Language, "MercenaryTrainer.WhisperReceiveCase.Text1"))
-            {	
-                player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "MercenaryTrainer.WhisperReceive.Text2"), eChatType.CT_System, eChatLoc.CL_PopupWindow);
-                
                 // promote player to other class
                 if (CanPromotePlayer(player)) 
                 {
                     switch (text)
                     {
+                        case "Path of War":
+                            player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "MercenaryTrainer.WhisperReceive.Text2"), eChatType.CT_Say, eChatLoc.CL_PopupWindow);
+                            break;
                         case "slashing weapon":
                             PromotePlayer(player, (int)eCharacterClass.Mercenary, LanguageMgr.GetTranslation(player.Client.Account.Language, "MercenaryTrainer.WhisperReceive.Text1", player.GetName(0, false)), null);
                             player.ReceiveItem(this,WEAPON_ID1);
@@ -109,7 +107,6 @@ namespace DOL.GS.Trainer
                             break;
                     }
                 }
-            }
 			return true;	
 		}
 	}
