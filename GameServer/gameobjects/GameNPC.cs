@@ -3178,7 +3178,7 @@ namespace DOL.GS
 		{
 			get
 			{
-				if (m_respawnInterval == 0) return 0;
+				if (m_respawnInterval <= 0) return m_respawnInterval;
 
 				if (this.IsNamed)
 				{
