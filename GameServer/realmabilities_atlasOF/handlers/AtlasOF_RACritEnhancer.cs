@@ -51,7 +51,7 @@ namespace DOL.GS.RealmAbilities
          public class AtlasOF_WildArcanaAbility : RAPropertyEnhancer
          {
              public override int MaxLevel => 9;
-             public AtlasOF_WildArcanaAbility(DbAbility dba, int level) : base(dba, level, eProperty.CriticalDotHitChance) { }
+             public AtlasOF_WildArcanaAbility(DbAbility dba, int level) : base(dba, level, eProperty.CriticalDebuffHitChance) { }
              public override bool CheckRequirement(GamePlayer player, int level) { return AtlasRAHelpers.HasBlackthornPrerequirements(player, level, eStat.ACU); }
              public override int GetAmountForLevel(int level) { return AtlasRAHelpers.BlackthornMasteryHelperHighScaling(level); }
              public override int CostForUpgrade(int level) { return AtlasRAHelpers.GetNNFUpgradeCostFor9LevelRA(level); }

@@ -101,18 +101,7 @@ namespace DOL.GS.Spells
 		/// </summary>
 		public const string INTERRUPT_TIMEOUT_PROPERTY = "CAST_INTERRUPT_TIMEOUT";
 
-		protected bool m_ignoreDamageCap = false;
 		private long _lastDuringCastLosCheckTime;
-
-		/// <summary>
-		/// Does this spell ignore any damage cap?
-		/// </summary>
-		public bool IgnoreDamageCap
-		{
-			get { return m_ignoreDamageCap; }
-			set { m_ignoreDamageCap = value; }
-		}
-
 		protected bool m_useMinVariance = false;
 
 		/// <summary>
@@ -1023,17 +1012,6 @@ namespace DOL.GS.Spells
 			if (m_interrupted)
 				return false;
 
-			if (m_caster.ObjectState != GameObject.eObjectState.Active)
-				return false;
-
-			if (!m_caster.IsAlive)
-			{
-				if (!quiet)
-					MessageToCaster("You are dead and can't cast!", eChatType.CT_System);
-
-				return false;
-			}
-
 			if (Caster is GameNPC npcOwner)
 			{
 				if (Spell.CastTime > 0)
@@ -1046,116 +1024,20 @@ namespace DOL.GS.Spells
 					npcOwner.TurnTo(Target);
 			}
 
-			if (m_spell.InstrumentRequirement != 0)
+			if (Properties.CHECK_LOS_DURING_CAST && GameLoop.GameLoopTime > _lastDuringCastLosCheckTime + Properties.CHECK_LOS_DURING_CAST_MINIMUM_INTERVAL)
 			{
-				if (!CheckInstrument())
+				_lastDuringCastLosCheckTime = GameLoop.GameLoopTime;
+
+				if (m_spell.Target is not eSpellTarget.SELF and not eSpellTarget.GROUP and not eSpellTarget.CONE and not eSpellTarget.PET && m_spell.Range > 0)
 				{
-					if (!quiet)
-						MessageToCaster("You are not wielding the right type of instrument!", eChatType.CT_SpellResisted);
 
-					return false;
-				}
-            }
-            else if (m_caster.IsSitting && CanCastWhileSitting == false)
-            {
-				//Purge can be cast while sitting but only if player has negative effect that
-				//don't allow standing up (like stun or mez)
-				if (!quiet)
-					MessageToCaster("You can't cast while sitting!", eChatType.CT_SpellResisted);
-
-				return false;
-			}
-
-			if (m_spell.Target == eSpellTarget.AREA)
-			{
-				if (!m_caster.IsWithinRadius(m_caster.GroundTarget, CalculateSpellRange()))
-				{
-					if (!quiet)
-						MessageToCaster("Your area target is out of range.  Select a closer target.", eChatType.CT_SpellResisted);
-
-					return false;
-				}
-			}
-			else if (m_spell.Target is not eSpellTarget.SELF and not eSpellTarget.GROUP and not eSpellTarget.CONE && m_spell.Range > 0)
-			{
-				if (m_spell.Target != eSpellTarget.PET)
-				{
-					//all other spells that need a target
-					if (target == null || target.ObjectState != GameObject.eObjectState.Active)
-					{
-						if (Caster is GamePlayer && !quiet)
-							MessageToCaster("You must select a target for this spell!", eChatType.CT_SpellResisted);
-
-						return false;
-					}
-
-					if (Properties.CHECK_LOS_DURING_CAST && GameLoop.GameLoopTime > _lastDuringCastLosCheckTime + Properties.CHECK_LOS_DURING_CAST_MINIMUM_INTERVAL)
-					{
-						_lastDuringCastLosCheckTime = GameLoop.GameLoopTime;
-
-						if (Caster is GameNPC npc && npc.Brain is IControlledBrain npcBrain)
-							npcBrain.GetPlayerOwner()?.Out.SendCheckLos(npc, target, CheckPetLosDuringCastCallback);
-						else if (Caster is GamePlayer player)
-							player.Out.SendCheckLos(player, target, CheckPlayerLosDuringCastCallback);
-					}
-				}
-
-				switch (m_spell.Target)
-				{
-					case eSpellTarget.ENEMY:
-					{
-						if (!GameServer.ServerRules.IsAllowedToAttack(Caster, target, quiet))
-							return false;
-
-						break;
-					}
-					case eSpellTarget.CORPSE:
-					{
-						if (target.IsAlive || !GameServer.ServerRules.IsSameRealm(Caster, target, quiet))
-						{
-							if (!quiet)
-								MessageToCaster("This spell only works on dead members of your realm!", eChatType.CT_SpellResisted);
-
-							return false;
-						}
-
-						break;
-					}
+					if (Caster is GameNPC npc && npc.Brain is IControlledBrain npcBrain)
+						npcBrain.GetPlayerOwner()?.Out.SendCheckLos(npc, target, CheckPetLosDuringCastCallback);
+					else if (Caster is GamePlayer player)
+						player.Out.SendCheckLos(player, target, CheckPlayerLosDuringCastCallback);
 				}
 			}
 
-			if (m_caster.Mana <= 0 && Spell.Power > 0 && Spell.SpellType != eSpellType.Archery)
-			{
-				if (!quiet)
-					MessageToCaster("You have exhausted all of your power and cannot cast spells!", eChatType.CT_SpellResisted);
-
-				return false;
-			}
-
-			if (Spell.Power != 0 && m_caster.Mana < PowerCost(target) && EffectListService.GetAbilityEffectOnTarget(Caster, eEffect.QuickCast) == null && Spell.SpellType != eSpellType.Archery)
-			{
-				if (!quiet)
-					MessageToCaster("You don't have enough power to cast that!", eChatType.CT_SpellResisted);
-
-				return false;
-			}
-
-			if (m_caster is GamePlayer && m_spell.Concentration > 0 && m_caster.Concentration < m_spell.Concentration)
-			{
-				if (!quiet)
-					MessageToCaster("This spell requires " + m_spell.Concentration + " concentration points to cast!", eChatType.CT_SpellResisted);
-
-				return false;
-			}
-
-			if (m_caster is GamePlayer && m_spell.Concentration > 0 && m_caster.effectListComponent.ConcentrationEffects.Count >= MAX_CONC_SPELLS)
-			{
-				if (!quiet)
-					MessageToCaster($"You can only cast up to {MAX_CONC_SPELLS} simultaneous concentration spells!", eChatType.CT_SpellResisted);
-
-				return false;
-			}
-			
 			if ((m_caster.IsMoving || m_caster.IsStrafing) && !Spell.MoveCast)
 			{
 				CasterMoves();
@@ -2213,7 +2095,7 @@ namespace DOL.GS.Spells
 		protected virtual double CalculateDamageEffectiveness()
 		{
 			if (Caster is GamePlayer playerCaster)
-				return CasterEffectiveness *= 1 + playerCaster.GetModified(eProperty.SpellDamage) * 0.01;
+				return CasterEffectiveness * 1 + playerCaster.GetModified(eProperty.SpellDamage) * 0.01;
 			else
 				return CasterEffectiveness;
 		}
@@ -2278,7 +2160,7 @@ namespace DOL.GS.Spells
 
 		protected double GetDebuffEffectivenessCriticalModifier()
 		{
-			if (Util.Chance(Caster.DotCriticalChance))
+			if (Util.Chance(Caster.DebuffCriticalChance))
 			{
 				double min = 0.1;
 				double max = 1.0;
@@ -3109,54 +2991,34 @@ namespace DOL.GS.Spells
 		/// <param name="max">returns max variance</param>
 		public virtual void CalculateDamageVariance(GameLiving target, out double min, out double max)
 		{
-			if (m_spellLine.KeyName == GlobalSpellsLines.Item_Effects)
+			if (m_spellLine.KeyName is GlobalSpellsLines.Item_Effects)
 			{
-				min = .75;
+				min = 0.75;
 				max = 1.0;
 				return;
 			}
 
-			if (m_spellLine.KeyName == GlobalSpellsLines.Combat_Styles_Effect)
+			if (m_spellLine.KeyName is GlobalSpellsLines.Combat_Styles_Effect)
 			{
-				if (UseMinVariance)
-				{
-					min = 1.0;
-				}
-				else
-				{
-					min = .75;
-				}
-
-				max = 1.0;
-
-				return;
-			}
-
-			if (m_spellLine.KeyName == GlobalSpellsLines.Reserved_Spells)
-			{
-				min = max = 1.0;
-				return;
-			}
-
-			if (m_spellLine.KeyName == GlobalSpellsLines.Mob_Spells)
-			{
-				min = .75;
+				min = UseMinVariance ? 1.0 : 0.75;
 				max = 1.0;
 				return;
 			}
 
-			int speclevel = 1;
+			if (m_spellLine.KeyName is GlobalSpellsLines.Reserved_Spells)
+			{
+				min = 1.0;
+				max = 1.0;
+				return;
+			}
 
-			if (m_caster is GameSummonedPet)
+			if (m_spellLine.KeyName is GlobalSpellsLines.Mob_Spells)
 			{
-				IControlledBrain brain = (m_caster as GameNPC).Brain as IControlledBrain;
-				speclevel = brain.GetLivingOwner().LevelToUse;
+				min = 0.75;
+				max = 1.0;
+				return;
 			}
-			else if (m_caster is GamePlayer)
-			{
-				speclevel = ((GamePlayer)m_caster).GetModifiedSpecLevel(m_spellLine.Spec);
-			}
-			
+
 			/*
 			 * June 21st 2022 - Fen: Removing a lot of DoL code that should not be here for 1.65 calculations.
 			 *
@@ -3165,72 +3027,36 @@ namespace DOL.GS.Spells
 			 *
 			 * Base DoL calculations were adding an extra 10-30% damage above 1.0, which has now been removed.
 			 */
-			min = .2;
-			max = 1;
-			
-			if (target.Level > 0)
+			int spec;
+			double bonusFromLevelDifference;
+			double targetLevel = Math.Max(1.0, target.Level); // Treat level 0 NPCs as if they were level 1.
+
+			if (m_caster is GamePlayer playerCaster)
 			{
-				if (Caster is GamePlayer playerCaster && playerCaster.Bolstered) {
-					switch (playerCaster.BolsterType)
-					{
-						case EBolsterType.DownLevel:
-							{
-								var varianceMod = (speclevel - 1) / (double)target.Level;
-								if (varianceMod > 1) varianceMod = 1;
-								min = varianceMod;
-								break;
-							}
-						case EBolsterType.Thidranki:
-							{ 
-								var varianceMod = (speclevel - 1) / (double)Caster.Level;
-								if (varianceMod > 1) varianceMod = 1;
-								min = varianceMod;
-								break;
-							}
-					}
-                } else
-                {
-                    var varianceMod = (speclevel - 1) / (double) target.Level;
-					if (varianceMod > 1) varianceMod = 1;
-					min = varianceMod;
-				}
+				spec = playerCaster.GetModifiedSpecLevel(m_spellLine.Spec);
+				bonusFromLevelDifference = GetLevelModFactor() * (m_caster.LevelToUse - targetLevel);
 			}
-			/*
-			if (speclevel - 1 > target.Level)
+			else if (m_caster is GameSummonedPet summonedPetCaster && summonedPetCaster.Brain is IControlledBrain brain)
 			{
-				double overspecBonus = (speclevel - 1 - target.Level) * 0.005;
-				min += overspecBonus;
-				max += overspecBonus;
-				Console.WriteLine($"overspec bonus {overspecBonus}");
-			}*/
-			
-			// add level mod
-			if (m_caster is GamePlayer)
-			{
-				min += GetLevelModFactor() * (m_caster.LevelToUse - target.LevelToUse);
-				max += GetLevelModFactor() * (m_caster.LevelToUse - target.LevelToUse);
-                Console.WriteLine($"Now {min}, {max}");
-                if (m_caster.Level < 5 && min < 0.5) {
-					min = 0.5;
-				}
+				// This should only be used by necromancer pets. But just in case, we're also handling summoned pets using spells that aren't from `GlobalSpellsLines.Mob_Spells`.
+				GameLiving owner = brain.GetLivingOwner();
+				spec = m_caster is NecromancerPet ? owner.GetModifiedSpecLevel(m_spellLine.Spec) : owner.LevelToUse;
+				bonusFromLevelDifference = GetLevelModFactor() * (owner.LevelToUse - targetLevel);
 			}
-			else if (m_caster is GameNPC && ((GameNPC)m_caster).Brain is IControlledBrain)
+			else
 			{
-				//Get the root owner
-				GameLiving owner = ((IControlledBrain)((GameNPC)m_caster).Brain).GetLivingOwner();
-				if (owner != null)
-				{
-					min += GetLevelModFactor() * (owner.LevelToUse - target.LevelToUse);
-					max += GetLevelModFactor() * (owner.LevelToUse - target.LevelToUse);
-				}
+				// We normally shouldn't be able to reach this point.
+				spec = 1;
+				bonusFromLevelDifference = 0;
 			}
 
-			if (max < 0.25)
-				max = 0.25;
-			if (min > max)
-				min = max;
-			if (min < .2)
-				min = .2;
+			spec = Math.Max(1, spec);
+
+			min = Math.Min(1, (spec - 1) / targetLevel) + bonusFromLevelDifference;
+			max = 1.0 + bonusFromLevelDifference;
+
+			max = Math.Max(0.25, max);
+			min = Math.Clamp(min, 0.2, max);
 		}
 
 		/// <summary>
@@ -3238,40 +3064,27 @@ namespace DOL.GS.Spells
 		/// This simulates a player casting a baseline nuke with the capped damage near (but not exactly) that of the equivilent spell of the players level.
 		/// This cap is not applied if the player is level 50
 		/// </summary>
-		/// <param name="player"></param>
-		/// <returns></returns>
-		public virtual double CapPetSpellDamage(double damage, GamePlayer player)
+		public virtual double CapPetSpellDamage(double damage, GameLiving owner)
 		{
 			double cappedDamage = damage;
 
-			if (player.Level < 13)
-			{
-				cappedDamage = 4.1 * player.Level;
-			}
-
-			if (player.Level < 50)
-			{
-				cappedDamage = 3.8 * player.Level;
-			}
+			if (owner.Level < 13)
+				cappedDamage = 4.1 * owner.Level;
+			else if (owner.Level < 50)
+				cappedDamage = 3.8 * owner.Level;
 
 			return Math.Min(damage, cappedDamage);
 		}
-
 
 		/// <summary>
 		/// Put a calculated cap on NPC damage to solve a problem where an npc is given a high level spell but needs damage
 		/// capped to the npc level.  This uses player spec nukes to calculate damage cap.
 		/// NPC's level 50 and above are not capped
 		/// </summary>
-		/// <param name="damage"></param>
-		/// <param name="player"></param>
-		/// <returns></returns>
 		public virtual double CapNPCSpellDamage(double damage, GameNPC npc)
 		{
 			if (npc.Level < 50)
-			{
 				return Math.Min(damage, 4.7 * npc.Level);
-			}
 
 			return damage;
 		}
@@ -3283,104 +3096,101 @@ namespace DOL.GS.Spells
 		public virtual double CalculateDamageBase(GameLiving target)
 		{
 			double spellDamage = Spell.Damage;
-			GamePlayer player = Caster as GamePlayer;
+			bool listCaster = false;
 
-			if (Spell.SpellType == eSpellType.Lifedrain)
-				spellDamage *= (1 + Spell.LifeDrainReturn * .001);
+			if (Spell.SpellType is eSpellType.Lifedrain)
+				spellDamage *= 1 + Spell.LifeDrainReturn * 0.001;
 
-			// For pets the stats of the owner have to be taken into account.
-
-			if (Caster is GameNPC && ((Caster as GameNPC).Brain) is IControlledBrain)
+			// For pets, the stats of the owner have to be taken into account.
+			if (Caster is GameNPC npcCaster)
 			{
-				player = (((Caster as GameNPC).Brain) as IControlledBrain).Owner as GamePlayer;
-			}
-
-			if (player != null)
-			{
-				if (Caster is GameSummonedPet pet)
+				if (npcCaster is GameSummonedPet summonedPet)
 				{
-					// There is no reason to cap pet spell damage if it's being scaled anyway.
-					if (ServerProperties.Properties.PET_SCALE_SPELL_MAX_LEVEL <= 0)
-						spellDamage = CapPetSpellDamage(spellDamage, player);
-
-					if (pet is NecromancerPet nPet)
+					if (summonedPet is NecromancerPet)
 					{
-						/*
-						int ownerIntMod = 125;
-						if (pet.Owner is GamePlayer own) ownerIntMod += own.Intelligence;
-						spellDamage *= ((nPet.GetModified(eProperty.Intelligence) + ownerIntMod) / 275.0);
-						if (spellDamage < Spell.Damage) spellDamage = Spell.Damage;
-*/
-						
-						if (pet.Owner is GamePlayer own)
+						if (summonedPet.Owner is GamePlayer owner)
 						{
-							//Delve * (acu/200+1) * (plusskillsfromitems/200+1) * (Relicbonus+1) * (mom+1) * (1 - enemyresist) 
-							int manaStatValue = own.GetModified((eProperty)own.CharacterClass.ManaStat);
-							//spellDamage *= ((manaStatValue - 50) / 275.0) + 1;
-							spellDamage *= ((manaStatValue - own.Level) * 0.005) + 1;
+							// Shouldn't the pet's intelligence be used, since stats are supposed to be transferred?
+							int manaStatValue = owner.GetModified((eProperty) owner.CharacterClass.ManaStat);
+							spellDamage *= (manaStatValue - owner.Level) * 0.005 + 1;
+							listCaster = true;
 						}
-						
 					}
 					else
 					{
+						// There is no reason to cap pet spell damage if it's being scaled anyway.
+						if (Properties.PET_SCALE_SPELL_MAX_LEVEL <= 0)
+							spellDamage = CapPetSpellDamage(spellDamage, summonedPet.Owner);
+
 						int ownerIntMod = 125;
-						if (pet.Owner is GamePlayer own) ownerIntMod += own.Intelligence / 2;
-						spellDamage *= ((pet.Intelligence + ownerIntMod ) / 275.0);
-					}
-						
-					
-					int modSkill = pet.Owner.GetModifiedSpecLevel(m_spellLine.Spec) -
-								   pet.Owner.GetBaseSpecLevel(m_spellLine.Spec);
-					spellDamage *= 1 + (modSkill * .005);
-				}
-				else if (SpellLine.KeyName == GlobalSpellsLines.Combat_Styles_Effect)
-				{
-					double weaponskillScalar = (3 + .02 * player.GetWeaponStat(player.ActiveWeapon)) /
-											   (1 + .005 * player.GetWeaponStat(player.ActiveWeapon));
-					spellDamage *= (player.GetWeaponSkill(player.ActiveWeapon) * weaponskillScalar /3 + 100) / 200;
-				}
-				else if (player.CharacterClass.ManaStat != eStat.UNDEFINED
-					&& SpellLine.KeyName != GlobalSpellsLines.Combat_Styles_Effect
-					&& m_spellLine.KeyName != GlobalSpellsLines.Mundane_Poisons
-					&& SpellLine.KeyName != GlobalSpellsLines.Item_Effects
-					&& player.CharacterClass.ID != (int)eCharacterClass.MaulerAlb
-					&& player.CharacterClass.ID != (int)eCharacterClass.MaulerMid
-					&& player.CharacterClass.ID != (int)eCharacterClass.MaulerHib
-					&& player.CharacterClass.ID != (int)eCharacterClass.Vampiir)
-				{
-					//Delve * (acu/200+1) * (plusskillsfromitems/200+1) * (Relicbonus+1) * (mom+1) * (1 - enemyresist) 
-					int manaStatValue = player.GetModified((eProperty)player.CharacterClass.ManaStat);
-					//spellDamage *= ((manaStatValue - 50) / 275.0) + 1;
-					spellDamage *= ((manaStatValue - player.LevelToUse) * 0.005) + 1;
-					int modSkill = player.GetModifiedSpecLevel(m_spellLine.Spec) -
-								   player.GetBaseSpecLevel(m_spellLine.Spec);
-					spellDamage *= 1 + (modSkill * .005);
 
-					//list casters get a little extra sauce
-					if ((eCharacterClass) player.CharacterClass.ID is eCharacterClass.Wizard
-						or eCharacterClass.Theurgist
-						or eCharacterClass.Cabalist or eCharacterClass.Sorcerer or eCharacterClass.Necromancer
-						or eCharacterClass.Eldritch or eCharacterClass.Enchanter or eCharacterClass.Mentalist
-						or eCharacterClass.Animist or eCharacterClass.Valewalker
-						or eCharacterClass.Runemaster or eCharacterClass.Spiritmaster or eCharacterClass.Bonedancer)
-					{
-						spellDamage *= 1.10;
+						if (summonedPet.Owner is GamePlayer owner)
+							ownerIntMod += owner.GetModified((eProperty) owner.CharacterClass.ManaStat) / 2;
+
+						spellDamage *= (summonedPet.Intelligence + ownerIntMod) / 275.0;
 					}
-					
-					if (spellDamage < Spell.Damage) spellDamage = Spell.Damage;
+
+					// It won't have any effect if the spell is of `GlobalSpellsLines.Mob_Spells`.
+					int modSkill = summonedPet.Owner.GetModifiedSpecLevel(m_spellLine.Spec) - summonedPet.Owner.GetBaseSpecLevel(m_spellLine.Spec);
+					spellDamage *= 1 + modSkill * 0.005;
+				}
+				else
+				{
+					int manaStatValue = npcCaster.GetModified(eProperty.Intelligence);
+					spellDamage = CapNPCSpellDamage(spellDamage, npcCaster) * (manaStatValue + 200) / 275.0;
+					return Math.Max(0, spellDamage);
 				}
 			}
-			else if (Caster is GameNPC)
+			else if (Caster is GamePlayer player)
 			{
-				var npc = (GameNPC) Caster;
-				int manaStatValue = npc.GetModified(eProperty.Intelligence);
-				spellDamage = CapNPCSpellDamage(spellDamage, npc)*(manaStatValue + 200)/275.0;
+				if (SpellLine.KeyName is GlobalSpellsLines.Combat_Styles_Effect)
+				{
+					int weaponStat = player.GetWeaponStat(player.ActiveWeapon);
+					double weaponSkillScalar = (3 + 0.02 * weaponStat) / (1 + 0.005 * weaponStat);
+					spellDamage *= (player.GetWeaponSkill(player.ActiveWeapon) * weaponSkillScalar / 3.0 + 100) / 200.0;
+				}
+				else if (player.CharacterClass.ManaStat is not eStat.UNDEFINED &&
+					SpellLine.KeyName is not GlobalSpellsLines.Combat_Styles_Effect
+					and not GlobalSpellsLines.Mundane_Poisons
+					and not GlobalSpellsLines.Item_Effects &&
+					(eCharacterClass) player.CharacterClass.ID is not eCharacterClass.MaulerAlb
+					and not eCharacterClass.MaulerMid
+					and not eCharacterClass.MaulerHib
+					and not eCharacterClass.Vampiir)
+				{
+					int manaStatValue = player.GetModified((eProperty)player.CharacterClass.ManaStat);
+					spellDamage *= (manaStatValue - player.Level) * 0.005 + 1;
+					int modSkill = player.GetModifiedSpecLevel(m_spellLine.Spec) - player.GetBaseSpecLevel(m_spellLine.Spec);
+					spellDamage *= 1 + modSkill * 0.005;
+
+					// List casters get a little extra sauce.
+					switch ((eCharacterClass) player.CharacterClass.ID)
+					{
+						case eCharacterClass.Wizard:
+						case eCharacterClass.Theurgist:
+						case eCharacterClass.Cabalist:
+						case eCharacterClass.Sorcerer:
+						case eCharacterClass.Necromancer:
+						case eCharacterClass.Eldritch:
+						case eCharacterClass.Enchanter:
+						case eCharacterClass.Mentalist:
+						case eCharacterClass.Animist:
+						case eCharacterClass.Valewalker:
+						case eCharacterClass.Runemaster:
+						case eCharacterClass.Spiritmaster:
+						case eCharacterClass.Bonedancer:
+						{
+							listCaster = true;
+							break;
+						}
+					}
+				}
 			}
 
-			if (spellDamage < 0)
-				spellDamage = 0;
+			if (listCaster)
+				spellDamage *= 1.1;
 
-			return spellDamage;
+			return Math.Max(0, spellDamage);
 		}
 
 		/// <summary>

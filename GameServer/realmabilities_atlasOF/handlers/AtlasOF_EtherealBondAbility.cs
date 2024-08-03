@@ -21,9 +21,10 @@ namespace DOL.GS.RealmAbilities
 
         protected override string ValueUnit { get { return "%"; } }
 
-        public override bool CheckRequirement(GamePlayer player) { return true;}
+        public override bool CheckRequirement(GamePlayer player) { return true; }
 
-        public override int GetAmountForLevel(int level) {
+        public override int GetAmountForLevel(int level)
+        {
             if (level < 1) return 0;
 
             switch (level)
@@ -40,7 +41,7 @@ namespace DOL.GS.RealmAbilities
                 default: return 15;
             }
         }
-        
+
         public override int CostForUpgrade(int level) { return AtlasRAHelpers.GetCommonUpgradeCostFor5LevelsRA(level); }
 
         public override void Activate(GameLiving living, bool sendUpdates)

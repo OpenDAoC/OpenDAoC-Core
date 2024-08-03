@@ -1,5 +1,3 @@
-using DOL.AI.Brain;
-
 namespace DOL.GS.PropertyCalc
 {
     /// <summary>
@@ -11,10 +9,10 @@ namespace DOL.GS.PropertyCalc
     /// BuffBonusCategory4 unused
     /// BuffBonusMultCategory1 unused
     /// </summary>
-    [PropertyCalculator(eProperty.HealthRegenerationRate)]
-    public class HealthRegenerationRateCalculator : PropertyCalculator
+    [PropertyCalculator(eProperty.HealthRegenerationAmount)]
+    public class HealthRegenerationAmountCalculator : PropertyCalculator
     {
-        public HealthRegenerationRateCalculator() { }
+        public HealthRegenerationAmountCalculator() { }
 
         public override int CalcValue(GameLiving living, eProperty property)
         {
@@ -34,10 +32,7 @@ namespace DOL.GS.PropertyCalc
                 if (npc.InCombat)
                     regen /= 2.0;
                 else if (npc is not NecromancerPet)
-                {
                     regen *= 5;
-                }
-
             }
             else if (living is GamePlayer)
             {
@@ -45,18 +40,7 @@ namespace DOL.GS.PropertyCalc
                     regen *= 1.75;
             }
 
-            if (regen >= living.MaxHealth * 0.25)
-            {
-                regen = living.MaxHealth * 0.25;
-            }
-            regen *= ServerProperties.Properties.HEALTH_REGEN_RATE;
-
-            double decimals = regen - (int) regen;
-
-            // Compensate for int rounding.
-            if (Util.ChanceDouble(decimals))
-                regen += 1;
-
+            regen *= ServerProperties.Properties.HEALTH_REGEN_AMOUNT_MODIFIER;
             regen += living.ItemBonus[(int)property];
 
             int debuff = living.SpecBuffBonusCategory[(int) property];

@@ -20,7 +20,10 @@ namespace DOL.AI.Brain
 		}
 			
 
-		public GuardBrain() : base() { }
+		public GuardBrain() : base()
+		{
+			FSM.Add(new GuardState_RETURN_TO_SPAWN(this));
+		}
 
 		protected override void CheckPlayerAggro()
 		{

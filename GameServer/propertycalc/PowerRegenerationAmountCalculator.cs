@@ -9,10 +9,10 @@ namespace DOL.GS.PropertyCalc
     /// BuffBonusCategory4 unused
     /// BuffBonusMultCategory1 unused
     /// </summary>
-    [PropertyCalculator(eProperty.PowerRegenerationRate)]
-    public class PowerRegenerationRateCalculator : PropertyCalculator
+    [PropertyCalculator(eProperty.PowerRegenerationAmount)]
+    public class PowerRegenerationAmountCalculator : PropertyCalculator
     {
-        public PowerRegenerationRateCalculator() {}
+        public PowerRegenerationAmountCalculator() {}
 
         public override int CalcValue(GameLiving living, eProperty property) 
         {
@@ -22,26 +22,22 @@ namespace DOL.GS.PropertyCalc
               - All health and power regeneration aids are now twice as effective.
              */
 
-            double regen = living.LevelToUse / 10.0 + living.LevelToUse / 2.75;
+            double regen = living.Level / 10.0 + living.Level / 2.75;
 
             // What is this? NPCs don't have power.
             if (living is GameNPC && living.InCombat)
                 regen /= 2.0;
 
-            regen *= ServerProperties.Properties.MANA_REGEN_RATE;
-
-            double decimals = regen - (int) regen;
-
-            // Compensate for int rounding.
-            if (Util.ChanceDouble(decimals))
-                regen += 1;
-
+            regen *= ServerProperties.Properties.MANA_REGEN_AMOUNT_MODIFIER;
             int debuff = living.SpecBuffBonusCategory[(int) property];
 
             if (debuff < 0)
                 debuff = -debuff;
 
             regen += living.BaseBuffBonusCategory[(int) property] + living.AbilityBonus[(int) property] + living.ItemBonus[(int) property] - debuff;
+
+            if (ServerProperties.Properties.MANA_REGEN_AMOUNT_HALVED_BELOW_50_PERCENT && living.ManaPercent < 50)
+                regen /= 2;
 
             if (regen < 1)
                 regen = 1;

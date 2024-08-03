@@ -587,9 +587,9 @@ namespace DOL.GS
 		/// <summary>
 		/// Returns the chance for a critical hit with a spell
 		/// </summary>
-		public virtual int DotCriticalChance
+		public virtual int DebuffCriticalChance
 		{
-			get { return GetModified(eProperty.CriticalDotHitChance); }
+			get { return GetModified(eProperty.CriticalDebuffHitChance); }
 			set { }
 		}
 
@@ -1046,38 +1046,33 @@ namespace DOL.GS
 
 			// Proc chance is 2.5% per SPD, i.e. 10% for a 3.5 SPD weapon. - Tolakram, changed average speed to 3.5
 
-			int procChance = (int)Math.Ceiling(((weapon.ProcChance > 0 ? weapon.ProcChance : 10) * (weapon.SPD_ABS / 35.0)));
+            double procChance = (weapon.ProcChance > 0 ? weapon.ProcChance : 10) * (weapon.SPD_ABS / 35.0);
 
             //Error protection and log for Item Proc's
             Spell procSpell = null;
             Spell procSpell1 = null;
+
             if (this is GamePlayer)
             {
-                SpellLine line = SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects);
-                if (line != null)
-                {
-                    procSpell = SkillBase.FindSpell(weapon.ProcSpellID, line);
-                    procSpell1 = SkillBase.FindSpell(weapon.ProcSpellID1, line);
+                procSpell = SkillBase.GetSpellByID(weapon.ProcSpellID);
+                procSpell1 = SkillBase.GetSpellByID(weapon.ProcSpellID1);
 
-                    if (procSpell == null && weapon.ProcSpellID != 0)
-                    {
-                        log.ErrorFormat("- Proc ID {0} Not Found on item: {1} ", weapon.ProcSpellID, weapon.Template.Id_nb);
-                    }
-                    if (procSpell1 == null && weapon.ProcSpellID1 != 0)
-                    {
-                        log.ErrorFormat("- Proc1 ID {0} Not Found on item: {1} ", weapon.ProcSpellID1, weapon.Template.Id_nb);
-                    }
+                if (procSpell == null && weapon.ProcSpellID != 0)
+                {
+                    log.ErrorFormat("- Proc ID {0} Not Found on item: {1} ", weapon.ProcSpellID, weapon.Template.Id_nb);
+                }
+                if (procSpell1 == null && weapon.ProcSpellID1 != 0)
+                {
+                    log.ErrorFormat("- Proc1 ID {0} Not Found on item: {1} ", weapon.ProcSpellID1, weapon.Template.Id_nb);
                 }
             }
 
             // Proc #1
-            if (procSpell != null && Util.Chance(procChance))
-
+            if (procSpell != null && Util.ChanceDouble(procChance))
                 StartWeaponMagicalEffect(weapon, ad, SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects), weapon.ProcSpellID, false);
 
             // Proc #2
-            if (procSpell1 != null && Util.Chance(procChance))
-
+            if (procSpell1 != null && Util.ChanceDouble(procChance))
                 StartWeaponMagicalEffect(weapon, ad, SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects), weapon.ProcSpellID1, false);
 
 			// Poison
@@ -1113,17 +1108,15 @@ namespace DOL.GS
 		/// </summary>
 		protected virtual void StartWeaponMagicalEffect(DbInventoryItem weapon, AttackData ad, SpellLine spellLine, int spellID, bool ignoreLevel)
 		{
-			if (weapon == null)
+			if (ad == null || weapon == null)
 				return;
 
 			if (spellLine == null)
-			{
 				spellLine = SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects);
-			}
 
-			if (spellLine != null && ad != null && weapon != null)
+			if (ad != null)
 			{
-				Spell procSpell = SkillBase.FindSpell(spellID, spellLine);
+				Spell procSpell = SkillBase.GetSpellByID(spellID);
 
 				if (procSpell != null)
 				{
@@ -1847,24 +1840,6 @@ namespace DOL.GS
 			}
 			else if (ad.IsSpellResisted && ad.Target is GameNPC npc)
 				npc.CancelReturnToSpawnPoint();
-		}
-
-		public void HandleDamageShields(AttackData ad)
-		{
-			var dSEffects = effectListComponent.GetSpellEffects(eEffect.FocusShield);
-			// Handle DamageShield damage
-			if (dSEffects != null)
-			{
-				for (int i = 0; i < dSEffects.Count; i++)
-				{
-					if (dSEffects[i].IsBuffActive)
-					{
-						var dSEffect = dSEffects[i];
-
-						((DamageShieldSpellHandler)dSEffect.SpellHandler).EventHandler(null, this, new AttackedByEnemyEventArgs(ad));
-					}
-				}
-			}
 		}
 
 		/// <summary>
@@ -2947,7 +2922,7 @@ namespace DOL.GS
 		protected virtual int HealthRegenerationTimerCallback(ECSGameTimer callingTimer)
 		{
 			if (Health < MaxHealth)
-				ChangeHealth(this, eHealthChangeType.Regenerate, GetModified(eProperty.HealthRegenerationRate));
+				ChangeHealth(this, eHealthChangeType.Regenerate, GetModified(eProperty.HealthRegenerationAmount));
 
 			bool atMaxHealth = Health >= MaxHealth;
 
@@ -2960,7 +2935,7 @@ namespace DOL.GS
 					if (atMaxHealth)
 						DamageRvRMemory = 0;
 					else
-						DamageRvRMemory -= Math.Max(GetModified(eProperty.HealthRegenerationRate), 0);
+						DamageRvRMemory -= Math.Max(GetModified(eProperty.HealthRegenerationAmount), 0);
 				}
 			}
 
@@ -3000,7 +2975,7 @@ namespace DOL.GS
 					stackingBonus = p.PowerRegenStackingBonus;
 
 				if (Mana < MaxMana)
-					ChangeMana(this, eManaChangeType.Regenerate, GetModified(eProperty.PowerRegenerationRate) + stackingBonus);
+					ChangeMana(this, eManaChangeType.Regenerate, GetModified(eProperty.PowerRegenerationAmount) + stackingBonus);
 
 				if (Mana >= MaxMana)
 					return 0;
@@ -3035,7 +3010,7 @@ namespace DOL.GS
 		{
 			if (Endurance < MaxEndurance)
 			{
-				int regen = GetModified(eProperty.EnduranceRegenerationRate);
+				int regen = GetModified(eProperty.EnduranceRegenerationAmount);
 
 				if (regen > 0)
 					ChangeEndurance(this, eEnduranceChangeType.Regenerate, regen);
