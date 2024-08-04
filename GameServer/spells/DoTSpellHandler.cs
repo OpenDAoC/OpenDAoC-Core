@@ -155,7 +155,7 @@ namespace DOL.GS.Spells
             //        Spell.Name, ad.Target.GetName(0, false), ad.CriticalDamage)) + " (" + (ad.Attacker.SpellCriticalChance - 10) + "%)", eChatType.CT_YouHit);
 
 			if (this.CriticalDamage > 0)
-				MessageToCaster("You critically hit for an additional " + this.CriticalDamage + " damage!" + " (" + m_caster.DebuffCriticalChance + "%)", eChatType.CT_YouHit);
+				MessageToCaster("You critically hit for an additional " + this.CriticalDamage + " damage!" + " (" + CalculateDotCritChance() + "%)", eChatType.CT_YouHit);
 
 			//			if (ad.Damage > 0)
 			//			{
@@ -325,7 +325,7 @@ namespace DOL.GS.Spells
         {
 			if (CriticalDamage > 0 || !firstTick)
 				return CriticalDamage;
-			int criticalChance = Caster.DebuffCriticalChance;
+			int criticalChance = CalculateDotCritChance();
 
 			if (criticalChance < 0)
 				return 0;
@@ -343,6 +343,17 @@ namespace DOL.GS.Spells
 			}
 
 			return CriticalDamage;
+		}
+
+		private int CalculateDotCritChance()
+		{
+			int criticalChance = Caster.DebuffCriticalChance;
+			if (m_spellLine.KeyName == GlobalSpellsLines.Mundane_Poisons)
+				return criticalChance;
+			// BT customization, use WP instead of WildArcana for non-poison Dots
+			criticalChance += Caster.GetAbility<RealmAbilities.AtlasOF_WildPowerAbility>()?.Amount ?? 0;
+			criticalChance -= Caster.GetAbility<RealmAbilities.AtlasOF_WildArcanaAbility>()?.Amount ?? 0;
+			return criticalChance;
 		}
 	}
 }
