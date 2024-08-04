@@ -72,7 +72,7 @@ namespace DOL.GS.Spells
             if (distance > 1875 || Util.Random(100) < rando)
                 return damage;
 
-            if (!ad.Target.attackComponent.CheckBlock(ad, 0) || ad.Target.attackComponent.CheckGuard(ad, false, 0))
+            if (!ad.Target.attackComponent.CheckBlock(ad) || ad.Target.attackComponent.CheckGuard(ad, false))
             {
                 // This is normally set in 'AttackComponent.CalculateEnemyAttackResult', but we don't call it.
                 if (ad.Target is GamePlayer playerTarget)

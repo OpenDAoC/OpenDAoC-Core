@@ -1182,7 +1182,7 @@ namespace DOL.GS
 			}
 		}
 
-		public virtual double TryEvade(AttackData ad, AttackData lastAD, int attackerConLevel, int attackerCount)
+		public virtual double TryEvade(AttackData ad, AttackData lastAD, int attackerCount)
 		{
 			// 1. A: It isn't possible to give a simple answer. The formula includes such elements
 			// as your level, your target's level, your level of evade, your QUI, your DEX, your
@@ -1215,37 +1215,25 @@ namespace DOL.GS
 					evadeChance -= (attackerCount - 1) * 0.03;
 
 				evadeChance *= 0.001;
-				evadeChance += 0.01 * attackerConLevel;
 
 				// Kelgor's Claw 15% evade.
 				if (lastAD != null && lastAD.Style != null && lastAD.Style.ID == 380)
 					evadeChance += 15 * 0.01;
 
 				// Reduce chance by attacker's defense penetration.
-				evadeChance *= 1 - GetAttackerDefensePenetration(ad.Attacker, ad.Weapon) / 100.0;
+				evadeChance *= 1 - ad.Attacker.attackComponent.CalculateDefensePenetration(ad) / 100;
 
 				if (ad.AttackType == eAttackType.Ranged)
 					evadeChance /= 5.0;
 
-				if (evadeChance < 0.01)
-					evadeChance = 0.01;
-				else if (evadeChance > Properties.EVADE_CAP && ad.Attacker is GamePlayer && ad.Target is GamePlayer)
+				if (evadeChance > Properties.EVADE_CAP && ad.Attacker is GamePlayer && ad.Target is GamePlayer)
 					evadeChance = Properties.EVADE_CAP; // 50% evade cap RvR only. http://www.camelotherald.com/more/664.shtml
 
-				if (evadeChance > 0.995)
-					evadeChance = 0.995;
+				if (evadeChance > 0.99)
+					evadeChance = 0.99;
 				
-				if (ad.AttackType == eAttackType.MeleeDualWield)
-					evadeChance = Math.Max(evadeChance * 0.5, 0.01);
-			
-				if (IsObjectInFront(ad.Attacker, 180) &&
-					(evadeBuff != null || (player != null && player.HasAbility(Abilities.Evade))) &&
-					evadeChance < 0.05 &&
-					ad.AttackType != eAttackType.Ranged)
-				{
-					// If player has a hard evade source, 5% minimum evade chance.
-					evadeChance = 0.05;
-				}
+				if (ad.AttackType is eAttackType.MeleeDualWield)
+					evadeChance *= 0.5;
 			}
 
 			// Infiltrator RR5.
@@ -1260,7 +1248,7 @@ namespace DOL.GS
 			return evadeChance;
 		}
 
-		public virtual double TryParry(AttackData ad, AttackData lastAD, int attackerConLevel, int attackerCount)
+		public virtual double TryParry(AttackData ad, AttackData lastAD, int attackerCount)
 		{
 			//1.  Dual wielding does not grant more chances to parry than a single weapon.  Grab Bag 9/12/03
 			//2.  There is no hard cap on ability to Parry.  Grab Bag 8/13/02
@@ -1296,13 +1284,13 @@ namespace DOL.GS
 					else if (IsObjectInFront(ad.Attacker, 120))
 					{
 						if ((player.HasSpecialization(Specs.Parry) || parryBuff != null) && ActiveWeapon != null &&
-							ActiveWeapon.Object_Type != (int)eObjectType.RecurvedBow &&
-							ActiveWeapon.Object_Type != (int)eObjectType.Longbow &&
-							ActiveWeapon.Object_Type != (int)eObjectType.CompositeBow &&
-							ActiveWeapon.Object_Type != (int)eObjectType.Crossbow &&
-							ActiveWeapon.Object_Type != (int)eObjectType.Fired)
+							(eObjectType) ActiveWeapon.Object_Type is not eObjectType.RecurvedBow &&
+							(eObjectType) ActiveWeapon.Object_Type is not eObjectType.Longbow &&
+							(eObjectType) ActiveWeapon.Object_Type is not eObjectType.CompositeBow &&
+							(eObjectType) ActiveWeapon.Object_Type is not eObjectType.Crossbow &&
+							(eObjectType) ActiveWeapon.Object_Type is not eObjectType.Fired)
 						{
-							parryChance = GetModified( eProperty.ParryChance );
+							parryChance = GetModified(eProperty.ParryChance);
 						}
 					}
 				}
@@ -1318,27 +1306,24 @@ namespace DOL.GS
 						parryChance /= attackerCount / 2;
 
 					parryChance *= 0.001;
-					parryChance += 0.05 * attackerConLevel;
 
 					// Tribal Wrath 25% evade.
 					if (lastAD != null && lastAD.Style != null && lastAD.Style.ID == 381)
 						parryChance += 25 * 0.01;
 
 					// Reduce chance by attacker's defense penetration.
-					parryChance *= 1 - GetAttackerDefensePenetration(ad.Attacker, ad.Weapon) / 100.0;
+					parryChance *= 1 - ad.Attacker.attackComponent.CalculateDefensePenetration(ad) / 100;
 
-					if (parryChance < 0.01)
-						parryChance = 0.01;
-					else if (parryChance > Properties.PARRY_CAP && ad.Attacker is GamePlayer && ad.Target is GamePlayer)
+					if (parryChance > Properties.PARRY_CAP && ad.Attacker is GamePlayer && ad.Target is GamePlayer)
 						parryChance = Properties.PARRY_CAP;
 
-					if (parryChance > 0.995)
-						parryChance = 0.995;
+					if (parryChance > 0.99)
+						parryChance = 0.99;
 				}
 			}
 
-			if (ad.AttackType == eAttackType.MeleeTwoHand)
-				parryChance = Math.Max(parryChance * 0.5, 0);
+			if (ad.AttackType is eAttackType.MeleeTwoHand)
+				parryChance *= 0.5;
 
 			// Infiltrator RR5.
 			if (ad.Attacker is GamePlayer attackerPlayer)
@@ -1352,7 +1337,7 @@ namespace DOL.GS
 			return parryChance;
 		}
 
-		public virtual double TryBlock(AttackData ad, int attackerConLevel, int attackerCount)
+		public virtual double TryBlock(AttackData ad, int attackerCount)
 		{
 			//1.Quality does not affect the chance to block at this time.  Grab Bag 3/7/03
 			//2.Condition and enchantment increases the chance to block  Grab Bag 2/27/03
@@ -1377,7 +1362,7 @@ namespace DOL.GS
 			double blockChance = 0;
 			DbInventoryItem leftHand = Inventory?.GetItem(eInventorySlot.LeftHandWeapon);
 
-			if (leftHand != null && leftHand.Object_Type != (int) eObjectType.Shield)
+			if (leftHand != null && (eObjectType) leftHand.Object_Type is not eObjectType.Shield)
 				leftHand = null;
 
 			GamePlayer player = this as GamePlayer;
@@ -1386,7 +1371,7 @@ namespace DOL.GS
 			{
 				if (player != null)
 				{
-					if (player.HasAbility(Abilities.Shield) && leftHand != null && (player.ActiveWeapon == null || player.ActiveWeapon.Item_Type == Slot.RIGHTHAND || player.ActiveWeapon.Item_Type == Slot.LEFTHAND))
+					if (player.HasAbility(Abilities.Shield) && leftHand != null && (player.ActiveWeapon == null || player.ActiveWeapon.Item_Type is Slot.RIGHTHAND || player.ActiveWeapon.Item_Type is Slot.LEFTHAND))
 						blockChance = GetModified(eProperty.BlockChance) * (leftHand.Quality * 0.01) * (leftHand.Condition / (double) leftHand.MaxCondition);
 				}
 				else
@@ -1407,14 +1392,11 @@ namespace DOL.GS
 				}
 
 				blockChance *= 0.001;
-				blockChance += attackerConLevel * 0.05;
 
 				// Reduce chance by attacker's defense penetration.
-				blockChance *= 1 - GetAttackerDefensePenetration(ad.Attacker, ad.Weapon) / 100;
+				blockChance *= 1 - ad.Attacker.attackComponent.CalculateDefensePenetration(ad) / 100;
 
-				if (blockChance < 0.01)
-					blockChance = 0.01;
-				else if (blockChance > Properties.BLOCK_CAP && ad.Attacker is GamePlayer && ad.Target is GamePlayer)
+				if (blockChance > Properties.BLOCK_CAP && ad.Attacker is GamePlayer && ad.Target is GamePlayer)
 					blockChance = Properties.BLOCK_CAP;
 
 				// Possibly intended to be applied in RvR only.
@@ -1446,7 +1428,7 @@ namespace DOL.GS
 					}
 				}
 
-				if (ad.AttackType == eAttackType.MeleeDualWield)
+				if (ad.AttackType is eAttackType.MeleeDualWield)
 					blockChance *= 0.5;
 			}
 
@@ -1462,39 +1444,12 @@ namespace DOL.GS
 			return blockChance;
 		}
 
-		public double GetAttackerDefensePenetration(GameLiving living, DbInventoryItem weapon)
-		{
-			double totalReduction = 0.0;
-
-			if (living is GamePlayer p)
-            {
-	            double skillBasedReduction = living.WeaponSpecLevel(weapon) * 0.15;
-	            double statBasedReduction = living.GetWeaponStat(weapon) * .05;
-				//p.CharacterClass.WeaponSkillBase returns unscaled damage table value
-				//divide by 200 to change to scaling factor. example: warrior's 460 WeaponSkillBase / 200 = 2.3 Damage Table
-				//divide by final 2.1 to use the 2.1 damage table as our anchor. classes below 2.1 damage table will have slightly reduced penetration, above 2.1 will have increased penetration
-				double tableMod = p.CharacterClass.WeaponSkillBase / 200.0 / 2.1;
-				totalReduction = (skillBasedReduction + statBasedReduction) * tableMod;
-            }
-			else
-			{
-				double NPCReduction = 15 * (living.LevelToUse / 50.0); //10% penetration at level 50
-				totalReduction = NPCReduction;
-				if(totalReduction < 0) totalReduction = 0;
-			}
-				
-			return totalReduction;
-		}
-
 		/// <summary>
 		/// Modify the attack done to this living.
 		/// This method offers us a chance to modify the attack data prior to the living taking damage.
 		/// </summary>
 		/// <param name="attackData">The attack data for this attack</param>
-		public virtual void ModifyAttack(AttackData attackData)
-		{
-		}
-
+		public virtual void ModifyAttack(AttackData attackData) { }
 
 		/// <summary>
 		/// This method is called whenever this living
