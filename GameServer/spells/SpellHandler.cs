@@ -1173,11 +1173,12 @@ namespace DOL.GS.Spells
 				return 0;
 
 			//patch 1.108 increases the chance to not use power to 50%.
-			FungalUnionEffect FungalUnion = m_caster.EffectList.GetOfType<FungalUnionEffect>();
-			{
-				if (FungalUnion != null && Util.Chance(50))
-					return 0;
-			}
+			// Ignore this on BT
+			//FungalUnionEffect FungalUnion = m_caster.EffectList.GetOfType<FungalUnionEffect>();
+			//{
+			//	if (FungalUnion != null && Util.Chance(50))
+			//		return 0;
+			//}
 
 			// Arcane Syphon chance
 			int syphon = Caster.GetModified(eProperty.ArcaneSyphon);

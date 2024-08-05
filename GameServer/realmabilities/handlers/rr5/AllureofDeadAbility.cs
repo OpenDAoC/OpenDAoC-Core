@@ -11,6 +11,7 @@ namespace DOL.GS.RealmAbilities
 	/// </summary>
 	public class AllureOfDeathAbility : TimedRealmAbility
 	{
+		private const int DURATION = 90000;
 		public AllureOfDeathAbility(DbAbility dba, int level) : base(dba, level) { }
 
 		/// <summary>
@@ -27,7 +28,7 @@ namespace DOL.GS.RealmAbilities
 			if (player != null)
 			{
 				SendCasterSpellEffectAndCastMessage(player, 7076, true);
-				AllureofDeathEffect effect = new AllureofDeathEffect(new ECSGameEffectInitParams(player, 90000, 1,null));
+				AllureofDeathEffect effect = new AllureofDeathEffect(new ECSGameEffectInitParams(player, DURATION, 1,null));
 			}
 			DisableSkill(living);
 		}
@@ -54,7 +55,7 @@ namespace DOL.GS.RealmAbilities
 			list.Add("Allure of Death.");
 			list.Add("");
 			list.Add("Target: Self");
-			list.Add("Duration: 90 seconds");
+			list.Add($"Duration: {DURATION/1000} seconds");
 			list.Add("Casting time: instant");
 		}
 
