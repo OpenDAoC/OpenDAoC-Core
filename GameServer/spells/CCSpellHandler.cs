@@ -106,8 +106,9 @@ namespace DOL.GS.Spells
             }*/
 
             // Bonedancer RR5.
-            if (target.EffectList.GetOfType<AllureofDeathEffect>() != null)
-                return AllureofDeathEffect.ccchance;
+            // cc effect Removed in BT
+            //if (target.EffectList.GetOfType<AllureofDeathEffect>() != null)
+            //    return AllureofDeathEffect.ccchance;
 
             if (m_spellLine.KeyName == GlobalSpellsLines.Combat_Styles_Effect)
                 return 0;
