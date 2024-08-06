@@ -109,7 +109,7 @@ namespace DOL.GS.SkillHandler
                 player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "Skill.Ability.TargetIsPhaseshifted", player.TargetObject.Name), eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
                 return;
 			}*/
-			if(player.TargetObject is GamePlayer)
+			/*if(player.TargetObject is GamePlayer)
 			{
 				SputinsLegacyEffect SputinLegacy = (player.TargetObject as GamePlayer).EffectList.GetOfType<SputinsLegacyEffect>();
 				if(SputinLegacy != null)
@@ -117,7 +117,7 @@ namespace DOL.GS.SkillHandler
                     player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "Skill.Ability.TargetIsUnderSputinLegacy", player.TargetObject.Name), eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
                     return;
 				}
-			}
+			}*/
 			#endregion
 
 			GameLiving target = (GameLiving)player.TargetObject;

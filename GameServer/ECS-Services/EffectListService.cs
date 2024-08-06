@@ -67,7 +67,7 @@ namespace DOL.GS
 
             foreach (ECSGameEffect e in effectsList)
             {
-                if (!e.Owner.IsAlive || e.Owner.ObjectState == GameObject.eObjectState.Deleted)
+                if ((!e.Owner.IsAlive && !e.AllowWhileDead) || e.Owner.ObjectState == GameObject.eObjectState.Deleted)
                 {
                     EffectService.RequestCancelEffect(e);
                     continue;

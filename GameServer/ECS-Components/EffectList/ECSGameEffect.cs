@@ -43,6 +43,7 @@ namespace DOL.GS
         public int TickInterval;
         public long NextTick;
         public int PreviousPosition = -1;
+        public bool AllowWhileDead;
         public EntityManagerId EntityManagerId { get; set; } = new(EntityManager.EntityType.Effect, false);
         public ISpellHandler SpellHandler { get; protected set; }
 

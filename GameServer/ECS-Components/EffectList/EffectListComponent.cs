@@ -35,7 +35,7 @@ namespace DOL.GS
                 try
                 {
                     // Dead owners don't get effects
-                    if (!Owner.IsAlive)
+                    if (!Owner.IsAlive && !effect.AllowWhileDead)
                         return false;
 
                     EntityManager.Add(this);
@@ -442,7 +442,12 @@ namespace DOL.GS
             foreach (var effects in Effects.Values.ToList())
             {
                 for (int j = 0; j < effects.Count; j++)
-                    EffectService.RequestCancelEffect(effects[j]);
+                {
+                    if (!effects[j].AllowWhileDead)
+                    {
+                        EffectService.RequestCancelEffect(effects[j]);
+                    }
+                }
             }
         }
     }
