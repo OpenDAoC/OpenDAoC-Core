@@ -1211,10 +1211,8 @@ namespace DOL.GS.Commands
 			{
 				lock (targetMob.XPGainers.SyncRoot)
 				{
-					targetMob.attackComponent.AddAttacker(client.Player);
 					targetMob.AddXPGainer(client.Player, targetMob.Health);
 					targetMob.Die(client.Player);
-					//targetMob.XPGainers.Clear();
 					client.Out.SendMessage("Mob '" + targetMob.Name + "' killed", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				}
 			}

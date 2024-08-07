@@ -94,14 +94,14 @@ namespace DOL.GS.Spells
             return damage;
         }
 
-        public override int CalculateToHitChance(GameLiving target)
+        public override double CalculateToHitChance(GameLiving target)
         {
             if (target is GameKeepDoor)
                 return 0;
 
-            int hitChance = base.CalculateToHitChance(target);
+            double hitChance = base.CalculateToHitChance(target);
             int distance = this.Caster is GamePlayer ? ((GamePlayer)Caster).GetDistanceTo(target) : 0; 
-            
+
             //custom Blackthorn scaling bonus based on distance to target
             //adds 10% hit chance for every 100 units the bolt travels over 850
             if (distance > 1875)
