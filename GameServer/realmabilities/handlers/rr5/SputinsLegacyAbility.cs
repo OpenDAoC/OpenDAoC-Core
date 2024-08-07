@@ -8,8 +8,9 @@ namespace DOL.GS.RealmAbilities
 	/// <summary>
 	/// Sputins Legacy Realm Ability
 	/// </summary>
-	public class SputinsLegacyAbility : RR5RealmAbility
+	public class SputinsLegacyAbility : TimedRealmAbility
 	{
+		private const int DURATION = 30000;
 		public SputinsLegacyAbility(DbAbility dba, int level) : base(dba, level) { }
 
 		/// <summary>
@@ -20,14 +21,11 @@ namespace DOL.GS.RealmAbilities
 		{
 			if (CheckPreconditions(living, DEAD | SITTING | MEZZED | STUNNED)) return;
 
-
-
 			GamePlayer player = living as GamePlayer;
 			if (player != null)
 			{
 				SendCasterSpellEffectAndCastMessage(player, 7070, true);
-				SputinsLegacyEffect effect = new SputinsLegacyEffect();
-				effect.Start(player);
+				SputinsLegacyEffect effect = new SputinsLegacyEffect(new ECSGameEffectInitParams(player, DURATION, 1, null));
 			}
 			DisableSkill(living);
 		}
@@ -37,9 +35,20 @@ namespace DOL.GS.RealmAbilities
 			return 900;
 		}
 
+		public override int MaxLevel
+		{
+			get
+			{
+				return 1;
+			}
+		}
+
+		public override int CostForUpgrade(int level)
+		{
+			return 10;
+		}
 		public override void AddEffectsInfo(IList<string> list)
 		{
-			list.Add("The Healer won't die for 30sec.");
 			list.Add("");
 			list.Add("Target: Self");
 			list.Add("Duration: 30 sec");

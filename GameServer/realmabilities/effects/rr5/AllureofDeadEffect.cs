@@ -28,65 +28,47 @@ using DOL.GS.PacketHandler;
 
 namespace DOL.GS.Effects
 {
-    /// <summary>
-    /// Helper for charge realm ability
-    /// </summary>
-    public class AllureofDeathEffect : TimedEffect
-    {
-        private GameLiving owner;
-        /// <summary>
-        /// </summary>
-        public AllureofDeathEffect() : base(60000) { }
+	/// <summary>
+	/// Helper for charge realm ability
+	/// </summary>
+	public class AllureofDeathEffect : ECSGameAbilityEffect
+	{
+		private GameLiving owner;
+		/// <summary>
+		/// </summary>
+		public AllureofDeathEffect(ECSGameEffectInitParams initParams) : base(initParams)
+		{
+			EffectService.RequestStartEffect(this);
 
-        public const int ccchance = 75;
-        public const int nschance = 100;
+		}
+		public override ushort Icon => 3075;
+		public override string Name => "Allure of Death";
+		public override bool HasPositiveEffect => true;
 
-        /// <summary>
-        /// Start the effect on player
-        /// </summary>
-        /// <param name="target">The effect target</param>
-        public override void Start(GameLiving target)
-        {
-            base.Start(target);
-            owner = target;
-            GamePlayer player = target as GamePlayer;
-            if (player != null)
-            {
-                player.Model = 1669;
-            }
-        }
+		/// <summary>
+		/// Start the effect on player
+		/// </summary>
+		/// <param name="target">The effect target</param>
+		public override void OnStartEffect()
+		{
 
-        public override void Stop()
-        {
-            base.Stop();
-            GamePlayer player = owner as GamePlayer;
-            if (player is GamePlayer)
-            {
-                player.Model = (ushort)player.CreationModel;
-            }
-        }
+				OwnerPlayer.Model = 1669;
+			base.OnStartEffect();
 
-        /// <summary>
-        /// Name of the effect
-        /// </summary>
-        public override string Name { get { return "Allure of Death"; } }
+		}
 
-        /// <summary>
-        /// Icon to show on players, can be id
-        /// </summary>
-        public override ushort Icon { get { return 3075; } }
+		public override void OnStopEffect()
+		{
+			base.OnStopEffect();
 
-        /// <summary>
-        /// Delve Info
-        /// </summary>
-        public override IList<string> DelveInfo
-        {
-            get
-            {
-                var list = new List<string>();
-                list.Add("Changes your Skin for 30 seconds and grantz you 75% CC Imunity.");
-                return list;
-            }
-        }
-    }
+			OwnerPlayer.Model = OwnerPlayer.CreationModel;
+		}
+
+		public override List<string> DelveInfo()
+		{
+			var list = new List<string>();
+			list.Add($"Changes your Skin for {Duration/1000} seconds");
+			return list;
+		}
+	}
 }

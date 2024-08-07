@@ -6,10 +6,12 @@ using DOL.GS.Effects;
 namespace DOL.GS.RealmAbilities
 {
 	/// <summary>
-	/// Arms Length Realm Ability
+	/// Custom BT
+	/// Allure Of Death Realm Ability
 	/// </summary>
-	public class AllureOfDeathAbility : RR5RealmAbility
+	public class AllureOfDeathAbility : TimedRealmAbility
 	{
+		private const int DURATION = 90000;
 		public AllureOfDeathAbility(DbAbility dba, int level) : base(dba, level) { }
 
 		/// <summary>
@@ -26,23 +28,34 @@ namespace DOL.GS.RealmAbilities
 			if (player != null)
 			{
 				SendCasterSpellEffectAndCastMessage(player, 7076, true);
-				AllureofDeathEffect effect = new AllureofDeathEffect();
-				effect.Start(player);
+				AllureofDeathEffect effect = new AllureofDeathEffect(new ECSGameEffectInitParams(player, DURATION, 1,null));
 			}
 			DisableSkill(living);
 		}
 
 		public override int GetReUseDelay(int level)
 		{
-			return 420;
+			return 600;
+		}
+		public override int MaxLevel
+		{
+			get
+			{
+				return 1;
+			}
 		}
 
+
+		public override int CostForUpgrade(int level)
+		{
+			return 5;
+		}
 		public override void AddEffectsInfo(IList<string> list)
 		{
 			list.Add("Allure of Death.");
 			list.Add("");
 			list.Add("Target: Self");
-			list.Add("Duration: 60 seconds");
+			list.Add($"Duration: {DURATION/1000} seconds");
 			list.Add("Casting time: instant");
 		}
 
