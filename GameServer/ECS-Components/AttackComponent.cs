@@ -37,10 +37,11 @@ namespace DOL.GS
         public ConcurrentDictionary<GameLiving, long> Attackers { get; } = new();
 
         private AttackersCheckTimer _attackersCheckTimer;
+        private BlockRoundHandler _blockRoundHandler;
 
-        public void AddAttacker(GameLiving target)
+        public void AddAttacker(AttackData attackData)
         {
-            if (target == owner)
+            if (attackData.Attacker == owner)
                 return;
 
             lock (_attackersCheckTimer.LockObject)
@@ -52,7 +53,12 @@ namespace DOL.GS
                 }
             }
 
-            Attackers.AddOrUpdate(target, Add, Update, GameLoop.GameLoopTime + 5000); // Use interrupt duration instead?
+            long duration = attackData.Interval;
+
+            if (duration <= 0)
+                duration = Properties.SPELL_INTERRUPT_DURATION;
+
+            Attackers.AddOrUpdate(attackData.Attacker, Add, Update, GameLoop.GameLoopTime + duration);
 
             static long Add(GameLiving key, long arg)
             {
@@ -86,6 +92,7 @@ namespace DOL.GS
             this.owner = owner;
             attackAction = AttackAction.Create(owner);
             _attackersCheckTimer = AttackersCheckTimer.Create(owner);
+            _blockRoundHandler = new(owner);
         }
 
         public void Tick()
@@ -111,44 +118,22 @@ namespace DOL.GS
         /// <summary>
         /// The chance for a critical hit
         /// </summary>
-        /// <param name="weapon">attack weapon</param>
         public int AttackCriticalChance(WeaponAction action, DbInventoryItem weapon)
         {
-            if (owner is GamePlayer playerOwner)
+            if (weapon == null)
+                return 0;
+
+            switch ((eInventorySlot) weapon.SlotPosition)
             {
-                if (weapon != null)
-                {
-                    if (weapon.Item_Type != Slot.RANGED)
-                        return playerOwner.GetModified(eProperty.CriticalMeleeHitChance);
-                    else
-                    {
-                        if (action.RangedAttackType == eRangedAttackType.Critical)
-                            return 0;
-                        else
-                            return playerOwner.GetModified(eProperty.CriticalArcheryHitChance);
-                    }
-                }
-
-                // Base of 10% critical chance.
-                return 10;
+                case eInventorySlot.RightHandWeapon:
+                case eInventorySlot.LeftHandWeapon:
+                case eInventorySlot.TwoHandWeapon:
+                    return owner.GetModified(eProperty.CriticalMeleeHitChance);
+                case eInventorySlot.DistanceWeapon:
+                    return action.RangedAttackType is eRangedAttackType.Critical ? 0 : owner.GetModified(eProperty.CriticalArcheryHitChance);
+                default:
+                    return 0;
             }
-
-            /// [Atlas - Takii] Wild Minion Implementation. We don't want any non-pet NPCs to crit.
-            /// We cannot reliably check melee vs ranged here since archer pets don't necessarily have a proper weapon with the correct slot type assigned.
-            /// Since Wild Minion is the only way for pets to crit and we (currently) want it to affect melee/ranged/spells, we can just rely on the Melee crit chance even for archery attacks
-            /// and as a result we don't actually need to detect melee vs ranged to end up with the correct behavior since all attack types will have the same % chance to crit in the end.
-            if (owner is GameNPC npc)
-            {
-                // Player-Summoned pet.
-                if (npc is GameSummonedPet summonedPet && summonedPet.Owner is GamePlayer)
-                    return npc.GetModified(eProperty.CriticalMeleeHitChance);
-
-                // Charmed Pet.
-                if (npc.Brain is IControlledBrain charmedPetBrain && charmedPetBrain.GetPlayerOwner() != null)
-                    return npc.GetModified(eProperty.CriticalMeleeHitChance);
-            }
-
-            return 0;
         }
 
         /// <summary>
@@ -493,7 +478,7 @@ namespace DOL.GS
                 }
 
                 damageCap *= effectiveness;
-                double damage = player.ApplyWeaponQualityAndConditionToDamage(weapon, damageCap);
+                double damage = GamePlayer.ApplyWeaponQualityAndConditionToDamage(weapon, damageCap);
                 damageCap *= 3;
                 return damage *= effectiveness;
             }
@@ -869,7 +854,7 @@ namespace DOL.GS
         /// <summary>
         /// Called whenever a single attack strike is made
         /// </summary>
-        public AttackData MakeAttack(WeaponAction action, GameObject target, DbInventoryItem weapon, Style style, double effectiveness, int interruptDuration, bool dualWield)
+        public AttackData MakeAttack(WeaponAction action, GameObject target, DbInventoryItem weapon, Style style, double effectiveness, int interval, bool dualWield)
         {
             if (owner is GamePlayer playerOwner)
             {
@@ -889,7 +874,7 @@ namespace DOL.GS
                     playerOwner.Out.SendCloseTimerWindow();
                 }
 
-                AttackData ad = LivingMakeAttack(action, target, weapon, style, effectiveness * playerOwner.Effectiveness, interruptDuration, dualWield);
+                AttackData ad = LivingMakeAttack(action, target, weapon, style, effectiveness * playerOwner.Effectiveness, interval, dualWield);
 
                 switch (ad.AttackResult)
                 {
@@ -1032,7 +1017,7 @@ namespace DOL.GS
                 else
                     effectiveness = 1;
 
-                return LivingMakeAttack(action, target, weapon, style, effectiveness, interruptDuration, dualWield);
+                return LivingMakeAttack(action, target, weapon, style, effectiveness, interval, dualWield);
             }
         }
 
@@ -1041,16 +1026,16 @@ namespace DOL.GS
         /// attacktimer and should not be called manually
         /// </summary>
         /// <returns>the object where we collect and modifiy all parameters about the attack</returns>
-        public AttackData LivingMakeAttack(WeaponAction action, GameObject target, DbInventoryItem weapon, Style style, double effectiveness, int interruptDuration, bool dualWield, bool ignoreLOS = false)
+        public AttackData LivingMakeAttack(WeaponAction action, GameObject target, DbInventoryItem weapon, Style style, double effectiveness, int interval, bool dualWield, bool ignoreLOS = false)
         {
             AttackData ad = new()
             {
                 Attacker = owner,
                 Target = target as GameLiving,
                 Style = style,
-                WeaponSpeed = AttackSpeed(weapon),
                 DamageType = AttackDamageType(weapon),
                 Weapon = weapon,
+                Interval = interval,
                 IsOffHand = weapon != null && weapon.SlotPosition == Slot.LEFTHAND
             };
 
@@ -1316,12 +1301,12 @@ namespace DOL.GS
                 static void PrintDetailedCombatLog(GamePlayer player, double armorFactor, double absorb, double armorMod, double baseWeaponSkill, double specModifier, double weaponSkill, double damageMod, double baseDamageCap, double styleDamageCap)
                 {
                     StringBuilder stringBuilder = new();
-                    stringBuilder.Append($"BaseWS: {baseWeaponSkill:0.00} | SpecMod: {specModifier:0.00} | WS: {weaponSkill:0.00}\n");
-                    stringBuilder.Append($"AF: {armorFactor:0.00} | ABS: {absorb * 100:0.00}% | AF/ABS: {armorMod:0.00}\n");
-                    stringBuilder.Append($"DamageMod: {damageMod:0.00} | BaseDamageCap: {baseDamageCap:0.00}");
+                    stringBuilder.Append($"BaseWS: {baseWeaponSkill:0.##} | SpecMod: {specModifier:0.##} | WS: {weaponSkill:0.##}\n");
+                    stringBuilder.Append($"AF: {armorFactor:0.##} | ABS: {absorb * 100:0.##}% | AF/ABS: {armorMod:0.##}\n");
+                    stringBuilder.Append($"DamageMod: {damageMod:0.##} | BaseDamageCap: {baseDamageCap:0.##}");
 
                     if (styleDamageCap > 0)
-                        stringBuilder.Append($" | StyleDamageCap: {styleDamageCap:0.00}");
+                        stringBuilder.Append($" | StyleDamageCap: {styleDamageCap:0.##}");
 
                     player.Out.SendMessage(stringBuilder.ToString(), eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
                 }
@@ -1342,55 +1327,39 @@ namespace DOL.GS
             switch (ad.AttackResult)
             {
                 case eAttackResult.Parried:
-                    message = string.Format("{0} attacks {1} and is parried!", ad.Attacker.GetName(0, true), ad.Target.GetName(0, false));
+                    message = $"{ad.Attacker.GetName(0, true)} attacks {ad.Target.GetName(0, false)} and is parried!";
                     break;
                 case eAttackResult.Evaded:
-                    message = string.Format("{0} attacks {1} and is evaded!", ad.Attacker.GetName(0, true), ad.Target.GetName(0, false));
+                    message = $"{ad.Attacker.GetName(0, true)} attacks {ad.Target.GetName(0, false)} and is evaded!";
                     break;
                 case eAttackResult.Fumbled:
-                    message = string.Format("{0} fumbled!", ad.Attacker.GetName(0, true), ad.Target.GetName(0, false));
+                    message = $"{ad.Attacker.GetName(0, true)} fumbled!";
                     break;
                 case eAttackResult.Missed:
-                    message = string.Format("{0} attacks {1} and misses!", ad.Attacker.GetName(0, true), ad.Target.GetName(0, false));
+                    message = $"{ad.Attacker.GetName(0, true)} attacks {ad.Target.GetName(0, false)} and misses!";
                     break;
                 case eAttackResult.Blocked:
                 {
-                    message = string.Format("{0} attacks {1} and is blocked!", ad.Attacker.GetName(0, true),
-                        ad.Target.GetName(0, false));
-                    // guard messages
+                    message = $"{ad.Attacker.GetName(0, true)} attacks {ad.Target.GetName(0, false)} and is blocked!";
+
+                    // Guard.
                     if (target != null && target != ad.Target)
                     {
                         excludes.Add(target);
 
-                        // another player blocked for real target
-                        if (target is GamePlayer)
-                            ((GamePlayer) target).Out.SendMessage(
-                                string.Format(
-                                    LanguageMgr.GetTranslation(((GamePlayer) target).Client.Account.Language,
-                                        "GameLiving.AttackData.BlocksYou"), ad.Target.GetName(0, true),
-                                    ad.Attacker.GetName(0, false)), eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
+                        // Another player blocked for real target.
+                        if (target is GamePlayer playerTarget)
+                            playerTarget.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(playerTarget.Client.Account.Language, "GameLiving.AttackData.BlocksYou") + $" ({ad.BlockChance:0.0}%)", ad.Target.GetName(0, true), ad.Attacker.GetName(0, false)), eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
 
-                        // blocked for another player
-                        if (ad.Target is GamePlayer)
+                        // Blocked for another player.
+                        if (ad.Target is GamePlayer playerTarget2)
                         {
-                            ((GamePlayer) ad.Target).Out.SendMessage(
-                                string.Format(
-                                    LanguageMgr.GetTranslation(((GamePlayer) ad.Target).Client.Account.Language,
-                                        "GameLiving.AttackData.YouBlock") +
-                                        $" ({ad.BlockChance:0.0}%)", ad.Attacker.GetName(0, false),
-                                    target.GetName(0, false)), eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
-                            ((GamePlayer) ad.Target).Stealth(false);
+                            playerTarget2.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(playerTarget2.Client.Account.Language, "GameLiving.AttackData.YouBlock") + $" ({ad.BlockChance:0.0}%)", ad.Attacker.GetName(0, false), target.GetName(0, false)), eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
+                            playerTarget2.Stealth(false);
                         }
                     }
-                    else if (ad.Target is GamePlayer)
-                    {
-                        ((GamePlayer) ad.Target).Out.SendMessage(
-                            string.Format(
-                                LanguageMgr.GetTranslation(((GamePlayer) ad.Target).Client.Account.Language,
-                                    "GameLiving.AttackData.AttacksYou") +
-                                    $" ({ad.BlockChance:0.0}%)", ad.Attacker.GetName(0, true)),
-                            eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
-                    }
+                    else if (ad.Target is GamePlayer playerTarget)
+                        playerTarget.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(playerTarget.Client.Account.Language, "GameLiving.Attack.Block") + $" ({ad.BlockChance:0.0}%)", ad.Attacker.GetName(0, true)), eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
 
                     break;
                 }
@@ -1654,7 +1623,7 @@ namespace DOL.GS
             }
 
             // Interrupt the target of the attack
-            ad.Target.StartInterruptTimer(interruptDuration, ad.AttackType, ad.Attacker);
+            ad.Target.StartInterruptTimer(interval, ad.AttackType, ad.Attacker);
 
             // If we're attacking via melee, start an interrupt timer on ourselves so we cannot swing + immediately cast.
             if (ad.IsMeleeAttack)
@@ -1680,6 +1649,13 @@ namespace DOL.GS
             return weaponSkill;
         }
 
+        public double CalculateDefensePenetration(AttackData ad)
+        {
+            int levelDifference = (owner is GamePlayer ? owner.WeaponSpecLevel(ad.Weapon) : owner.LevelToUse) - ad.Target.LevelToUse;
+            double specModifier = 1 + levelDifference * 0.01;
+            return CalculateWeaponSkill(ad.Weapon, specModifier, out _) * 0.08 / 100;
+        }
+
         public double CalculateSpecModifier(GameLiving target, int spec)
         {
             double lowerLimit;
@@ -1703,7 +1679,7 @@ namespace DOL.GS
                 spec = Math.Max(owner.LevelToUse < 5 ? 2 : 1, spec);
                 lowerLimit = Math.Min(0.75 * (spec - 1) / (target.LevelToUse + 1) + 0.25, 1.0);
                 
-                upperLimit = Math.Min(Math.Max(1.25 + (3.0 * (spec - 1) / (target.LevelToUse + 1) - 2) * 0.25, 1.25), 1.50);
+                upperLimit = Math.Min(Math.Max(1.25 + (3.0 * (spec - 1) / (target.LevelToUse + 1) - 2) * 0.25, 1.25), 1.5);
                 if (playerOwner.Bolstered)
                 {
                     if (lowerLimit < 1.0)
@@ -1727,7 +1703,6 @@ namespace DOL.GS
             double varianceRange = upperLimit - lowerLimit;
             return lowerLimit + Util.RandomDoubleIncl() * varianceRange;
         }
-
 
         public static double CalculateTargetArmor(GameLiving target, eArmorSlot armorSlot, out double armorFactor, out double absorb)
         {
@@ -1781,26 +1756,29 @@ namespace DOL.GS
             target.Endurance = Math.Min(target.MaxEndurance, target.Endurance + enduranceConversion);
         }
 
-        public virtual bool CheckBlock(AttackData ad, int attackerConLevel)
+        public virtual bool CheckBlock(AttackData ad)
         {
-            double blockChance = owner.TryBlock(ad, attackerConLevel, Attackers.Count);
+            double blockChance = owner.TryBlock(ad, out int shieldSize);
             ad.BlockChance = blockChance * 100;
             double blockRoll;
 
-            if (!Properties.OVERRIDE_DECK_RNG && owner is GamePlayer player)
-                blockRoll = player.RandomNumberDeck.GetPseudoDouble();
-            else
-                blockRoll = Util.CryptoNextDouble();
-
             if (blockChance > 0)
             {
-                if (ad.Attacker is GamePlayer blockAttk && blockAttk.UseDetailedCombatLog)
-                    blockAttk.Out.SendMessage($"target block%: {blockChance * 100:0.##} rand: {blockRoll * 100:0.##}", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
+                if (!Properties.OVERRIDE_DECK_RNG && owner is GamePlayer player)
+                    blockRoll = player.RandomNumberDeck.GetPseudoDouble();
+                else
+                    blockRoll = Util.CryptoNextDouble();
 
-                if (ad.Target is GamePlayer blockTarg && blockTarg.UseDetailedCombatLog)
-                    blockTarg.Out.SendMessage($"your block%: {blockChance * 100:0.##} rand: {blockRoll * 100:0.##}", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
+                if (ad.Attacker is GamePlayer attacker && attacker.UseDetailedCombatLog)
+                    attacker.Out.SendMessage($"target block%: {blockChance * 100:0.##} rand: {blockRoll * 100:0.##}", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
 
-                if (blockChance > blockRoll)
+                if (ad.Target is GamePlayer defender && defender.UseDetailedCombatLog)
+                    defender.Out.SendMessage($"your block%: {blockChance * 100:0.##} rand: {blockRoll * 100:0.##}", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
+
+                // The order here matters a lot. Either we consume attempts (by calling `Consume` first`) or blocks (by checking the roll first; the current implementation).
+                // If we consume attempts, the effective block rate changes according to this formula: "if (shieldSize < attackerCount) blockChance *= (shieldSize / attackerCount)".
+                // If we consume blocks, then the reduction is lower the lower the base block chance, and identical with a theoretical 100% block chance.
+                if (blockChance > blockRoll && _blockRoundHandler.Consume(shieldSize, ad))
                     return true;
             }
 
@@ -1817,101 +1795,91 @@ namespace DOL.GS
             return false;
         }
 
-        public bool CheckGuard(AttackData ad, bool stealthStyle, int attackerConLevel)
+        public bool CheckGuard(AttackData ad, bool stealthStyle)
         {
-            GuardECSGameEffect guard =
-                EffectListService.GetAbilityEffectOnTarget(owner, eEffect.Guard) as GuardECSGameEffect;
-
-            if (guard?.Target != owner)
-                return false;
-
-            GameLiving source = guard.Source;
-
-            if (source == null ||
-                source.IsIncapacitated ||
-                source.ActiveWeaponSlot == eActiveWeaponSlot.Distance ||
-                source.IsSitting ||
-                stealthStyle ||
-                !guard.Source.IsWithinRadius(guard.Target, GuardAbilityHandler.GUARD_DISTANCE))
-                return false;
-
-            DbInventoryItem leftHand = source.Inventory.GetItem(eInventorySlot.LeftHandWeapon);
-            DbInventoryItem rightHand = source.ActiveWeapon;
-
-            if (((rightHand != null && rightHand.Hand == 1) || leftHand == null || leftHand.Object_Type != (int) eObjectType.Shield) && source is not GameNPC)
-                return false;
-
-            // TODO: Insert actual formula for guarding here, this is just a guessed one based on block.
-            int guardLevel = source.GetAbilityLevel(Abilities.Guard);
-            double guardChance;
-
-            if (source is GameNPC)
-                guardChance = source.GetModified(eProperty.BlockChance);
-            else
-                guardChance = source.GetModified(eProperty.BlockChance) * (leftHand.Quality * 0.01) * (leftHand.Condition / (double) leftHand.MaxCondition);
-
-            guardChance *= 0.001;
-            guardChance += guardLevel * 5 * 0.01; // 5% additional chance to guard with each Guard level.
-            guardChance += attackerConLevel * 0.05;
-            int shieldSize = 1;
-
-            if (leftHand != null)
+            foreach (GuardECSGameEffect guard in owner.effectListComponent.GetAbilityEffects().Where(e => e.EffectType is eEffect.Guard))
             {
-                shieldSize = Math.Max(leftHand.Type_Damage, 1);
+                if (guard.Target != owner)
+                    continue;
 
-                if (source is GamePlayer)
-                    guardChance += (double) (leftHand.Level - 1) / 50 * 0.15; // Up to 15% extra block chance based on shield level.
-            }
+                GameLiving source = guard.Source;
 
-            if (Attackers.Count > shieldSize)
-                guardChance *= shieldSize / (double) Attackers.Count;
+                if (source == null ||
+                    source.IsIncapacitated ||
+                    source.ActiveWeaponSlot is eActiveWeaponSlot.Distance ||
+                    source.IsSitting ||
+                    stealthStyle ||
+                    !guard.Source.IsObjectInFront(ad.Attacker, 180) ||
+                    !guard.Source.IsWithinRadius(guard.Target, GuardAbilityHandler.GUARD_DISTANCE))
+                    continue;
 
-            // Reduce chance by attacker's defense penetration.
-            guardChance *= 1 - ad.Attacker.GetAttackerDefensePenetration(ad.Attacker, ad.Weapon) / 100;
+                DbInventoryItem leftHand = source.Inventory.GetItem(eInventorySlot.LeftHandWeapon);
+                DbInventoryItem rightHand = source.ActiveWeapon;
 
-            if (guardChance < 0.01)
-                guardChance = 0.01;
-            else if (guardChance > Properties.BLOCK_CAP && ad.Attacker is GamePlayer && ad.Target is GamePlayer)
-                guardChance = Properties.BLOCK_CAP;
+                if (((rightHand != null && rightHand.Hand == 1) || leftHand == null || (eObjectType) leftHand.Object_Type is not eObjectType.Shield) && source is not GameNPC)
+                    continue;
 
-            // Possibly intended to be applied in RvR only.
-            if (shieldSize == 1 && guardChance > 0.8)
-                guardChance = 0.8;
-            else if (shieldSize == 2 && guardChance > 0.9)
-                guardChance = 0.9;
-            else if (shieldSize == 3 && guardChance > 0.99)
-                guardChance = 0.99;
+                double guardChance;
 
-            if (ad.AttackType == AttackData.eAttackType.MeleeDualWield)
-                guardChance *= 0.5;
+                if (source is GameNPC)
+                    guardChance = source.GetModified(eProperty.BlockChance);
+                else
+                    guardChance = source.GetModified(eProperty.BlockChance) * (leftHand.Quality * 0.01) * (leftHand.Condition / (double) leftHand.MaxCondition);
 
-            double guardRoll;
+                guardChance *= 0.001;
+                guardChance += source.GetAbilityLevel(Abilities.Guard) * 0.05; // 5% additional chance to guard with each Guard level.
+                guardChance *= 1 - ad.DefensePenetration;
 
-            if (!Properties.OVERRIDE_DECK_RNG && owner is GamePlayer player)
-                guardRoll = player.RandomNumberDeck.GetPseudoDouble();
-            else
-                guardRoll = Util.CryptoNextDouble();
+                if (guardChance > Properties.BLOCK_CAP && ad.Attacker is GamePlayer && ad.Target is GamePlayer)
+                    guardChance = Properties.BLOCK_CAP;
 
-            bool success = guardChance > guardRoll;
+                int shieldSize = 1; // Guard isn't affected by shield size or attacker count.
 
-            if (source is GamePlayer blockAttk && blockAttk.UseDetailedCombatLog)
-                blockAttk.Out.SendMessage($"Chance to guard: {guardChance * 100:0.##} rand: {guardRoll * 100:0.##} success? {success}", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
+                if (leftHand != null)
+                    shieldSize = Math.Max(leftHand.Type_Damage, 1);
 
-            if (guard.Target is GamePlayer blockTarg && blockTarg.UseDetailedCombatLog)
-                blockTarg.Out.SendMessage($"Chance to be guarded: {guardChance * 100:0.##} rand: {guardRoll * 100:0.##} success? {success}", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
+                // Possibly intended to be applied in RvR only.
+                if (shieldSize == 1 && guardChance > 0.8)
+                    guardChance = 0.8;
+                else if (shieldSize == 2 && guardChance > 0.9)
+                    guardChance = 0.9;
+                else if (shieldSize == 3 && guardChance > 0.99)
+                    guardChance = 0.99;
 
-            if (success)
-            {
-                ad.Target = source;
-                return true;
+                if (ad.AttackType is AttackData.eAttackType.MeleeDualWield)
+                    guardChance *= 0.5;
+
+                if (guardChance > 0)
+                {
+                    double guardRoll;
+
+                    if (!Properties.OVERRIDE_DECK_RNG && owner is GamePlayer player)
+                        guardRoll = player.RandomNumberDeck.GetPseudoDouble();
+                    else
+                        guardRoll = Util.CryptoNextDouble();
+
+                    if (source is GamePlayer blockAttk && blockAttk.UseDetailedCombatLog)
+                        blockAttk.Out.SendMessage($"chance to guard: {guardChance * 100:0.##} rand: {guardRoll * 100:0.##}", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
+
+                    if (guard.Target is GamePlayer blockTarg && blockTarg.UseDetailedCombatLog)
+                        blockTarg.Out.SendMessage($"chance to be guarded: {guardChance * 100:0.##} rand: {guardRoll * 100:0.##}", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
+
+                    if (guardChance > guardRoll)
+                    {
+                        ad.Target = source;
+                        ad.BlockChance = guardChance * 100;
+                        return true;
+                    }
+                }
             }
 
             return false;
         }
 
-        public bool CheckDashingDefense(AttackData ad, bool stealthStyle, int attackerConLevel, out eAttackResult result)
+        public bool CheckDashingDefense(AttackData ad, bool stealthStyle, out eAttackResult result)
         {
             // Not implemented.
+            // Very outdated and needs to be rewritten.
             result = eAttackResult.Any;
             return false;
             DashingDefenseEffect dashing = null;
@@ -1936,12 +1904,9 @@ namespace DOL.GS
                 int guardLevel = dashing.GuardSource.GetAbilityLevel(Abilities.Guard);
                 double guardchance = dashing.GuardSource.GetModified(eProperty.BlockChance) * leftHand.Quality * 0.00001;
                 guardchance *= guardLevel * 0.25 + 0.05;
-                guardchance += attackerConLevel * 0.05;
 
                 if (guardchance > 0.99)
                     guardchance = 0.99;
-                else if (guardchance < 0.01)
-                    guardchance = 0.01;
 
                 int shieldSize = 0;
 
@@ -1959,12 +1924,9 @@ namespace DOL.GS
                 if (parrychance != double.MinValue)
                 {
                     parrychance *= 0.001;
-                    parrychance += 0.05 * attackerConLevel;
 
                     if (parrychance > 0.99)
                         parrychance = 0.99;
-                    else if (parrychance < 0.01)
-                        parrychance = 0.01;
 
                     if (Attackers.Count > 1)
                         parrychance /= Attackers.Count / 2;
@@ -1990,12 +1952,9 @@ namespace DOL.GS
                 if (parrychance != double.MinValue)
                 {
                     parrychance *= 0.001;
-                    parrychance += 0.05 * attackerConLevel;
 
                     if (parrychance > 0.99)
                         parrychance = 0.99;
-                    else if (parrychance < 0.01)
-                        parrychance = 0.01;
 
                     if (Attackers.Count > 1)
                         parrychance /= Attackers.Count / 2;
@@ -2028,7 +1987,6 @@ namespace DOL.GS
             //http://daoc.catacombs.com/forum.cfm?ThreadKey=511&DefMessage=681444&forum=DAOCMainForum#Defense
 
             InterceptECSGameEffect intercept = null;
-            ECSGameSpellEffect bladeturn = null;
             // ML effects
             GameSpellEffect phaseshift = null;
             GameSpellEffect grapple = null;
@@ -2040,22 +1998,11 @@ namespace DOL.GS
             GamePlayer playerOwner = owner as GamePlayer;
             GamePlayer playerAttacker = ad.Attacker as GamePlayer;
 
-            // If berserk is on, no defensive skills may be used: evade, parry, ...
-            // unfortunately this as to be check for every action itself to kepp oder of actions the same.
-            // Intercept and guard can still be used on berserked
-            // BerserkEffect berserk = null;
-
             if (EffectListService.GetAbilityEffectOnTarget(owner, eEffect.Berserk) != null)
                 defenseDisabled = true;
 
-            if (EffectListService.GetSpellEffectOnTarget(owner, eEffect.Bladeturn) is ECSGameSpellEffect bladeturnEffect)
-            {
-                if (bladeturn == null)
-                    bladeturn = bladeturnEffect;
-            }
-
             // We check if interceptor can intercept.
-            if (EffectListService.GetAbilityEffectOnTarget(owner, eEffect.Intercept) is InterceptECSGameEffect inter)
+            foreach (InterceptECSGameEffect inter in owner.effectListComponent.GetAbilityEffects().Where(e => e is InterceptECSGameEffect))
             {
                 if (inter.Target == owner && !inter.Source.IsIncapacitated && !inter.Source.IsSitting && owner.IsWithinRadius(inter.Source, InterceptAbilityHandler.INTERCEPT_DISTANCE))
                 {
@@ -2069,7 +2016,10 @@ namespace DOL.GS
                     interceptRoll *= 100;
 
                     if (inter.InterceptChance > interceptRoll)
+                    {
                         intercept = inter;
+                        break;
+                    }
                 }
             }
 
@@ -2123,22 +2073,23 @@ namespace DOL.GS
 
             if (intercept != null && !stealthStyle)
             {
-                ad.Target = intercept.Source;
+                if (intercept.Source is not GamePlayer || EffectService.RequestImmediateCancelEffect(intercept))
+                {
+                    ad.Target = intercept.Source;
+                    return eAttackResult.HitUnstyled;
+                }
 
-                if (intercept.Source is GamePlayer)
-                    EffectService.RequestCancelEffect(intercept);
-
-                return eAttackResult.HitUnstyled;
+                intercept = null;
             }
 
-            int attackerConLevel = -owner.GetConLevel(ad.Attacker);
+            ad.DefensePenetration = ad.Attacker.attackComponent.CalculateDefensePenetration(ad);
 
             if (!defenseDisabled)
             {
-                if (lastAttackData != null && lastAttackData.AttackResult != eAttackResult.HitStyle)
+                if (lastAttackData != null && lastAttackData.AttackResult is not eAttackResult.HitStyle)
                     lastAttackData = null;
 
-                double evadeChance = owner.TryEvade(ad, lastAttackData, attackerConLevel, Attackers.Count);
+                double evadeChance = owner.TryEvade(ad, lastAttackData, Attackers.Count);
                 ad.EvadeChance = evadeChance * 100;
                 double evadeRoll;
 
@@ -2161,7 +2112,7 @@ namespace DOL.GS
 
                 if (ad.IsMeleeAttack)
                 {
-                    double parryChance = owner.TryParry(ad, lastAttackData, attackerConLevel, Attackers.Count);
+                    double parryChance = owner.TryParry(ad, lastAttackData, Attackers.Count);
                     ad.ParryChance = parryChance * 100;
                     double parryRoll;
 
@@ -2183,19 +2134,19 @@ namespace DOL.GS
                     }
                 }
 
-                if (CheckBlock(ad, attackerConLevel))
+                if (CheckBlock(ad))
                     return eAttackResult.Blocked;
             }
 
-            if (CheckGuard(ad, stealthStyle, attackerConLevel))
+            if (CheckGuard(ad, stealthStyle))
                 return eAttackResult.Blocked;
 
             // Not implemented.
-            // if (CheckDashingDefense(ad, stealthStyle, attackerConLevel, out eAttackResult result)
+            // if (CheckDashingDefense(ad, stealthStyle, out eAttackResult result)
             //     return result;
 
             // Miss chance.
-            int missChance = GetMissChance(action, ad, lastAttackData, attackerWeapon);
+            double missChance = GetMissChance(action, ad, lastAttackData, attackerWeapon);
 
             // Check for dirty trick fumbles before misses.
             DirtyTricksDetrimentalECSGameEffect dt = (DirtyTricksDetrimentalECSGameEffect)EffectListService.GetAbilityEffectOnTarget(ad.Attacker, eEffect.DirtyTricksDetrimental);
@@ -2216,14 +2167,14 @@ namespace DOL.GS
 
                 if (ad.Attacker is GamePlayer misser && misser.UseDetailedCombatLog)
                 {
-                    misser.Out.SendMessage($"miss rate on target: {missChance}% rand: {missRoll * 100:0.##}", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
+                    misser.Out.SendMessage($"miss rate on target: {missChance:0.##}% rand: {missRoll * 100:0.##}", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
 
                     if (ad.AttackType != AttackData.eAttackType.Ranged)
                         misser.Out.SendMessage($"Your chance to fumble: {100 * ad.Attacker.ChanceToFumble:0.##}% rand: {100 * missRoll:0.##}", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
                 }
 
                 if (ad.Target is GamePlayer missee && missee.UseDetailedCombatLog)
-                    missee.Out.SendMessage($"chance to be missed: {missChance}% rand: {missRoll * 100:0.##}", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
+                    missee.Out.SendMessage($"chance to be missed: {missChance:0.##}% rand: {missRoll * 100:0.##}", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
 
                 if (missChance > missRoll * 100)
                 {
@@ -2248,6 +2199,8 @@ namespace DOL.GS
              * It was a bug that caused it to work 100% of the time - now it takes the
              * levels of the players involved into account.
              */
+            BladeturnECSGameEffect bladeturn = EffectListService.GetSpellEffectOnTarget(owner, eEffect.Bladeturn) as BladeturnECSGameEffect;
+
             if (bladeturn != null)
             {
                 bool penetrate = false;
@@ -2255,12 +2208,13 @@ namespace DOL.GS
                 if (stealthStyle)
                     return eAttackResult.HitUnstyled; // Exit early for stealth to prevent breaking bubble but still register a hit.
 
-                if (ad.AttackType == AttackData.eAttackType.Ranged)
+                if (ad.Attacker.Level > bladeturn.SpellHandler.Caster.LevelToUse && !Util.ChanceDouble(bladeturn.SpellHandler.Caster.LevelToUse / (double) ad.Attacker.LevelToUse))
+                    penetrate = true;
+                else if (ad.AttackType is AttackData.eAttackType.Ranged)
                 {
                     // 1.62: Penetrating Arrow penetrate only if the caster == target. Longshot and Volley always penetrate BTs.
                     if ((ad.Target != bladeturn.SpellHandler.Caster && playerAttacker != null && playerAttacker.HasAbility(Abilities.PenetratingArrow)) ||
-                        action.RangedAttackType == eRangedAttackType.Long ||
-                        action.RangedAttackType == eRangedAttackType.Volley)
+                        action.RangedAttackType is eRangedAttackType.Long or eRangedAttackType.Volley)
                     {
                         penetrate = true;
                     }
@@ -2268,25 +2222,22 @@ namespace DOL.GS
                 else if (ad.IsMeleeAttack && !Util.ChanceDouble(bladeturn.SpellHandler.Caster.LevelToUse / (double) ad.Attacker.LevelToUse))
                     penetrate = true;
 
-                if (penetrate)
+                if (EffectService.RequestImmediateCancelEffect(bladeturn))
                 {
-                    if (playerOwner != null)
+                    if (penetrate)
+                        playerOwner?.Out.SendMessage(LanguageMgr.GetTranslation(playerOwner.Client.Account.Language, "GameLiving.CalculateEnemyAttackResult.BlowPenetrated"), eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                    else
                     {
-                        playerOwner.Out.SendMessage(LanguageMgr.GetTranslation(playerOwner.Client.Account.Language, "GameLiving.CalculateEnemyAttackResult.BlowPenetrated"), eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
-                        EffectService.RequestImmediateCancelEffect(bladeturn);
-                    }
-                }
-                else
-                {
-                    if (playerOwner != null)
-                    {
-                        playerOwner.Out.SendMessage(LanguageMgr.GetTranslation(playerOwner.Client.Account.Language, "GameLiving.CalculateEnemyAttackResult.BlowAbsorbed"), eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
-                        playerOwner.Stealth(false);
-                    }
+                        playerAttacker?.Out.SendMessage(LanguageMgr.GetTranslation(playerAttacker.Client.Account.Language, "GameLiving.CalculateEnemyAttackResult.StrikeAbsorbed"), eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
 
-                    playerAttacker?.Out.SendMessage(LanguageMgr.GetTranslation(playerAttacker.Client.Account.Language, "GameLiving.CalculateEnemyAttackResult.StrikeAbsorbed"), eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
-                    EffectService.RequestImmediateCancelEffect(bladeturn);
-                    return eAttackResult.Missed;
+                        if (playerOwner != null)
+                        {
+                            playerOwner.Out.SendMessage(LanguageMgr.GetTranslation(playerOwner.Client.Account.Language, "GameLiving.CalculateEnemyAttackResult.BlowAbsorbed"), eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                            playerOwner.Stealth(false);
+                        }
+
+                        return eAttackResult.Missed;
+                    }
                 }
             }
 
@@ -2392,7 +2343,7 @@ namespace DOL.GS
                         case eAttackResult.Missed:
                             string message;
                             if (ad.MissChance > 0)
-                                message = LanguageMgr.GetTranslation(p.Client.Account.Language, "GamePlayer.Attack.Miss") + $" ({ad.MissChance}%)";
+                                message = LanguageMgr.GetTranslation(p.Client.Account.Language, "GamePlayer.Attack.Miss") + $" ({ad.MissChance:0.##}%)";
                             else
                                 message = LanguageMgr.GetTranslation(p.Client.Account.Language, "GamePlayer.Attack.StrafMiss");
                             p.Out.SendMessage(message, eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
@@ -2517,7 +2468,7 @@ namespace DOL.GS
                         case eAttackResult.Missed:
                             string message;
                             if (ad.MissChance > 0)
-                                message = LanguageMgr.GetTranslation(p.Client.Account.Language, "GamePlayer.Attack.Miss") + $" ({ad.MissChance}%)";
+                                message = LanguageMgr.GetTranslation(p.Client.Account.Language, "GamePlayer.Attack.Miss") + $" ({ad.MissChance:0.##}%)";
                             else
                                 message = LanguageMgr.GetTranslation(p.Client.Account.Language, "GamePlayer.Attack.StrafMiss");
                             p.Out.SendMessage(message, eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
@@ -2652,27 +2603,29 @@ namespace DOL.GS
             }
         }
 
-        public int GetMissChance(WeaponAction action, AttackData ad, AttackData lastAD, DbInventoryItem weapon)
+        public double GetMissChance(WeaponAction action, AttackData ad, AttackData lastAD, DbInventoryItem weapon)
         {
             // No miss if the target is sitting or for Volley attacks.
-            if ((owner is GamePlayer player && player.IsSitting) || action.RangedAttackType == eRangedAttackType.Volley)
+            if ((owner is GamePlayer player && player.IsSitting) || action.RangedAttackType is eRangedAttackType.Volley)
                return 0;
 
-            int missChance = ad.Attacker is GamePlayer or GameSummonedPet ? 18 : 25;
+            // In 1.117C, every weapon was given the intrinsic 5% flat bonus special weapons (such as artifacts) had, lowering the base miss rate to 13%.
+            double missChance = 18;
             missChance -= ad.Attacker.GetModified(eProperty.ToHitBonus);
 
             if (owner is not GamePlayer || ad.Attacker is not GamePlayer)
             {
-                missChance += 5 * ad.Attacker.GetConLevel(owner);
+                // 1.33 per level difference.
+                missChance -= (ad.Attacker.LevelToUse - owner.LevelToUse) * (1 + 1 / 3.0);
                 missChance -= Math.Max(0, Attackers.Count - 1) * Properties.MISSRATE_REDUCTION_PER_ATTACKERS;
             }
 
             // Weapon and armor bonuses.
             int armorBonus = 0;
 
-            if (ad.Target is GamePlayer p)
+            if (ad.Target is GamePlayer playerTarget)
             {
-                ad.ArmorHitLocation = ((GamePlayer) ad.Target).CalculateArmorHitLocation(ad);
+                ad.ArmorHitLocation = playerTarget.CalculateArmorHitLocation(ad);
 
                 if (ad.Target.Inventory != null)
                 {
@@ -2682,7 +2635,7 @@ namespace DOL.GS
                         armorBonus = armor.Bonus;
                 }
 
-                int bonusCap = GetBonusCapForLevel(p.LevelToUse);
+                int bonusCap = GetBonusCapForLevel(playerTarget.LevelToUse);
 
                 if (armorBonus > bonusCap)
                     armorBonus = bonusCap;
@@ -2708,13 +2661,10 @@ namespace DOL.GS
             if (ad.Style != null)
                 missChance -= ad.Style.BonusToHit;
 
-            if (lastAD != null && lastAD.AttackResult == eAttackResult.HitStyle && lastAD.Style != null)
+            if (lastAD != null && lastAD.AttackResult is eAttackResult.HitStyle && lastAD.Style != null)
                 missChance += lastAD.Style.BonusToDefense;
 
-            if (owner is GamePlayer && ad.Attacker is GamePlayer && weapon != null)
-                missChance -= (int) ((ad.Attacker.WeaponSpecLevel(weapon) - 1) * 0.1);
-
-            if (action.ActiveWeaponSlot == eActiveWeaponSlot.Distance)
+            if (action.ActiveWeaponSlot is eActiveWeaponSlot.Distance)
             {
                 DbInventoryItem ammo = ad.Attacker.rangeAttackComponent.Ammo;
 
@@ -2724,16 +2674,15 @@ namespace DOL.GS
                     {
                         // http://rothwellhome.org/guides/archery.htm
                         case 0:
-                            missChance += (int) Math.Round(missChance * 0.15);
+                            missChance += missChance * 0.15;
                             break; // Rough
                         //case 1:
-                        //  missrate -= 0;
                         //  break;
                         case 2:
-                            missChance -= (int) Math.Round(missChance * 0.15);
-                            break; // doesn't exist (?)
+                            missChance -= missChance * 0.15;
+                            break; // Doesn't exist (?)
                         case 3:
-                            missChance -= (int) Math.Round(missChance * 0.25);
+                            missChance -= missChance * 0.25;
                             break; // Footed
                     }
                 }
@@ -2808,7 +2757,7 @@ namespace DOL.GS
                 double offhandChance = 25 + (specLevel - 1) * 68 * 0.01 + bonus;
 
                 if (playerOwner != null && playerOwner.UseDetailedCombatLog)
-                    playerOwner.Out.SendMessage($"OH swing%: {offhandChance:0.00} ({bonus}% from RAs) \n", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
+                    playerOwner.Out.SendMessage($"OH swing%: {offhandChance:0.##} ({bonus}% from RAs) \n", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
 
                 return random < offhandChance ? 1 : 0;
             }
@@ -2827,7 +2776,7 @@ namespace DOL.GS
                 double quadHitChance = tripleHitChance + specLevel * 0.0625 + bonus * 0.25; // specLevel >> 4
 
                 if (playerOwner != null && playerOwner.UseDetailedCombatLog)
-                    playerOwner.Out.SendMessage( $"Chance for 2 hits: {doubleHitChance:0.00}% | 3 hits: { (specLevel > 25 ? tripleHitChance-doubleHitChance : 0):0.00}% | 4 hits: {(specLevel > 40 ? quadHitChance-tripleHitChance : 0):0.00}% \n", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
+                    playerOwner.Out.SendMessage( $"Chance for 2 hits: {doubleHitChance:0.##}% | 3 hits: { (specLevel > 25 ? tripleHitChance-doubleHitChance : 0):0.##}% | 4 hits: {(specLevel > 40 ? quadHitChance-tripleHitChance : 0):0.##}% \n", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
 
                 if (random < doubleHitChance)
                     return 1;
@@ -2855,6 +2804,64 @@ namespace DOL.GS
                 return modifier + owner.GetModified(eProperty.OffhandDamageAndChance) * 0.01;
 
             return modifier;
+        }
+
+        public class BlockRoundHandler
+        {
+            private GameObject _owner;
+            private int _usedBlockRoundCount;
+
+            public BlockRoundHandler(GameObject owner)
+            {
+                _owner = owner;
+            }
+
+            public bool Consume(int shieldSize, AttackData attackData)
+            {
+                // Block rounds work from the point of view of the attacker and use their attack speed, similar to how interrupts work.
+                // However, according to grab bags, it's supposed to be based on the defender's swing speed. But this sounds very wrong, since it implies haste buffs should make blocking more effective.
+
+                if (attackData.Target is not GamePlayer)
+                    return true;
+
+                // There is no need to make dual wield even more effective against shields.
+                // Returning true allow the off-hand of dual wield attacks to be blocked without consuming a block.
+                if (attackData.AttackType is AttackData.eAttackType.MeleeDualWield && attackData.IsOffHand)
+                    return true;
+
+                // Many threads can enter this block simultaneously, so we increment the count first, then decrement if we've overshot the shield size.
+                if (Interlocked.Increment(ref _usedBlockRoundCount) > shieldSize)
+                {
+                    Relinquish();
+                    return false;
+                }
+
+                // Decrement the count after a duration equal to the attack interval.
+                // We need to make sure it ticks before the attacker's next attack. We can't use `AttackData.Interval` only because `AttackAction.NextTick` is adjusted by `ServiceUtil.ShouldTickAdjust`.
+                new BlockRoundCountDecrementTimer(_owner, Relinquish).Start((int) (attackData.Attacker.attackComponent.attackAction.NextTick - GameLoop.GameLoopTime + attackData.Interval));
+                return true;
+            }
+
+            private void Relinquish()
+            {
+                Interlocked.Decrement(ref _usedBlockRoundCount);
+            }
+
+            class BlockRoundCountDecrementTimer : ECSGameTimerWrapperBase
+            {
+                private Action _decrementBlockRoundCount;
+
+                public BlockRoundCountDecrementTimer(GameObject owner, Action decrementBlockRoundCount) : base(owner)
+                {
+                    _decrementBlockRoundCount = decrementBlockRoundCount;
+                }
+
+                protected override int OnTick(ECSGameTimer timer)
+                {
+                    _decrementBlockRoundCount();
+                    return 0;
+                }
+            }
         }
 
         public class StandardAttackersCheckTimer : AttackersCheckTimer

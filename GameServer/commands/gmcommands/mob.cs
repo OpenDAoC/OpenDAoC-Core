@@ -1211,10 +1211,8 @@ namespace DOL.GS.Commands
 			{
 				lock (targetMob.XPGainers.SyncRoot)
 				{
-					targetMob.attackComponent.AddAttacker(client.Player);
 					targetMob.AddXPGainer(client.Player, targetMob.Health);
 					targetMob.Die(client.Player);
-					//targetMob.XPGainers.Clear();
 					client.Out.SendMessage("Mob '" + targetMob.Name + "' killed", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				}
 			}
@@ -3535,7 +3533,7 @@ namespace DOL.GS.Commands
 				DisplaySyntax(client);
 				return;
 			}
-			var triggers = client.Player.TempProperties.GetProperty<IList<DbMobXAmbientBehavior>>("mob_triggers", null);
+			var triggers = client.Player.TempProperties.GetProperty<IList<DbMobXAmbientBehavior>>("mob_triggers");
 			if (triggers == null)
 			{
 				ChatUtil.SendSystemMessage(client, "You must use '/mob trigger info' before using this command !");

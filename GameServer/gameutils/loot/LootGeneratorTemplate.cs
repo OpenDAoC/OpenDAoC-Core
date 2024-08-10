@@ -1,22 +1,3 @@
-/*
- * DAWN OF LIGHT - The first free open source DAoC server emulator
- * 
- * This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 2
- * of the License, or (at your option) any later version.
- * 
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- * 
- * You should have received a copy of the GNU General Public License
- * along with this program; if not, write to the Free Software
- * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
- *
- */
-
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -527,8 +508,7 @@ namespace DOL.GS
                                         int dropCooldown =
                                             lootTemplate.Chance * -1 * 60 * 1000; //chance time in minutes
                                         long tempProp =
-                                            player.TempProperties.GetProperty<long>(XPItemKey,
-                                                0); //check if our loot has dropped for player
+                                            player.TempProperties.GetProperty<long>(XPItemKey); //check if our loot has dropped for player
                                         List<string> itemsDropped =
                                             player.TempProperties
                                                 .GetProperty<List<string>>(
@@ -705,8 +685,7 @@ namespace DOL.GS
                                         int dropCooldown =
                                             lootTemplate.Chance * -1 * 60 * 1000; //chance time in minutes
                                         long tempProp =
-                                            player.TempProperties.GetProperty<long>(XPItemKey,
-                                                0); //check if our loot has dropped for player
+                                            player.TempProperties.GetProperty<long>(XPItemKey); //check if our loot has dropped for player
                                         List<string> itemsDropped =
                                             player.TempProperties
                                                 .GetProperty<List<string>>(
@@ -824,7 +803,7 @@ namespace DOL.GS
                 if ((player.CurrentZone != groupMember.CurrentZone) ||
                     player.CurrentRegion != groupMember.CurrentRegion) continue;
                 if (player.GetDistance(groupMember) > WorldMgr.MAX_EXPFORKILL_DISTANCE) continue;
-                long tempProp = groupMember.TempProperties.GetProperty<long>(xpItemKey, 0);
+                long tempProp = groupMember.TempProperties.GetProperty<long>(xpItemKey);
                 if (tempProp == 0 || tempProp + dropCooldown < GameLoop.GameLoopTime)
                     return groupMember;
             }

@@ -72,7 +72,7 @@ namespace DOL.GS.Spells
             if (distance > 1875 || Util.Random(100) < rando)
                 return damage;
 
-            if (!ad.Target.attackComponent.CheckBlock(ad, 0) || ad.Target.attackComponent.CheckGuard(ad, false, 0))
+            if (!ad.Target.attackComponent.CheckBlock(ad) || ad.Target.attackComponent.CheckGuard(ad, false))
             {
                 // This is normally set in 'AttackComponent.CalculateEnemyAttackResult', but we don't call it.
                 if (ad.Target is GamePlayer playerTarget)
@@ -94,14 +94,14 @@ namespace DOL.GS.Spells
             return damage;
         }
 
-        public override int CalculateToHitChance(GameLiving target)
+        public override double CalculateToHitChance(GameLiving target)
         {
             if (target is GameKeepDoor)
                 return 0;
 
-            int hitChance = base.CalculateToHitChance(target);
+            double hitChance = base.CalculateToHitChance(target);
             int distance = this.Caster is GamePlayer ? ((GamePlayer)Caster).GetDistanceTo(target) : 0; 
-            
+
             //custom Blackthorn scaling bonus based on distance to target
             //adds 10% hit chance for every 100 units the bolt travels over 850
             if (distance > 1875)

@@ -20,7 +20,6 @@ using DOL.GS.PlayerTitles;
 using DOL.GS.PropertyCalc;
 using DOL.GS.Quests;
 using DOL.GS.RealmAbilities;
-using DOL.GS.Scripts;
 using DOL.GS.ServerProperties;
 using DOL.GS.SkillHandler;
 using DOL.GS.Spells;
@@ -1016,7 +1015,7 @@ namespace DOL.GS
             if (Group != null)
                 Group.RemoveMember(this);
 
-            BattleGroup myBattlegroup = TempProperties.GetProperty<BattleGroup>(BattleGroup.BATTLEGROUP_PROPERTY, null);
+            BattleGroup myBattlegroup = TempProperties.GetProperty<BattleGroup>(BattleGroup.BATTLEGROUP_PROPERTY);
             if (myBattlegroup != null)
                 myBattlegroup.RemoveBattlePlayer(this);
 
@@ -1029,7 +1028,7 @@ namespace DOL.GS
             if (Mission != null)
                 Mission.ExpireMission();
 
-            ChatGroup mychatgroup = TempProperties.GetProperty<ChatGroup>(ChatGroup.CHATGROUP_PROPERTY, null);
+            ChatGroup mychatgroup = TempProperties.GetProperty<ChatGroup>(ChatGroup.CHATGROUP_PROPERTY);
             if (mychatgroup != null)
                 mychatgroup.RemovePlayer(this);
 
@@ -1094,7 +1093,7 @@ namespace DOL.GS
                         if (occurrences == 0)
                             continue;
 
-                        object propertyValue = TempProperties.GetProperty<object>(property, null);
+                        object propertyValue = TempProperties.GetProperty<object>(property);
 
                         if (propertyValue == null)
                             continue;
@@ -1362,7 +1361,7 @@ namespace DOL.GS
             }
 
             //60 second rebind timer
-            long lastBindTick = TempProperties.GetProperty<long>(LAST_BIND_TICK, 0);
+            long lastBindTick = TempProperties.GetProperty<long>(LAST_BIND_TICK);
             long changeTime = CurrentRegion.Time - lastBindTick;
             if (Client.Account.PrivLevel <= (uint)ePrivLevel.Player && changeTime < BindAllowInterval)
             {
@@ -5078,7 +5077,7 @@ namespace DOL.GS
                     this.Out.SendMessage("This kill was not hardcore enough to gain experience.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
 
-            if (this.TempProperties.GetProperty<BattleGroup>(BattleGroup.BATTLEGROUP_PROPERTY, null) != null)
+            if (this.TempProperties.GetProperty<BattleGroup>(BattleGroup.BATTLEGROUP_PROPERTY) != null)
             {
                 Out.SendMessage($"You may not gain experience while in a battlegroup.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return;
@@ -6032,7 +6031,7 @@ namespace DOL.GS
                     if (ad.AttackType == AttackData.eAttackType.Spell)
                         break;
                     if (ad.Attacker is GameNPC)
-                        Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Attack.Missed", ad.Attacker.GetName(0, true, Client.Account.Language, (ad.Attacker as GameNPC))) + " (" + Math.Min(ad.MissChance, 100).ToString("0") + "%)", eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
+                        Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Attack.Missed", ad.Attacker.GetName(0, true, Client.Account.Language, (ad.Attacker as GameNPC))) + " (" + Math.Min(ad.MissChance, 100).ToString("0.0") + "%)", eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
                     else
                         Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Attack.Missed", ad.Attacker.GetName(0, true)), eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
                     break;
@@ -6636,7 +6635,7 @@ namespace DOL.GS
             return Dps * 0.1;
         }
 
-        public double ApplyWeaponQualityAndConditionToDamage(DbInventoryItem weapon, double damage)
+        public static double ApplyWeaponQualityAndConditionToDamage(DbInventoryItem weapon, double damage)
         {
             return damage * weapon.Quality * 0.01 * weapon.Condition / weapon.MaxCondition;
         }
@@ -7928,7 +7927,7 @@ namespace DOL.GS
                             {
                                 long lastChargedItemUseTick = TempProperties.GetProperty<long>(LAST_CHARGED_ITEM_USE_TICK);
                                 long changeTime = CurrentRegion.Time - lastChargedItemUseTick;
-                                long delay = TempProperties.GetProperty(ITEM_USE_DELAY, 0L);
+                                long delay = TempProperties.GetProperty<long>(ITEM_USE_DELAY);
                                 long itemDelay = TempProperties.GetProperty<long>("ITEMREUSEDELAY" + useItem.Id_nb);
                                 long itemReuse = (long)useItem.CanUseEvery * 1000;
 
@@ -8906,7 +8905,7 @@ namespace DOL.GS
 
             if (CurrentRegion.GetZone(X, Y) == null)
             {
-                if (Client.Account.PrivLevel < 3 && !TempProperties.GetProperty("isbeingbanned", false))
+                if (Client.Account.PrivLevel < 3 && !TempProperties.GetProperty<bool>("isbeingbanned"))
                 {
                     TempProperties.SetProperty("isbeingbanned", true);
                     MoveToBind();
@@ -8940,7 +8939,7 @@ namespace DOL.GS
         {
             CleanupOnDisconnect();
             Group?.RemoveMember(this);
-            BattleGroup mybattlegroup = TempProperties.GetProperty<BattleGroup>(BattleGroup.BATTLEGROUP_PROPERTY, null);
+            BattleGroup mybattlegroup = TempProperties.GetProperty<BattleGroup>(BattleGroup.BATTLEGROUP_PROPERTY);
             mybattlegroup?.RemoveBattlePlayer(this);
             m_guild?.RemoveOnlineMember(this);
             GroupMgr.RemovePlayerLooking(this);
@@ -9734,7 +9733,18 @@ namespace DOL.GS
             }
         }
 
-        public override bool IsStrafing => (StateFlags & PlayerPositionUpdateHandler.StateFlags.STRAFING_ANY) != 0;
+        protected bool m_strafing;
+        public override bool IsStrafing
+        {
+            get => m_strafing;
+            set
+            {
+                m_strafing = value;
+
+                if (value)
+                    OnPlayerMove();
+            }
+        }
 
         public virtual void OnPlayerMove()
         {
@@ -10764,7 +10774,7 @@ namespace DOL.GS
                     }
 
                     Group group = Group;
-                    BattleGroup mybattlegroup = TempProperties.GetProperty<BattleGroup>(BattleGroup.BATTLEGROUP_PROPERTY, null);
+                    BattleGroup mybattlegroup = TempProperties.GetProperty<BattleGroup>(BattleGroup.BATTLEGROUP_PROPERTY);
                     if (mybattlegroup != null && mybattlegroup.GetBGLootType() == true && mybattlegroup.GetBGTreasurer() != null)
                     {
                         GamePlayer theTreasurer = mybattlegroup.GetBGTreasurer();
@@ -11684,9 +11694,6 @@ namespace DOL.GS
                     DBCharacter.IgnoreStatistics = true;
                 }
 
-                //cache all active effects
-                EffectService.SaveAllEffects(this);
-
                 //Save realmtimer
                 RealmTimer.SaveRealmTimer(this);
 
@@ -12020,7 +12027,7 @@ namespace DOL.GS
         // UncoverStealthAction is what unstealths player if they are too close to mobs.
         public void StartStealthUncoverAction()
         {
-            UncoverStealthAction action = TempProperties.GetProperty<UncoverStealthAction>(UNCOVER_STEALTH_ACTION_PROP, null);
+            UncoverStealthAction action = TempProperties.GetProperty<UncoverStealthAction>(UNCOVER_STEALTH_ACTION_PROP);
             //start the uncover timer
             if (action == null)
                 action = new UncoverStealthAction(this);
@@ -12032,7 +12039,7 @@ namespace DOL.GS
         // UncoverStealthAction is what unstealths player if they are too close to mobs.
         public void StopStealthUncoverAction()
         {
-            UncoverStealthAction action = TempProperties.GetProperty<UncoverStealthAction>(UNCOVER_STEALTH_ACTION_PROP, null);
+            UncoverStealthAction action = TempProperties.GetProperty<UncoverStealthAction>(UNCOVER_STEALTH_ACTION_PROP);
             //stop the uncover timer
             if (action != null)
             {
@@ -12120,7 +12127,6 @@ namespace DOL.GS
                         chanceMod = 1f - (distanceToPlayer - 125.0) / (detectRadius - 125.0);
 
                     double chanceToUncover = 0.1 + (npc.Level - stealthLevel) * 0.01 * chanceMod;
-                    if (chanceToUncover < 0.01) chanceToUncover = 0.01;
 
                     if (Util.ChanceDouble(chanceToUncover))
                     {
@@ -14985,91 +14991,8 @@ namespace DOL.GS
         }
         #endregion
 
-        #region Combat Calc (unused ?)
-        public virtual double GetEvadeChance()
-        {
-            double evadeChance = 0;
-
-            //GameSpellEffect evade = SpellHandler.FindEffectOnTarget(this, "EvadeBuff");
-            //if (evade == null)
-            //	evade = SpellHandler.FindEffectOnTarget(this, "SavageEvadeBuff");
-            ECSGameEffect evade = EffectListService.GetEffectOnTarget(this, eEffect.SavageBuff, eSpellType.SavageEvadeBuff);
-
-            if (HasAbility(Abilities.Advanced_Evade) || HasAbility(Abilities.Enhanced_Evade) || EffectList.GetOfType<CombatAwarenessEffect>() != null || EffectList.GetOfType<RuneOfUtterAgilityEffect>() != null)
-                evadeChance = GetModified(eProperty.EvadeChance);
-            else if (evade != null || HasAbility(Abilities.Evade))
-            {
-                int res = GetModified(eProperty.EvadeChance);
-                if (res > 0)
-                    evadeChance = res;
-            }
-
-            if (evadeChance > 0)
-            {
-                evadeChance *= 0.001;
-                if (evadeChance < 0.01)
-                    evadeChance = 0.01;
-                if (evadeChance > 0.5)
-                    evadeChance = 0.5;
-            }
-            return Math.Round(evadeChance*10000)/100;
-        }
-
-        public virtual double GetBlockChance()
-        {
-            double blockChance = 0;
-            DbInventoryItem lefthand = null;
-            if (HasAbility(Abilities.Shield))
-            {
-                lefthand = Inventory.GetItem(eInventorySlot.LeftHandWeapon);
-                if (lefthand != null && (ActiveWeapon == null || ActiveWeapon.Item_Type == Slot.RIGHTHAND || ActiveWeapon.Item_Type == Slot.LEFTHAND))
-                {
-                    if (lefthand.Object_Type == (int)eObjectType.Shield)
-                        blockChance = GetModified(eProperty.BlockChance) * lefthand.Quality * 0.01;
-                }
-            }
-            if (blockChance > 0)
-            {
-                blockChance *= 0.001;
-                if (blockChance > 0.99) blockChance = 0.99;
-                if (blockChance < 0.01) blockChance = 0.01;
-
-                int shieldSize = 0;
-                if (lefthand != null)
-                    shieldSize = lefthand.Type_Damage;
-            }
-
-            return Math.Round(blockChance*10000)/100;
-        }
-
-        public virtual double GetParryChance()
-        {
-            double parryChance = 0;
-
-            //GameSpellEffect parry = SpellHandler.FindEffectOnTarget(this, "ParryBuff");
-            //if (parry == null)
-            //	parry = SpellHandler.FindEffectOnTarget(this, "SavageParryBuff");
-            ECSGameEffect parry = EffectListService.GetEffectOnTarget(this, eEffect.SavageBuff, eSpellType.SavageParryBuff);
-
-            if ((HasSpecialization(Specs.Parry) || parry != null) && (ActiveWeapon != null))
-                parryChance = GetModified(eProperty.ParryChance);
-            else if (EffectList.GetOfType<BladeBarrierEffect>() != null)
-                parryChance = GetModified(eProperty.ParryChance);
-
-            if (parryChance > 0)
-            {
-                parryChance *= 0.001;
-                if (parryChance < 0.01) parryChance = 0.01;
-                if (parryChance > 0.99) parryChance = 0.99;
-            }
-
-            return Math.Round(parryChance*10000)/100;
-        }
-
-
         public virtual void SendSystemMessage(string message)
             => Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
-        #endregion
 
         #region Bodyguard
         /// <summary>
