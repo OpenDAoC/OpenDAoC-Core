@@ -259,7 +259,8 @@ namespace DOL.GS.SpamMob
                 case eSpellType.AFHitsBuff:
                 case eSpellType.AllMagicResistBuff:
                 case eSpellType.ArmorAbsorptionBuff:
-                case eSpellType.ArmorFactorBuff:
+                case eSpellType.BaseArmorFactorBuff:
+                case eSpellType.SpecArmorFactorBuff:
                 case eSpellType.BodyResistBuff:
                 case eSpellType.BodySpiritEnergyBuff:
                 case eSpellType.Buff:
