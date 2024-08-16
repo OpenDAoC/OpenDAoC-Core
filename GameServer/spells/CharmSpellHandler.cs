@@ -430,7 +430,7 @@ namespace DOL.GS.Spells
                     }
                 }
                 else
-                    resistChance = CalculateToHitChance(target);
+                    resistChance = 100 - CalculateToHitChance(target);
 
                 double spellResistChance = resistChance;
                 double resistResult = Util.RandomDouble() * 100;
@@ -499,25 +499,6 @@ namespace DOL.GS.Spells
         public override int OnEffectExpires(GameSpellEffect effect, bool noMessages)
         {
             return 0; // Behaviors moved to CharmECSEffect.cs > OnStopEffect()
-        }
-
-        /// <summary>
-        /// Determines wether this spell is better than given one
-        /// </summary>
-        /// <param name="oldeffect"></param>
-        /// <param name="neweffect"></param>
-        /// <returns>true if this spell is better version than compare spell</returns>
-        public override bool IsNewEffectBetter(GameSpellEffect oldeffect, GameSpellEffect neweffect)
-        {
-            if (oldeffect.Spell.SpellType != neweffect.Spell.SpellType)
-            {
-                if (log.IsWarnEnabled)
-                    log.Warn("Spell effect compare with different types " + oldeffect.Spell.SpellType + " <=> " + neweffect.Spell.SpellType + "\n" + Environment.StackTrace);
-
-                return false;
-            }
-
-            return neweffect.SpellHandler == this;
         }
 
         /// <summary>
