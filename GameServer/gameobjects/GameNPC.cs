@@ -2886,11 +2886,7 @@ namespace DOL.GS
 
 		protected void ControlledNPC_Release()
 		{
-			if (this.ControlledBrain != null)
-			{
-				//log.Info("On tue le pet !");
-				this.Notify(GameLivingEvent.PetReleased, ControlledBrain.Body);
-			}
+			(ControlledBrain as ControlledMobBrain)?.OnRelease();
 		}
 
 		public static int TOTAL_NPC_DEATHS = 0;

@@ -1,7 +1,4 @@
-using System;
-using System.Linq;
 using DOL.AI.Brain;
-using DOL.Events;
 using DOL.GS.Effects;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
@@ -88,51 +85,20 @@ namespace DOL.GS.Spells
 			Caster.UpdatePetCount(true);
 		}
 
-        protected override void SetBrainToOwner(IControlledBrain brain)
-        {
-        }
+		protected override void SetBrainToOwner(IControlledBrain brain) { }
 
-        /// <summary>
-        /// [Ganrod] Nidel: Can remove TurretFNF
-        /// </summary>
-        /// <param name="e"></param>
-        /// <param name="sender"></param>
-        /// <param name="arguments"></param>
-        protected override void OnNpcReleaseCommand(DOLEvent e, object sender, EventArgs arguments)
-        {
-            m_pet = sender as GameSummonedPet;
-            if (m_pet == null)
-                return;
-
-            if ((m_pet.Brain as TurretFNFBrain) == null)
-                return;
-
-            if (Caster.ControlledBrain == null)
-            {
-                ((GamePlayer)Caster).Out.SendPetWindow(null, ePetWindowAction.Close, 0, 0);
-            }
-
-            GameEventMgr.RemoveHandler(m_pet, GameLivingEvent.PetReleased, OnNpcReleaseCommand);
-
-            //GameSpellEffect effect = FindEffectOnTarget(m_pet, this);
-            //if (effect != null)
-            //	effect.Cancel(false);
-            if (m_pet.effectListComponent.Effects.TryGetValue(eEffect.Pet, out var petEffect))
-                EffectService.RequestImmediateCancelEffect(petEffect.FirstOrDefault());
-        }
-
-        /// <summary>
-        /// When an applied effect expires.
-        /// Duration spells only.
-        /// </summary>
-        /// <param name="effect">The expired effect</param>
-        /// <param name="noMessages">true, when no messages should be sent to player and surrounding</param>
-        /// <returns>immunity duration in milliseconds</returns>
-        public override int OnEffectExpires(GameSpellEffect effect, bool noMessages)
-        {
-            Caster.UpdatePetCount(false);
-            return base.OnEffectExpires(effect, noMessages);
-        }
+		/// <summary>
+		/// When an applied effect expires.
+		/// Duration spells only.
+		/// </summary>
+		/// <param name="effect">The expired effect</param>
+		/// <param name="noMessages">true, when no messages should be sent to player and surrounding</param>
+		/// <returns>immunity duration in milliseconds</returns>
+		public override int OnEffectExpires(GameSpellEffect effect, bool noMessages)
+		{
+			Caster.UpdatePetCount(false);
+			return base.OnEffectExpires(effect, noMessages);
+		}
 
 		protected override GameSummonedPet GetGamePet(INpcTemplate template)
 		{
@@ -144,12 +110,6 @@ namespace DOL.GS.Spells
 			return new TurretFNFBrain(owner);
 		}
 
-		/// <summary>
-		/// Do not trigger SubSpells
-		/// </summary>
-		/// <param name="target"></param>
-		public override void CastSubSpells(GameLiving target)
-		{
-		}
+		public override void CastSubSpells(GameLiving target) { }
 	}
 }
