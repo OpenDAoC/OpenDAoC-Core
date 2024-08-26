@@ -457,7 +457,7 @@ namespace DOL.GS
                         }
                     }
 
-                    if (weapon.Object_Type is ((int) eObjectType.Longbow) or ((int) eObjectType.RecurvedBow) or ((int) eObjectType.CompositeBow))
+                    if ((eObjectType) weapon.Object_Type is eObjectType.Longbow or eObjectType.RecurvedBow or eObjectType.CompositeBow)
                     {
                         if (Properties.ALLOW_OLD_ARCHERY)
                             effectiveness += player.GetModified(eProperty.RangedDamage) * 0.01;
@@ -483,11 +483,14 @@ namespace DOL.GS
                 damageCap *= effectiveness;
                 double damage = GamePlayer.ApplyWeaponQualityAndConditionToDamage(weapon, damageCap);
                 damageCap *= 3;
-                return damage *= effectiveness;
+                return damage;
             }
             else
             {
                 double damage = (1.0 + owner.LevelToUse / Properties.PVE_MOB_DAMAGE_F1 + owner.LevelToUse * owner.LevelToUse / Properties.PVE_MOB_DAMAGE_F2) * NpcWeaponSpeed(weapon) * 0.1;
+
+                if (owner is GameNPC npc)
+                    damage *= npc.DamageFactor;
 
                 if (weapon == null ||
                     weapon.SlotPosition == Slot.RIGHTHAND ||
@@ -496,9 +499,9 @@ namespace DOL.GS
                 {
                     effectiveness += owner.GetModified(eProperty.MeleeDamage) * 0.01;
                 }
-                else if (weapon.SlotPosition == Slot.RANGED)
+                else if (weapon.SlotPosition is Slot.RANGED)
                 {
-                    if (weapon.Object_Type is ((int) eObjectType.Longbow) or ((int) eObjectType.RecurvedBow) or ((int) eObjectType.CompositeBow))
+                    if ((eObjectType) weapon.Object_Type is eObjectType.Longbow or eObjectType.RecurvedBow or eObjectType.CompositeBow)
                     {
                         if (Properties.ALLOW_OLD_ARCHERY)
                             effectiveness += owner.GetModified(eProperty.RangedDamage) * 0.01;
@@ -513,11 +516,10 @@ namespace DOL.GS
                 }
 
                 damage *= effectiveness;
+                damageCap = damage * 3;
 
                 if (owner is GameEpicBoss epicBoss)
-                    damageCap = damage * epicBoss.Empathy / 100.0 * Properties.SET_EPIC_ENCOUNTER_WEAPON_DAMAGE_CAP;
-                else
-                    damageCap = damage * 3;
+                    damageCap *= Properties.SET_EPIC_ENCOUNTER_WEAPON_DAMAGE_CAP;
 
                 return damage;
             }
@@ -1216,25 +1218,11 @@ namespace DOL.GS
                     if (action.RangedAttackType == eRangedAttackType.Critical)
                         baseDamageCap *= 2; // This may be incorrect. Critical shot doesn't double damage on >yellow targets.
 
-                    if (playerOwner != null)
-                    {
-                        // Badge Of Valor Calculation 1+ absorb or 1- absorb
-                        // if (ad.Attacker.EffectList.GetOfType<BadgeOfValorEffect>() != null)
-                        //     damage *= 1.0 + Math.Min(0.85, ad.Target.GetArmorAbsorb(ad.ArmorHitLocation));
-                        // else
-                        //     damage *= 1.0 - Math.Min(0.85, ad.Target.GetArmorAbsorb(ad.ArmorHitLocation));
-                    }
-                    else
-                    {
-                        if (owner is GameEpicBoss boss)
-                            damageMod += boss.Strength / 200;
-
-                        // Badge Of Valor Calculation 1+ absorb or 1- absorb
-                        // if (ad.Attacker.EffectList.GetOfType<BadgeOfValorEffect>() != null)
-                        //     damage *= 1.0 + Math.Min(0.85, ad.Target.GetArmorAbsorb(ad.ArmorHitLocation));
-                        // else
-                        //     damage *= 1.0 - Math.Min(0.85, ad.Target.GetArmorAbsorb(ad.ArmorHitLocation));
-                    }
+                    // Badge Of Valor Calculation 1+ absorb or 1- absorb
+                    // if (ad.Attacker.EffectList.GetOfType<BadgeOfValorEffect>() != null)
+                    //     damage *= 1.0 + Math.Min(0.85, ad.Target.GetArmorAbsorb(ad.ArmorHitLocation));
+                    // else
+                    //     damage *= 1.0 - Math.Min(0.85, ad.Target.GetArmorAbsorb(ad.ArmorHitLocation));
 
                     if (ad.IsOffHand)
                         damage *= 1 + owner.GetModified(eProperty.OffhandDamage) * 0.01;

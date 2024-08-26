@@ -12,7 +12,7 @@ namespace DOL.GS.PropertyCalc
     [PropertyCalculator(eProperty.PowerRegenerationAmount)]
     public class PowerRegenerationAmountCalculator : PropertyCalculator
     {
-        public PowerRegenerationAmountCalculator() {}
+        public PowerRegenerationAmountCalculator() { }
 
         public override int CalcValue(GameLiving living, eProperty property) 
         {
