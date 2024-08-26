@@ -2898,13 +2898,8 @@ namespace DOL.GS
 			}
 			else
 			{
-				int stackingBonus = 0;
-
-				if (this is GamePlayer p)
-					stackingBonus = p.PowerRegenStackingBonus;
-
 				if (Mana < MaxMana)
-					ChangeMana(this, eManaChangeType.Regenerate, GetModified(eProperty.PowerRegenerationAmount) + stackingBonus);
+					ChangeMana(this, eManaChangeType.Regenerate, GetModified(eProperty.PowerRegenerationAmount));
 
 				if (Mana >= MaxMana)
 					return 0;
@@ -2917,11 +2912,6 @@ namespace DOL.GS
 
 			if (IsSitting)
 				totalRegenPeriod /= 2;
-
-			AtlasOF_SerenityAbility raSerenity = GetAbility<AtlasOF_SerenityAbility>();
-
-			if (raSerenity != null && raSerenity.Level > 0)
-				totalRegenPeriod -= raSerenity.GetAmountForLevel(raSerenity.Level);
 
 			return totalRegenPeriod;
 

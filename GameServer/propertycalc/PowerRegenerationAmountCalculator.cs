@@ -1,3 +1,5 @@
+using System;
+
 namespace DOL.GS.PropertyCalc
 {
     /// <summary>
@@ -14,7 +16,7 @@ namespace DOL.GS.PropertyCalc
     {
         public PowerRegenerationAmountCalculator() { }
 
-        public override int CalcValue(GameLiving living, eProperty property) 
+        public override int CalcValue(GameLiving living, eProperty property)
         {
             /* PATCH 1.87 COMBAT AND REGENERATION
               - While in combat, health and power regeneration ticks will happen twice as often.
@@ -23,12 +25,6 @@ namespace DOL.GS.PropertyCalc
              */
 
             double regen = living.Level / 10.0 + living.Level / 2.75;
-
-            // What is this? NPCs don't have power.
-            if (living is GameNPC && living.InCombat)
-                regen /= 2.0;
-
-            regen *= ServerProperties.Properties.MANA_REGEN_AMOUNT_MODIFIER;
             int debuff = living.SpecBuffBonusCategory[(int) property];
 
             if (debuff < 0)
@@ -36,13 +32,16 @@ namespace DOL.GS.PropertyCalc
 
             regen += living.BaseBuffBonusCategory[(int) property] + living.AbilityBonus[(int) property] + living.ItemBonus[(int) property] - debuff;
 
-            if (ServerProperties.Properties.MANA_REGEN_AMOUNT_HALVED_BELOW_50_PERCENT && living.ManaPercent < 50)
+            if (ServerProperties.Properties.MANA_REGEN_AMOUNT_HALVED_BELOW_50_PERCENT &&
+                living is GamePlayer player &&
+                player.CharacterClass.ClassType is eClassType.ListCaster &&
+                player.ManaPercent < 50)
+            {
                 regen /= 2;
+            }
 
-            if (regen < 1)
-                regen = 1;
-
-            return (int) regen;
+            regen *= ServerProperties.Properties.MANA_REGEN_AMOUNT_MODIFIER;
+            return Math.Max(1, (int) regen);
         }
     }
 }
