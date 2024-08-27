@@ -2738,114 +2738,49 @@ namespace DOL.GS
 		}
 
 		/// <summary>
-		/// The lock object for lazy regen timers initialization
-		/// </summary>
-		protected readonly object m_regenTimerLock = new object();
-
-		/// <summary>
 		/// Starts the health regeneration
 		/// </summary>
 		public virtual void StartHealthRegeneration()
 		{
-			if (!IsAlive || ObjectState != eObjectState.Active)
+			if (!IsAlive || ObjectState is not eObjectState.Active || m_healthRegenerationTimer.IsAlive)
 				return;
-			lock (m_regenTimerLock)
-			{
-				if (m_healthRegenerationTimer == null)
-				{
-					m_healthRegenerationTimer = new ECSGameTimer(this);
-					m_healthRegenerationTimer.Callback = new ECSGameTimer.ECSTimerCallback(HealthRegenerationTimerCallback);
-				}
-				else if (m_healthRegenerationTimer.IsAlive)
-				{
-					return;
-				}
 
-				m_healthRegenerationTimer.Start(HealthRegenerationPeriod);
-			}
+			m_healthRegenerationTimer ??= new(this, new ECSGameTimer.ECSTimerCallback(HealthRegenerationTimerCallback));
+			m_healthRegenerationTimer.Start(m_healthRegenerationPeriod);
 		}
+
 		/// <summary>
 		/// Starts the power regeneration
 		/// </summary>
-		public virtual void StartPowerRegeneration()
-		{
-			
-			if (ObjectState != eObjectState.Active)
-				return;
-			lock (m_regenTimerLock)
-			{
-				if (m_powerRegenerationTimer == null)
-				{
-					m_powerRegenerationTimer = new ECSGameTimer(this);
-					m_powerRegenerationTimer.Callback = new ECSGameTimer.ECSTimerCallback(PowerRegenerationTimerCallback);
-				}
-				else if (m_powerRegenerationTimer.IsAlive)
-				{
-					return;
-				}
+		public virtual void StartPowerRegeneration() { }
 
-				m_powerRegenerationTimer.Start(PowerRegenerationPeriod);
-			}
-		}
 		/// <summary>
 		/// Starts the endurance regeneration
 		/// </summary>
-		public virtual void StartEnduranceRegeneration()
-		{
-			if (ObjectState != eObjectState.Active)
-				return;
-			lock (m_regenTimerLock)
-			{
-				if (m_enduRegenerationTimer == null)
-				{
-					m_enduRegenerationTimer = new ECSGameTimer(this);
-					m_enduRegenerationTimer.Callback = new ECSGameTimer.ECSTimerCallback(EnduranceRegenerationTimerCallback);
-				}
-				else if (m_enduRegenerationTimer.IsAlive)
-				{
-					return;
-				}
-				m_enduRegenerationTimer.Start(EnduranceRegenerationPeriod);
-			}
-		}
+		public virtual void StartEnduranceRegeneration() { }
+
 		/// <summary>
 		/// Stop the health regeneration
 		/// </summary>
 		public virtual void StopHealthRegeneration()
 		{
-			lock (m_regenTimerLock)
-			{
-				if (m_healthRegenerationTimer == null)
-					return;
-				m_healthRegenerationTimer.Stop();
-				m_healthRegenerationTimer = null;
-			}
+			m_healthRegenerationTimer?.Stop();
 		}
+
 		/// <summary>
 		/// Stop the power regeneration
 		/// </summary>
 		public virtual void StopPowerRegeneration()
 		{
-			lock (m_regenTimerLock)
-			{
-				if (m_powerRegenerationTimer == null)
-					return;
-				m_powerRegenerationTimer.Stop();
-				m_powerRegenerationTimer = null;
-			}
+			m_powerRegenerationTimer?.Stop();
 		}
+
 		/// <summary>
 		/// Stop the endurance regeneration
 		/// </summary>
 		public virtual void StopEnduranceRegeneration()
 		{
-			lock (m_regenTimerLock)
-			{
-				if (m_enduRegenerationTimer == null)
-					return;
-				m_enduRegenerationTimer.Stop();
-				m_enduRegenerationTimer = null;
-			}
+			m_enduRegenerationTimer?.Stop();
 		}
 
 		protected virtual int HealthRegenerationTimerCallback(ECSGameTimer callingTimer)
