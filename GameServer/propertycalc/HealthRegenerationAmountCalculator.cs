@@ -28,6 +28,7 @@ namespace DOL.GS.PropertyCalc
              */
 
             double regen = 5 + living.LevelToUse * 0.5;
+            int debuff = living.SpecBuffBonusCategory[(int) property];
 
             if (debuff < 0)
                 debuff = -debuff;
