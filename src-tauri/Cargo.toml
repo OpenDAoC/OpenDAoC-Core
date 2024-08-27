@@ -1,5 +1,5 @@
 [package]
-name = "bt-launcher"
+name = "BlackthornLauncher"
 version = "0.0.0"
 description = "Blackthorn Launcher"
 authors = ["you"]
@@ -10,10 +10,10 @@ edition = "2021"
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [build-dependencies]
-tauri-build = { version = "2.0.0-beta.18", features = [] }
+tauri-build = { version = "2.0.0-rc.0", features = [] }
 
 [dependencies]
-tauri = { version = "2.0.0-beta.18", features = [] }
+tauri = { version = "2.0.0-rc.0", features = [] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 active-win-pos-rs = "0.8"
@@ -26,19 +26,24 @@ tokio = { version = "1", features = ["full"] }
 tokio-tungstenite = "0.15"
 futures-util = "0.3"
 url = "2.2.2"
-tauri-plugin-http = "2.0.0-beta.4"
-tauri-plugin-shell = "2.0.0-beta.3"
+tauri-plugin-http = "2.0.0-rc.0"
+tauri-plugin-shell = "2.0.0-rc.0"
 tauri-plugin-app = "2.0.0-alpha.2"
-tauri-plugin-fs = "2.0.0-beta.4"
-tauri-plugin-dialog = "2.0.0-beta.4"
+tauri-plugin-fs = "2.0.0-rc.0"
+tauri-plugin-dialog = "2.0.0-rc.0"
 tempfile = "3"
 error-chain = "0.12.4"
 reqwest = { version = "0.12.4", features = ["json"] }
 fs = "0.0.5"
 zip = "2.1.1"
 zip-extensions = "0.8.0"
+tauri-plugin-updater = "=2.0.0-beta.12"
+anyhow = "1.0"
 
 [features]
 # this feature is used for production builds or when `devPath` points to the filesystem
 # DO NOT REMOVE!!
 custom-protocol = ["tauri/custom-protocol"]
+
+[target."cfg(not(any(target_os = \"android\", target_os = \"ios\")))".dependencies]
+tauri-plugin-updater = "2.0.0-beta.12"

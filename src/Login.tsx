@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import "./Login.css";
-import { LogicalSize, getCurrent, } from '@tauri-apps/api/window';
+import { LogicalSize } from '@tauri-apps/api/window';
 
 import DAoCButton from "./btui/components/DAoCButton";
 import { useClientStore } from "./store/clientStore";
@@ -8,7 +8,6 @@ import { getBTToken } from "./main";
 import { emit } from "@tauri-apps/api/event";
 import { MessageType } from "./websockets/MessageType";
 import { openWindow } from "./websockets/handlers/OpenWindowHandler";
-import { Command } from '@tauri-apps/plugin-shell'
 import { CONFIG } from "./config";
 import { getVersion } from '@tauri-apps/api/app';
 import * as fs from "@tauri-apps/plugin-fs";
@@ -19,8 +18,7 @@ import { fetch } from "@tauri-apps/plugin-http";
 import WebSocket from "@tauri-apps/plugin-websocket";
 import { invoke } from "@tauri-apps/api/core";
 import { useListen } from "./hooks/useListen";
-import { getCurrent as getCurrentWindow } from '@tauri-apps/api/window';
-import { WindowType } from "./util";
+import { getCurrentWindow } from '@tauri-apps/api/window'; 
 const isdev = true;
 
 type LoginState = "" | "missing game" | "logged in" | "ready to login" | "patching" | "settings" | "patchingold";
@@ -40,6 +38,7 @@ function Login() {
   })
   const [version, setVersion] = useState<string>("Error getting version");
   const [executablePath, setExecutablePath] = useState<string>("notfound");
+  const [debug, setDebug] = useState<string>("Nothing");
   useEffect(() => {
     const last_username = localStorage.getItem("last_username") || "";
     async function doStuff() {
@@ -103,7 +102,7 @@ function Login() {
         return;
       }
       let textScale = window.devicePixelRatio;
-      const scaleFactor = await (await getCurrent()).scaleFactor();
+      const scaleFactor = await (await getCurrentWindow()).scaleFactor();
       textScale = textScale / scaleFactor;
       const width = 800;
 
@@ -119,10 +118,10 @@ function Login() {
         offsetHeight, 
         textScale,
         screen: window.screen,
-        scaleFactor: await (await getCurrent()).scaleFactor()
+        scaleFactor: await (await getCurrentWindow()).scaleFactor()
       });*/
       getCurrentWindow().setSize(new LogicalSize(offsetWidth, offsetHeight));
-      //  getCurrent().setSize(new LogicalSize(offsetWidth, offsetHeight));
+      //  getCurrentWindow().setSize(new LogicalSize(offsetWidth, offsetHeight));
     }
     catch (err) {
 
@@ -150,8 +149,7 @@ function Login() {
   };
   useListen('downloadprogress', handleDownloadProgressUpdate);
 
-  const { setToken } = useClientStore();
-   const { windowScales } = useClientStore();
+  const { setToken } = useClientStore(); 
   const login = async () => {
     setError("");
 
@@ -260,16 +258,26 @@ function Login() {
           let path = config.gamePath + "\\game1127.dll";
           let serverIp = CONFIG.SERVER_IP;
           console.log("running");
-          if (details.username === "gesh") return;
+          //if (details.username === "gesh") return;
           try {
             //const cmd = new Command('opendaoc', [path, serverIp, details.username, details.password]);
+            /*console.log("executing command");
+            setDebug(`Executing command`);
             const cmd = Command.create("opendaoc", [path, serverIp, details.username, details.password]);
+            console.log("Executing command", cmd);
             await cmd.execute();
+            setDebug(`Executed command`);*/
+
+            const ddd = await invoke("run_command", { command: `connect.exe`, args: [path, serverIp, details.username, details.password] });
+            console.log("ddd", ddd);
           }
           catch (e) {
+            setDebug(`Can't run command ${e}`);
+
             console.error("Can't run command", e);
           }
           setTimeout(() => {
+            setDebug(`Ready to login`);
             setState("ready to login");
           }, 30000);
         }
@@ -282,10 +290,10 @@ function Login() {
     }
   }
   const minimize = () => {
-    getCurrent().minimize()
+    getCurrentWindow().minimize()
   }
   const close = () => {
-    getCurrent().close();
+    getCurrentWindow().close();
   }
   const onContextMenu = async (e: any) => {
     if (isdev) return;
@@ -504,15 +512,15 @@ function Login() {
 
     );
   }
-  const [scale, ] = useState<number>(1);
+  const [scale,] = useState<number>(1);
   useEffect(() => {
 
     const requiredAr = 600 / 800;
 
     try {
-      const unlisten = getCurrent().onResized(async ({ payload: size }) => {
+      const unlisten = getCurrentWindow().onResized(async ({ payload: size }) => {
         console.log('Window resized', size);
-        // getCurrent().setSize(new LogicalSize(size.width, size.height)
+        // getCurrentWindow().setSize(new LogicalSize(size.width, size.height)
 
         const requiredHeight = size.width * requiredAr;
         const currentSize = await getCurrentWindow().outerSize();
@@ -570,9 +578,12 @@ function Login() {
       <div className="h-8 text-red-500">
         <div>{error}</div>
       </div>
+      <div className="text-white">
+        <div>Debug: {debug}</div>
+      </div>
     </div >
   );
- 
+
   function RenderState(state: LoginState) {
     switch (state) {
       case "ready to login":
@@ -631,9 +642,6 @@ function Login() {
               </div>
             </button>
 
-            {windowScales?.map((scale) => (
-              <div className="text-left bg-neutral-800 border border-neutral-600 p-2 rounded-md w-[400px]">{WindowType[scale.window]}</div>
-            ))}
             <DAoCButton className="py-2 my-8 w-64 text-xl" onClick={() => setState("patching")} disabled={config.gamePath === undefined}>Continue</DAoCButton>
           </div>
         );

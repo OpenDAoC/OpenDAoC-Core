@@ -2,7 +2,7 @@ import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
 import * as fs from "@tauri-apps/plugin-fs";
 import { WindowType } from "../../util";
 import { BaseDirectory } from "@tauri-apps/plugin-fs";
-import { getCurrent } from '@tauri-apps/api/window';
+import { getCurrentWindow  } from '@tauri-apps/api/window';
 import { primaryMonitor } from '@tauri-apps/api/window';
 
 export const openWindow = async (dto: Dto) => {
@@ -66,7 +66,7 @@ export const openWindow = async (dto: Dto) => {
         const windowScale = pos.windowScale;
         const lastWindowScale = 1;
         let textScale = window.devicePixelRatio / lastWindowScale;
-        const scaleFactor = await (await getCurrent()).scaleFactor();
+        const scaleFactor = await (await getCurrentWindow ()).scaleFactor();
         textScale = textScale / scaleFactor;
         var offsetWidth = 0 + (width * textScale);
         var offsetHeight = 0 + height * textScale;

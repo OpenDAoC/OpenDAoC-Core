@@ -4,7 +4,7 @@ import './../components/tooltip.css';
 
 import 'react-toastify/dist/ReactToastify.css';
 
-import { getCurrent } from '@tauri-apps/api/window';
+import { getCurrentWindow } from '@tauri-apps/api/window';
 
 import icon_data from "../../data/icon_data.json";
 import DAoCButton from '../components/DAoCButton';
@@ -87,7 +87,7 @@ function Enhance() {
       onClickItem(player, item!);
     } else if (message.payload.Type == MessageType.ClientState) {
       //close the window when client state changes
-      getCurrent().close();
+      getCurrentWindow().close();
     }
   }
 
@@ -281,7 +281,7 @@ function Enhance() {
         <div data-tauri-drag-region className=' h-[42px] cursor-move leading-[40px] absolute top-[0px] font-bold text-white text-lg left-0 w-full text-center'>
           <button data-tauri-drag-region className='absolute left-[0px] top-0 w-[20px] h-[20px] cursor-move'></button>
           <div data-tauri-drag-region>Enhance Item</div>
-          <button onClick={() => { getCurrent().close() }} className='absolute right-[0px] top-0 w-[30px] h-[30px]'></button>
+          <button onClick={() => { getCurrentWindow().close() }} className='absolute right-[0px] top-0 w-[30px] h-[30px]'></button>
         </div>
 
 

@@ -3,6 +3,7 @@
 use active_win_pos_rs::get_active_window;
 use futures_util::{SinkExt, StreamExt};
 use std::io::BufReader;
+use std::process::Command;
 use std::sync::Arc;
 use std::sync::Mutex;
 use tauri::State;
@@ -25,6 +26,7 @@ use std::ptr::null_mut;
 use std::{ffi::c_void, mem::size_of, ptr};
 use tauri::Event;
 use tauri::Manager;
+use tauri::{self, AppHandle, Emitter};
 use tempfile::Builder;
 use winapi::shared::windef;
 use winapi::shared::windef::HWND;
@@ -151,6 +153,23 @@ fn modify_window_style() {
 fn greet(name: &str) -> String {
     format!("Hello, {}! You've been greeted from Rust!", name)
 }
+#[derive(serde::Serialize)]
+struct Output {
+    stdout: String,
+    stderr: String,
+    status: i32,
+}
+#[command]
+async fn run_command(command: String, args: Vec<String>) -> String {
+    let output = Command::new(&command)
+        .args(&args)
+        .output()
+        .map_err(|e| e.to_string());
+
+        "Done".to_string()
+
+     
+}
 /*
 active window: ActiveWindow {
     title: "Dark Age of Camelot © 2001-2021 Electronic Arts Inc. All Rights Reserved.",
@@ -265,20 +284,19 @@ fn set_token(val: &str, state: State<AppState>) {
     *token = val.to_string()
 }
 
-
 #[tauri::command]
-fn get_exe_path() -> String{
+fn get_exe_path() -> String {
     let exe_path = std::env::current_exe();
     match exe_path {
         Ok(exe_path) => {
             let exe_path_str = exe_path.to_str().unwrap();
             exe_path_str.to_string()
         }
-        Err(_) => "error".to_string()
+        Err(_) => "error".to_string(),
     }
 }
 #[tauri::command]
-async fn write_text_file(window: tauri::Window, game_path: String, content: String) {
+async fn write_text_file(app: AppHandle, game_path: String, content: String) {
     println!("game_path: {}", game_path);
     //let mut file = File::create(&file_path);
     //let file = File::open(&file_path);
@@ -301,10 +319,10 @@ async fn write_text_file(window: tauri::Window, game_path: String, content: Stri
     */
 
     //file.expect("REASON").write_all(b"babb, world!!!");
-    download_files_from_patchlist(window, game_path).await;
+    download_files_from_patchlist(app, game_path).await;
 }
 async fn download_files_from_patchlist(
-    window: tauri::Window,
+    app: AppHandle,
     game_path: String,
 ) -> std::result::Result<(), Box<dyn std::error::Error>> {
     let patchlist_url = "https://blackthorn.b-cdn.net/patchlist_stamped.txt";
@@ -328,7 +346,8 @@ async fn download_files_from_patchlist(
         };
         // Serialize the struct to a JSON string
         let serialized_data = serde_json::to_string(&my_data).expect("failed to serialize data");
-        window.emit("downloadprogress", Some(json!(serialized_data)));
+        app.emit("downloadprogress", Some(json!(serialized_data)))
+            .unwrap();
 
         //let filename = "D:\\games\\opendaoc_june\\".to_owned() + parts[0];
         let filename = game_path.to_owned() + "\\" + parts[0];
@@ -344,7 +363,8 @@ async fn download_files_from_patchlist(
     };
     // Serialize the struct to a JSON string
     let serialized_data = serde_json::to_string(&my_data).expect("failed to serialize data");
-    window.emit("downloadprogress", Some(json!(serialized_data)));
+    app.emit("downloadprogress", Some(json!(serialized_data)))
+        .unwrap();
 
     Ok(())
 }
@@ -439,6 +459,7 @@ async fn download_files_from_patchlist() -> Result<()> {
 
 fn main() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_fs::init())
@@ -455,7 +476,8 @@ fn main() {
             set_token,
             write_text_file,
             modify_window_style,
-            get_exe_path
+            get_exe_path,
+            run_command
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

@@ -14,7 +14,7 @@ import { getPlayerInfo } from '../api/player';
 import ItemTooltip from '../components/ItemTooltip';
 import Tooltip from 'rc-tooltip';
 import { Link } from 'react-router-dom';
-import { getCurrent } from '@tauri-apps/api/window';
+import { getCurrentWindow  } from '@tauri-apps/api/window';
 import { MessageType } from '../../websockets/MessageType';
 import { useListen } from '../../hooks/useListen';
 import BTUIWindow from '../components/BTUIWindow';
@@ -49,7 +49,7 @@ function Salvage() {
       updatePlayerInfo();
     } else if (message.payload.Type == MessageType.ClientState) {
       //close the window when client state changes
-      getCurrent().close();
+      getCurrentWindow ().close();
     }
   };
   useListen('websocketmessage', handleWebsocketMsg);
@@ -145,7 +145,7 @@ function Salvage() {
       <div id="mainBTUI">
         <main className="text-xs relative pl-[11px] pr-[34px] select-none  overflow-y-auto  text-white text-base flex justify-start items-start gap-4">
           <button data-tauri-drag-region className='absolute left-[0px] top-0 w-[20px] h-[20px] cursor-move'></button>
-          <button onClick={() => getCurrent().close()} className='absolute right-[0px] top-0 w-[30px] h-[30px]'></button>
+          <button onClick={() => getCurrentWindow ().close()} className='absolute right-[0px] top-0 w-[30px] h-[30px]'></button>
           <div className='h-full w-full flex flex-col'>
             <div data-tauri-drag-region className='flex justify-between items-center rounded-t-md p-2 pr-0 sticky top-0'>
               <div className='text-lg font-bold'>Salvage</div>

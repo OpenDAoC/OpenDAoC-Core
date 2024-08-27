@@ -19,10 +19,10 @@ function BTMenu() {
     try {
       if (isInExecutable()) {
         if (!isWindowActive) {
-          //getCurrent().minimize()
-          //getCurrent().setIgnoreCursorEvents(true);
+          //getCurrentWindow().minimize()
+          //getCurrentWindow().setIgnoreCursorEvents(true);
         } else {
-          //getCurrent().setIgnoreCursorEvents(false);
+          //getCurrentWindow().setIgnoreCursorEvents(false);
         }
       }
     }

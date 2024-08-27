@@ -18,7 +18,7 @@ import woodworkStatic from '../../data/crafting/craft_woodworking.json';
 import clothworkingStatic from '../../data/crafting/craft_clothworking.json';
 import { useInterval } from '../../hooks/useInterval';
 import { buyIngredients, craftItem, getInventoryItems } from '../api/inventory';
-import { getCurrent } from "@tauri-apps/api/window";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { changeCraftSkill, getPlayerInfo } from '../api/player';
 import { Link } from 'react-router-dom';
 import { useClientStore } from '../../store/clientStore';
@@ -143,10 +143,10 @@ function Craft() {
     try {
       if (isInExecutable()) {
         if (!isWindowActive) {
-          //getCurrent().minimize()
-          //getCurrent().setIgnoreCursorEvents(true);
+          //getCurrentWindow().minimize()
+          //getCurrentWindow().setIgnoreCursorEvents(true);
         } else {
-          //getCurrent().setIgnoreCursorEvents(false);
+          //getCurrentWindow().setIgnoreCursorEvents(false);
         }
       }
     }
@@ -163,7 +163,7 @@ function Craft() {
       updatePlayerInfo();
     } else if (message.payload.Type == MessageType.ClientState) {
       //close the window when client state changes
-      getCurrent().close();
+      getCurrentWindow().close();
     }
   }
  

@@ -315,3 +315,7 @@ input[type=number] {
   animation-duration: 0.5s;
   animation-iteration-count: infinite;
 }
+
+.blackshadow {
+  text-shadow: -1px -1px 1px black;
+}

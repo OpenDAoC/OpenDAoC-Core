@@ -1,4 +1,5 @@
 import { CONFIG } from "../../config";
+import { RealmHonorSkill } from "../../hooks/useGetRealmHonorSkills";
 import { httpGet, httpPost } from "../../http/http";
 import { eCraftingSkill } from "../craft";
 
@@ -22,5 +23,19 @@ export const completeQuest = async (questId: number) => {
         questId
     });
     console.log("completeQuest response", data);
+    return data;
+}
+export const getAllRealmHonorSkills = async () => {
+    let data = await httpGet(`http://${CONFIG.SERVER_IP}:5000/realmhonor/all-skills`);
+    return data;
+}
+export const getPlayerRealmHonorSkills = async () => {
+    let data = await httpGet(`http://${CONFIG.SERVER_IP}:5000/realmhonor/player-skills`);
+    return data;
+}
+export const buyRealmHonorSkill = async (skill: RealmHonorSkill) => {
+    let data = await httpPost(`http://${CONFIG.SERVER_IP}:5000/realmhonor/purchase-skill`, {
+        type: skill.type
+    });
     return data;
 }

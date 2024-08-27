@@ -1,5 +1,5 @@
-import { getCurrent, getCurrent as getCurrentWindow } from '@tauri-apps/api/window';
-import { getCurrent as getCurrentWebView } from '@tauri-apps/api/webview';
+import { getCurrentWindow } from '@tauri-apps/api/window';
+import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { useEffect, useRef, useState } from "react";
 import { useClientStore } from "../../store/clientStore";
 import { useListen } from "../../hooks/useListen";
@@ -60,9 +60,9 @@ export default function BTUIWindow({ containerClassName, type, children, onWebso
             }*/
 
             try {
-                getCurrentWindow().onCloseRequested(async (_event) => {
+                getCurrentWindow().onCloseRequested(async (_event: any) => {
                     const pos = await getCurrentWindow().outerPosition();
-                    const scaleFactor = await (await getCurrent()).scaleFactor();
+                    const scaleFactor = await (await getCurrentWindow()).scaleFactor();
                     pos.x = pos.x / scaleFactor;
                     pos.y = pos.y / scaleFactor;
                     const windowSettings = {
@@ -72,7 +72,12 @@ export default function BTUIWindow({ containerClassName, type, children, onWebso
                     console.log("SAING");
                     console.log("SAING");
                     console.log("SAING");
+                    try {
                     await fs.writeTextFile(`data/window_${WindowType[type]}`, JSON.stringify(windowSettings), { baseDir: BaseDirectory.Resource });
+                    }
+                    catch (ex) {
+                        
+                    }
                 });
             }
             catch (e) {
@@ -132,7 +137,7 @@ export default function BTUIWindow({ containerClassName, type, children, onWebso
                     return;
                 }
                 let textScale = window.devicePixelRatio / lastWindowScale.current;;
-                const scaleFactor = await (await getCurrent()).scaleFactor();
+                const scaleFactor = await (await getCurrentWindow()).scaleFactor();
                 textScale = textScale / scaleFactor;
                 //  textScale = windowScale / textScale;
 
@@ -177,7 +182,7 @@ export default function BTUIWindow({ containerClassName, type, children, onWebso
 
                 })*/
                 await Promise.allSettled([
-                    getCurrentWebView().setZoom(newScale),
+                    getCurrentWebview().setZoom(newScale),
                     //getCurrentWindow().setSize(new LogicalSize(offsetWidth, offsetHeight))
                 ]);
                 setInitialised(true)
@@ -185,7 +190,7 @@ export default function BTUIWindow({ containerClassName, type, children, onWebso
             catch (e) {
                 console.error(`autosize: Error changing window size `, e)
             }
-            //  getCurrent().setSize(new LogicalSize(offsetWidth, offsetHeight));
+            //  getCurrentWindow().setSize(new LogicalSize(offsetWidth, offsetHeight));
             lastWindowScale.current = windowScale;
 
         }
@@ -200,7 +205,7 @@ export default function BTUIWindow({ containerClassName, type, children, onWebso
         try {
             if (isInExecutable()) {
                 if (!isWindowActive) {
-                    //getCurrent().minimize()
+                    //getCurrentWindow().minimize()
                     getCurrentWindow().setIgnoreCursorEvents(true);
                 } else {
                     getCurrentWindow().setIgnoreCursorEvents(false);
@@ -259,7 +264,7 @@ export default function BTUIWindow({ containerClassName, type, children, onWebso
             <main id="mainBTUI" className={`${containerClassName} relative ${alwaysShow || (isWindowActive && isIngame) ? 'block' : 'pointer-events-none  hidden'} ${initialised || alwaysShow ? 'o' : 'opacity-0'}`} onContextMenu={(e: any) => onContextMenu(e)}>
                 {/*<div className="bg-red-500 text-white p-4">{initialised ? 'initialised' : ' not yet'}</div>*/}
                 <button data-tauri-drag-region className='absolute left-[0px] top-0 w-[20px] h-[20px] cursor-move z-10 '></button>
-                <button onClick={() => { try { getCurrent().close(); } catch (err) { } }} className='absolute z-10 right-[0px] top-0 w-[30px] h-[30px]'></button>
+                <button onClick={() => { try { getCurrentWindow().close(); } catch (err) { } }} className='absolute z-10 right-[0px] top-0 w-[30px] h-[30px]'></button>
                 <button onClick={() => { setShowSettings(true) }} className='absolute z-10 bottom-[0px] right-0  w-[20px] h-[20px] p-2'>
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="#FFFFFF" className="size-3">
                         <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 4.5 15 15m0 0V8.25m0 11.25H8.25" />

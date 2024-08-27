@@ -4,7 +4,7 @@ import './../components/tooltip.css';
 
 import 'react-toastify/dist/ReactToastify.css';
 
-import { getCurrent } from '@tauri-apps/api/window';
+import { getCurrentWindow } from '@tauri-apps/api/window';
 
 import icon_data from "../../data/icon_data.json";
 import DAoCButton from '../components/DAoCButton';
@@ -54,7 +54,7 @@ function Macros() {
   const handleWebsocketMsg = (message: any) => {
     if (message.payload.Type == MessageType.ClientState) {
       //close the window when client state changes
-      getCurrent().close();
+      getCurrentWindow().close();
     }
   };
   useListen('websocketmessage', handleWebsocketMsg);
@@ -172,7 +172,7 @@ function Macros() {
       <div id="mainBTUI">
         <main className="relative pl-[11px] pr-[34px] bg_61p select-none text-base rounded-md text-white">
           <div data-tauri-drag-region className=' h-[42px] leading-[40px] absolute top-[0px] font-bold text-lg left-0 w-full text-center'>Macros</div>
-          <button onClick={() => getCurrent().close()} className='absolute right-[0px] top-0 w-[30px] h-[30px]'></button>
+          <button onClick={() => getCurrentWindow().close()} className='absolute right-[0px] top-0 w-[30px] h-[30px]'></button>
           <div className='w-full p-4 pt-14 h-full'>
             <div className='h-[655px] w-full flex flex-col'>
               <div className="overflow-y-scroll flex justify-start items-start flex-wrap gap-4">
