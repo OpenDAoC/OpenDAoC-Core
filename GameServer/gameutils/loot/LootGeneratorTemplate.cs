@@ -269,74 +269,7 @@ namespace DOL.GS
                 }
             }
         }
-
-        public static double GetLootChanceMult(GamePlayer player, GameNPC mob)
-        {
-            if (player == null) return 0;
-            int con = player.GetConLevel(mob);
-            Console.WriteLine($"{player.Level} highestLevelKiller con is {con}");
-            double chanceMult = 1.0;
-      
-            switch (con)
-            {
-                case -3: //gray
-                    chanceMult = 0;
-                    break;
-                case -2: //green
-                    chanceMult = 0.25;
-                    break;
-                case -1: //blue
-                    chanceMult = 0.75;
-                    break;
-                case 0: //yellow
-                    chanceMult = 1.0;
-                    break;
-                case 1: //org
-                    chanceMult = 1.25;
-                    break;
-                case 2: //red
-                    chanceMult = 1.50;
-                    break;
-                case 3: //purple
-                    chanceMult = 2.0;
-                    break;
-            }
-            if (con > 2.0)
-            {
-                chanceMult = 2.5;
-            }
-            /*
-             * if (con <= -3) //gray
-            {
-                chanceMult = 0;
-            } 
-            else if (con <= -2) //green
-            {
-                chanceMult = 0.25;
-            }
-            else if (con <= -1) //blue
-            {
-                chanceMult = 0.75;
-            }
-            else if (con < 0.5) //yellow
-            {
-                chanceMult = 1.0;
-            }
-            else if (con <= 2.9) //orange
-            {
-                chanceMult = 1.25;
-            }
-            else if (con <= 2) //red
-            {
-                chanceMult = 1.50;
-            }
-            else if (con > 2) //purple
-            {
-                chanceMult = 2.0;
-            }
-            */
-            return chanceMult;
-        }
+         
         public override LootList GenerateLoot(GameNPC mob, GameObject killer)
         {
             LootList loot = base.GenerateLoot(mob, killer);
@@ -387,7 +320,7 @@ namespace DOL.GS
                     }
                 }
 
-                double lootChanceMult = GetLootChanceMult(highestLevelKiller, mob);
+                double lootChanceMult = 1;
 
 
 

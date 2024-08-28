@@ -2742,7 +2742,7 @@ namespace DOL.GS
 		/// </summary>
 		public virtual void StartHealthRegeneration()
 		{
-			if (!IsAlive || ObjectState is not eObjectState.Active || m_healthRegenerationTimer.IsAlive)
+			if (!IsAlive || ObjectState is not eObjectState.Active || (m_healthRegenerationTimer != null && m_healthRegenerationTimer.IsAlive))
 				return;
 
 			m_healthRegenerationTimer ??= new(this, new ECSGameTimer.ECSTimerCallback(HealthRegenerationTimerCallback));

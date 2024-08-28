@@ -284,7 +284,6 @@ namespace DOL.GS
             if (player == null) return 0;
             int con = player.GetConLevel(mob);
             double chanceMult = 1.0;
-      
             switch (con)
             {
                 case -3: //gray
