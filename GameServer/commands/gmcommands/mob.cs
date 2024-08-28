@@ -2428,7 +2428,7 @@ namespace DOL.GS.Commands
 						{
 							text.Add($"{drop.Id_nb}");
 
-                            double lootChanceMult = LootGeneratorTemplate.GetLootChanceMult(client.Player, targetMob);
+                            double lootChanceMult = LootGeneratorTemplateSets.GetLootChanceMult(client.Player, targetMob);
 							double newChance = (int)((double)lootTemplate.Chance * lootChanceMult);
                             text.Add($"  Count: {lootTemplate.Count} Chance: {lootTemplate.Chance}% (modified: {newChance}%)");
 							text.Add(" ");
