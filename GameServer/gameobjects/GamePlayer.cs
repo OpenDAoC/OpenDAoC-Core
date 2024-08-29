@@ -6463,24 +6463,21 @@ namespace DOL.GS
                 }
             }
 
-            double armorFactor = itemAf + BaseBuffBonusCategory[(int) eProperty.ArmorFactor] / 6.0; // base AF buff
-            int itemArmorFactorCap = LevelToUse;
+            int characterLevel = LevelToUse;
 
             if (RealmLevel > 39)
-                itemArmorFactorCap++;
+                characterLevel++;
 
-            if ((eObjectType) item.Object_Type is not eObjectType.Cloth)
-                itemArmorFactorCap *= 2;
-
-            armorFactor = Math.Min(armorFactor, itemArmorFactorCap);
-            armorFactor *= item.Quality * 0.01 * item.Condition / item.MaxCondition;
+            int armorFactorCap = characterLevel * 2;
+            double armorFactor = Math.Min(itemAf, (eObjectType) item.Object_Type is eObjectType.Cloth ? characterLevel : armorFactorCap);
+            armorFactor += BaseBuffBonusCategory[(int) eProperty.ArmorFactor] / 6.0; // Base AF buff.
+            armorFactor *= item.Quality * 0.01 * item.Condition / item.MaxCondition; // Apply condition and quality before the second cap. Maybe incorrect, but it makes base AF buffs a little more useful.
+            armorFactor = Math.Min(armorFactor, armorFactorCap);
             armorFactor += base.GetArmorAF(slot);
 
             /*GameSpellEffect effect = SpellHandler.FindEffectOnTarget(this, typeof(VampiirArmorDebuff));
             if (effect != null && slot == (effect.SpellHandler as VampiirArmorDebuff).Slot)
-            {
-                eaf -= (int)(effect.SpellHandler as VampiirArmorDebuff).Spell.Value;
-            }*/
+                armorFactor -= (int) (effect.SpellHandler as VampiirArmorDebuff).Spell.Value;*/
 
             return armorFactor;
         }
@@ -7614,7 +7611,7 @@ namespace DOL.GS
                         else if (!attackComponent.AttackState && useItem.Object_Type != (int) eObjectType.Instrument && volley == null)
                         {
                             StopCurrentSpellcast();
-                            attackComponent.RequestStartAttack(TargetObject);
+                            attackComponent.RequestStartAttack();
                             newAttack = true;
                         }
 
