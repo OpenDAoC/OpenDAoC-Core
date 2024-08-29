@@ -338,7 +338,7 @@ namespace DOL.GS.Quests
 				return "East";
 			else if (heading > 3328 && heading < 3840)
 				return "South East";
-			return "";
+			return string.Empty;
 		}
 
 		/// <summary>
