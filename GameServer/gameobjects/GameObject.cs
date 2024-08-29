@@ -508,7 +508,7 @@ namespace DOL.GS
         {
             if (!capitalize) return text;
 
-            string result = "";
+            string result = string.Empty;
             if (text == null || text.Length <= 0) return result;
             result = text[0].ToString().ToUpper();
             if (text.Length > 1) result += text.Substring(1, text.Length - 1);
@@ -1190,9 +1190,9 @@ namespace DOL.GS
 			//as standard! We want our mobs/items etc. at
 			//the same startingspots when we restart!
 			m_saveInDB = false;
-			m_name = "";
+			m_name = string.Empty;
 			m_ObjectState = eObjectState.Inactive;
-			m_boat_ownerid = "";
+			m_boat_ownerid = string.Empty;;
 			ClearObjectsInRadiusCache();
 		}
 		public static bool PlayerHasItem(GamePlayer player, string str)
@@ -1205,7 +1205,7 @@ namespace DOL.GS
 		private static string m_boat_ownerid;
 		public static string ObjectHasOwner()
 		{
-			if (m_boat_ownerid == "")
+			if (m_boat_ownerid == string.Empty)
 				return "";
 			else
 				return m_boat_ownerid;
