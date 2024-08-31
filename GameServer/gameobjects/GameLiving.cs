@@ -2174,53 +2174,21 @@ namespace DOL.GS
 			}
 		}
 
-		/// <summary>
-		/// Called when the living is gaining experience
-		/// </summary>
-		/// <param name="expTotal">total amount of xp to gain</param>
-		/// <param name="expCampBonus">camp bonus to display</param>
-		/// <param name="expGroupBonus">group bonus to display</param>
-		/// <param name="expOutpostBonus">outpost bonux to display</param>
-		/// <param name="sendMessage">should exp gain message be sent</param>
-		/// <param name="allowMultiply">should the xp amount be multiplied</param>
-		public virtual void GainExperience(eXPSource xpSource, long expTotal, long expCampBonus, long expGroupBonus, long expOutpostBonus, long blackthornBonus, bool sendMessage, bool allowMultiply, bool notify)
+		public void GainExperience(eXPSource xpSource, long exp, bool allowMultiply = false)
 		{
-			if (expTotal > 0 && notify)
-				Notify(GameLivingEvent.GainedExperience, this, new GainedExperienceEventArgs(expTotal, expCampBonus, expGroupBonus, expOutpostBonus, sendMessage, allowMultiply, xpSource));
+			GainExperience(new(exp, 0, 0, 0, 0, 0, true, allowMultiply, xpSource));
 		}
-		/// <summary>
-		/// Called when this living gains realm points
-		/// </summary>
-		/// <param name="amount">amount of realm points gained</param>
+
+		public virtual void GainExperience(GainedExperienceEventArgs arguments, bool notify = true) { }
+
 		public virtual void GainRealmPoints(long amount)
 		{
 			Notify(GameLivingEvent.GainedRealmPoints, this, new GainedRealmPointsEventArgs(amount));
 		}
-		/// <summary>
-		/// Called when this living gains bounty points
-		/// </summary>
-		/// <param name="amount"></param>
+
 		public virtual void GainBountyPoints(long amount)
 		{
 			Notify(GameLivingEvent.GainedBountyPoints, this, new GainedBountyPointsEventArgs(amount));
-		}
-		/// <summary>
-		/// Called when the living is gaining experience
-		/// </summary>
-		/// <param name="exp">base amount of xp to gain</param>
-		public void GainExperience(eXPSource xpSource, long exp)
-		{
-			GainExperience(xpSource, exp, 0, 0, 0, 0, true, false, true);
-		}
-
-		/// <summary>
-		/// Called when the living is gaining experience
-		/// </summary>
-		/// <param name="exp">base amount of xp to gain</param>
-		/// <param name="allowMultiply">Do we allow the xp to be multiplied</param>
-		public void GainExperience(eXPSource xpSource, long exp, bool allowMultiply)
-		{
-			GainExperience(xpSource, exp, 0, 0, 0, 0, true, allowMultiply, true);
 		}
 
 		/// <summary>

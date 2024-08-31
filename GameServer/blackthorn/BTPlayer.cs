@@ -530,21 +530,20 @@ namespace DOL.GS
             return false;
         }
 
-        public override void GainExperience(eXPSource xpSource, long expTotal, long expCampBonus, long expGroupBonus, long expOutpostBonus, long blackthornBonus, bool sendMessage, bool allowMultiply, bool notify)
+        public override void GainExperience(GainedExperienceEventArgs arguments, bool notify = true)
         {
+            base.GainExperience(arguments, notify);
 
-            base.GainExperience(xpSource, expTotal, expCampBonus, expGroupBonus, expOutpostBonus, blackthornBonus, sendMessage, allowMultiply, notify);
-
-            switch (xpSource)
+            switch (arguments.XPSource)
             {
                 case eXPSource.Enhancing:
-                    Settings.EnhanceExpThisLevel += expTotal;
+                    Settings.EnhanceExpThisLevel += arguments.ExpTotal;
                     break;
                 case eXPSource.Crafting:
-                    Settings.CraftExpThisLevel += expTotal;
+                    Settings.CraftExpThisLevel += arguments.ExpTotal;
                     break;
                 case eXPSource.Exploration:
-                    Settings.ExplorationExpThisLevel += expTotal; 
+                    Settings.ExplorationExpThisLevel += arguments.ExpTotal;
                     break;
             }
         } 
