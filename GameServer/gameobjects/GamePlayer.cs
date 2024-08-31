@@ -781,14 +781,6 @@ namespace DOL.GS
             set { if (DBCharacter != null) DBCharacter.DeathCount = value; }
         }
 
-        private int m_killstreak = 0;
-
-        public int KillStreak
-        {
-            get { return m_killstreak; }
-            set { m_killstreak = value; }
-        }
-
         //public long PlayedTimeSinceLevel
         //{
         //    get { return DBCharacter != null ? DBCharacter.PlayedTimeSinceLevel : 0; }
@@ -1083,7 +1075,7 @@ namespace DOL.GS
 
                     foreach (string property in TempProperties.GetAllProperties())
                     {
-                        if (property == "")
+                        if (property == string.Empty)
                             continue;
 
                         int occurrences = 0;
@@ -1156,7 +1148,7 @@ namespace DOL.GS
                 if (Statistics != null)
                 {
                     string stats = Statistics.GetStatisticsMessage();
-                    if (stats != "")
+                    if (stats != string.Empty)
                     {
                         Out.SendMessage(stats, eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     }
@@ -2203,7 +2195,7 @@ namespace DOL.GS
             get
             {
                 if (m_guild == null)
-                    return "";
+                    return string.Empty;
 
                 return m_guild.Name;
             }
@@ -2531,19 +2523,27 @@ namespace DOL.GS
 
         public override void StartPowerRegeneration()
         {
-            if (ObjectState is not eObjectState.Active || m_powerRegenerationTimer.IsAlive)
+            if (!IsAlive || ObjectState is not eObjectState.Active)
                 return;
 
-            m_powerRegenerationTimer ??= new(this, new ECSGameTimer.ECSTimerCallback(PowerRegenerationTimerCallback));
+            if (m_powerRegenerationTimer == null)
+                m_powerRegenerationTimer = new(this, new ECSGameTimer.ECSTimerCallback(PowerRegenerationTimerCallback));
+            else if (m_powerRegenerationTimer.IsAlive)
+                return;
+
             m_powerRegenerationTimer.Start(m_powerRegenerationPeriod);
         }
 
         public override void StartEnduranceRegeneration()
         {
-            if (ObjectState is not eObjectState.Active || m_enduRegenerationTimer.IsAlive)
+            if (!IsAlive || ObjectState is not eObjectState.Active)
                 return;
 
-            m_enduRegenerationTimer ??= new(this, new ECSGameTimer.ECSTimerCallback(EnduranceRegenerationTimerCallback));
+            if (m_enduRegenerationTimer == null)
+                m_enduRegenerationTimer = new(this, new ECSGameTimer.ECSTimerCallback(EnduranceRegenerationTimerCallback));
+            else if (m_enduRegenerationTimer.IsAlive)
+                return;
+
             m_enduRegenerationTimer.Start(m_enduranceRegenerationPeriod);
         }
 
@@ -4947,42 +4947,10 @@ namespace DOL.GS
         /// <summary>
         /// Called whenever this player gains experience
         /// </summary>
-        /// <param name="expTotal"></param>
-        /// <param name="expCampBonus"></param>
-        /// <param name="expGroupBonus"></param>
-        /// <param name="expOutpostBonus"></param>
-        /// <param name="sendMessage"></param>
-        public void GainExperience(eXPSource xpSource, long expTotal, long expCampBonus, long expGroupBonus, long blackthornBonus, long expOutpostBonus, bool sendMessage)
+        public override void GainExperience(GainedExperienceEventArgs arguments, bool notify = true)
         {
-            GainExperience(xpSource, expTotal, expCampBonus, expGroupBonus, expOutpostBonus, blackthornBonus, sendMessage, true);
-        }
+            long expTotal = arguments.ExpTotal;
 
-        /// <summary>
-        /// Called whenever this player gains experience
-        /// </summary>
-        /// <param name="expTotal"></param>
-        /// <param name="expCampBonus"></param>
-        /// <param name="expGroupBonus"></param>
-        /// <param name="expOutpostBonus"></param>
-        /// <param name="sendMessage"></param>
-        /// <param name="allowMultiply"></param>
-        public void GainExperience(eXPSource xpSource, long expTotal, long expCampBonus, long expGroupBonus, long blackthornBonus, long expOutpostBonus, bool sendMessage, bool allowMultiply)
-        {
-            GainExperience(xpSource, expTotal, expCampBonus, expGroupBonus, expOutpostBonus, blackthornBonus, sendMessage, allowMultiply, true);
-        }
-
-        /// <summary>
-        /// Called whenever this player gains experience
-        /// </summary>
-        /// <param name="expTotal"></param>
-        /// <param name="expCampBonus"></param>
-        /// <param name="expGroupBonus"></param>
-        /// <param name="expOutpostBonus"></param>
-        /// <param name="sendMessage"></param>
-        /// <param name="allowMultiply"></param>
-        /// <param name="notify"></param>
-        public override void GainExperience(eXPSource xpSource, long expTotal, long expCampBonus, long expGroupBonus, long expOutpostBonus, long blackthornBonus, bool sendMessage, bool allowMultiply, bool notify)
-        {
             if (!GainXP && expTotal > 0)
                 return;
 
@@ -5003,69 +4971,40 @@ namespace DOL.GS
                 return;
             }
 
-            long baseXp = 0;
-            //xp rate modifier
-            if (allowMultiply)
-            {
-                //we only want to modify the base rate, not the group or camp bonus
-                expTotal -= expGroupBonus;
-                expTotal -= expCampBonus;
-                expTotal -= expOutpostBonus;
-                expTotal -= blackthornBonus;
+            long baseXp = arguments.ExpBase;
 
-                baseXp = expTotal;
-                //[StephenxPimentel] - Zone Bonus XP Support
-                if (ServerProperties.Properties.ENABLE_ZONE_BONUSES)
+            if (arguments.AllowMultiply)
+            {
+                // Recalculate base experience.
+                expTotal -= baseXp;
+
+                if (Properties.ENABLE_ZONE_BONUSES)
                 {
-                    long zoneBonus = expTotal * ZoneBonus.GetXPBonus(this) / 100;
+                    long zoneBonus = baseXp * ZoneBonus.GetXPBonus(this) / 100;
+
                     if (zoneBonus > 0)
                     {
-                        long tmpBonus = (long)(zoneBonus * ServerProperties.Properties.XP_RATE);
-                        Out.SendMessage(ZoneBonus.GetBonusMessage(this, (int)tmpBonus, ZoneBonus.eZoneBonusType.XP),
-                            eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                        GainExperience(eXPSource.Other, tmpBonus, 0, 0, 0, 0, false);
+                        zoneBonus = (long) (zoneBonus * Properties.XP_RATE);
+                        Out.SendMessage(ZoneBonus.GetBonusMessage(this, (int) zoneBonus, ZoneBonus.eZoneBonusType.XP), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                        GainExperience(new(zoneBonus, 0, 0, 0, 0, 0, false, false, eXPSource.Other), false);
                     }
                 }
 
-                if (this.CurrentRegion.IsRvR)
-                    expTotal = (long)(expTotal * ServerProperties.Properties.RvR_XP_RATE);
+                if (CurrentRegion.IsRvR || CurrentZone.IsRvR)
+                    baseXp = (long) (baseXp * Properties.RvR_XP_RATE);
                 else
-                    expTotal = (long)(expTotal * ServerProperties.Properties.XP_RATE);
+                    baseXp = (long) (baseXp * Properties.XP_RATE);
 
-                // [Freya] Nidel: ToA Xp Bonus
                 long xpBonus = GetModified(eProperty.XpPoints);
+
                 if (xpBonus != 0)
-                {
-                    expTotal += (expTotal * xpBonus) / 100;
-                }
+                    baseXp += baseXp * xpBonus / 100;
 
-                long hardXPCap = (long)(GameServer.ServerRules.GetExperienceForLiving(Level) * ServerProperties.Properties.XP_HARDCAP_PERCENT / 100);
-
-                if (expTotal > hardXPCap)
-                    expTotal = hardXPCap;
-
-                expTotal += expOutpostBonus;
-                expTotal += expGroupBonus;
-                expTotal += expCampBonus;
-                expTotal += blackthornBonus;
+                expTotal += baseXp;
             }
 
             // Get Champion Experience too
             // GainChampionExperience(expTotal);
-
-            #region Guild XP Bonus
-            long guildBonus = 0;
-            if (this.Guild != null && !this.Guild.IsStartingGuild && this.Guild.BonusType == Guild.eBonusType.Experience && xpSource == eXPSource.NPC)
-            {
-                guildBonus = (long)Math.Ceiling((double)expTotal * ServerProperties.Properties.GUILD_BUFF_XP / 100);
-            }else if (this.Guild != null && this.Guild.IsStartingGuild && xpSource == eXPSource.NPC)
-            {
-                guildBonus = (long)Math.Ceiling((double)expTotal * ServerProperties.Properties.GUILD_BUFF_XP / 200);
-            }
-
-            expTotal += guildBonus;
-
-            #endregion Guild XP Bonus
 
             if (IsLevelSecondStage)
             {
@@ -5079,47 +5018,33 @@ namespace DOL.GS
                 expTotal = ExperienceForCurrentLevel - Experience;
             }
 
-            int relicBonus = (int)(baseXp * (0.05 * RelicMgr.GetRelicCount(this.Realm)));
-            if (relicBonus > 0) expTotal += relicBonus;
-
-            if (sendMessage && expTotal > 0)
+            if (arguments.SendMessage && expTotal > 0)
             {
                 System.Globalization.NumberFormatInfo format = System.Globalization.NumberFormatInfo.InvariantInfo;
                 string totalExpStr = expTotal.ToString("N0", format);
-                string expCampBonusStr = "";
-                string expGroupBonusStr = "";
-                string expOutpostBonusStr = "";
-                string expSoloBonusStr = "";
-                string expGuildBonusStr = "";
-                string expRelicBonusStr = "";
+                string expCampBonusStr = string.Empty;
+                string expGroupBonusStr = string.Empty;
+                string expGuildBonusStr = string.Empty;
+                string expBafBonusStr = string.Empty;
+                string expOutpostBonusStr = string.Empty;
 
-                if (expCampBonus > 0)
-                {
-                    expCampBonusStr = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainExperience.CampBonus", expCampBonus.ToString("N0", format)) + " ";
-                }
-                if (expGroupBonus > 0)
-                {
-                    expGroupBonusStr = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainExperience.GroupBonus", expGroupBonus.ToString("N0", format)) + " ";
-                }
-                if (expOutpostBonus > 0)
-                {
-                    expOutpostBonusStr = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainExperience.OutpostBonus", expOutpostBonus.ToString("N0", format)) + " ";
-                }
+                if (arguments.ExpCampBonus > 0)
+                    expCampBonusStr = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainExperience.CampBonus", arguments.ExpCampBonus.ToString("N0", format)) + " ";
 
-                if (relicBonus > 0)
-                    expRelicBonusStr = "("+ relicBonus.ToString("N0", format) + " relic bonus)";
+                if (arguments.ExpGroupBonus > 0)
+                    expGroupBonusStr = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainExperience.GroupBonus", arguments.ExpGroupBonus.ToString("N0", format)) + " ";
 
-                if(blackthornBonus > 0)
-                {
-                    expSoloBonusStr = "("+ blackthornBonus.ToString("N0", format) + " Blackthorn bonus)";
-                }
+                if (arguments.ExpGuildBonus > 0)
+                    expGuildBonusStr = "("+ arguments.ExpGuildBonus.ToString("N0", format) + " guild bonus) ";
 
-                if(guildBonus > 0)
-                {
-                    expGuildBonusStr = "("+ guildBonus.ToString("N0", format) + " Guild bonus)";
-                }
+                if (arguments.ExpBafBonus > 0)
+                    expBafBonusStr = "("+ arguments.ExpBafBonus.ToString("N0", format) + " baf bonus) ";
 
-                Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainExperience.YouGet", totalExpStr) + expCampBonusStr + expGroupBonusStr + expOutpostBonusStr + expSoloBonusStr + expGuildBonusStr + expRelicBonusStr, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                if (arguments.ExpOutpostBonus > 0)
+                    expOutpostBonusStr = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainExperience.OutpostBonus", arguments.ExpOutpostBonus.ToString("N0", format)) + " ";
+
+                string message = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainExperience.YouGet", totalExpStr) + " " + expCampBonusStr + expGroupBonusStr + expGuildBonusStr + expBafBonusStr + expOutpostBonusStr;
+                Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
             }
 
             Experience += expTotal;
@@ -5981,7 +5906,7 @@ namespace DOL.GS
                         case eArmorSlot.HAND: hitLocName = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Attack.Location.Hand"); break;
                         case eArmorSlot.FEET: hitLocName = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Attack.Location.Foot"); break;
                     }
-                    string modmessage = "";
+                    string modmessage = string.Empty;
                     if (ad.Attacker is GamePlayer == false) // if attacked by player, don't show resists (?)
                     {
                         if (ad.Modifier > 0) modmessage = " (+" + ad.Modifier + ")";
@@ -6455,24 +6380,21 @@ namespace DOL.GS
                 }
             }
 
-            double armorFactor = itemAf + BaseBuffBonusCategory[(int) eProperty.ArmorFactor] / 6.0; // base AF buff
-            int itemArmorFactorCap = LevelToUse;
+            int characterLevel = LevelToUse;
 
             if (RealmLevel > 39)
-                itemArmorFactorCap++;
+                characterLevel++;
 
-            if ((eObjectType) item.Object_Type is not eObjectType.Cloth)
-                itemArmorFactorCap *= 2;
-
-            armorFactor = Math.Min(armorFactor, itemArmorFactorCap);
-            armorFactor *= item.Quality * 0.01 * item.Condition / item.MaxCondition;
+            int armorFactorCap = characterLevel * 2;
+            double armorFactor = Math.Min(itemAf, (eObjectType) item.Object_Type is eObjectType.Cloth ? characterLevel : armorFactorCap);
+            armorFactor += BaseBuffBonusCategory[(int) eProperty.ArmorFactor] / 6.0; // Base AF buff.
+            armorFactor *= item.Quality * 0.01 * item.Condition / item.MaxCondition; // Apply condition and quality before the second cap. Maybe incorrect, but it makes base AF buffs a little more useful.
+            armorFactor = Math.Min(armorFactor, armorFactorCap);
             armorFactor += base.GetArmorAF(slot);
 
             /*GameSpellEffect effect = SpellHandler.FindEffectOnTarget(this, typeof(VampiirArmorDebuff));
             if (effect != null && slot == (effect.SpellHandler as VampiirArmorDebuff).Slot)
-            {
-                eaf -= (int)(effect.SpellHandler as VampiirArmorDebuff).Spell.Value;
-            }*/
+                armorFactor -= (int) (effect.SpellHandler as VampiirArmorDebuff).Spell.Value;*/
 
             return armorFactor;
         }
@@ -6593,13 +6515,13 @@ namespace DOL.GS
             TimeSpan timeLived = TimeSpan.FromSeconds(playedTime);
             string timeLivedString = timeLived.Days + "d " + timeLived.Hours + "h " + timeLived.Minutes + "m ";
 
-            string playerName = "";
-            if (lastname != "")
+            string playerName = string.Empty;
+            if (lastname != string.Empty)
                 playerName = name + " " + lastname;
             else
                 playerName = name;
 
-            var DiscordObituaryHook = ""; // Make it a property later
+            var DiscordObituaryHook = string.Empty; // Make it a property later
             var client = new DiscordWebhookClient(DiscordObituaryHook);
 
             // Create your DiscordMessage with all parameters of your message.
@@ -6654,7 +6576,7 @@ namespace DOL.GS
             ushort messageDistance = WorldMgr.DEATH_MESSAGE_DISTANCE;
             m_releaseType = eReleaseType.Normal;
 
-            string location = "";
+            string location = string.Empty;
             if (CurrentAreas.Count > 0 && (CurrentAreas[0] is Area.BindArea) == false)
                 location = (CurrentAreas[0] as AbstractArea).Description;
             else
@@ -6709,8 +6631,6 @@ namespace DOL.GS
                     BroadcastDeathOnDiscord(publicMessage, Name, LastName, CharacterClass.Name, Level, PlayedTime);
                 }
             }
-
-            KillStreak = 0;
 
             Duel?.Stop();
 
@@ -6880,7 +6800,7 @@ namespace DOL.GS
                         DeathCount++;
                         m_deathtype = eDeathType.PvE;
                         long xpLoss = (ExperienceForNextLevel - ExperienceForCurrentLevel) * xpLossPercent / 1000;
-                        GainExperience(eXPSource.Other, -xpLoss, 0, 0, 0, 0, true);
+                        GainExperience(new(-xpLoss, 0, 0, 0, 0, 0, false, true, eXPSource.Other));
                         TempProperties.SetProperty(DEATH_EXP_LOSS_PROPERTY, xpLoss);
                     }
 
@@ -7606,7 +7526,7 @@ namespace DOL.GS
                         else if (!attackComponent.AttackState && useItem.Object_Type != (int) eObjectType.Instrument && volley == null)
                         {
                             StopCurrentSpellcast();
-                            attackComponent.RequestStartAttack(TargetObject);
+                            attackComponent.RequestStartAttack();
                             newAttack = true;
                         }
 
@@ -8371,7 +8291,7 @@ namespace DOL.GS
             var afkmessage = TempProperties.GetProperty<string>(AFK_MESSAGE);
             if (afkmessage != null)
             {
-                if (afkmessage == "")
+                if (afkmessage == string.Empty)
                 {
                     // Message: {0} is currently AFK.
                     ChatUtil.SendSystemMessage(source.Client, "Social.ReceiveMessage.AFK.PlayerAFK", Name);
@@ -8722,13 +8642,7 @@ namespace DOL.GS
 
             IsJumping = false;
             m_invulnerabilityTick = 0;
-            m_healthRegenerationTimer = new ECSGameTimer(this);
-            m_powerRegenerationTimer = new ECSGameTimer(this);
-            m_enduRegenerationTimer = new ECSGameTimer(this);
             craftComponent = new CraftComponent(this);
-            m_healthRegenerationTimer.Callback = new ECSGameTimer.ECSTimerCallback(HealthRegenerationTimerCallback);
-            m_powerRegenerationTimer.Callback = new ECSGameTimer.ECSTimerCallback(PowerRegenerationTimerCallback);
-            m_enduRegenerationTimer.Callback = new ECSGameTimer.ECSTimerCallback(EnduranceRegenerationTimerCallback);
 
             foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
             {
@@ -9899,7 +9813,7 @@ namespace DOL.GS
         /// </summary>
         public string ItemBonusName(int BonusType)
         {
-            string BonusName = "";
+            string BonusName = string.Empty;
 
             if (BonusType == 1) BonusName = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.ItemBonusName.Bonus1");//Strength
             if (BonusType == 2) BonusName = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.ItemBonusName.Bonus2");//Dexterity
@@ -10147,7 +10061,7 @@ namespace DOL.GS
                     IsOnHorse = false;
 
                 ActiveHorse.ID = 0;
-                ActiveHorse.Name = "";
+                ActiveHorse.Name = string.Empty;
                 return;
             }
             else if ((eInventorySlot) item.Item_Type == eInventorySlot.HorseArmor)
@@ -10326,7 +10240,7 @@ namespace DOL.GS
         public virtual void RefreshItemBonuses()
         {
             m_itemBonus = new PropertyIndexer();
-            string slotToLoad = "";
+            string slotToLoad = string.Empty;
             switch (VisibleActiveWeaponSlots)
             {
                 case 16: slotToLoad = "rightandleftHandSlot"; break;
@@ -10346,7 +10260,7 @@ namespace DOL.GS
                     continue;
                 // skip weapons. only active weapons should fire equip event, done in player.SwitchWeapon
                 bool add = true;
-                if (slotToLoad != "")
+                if (slotToLoad != string.Empty)
                 {
                     switch (item.SlotPosition)
                     {
@@ -11792,7 +11706,7 @@ namespace DOL.GS
             // TODO: PvP & PvE messages
             IList list = base.GetExamineMessages(player);
 
-            string message = "";
+            string message = string.Empty;
             switch (GameServer.Instance.Configuration.ServerType)
             {//FIXME: Better extract this to a new function in ServerRules !!! (VaNaTiC)
                 case EGameServerType.GST_Normal:
@@ -14043,7 +13957,7 @@ namespace DOL.GS
 
             public ControlledHorse(GamePlayer player)
             {
-                m_name = "";
+                m_name = string.Empty;
                 m_player = player;
             }
 

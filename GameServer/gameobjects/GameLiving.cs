@@ -924,14 +924,18 @@ namespace DOL.GS
 			set { }
 		}
 
+		private object _interruptTimerLock = new();
+
 		/// <summary>
 		/// Starts the interrupt timer on this living.
 		/// </summary>
 		public virtual void StartInterruptTimer(int duration, eAttackType attackType, GameLiving attacker)
 		{
+			long newInterruptTime = GameLoop.GameLoopTime + duration;
+
 			if (attacker == this)
 			{
-				SelfInterruptTime = GameLoop.GameLoopTime + duration;
+				SelfInterruptTime = newInterruptTime;
 				return;
 			}
 
@@ -939,20 +943,34 @@ namespace DOL.GS
 			if (!Util.Chance(100 + (attacker.EffectiveLevel - EffectiveLevel) * 3))
 				return;
 
-			// Don't replace the current interrupt with a shorter one.
-			// Otherwise a slow melee hit's interrupt duration will be made shorter by a proc for example.
-			InterruptTime = Math.Max(InterruptTime, GameLoop.GameLoopTime + duration);
-			LastInterrupter = attacker;
+			lock (_interruptTimerLock)
+			{
+				bool wasAlreadyInterrupted = IsBeingInterrupted;
 
-			if (castingComponent?.SpellHandler != null)
-				castingComponent.SpellHandler.CasterIsAttacked(attacker);
-			else if (ActiveWeaponSlot == eActiveWeaponSlot.Distance)
+				// Don't update the interrupt time if it's shorter than the current one.
+				// If that's the case, we can assume the target is still being interrupted and isn't able to attack.
+				if (InterruptTime >= newInterruptTime)
+					return;
+
+				InterruptTime = newInterruptTime;
+				LastInterrupter = attacker;
+
+				// If the time is updated, we also check if the target was already interrupted.
+				// This should prevent multiple threads from executing the interrupt code, without expanding the lock.
+				if (wasAlreadyInterrupted)
+					return;
+			}
+
+			// Perform the actual interrupt.
+			if (castingComponent.SpellHandler?.CasterIsAttacked(attacker) == true)
+				return;
+			else if (ActiveWeaponSlot is eActiveWeaponSlot.Distance)
 			{
 				if (attackComponent.AttackState)
 					CheckRangedAttackInterrupt(attacker, attackType);
-				else if (effectListComponent.ContainsEffectForEffectType(eEffect.Volley))
+				else
 				{
-					AtlasOF_VolleyECSEffect volley = (AtlasOF_VolleyECSEffect) EffectListService.GetEffectOnTarget(this, eEffect.Volley);
+					AtlasOF_VolleyECSEffect volley = EffectListService.GetEffectOnTarget(this, eEffect.Volley) as AtlasOF_VolleyECSEffect;
 					volley?.OnAttacked();
 				}
 			}
@@ -2156,53 +2174,21 @@ namespace DOL.GS
 			}
 		}
 
-		/// <summary>
-		/// Called when the living is gaining experience
-		/// </summary>
-		/// <param name="expTotal">total amount of xp to gain</param>
-		/// <param name="expCampBonus">camp bonus to display</param>
-		/// <param name="expGroupBonus">group bonus to display</param>
-		/// <param name="expOutpostBonus">outpost bonux to display</param>
-		/// <param name="sendMessage">should exp gain message be sent</param>
-		/// <param name="allowMultiply">should the xp amount be multiplied</param>
-		public virtual void GainExperience(eXPSource xpSource, long expTotal, long expCampBonus, long expGroupBonus, long expOutpostBonus, long blackthornBonus, bool sendMessage, bool allowMultiply, bool notify)
+		public void GainExperience(eXPSource xpSource, long exp, bool allowMultiply = false)
 		{
-			if (expTotal > 0 && notify)
-				Notify(GameLivingEvent.GainedExperience, this, new GainedExperienceEventArgs(expTotal, expCampBonus, expGroupBonus, expOutpostBonus, sendMessage, allowMultiply, xpSource));
+			GainExperience(new(exp, 0, 0, 0, 0, 0, true, allowMultiply, xpSource));
 		}
-		/// <summary>
-		/// Called when this living gains realm points
-		/// </summary>
-		/// <param name="amount">amount of realm points gained</param>
+
+		public virtual void GainExperience(GainedExperienceEventArgs arguments, bool notify = true) { }
+
 		public virtual void GainRealmPoints(long amount)
 		{
 			Notify(GameLivingEvent.GainedRealmPoints, this, new GainedRealmPointsEventArgs(amount));
 		}
-		/// <summary>
-		/// Called when this living gains bounty points
-		/// </summary>
-		/// <param name="amount"></param>
+
 		public virtual void GainBountyPoints(long amount)
 		{
 			Notify(GameLivingEvent.GainedBountyPoints, this, new GainedBountyPointsEventArgs(amount));
-		}
-		/// <summary>
-		/// Called when the living is gaining experience
-		/// </summary>
-		/// <param name="exp">base amount of xp to gain</param>
-		public void GainExperience(eXPSource xpSource, long exp)
-		{
-			GainExperience(xpSource, exp, 0, 0, 0, 0, true, false, true);
-		}
-
-		/// <summary>
-		/// Called when the living is gaining experience
-		/// </summary>
-		/// <param name="exp">base amount of xp to gain</param>
-		/// <param name="allowMultiply">Do we allow the xp to be multiplied</param>
-		public void GainExperience(eXPSource xpSource, long exp, bool allowMultiply)
-		{
-			GainExperience(xpSource, exp, 0, 0, 0, 0, true, allowMultiply, true);
 		}
 
 		/// <summary>
@@ -2742,10 +2728,14 @@ namespace DOL.GS
 		/// </summary>
 		public virtual void StartHealthRegeneration()
 		{
-			if (!IsAlive || ObjectState is not eObjectState.Active || (m_healthRegenerationTimer != null && m_healthRegenerationTimer.IsAlive))
+			if (!IsAlive || ObjectState is not eObjectState.Active)
 				return;
 
-			m_healthRegenerationTimer ??= new(this, new ECSGameTimer.ECSTimerCallback(HealthRegenerationTimerCallback));
+			if (m_healthRegenerationTimer == null)
+				m_healthRegenerationTimer = new(this, new ECSGameTimer.ECSTimerCallback(HealthRegenerationTimerCallback));
+			else if (m_healthRegenerationTimer.IsAlive)
+				return;
+
 			m_healthRegenerationTimer.Start(m_healthRegenerationPeriod);
 		}
 
@@ -3097,13 +3087,6 @@ namespace DOL.GS
 
         #endregion
         #region Speed/Heading/Target/GroundTarget/GuildName/SitState/Level
-        /// <summary>
-        /// The targetobject of this living
-        /// This is a weak reference to a GameObject, which
-        /// means that the gameobject can be cleaned up even
-        /// when this living has a reference on it ...
-        /// </summary>
-        protected readonly WeakReference m_targetObjectWeakReference;
 
 		/// <summary>
 		/// Holds the Living's Coordinate inside the current Region
@@ -3113,17 +3096,8 @@ namespace DOL.GS
 		/// <summary>
 		/// Gets or sets the target of this living
 		/// </summary>
-		public virtual GameObject TargetObject
-		{
-			get
-			{
-				return (m_targetObjectWeakReference.Target as GameObject);
-			}
-			set
-			{
-				m_targetObjectWeakReference.Target = value;
-			}
-		}
+		public virtual GameObject TargetObject { get; set; }
+
 		public virtual bool IsSitting
 		{
 			get { return false; }
@@ -3923,7 +3897,7 @@ namespace DOL.GS
 			m_healthRegenerationTimer = null;
 			m_powerRegenerationTimer = null;
 			m_enduRegenerationTimer = null;
-
+			TargetObject = null;
 			return true;
 		}
 
@@ -4193,7 +4167,6 @@ namespace DOL.GS
 			healthComponent = new HealthComponent(this);
 
 			m_guildName = string.Empty;
-			m_targetObjectWeakReference = new WeakRef(null);
 			m_groundTarget = new Point3D(0, 0, 0);
 
 			//Set all combat properties

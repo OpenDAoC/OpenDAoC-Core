@@ -165,7 +165,7 @@ namespace DOL.GS.ServerProperties
 		/// A serialised list of disabled expansion IDs
 		/// </summary>
 		[ServerProperty("system", "disabled_expansions", "Serialized list of disabled expansions IDs, expansion IDs are client type seperated by ;", "")]
-		public static string DISABLED_EXPANSIONS = "";
+		public static string DISABLED_EXPANSIONS = string.Empty;
 
 		/// <summary>
 		/// Server Language
@@ -659,7 +659,7 @@ namespace DOL.GS.ServerProperties
 		/// A serialised list of disabled RegionIDs
 		/// </summary>
 		[ServerProperty("world", "disabled_regions", "Serialized list of disabled region IDs, separated by semi-colon or a range with a dash (ie 1-5;7;9)", "")]
-		public static string DISABLED_REGIONS = "";
+		public static string DISABLED_REGIONS = string.Empty;
 
 		/// <summary>
 		/// Should the server disable the tutorial zone
@@ -779,12 +779,6 @@ namespace DOL.GS.ServerProperties
 		/// </summary>
 		[ServerProperty("rates", "XP_PVP_Cap_Percent", "Maximum XP a player can earn killing another player, given in percent of their level. Default is 125%", 125)]
 		public static int XP_PVP_CAP_PERCENT;
-
-		/// <summary>
-		/// Hardcap XP a player can earn after all other adjustments are applied.  Given in percent of level, default is 500%  There is no live value that corresponds to this cap.
-		/// </summary>
-		[ServerProperty("rates", "XP_HardCap_Percent", "Hardcap XP a player can earn after all other adjustments are applied. Given in percent of their level. Default is 500%", 500)]
-		public static int XP_HARDCAP_PERCENT;
 
 		/// <summary>
 		/// The Experience Rate

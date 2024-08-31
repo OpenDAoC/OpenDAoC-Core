@@ -174,7 +174,7 @@ namespace DOL.GS.PacketHandler
 					if (locationDescription.Length > 22)
                         locationDescription = locationDescription.Substring(0, 22);
 
-					string classname = "";
+					string classname = string.Empty;
 					if (c.Class != 0)
 						classname = ((eCharacterClass)c.Class).ToString();
 					string racename = m_gameClient.RaceToTranslatedName(c.Race, c.Gender);

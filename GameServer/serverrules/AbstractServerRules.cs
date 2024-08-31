@@ -10,7 +10,6 @@ using DOL.Events;
 using DOL.GS.Housing;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
-using DOL.GS.Scripts;
 using DOL.GS.ServerProperties;
 using DOL.Language;
 using ECS.Debug;
@@ -1272,12 +1271,14 @@ namespace DOL.GS.ServerRules
 
 			long campBonus = CalculateCampBonus();
 			long groupBonus = CalculateGroupBonus();
+			long guildBonus = CalculateGuildBonus();
+			long bafBonus = CalculateBafBonus();
 			long outpostBonus = CalculateOutpostBonus();
-			long blackthornBonus = 0;
-			long totalReward = baseXpReward + campBonus + groupBonus + outpostBonus;
+			GainedExperienceEventArgs arguments = new(baseXpReward, campBonus, groupBonus, guildBonus, bafBonus, outpostBonus, true, true, eXPSource.NPC);
+			long totalReward = arguments.ExpTotal;
 
 			ShowXpStatsToPlayer();
-			living.GainExperience(eXPSource.NPC, totalReward, campBonus, groupBonus, outpostBonus, blackthornBonus, true, true, true); // XP Rate is handled in GainExperience
+			living.GainExperience(arguments);
 
 			void RewardRealmPoints()
 			{
@@ -1500,12 +1501,28 @@ namespace DOL.GS.ServerRules
 
 			long CalculateGroupBonus()
 			{
-				long groupBonus = 0;
+				if (player.Group == null || plrGrpExp.ContainsKey(player.Group))
+					return 0;
 
-				if (player.Group != null && plrGrpExp.ContainsKey(player.Group))
-					groupBonus = (long) (0.125 * baseXpReward * player.Group.MemberCount);
+				// Group size is reduced by 1 to prevent the bonus from doing more than simply working against the base experience reduction done in `CalculateNpcExperienceValueModifiedByGroup`.
+				// For example, a bonus of 100% should nullify that reduction. If the group size wasn't reduced by 1, duos would actually gain more experience than solo players (ignoring other bonuses).
+				return (long) (baseXpReward * (player.Group.MemberCount - 1) * 0.125);
+			}
 
-				return groupBonus;
+			long CalculateGuildBonus()
+			{
+				if (player.Guild == null || player.Guild.BonusType is not Guild.eBonusType.Experience)
+					return 0;
+
+				return (long) (baseXpReward * Properties.GUILD_BUFF_XP * 0.01);
+			}
+
+			long CalculateBafBonus()
+			{
+				if (killedNPC.Brain is not StandardMobBrain brain)
+					return 0;
+
+				return (long) (baseXpReward * brain.BafAddCount * 0.075);
 			}
 
 			long CalculateOutpostBonus()
@@ -1561,6 +1578,8 @@ namespace DOL.GS.ServerRules
 					double levelPercent = (double) (player.Experience + totalReward - player.ExperienceForCurrentLevel) / (player.ExperienceForNextLevel - player.ExperienceForCurrentLevel) * 100.0;
 					double campPercent = (double) campBonus / baseXpReward * 100.0;
 					double groupPercent = (double) groupBonus / baseXpReward * 100.0;
+					double guildPercent = (double) guildBonus / baseXpReward * 100.0;
+					double bafPercent = (double) bafBonus / baseXpReward * 100.0;
 					double outpostPercent = (double) outpostBonus / baseXpReward * 100.0;
 
 					player.Out.SendMessage($"XP needed: {player.ExperienceForNextLevel.ToString("N0", format)} | {levelPercent:0.##}% done with current level", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -1571,6 +1590,12 @@ namespace DOL.GS.ServerRules
 
 					if (groupBonus > 0)
 						player.Out.SendMessage($"Group: {groupBonus.ToString("N0", format)} | {groupPercent:0.##}% bonus", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+					if (guildBonus > 0)
+						player.Out.SendMessage($"Guild: {guildBonus.ToString("N0", format)} | {guildPercent:0.##}% bonus", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+					if (bafPercent > 0)
+						player.Out.SendMessage($"BaF: {bafBonus.ToString("N0", format)} | {bafPercent:0.##}% bonus", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
 					if (outpostBonus > 0)
 						player.Out.SendMessage($"Outpost: {outpostBonus.ToString("N0", format)} | {outpostPercent:0.##}% bonus", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -1666,7 +1691,7 @@ namespace DOL.GS.ServerRules
 					{
 						lock (killerPlayer.Group)
 						{
-							int count = 0;
+							int count = -1;
 							foreach (GamePlayer player in killerPlayer.Group.GetPlayersInTheGroup())
 							{
 								if (!player.IsWithinRadius(killedLiving, WorldMgr.MAX_EXPFORKILL_DISTANCE)) continue;
@@ -1846,26 +1871,9 @@ namespace DOL.GS.ServerRules
 
 				double damagePercent = (float)de.Value / totalDamage;
 
-
 				// realm points
 				int rpCap = living.RealmPointsValue * 2;
 				int realmPoints = (int)(playerRPValue * damagePercent);
-
-                switch (expGainPlayer?.GetConLevel(killedPlayer))
-                {
-					case <= -3:
-						rpCap = 0;
-						expGainPlayer.Out.SendMessage("You shamefully killed a defenseless opponent and gain no realm points from this kill!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-						break;
-					case -2:
-						rpCap /= 4;
-						break;
-					case -1:
-						rpCap /= 2;
-						break;
-					default:
-						break;
-                }
 
 				//moved to after realmPoints assignment so that dead players retain full RP
 				if (!living.IsAlive)//Dead living gets 25% exp only
@@ -1886,7 +1894,7 @@ namespace DOL.GS.ServerRules
 						{
 							lock (killerPlayer.Group)
 							{
-								int count = 0;
+								int count = -1;
 								foreach (GamePlayer player in killerPlayer.Group.GetPlayersInTheGroup())
 								{
 									if (!player.IsWithinRadius(killedPlayer, WorldMgr.MAX_EXPFORKILL_DISTANCE)) continue;
@@ -1918,26 +1926,8 @@ namespace DOL.GS.ServerRules
 				int bpCap = living.BountyPointsValue * 2;
 				int bountyPoints = (int)(playerBPValue * damagePercent);
 
-				switch (expGainPlayer?.GetConLevel(killedPlayer))
-				{
-					case <= -3:
-						bpCap = 0;
-						expGainPlayer.Out.SendMessage("You killed a defenseless opponent and gain no bps from this kill, you animal!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-						break;
-					case -2:
-						bpCap /= 4;
-						break;
-					case -1:
-						bpCap /= 2;
-						break;
-					default:
-						break;
-				}
-
 				if (bountyPoints > bpCap)
 					bountyPoints = bpCap;
-
-				
 
 				//FIXME: [WARN] this is guessed, i do not believe this is the right way, we will most likely need special messages to be sent
 				//apply the keep bonus for bounty points
@@ -1957,24 +1947,7 @@ namespace DOL.GS.ServerRules
 				// experience
 				// TODO: pets take 25% and owner gets 75%
 				long xpReward = (long)(playerExpValue * damagePercent); // exp for damage percent
-
 				long expCap = (long)(living.ExperienceValue * ServerProperties.Properties.XP_PVP_CAP_PERCENT / 100);
-
-				switch (expGainPlayer?.GetConLevel(killedPlayer))
-				{
-					case <= -3:
-						expCap = 0;
-						expGainPlayer.Out.SendMessage("No experience points awarded for killing greys, you degenerate.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-						break;
-					case -2:
-						expCap /= 4;
-						break;
-					case -1:
-						expCap /= 2;
-						break;
-					default:
-						break;
-				}
 
 				if (xpReward > expCap)
 					xpReward = expCap;
@@ -2018,23 +1991,9 @@ namespace DOL.GS.ServerRules
 					{
 						money += 20 * money / 100;
 					}
-					
-					int killBonus = (int)((0.05 * (player.KillStreak > 10 ? 10 : player.KillStreak)) * money);
 
-					if (killBonus > 0)
-					{
-						money += killBonus;
-						//long money = (long)(Money.GetMoney(0, 0, 17, 85, 0) * damagePercent * killedPlayer.Level / 50);
-						player.AddMoney(EMoneySource.PlayerKill, money, "You receive {0} ("+ Money.GetShortString(killBonus) +" streak bonus)");
-						InventoryLogging.LogInventoryAction(killer, player, eInventoryActionType.Other, money);
-					}
-					else
-					{
-						player.AddMoney(EMoneySource.PlayerKill, money, "You receive {0}");
-						InventoryLogging.LogInventoryAction(killer, player, eInventoryActionType.Other, money);
-					}
-					
-					
+					player.AddMoney(EMoneySource.PlayerKill, money, "You receive {0}");
+					InventoryLogging.LogInventoryAction(killer, player, eInventoryActionType.Other, money);
 				}
 
 				if (killedPlayer.ReleaseType != eReleaseType.Duel && expGainPlayer != null)
@@ -2091,30 +2050,10 @@ namespace DOL.GS.ServerRules
 					}
 				}
 			}
-            
-            killedPlayer.DeathsPvP++;
 
-			//for each group member, a 50% chance to get a ROG
-            foreach (var grp in groupsToAward)
-            {
-				List<GamePlayer> players = new List<GamePlayer>();
-				foreach (GamePlayer pla in grp.GetPlayersInTheGroup())
-                {
-                    if (!playersToAward.Contains(pla))
-                    {
-						playersToAward.Add(pla);
-					}
-					//players.Add(pla);
-                }
-				//GamePlayer playerToAward = players[Util.Random(players.Count - 1)];
-				//Console.WriteLine($"Chosen player: {playerToAward}");
-				//if (!playersToAward.Contains(playerToAward) ) playersToAward.Add(playerToAward);
-            }
+			killedPlayer.DeathsPvP++;
 
-			//distribute ROGs
-
-          
-            if (ServerProperties.Properties.LOG_PVP_KILLS && playerKillers.Count > 0)
+			if (ServerProperties.Properties.LOG_PVP_KILLS && playerKillers.Count > 0)
 			{
 				try
 				{
