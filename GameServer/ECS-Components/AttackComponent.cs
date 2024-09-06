@@ -1054,6 +1054,7 @@ namespace DOL.GS
             IEnumerable<(Spell, int, int)> rangeProc = style?.Procs.Where(x => x.Item1.SpellType is eSpellType.StyleRange);
             int addRange = rangeProc?.Any() == true ? (int) (rangeProc.First().Item1.Value - AttackRange) : 0;
 
+            // [BT] Savage: now have 25% defense penetration while wielding 2 H2H weapons.
             if (dualWield && ad.Attacker is GamePlayer)
                 ad.AttackType = AttackData.eAttackType.MeleeDualWield;
             else if (weapon == null)
@@ -1674,9 +1675,10 @@ namespace DOL.GS
                 // Absolute minimum spec is set to 1 to prevent an issue where the lower bound (with staffs for example) would slightly rise with the target's level.
                 // Also prevents negative values.
                 spec = Math.Max(owner.LevelToUse < 5 ? 2 : 1, spec);
-                lowerLimit = Math.Min(0.75 * (spec - 1) / (target.LevelToUse + 1) + 0.25, 1.0);
-                
-                upperLimit = Math.Min(Math.Max(1.25 + (3.0 * (spec - 1) / (target.LevelToUse + 1) - 2) * 0.25, 1.25), 1.5);
+                double specVsTargetLevelMod = (spec - 1) / (target.LevelToUse + 1);
+                lowerLimit = Math.Min(0.75 * specVsTargetLevelMod + 0.25, 1.0);
+                upperLimit = Math.Min(Math.Max(1.25 + (3.0 * specVsTargetLevelMod - 2) * 0.25, 1.25), 1.5);
+
                 if (playerOwner.Bolstered)
                 {
                     if (lowerLimit < 1.0)

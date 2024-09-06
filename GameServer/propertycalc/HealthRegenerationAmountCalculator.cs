@@ -27,6 +27,7 @@ namespace DOL.GS.PropertyCalc
               - All health and power regeneration aids are now twice as effective.
              */
 
+            // [BT] Regen rates increased from 1.65.
             double regen = 5 + living.LevelToUse * 0.5;
             int debuff = living.SpecBuffBonusCategory[(int) property];
 
