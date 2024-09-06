@@ -70,7 +70,7 @@ namespace DOL.GS.SkillHandler
             if (player.CharacterClass is ClassArmsman or ClassHero or ClassWarrior)
                 disableDuration /= 2;
 
-            player.DisableSkill(ab, REUSE_TIMER / 2);
+            player.DisableSkill(ab, disableDuration);
         }
 
         public static void CheckExistingEffectsOnTarget(GameLiving source, GameLiving target, bool cancelOurs, out bool foundOurEffect, out InterceptECSGameEffect effectFromAnotherSource)
