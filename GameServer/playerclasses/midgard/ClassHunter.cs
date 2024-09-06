@@ -30,16 +30,13 @@ namespace DOL.GS.PlayerClass
 		public ClassHunter()
 			: base()
 		{
-			// [BT] Hunter: Primary Stat Attribute changed from Dexterity to Strength
-			// Secondary Stat Attribute changed from Quickness to Dexterity
-			// Tertiary Stat Attribute changed from Strength to Quickness
 			m_profession = "PlayerClass.Profession.HouseofSkadi";
 			m_specializationMultiplier = 20;
-			m_primaryStat = eStat.STR;
-			m_secondaryStat = eStat.DEX;
-			m_tertiaryStat = eStat.QUI;
+			m_primaryStat = eStat.DEX;
+			m_secondaryStat = eStat.QUI;
+			m_tertiaryStat = eStat.STR;
 			m_wsbase = 380;
-			m_manaStat = eStat.DEX; 
+			m_manaStat = eStat.DEX;
 		}
 
 		// public override IList<string> GetAutotrainableSkills()
