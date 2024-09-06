@@ -24,6 +24,7 @@ namespace DOL.GS.Spells
 		protected const byte MAX_DELVE_RECURSION = 5;
 
 		// Maximum number of Concentration spells that a single caster is allowed to cast.
+		// [BT] Maximum number of concentration buffs increased to 50. (needs to be verified)
 		private const int MAX_CONC_SPELLS = 50;
 
 		// Array of pulse spell groups allowed to exist with others.

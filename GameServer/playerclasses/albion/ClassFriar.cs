@@ -28,6 +28,7 @@ namespace DOL.GS.PlayerClass
 		public ClassFriar()
 			: base()
 		{
+			// [BT] Friar: Tertiary Stat attribute changed from Strength to Dexterity.
 			m_profession = "PlayerClass.Profession.DefendersofAlbion";
 			m_specializationMultiplier = 15; //atlas reduced from 18
 			m_primaryStat = eStat.PIE;

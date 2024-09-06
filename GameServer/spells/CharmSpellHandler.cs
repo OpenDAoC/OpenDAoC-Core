@@ -268,7 +268,7 @@ namespace DOL.GS.Spells
                         MessageToCaster(LanguageMgr.GetTranslation(casterPlayer.Client, "CharmSpell.EndCast.Fail.TooStrong", charmMob.GetName(0, true)), eChatType.CT_SpellResisted);
                         return false;
                     }
-                    // If the target mob's level 55
+                    // [BT] Minstrel: The maximum allowed charmed pet level will be capped (55)
                     if (charmMob.Level > 55)
                     {
                         // Message: {0} is too strong for you to charm!

@@ -60,6 +60,7 @@ namespace DOL.GS
 
         public override void OnEffectPulse()
         {
+            // [BT] Disease spells start fading 10 seconds after the player (or mob) who applied it dies unless naturally fading before then.
             if (SpellHandler.Caster.isDeadOrDying)
             {
                 ExpireTick = GameLoop.GameLoopTime + 10000;

@@ -16,6 +16,7 @@
  * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
  *
  */
+using System;
 using System.Collections.Generic;
 using DOL.GS.Realm;
 
@@ -29,6 +30,9 @@ namespace DOL.GS.PlayerClass
 		public ClassHunter()
 			: base()
 		{
+			// [BT] Hunter: Primary Stat Attribute changed from Dexterity to Strength
+			// Secondary Stat Attribute changed from Quickness to Dexterity
+			// Tertiary Stat Attribute changed from Strength to Quickness
 			m_profession = "PlayerClass.Profession.HouseofSkadi";
 			m_specializationMultiplier = 20;
 			m_primaryStat = eStat.STR;

@@ -27,6 +27,7 @@ namespace DOL.GS.PlayerClass
 		public ClassEldritch()
 			: base()
 		{
+			// [BT] Tertiary Stat attribute changed from Quickness to Constitution.
 			m_profession = "PlayerClass.Profession.PathofFocus";
 			m_specializationMultiplier = 10;
 			m_primaryStat = eStat.INT;

@@ -27,6 +27,7 @@ namespace DOL.GS.PlayerClass
 		public ClassThane()
 			: base()
 		{
+			// [BT] Thane: now on the 19 damage table for all weapons (note: was already the case in OD).
 			m_profession = "PlayerClass.Profession.HouseofThor";
 			m_specializationMultiplier = 20;
 			m_primaryStat = eStat.STR;
