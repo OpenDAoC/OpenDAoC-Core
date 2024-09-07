@@ -1835,9 +1835,14 @@ namespace DOL.GS
 				if (ad.Damage > 0)
 				{
 					// Any damage breaks mez and snare/root.
-					removeMez = true;
-					removeSnare = true;
-					removeMovementSpeedDebuff = true;
+
+					// [BT] Damage shield spells no longer break roots and snares.
+					if (ad.SpellHandler is not DamageShieldSpellHandler)
+					{
+						removeMez = true;
+						removeSnare = true;
+						removeMovementSpeedDebuff = true;
+					}
 				}
 				else if (ad.SpellHandler is
 						NearsightSpellHandler or
