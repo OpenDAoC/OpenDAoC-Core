@@ -9,7 +9,6 @@ using DOL.AI;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
-using DOL.GS.API;
 using DOL.GS.Commands;
 using DOL.GS.Effects;
 using DOL.GS.Housing;
@@ -5585,7 +5584,6 @@ namespace DOL.GS
         }
 
         #region Combat
-
 
         // [BT] Defense penetration for BM, Merc, Zerker is 50%. It's 25% for all other dual wield classes, including Savages.
         public override double DualWieldDefensePenetrationFactor => (eCharacterClass) CharacterClass.ID is
