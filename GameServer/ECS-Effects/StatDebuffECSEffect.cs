@@ -230,7 +230,11 @@ namespace DOL.GS
                 spell.ID != 9603 &&
                 spell.ID != 9604 &&
                 spell.ID != 9605 &&
-                spell.ID != 9606)
+                spell.ID != 9606 &&
+                spell.ID != 4280 && //enchanter instant meleedmgdebuffs
+                spell.ID != 4281 &&
+                spell.ID != 4282 &&
+                spell.ID != 4283)
                 return;
 
             player?.StopCurrentSpellcast();
