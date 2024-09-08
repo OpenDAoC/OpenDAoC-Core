@@ -5595,16 +5595,6 @@ namespace DOL.GS
             ? 0.5 + base.DualWieldDefensePenetrationFactor * 0.5
             : base.DualWieldDefensePenetrationFactor;
 
-        // [BT] Defense penetration for BM, Merc, Zerker is 50%. It's 25% for all other dual wield classes, including Savages.
-        public override double TwoHandedDefensePenetrationFactor => (eCharacterClass) CharacterClass.ID is
-            eCharacterClass.Infiltrator or
-            eCharacterClass.Shadowblade or
-            eCharacterClass.Savage or
-            eCharacterClass.Nightshade or
-            eCharacterClass.Ranger
-            ? 0.5 + base.TwoHandedDefensePenetrationFactor * 0.5
-            : base.TwoHandedDefensePenetrationFactor;
-
         /// <summary>
         /// Gets/Sets safety flag
         /// (delegate to PlayerCharacter)
