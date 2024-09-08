@@ -50,10 +50,11 @@ namespace DOL.GS
             if (Owner is not GameNPC charmNpc)
                 return;
 
-            ECSGameSpellEffect[] immunityEffects = charmNpc.effectListComponent.GetSpellEffects().Where(e => e.TriggersImmunity).ToArray();
+            // [BT] Pets released from a charm spell no longer clear their own immunity triggering effects.
+            /*ECSGameSpellEffect[] immunityEffects = charmNpc.effectListComponent.GetSpellEffects().Where(e => e.TriggersImmunity).ToArray();
 
             for (int i = 0; i < immunityEffects.Length; i++)
-                EffectService.RequestImmediateCancelEffect(immunityEffects[i]);
+                EffectService.RequestImmediateCancelEffect(immunityEffects[i]);*/
 
             ControlledMobBrain oldBrain = SpellHandler.Caster.ControlledBrain as ControlledMobBrain;
             SpellHandler.Caster.SetControlledBrain(null);
