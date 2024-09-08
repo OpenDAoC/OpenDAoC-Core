@@ -645,7 +645,7 @@ namespace DOL.GS
             this.Macros.Add(macro);
 
             this.LoadMacroData();
-            this.Out.SendUpdatePlayerSkills();
+            this.Out.SendUpdatePlayerSkills(true);
         }
         public override IList<Specialization> GetSpecList()
         {

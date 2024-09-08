@@ -88,7 +88,7 @@ namespace DOL.GS
             player.Macros.Add(macro);
 
             player.LoadMacroData();
-            player.Out.SendUpdatePlayerSkills();
+            player.Out.SendUpdatePlayerSkills(true);
 
             await c.Response.WriteAsJsonAsync(new
             {

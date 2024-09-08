@@ -123,7 +123,7 @@ namespace DOL.GS
         public void SendPlayerRevive(GamePlayer revivedPlayer) { }
         public void SendPlayerForgedPosition(GamePlayer player) { }
         public void SendUpdatePlayer() { }
-        public void SendUpdatePlayerSkills() { }
+        public void SendUpdatePlayerSkills(bool updateInternalCache) { }
         public void SendUpdateWeaponAndArmorStats() { }
         public void SendCustomTextWindow(string caption, IList<string> text) { }
         public void SendEncumberance() { }
