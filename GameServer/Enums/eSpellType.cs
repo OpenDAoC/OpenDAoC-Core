@@ -340,6 +340,7 @@ namespace DOL.GS
         ZoSummon,
         ZoAura,
         SummonRecharger,
+        BuffCommand, // [BT] Buff command
         Macro,
     }
 }
