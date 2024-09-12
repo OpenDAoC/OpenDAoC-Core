@@ -335,22 +335,6 @@ namespace DOL.GS
 			set => m_lastAttackedByEnemyTickPvP = value;
 		}
 
-		/// <summary>
-		/// Total damage RvR Value
-		/// </summary>
-		protected long m_damageRvRMemory;
-		/// <summary>
-		/// gets the DamageRvR Memory of this living (always 0 for Gameliving)
-		/// </summary>
-		public virtual long DamageRvRMemory
-		{
-			get { return 0; }
-			set
-			{
-				m_damageRvRMemory = 0;
-			}
-		}
-
         /// <summary>
         /// Gets the current attackspeed of this living in milliseconds
         /// </summary>
@@ -1430,27 +1414,6 @@ namespace DOL.GS
 
 			double damageDealt = damageAmount + criticalAmount;
 
-			#region PVP DAMAGE
-
-			// Is this a GamePlayer behind the source?
-			if (source is GamePlayer || (source is GameNPC && (source as GameNPC).Brain is IControlledBrain && ((source as GameNPC).Brain as IControlledBrain).GetPlayerOwner() != null) || source is GameSiegeWeapon)
-			{
-				// Only apply to necropet.
-				if (this is NecromancerPet)
-				{
-					//And if a GamePlayer is behind
-					GamePlayer this_necro_pl = null;
-
-					if (this is GameNPC && (this as GameNPC).Brain is IControlledBrain)
-						this_necro_pl = ((this as GameNPC).Brain as IControlledBrain).GetPlayerOwner();
-
-					if (this_necro_pl != null && this_necro_pl.Realm != source.Realm && source.Realm != 0)
-						DamageRvRMemory += (long)damageDealt + (long)criticalAmount;
-				}
-			}
-
-			#endregion PVP DAMAGE
-
 			if (source != null && source is GameNPC)
 			{
 				IControlledBrain brain = ((GameNPC)source).Brain as IControlledBrain;
@@ -1522,36 +1485,25 @@ namespace DOL.GS
 				}
 			}*/
 
-			bool wasAlive = IsAlive;
-
 			Health -= damageAmount + criticalAmount;
 
-			if (!IsAlive && wasAlive && isDeadOrDying == false)
-            {
-					if (Monitor.TryEnter(deadLock))
-					{
-						try
-						{
-						isDeadOrDying = true;
-						Die(source);
-						}
-						finally
-						{
-							Monitor.Exit(deadLock);
-						}
-					}
-					else
-					{
-					return;
-					}
-			}
-			else
+			if (!IsAlive && Monitor.TryEnter(dieLock) && !isDeadOrDying)
 			{
-				if (IsLowHealth)
-					Notify(GameLivingEvent.LowHealth, this, null);
+				isDeadOrDying = true;
+
+				try
+				{
+					Die(source);
+				}
+				finally
+				{
+					Monitor.Exit(dieLock);
+				}
 			}
 		}
-		object deadLock = new object();
+
+		object dieLock = new();
+
 		/// <summary>
 		/// Called on the attacker when attacking an enemy.
 		/// </summary>
@@ -2756,22 +2708,7 @@ namespace DOL.GS
 			if (Health < MaxHealth)
 				ChangeHealth(this, eHealthChangeType.Regenerate, GetModified(eProperty.HealthRegenerationAmount));
 
-			bool atMaxHealth = Health >= MaxHealth;
-
-			if (this is NecromancerPet necroPet && necroPet.Brain is IControlledBrain necroBrain)
-			{
-				GamePlayer player = necroBrain.GetPlayerOwner();
-
-				if (player != null && DamageRvRMemory > 0)
-				{
-					if (atMaxHealth)
-						DamageRvRMemory = 0;
-					else
-						DamageRvRMemory -= Math.Max(GetModified(eProperty.HealthRegenerationAmount), 0);
-				}
-			}
-
-			if (atMaxHealth)
+			if (Health >= MaxHealth)
 			{
 				lock (m_xpGainers.SyncRoot)
 				{
@@ -2854,11 +2791,7 @@ namespace DOL.GS
 		public CastingComponent castingComponent;
 		public EffectListComponent effectListComponent;
 		public MovementComponent movementComponent;
-		public HealthComponent healthComponent;
 		public CraftComponent craftComponent;
-		//public DamageComponent damageComponent;
-		//public StatsComponent statsComponent;
-		//public SingleStatBuffComponent buffComponent;
 
 		#endregion
 
@@ -4142,7 +4075,6 @@ namespace DOL.GS
 			castingComponent = CastingComponent.Create(this);
 			effectListComponent = new EffectListComponent(this);
 			movementComponent = MovementComponent.Create(this);
-			healthComponent = new HealthComponent(this);
 
 			m_guildName = string.Empty;
 			m_groundTarget = new Point3D(0, 0, 0);
