@@ -29,7 +29,7 @@ namespace DOL.GS.Spells
 	/// <summary>
 	/// Shears strength buff 
 	/// </summary>
-	[SpellHandlerAttribute("Macro")]
+	[SpellHandlerAttribute(eSpellType.Macro)]
 	public class Macro : SpellHandler
 	{
 		public Macro(GameLiving caster, Spell spell, SpellLine spellLine) : base(caster, spell, spellLine)

@@ -2391,21 +2391,24 @@ namespace DOL.GS.Spells
 		{
 			int spellLevel;
 
-			if (m_caster is GamePlayer playerCaster)
+			if (m_caster is not GamePlayer playerCaster ||
+				m_spellLine.KeyName is GlobalSpellsLines.Realm_Spells or GlobalSpellsLines.Reserved_Spells)
+			{
+				spellLevel = m_caster.EffectiveLevel;
+			}
+			else
 			{
 				spellLevel = Spell.Level + m_caster.GetModified(eProperty.SpellLevel);
 
 				if (spellLevel > playerCaster.MaxLevel)
 					spellLevel = playerCaster.MaxLevel;
 
-				if (m_spellLine.KeyName == GlobalSpellsLines.Combat_Styles_Effect || m_spellLine.KeyName.StartsWith(GlobalSpellsLines.Champion_Lines_StartWith))
+				if (m_spellLine.KeyName is GlobalSpellsLines.Combat_Styles_Effect || m_spellLine.KeyName.StartsWith(GlobalSpellsLines.Champion_Lines_StartWith))
 				{
 					AttackData lastAD = playerCaster.TempProperties.GetProperty<AttackData>("LastAttackData");
 					spellLevel = (lastAD != null && lastAD.Style != null) ? lastAD.Style.Level : Math.Min(playerCaster.MaxLevel, target.LevelToUse);
 				}
 			}
-			else
-				spellLevel = m_caster.EffectiveLevel;
 
 			/*
 			http://www.camelotherald.com/news/news_article.php?storyid=704
@@ -2937,12 +2940,13 @@ namespace DOL.GS.Spells
 			{
 				// Further research should be done on these.
 				// The variance range is tied to the base damage calculation.
-				// The variance of Nightshade's nukes currently depends on stealth spec, which may not be accurate for 1.65.
 				case GlobalSpellsLines.Mob_Spells:
 				case GlobalSpellsLines.Combat_Styles_Effect:
+				case GlobalSpellsLines.Nightshade:
 				{
 					// Mob spells are modified by acuity stats.
 					// Style effects use a custom damage calculation currently expecting the upper bound to be 1.0.
+					// Nightshade spells aren't tied to any trainable specialization and thus require a fixed variance.
 					// Lower bound is similar to what the variance calculation would return if we used 35 for the specialization and 50 for the target level.
 					max = 1.0;
 					min = 0.68;
@@ -3071,8 +3075,10 @@ namespace DOL.GS.Spells
 						break;
 					case eCharacterClass.Nightshade:
 					{
-						// Seems to be based on strength instead of dexterity around 1.65.
-						acuity = playerCaster.GetModified((eProperty) playerCaster.Strength);
+						// Special rule for Nightshade.
+						// Spell damage seems to be based on strength around 1.65, but the mana stat is dexterity.
+						// 1.62 made them benefit from Augmented Acuity, but the calculator isn't adding it to prevent melee damage from increasing too, so we have to do it here.
+						acuity = playerCaster.GetModified((eProperty) playerCaster.Strength) + playerCaster.AbilityBonus[eProperty.Acuity];
 						break;
 					}
 					default:
@@ -3080,7 +3086,7 @@ namespace DOL.GS.Spells
 						if (playerCaster.CharacterClass.ManaStat is not eStat.UNDEFINED)
 							acuity = playerCaster.GetModified((eProperty) playerCaster.CharacterClass.ManaStat);
 
-						specBonus = modifiedCaster.ItemBonus[SkillBase.SpecToSkill(m_spellLine.Spec)]; // Only item bonus increases damage.
+						specBonus = playerCaster.ItemBonus[SkillBase.SpecToSkill(m_spellLine.Spec)]; // Only item bonus increases damage.
 						break;
 					}
 				}
