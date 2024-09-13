@@ -44,7 +44,7 @@ namespace DOL.GS.RealmAbilities
 		public virtual void CreateSpell()
 		{
 			m_speed_spell = SkillBase.GetSpellByID(30678);
-			m_speed_spellline = new SpellLine("RAs", "RealmAbilities", "RealmAbilities", true);
+			m_speed_spellline = new SpellLine(GlobalSpellsLines.Realm_Spells, string.Empty, string.Empty, true);
 		}
 		public override void Execute(GameLiving living)
 		{

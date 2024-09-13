@@ -5,7 +5,7 @@ namespace DOL.GS.Spells
 	/// <summary>
 	/// All Stats buff
 	/// </summary>
-	[SpellHandlerAttribute("AllStatsBarrel")]
+	[SpellHandler(eSpellType.AllStatsBarrel)]
 	public class AllStatsBarrel : SingleStatBuff
 	{
 		public static List<int> BuffList = new List<int> {62183,62184,62185,62186,62187,62188};

@@ -1,13 +1,12 @@
 ﻿using System;
 using System.Reflection;
-using System.Runtime.InteropServices.JavaScript;
 using DOL.AI.Brain;
 using DOL.GS.PacketHandler;
 using DOL.GS.Scripts;
 
 namespace DOL.GS.Spells
 {
-    [SpellHandler("SummonRecharger")]
+    [SpellHandler(eSpellType.SummonRecharger)]
     public class SummonRechargerSpellHandler : SpellHandler
     {
         protected SummonedRecharger RechargerNPC;
