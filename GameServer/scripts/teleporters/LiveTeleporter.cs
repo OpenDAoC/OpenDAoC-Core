@@ -71,8 +71,8 @@ namespace DOL.GS.Scripts
                     Model = 342;
 
                     GameNpcInventoryTemplate templateHib = new GameNpcInventoryTemplate();
-                    templateHib.AddNPCEquipment(eInventorySlot.TorsoArmor, 1008);
-                    templateHib.AddNPCEquipment(eInventorySlot.HandsArmor, 396);
+                    templateHib.AddNPCEquipment(eInventorySlot.TorsoArmor, 66, 7);
+                    templateHib.AddNPCEquipment(eInventorySlot.HandsArmor, 381);
                     templateHib.AddNPCEquipment(eInventorySlot.FeetArmor, 402);
                     templateHib.AddNPCEquipment(eInventorySlot.TwoHandWeapon, 468);
                     Inventory = templateHib.CloseTemplate();
