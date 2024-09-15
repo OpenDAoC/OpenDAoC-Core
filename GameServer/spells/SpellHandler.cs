@@ -30,7 +30,8 @@ namespace DOL.GS.Spells
 
 		// Array of pulse spell groups allowed to exist with others.
 		// Used to allow players to have more than one pulse spell refreshing itself automatically.
-		private static readonly int[] PulseSpellGroupsIgnoringOtherPulseSpells = [];
+		// [BT] Allow pulsing charm spells to run with other pulsing charms (1151 = minstrel, 4211 = mentalist).
+		private static readonly int[] PulseSpellGroupsIgnoringOtherPulseSpells = [1151, 4211];
 
 		public GameLiving Target { get; set; }
 		protected eCastState CastState { get; private set; }
@@ -1459,7 +1460,10 @@ namespace DOL.GS.Spells
 			if (m_ability != null)
 				m_caster.DisableSkill(m_ability.Ability, (m_spell.RecastDelay == 0 ? 3000 : m_spell.RecastDelay));
 
-			DisableSpellAndSpellsOfSameGroup();
+			// [BT] Make pulsing charm spell start their cooldown on cancel instead of when used.
+			if (this is not CharmSpellHandler || !Spell.IsPulsing)
+				DisableSpellAndSpellsOfSameGroup();
+
 			int enduranceCost = CalculateEnduranceCost();
 
 			if (enduranceCost > 0)
@@ -1468,7 +1472,7 @@ namespace DOL.GS.Spells
 			GameEventMgr.Notify(GameLivingEvent.CastFinished, m_caster, new CastingEventArgs(this, target, m_lastAttackData));
 		}
 
-		private void DisableSpellAndSpellsOfSameGroup()
+		public void DisableSpellAndSpellsOfSameGroup()
 		{
 			if (m_spell.RecastDelay <= 0 || !m_startReuseTimer)
 				return;
