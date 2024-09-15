@@ -5,6 +5,7 @@ using System.Linq;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.GS.PacketHandler;
+using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace DOL.GS
 {
@@ -84,8 +85,10 @@ namespace DOL.GS
 
         public static Dictionary<string, DbLootTemplate> GetLootTemplatesForName(string name)
         {
-            if (m_lootTemplates.ContainsKey(name.ToLower())) return m_lootTemplates[name.ToLower()];
-            return null;
+            if (m_lootTemplates == null)
+                return null;
+
+            return m_lootTemplates.TryGetValue(name.ToLower(), out Dictionary<string, DbLootTemplate> value) ? value : null;
         }
         public static void ReloadLootTemplates()
         {
