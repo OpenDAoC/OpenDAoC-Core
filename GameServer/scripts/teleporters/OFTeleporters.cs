@@ -6,6 +6,7 @@ using DOL.Database;
 using DOL.GS.Effects;
 using DOL.GS.Housing;
 using DOL.GS.PacketHandler;
+using Microsoft.IdentityModel.Tokens;
 
 namespace DOL.GS.Scripts
 {
@@ -726,21 +727,41 @@ namespace DOL.GS.Scripts
                 {
                     Name = "Master Visur";
                     Model = 63;
-                    LoadEquipmentTemplateFromDatabase("visur");
+                    GameNpcInventoryTemplate templateAlb = new GameNpcInventoryTemplate();
+                    templateAlb.AddNPCEquipment(eInventorySlot.Cloak, 57, 66);
+                    templateAlb.AddNPCEquipment(eInventorySlot.TorsoArmor, 1005, 86);
+                    templateAlb.AddNPCEquipment(eInventorySlot.LegsArmor, 140, 6);
+                    templateAlb.AddNPCEquipment(eInventorySlot.ArmsArmor, 141, 6);
+                    templateAlb.AddNPCEquipment(eInventorySlot.HandsArmor, 142, 6);
+                    templateAlb.AddNPCEquipment(eInventorySlot.FeetArmor, 143, 6);
+                    templateAlb.AddNPCEquipment(eInventorySlot.TwoHandWeapon, 1166);
+                    Inventory = templateAlb.CloseTemplate();
                 }
                     break;
                 case eRealm.Hibernia:
                 {
                     Name = "Glasny";
                     Model = 342;
-                    LoadEquipmentTemplateFromDatabase("glasny");
+                    GameNpcInventoryTemplate templateHib = new GameNpcInventoryTemplate();
+                    templateHib.AddNPCEquipment(eInventorySlot.TorsoArmor, 66, 7);
+                    templateHib.AddNPCEquipment(eInventorySlot.HandsArmor, 381);
+                    templateHib.AddNPCEquipment(eInventorySlot.FeetArmor, 402);
+                    templateHib.AddNPCEquipment(eInventorySlot.TwoHandWeapon, 468);
+                    Inventory = templateHib.CloseTemplate();
+                    
                 }
                     break;
                 case eRealm.Midgard:
                 {
                     Name = "Stor Gothi Annark";
                     Model = 153;
-                    LoadEquipmentTemplateFromDatabase("stor_gothi");
+                    GameNpcInventoryTemplate templateMid = new GameNpcInventoryTemplate();
+                    templateMid.AddNPCEquipment(eInventorySlot.Cloak, 57, 26);
+                    templateMid.AddNPCEquipment(eInventorySlot.TorsoArmor, 245, 26);
+                    templateMid.AddNPCEquipment(eInventorySlot.LegsArmor, 246, 26);
+                    templateMid.AddNPCEquipment(eInventorySlot.HandsArmor, 248, 26);
+                    templateMid.AddNPCEquipment(eInventorySlot.FeetArmor, 249, 26);
+                    Inventory = templateMid.CloseTemplate();
                 }
                     break;
             }
