@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Reflection;
 using DOL.GS.PacketHandler;
+using DOL.GS.PlayerClass;
 using DOL.Language;
 using log4net;
 
@@ -62,7 +63,14 @@ namespace DOL.GS.SkillHandler
             }
 
             CancelOurEffectThenAddOnTarget(player, target);
-            player.DisableSkill(ab, REUSE_TIMER);
+
+            // [BT] Hero, Armsman, Warrior: Intercept cooldown reduced from 60 to 30s
+            int disableDuration = REUSE_TIMER;
+
+            if (player.CharacterClass is ClassArmsman or ClassHero or ClassWarrior)
+                disableDuration /= 2;
+
+            player.DisableSkill(ab, disableDuration);
         }
 
         public static void CheckExistingEffectsOnTarget(GameLiving source, GameLiving target, bool cancelOurs, out bool foundOurEffect, out InterceptECSGameEffect effectFromAnotherSource)

@@ -29,7 +29,8 @@ namespace DOL.GS.Spells
 
 		// Array of pulse spell groups allowed to exist with others.
 		// Used to allow players to have more than one pulse spell refreshing itself automatically.
-		private static readonly int[] PulseSpellGroupsIgnoringOtherPulseSpells = [];
+		// [BT] Allow pulsing charm spells to run with other pulsing charms (1151 = minstrel, 4211 = mentalist).
+		private static readonly int[] PulseSpellGroupsIgnoringOtherPulseSpells = [1151, 4211];
 
 		public GameLiving Target { get; set; }
 		protected eCastState CastState { get; private set; }
@@ -1393,6 +1394,7 @@ namespace DOL.GS.Spells
 						casterOwner.Out.SendMessage(LanguageMgr.GetTranslation(casterOwner.Client.Account.Language, "SpellHandler.CastSpell.Msg.PetCastSpell", Caster.GetName(0, true), Spell.Name), eChatType.CT_Spell, eChatLoc.CL_SystemWindow);
 						toExclude = casterOwner;
 					}
+
 					/*
 					foreach (GamePlayer player in m_caster.GetPlayersInRadius(WorldMgr.INFO_DISTANCE))
 					{
@@ -1400,9 +1402,9 @@ namespace DOL.GS.Spells
 							// Message: {0} casts a spell!
 							player.MessageFromArea(m_caster, LanguageMgr.GetTranslation(player.Client, "SpellHandler.CastSpell.Msg.LivingCastsSpell", Caster.GetName(0, true)), eChatType.CT_Spell, eChatLoc.CL_SystemWindow);
 					}*/
+
 					LanguageMgr.SendMessage(m_caster.GetPlayersInRadius(WorldMgr.INFO_DISTANCE).Where(a => a != toExclude), "SpellHandler.CastSpell.Msg.LivingCastsSpell", eChatType.CT_Spell, eChatLoc.CL_SystemWindow, Caster.GetName(0, true));
-				
-                }
+				}
 			}
 
 			// Cancel existing pulse effects, using 'SpellGroupsCancellingOtherPulseSpells'.
@@ -1414,7 +1416,7 @@ namespace DOL.GS.Spells
 
 					foreach (ECSPulseEffect effect in effects)
 						EffectService.RequestImmediateCancelConcEffect(effect);
-				}            
+				}
 
 				// Prevent `EffectListService` from pulsing flute mez, since it won't handle it correctly.
 				if (m_spell.SpellType is not eSpellType.Mesmerize)
@@ -1457,7 +1459,10 @@ namespace DOL.GS.Spells
 			if (m_ability != null)
 				m_caster.DisableSkill(m_ability.Ability, (m_spell.RecastDelay == 0 ? 3000 : m_spell.RecastDelay));
 
-			DisableSpellAndSpellsOfSameGroup();
+			// [BT] Make pulsing charm spell start their cooldown on cancel instead of when used.
+			if (this is not CharmSpellHandler || !Spell.IsPulsing)
+				DisableSpellAndSpellsOfSameGroup();
+
 			int enduranceCost = CalculateEnduranceCost();
 
 			if (enduranceCost > 0)
@@ -1466,7 +1471,7 @@ namespace DOL.GS.Spells
 			GameEventMgr.Notify(GameLivingEvent.CastFinished, m_caster, new CastingEventArgs(this, target, m_lastAttackData));
 		}
 
-		private void DisableSpellAndSpellsOfSameGroup()
+		public void DisableSpellAndSpellsOfSameGroup()
 		{
 			if (m_spell.RecastDelay <= 0 || !m_startReuseTimer)
 				return;
@@ -2072,9 +2077,9 @@ namespace DOL.GS.Spells
 
 			foreach (GameLiving targetInList in targets)
 			{
-				if (CheckSpellResist(targetInList)) { 
+				// [BT] Quickcasted spells can not be resisted.
+				if (!IsQuickCasting && CheckSpellResist(targetInList))
 					continue;
-				}
 
 				if (Spell.Radius == 0 || HasPositiveEffect)
 					ApplyEffectOnTarget(targetInList);
@@ -2464,8 +2469,8 @@ namespace DOL.GS.Spells
 			Note:  The last section about maintaining a chance to hit of 55% has been proven incorrect with live testing.
 			 */
 
-            // 12.5% resist rate based on live tests done for Uthgard.
-            double hitChance = 87.5 + (spellLevel - target.LevelToUse) / 2.0;
+			// 12.5% resist rate based on live tests done for Uthgard.
+			double hitChance = 87.5 + (spellLevel - target.LevelToUse) / 2.0;
 			hitChance += m_caster.GetModified(eProperty.ToHitBonus);
 
 			if (m_caster is not GamePlayer || target is not GamePlayer)
@@ -2972,7 +2977,7 @@ namespace DOL.GS.Spells
 			// Was previously 2% per level difference, but this didn't match live results at lower level.
 			// Assuming 2% was correct at level 50, it means it should be dynamic, either based on the caster's level of the target's.
 			// This new formula increases the modifier the lower the level of the caster is: 10% at level 0, 2% at level 50.
-			return (caster.Level - Target.Level) * (10 - caster.Level * 0.16) * 0.01;
+			return (caster.LevelToUse - Target.LevelToUse) * (10 - caster.LevelToUse * 0.16) * 0.01;
 		}
 
 		/// <summary>
@@ -3028,11 +3033,11 @@ namespace DOL.GS.Spells
 					double varianceOffset = CalculateDamageVarianceOffsetFromLevelDifference(casterToUse);
 					max = 1 + varianceOffset;
 
-					if (target.Level <= 0)
+					if (target.LevelToUse <= 0)
 						min = max;
 					else
 					{
-						min = (casterToUse.GetModifiedSpecLevel(m_spellLine.Spec) - 1) / (double) target.Level + varianceOffset;
+						min = (casterToUse.GetModifiedSpecLevel(m_spellLine.Spec) - 1) / (double) target.LevelToUse + varianceOffset;
 						min = Math.Clamp(min, 0.2, max);
 					}
 

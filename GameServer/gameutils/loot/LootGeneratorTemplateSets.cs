@@ -5,6 +5,7 @@ using System.Linq;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.GS.PacketHandler;
+using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace DOL.GS
 {

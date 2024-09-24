@@ -27,6 +27,7 @@ namespace DOL.GS.PlayerClass
 		public ClassMentalist()
 			: base()
 		{
+			// [BT] Mentalist: Tertiary Stat attribute changed from Quickness to Constitution.
 			m_profession = "PlayerClass.Profession.PathofHarmony";
 			m_specializationMultiplier = 10;
 			m_primaryStat = eStat.INT;

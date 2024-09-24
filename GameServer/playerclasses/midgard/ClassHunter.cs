@@ -16,6 +16,7 @@
  * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
  *
  */
+using System;
 using System.Collections.Generic;
 using DOL.GS.Realm;
 
@@ -31,11 +32,11 @@ namespace DOL.GS.PlayerClass
 		{
 			m_profession = "PlayerClass.Profession.HouseofSkadi";
 			m_specializationMultiplier = 20;
-			m_primaryStat = eStat.STR;
-			m_secondaryStat = eStat.DEX;
-			m_tertiaryStat = eStat.QUI;
+			m_primaryStat = eStat.DEX;
+			m_secondaryStat = eStat.QUI;
+			m_tertiaryStat = eStat.STR;
 			m_wsbase = 380;
-			m_manaStat = eStat.DEX; 
+			m_manaStat = eStat.DEX;
 		}
 
 		// public override IList<string> GetAutotrainableSkills()

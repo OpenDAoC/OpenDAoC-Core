@@ -174,7 +174,10 @@ namespace DOL.GS
             foreach (var effects in Effects.Values.ToList())
             {
                 for (int j = 0; j < effects.Count; j++)
-                    EffectService.RequestCancelEffect(effects[j]);
+                {
+                    if (!effects[j].AllowWhileDead) // [BT] Unknown
+                        EffectService.RequestCancelEffect(effects[j]);
+                }
             }
         }
 

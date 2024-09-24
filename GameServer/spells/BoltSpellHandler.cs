@@ -64,15 +64,6 @@ namespace DOL.GS.Spells
             double halfBaseDamage = damage * 0.5;
             damage = base.ModifyDamageWithTargetResist(ad, halfBaseDamage);
 
-            //custom Blackthorn scaling bonus based on distance to target
-            //adds 10% defense bypass for every 100 units the bolt travels over 850
-            int distance = this.Caster is GamePlayer ? ((GamePlayer)Caster).GetDistanceTo(ad.Target) : 0;
-            int rando = 0;
-            if (distance > 875)
-                rando = (distance - 850) / 10;
-            if (distance > 1875 || Util.Random(100) < rando)
-                return damage;
-
             if (!ad.Target.attackComponent.CheckBlock(ad) || ad.Target.attackComponent.CheckGuard(ad, false))
             {
                 // This is normally set in 'AttackComponent.CalculateEnemyAttackResult', but we don't call it.
@@ -101,14 +92,12 @@ namespace DOL.GS.Spells
                 return 0;
 
             double hitChance = base.CalculateToHitChance(target);
-            int distance = this.Caster is GamePlayer ? ((GamePlayer)Caster).GetDistanceTo(target) : 0; 
+            int distance = Caster.GetDistanceTo(target);
 
-            //custom Blackthorn scaling bonus based on distance to target
-            //adds 10% hit chance for every 100 units the bolt travels over 850
-            if (distance > 1875)
-                return 100;
-            if (distance > 875)
-                hitChance += (distance - 850) / 10;
+            // [BT] hit more reliably at long range.
+            // Adds 1 hit chance every 25 above 1375.
+            if (distance > 1375)
+                hitChance += (distance - 1375) / 25.0;
 
             if (Caster is GamePlayer && target is GamePlayer && target.InCombat)
             {

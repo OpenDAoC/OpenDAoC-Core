@@ -1054,7 +1054,7 @@ namespace DOL.GS
             IEnumerable<(Spell, int, int)> rangeProc = style?.Procs.Where(x => x.Item1.SpellType is eSpellType.StyleRange);
             int addRange = rangeProc?.Any() == true ? (int) (rangeProc.First().Item1.Value - AttackRange) : 0;
 
-            if (dualWield && ad.Attacker is GamePlayer)
+            if (dualWield && (ad.Attacker is GamePlayer gPlayer) && gPlayer.CharacterClass.ID != (int) eCharacterClass.Savage)
                 ad.AttackType = AttackData.eAttackType.MeleeDualWield;
             else if (weapon == null)
                 ad.AttackType = AttackData.eAttackType.MeleeOneHand;
@@ -1685,6 +1685,11 @@ namespace DOL.GS
                     }
                     upperLimit = 1.5;
                 }
+                if (playerOwner != null && playerOwner.UseDetailedCombatLog)
+                {
+                    playerOwner.Out.SendMessage($"SpecMod: {lowerLimit} - {upperLimit}", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
+                }
+                //target.Say($"SpecModifier is {lowerLimit} - {upperLimit} spec: {spec}");
             }
             else
             {

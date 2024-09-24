@@ -29,6 +29,9 @@ namespace DOL.GS.PlayerClass
 		public ClassPaladin()
 			: base()
 		{
+			// [BT] Paladin: Strength is now the secondary scaling attribute, piety is now the third.
+			// [BT] Paladin: skill point gain increased from 2.0 to 2.3
+			// [BT] Paladin: damage table increased to 19
 			m_profession = "PlayerClass.Profession.ChurchofAlbion";
 			m_specializationMultiplier = 23;
 			m_primaryStat = eStat.CON;

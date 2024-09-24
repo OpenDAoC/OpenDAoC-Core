@@ -9,6 +9,7 @@ namespace DOL.GS.PlayerClass
 		public ClassTheurgist()
 			: base()
 		{
+			// [BT] Theurgist: Tertiary Stat attribute changed from Quickness to Constitution.
 			m_profession = "PlayerClass.Profession.DefendersofAlbion";
 			m_specializationMultiplier = 10;
 			m_primaryStat = eStat.INT;

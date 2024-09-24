@@ -2326,6 +2326,7 @@ namespace DOL.GS
 
         #region Stats
 
+
         /// <summary>
         /// Holds if the player can gain a FreeLevel
         /// </summary>
@@ -5565,6 +5566,15 @@ namespace DOL.GS
         }
 
         #region Combat
+
+        // [BT] Defense penetration for BM, Merc, Zerker is 50%. It's 25% for all other dual wield classes (still 0% for savages).
+        public override double DualWieldDefensePenetrationFactor => (eCharacterClass) CharacterClass.ID is
+            eCharacterClass.Infiltrator or
+            eCharacterClass.Shadowblade or
+            eCharacterClass.Nightshade or
+            eCharacterClass.Ranger
+            ? 0.5 + base.DualWieldDefensePenetrationFactor * 0.5
+            : base.DualWieldDefensePenetrationFactor;
 
         /// <summary>
         /// Gets/Sets safety flag

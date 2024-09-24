@@ -27,6 +27,7 @@ namespace DOL.GS.PlayerClass
 		public ClassSorcerer()
 			: base()
 		{
+			// [BT] Sorcerer: Tertiary Stat attribute changed from Quickness to Constitution.
 			m_profession = "PlayerClass.Profession.Academy";
 			m_specializationMultiplier = 10;
 			m_primaryStat = eStat.INT;

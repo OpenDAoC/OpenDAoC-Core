@@ -226,7 +226,7 @@ namespace DOL.GS.Spells
 	/// <summary>
     /// Crush/Slash/Thrust resistance debuff
     /// </summary>
-    [SpellHandlerAttribute("BodyEnergySpiritDebuff")]
+    [SpellHandler(eSpellType.BodyEnergySpiritDebuff)]
     public class BodyEnergySpiritDebuff : AbstractResistDebuff
     {
         public override eBuffBonusCategory BonusCategory1 { get { return eBuffBonusCategory.Debuff; } }
@@ -247,7 +247,7 @@ namespace DOL.GS.Spells
     /// <summary>
     /// Crush/Slash/Thrust resistance debuff
     /// </summary>
-    [SpellHandlerAttribute("HeatColdMatterDebuff")]
+    [SpellHandler(eSpellType.HeatColdMatterDebuff)]
     public class HeatColdMatterResistDebuff : AbstractResistDebuff
     {
         public override eBuffBonusCategory BonusCategory1 { get { return eBuffBonusCategory.Debuff; } }

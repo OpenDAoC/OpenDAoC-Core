@@ -28,6 +28,7 @@ namespace DOL.GS.PlayerClass
 		public ClassSavage()
 			: base()
 		{
+			// [BT] Savage: Scaling stat Attributes adjusted from Dex (Primary), Piety (Secondary), Str (Tertiary) to Dex (Primary), Con (Secondary), Str (Tertiary).
 			m_profession = "PlayerClass.Profession.HouseofKelgor";
 			m_specializationMultiplier = 15;
 			m_primaryStat = eStat.DEX;

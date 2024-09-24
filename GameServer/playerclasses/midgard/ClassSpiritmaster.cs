@@ -27,6 +27,7 @@ namespace DOL.GS.PlayerClass
 		public ClassSpiritmaster()
 			: base()
 		{
+			// [BT] Spiritmaster: Tertiary Stat attribute changed from Quickness to Constitution.
 			m_profession = "PlayerClass.Profession.HouseofHel";
 			m_specializationMultiplier = 10;
 			m_primaryStat = eStat.PIE;
