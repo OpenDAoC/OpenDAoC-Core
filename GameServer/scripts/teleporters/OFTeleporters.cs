@@ -57,7 +57,7 @@ namespace DOL.GS.Scripts
         {
             foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
             {
-                player.Out.SendSpellCastAnimation(this, 4468, 50);
+                player.Out.SendSpellCastAnimation(this, 4369, 50);
             }
         }
     }
@@ -703,9 +703,9 @@ namespace DOL.GS.Scripts
             {
                 DbSpell buffSpell = new()
                 {
-                    ClientEffect = 4468,
+                    ClientEffect = 4369,
                     CastTime = 5,
-                    Icon = 4468,
+                    Icon = 4369,
                     Duration = ReportInterval,
                     Target = eSpellTarget.SELF.ToString(),
                     Type = eSpellType.SpecArmorFactorBuff.ToString(),
