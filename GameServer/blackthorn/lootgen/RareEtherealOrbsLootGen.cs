@@ -63,22 +63,22 @@ namespace DOL.GS
                 switch (killedcon)
                 {
                     case -2: //green
-                        chance = 3;
+                        chance = 1;
                         break;
                     case -1: //blue
-                        chance = 7;
+                        chance = 4;
                         break;
                     case 0: //yellow
-                        chance = 12;
+                        chance = 6;
                         break;
                     case 1: //orange
-                        chance = 15;
+                        chance = 7;
                         break;
                     case 2: //red
-                        chance = 20;
+                        chance = 10;
                         break;
                     case 3: //purp
-                        chance = 25;
+                        chance = 12;
                         break;
                 }
 

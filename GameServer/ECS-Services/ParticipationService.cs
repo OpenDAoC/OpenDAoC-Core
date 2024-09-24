@@ -33,7 +33,7 @@ namespace DOL.GS
         private const int PLAYER_KILL_CONTRIBUTION = 20;
         private const int LORD_KILL_CONTRIBUTION = 50;
         private const int GUARD_KILL_CONTRIBUTION = 5;
-        private const int MOB_KILL_CONTRIBUTION = 3;
+        private const int MOB_KILL_CONTRIBUTION = 2;
 
         private const int DIE_TO_PLAYER_CONTRIBUTION = 10;
         private const int DIE_TO_GUARD_CONTRIBUTION = 3;

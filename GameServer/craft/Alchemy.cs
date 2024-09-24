@@ -360,7 +360,7 @@ namespace DOL.GS
                 player.Debug(msg);
             }
             weapon.ProcSpellID = procSpell.SpellID;
-            weapon.LevelRequirement = weapon.Level - 4;
+            weapon.LevelRequirement = weapon.Level - 4; 
 
             return new AlchemyEnhancementResult()
             {

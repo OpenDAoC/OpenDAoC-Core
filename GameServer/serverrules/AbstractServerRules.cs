@@ -708,17 +708,20 @@ namespace DOL.GS.ServerRules
 			if (player != null && player.Client.Account.PrivLevel > (uint)ePrivLevel.Player)
 				return true;
 
-			if ((item.SPD_ABS <= 20 || item.SPD_ABS >= 60) && item.Object_Type >= (int)eObjectType._FirstWeapon && item.Object_Type <= (int)eObjectType._LastWeapon)
+			if ((eObjectType)item.Object_Type != eObjectType.Thrown && (eObjectType)item.Object_Type != eObjectType.Arrow)
 			{
-				return false;
+				if ((item.SPD_ABS <= 20 || item.SPD_ABS >= 60) && item.Object_Type >= (int)eObjectType._FirstWeapon && item.Object_Type <= (int)eObjectType._LastWeapon)
+				{
+					return false;
+				}
 			}
 
 			// allow usage of all house items
 			if ((item.Object_Type == 0 || item.Object_Type >= (int)eObjectType._FirstHouse) && item.Object_Type <= (int)eObjectType._LastHouse)
 				return true;
-
-			// on some servers we may wish for dropped items to be used by all realms regardless of what is set in the db
-			if (!ServerProperties.Properties.ALLOW_CROSS_REALM_ITEMS)
+			 
+            // on some servers we may wish for dropped items to be used by all realms regardless of what is set in the db
+            if (!ServerProperties.Properties.ALLOW_CROSS_REALM_ITEMS)
 			{
 				if (item.Realm != 0 && item.Realm != (int)living.Realm)
 					return false;
@@ -730,15 +733,15 @@ namespace DOL.GS.ServerRules
 				if (!Util.SplitCSV(item.AllowedClasses, true).Contains(player.CharacterClass.ID.ToString()))
 					return false;
 			}
-
-			//armor
-			if (item.Object_Type >= (int)eObjectType._FirstArmor && item.Object_Type <= (int)eObjectType._LastArmor)
+			 
+            //armor
+            if (item.Object_Type >= (int)eObjectType._FirstArmor && item.Object_Type <= (int)eObjectType._LastArmor)
 			{
 				int armorAbility = -1;
 
 				if (ServerProperties.Properties.ALLOW_CROSS_REALM_ITEMS && item.Item_Type != (int)eEquipmentItems.HEAD)
-				{
-					switch (player.Realm) // Choose based on player rather than item region
+                { 
+                    switch (player.Realm) // Choose based on player rather than item region
 					{
 						case eRealm.Albion: armorAbility = living.GetAbilityLevel(Abilities.AlbArmor); break;
 						case eRealm.Hibernia: armorAbility = living.GetAbilityLevel(Abilities.HibArmor); break;
@@ -747,8 +750,8 @@ namespace DOL.GS.ServerRules
 					}
 				}
 				else
-				{
-					switch ((eRealm)item.Realm)
+                {
+                    switch ((eRealm)item.Realm)
 					{
 						case eRealm.Albion: armorAbility = living.GetAbilityLevel(Abilities.AlbArmor); break;
 						case eRealm.Hibernia: armorAbility = living.GetAbilityLevel(Abilities.HibArmor); break;
@@ -759,8 +762,8 @@ namespace DOL.GS.ServerRules
 							armorAbility = Math.Max(armorAbility, living.GetAbilityLevel(Abilities.MidArmor));
 							break;
 					}
-				}
-				switch ((eObjectType)item.Object_Type)
+                }
+                switch ((eObjectType)item.Object_Type)
 				{
 					case eObjectType.GenericArmor: return armorAbility >= ArmorLevel.GenericArmor;
 					case eObjectType.Cloth: return armorAbility >= ArmorLevel.Cloth;
@@ -772,10 +775,10 @@ namespace DOL.GS.ServerRules
 					case eObjectType.Plate: return armorAbility >= ArmorLevel.Plate;
 					default: return false;
 				}
-			}
+            }
 
-			// non-armors
-			string abilityCheck = null;
+            // non-armors
+            string abilityCheck = null;
 			string[] otherCheck = new string[0];
 
 			//http://dol.kitchenhost.de/files/dol/Info/itemtable.txt
@@ -948,10 +951,10 @@ namespace DOL.GS.ServerRules
 				case eObjectType.Arrow: otherCheck = new string[] { Abilities.Weapon_CompositeBows, Abilities.Weapon_Longbows, Abilities.Weapon_RecurvedBows, Abilities.Weapon_Shortbows }; break;
 				case eObjectType.Poison: return living.GetModifiedSpecLevel(Specs.Envenom) > 0;
 				case eObjectType.Instrument: return living.HasAbility(Abilities.Weapon_Instruments);
-					//TODO: different shield sizes
-			}
+                    //TODO: different shield sizes
+            }
 
-			if (abilityCheck != null && living.HasAbility(abilityCheck))
+            if (abilityCheck != null && living.HasAbility(abilityCheck))
 				return true;
 
 			foreach (string str in otherCheck)
@@ -1209,6 +1212,10 @@ namespace DOL.GS.ServerRules
 				DictionaryEntry de = new(living, XPGainerList[living]);
 				AwardExperience(de, killedNPC, killer, totalDamage, plrGrpExp, isGroupInRange);
 
+				if (living is BTPlayer ppp)
+				{
+					ppp.GainRealmHonorPoints(1);
+				}
 				if (living.Level > 36)
 				{
 					int min = (int) Math.Round(killedNPC.Level / 10d) - 3;

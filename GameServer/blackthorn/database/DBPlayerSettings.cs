@@ -87,6 +87,18 @@ namespace DOL.Database
                 m_ExplorationExpThisLevel = value;
             }
         }
+        [DataElement(AllowDbNull = false)]
+        public long RealmHonorPoints
+        {
+            get;
+            set;
+        }
+        [DataElement(AllowDbNull = false)]
+        public long SpentRealmHonorPoints
+        {
+            get;
+            set;
+        }
         [ScriptLoadedEvent]
         public static void OnScriptCompiled(DOLEvent e, object sender, EventArgs args)
         {

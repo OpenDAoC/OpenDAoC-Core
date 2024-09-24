@@ -84,6 +84,7 @@ namespace DOL.GS
 
         public static Dictionary<string, DbLootTemplate> GetLootTemplatesForName(string name)
         {
+            Console.WriteLine($"m_lootTemplates {m_lootTemplates.Count}");
             if (m_lootTemplates.ContainsKey(name.ToLower())) return m_lootTemplates[name.ToLower()];
             return null;
         }
@@ -113,7 +114,8 @@ namespace DOL.GS
                     try
                     {
                         // TemplateName (typically the mob name), DbItemTemplateID, Chance
-                        dbLootTemplates = GameServer.Database.SelectAllObjects<DbLootTemplate>();
+                        dbLootTemplates = GameServer.Database.SelectObjects<DbLootTemplate>(DB.Column("System").IsEqualTo("sets").Or(DB.Column("System").IsEqualTo(""))).ToList();
+                        Console.WriteLine($"dbLootTemplates {dbLootTemplates.Count}");
                         itemtemplates = GameServer.Database.SelectAllObjects<DbItemTemplate>()
                             .ToDictionary(k => k.Id_nb.ToLower());
                     }

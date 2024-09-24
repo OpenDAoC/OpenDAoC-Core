@@ -71,5 +71,13 @@ namespace DOL.Database
 			get;
 			set;
         }
+
+
+        [DataElement(AllowDbNull = false)]
+        public string System
+        {
+            get;
+            set;
+        }
     }
 }

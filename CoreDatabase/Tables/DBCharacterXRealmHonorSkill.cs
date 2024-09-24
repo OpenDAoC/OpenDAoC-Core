@@ -54,6 +54,19 @@ namespace DOL.Database
             get { return m_characterID; }
             set { m_characterID = value; Dirty = true; }
         }
+        [DataElement(Varchar = 100, AllowDbNull = false)]
+        public int Type
+        {
+            get;
+            set;
+        }
+        [DataElement(Varchar = 100, AllowDbNull = false)]
+        public int Tier
+        {
+            get;
+            set;
+        }
+
 
     }
 }

@@ -91,7 +91,8 @@ namespace DOL.GS
                     try
                     {
                         // TemplateName (typically the mob name), DbItemTemplateID, Chance
-                        dbLootTemplates = GameServer.Database.SelectAllObjects<DbLootTemplate>();
+                        dbLootTemplates = GameServer.Database.SelectObjects<DbLootTemplate>(DB.Column("System").IsEqualTo("static")).ToList();
+                        Console.WriteLine($"dbLootTemplates {dbLootTemplates.Count} static");
                         itemtemplates = GameServer.Database.SelectAllObjects<DbItemTemplate>()
                             .ToDictionary(k => k.Id_nb.ToLower());
                     }
@@ -360,7 +361,8 @@ namespace DOL.GS
                     {
                         //Console.WriteLine("GenerateLoot 2a");
                         //Boss mob
-                        if (mob.IsNamed)
+                      
+                        /*if (mob.IsNamed)
                         {
                             loot.DropCount = 4;
                         } 
@@ -373,7 +375,7 @@ namespace DOL.GS
                             {
                                 loot.DropCount = 1;
                             }
-                        }
+                        }*/
 
 
                         // If there is no MobXLootTemplate entry then every item in this mobs LootTemplate can drop.

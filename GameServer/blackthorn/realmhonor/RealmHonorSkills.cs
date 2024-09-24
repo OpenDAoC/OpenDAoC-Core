@@ -9,7 +9,7 @@ namespace DOL.GS
     public enum ERealmHonorSkills
     {
         None = 0,
-
+        /*
         Mobility_HorseSpeed = 1,
         Mobility_ReleaseCity = 2,
         Mobility_GriffonRoutes = 3,
@@ -30,17 +30,44 @@ namespace DOL.GS
         Collecting_IncreaseLootChance = 600,
         Collecting_ExamineLoot = 601,
         Collecting_SalvageIncrease = 602,
-        Collecting_ItemTypePreference = 603,
+        Collecting_ItemTypePreference = 603,*/
+
+        Artisan_UnlockCraftingQuests = 1,
+        Artisan_IncreaseCraftingSpeed = 2,
+        Artisan_IncreaseCraftSuccess = 3,
+
+
+        Huntsman_IncreaseLootChance = 100,
+        Huntsman_LootExamine = 101,
+        Huntsman_TinderBox = 102, 
+
+
+
+    }
+    public enum ERealmHonorCategory
+    {
+        Artisan = 1,
+        Huntsman = 2,
+        Soldier = 3
     }
     public class RealmHonorSkill
     {
-        public RealmHonorSkill(ERealmHonorSkills type, string name, string description)
+        public const string CATEGORY_ARTISAN = "Path of the Artisan";
+        public const string CATEGORY_HUNTSMAN = "Path of the Huntsman";
+        public const string CATEGORY_SOLDIER = "Path of the Soldier";
+        public RealmHonorSkill(ERealmHonorCategory category, ERealmHonorSkills type, string name, string description)
         {
+            Category = category;
             Type = type;
             Name = name;
             Description = description;
         }
 
+        public ERealmHonorCategory Category
+        {
+            get;
+            set;
+        }
         public ERealmHonorSkills Type
         {
             get;
@@ -61,6 +88,17 @@ namespace DOL.GS
     {
         public static List<RealmHonorSkill> Skills = new List<RealmHonorSkill>()
         {
+            new RealmHonorSkill(ERealmHonorCategory.Artisan, ERealmHonorSkills.Artisan_UnlockCraftingQuests, "Unlock Crafting Quests", "-"),
+            new RealmHonorSkill(ERealmHonorCategory.Artisan, ERealmHonorSkills.Artisan_IncreaseCraftingSpeed, "Increase Crafting Speed", "-"),
+            new RealmHonorSkill(ERealmHonorCategory.Artisan, ERealmHonorSkills.Artisan_IncreaseCraftSuccess, "Increase Craft Success", "-"),
+
+            new RealmHonorSkill(ERealmHonorCategory.Huntsman, ERealmHonorSkills.Huntsman_IncreaseLootChance, "Increase Loot Chance", "-"),
+            new RealmHonorSkill(ERealmHonorCategory.Huntsman, ERealmHonorSkills.Huntsman_TinderBox, "Tinder", "-"),
+            new RealmHonorSkill(ERealmHonorCategory.Huntsman, ERealmHonorSkills.Huntsman_LootExamine, "Loot Examine", "-"),
+             
+
+
+            /*
             new RealmHonorSkill(ERealmHonorSkills.Mobility_HorseSpeed, "Faster", $"Increases your Horse speed by 20%"),
             new RealmHonorSkill(ERealmHonorSkills.Mobility_ReleaseCity, "City", $"Unlocks the /release city command"),
             new RealmHonorSkill(ERealmHonorSkills.Mobility_GriffonRoutes, "Fly", $"Unlocks Griffon routes"),
@@ -70,7 +108,7 @@ namespace DOL.GS
             new RealmHonorSkill(ERealmHonorSkills.Crafting_CraftSuccess, "Success", $"Increases the chance of successfully crafting an item"),
             new RealmHonorSkill(ERealmHonorSkills.Crafting_Masterpiece, "Masterpiece", $"Increases the chance of getting a masterpiece"),
             new RealmHonorSkill(ERealmHonorSkills.Crafting_GlowSkinPattern, "GlowSkinPattern,", $"Unlock the chance to obtain a glow or skin pattern from an item upon salvaging it ("),
-        };
+        */};
 
 
     }

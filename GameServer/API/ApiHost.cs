@@ -375,6 +375,11 @@ namespace DOL.GS.API
             api.MapGet("/quests/get", async c => await GetQuests.Handle(c));
             api.MapPost("/quests/finish", async c => await FinishQuest.Handle(c));
 
+
+            api.MapGet("/realmhonor/all-skills", async c => await GetAllSKills.Handle(c));
+            api.MapGet("/realmhonor/player-skills", async c => await PlayerSkills.Handle(c));
+            api.MapPost("/realmhonor/purchase-skill", async c => await PurchaseSkill.Handle(c));
+
             api.MapGet("/player/{name}/gold-sources", async c =>
             {
 

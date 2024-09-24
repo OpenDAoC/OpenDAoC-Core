@@ -137,9 +137,10 @@ namespace DOL.GS.Commands
 					}
                 case "reload":
 					{
+						client.Player.Say("reload");
 						GameKeepDoor keepDoor = client.Player.TargetObject as GameKeepDoor;
 						DbKeepPosition dbPosition = GameServer.Database.FindObjectByKey<DbKeepPosition>(keepDoor.KeepPositionID);
-						client.Player.Debug($"DbPosition {dbPosition.XOff}, {dbPosition.YOff}, {dbPosition.ZOff}, {dbPosition.HOff}");
+						client.Player.Debug($"DbPosition {dbPosition.ObjectId} {dbPosition.XOff}, {dbPosition.YOff}, {dbPosition.ZOff}, {dbPosition.HOff}");
 
 						PositionMgr.LoadKeepItemPosition(dbPosition, keepDoor);
 						client.Player.Debug($"Done");

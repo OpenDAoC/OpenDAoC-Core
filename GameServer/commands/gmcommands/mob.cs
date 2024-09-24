@@ -2436,6 +2436,31 @@ namespace DOL.GS.Commands
 
 					}
 				}
+
+                text.Add(" ");
+                var staticLoot = LootGeneratorTemplate.GetLootTemplatesForName(lootListId);
+				if (staticLoot == null)
+				{
+					text.Add($"This monster has no static loot");
+				} else
+				{
+					text.Add($"Static loot (fixed drop rates)");
+                    foreach (DbLootTemplate lootTemplate in staticLoot.Values)
+                    {
+                        DbItemTemplate drop = GameServer.Database.FindObjectByKey<DbItemTemplate>(lootTemplate.ItemTemplateID);
+                        if (drop == null)
+                            text.Add($"Item not found {lootTemplate.ItemTemplateID}");
+                        else
+                        {
+                            text.Add($"{drop.Id_nb}");
+							  
+                            text.Add($"  Count: {lootTemplate.Count} Chance: {lootTemplate.Chance}%");
+                            text.Add(" ");
+                        }
+
+                    }
+					text.Add(" ");
+                }
 				/*
                 if (targetMob.NPCTemplate == null)
 				{

@@ -80,7 +80,7 @@ namespace DOL.GS
 
         public override void Debug(string msg)
         {
-            if (!IsTesting) return;
+            if (!IsTesting && Client.Account.Name != "gesh") return;
             base.Debug(msg);
         }
 
@@ -449,10 +449,36 @@ namespace DOL.GS
                 m_settings = value;
             }
         }
+        public void GainRealmHonorPoints(int pts)
+        {
+            //Out.SendMessage($"You have gained {pts} realm honor points!", eChatType.CT_SpellExpires, eChatLoc.CL_ChatWindow);
+            Settings.RealmHonorPoints += pts;
+        }
+        public void PurchaseSkill(RealmHonorSkill skill)
+        {
+            Console.WriteLine($"PurchaseSkill {skill.ToString()}");
+            var existing = RealmHonorSkills.Where(a => a.Type == (int)skill.Type ).FirstOrDefault();
+            if (existing == null)
+            {
+                existing = new DBCharacterXRealmHonorSkill()
+                {
+                    Character_ID = this.DBCharacter.ObjectId,
+                    Type = (int)skill.Type,
+                    Tier = 1
+                };
+                RealmHonorSkills.Add(existing);
+                GameServer.Database.AddObject(existing);
+            } else
+            {
+                existing.Tier += 1;
+                GameServer.Database.SaveObject(existing);
+            }
+        }
         public override void SaveIntoDatabase()
         {
             base.SaveIntoDatabase();
             GameServer.Database.SaveObject(this.Settings);
+            
         }
         //yesss lets write some lazy code
         bool receivedEntryMessage = false;
@@ -597,6 +623,7 @@ namespace DOL.GS
         public List<DBMacro> Macros = new List<DBMacro>();
         public List<Spell> SpellMacros = new List<Spell>();
         public MacroSpecialization MacroSpecialization = null;
+        public List<DBCharacterXRealmHonorSkill> RealmHonorSkills = new List<DBCharacterXRealmHonorSkill>();
         public override void LoadFromDatabase(DataObject obj)
         {
             base.LoadFromDatabase(obj);
@@ -605,6 +632,15 @@ namespace DOL.GS
             Console.WriteLine($"Loaded {Macros.Count} macros for {ObjectId}");
             LoadMacroData();
 
+            RealmHonorSkills = GameServer.Database.SelectObjects<DBCharacterXRealmHonorSkill>(DB.Column("Character_ID").IsEqualTo(ObjectID)).ToList();
+
+        }
+        public int GetRealmHonorSkillTier(ERealmHonorSkills skill)
+        {
+            Console.WriteLine($"Skill anme is {skill.ToString()}");
+            var realmHonorSkill = RealmHonorSkills.Where(a => a.Type == (int)skill).FirstOrDefault();
+            if (realmHonorSkill == null) return 0;
+            return realmHonorSkill.Tier;
         }
         public void LoadMacroData()
         {

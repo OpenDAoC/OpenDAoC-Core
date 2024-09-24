@@ -203,7 +203,7 @@ namespace DOL.GS.Commands
                     int yOffset = 0;
                     int zoneID = 0;
 
-                    if (Util.Chance(5) && !questSteps.Exists(a => a.RequirementType == EPlayerAction.EnhanceItem.GetStringValue()))
+                    if (Util.Chance(5) && !questSteps.Exists(a => a.RequirementType == EPlayerAction.EnhanceItem.GetStringValue()) && dbQuest.MinLevel < 45)
                     {
                         stepAction = EPlayerAction.EnhanceItem;
                         count = Util.Random(1, 3);
