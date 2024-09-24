@@ -24,7 +24,8 @@ namespace DOL.GS.Spells
 		protected const byte MAX_DELVE_RECURSION = 5;
 
 		// Maximum number of Concentration spells that a single caster is allowed to cast.
-		private const int MAX_CONC_SPELLS = 50;
+		private const int MAX_CONC_SPELLS = 20;
+		private const int PULSING_SPELL_END_OF_CAST_MESSAGE_INTERVAL = 2000;
 
 		// Array of pulse spell groups allowed to exist with others.
 		// Used to allow players to have more than one pulse spell refreshing itself automatically.
@@ -46,10 +47,13 @@ namespace DOL.GS.Spells
 		/// </summary>
 		protected bool m_startReuseTimer = true;
 
+		private QuickCastECSGameEffect _quickcast;
 		private long _castStartTick;
 		private long _castEndTick;
 		private long _calculatedCastTime;
+		private long _puslingSpellLastEndOfCastMessage;
 
+		public bool IsQuickCasting => _quickcast != null;
 		public long CastStartTick => _castStartTick;
 		public bool StartReuseTimer => m_startReuseTimer;
 
@@ -322,12 +326,12 @@ namespace DOL.GS.Spells
 			if (Spell.MoveCast)
 				return;
 
-			if (Caster is GamePlayer)
+			if (Caster is GamePlayer playerCaster)
 			{
-				if (CastState != eCastState.Focusing)
-					(Caster as GamePlayer).Out.SendMessage(LanguageMgr.GetTranslation((Caster as GamePlayer).Client, "SpellHandler.CasterMove"), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+				if (CastState is not eCastState.Focusing)
+					playerCaster.Out.SendMessage(LanguageMgr.GetTranslation(playerCaster.Client, "SpellHandler.CasterMove"), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 				else
-					Caster.CancelFocusSpell(true);
+					CancelFocusSpells(true);
 			}
 
 			InterruptCasting();
@@ -375,7 +379,7 @@ namespace DOL.GS.Spells
 
 			if (Caster.effectListComponent.ContainsEffectForEffectType(eEffect.MasteryOfConcentration)
 				|| Caster.effectListComponent.ContainsEffectForEffectType(eEffect.FacilitatePainworking)
-				|| Caster.effectListComponent.ContainsEffectForEffectType(eEffect.QuickCast))
+				|| IsQuickCasting)
 				return false;
 
 			// Only interrupt if we're under 50% of the way through the cast.
@@ -477,11 +481,10 @@ namespace DOL.GS.Spells
 
 			if (m_spell.IsPulsing && m_spell.Frequency > 0)
 			{
-				if (m_caster.ActivePulseSpells.TryRemove(m_spell.SpellType, out Spell _))
-				{
-					ECSPulseEffect effect = EffectListService.GetPulseEffectOnTarget(m_caster, m_spell);
-					EffectService.RequestImmediateCancelConcEffect(effect);
+				ECSPulseEffect effect = EffectListService.GetPulseEffectOnTarget(m_caster, m_spell);
 
+				if (EffectService.RequestImmediateCancelConcEffect(effect))
+				{
 					if (m_spell.InstrumentRequirement == 0)
 						MessageToCaster("You cancel your effect.", eChatType.CT_Spell);
 					else
@@ -491,14 +494,15 @@ namespace DOL.GS.Spells
 				}
 			}
 
-			m_caster.CancelFocusSpell();
+			CancelFocusSpells(false);
+			_quickcast = EffectListService.GetAbilityEffectOnTarget(m_caster, eEffect.QuickCast) as QuickCastECSGameEffect;
 
-			var quickCast = EffectListService.GetAbilityEffectOnTarget(m_caster, eEffect.QuickCast);
+			if (IsQuickCasting)
+				_quickcast.ExpireTick = GameLoop.GameLoopTime + _quickcast.Duration;
 
-			if (quickCast != null)
-				quickCast.ExpireTick = GameLoop.GameLoopTime + quickCast.Duration;
+			GamePlayer playerCaster = m_caster as GamePlayer;
 
-			if (m_caster is GamePlayer playerCaster)
+			if (playerCaster != null)
 			{
 				long nextSpellAvailTime = m_caster.TempProperties.GetProperty<long>(GamePlayer.NEXT_SPELL_AVAIL_TIME_BECAUSE_USE_POTION);
 
@@ -529,13 +533,15 @@ namespace DOL.GS.Spells
 			if (Spell.Range > 0)
 			{
 				SelectiveBlindnessEffect SelectiveBlindness = Caster.EffectList.GetOfType<SelectiveBlindnessEffect>();
+
 				if (SelectiveBlindness != null)
 				{
 					GameLiving EffectOwner = SelectiveBlindness.EffectSource;
-					if(EffectOwner==Target)
+
+					if (EffectOwner==Target)
 					{
-						if (m_caster is GamePlayer && !quiet)
-							((GamePlayer)m_caster).Out.SendMessage(string.Format("{0} is invisible to you!", Target.GetName(0, true)), eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
+						if (playerCaster != null && !quiet)
+							playerCaster.Out.SendMessage(string.Format("{0} is invisible to you!", Target.GetName(0, true)), eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
 
 						return false;
 					}
@@ -583,9 +589,9 @@ namespace DOL.GS.Spells
 				{
 					interruptRemainingDuration /= 1000 + 1;
 
-					if (m_caster is GamePlayer)
+					if (playerCaster != null)
 					{
-						if (!m_caster.effectListComponent.ContainsEffectForEffectType(eEffect.QuickCast) &&
+						if (!IsQuickCasting &&
 							!m_caster.effectListComponent.ContainsEffectForEffectType(eEffect.MasteryOfConcentration))
 						{
 							if (!quiet)
@@ -766,8 +772,11 @@ namespace DOL.GS.Spells
 				}
 			}
 
-			//Ryan: don't want mobs to have reductions in mana
-			if (Spell.Power != 0 && m_caster is GamePlayer && (m_caster as GamePlayer).CharacterClass.ID != (int)eCharacterClass.Savage && m_caster.Mana < PowerCost(Target) && EffectListService.GetAbilityEffectOnTarget(Caster, eEffect.QuickCast) == null && Spell.SpellType != eSpellType.Archery)
+			if (Spell.Power != 0 &&
+				(playerCaster == null || (eCharacterClass) playerCaster.CharacterClass.ID is not eCharacterClass.Savage) &&
+				m_caster.Mana < PowerCost(Target) &&
+				!IsQuickCasting &&
+				Spell.SpellType is not eSpellType.Archery)
 			{
 				if (!quiet)
 					MessageToCaster("You don't have enough power to cast that!", eChatType.CT_SpellResisted);
@@ -775,28 +784,29 @@ namespace DOL.GS.Spells
 				return false;
 			}
 
-			if (m_caster is GamePlayer && m_spell.Concentration > 0)
+			if (playerCaster != null && m_spell.Concentration > 0)
 			{
 				if (m_caster.Concentration < m_spell.Concentration)
 				{
 					if (!quiet)
 						MessageToCaster("This spell requires " + m_spell.Concentration + " concentration points to cast!", eChatType.CT_SpellResisted);
+
 					return false;
 				}
 
 				var maxConc = MAX_CONC_SPELLS;
 
 				//self buff charge IDs should not count against conc cap
-				if (m_caster is GamePlayer p)
+				maxConc += playerCaster.effectListComponent.ConcentrationEffects.Count(concentrationEffect =>
 				{
-					maxConc += p.effectListComponent.ConcentrationEffects.Count(concentrationEffect => concentrationEffect.SpellHandler?.Spell?.ID != null 
-																				&& p.SelfBuffChargeIDs.Contains(concentrationEffect.SpellHandler.Spell.ID));
-				}
+					return concentrationEffect.SpellHandler?.Spell?.ID != null && playerCaster.SelfBuffChargeIDs.Contains(concentrationEffect.SpellHandler.Spell.ID);
+				});
 
 				if (m_caster.effectListComponent.ConcentrationEffects.Count >= maxConc)
 				{
 					if (!quiet)
 						MessageToCaster($"You can only cast up to {MAX_CONC_SPELLS} simultaneous concentration spells!", eChatType.CT_SpellResisted);
+
 					return false;
 				}
 			}
@@ -852,22 +862,28 @@ namespace DOL.GS.Spells
 		/// </summary>
 		public virtual bool CheckEndCast(GameLiving target)
 		{
+			bool verbose = CheckVerbosity();
+
 			if (IsSummoningSpell && Caster.CurrentRegion.IsCapitalCity)
 			{
 				// Message: You can't summon here!
-				ChatUtil.SendErrorMessage(Caster as GamePlayer, "GamePlayer.CastEnd.Fail.BadRegion", null);
+				if (verbose)
+					ChatUtil.SendErrorMessage(Caster as GamePlayer, "GamePlayer.CastEnd.Fail.BadRegion", null);
+
 				return false;
 			}
 			
 			if (Caster != target && Caster is GameNPC casterNPC && Caster is not NecromancerPet)
 				casterNPC.TurnTo(target);
 
-			if (m_caster.ObjectState != GameObject.eObjectState.Active)
+			if (m_caster.ObjectState is not GameObject.eObjectState.Active)
 				return false;
 
 			if (!m_caster.IsAlive)
 			{
-				MessageToCaster("You are dead and can't cast!", eChatType.CT_System);
+				if (verbose)
+					MessageToCaster("You are dead and can't cast!", eChatType.CT_System);
+
 				return false;
 			}
 
@@ -875,71 +891,67 @@ namespace DOL.GS.Spells
 			{
 				if (!CheckInstrument())
 				{
-					MessageToCaster("You are not wielding the right type of instrument!", eChatType.CT_SpellResisted);
+					if (verbose)
+						MessageToCaster("You are not wielding the right type of instrument!", eChatType.CT_SpellResisted);
+
 					return false;
 				}
             }
             else if (m_caster.IsSitting && CanCastWhileSitting == false)
             {
 				// Purge can be cast while sitting but only if player has negative effect that doesn't allow standing up (like stun or mez).
-				MessageToCaster("You can't cast while sitting!", eChatType.CT_SpellResisted);
+				if (verbose)
+					MessageToCaster("You can't cast while sitting!", eChatType.CT_SpellResisted);
+
 				return false;
 			}
 
-			if (m_spell.Target == eSpellTarget.AREA)
+			if (m_spell.Target is eSpellTarget.AREA)
 			{
 				if (!m_caster.IsWithinRadius(m_caster.GroundTarget, CalculateSpellRange()))
 				{
-					MessageToCaster("Your area target is out of range. Select a closer target.", eChatType.CT_SpellResisted);
+					if (verbose)
+						MessageToCaster("Your area target is out of range. Select a closer target.", eChatType.CT_SpellResisted);
+
 					return false;
 				}
 			}
-			else if (m_spell.Target != eSpellTarget.SELF && m_spell.Target != eSpellTarget.GROUP && m_spell.Target != eSpellTarget.CONE && m_spell.Range > 0)
+			else if (m_spell.Target is not eSpellTarget.SELF && m_spell.Target is not eSpellTarget.GROUP && m_spell.Target is not eSpellTarget.CONE && m_spell.Range > 0)
 			{
-				if (m_spell.Target != eSpellTarget.PET)
+				if (m_spell.Target is not eSpellTarget.PET)
 				{
 					// All other spells that need a target.
-					if (target == null || target.ObjectState != GameObject.eObjectState.Active)
+					if (target == null || target.ObjectState is not GameObject.eObjectState.Active)
 					{
-						if (Caster is GamePlayer)
+						if (verbose)
 							MessageToCaster("You must select a target for this spell!", eChatType.CT_SpellResisted);
 
 						return false;
 					}
+				}
 
-					if (!m_caster.IsWithinRadius(target, CalculateSpellRange()))
-					{
-						if (Caster is GamePlayer)
-							MessageToCaster("That target is too far away!", eChatType.CT_SpellResisted);
+				if (!m_caster.IsWithinRadius(target, CalculateSpellRange()))
+				{
+					if (verbose)
+						MessageToCaster("That target is too far away!", eChatType.CT_SpellResisted);
 
-						return false;
-					}
+					return false;
 				}
 
 				switch (m_spell.Target)
 				{
 					case eSpellTarget.ENEMY:
 					{
-						if (m_spell.SpellType == eSpellType.Charm)
+						if (m_spell.SpellType is eSpellType.Charm)
 							break;
 
-						if (m_spell.SpellType != eSpellType.PetSpell)
+						if (m_spell.SpellType is not eSpellType.PetSpell)
 						{
 							// The target must be visible and in front of the caster
 							if (target.IsStealthed || !HasLos || !Caster.IsObjectInFront(target, 180, Caster.TargetInViewAlwaysTrueMinRange))
 							{
-								// Avoid flute mez's chat log spam.
-								if (m_spell.IsPulsing && m_spell.SpellType == eSpellType.Mesmerize)
-								{
-									MesmerizeSpellHandler mesmerizeSpellHandler = this as MesmerizeSpellHandler;
-
-									if (GameLoop.GameLoopTime - mesmerizeSpellHandler.FluteMezLastEndOfCastMessage < MesmerizeSpellHandler.FLUTE_MEZ_END_OF_CAST_MESSAGE_INTERVAL)
-										return false;
-
-									mesmerizeSpellHandler.FluteMezLastEndOfCastMessage = GameLoop.GameLoopTime;
-								}
-								
-								MessageToCaster("You can't see your target from here!", eChatType.CT_SpellResisted);
+								if (verbose)
+									MessageToCaster("You can't see your target from here!", eChatType.CT_SpellResisted);
 
 								return false;
 							}
@@ -954,17 +966,9 @@ namespace DOL.GS.Spells
 					{
 						if (target.IsAlive || !GameServer.ServerRules.IsSameRealm(Caster, target, true))
 						{
-							MessageToCaster("This spell only works on dead members of your realm!", eChatType.CT_SpellResisted);
-							return false;
-						}
+							if (verbose)
+								MessageToCaster("This spell only works on dead members of your realm!", eChatType.CT_SpellResisted);
 
-						break;
-					}
-					case eSpellTarget.PET:
-					{
-						if (!m_caster.IsWithinRadius(target, CalculateSpellRange()))
-						{
-							MessageToCaster("That target is too far away!", eChatType.CT_SpellResisted);
 							return false;
 						}
 
@@ -973,31 +977,56 @@ namespace DOL.GS.Spells
 				}
 			}
 
-			if (m_caster.Mana <= 0 && Spell.Power > 0 && Spell.SpellType != eSpellType.Archery)
+			if (m_caster.Mana <= 0 && Spell.Power > 0 && Spell.SpellType is not eSpellType.Archery)
 			{
-				MessageToCaster("You have exhausted all of your power and cannot cast spells!", eChatType.CT_SpellResisted);
+				if (verbose)
+					MessageToCaster("You have exhausted all of your power and cannot cast spells!", eChatType.CT_SpellResisted);
+
 				return false;
 			}
 
-			if (Spell.Power > 0 && m_caster.Mana < PowerCost(target) && EffectListService.GetAbilityEffectOnTarget(Caster, eEffect.QuickCast) == null && Spell.SpellType != eSpellType.Archery)
+			if (Spell.Power > 0 && m_caster.Mana < PowerCost(target) && !IsQuickCasting && Spell.SpellType is not eSpellType.Archery)
 			{
-				MessageToCaster("You don't have enough power to cast that!", eChatType.CT_SpellResisted);
+				if (verbose)
+					MessageToCaster("You don't have enough power to cast that!", eChatType.CT_SpellResisted);
+
 				return false;
 			}
 
-			if (m_caster is GamePlayer && m_spell.Concentration > 0 && m_caster.Concentration < m_spell.Concentration)
+			if (m_caster is GamePlayer && m_spell.Concentration > 0)
 			{
-				MessageToCaster("This spell requires " + m_spell.Concentration + " concentration points to cast!", eChatType.CT_SpellResisted);
-				return false;
-			}
+				if (m_caster.Concentration < m_spell.Concentration)
+				{
+					if (verbose)
+						MessageToCaster("This spell requires " + m_spell.Concentration + " concentration points to cast!", eChatType.CT_SpellResisted);
 
-			if (m_caster is GamePlayer && m_spell.Concentration > 0 && m_caster.effectListComponent.ConcentrationEffects.Count >= MAX_CONC_SPELLS)
-			{
-				MessageToCaster($"You can only cast up to {MAX_CONC_SPELLS} simultaneous concentration spells!", eChatType.CT_SpellResisted);
-				return false;
+					return false;
+				}
+
+				if (m_caster.effectListComponent.ConcentrationEffects.Count >= MAX_CONC_SPELLS)
+				{
+					if (verbose)
+						MessageToCaster($"You can only cast up to {MAX_CONC_SPELLS} simultaneous concentration spells!", eChatType.CT_SpellResisted);
+
+					return false;
+				}
 			}
 
 			return true;
+
+			bool CheckVerbosity()
+			{
+				if (!m_spell.IsPulsing)
+					return true;
+
+				if (GameLoop.GameLoopTime - _puslingSpellLastEndOfCastMessage >= PULSING_SPELL_END_OF_CAST_MESSAGE_INTERVAL)
+				{
+					_puslingSpellLastEndOfCastMessage = GameLoop.GameLoopTime;
+					return true;
+				}
+
+				return false;
+			}
 		}
 
 		public virtual bool CheckDuringCast(GameLiving target)
@@ -1098,7 +1127,7 @@ namespace DOL.GS.Spells
 
 					if (ServiceUtils.ShouldTick(_castEndTick))
 					{
-						if (!m_spell.IsPulsing || m_spell.SpellType != eSpellType.Mesmerize)
+						if (!m_spell.IsPulsing)
 							CastState = CheckEndCast(Target) ? eCastState.Finished : eCastState.Interrupted;
 						else if (CheckEndCast(Target))
 							CastState = eCastState.Finished;
@@ -1210,7 +1239,7 @@ namespace DOL.GS.Spells
 			}
 
 			// Doubled power usage if using QuickCast.
-			if (EffectListService.GetAbilityEffectOnTarget(Caster, eEffect.QuickCast) != null && Spell.CastTime > 0)
+			if (IsQuickCasting && Spell.CastTime > 0)
 				powerCost *= 2;
 
 			return (int) powerCost;
@@ -1253,7 +1282,7 @@ namespace DOL.GS.Spells
 		/// <returns>effective casting time in milliseconds</returns>
 		public virtual int CalculateCastingTime()
 		{
-			return m_caster.CalculateCastingTime(m_spellLine, m_spell);
+			return m_caster.CalculateCastingTime(this);
 		}
 
 		#region animations
@@ -1387,11 +1416,9 @@ namespace DOL.GS.Spells
 						EffectService.RequestImmediateCancelConcEffect(effect);
 				}            
 
-                if (m_spell.SpellType != eSpellType.Mesmerize)
-				{
+				// Prevent `EffectListService` from pulsing flute mez, since it won't handle it correctly.
+				if (m_spell.SpellType is not eSpellType.Mesmerize)
 					PulseEffect = CreateECSPulseEffect(Caster, CasterEffectiveness);
-					Caster.ActivePulseSpells.AddOrUpdate(m_spell.SpellType, m_spell, (x, y) => m_spell);
-				}
 			}
 
 			if (playerWeapon != null)
@@ -1419,50 +1446,68 @@ namespace DOL.GS.Spells
 			//set the time when casting to can not quickcast during a minimum time
 			if (playerCaster != null)
 			{
-				QuickCastECSGameEffect quickcast = (QuickCastECSGameEffect)EffectListService.GetAbilityEffectOnTarget(m_caster, eEffect.QuickCast);
-				if (quickcast != null && Spell.CastTime > 0)
+				if (IsQuickCasting && Spell.CastTime > 0)
 				{
 					m_caster.TempProperties.SetProperty(GamePlayer.QUICK_CAST_CHANGE_TICK, m_caster.CurrentRegion.Time);
 					playerCaster.DisableSkill(SkillBase.GetAbility(Abilities.Quickcast), QuickCastAbilityHandler.DISABLE_DURATION);
-					//EffectService.RequestImmediateCancelEffect(quickcast, false);
-					quickcast.Cancel(false);
+					_quickcast.Cancel(false);
 				}
 			}
 
 			if (m_ability != null)
 				m_caster.DisableSkill(m_ability.Ability, (m_spell.RecastDelay == 0 ? 3000 : m_spell.RecastDelay));
 
-			// disable spells with recasttimer (Disables group of same type with same delay)
-			if (m_spell.RecastDelay > 0 && m_startReuseTimer)
-			{
-				if (m_caster is GamePlayer)
-				{
-					ICollection<Tuple<Skill, int>> toDisable = new List<Tuple<Skill, int>>();
-					
-					GamePlayer gp_caster = m_caster as GamePlayer;
-					foreach (var skills in gp_caster.GetAllUsableSkills())
-						if (skills.Item1 is Spell &&
-							(((Spell)skills.Item1).ID == m_spell.ID || ( ((Spell)skills.Item1).SharedTimerGroup != 0 && ( ((Spell)skills.Item1).SharedTimerGroup == m_spell.SharedTimerGroup) ) ))
-							toDisable.Add(new Tuple<Skill, int>((Spell)skills.Item1, m_spell.RecastDelay));
-					
-					foreach (var sl in gp_caster.GetAllUsableListSpells())
-						foreach(var sp in sl.Item2)
-							if (sp is Spell &&
-								( ((Spell)sp).ID == m_spell.ID || ( ((Spell)sp).SharedTimerGroup != 0 && ( ((Spell)sp).SharedTimerGroup == m_spell.SharedTimerGroup) ) ))
-							toDisable.Add(new Tuple<Skill, int>((Spell)sp, m_spell.RecastDelay));
-					
-					m_caster.DisableSkills(toDisable);
-				}
-				else if (m_caster is GameNPC)
-					m_caster.DisableSkill(m_spell, m_spell.RecastDelay);
-			}
-
+			DisableSpellAndSpellsOfSameGroup();
 			int enduranceCost = CalculateEnduranceCost();
 
 			if (enduranceCost > 0)
 				m_caster.ChangeEndurance(m_caster, eEnduranceChangeType.Spell, -enduranceCost);
 
 			GameEventMgr.Notify(GameLivingEvent.CastFinished, m_caster, new CastingEventArgs(this, target, m_lastAttackData));
+		}
+
+		private void DisableSpellAndSpellsOfSameGroup()
+		{
+			if (m_spell.RecastDelay <= 0 || !m_startReuseTimer)
+				return;
+
+			if (m_caster is GamePlayer playerCaster)
+			{
+				List<Tuple<Skill, int>> toDisable = [];
+
+				foreach (Tuple<Skill, Skill> skill in playerCaster.GetAllUsableSkills())
+				{
+					if (IsSameSpellOrOfSameGroup(skill.Item1 as Spell))
+						toDisable.Add(new Tuple<Skill, int>(skill.Item1, m_spell.RecastDelay));
+				}
+
+				foreach (Tuple<SpellLine, List<Skill>> spellLine in playerCaster.GetAllUsableListSpells())
+				{
+					foreach (Skill skill in spellLine.Item2)
+					{
+						if (IsSameSpellOrOfSameGroup(skill as Spell))
+							toDisable.Add(new Tuple<Skill, int>(skill, m_spell.RecastDelay));
+					}
+				}
+
+				m_caster.DisableSkills(toDisable);
+			}
+			else if (m_caster is GameNPC)
+				m_caster.DisableSkill(m_spell, m_spell.RecastDelay);
+
+			bool IsSameSpellOrOfSameGroup(Spell otherSpell)
+			{
+				if (otherSpell == null)
+					return false;
+
+				if (otherSpell.ID == m_spell.ID)
+					return true;
+
+				if (otherSpell.SharedTimerGroup != 0 && (otherSpell.SharedTimerGroup == m_spell.SharedTimerGroup))
+					return true;
+
+				return false;
+			}
 		}
 
 		/// <summary>
@@ -1950,7 +1995,7 @@ namespace DOL.GS.Spells
 		{
 			if (Caster.IsMezzed || Caster.IsStunned)
 			{
-				Caster.CancelFocusSpell();
+				CancelFocusSpells(false);
 				return false;
 			}
 
@@ -1963,7 +2008,7 @@ namespace DOL.GS.Spells
 			{
 				if (Spell.IsFocus && (!Target.IsAlive || !Caster.IsWithinRadius(Target, Spell.Range)))
 				{
-					Caster.CancelFocusSpell();
+					CancelFocusSpells(false);
 					return false;
 				}
 
@@ -2383,21 +2428,24 @@ namespace DOL.GS.Spells
 		{
 			int spellLevel;
 
-			if (m_caster is GamePlayer playerCaster)
+			if (m_caster is not GamePlayer playerCaster ||
+				m_spellLine.KeyName is GlobalSpellsLines.Realm_Spells or GlobalSpellsLines.Reserved_Spells)
+			{
+				spellLevel = m_caster.EffectiveLevel;
+			}
+			else
 			{
 				spellLevel = Spell.Level + m_caster.GetModified(eProperty.SpellLevel);
 
 				if (spellLevel > playerCaster.MaxLevel)
 					spellLevel = playerCaster.MaxLevel;
 
-				if (m_spellLine.KeyName == GlobalSpellsLines.Combat_Styles_Effect || m_spellLine.KeyName.StartsWith(GlobalSpellsLines.Champion_Lines_StartWith))
+				if (m_spellLine.KeyName is GlobalSpellsLines.Combat_Styles_Effect || m_spellLine.KeyName.StartsWith(GlobalSpellsLines.Champion_Lines_StartWith))
 				{
 					AttackData lastAD = playerCaster.TempProperties.GetProperty<AttackData>("LastAttackData");
 					spellLevel = (lastAD != null && lastAD.Style != null) ? lastAD.Style.Level : Math.Min(playerCaster.MaxLevel, target.LevelToUse);
 				}
 			}
-			else
-				spellLevel = m_caster.EffectiveLevel;
 
 			/*
 			http://www.camelotherald.com/news/news_article.php?storyid=704
@@ -2416,8 +2464,8 @@ namespace DOL.GS.Spells
 			Note:  The last section about maintaining a chance to hit of 55% has been proven incorrect with live testing.
 			 */
 
-			// 12.5% resist rate based on live tests done for Uthgard.
-			double hitChance = 87.5 + (spellLevel - target.LevelToUse) / 2.0;
+            // 12.5% resist rate based on live tests done for Uthgard.
+            double hitChance = 87.5 + (spellLevel - target.LevelToUse) / 2.0;
 			hitChance += m_caster.GetModified(eProperty.ToHitBonus);
 
 			if (m_caster is not GamePlayer || target is not GamePlayer)
@@ -2616,19 +2664,33 @@ namespace DOL.GS.Spells
 			}
 		}
 
-		/// <summary>
-		/// Hold events for focus spells
-		/// </summary>
-		public virtual void FocusSpellAction(bool moving = false)
+		public virtual void CancelFocusSpells(bool moving)
 		{
 			CastState = eCastState.Cleanup;
+			bool cancelled = false;
 
-			Caster.ActivePulseSpells.TryRemove(m_spell.SpellType, out Spell _);
+			foreach (ECSGameSpellEffect pulseSpell in Caster.effectListComponent.GetSpellEffects(eEffect.Pulse))
+			{
+				if (!pulseSpell.SpellHandler.Spell.IsFocus)
+					continue;
 
-			if (moving)
-				MessageToCaster("You move and interrupt your focus!", eChatType.CT_Important);
-			else
-				MessageToCaster($"You lose your focus on your {Spell.Name} spell.", eChatType.CT_SpellExpires);
+				if (EffectService.RequestImmediateCancelEffect(pulseSpell))
+					cancelled = true;
+
+				foreach (ECSGameEffect petEffect in pulseSpell.SpellHandler.Target.effectListComponent.GetSpellEffects(eEffect.FocusShield))
+				{
+					if (petEffect.SpellHandler.Spell.IsFocus)
+						EffectService.RequestImmediateCancelEffect(petEffect);
+				}
+			}
+
+			if (cancelled)
+			{
+				if (moving)
+					MessageToCaster("You move and interrupt your focus!", eChatType.CT_Important);
+				else
+					MessageToCaster($"You lose your focus on your {Spell.Name} spell.", eChatType.CT_SpellExpires);
+			}
 		}
 
 		#endregion
@@ -2905,13 +2967,12 @@ namespace DOL.GS.Spells
 
 		#region various helpers
 
-		/// <summary>
-		/// Level mod for effect between target and caster if there is any
-		/// </summary>
-		/// <returns></returns>
-		public virtual double GetLevelModFactor()
+		public virtual double CalculateDamageVarianceOffsetFromLevelDifference(GameLiving caster)
 		{
-			return 0.02;  // Live testing done Summer 2009 by Bluraven, Tolakram  Levels 40, 45, 50, 55, 60, 65, 70
+			// Was previously 2% per level difference, but this didn't match live results at lower level.
+			// Assuming 2% was correct at level 50, it means it should be dynamic, either based on the caster's level of the target's.
+			// This new formula increases the modifier the lower the level of the caster is: 10% at level 0, 2% at level 50.
+			return (caster.Level - Target.Level) * (10 - caster.Level * 0.16) * 0.01;
 		}
 
 		/// <summary>
@@ -2922,72 +2983,62 @@ namespace DOL.GS.Spells
 		/// <param name="max">returns max variance</param>
 		public virtual void CalculateDamageVariance(GameLiving target, out double min, out double max)
 		{
-			if (m_spellLine.KeyName is GlobalSpellsLines.Item_Effects)
+			// Vanesyra lays out variance calculations here: https://www.ignboards.com/threads/melee-speed-melee-and-style-damage-or-why-pure-grothrates-are-wrong.452406879/page-3
+			// However, this results in an extremely low variance at low level without adjusting some parameters, and it doesn't seem to match live results.
+			// It's possible live changed how variance is calculated at some point, but this would need to be proven.
+
+			switch (m_spellLine.KeyName)
 			{
-				min = 0.75;
-				max = 1.0;
-				return;
+				// Further research should be done on these.
+				// The variance range is tied to the base damage calculation.
+				case GlobalSpellsLines.Mob_Spells:
+				case GlobalSpellsLines.Combat_Styles_Effect:
+				case GlobalSpellsLines.Nightshade:
+				{
+					// Mob spells are modified by acuity stats.
+					// Style effects use a custom damage calculation currently expecting the upper bound to be 1.0.
+					// Nightshade spells aren't tied to any trainable specialization and thus require a fixed variance.
+					// Lower bound is similar to what the variance calculation would return if we used 35 for the specialization and 50 for the target level.
+					max = 1.0;
+					min = 0.68;
+					return;
+				}
+				case GlobalSpellsLines.Item_Effects:
+				{
+					// Procs and charges normally aren't modified by any stat, but are shown to be able to do about 25% more damage than their base value.
+					max = 1.25;
+					min = UseMinVariance ? 1.25 : 0.85; // 0.68 * 1.25
+					return;
+				}
+				case GlobalSpellsLines.Reserved_Spells:
+				{
+					max = 1.0;
+					min = 1.0;
+					return;
+				}
+				default:
+				{
+					GameLiving casterToUse;
+
+					if (m_caster is NecromancerPet necromancerPet && necromancerPet.Brain is IControlledBrain brain)
+						casterToUse = brain.GetPlayerOwner();
+					else
+						casterToUse = m_caster;
+
+					double varianceOffset = CalculateDamageVarianceOffsetFromLevelDifference(casterToUse);
+					max = 1 + varianceOffset;
+
+					if (target.Level <= 0)
+						min = max;
+					else
+					{
+						min = (casterToUse.GetModifiedSpecLevel(m_spellLine.Spec) - 1) / (double) target.Level + varianceOffset;
+						min = Math.Clamp(min, 0.2, max);
+					}
+
+					return;
+				}
 			}
-
-			if (m_spellLine.KeyName is GlobalSpellsLines.Combat_Styles_Effect)
-			{
-				min = UseMinVariance ? 1.0 : 0.75;
-				max = 1.0;
-				return;
-			}
-
-			if (m_spellLine.KeyName is GlobalSpellsLines.Reserved_Spells)
-			{
-				min = 1.0;
-				max = 1.0;
-				return;
-			}
-
-			if (m_spellLine.KeyName is GlobalSpellsLines.Mob_Spells)
-			{
-				min = 0.75;
-				max = 1.0;
-				return;
-			}
-
-			/*
-			 * June 21st 2022 - Fen: Removing a lot of DoL code that should not be here for 1.65 calculations.
-			 *
-			 * Vanesyra lays out variance calculations here: https://www.ignboards.com/threads/melee-speed-melee-and-style-damage-or-why-pure-grothrates-are-wrong.452406879/page-3
-			 * Most importantly, variance should be .25 at its lowest, 1.0 at its max, and never exceed 1.0.
-			 *
-			 * Base DoL calculations were adding an extra 10-30% damage above 1.0, which has now been removed.
-			 */
-			int spec;
-			double bonusFromLevelDifference;
-			double targetLevel = Math.Max(1.0, target.Level); // Treat level 0 NPCs as if they were level 1.
-
-			if (m_caster is GamePlayer playerCaster)
-			{
-				spec = playerCaster.GetModifiedSpecLevel(m_spellLine.Spec);
-				bonusFromLevelDifference = GetLevelModFactor() * (m_caster.LevelToUse - targetLevel);
-			}
-			else if (m_caster is GameSummonedPet summonedPetCaster && summonedPetCaster.Brain is IControlledBrain brain)
-			{
-				// This should only be used by necromancer pets. But just in case, we're also handling summoned pets using spells that aren't from `GlobalSpellsLines.Mob_Spells`.
-				GameLiving owner = brain.GetLivingOwner();
-				spec = m_caster is NecromancerPet ? owner.GetModifiedSpecLevel(m_spellLine.Spec) : owner.LevelToUse;
-				bonusFromLevelDifference = GetLevelModFactor() * (owner.LevelToUse - targetLevel);
-			}
-			else
-			{
-				// We normally shouldn't be able to reach this point.
-				spec = 1;
-				bonusFromLevelDifference = 0;
-			}
-
-			spec = Math.Max(1, spec);
-
-			min = Math.Min(1, (spec - 1) / targetLevel) + bonusFromLevelDifference;
-			max = 1.0 + bonusFromLevelDifference;
-
-			max = Math.Max(0.25, max);
-			min = Math.Clamp(min, 0.2, max);
 		}
 
 		/// <summary>
@@ -3012,7 +3063,7 @@ namespace DOL.GS.Spells
 		/// capped to the npc level.  This uses player spec nukes to calculate damage cap.
 		/// NPC's level 50 and above are not capped
 		/// </summary>
-		public virtual double CapNPCSpellDamage(double damage, GameNPC npc)
+		public virtual double CapNpcSpellDamage(double damage, GameNPC npc)
 		{
 			if (npc.Level < 50)
 				return Math.Min(damage, 4.7 * npc.Level);
@@ -3027,100 +3078,74 @@ namespace DOL.GS.Spells
 		public virtual double CalculateDamageBase(GameLiving target)
 		{
 			double spellDamage = Spell.Damage;
-			bool listCaster = false;
 
 			if (Spell.SpellType is eSpellType.Lifedrain)
 				spellDamage *= 1 + Spell.LifeDrainReturn * 0.001;
 
-			// For pets, the stats of the owner have to be taken into account.
-			if (Caster is GameNPC npcCaster)
+			if (SpellLine.KeyName is GlobalSpellsLines.Combat_Styles_Effect)
 			{
-				if (npcCaster is GameSummonedPet summonedPet)
+				int weaponStat = Caster.GetWeaponStat(Caster.ActiveWeapon);
+				double weaponSkillScalar = (3 + 0.02 * weaponStat) / (1 + 0.005 * weaponStat);
+				spellDamage *= (Caster.GetWeaponSkill(Caster.ActiveWeapon) * weaponSkillScalar / 3.0 + 100) / 200.0;
+				return Math.Max(0, spellDamage);
+			}
+			else if (SpellLine.KeyName is GlobalSpellsLines.Item_Effects or GlobalSpellsLines.Mundane_Poisons)
+				return Math.Max(0, spellDamage);
+
+			// Stats are only partially transferred to the necromancer pet, so we don't use its intelligence at all.
+			// Other pets use their own stats and level.
+			GameLiving modifiedCaster = Caster is NecromancerPet necromancerPet ? necromancerPet.Owner : Caster;
+			double acuity = 0.0;
+			double specBonus = 0.0;
+
+			if (modifiedCaster is GameSummonedPet summonedPetCaster && summonedPetCaster.Brain is IControlledBrain brain)
+			{
+				acuity = modifiedCaster.GetModified(eProperty.Intelligence);
+				GamePlayer playerOwner = brain.GetPlayerOwner();
+
+				if (playerOwner != null)
 				{
-					if (summonedPet is NecromancerPet)
-					{
-						if (summonedPet.Owner is GamePlayer owner)
-						{
-							// Shouldn't the pet's intelligence be used, since stats are supposed to be transferred?
-							int manaStatValue = owner.GetModified((eProperty) owner.CharacterClass.ManaStat);
-							spellDamage *= (manaStatValue - owner.Level) * 0.005 + 1;
-							listCaster = true;
-						}
-					}
-					else
-					{
-						// There is no reason to cap pet spell damage if it's being scaled anyway.
-						if (Properties.PET_SCALE_SPELL_MAX_LEVEL <= 0)
-							spellDamage = CapPetSpellDamage(spellDamage, summonedPet.Owner);
-
-						int ownerIntMod = 125;
-
-						if (summonedPet.Owner is GamePlayer owner)
-							ownerIntMod += owner.GetModified((eProperty) owner.CharacterClass.ManaStat) / 2;
-
-						spellDamage *= (summonedPet.Intelligence + ownerIntMod) / 275.0;
-					}
-
-					// It won't have any effect if the spell is of `GlobalSpellsLines.Mob_Spells`.
-					int modSkill = summonedPet.Owner.GetModifiedSpecLevel(m_spellLine.Spec) - summonedPet.Owner.GetBaseSpecLevel(m_spellLine.Spec);
-					spellDamage *= 1 + modSkill * 0.005;
-				}
-				else
-				{
-					int manaStatValue = npcCaster.GetModified(eProperty.Intelligence);
-					spellDamage = CapNPCSpellDamage(spellDamage, npcCaster) * (manaStatValue + 200) / 275.0;
-					return Math.Max(0, spellDamage);
+					// There is no reason to cap pet spell damage if it's being scaled anyway.
+					if (Properties.PET_SCALE_SPELL_MAX_LEVEL <= 0)
+						spellDamage = CapPetSpellDamage(spellDamage, playerOwner);
 				}
 			}
-			else if (Caster is GamePlayer player)
+			else if (modifiedCaster is GameNPC npcCaster)
 			{
-				if (SpellLine.KeyName is GlobalSpellsLines.Combat_Styles_Effect)
+				acuity = modifiedCaster.GetModified(eProperty.Intelligence);
+				spellDamage = CapNpcSpellDamage(spellDamage, npcCaster);
+			}
+			else if (modifiedCaster is GamePlayer playerCaster)
+			{
+				switch ((eCharacterClass) playerCaster.CharacterClass.ID)
 				{
-					int weaponStat = player.GetWeaponStat(player.ActiveWeapon);
-					double weaponSkillScalar = (3 + 0.02 * weaponStat) / (1 + 0.005 * weaponStat);
-					spellDamage *= (player.GetWeaponSkill(player.ActiveWeapon) * weaponSkillScalar / 3.0 + 100) / 200.0;
-				}
-				else if (player.CharacterClass.ManaStat is not eStat.UNDEFINED &&
-					SpellLine.KeyName is not GlobalSpellsLines.Combat_Styles_Effect
-					and not GlobalSpellsLines.Mundane_Poisons
-					and not GlobalSpellsLines.Item_Effects &&
-					(eCharacterClass) player.CharacterClass.ID is not eCharacterClass.MaulerAlb
-					and not eCharacterClass.MaulerMid
-					and not eCharacterClass.MaulerHib
-					and not eCharacterClass.Vampiir)
-				{
-					int manaStatValue = player.GetModified((eProperty)player.CharacterClass.ManaStat);
-					spellDamage *= (manaStatValue - player.Level) * 0.005 + 1;
-					int modSkill = player.GetModifiedSpecLevel(m_spellLine.Spec) - player.GetBaseSpecLevel(m_spellLine.Spec);
-					spellDamage *= 1 + modSkill * 0.005;
-
-					// List casters get a little extra sauce.
-					switch ((eCharacterClass) player.CharacterClass.ID)
+					case eCharacterClass.MaulerAlb:
+					case eCharacterClass.MaulerMid:
+					case eCharacterClass.MaulerHib:
+					case eCharacterClass.Vampiir:
+						break;
+					case eCharacterClass.Nightshade:
 					{
-						case eCharacterClass.Wizard:
-						case eCharacterClass.Theurgist:
-						case eCharacterClass.Cabalist:
-						case eCharacterClass.Sorcerer:
-						case eCharacterClass.Necromancer:
-						case eCharacterClass.Eldritch:
-						case eCharacterClass.Enchanter:
-						case eCharacterClass.Mentalist:
-						case eCharacterClass.Animist:
-						case eCharacterClass.Valewalker:
-						case eCharacterClass.Runemaster:
-						case eCharacterClass.Spiritmaster:
-						case eCharacterClass.Bonedancer:
-						{
-							listCaster = true;
-							break;
-						}
+						// Special rule for Nightshade.
+						// Spell damage seems to be based on strength around 1.65, but the mana stat is dexterity.
+						// 1.62 made them benefit from Augmented Acuity, but the calculator isn't adding it to prevent melee damage from increasing too, so we have to do it here.
+						acuity = playerCaster.GetModified((eProperty) playerCaster.Strength) + playerCaster.AbilityBonus[eProperty.Acuity];
+						break;
+					}
+					default:
+					{
+						if (playerCaster.CharacterClass.ManaStat is not eStat.UNDEFINED)
+							acuity = playerCaster.GetModified((eProperty) playerCaster.CharacterClass.ManaStat);
+
+						specBonus = playerCaster.ItemBonus[SkillBase.SpecToSkill(m_spellLine.Spec)]; // Only item bonus increases damage.
+						break;
 					}
 				}
 			}
 
-			if (listCaster)
-				spellDamage *= 1.1;
-
+			// A nerf of about 10% to spell damage was supposedly applied around 2014. We are not applying it.
+			// This formula is also somewhat inaccurate. Even with that nerf applied, the intelligence modifier is too high when comparing damage on live at low level.
+			spellDamage *= (1 + acuity * 0.005) * (1 + specBonus * 0.005);
 			return Math.Max(0, spellDamage);
 		}
 
@@ -3146,16 +3171,16 @@ namespace DOL.GS.Spells
 				AttackResult = eAttackResult.HitUnstyled
 			};
 
+			GamePlayer playerCaster = Caster as GamePlayer;
+
 			CalculateDamageVariance(target, out double minVariance, out double maxVariance);
-			double spellDamage = CalculateDamageBase(target);
-			GamePlayer playerCaster = m_caster is GameSummonedPet pet ? pet.Owner as GamePlayer : m_caster as GamePlayer;
+			double baseDamage = CalculateDamageBase(target);
+			double spellDamage = baseDamage;
 			double effectiveness = CalculateDamageEffectiveness();
 
 			// Relic bonus is applied to damage directly instead of effectiveness (does not increase cap)
 			// This applies to bleeds. Is that intended?
-			if (playerCaster != null)
-				spellDamage *= 1.0 + RelicMgr.GetRelicBonusModifier(playerCaster.Realm, eRelicType.Magic);
-
+			spellDamage *= 1.0 + RelicMgr.GetRelicBonusModifier(Caster.Realm, eRelicType.Magic);
 			spellDamage *= effectiveness;
 
 			if (DistanceFallOff > 0)
@@ -3169,7 +3194,7 @@ namespace DOL.GS.Spells
 			double hitChance = CalculateToHitChance(ad.Target);
 			finalDamage = AdjustDamageForHitChance(finalDamage, hitChance);
 
-			if (m_caster is GamePlayer || (m_caster is GameNPC && (m_caster as GameNPC).Brain is IControlledBrain && m_caster.Realm != 0))
+			if (playerCaster != null || (Caster is GameNPC casterNpc && casterNpc.Brain is IControlledBrain && Caster.Realm != 0))
 			{
 				if (target is GamePlayer)
 					finalDamage *= Properties.PVP_SPELL_DAMAGE;
@@ -3198,15 +3223,19 @@ namespace DOL.GS.Spells
 				finalDamage = 0;
 
 			// DoTs can only crit with Wild Arcana. This is handled by the DoTSpellHandler directly.
-			int criticalChance = this is not DoTSpellHandler ? m_caster.SpellCriticalChance : 0;
+			int criticalChance = this is not DoTSpellHandler ? Math.Min(50, m_caster.SpellCriticalChance) : 0;
 			int criticalDamage = 0;
 			int randNum = Util.CryptoNextInt(0, 100);
-			int criticalCap = Math.Min(50, criticalChance);
 
-			if (Caster is GamePlayer spellCaster && spellCaster.UseDetailedCombatLog && criticalCap > 0)
-				spellCaster.Out.SendMessage($"spell crit chance: {criticalCap} random: {randNum}", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
+			if (playerCaster != null && playerCaster.UseDetailedCombatLog)
+			{
+				if (criticalChance > 0)
+					playerCaster.Out.SendMessage($"spell crit chance: {criticalChance:0.##} random: {randNum:0.##}", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
 
-			if (criticalCap > randNum && finalDamage > 0)
+				playerCaster.Out.SendMessage($"BaseDamage: {baseDamage:0.##} | Variance: {variance:0.##}", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
+			}
+
+			if (criticalChance > randNum && finalDamage > 0)
 			{
 				int criticalMax = ad.Target is GamePlayer ? (int) finalDamage / 2 : (int) finalDamage;
 				criticalDamage = Util.Random((int) finalDamage / 10, criticalMax);

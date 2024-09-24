@@ -5,7 +5,7 @@ using DOL.GS.PacketHandler;
 
 namespace DOL.GS.Spells
 {
-    [SpellHandlerAttribute("HereticDamageSpeedDecrease")]
+    [SpellHandler(eSpellType.HereticDamageSpeedDecrease)]
 	public class HereticDamageSpeedDecrease : HereticSpeedDecreaseSpellHandler
 	{
         protected int m_lastdamage = 0;
@@ -18,7 +18,7 @@ namespace DOL.GS.Spells
             base.FinishSpellCast(target);
         }
 
-        public override double GetLevelModFactor()
+        public override double CalculateDamageVarianceOffsetFromLevelDifference(GameLiving caster)
         {
             return 0;
         }

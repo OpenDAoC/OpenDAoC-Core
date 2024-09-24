@@ -136,12 +136,9 @@ namespace DOL.GS.Spells
     /// <summary>
     /// Mezz
     /// </summary>
-    [SpellHandlerAttribute("Mesmerize")]
+    [SpellHandler(eSpellType.Mesmerize)]
     public class MesmerizeSpellHandler : AbstractCCSpellHandler
     {
-        public const int FLUTE_MEZ_END_OF_CAST_MESSAGE_INTERVAL = 2000;
-        public long FluteMezLastEndOfCastMessage { get; set; } // Flute mez should probably have its own spell handler.
-
         public override ECSGameSpellEffect CreateECSEffect(ECSGameEffectInitParams initParams)
         {
             return new MezECSGameEffect(initParams);
@@ -226,7 +223,7 @@ namespace DOL.GS.Spells
     /// <summary>
     /// Stun
     /// </summary>
-    [SpellHandlerAttribute("Stun")]
+    [SpellHandler(eSpellType.Stun)]
     public class StunSpellHandler : AbstractCCSpellHandler
     {
         public override ECSGameSpellEffect CreateECSEffect(ECSGameEffectInitParams initParams)

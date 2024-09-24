@@ -44,46 +44,15 @@ namespace DOL.GS
 			set { m_lastInterruptMessage = value; }
 		}
 
+		public virtual double DualWieldDefensePenetrationFactor => 0.5;
+		public virtual double TwoHandedDefensePenetrationFactor => 0.5;
+
 		/// <summary>
 		/// Can this living accept any item regardless of tradable or droppable?
 		/// </summary>
 		public virtual bool CanTradeAnyItem
 		{
 			get { return false; }
-		}
-
-		/// <summary>
-		/// Chance to fumble an attack.
-		/// </summary>
-		public virtual double ChanceToFumble
-		{
-			get
-			{
-				double chanceToFumble = GetModified(eProperty.FumbleChance);
-				chanceToFumble *= 0.001;
-
-				if (chanceToFumble > 0.99) chanceToFumble = 0.99;
-				if (chanceToFumble < 0) chanceToFumble = 0;
-
-				return chanceToFumble;
-			}
-		}
-
-		/// <summary>
-		/// Chance to be missed by an attack.
-		/// </summary>
-		public virtual double ChanceToBeMissed
-		{
-			get
-			{
-				double chanceToBeMissed = GetModified(eProperty.MissHit);
-				chanceToBeMissed *= 0.001;
-
-				if (chanceToBeMissed > 0.99) chanceToBeMissed = 0.99;
-				if (chanceToBeMissed < 0) chanceToBeMissed = 0;
-
-				return chanceToBeMissed;
-			}
 		}
 
 		protected short m_race;
@@ -366,22 +335,6 @@ namespace DOL.GS
 			set => m_lastAttackedByEnemyTickPvP = value;
 		}
 
-		/// <summary>
-		/// Total damage RvR Value
-		/// </summary>
-		protected long m_damageRvRMemory;
-		/// <summary>
-		/// gets the DamageRvR Memory of this living (always 0 for Gameliving)
-		/// </summary>
-		public virtual long DamageRvRMemory
-		{
-			get { return 0; }
-			set
-			{
-				m_damageRvRMemory = 0;
-			}
-		}
-
         /// <summary>
         /// Gets the current attackspeed of this living in milliseconds
         /// </summary>
@@ -399,16 +352,19 @@ namespace DOL.GS
 			return false;
 		}
 
-        public virtual int CalculateCastingTime(SpellLine line, Spell spell)
+        public virtual int CalculateCastingTime(SpellHandler spellHandler)
         {
+            Spell spell = spellHandler.Spell;
+            SpellLine spellLine = spellHandler.SpellLine;
+
             if (spell.InstrumentRequirement != 0 ||
-                line.KeyName is GlobalSpellsLines.Item_Spells ||
-                line.KeyName.StartsWith(GlobalSpellsLines.Champion_Lines_StartWith))
+                spellLine.KeyName is GlobalSpellsLines.Item_Spells ||
+                spellLine.KeyName.StartsWith(GlobalSpellsLines.Champion_Lines_StartWith))
             {
                 return spell.CastTime;
             }
 
-            if (EffectListService.GetAbilityEffectOnTarget(this, eEffect.QuickCast) != null)
+            if (spellHandler.IsQuickCasting)
             {
                 // Most casters have access to the Quickcast ability (or the Necromancer equivalent, Facilitate Painworking).
                 // This ability will allow you to cast a spell without interruption.
@@ -1231,13 +1187,13 @@ namespace DOL.GS
 					evadeChance = 0.99;
 				
 				if (ad.AttackType is eAttackType.MeleeDualWield)
-					evadeChance *= 0.5;
+					evadeChance *= DualWieldDefensePenetrationFactor;
 			}
 
 			// Infiltrator RR5.
-			if (ad.Attacker is GamePlayer playerAttacker)
+			if (player != null)
 			{
-				OverwhelmEffect Overwhelm = playerAttacker.EffectList.GetOfType<OverwhelmEffect>();
+				OverwhelmEffect Overwhelm = player.EffectList.GetOfType<OverwhelmEffect>();
 
 				if (Overwhelm != null)
 					evadeChance = Math.Max(evadeChance - OverwhelmAbility.BONUS, 0);
@@ -1265,18 +1221,19 @@ namespace DOL.GS
 			//Also, before this comparison happens, the game looks to see if your opponent is in your forward arc  to determine that arc, make a 120 degree angle, and put yourself at the point.
 
 			double parryChance = 0;
+			GamePlayer player = this as GamePlayer;
 
 			if (ad.IsMeleeAttack)
 			{
 				BladeBarrierEffect BladeBarrier = null;
 				ECSGameEffect parryBuff = EffectListService.GetEffectOnTarget(this, eEffect.SavageBuff, eSpellType.SavageParryBuff);
 
-				if (this is GamePlayer player)
+				if (player != null)
 				{
 					// BladeBarrier overwrites all parrying, 90% chance to parry any attack, does not consider other bonuses to parry.
 					// They still need an active weapon to parry with BladeBarrier
 					BladeBarrier = player.EffectList.GetOfType<BladeBarrierEffect>();
-					
+
 					if (BladeBarrier != null && ActiveWeapon != null)
 						parryChance = 0.90;
 					else if (IsObjectInFront(ad.Attacker, 120))
@@ -1321,12 +1278,12 @@ namespace DOL.GS
 			}
 
 			if (ad.AttackType is eAttackType.MeleeTwoHand)
-				parryChance *= 0.5;
+				parryChance *= TwoHandedDefensePenetrationFactor;
 
 			// Infiltrator RR5.
-			if (ad.Attacker is GamePlayer attackerPlayer)
+			if (player != null)
 			{
-				OverwhelmEffect Overwhelm = attackerPlayer.EffectList.GetOfType<OverwhelmEffect>();
+				OverwhelmEffect Overwhelm = player.EffectList.GetOfType<OverwhelmEffect>();
 
 				if (Overwhelm != null)
 					parryChance = Math.Max(parryChance - OverwhelmAbility.BONUS, 0);
@@ -1421,7 +1378,7 @@ namespace DOL.GS
 				}
 
 				if (ad.AttackType is eAttackType.MeleeDualWield)
-					blockChance *= 0.5;
+					blockChance *= DualWieldDefensePenetrationFactor;
 			}
 
 			// Infiltrator RR5.
@@ -1456,27 +1413,6 @@ namespace DOL.GS
 			base.TakeDamage(source, damageType, damageAmount, criticalAmount);
 
 			double damageDealt = damageAmount + criticalAmount;
-
-			#region PVP DAMAGE
-
-			// Is this a GamePlayer behind the source?
-			if (source is GamePlayer || (source is GameNPC && (source as GameNPC).Brain is IControlledBrain && ((source as GameNPC).Brain as IControlledBrain).GetPlayerOwner() != null) || source is GameSiegeWeapon)
-			{
-				// Only apply to necropet.
-				if (this is NecromancerPet)
-				{
-					//And if a GamePlayer is behind
-					GamePlayer this_necro_pl = null;
-
-					if (this is GameNPC && (this as GameNPC).Brain is IControlledBrain)
-						this_necro_pl = ((this as GameNPC).Brain as IControlledBrain).GetPlayerOwner();
-
-					if (this_necro_pl != null && this_necro_pl.Realm != source.Realm && source.Realm != 0)
-						DamageRvRMemory += (long)damageDealt + (long)criticalAmount;
-				}
-			}
-
-			#endregion PVP DAMAGE
 
 			if (source != null && source is GameNPC)
 			{
@@ -1549,36 +1485,25 @@ namespace DOL.GS
 				}
 			}*/
 
-			bool wasAlive = IsAlive;
-
 			Health -= damageAmount + criticalAmount;
 
-			if (!IsAlive && wasAlive && isDeadOrDying == false)
-            {
-					if (Monitor.TryEnter(deadLock))
-					{
-						try
-						{
-						isDeadOrDying = true;
-						Die(source);
-						}
-						finally
-						{
-							Monitor.Exit(deadLock);
-						}
-					}
-					else
-					{
-					return;
-					}
-			}
-			else
+			if (!IsAlive && Monitor.TryEnter(dieLock) && !isDeadOrDying)
 			{
-				if (IsLowHealth)
-					Notify(GameLivingEvent.LowHealth, this, null);
+				isDeadOrDying = true;
+
+				try
+				{
+					Die(source);
+				}
+				finally
+				{
+					Monitor.Exit(dieLock);
+				}
 			}
 		}
-		object deadLock = new object();
+
+		object dieLock = new();
+
 		/// <summary>
 		/// Called on the attacker when attacking an enemy.
 		/// </summary>
@@ -1667,29 +1592,8 @@ namespace DOL.GS
 
 			// Don't cancel offensive focus spell
 			if (ad.AttackType != eAttackType.Spell)
-				CancelFocusSpell();
-        }
-
-        public void CancelFocusSpell(bool moving = false)
-        {
-            foreach (var pulseSpell in effectListComponent.GetSpellEffects(eEffect.Pulse))
-            {
-				if (pulseSpell.SpellHandler.Spell.IsFocus)
-                {
-					((SpellHandler)pulseSpell.SpellHandler).FocusSpellAction(moving);
-					EffectService.RequestImmediateCancelEffect(pulseSpell);
-					if (((SpellHandler)pulseSpell.SpellHandler).Target.effectListComponent.Effects.TryGetValue(eEffect.FocusShield, out var petEffect))
-                    {
-						if (petEffect is not null)
-                        {
-							//verify the effect is a focus shield and not a timer based damage shield
-							if (petEffect.FirstOrDefault().SpellHandler.Spell.IsFocus)
-								EffectService.RequestImmediateCancelEffect(petEffect.FirstOrDefault());
-						}
-					}
-				}
-            }
-        }
+				castingComponent.CancelFocusSpells(false);
+		}
 
 		/// <summary>
 		/// This method is called at the end of the attack sequence to
@@ -2778,22 +2682,7 @@ namespace DOL.GS
 			if (Health < MaxHealth)
 				ChangeHealth(this, eHealthChangeType.Regenerate, GetModified(eProperty.HealthRegenerationAmount));
 
-			bool atMaxHealth = Health >= MaxHealth;
-
-			if (this is NecromancerPet necroPet && necroPet.Brain is IControlledBrain necroBrain)
-			{
-				GamePlayer player = necroBrain.GetPlayerOwner();
-
-				if (player != null && DamageRvRMemory > 0)
-				{
-					if (atMaxHealth)
-						DamageRvRMemory = 0;
-					else
-						DamageRvRMemory -= Math.Max(GetModified(eProperty.HealthRegenerationAmount), 0);
-				}
-			}
-
-			if (atMaxHealth)
+			if (Health >= MaxHealth)
 			{
 				lock (m_xpGainers.SyncRoot)
 				{
@@ -2876,11 +2765,7 @@ namespace DOL.GS
 		public CastingComponent castingComponent;
 		public EffectListComponent effectListComponent;
 		public MovementComponent movementComponent;
-		public HealthComponent healthComponent;
 		public CraftComponent craftComponent;
-		//public DamageComponent damageComponent;
-		//public StatsComponent statsComponent;
-		//public SingleStatBuffComponent buffComponent;
 
 		#endregion
 
@@ -3877,6 +3762,7 @@ namespace DOL.GS
 			if (!base.RemoveFromWorld())
 				return false;
 
+			Health = 0; // So that `IsAlive` returns false too.
 			attackComponent.StopAttack();
 
 			foreach (GameObject attacker in attackComponent.Attackers.Keys)
@@ -4164,7 +4050,6 @@ namespace DOL.GS
 			castingComponent = CastingComponent.Create(this);
 			effectListComponent = new EffectListComponent(this);
 			movementComponent = MovementComponent.Create(this);
-			healthComponent = new HealthComponent(this);
 
 			m_guildName = string.Empty;
 			m_groundTarget = new Point3D(0, 0, 0);

@@ -1227,14 +1227,6 @@ namespace DOL.GS
         #endregion
 
         #region Combat timer
-        /// <summary>
-        /// gets the DamageRvR Memory of this player
-        /// </summary>
-        public override long DamageRvRMemory
-        {
-            get => m_damageRvRMemory;
-            set => m_damageRvRMemory = value;
-        }
 
         public override long LastAttackTickPvE
         {
@@ -2552,17 +2544,7 @@ namespace DOL.GS
             if (Health < MaxHealth)
                 ChangeHealth(this, eHealthChangeType.Regenerate, GetModified(eProperty.HealthRegenerationAmount));
 
-            bool atMaxHealth = Health >= MaxHealth;
-
-            if (DamageRvRMemory > 0)
-            {
-                if (atMaxHealth)
-                    DamageRvRMemory = 0;
-                else
-                    DamageRvRMemory -= Math.Max(GetModified(eProperty.HealthRegenerationAmount), 0);
-            }
-
-            if (atMaxHealth)
+            if (Health >= MaxHealth)
             {
                 lock (m_xpGainers.SyncRoot)
                 {
@@ -3793,7 +3775,7 @@ namespace DOL.GS
         /// <returns></returns>
         public virtual List<Tuple<Skill, Skill>> GetAllUsableSkills(bool update = false)
         {
-            List<Tuple<Skill, Skill>> results = new List<Tuple<Skill, Skill>>();
+            List<Tuple<Skill, Skill>> results = [];
 
             if (!update)
             {
@@ -3995,7 +3977,7 @@ namespace DOL.GS
             CharacterClass.OnSkillTrained(this, skill);
             RefreshSpecDependantSkills(true);
 
-            Out.SendUpdatePlayerSkills();
+            Out.SendUpdatePlayerSkills(true);
         }
 
         /// <summary>
@@ -4227,7 +4209,7 @@ namespace DOL.GS
                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainRealmPoints.GainedLevel"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 if (RealmLevel % 10 == 0)
                 {
-                    Out.SendUpdatePlayerSkills();
+                    Out.SendUpdatePlayerSkills(true);
                     Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainRealmPoints.GainedRank"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainRealmPoints.ReachedRank", (RealmLevel / 10) + 1), eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
                     Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainRealmPoints.NewRealmTitle", RealmRankTitle(Client.Account.Language)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -5413,7 +5395,7 @@ namespace DOL.GS
             Out.SendUpdatePlayer(); // Update player level
             Out.SendCharStatsUpdate(); // Update Stats and MaxHitpoints
             Out.SendCharResistsUpdate();
-            Out.SendUpdatePlayerSkills();
+            Out.SendUpdatePlayerSkills(true);
             Out.SendUpdatePoints();
             UpdatePlayerStatus();
 
@@ -5489,7 +5471,7 @@ namespace DOL.GS
             }
             Out.SendUpdatePlayer(); // Update player level
             Out.SendCharStatsUpdate(); // Update Stats and MaxHitpoints
-            Out.SendUpdatePlayerSkills();
+            Out.SendUpdatePlayerSkills(true);
             Out.SendUpdatePoints();
             UpdatePlayerStatus();
             // save player to database
@@ -6075,12 +6057,6 @@ namespace DOL.GS
         {
             if (Duel != null && !IsDuelPartner(source as GameLiving))
                 Duel.Stop();
-
-            if (source is GamePlayer || (source is GameNPC npc && npc.Brain is IControlledBrain brain && brain.GetPlayerOwner() != null) || source is GameSiegeWeapon)
-            {
-                if (Realm != source.Realm && source.Realm != 0)
-                    DamageRvRMemory += damageAmount + criticalAmount;
-            }
 
             base.TakeDamage(source, damageType, damageAmount, criticalAmount);
 
@@ -7041,14 +7017,14 @@ namespace DOL.GS
             return casted;
         }
 
-        public override int CalculateCastingTime(SpellLine line, Spell spell)
+        public override int CalculateCastingTime(SpellHandler spellHandler)
         {
             int castTime;
 
-            if (!CharacterClass.CanChangeCastingSpeed(line, spell))
-                castTime = spell.CastTime;
+            if (!CharacterClass.CanChangeCastingSpeed(spellHandler.SpellLine, spellHandler.Spell))
+                castTime = spellHandler.Spell.CastTime;
             else
-                castTime = base.CalculateCastingTime(line, spell);
+                castTime = base.CalculateCastingTime(spellHandler);
 
             if (UseDetailedCombatLog)
                 Out.SendMessage($"Casting Speed: {castTime * 0.001:0.##}s", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
@@ -10201,7 +10177,7 @@ namespace DOL.GS
                 Owner.Out.SendUpdateWeaponAndArmorStats();
                 Owner.Out.SendUpdateMaxSpeed();
                 Owner.Out.SendEncumberance();
-                // Out.SendUpdatePlayerSkills();
+                Owner.Out.SendUpdatePlayerSkills(false);
                 Owner.UpdatePlayerStatus();
 
                 if (!IsAlive)
@@ -14335,7 +14311,6 @@ namespace DOL.GS
             Out.SendUpdatePoints();
         }
 
-
         /// <summary>
         /// Reset all Champion skills for this player
         /// </summary>
@@ -14349,10 +14324,9 @@ namespace DOL.GS
             RefreshSpecDependantSkills(false);
             Out.SendUpdatePlayer();
             Out.SendUpdatePoints();
-            Out.SendUpdatePlayerSkills();
+            Out.SendUpdatePlayerSkills(true);
             UpdatePlayerStatus();
         }
-
 
         /// <summary>
         /// Remove all Champion levels and XP from this character.
@@ -14379,7 +14353,7 @@ namespace DOL.GS
             }
 
             RefreshSpecDependantSkills(true);
-            Out.SendUpdatePlayerSkills();
+            Out.SendUpdatePlayerSkills(true);
 
             Notify(GamePlayerEvent.ChampionLevelUp, this);
             Out.SendMessage("You have gained one champion level!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);

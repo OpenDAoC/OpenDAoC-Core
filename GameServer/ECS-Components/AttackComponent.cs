@@ -527,7 +527,7 @@ namespace DOL.GS
 
         public void RequestStartAttack(GameObject attackTarget = null)
         {
-            _startAttackTarget = attackTarget;
+            _startAttackTarget = attackTarget ?? owner.TargetObject;
             StartAttackRequested = true;
             EntityManager.Add(this);
         }
@@ -1674,9 +1674,9 @@ namespace DOL.GS
                 // Absolute minimum spec is set to 1 to prevent an issue where the lower bound (with staffs for example) would slightly rise with the target's level.
                 // Also prevents negative values.
                 spec = Math.Max(owner.LevelToUse < 5 ? 2 : 1, spec);
-                lowerLimit = Math.Min(0.75 * (spec - 1) / (target.LevelToUse + 1) + 0.25, 1.0);
-                
-                upperLimit = Math.Min(Math.Max(1.25 + (3.0 * (spec - 1) / (target.LevelToUse + 1) - 2) * 0.25, 1.25), 1.5);
+                double specVsTargetLevelMod = (spec - 1) / ((double) target.LevelToUse + 1);
+                lowerLimit = Math.Min(0.75 * specVsTargetLevelMod + 0.25, 1.0);
+                upperLimit = Math.Min(Math.Max(1.25 + (3.0 * specVsTargetLevelMod - 2) * 0.25, 1.25), 1.5);
                 if (playerOwner.Bolstered)
                 {
                     if (lowerLimit < 1.0)
@@ -1685,11 +1685,6 @@ namespace DOL.GS
                     }
                     upperLimit = 1.5;
                 }
-                if (playerOwner != null && playerOwner.UseDetailedCombatLog)
-                {
-                    playerOwner.Out.SendMessage($"SpecMod: {lowerLimit} - {upperLimit}", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
-                }
-                //target.Say($"SpecModifier is {lowerLimit} - {upperLimit} spec: {spec}");
             }
             else
             {
@@ -1844,7 +1839,7 @@ namespace DOL.GS
                     guardChance = 0.99;
 
                 if (ad.AttackType is AttackData.eAttackType.MeleeDualWield)
-                    guardChance *= 0.5;
+                    guardChance *= ad.Attacker.DualWieldDefensePenetrationFactor;
 
                 if (guardChance > 0)
                 {
@@ -2142,16 +2137,19 @@ namespace DOL.GS
             // if (CheckDashingDefense(ad, stealthStyle, out eAttackResult result)
             //     return result;
 
-            // Miss chance.
-            double missChance = GetMissChance(action, ad, lastAttackData, attackerWeapon);
+            double missChance = Math.Min(1, GetMissChance(action, ad, lastAttackData, attackerWeapon) * 0.01);
+            double fumbleChance = ad.IsMeleeAttack ? Math.Min(1, ad.Attacker.GetModified(eProperty.FumbleChance) * 0.001) : 0;
 
-            // Check for dirty trick fumbles before misses.
-            DirtyTricksDetrimentalECSGameEffect dt = (DirtyTricksDetrimentalECSGameEffect)EffectListService.GetAbilityEffectOnTarget(ad.Attacker, eEffect.DirtyTricksDetrimental);
+            // At some point during Atlas' development it was decided to make fumbles a subset of misses (can't fumble without a miss), since otherwise the miss + fumble rate at low level is way too high.
+            // However, this prevented fumble debuffs from working properly when fumble chance became higher than the miss chance.
+            // To solve this, an extra early fumble check was added when the attacker is affected by Dirty Tricks, but this effectively made fumble chance be checked twice and made Dirty Tricks way stronger than it should be.
+            // But we want to keep fumbles as a subset of misses. The solution is then to ensure miss chance can't be lower than fumble chance.
+            // This however means that when miss chance is equal to fumble chance, the attacker can no longer technically miss, and can only fumble.
+            // It also means that a level 50 player will always have at least 0.1% chance to fumble even against a very low level target.
+            if (missChance < fumbleChance)
+                missChance = fumbleChance;
 
-            if (dt != null && ad.IsRandomFumble)
-                return eAttackResult.Fumbled;
-
-            ad.MissChance = missChance;
+            ad.MissChance = missChance * 100;
 
             if (missChance > 0)
             {
@@ -2162,26 +2160,19 @@ namespace DOL.GS
                 else
                     missRoll = Util.CryptoNextDouble();
 
-                if (ad.Attacker is GamePlayer misser && misser.UseDetailedCombatLog)
+                if (playerAttacker != null && playerAttacker.UseDetailedCombatLog)
                 {
-                    misser.Out.SendMessage($"miss rate on target: {missChance:0.##}% rand: {missRoll * 100:0.##}", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
+                    playerAttacker.Out.SendMessage($"miss rate: {missChance * 100:0.##}% rand: {missRoll * 100:0.##}", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
 
-                    if (ad.AttackType != AttackData.eAttackType.Ranged)
-                        misser.Out.SendMessage($"Your chance to fumble: {100 * ad.Attacker.ChanceToFumble:0.##}% rand: {100 * missRoll:0.##}", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
+                    if (fumbleChance > 0)
+                        playerAttacker.Out.SendMessage($"chance to fumble: {fumbleChance * 100:0.##}% rand: {missRoll * 100:0.##}", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
                 }
 
-                if (ad.Target is GamePlayer missee && missee.UseDetailedCombatLog)
-                    missee.Out.SendMessage($"chance to be missed: {missChance:0.##}% rand: {missRoll * 100:0.##}", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
+                if (ad.Target is GamePlayer playerTarget && playerTarget.UseDetailedCombatLog)
+                    playerTarget.Out.SendMessage($"chance to be missed: {missChance * 100:0.##}% rand: {missRoll * 100:0.##}", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
 
-                if (missChance > missRoll * 100)
-                {
-                    // Check for normal fumbles.
-                    // Fumbles are a subset of misses, and a player can only fumble if the attack would have been a miss anyways.
-                    if (ad.AttackType != AttackData.eAttackType.Ranged && ad.Attacker.ChanceToFumble > missRoll)
-                        return eAttackResult.Fumbled;
-
-                    return eAttackResult.Missed;
-                }
+                if (missChance > missRoll)
+                    return fumbleChance > missRoll ? eAttackResult.Fumbled : eAttackResult.Missed;
             }
 
             // Bladeturn
@@ -2703,7 +2694,7 @@ namespace DOL.GS
 
         public double CalculateTwoHandedDamageModifier(DbInventoryItem weapon)
         {
-            return 1.1 + (owner.WeaponSpecLevel(weapon) - 1) * 0.005;
+            return 1.1 + owner.WeaponSpecLevel(weapon) * 0.005;
         }
 
         /// <summary>
@@ -2752,7 +2743,7 @@ namespace DOL.GS
             if (specLevel > 0)
             {
                 double random = Util.RandomDouble() * 100;
-                double offhandChance = 25 + (specLevel - 1) * 68 * 0.01 + bonus;
+                double offhandChance = 25 + specLevel * 68 * 0.01 + bonus;
 
                 if (playerOwner != null && playerOwner.UseDetailedCombatLog)
                     playerOwner.Out.SendMessage($"OH swing%: {offhandChance:0.##} ({bonus}% from RAs) \n", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
@@ -2767,23 +2758,34 @@ namespace DOL.GS
 
             if (specLevel > 0 && attackWeapon != null && leftWeapon != null && (eObjectType) leftWeapon.Object_Type is eObjectType.HandToHand)
             {
-                specLevel--;
+                bool canTripleHit = specLevel >= 25;
+                bool canQuadHit = specLevel >= 40;
                 double random = Util.RandomDouble() * 100;
                 double doubleHitChance = specLevel * 0.5 + bonus; // specLevel >> 1
-                double tripleHitChance = doubleHitChance + specLevel * 0.25 + bonus * 0.5; // specLevel >> 2
-                double quadHitChance = tripleHitChance + specLevel * 0.0625 + bonus * 0.25; // specLevel >> 4
+                double tripleHitChance = canTripleHit ? specLevel * 0.25 + bonus * 0.5 : 0; // specLevel >> 2
+                double quadHitChance = canQuadHit ? specLevel * 0.0625 + bonus * 0.25 : 0; // specLevel >> 4
 
                 if (playerOwner != null && playerOwner.UseDetailedCombatLog)
-                    playerOwner.Out.SendMessage( $"Chance for 2 hits: {doubleHitChance:0.##}% | 3 hits: { (specLevel > 25 ? tripleHitChance-doubleHitChance : 0):0.##}% | 4 hits: {(specLevel > 40 ? quadHitChance-tripleHitChance : 0):0.##}% \n", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
+                    playerOwner.Out.SendMessage( $"Chance for 2 hits: {doubleHitChance:0.##}% | 3 hits: {tripleHitChance:0.##}% | 4 hits: {quadHitChance:0.##}% \n", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
 
                 if (random < doubleHitChance)
                     return 1;
 
-                if (random < tripleHitChance && specLevel > 25)
-                    return 2;
+                if (canTripleHit)
+                {
+                    tripleHitChance += doubleHitChance;
 
-                if (random < quadHitChance && specLevel > 40)
-                    return 3;
+                    if (random < tripleHitChance)
+                        return 2;
+                }
+
+                if (canQuadHit)
+                {
+                    quadHitChance += tripleHitChance;
+
+                    if (random < quadHitChance)
+                        return 3;
+                }
             }
 
             return 0;

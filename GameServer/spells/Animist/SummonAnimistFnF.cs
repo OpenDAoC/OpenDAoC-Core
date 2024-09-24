@@ -10,10 +10,10 @@ namespace DOL.GS.Spells
     /// <summary>
     /// Summon a fnf animist pet.
     /// </summary>
-    [SpellHandler("SummonAnimistFnF")]
-    public class SummonAnimistFnF : SummonAnimistPet
-    {
-        public SummonAnimistFnF(GameLiving caster, Spell spell, SpellLine line) : base(caster, spell, line) { }
+    [SpellHandler(eSpellType.SummonAnimistFnF)]
+	public class SummonAnimistFnF : SummonAnimistPet
+	{
+		public SummonAnimistFnF(GameLiving caster, Spell spell, SpellLine line) : base(caster, spell, line) { }
 
         public override bool CheckBeginCast(GameLiving selectedTarget)
         {

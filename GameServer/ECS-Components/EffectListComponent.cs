@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
-using DOL.GS.Effects;
 using DOL.GS.Spells;
 
 namespace DOL.GS
@@ -12,6 +11,7 @@ namespace DOL.GS
     {
         private int _lastUpdateEffectsCount;
         private int _usedConcentration;
+        private Dictionary<int, ECSGameEffect> _effectIdToEffect = [];
 
         public GameLiving Owner { get; }
         public EntityManagerId EntityManagerId { get; set; } = new(EntityManager.EntityType.EffectListComponent, false);
@@ -19,8 +19,7 @@ namespace DOL.GS
         public object EffectsLock { get; } = new();
         public List<ECSGameSpellEffect> ConcentrationEffects { get; } = new List<ECSGameSpellEffect>(20);
         public object ConcentrationEffectsLock { get; } = new();
-        private readonly Dictionary<int, ECSGameEffect> EffectIdToEffect = [];
-
+        public EffectService.PlayerUpdate RequestedPlayerUpdates { get; private set; }
         public int UsedConcentration => Interlocked.CompareExchange(ref _usedConcentration, 0, 0);
 
         public EffectListComponent(GameLiving owner)
@@ -29,6 +28,200 @@ namespace DOL.GS
         }
 
         public bool AddEffect(ECSGameEffect effect)
+        {
+            if (AddEffectInternal(effect))
+            {
+                RequestedPlayerUpdates |= EffectService.GetPlayerUpdateFromEffect(effect.EffectType);
+                return true;
+            }
+
+            return false;
+        }
+
+        public bool RemoveEffect(ECSGameEffect effect)
+        {
+            if (RemoveEffectInternal(effect))
+            {
+                RequestedPlayerUpdates |= EffectService.GetPlayerUpdateFromEffect(effect.EffectType);
+                return true;
+            }
+
+            return false;
+        }
+
+        public void AddUsedConcentration(int amount)
+        {
+            Interlocked.Add(ref _usedConcentration, amount);
+        }
+
+        public List<ECSGameEffect> GetAllEffects()
+        {
+            lock (EffectsLock)
+            {
+                var temp = new List<ECSGameEffect>();
+                foreach (var effects in Effects.Values.ToList())
+                {
+                    for (int j = 0; j < effects?.Count; j++)
+                    {
+                        if (effects[j].EffectType != eEffect.Pulse)
+                            temp.Add(effects[j]);
+                    }
+                }
+
+                return temp.OrderBy(e => e.StartTick).ToList();
+            }
+        }
+
+        public List<ECSPulseEffect> GetAllPulseEffects()
+        {
+            lock (EffectsLock)
+            {
+                var temp = new List<ECSPulseEffect>();
+                foreach (var effects in Effects.Values.ToList())
+                {
+                    for (int j = 0; j < effects?.Count; j++)
+                    {
+                        if (effects[j].EffectType == eEffect.Pulse)
+                            temp.Add((ECSPulseEffect)effects[j]);
+                    }
+                }
+
+                return temp;
+            }
+        }
+
+        public ECSGameSpellEffect GetBestDisabledSpellEffect(eEffect effectType = eEffect.Unknown)
+        {
+            lock (EffectsLock)
+            {
+                return GetSpellEffects(effectType)?.Where(x => x.IsDisabled).OrderByDescending(x => x.SpellHandler.Spell.Value).FirstOrDefault();
+            }
+        }
+
+        public List<ECSGameSpellEffect> GetSpellEffects(eEffect effectType = eEffect.Unknown)
+        {
+            lock (EffectsLock)
+            {
+                var temp = new List<ECSGameSpellEffect>();
+                foreach (var effects in Effects.Values.ToList())
+                {
+                    for (int j = 0; j < effects?.Count; j++)
+                    {
+                        if (effects[j] is ECSGameSpellEffect)
+                        {
+                            if (effectType != eEffect.Unknown)
+                            {
+                                if (effects[j].EffectType == effectType)
+                                    temp.Add(effects[j] as ECSGameSpellEffect);
+                            }
+                            else
+                                temp.Add(effects[j] as ECSGameSpellEffect);
+                        }
+                    }
+                }
+
+                return temp.OrderBy(e => e.StartTick).ToList();
+            }
+        }
+
+        public List<ECSGameAbilityEffect> GetAbilityEffects()
+        {
+            lock (EffectsLock)
+            {
+                var temp = new List<ECSGameAbilityEffect>();
+                foreach (var effects in Effects.Values.ToList())
+                {
+                    for (int j = 0; j < effects?.Count; j++)
+                    {
+                        if (effects[j] is ECSGameAbilityEffect)
+                            temp.Add(effects[j] as ECSGameAbilityEffect);
+                    }
+                }
+
+                return temp.OrderBy(e => e.StartTick).ToList();
+            }
+        }
+
+        public ECSGameEffect TryGetEffectFromEffectId(int effectId)
+        {
+            _effectIdToEffect.TryGetValue(effectId, out var effect);
+            return effect;
+        }
+
+        public ref int GetLastUpdateEffectsCount()
+        {
+            return ref _lastUpdateEffectsCount;
+        }
+
+        public bool ContainsEffectForEffectType(eEffect effectType)
+        {
+            try
+            {
+                if (Effects.ContainsKey(effectType))
+                    return true;
+                else
+                    return false;
+            } 
+            catch
+            {
+                //Console.WriteLine($"Error attempting to check effect type");
+                return false;
+            }
+        }
+
+        public void CancelAll()
+        {
+            foreach (var effects in Effects.Values.ToList())
+            {
+                for (int j = 0; j < effects.Count; j++)
+                    EffectService.RequestCancelEffect(effects[j]);
+            }
+        }
+
+        public void RequestPlayerUpdate(EffectService.PlayerUpdate playerUpdate)
+        {
+            lock (EffectsLock)
+            {
+                RequestedPlayerUpdates |= playerUpdate;
+            }
+        }
+
+        public void SendPlayerUpdates()
+        {
+            if (RequestedPlayerUpdates is EffectService.PlayerUpdate.NONE || Owner is not GamePlayer playerOwner)
+                return;
+
+            lock (EffectsLock)
+            {
+                if ((RequestedPlayerUpdates & EffectService.PlayerUpdate.ICONS) != 0)
+                {
+                    playerOwner.Group?.UpdateMember(playerOwner, true, false);
+                    playerOwner.Out.SendUpdateIcons(GetAllEffects(), ref GetLastUpdateEffectsCount());
+                }
+
+                if ((RequestedPlayerUpdates & EffectService.PlayerUpdate.STATUS) != 0)
+                    playerOwner.Out.SendStatusUpdate();
+
+                if ((RequestedPlayerUpdates & EffectService.PlayerUpdate.STATS) != 0)
+                    playerOwner.Out.SendCharStatsUpdate();
+
+                if ((RequestedPlayerUpdates & EffectService.PlayerUpdate.RESISTS) != 0)
+                    playerOwner.Out.SendCharResistsUpdate();
+
+                if ((RequestedPlayerUpdates & EffectService.PlayerUpdate.WEAPON_ARMOR) != 0)
+                    playerOwner.Out.SendUpdateWeaponAndArmorStats();
+
+                if ((RequestedPlayerUpdates & EffectService.PlayerUpdate.ENCUMBERANCE) != 0)
+                    playerOwner.Out.SendEncumberance();
+
+                if ((RequestedPlayerUpdates & EffectService.PlayerUpdate.CONCENTRATION) != 0)
+                    playerOwner.Out.SendConcentrationList();
+
+                RequestedPlayerUpdates = EffectService.PlayerUpdate.NONE;
+            }
+        }
+
+        private bool AddEffectInternal(ECSGameEffect effect)
         {
             lock (EffectsLock)
             {
@@ -47,7 +240,7 @@ namespace DOL.GS
                         else
                             Effects.Add(effect.EffectType, [effect]);
 
-                        EffectIdToEffect.TryAdd(effect.Icon, effect);
+                        _effectIdToEffect.TryAdd(effect.Icon, effect);
                         return true;
                     }
 
@@ -101,7 +294,7 @@ namespace DOL.GS
                                         newSpellEffect.IsBuffActive = existingEffect.IsBuffActive;
                                         newSpellEffect.PreviousPosition = GetAllEffects().IndexOf(existingEffect);
                                         Effects[newSpellEffect.EffectType][i] = newSpellEffect;
-                                        EffectIdToEffect[newSpellEffect.Icon] = newSpellEffect;
+                                        _effectIdToEffect[newSpellEffect.Icon] = newSpellEffect;
                                     }
 
                                     return true;
@@ -120,7 +313,7 @@ namespace DOL.GS
                                     {
                                         EffectService.RequestDisableEffect(existingEffects[i]);
                                         Effects[newSpellEffect.EffectType].Add(newSpellEffect);
-                                        EffectIdToEffect.TryAdd(newSpellEffect.Icon, newSpellEffect);
+                                        _effectIdToEffect.TryAdd(newSpellEffect.Icon, newSpellEffect);
                                         return true;
                                     }
                                     else
@@ -133,7 +326,7 @@ namespace DOL.GS
                             else if (!existingEffects.Where(e => e.SpellHandler.Spell.SpellType == newSpellEffect.SpellHandler.Spell.SpellType).Any())
                             {
                                 Effects[newSpellEffect.EffectType].Add(newSpellEffect);
-                                EffectIdToEffect.TryAdd(newSpellEffect.Icon, newSpellEffect);
+                                _effectIdToEffect.TryAdd(newSpellEffect.Icon, newSpellEffect);
                                 return true;
                             }
                             else
@@ -229,7 +422,7 @@ namespace DOL.GS
                                 Effects[newSpellEffect.EffectType].Add(newSpellEffect);
 
                                 if (effect.EffectType != eEffect.Pulse && effect.Icon != 0)
-                                    EffectIdToEffect.TryAdd(newSpellEffect.Icon, newSpellEffect);
+                                    _effectIdToEffect.TryAdd(newSpellEffect.Icon, newSpellEffect);
 
                                 return true;
                             }
@@ -244,7 +437,7 @@ namespace DOL.GS
                         Effects.Add(effect.EffectType, new List<ECSGameEffect> { effect });
 
                         if (effect.EffectType != eEffect.Pulse && effect.Icon != 0)
-                            EffectIdToEffect.TryAdd(effect.Icon, effect);
+                            _effectIdToEffect.TryAdd(effect.Icon, effect);
                     }
 
                     return true;
@@ -257,134 +450,7 @@ namespace DOL.GS
             }
         }
 
-        public void AddUsedConcentration(int amount)
-        {
-            Interlocked.Add(ref _usedConcentration, amount);
-        }
-
-        public List<ECSGameEffect> GetAllEffects()
-        {
-            lock (EffectsLock)
-            {
-                var temp = new List<ECSGameEffect>();
-                foreach (var effects in Effects.Values.ToList())
-                {
-                    for (int j = 0; j < effects?.Count; j++)
-                    {
-                        if (effects[j].EffectType != eEffect.Pulse)
-                            temp.Add(effects[j]);
-                    }
-                }
-
-                return temp.OrderBy(e => e.StartTick).ToList();
-            }
-        }
-
-        public List<ECSPulseEffect> GetAllPulseEffects()
-        {
-            lock (EffectsLock)
-            {
-                var temp = new List<ECSPulseEffect>();
-                foreach (var effects in Effects.Values.ToList())
-                {
-                    for (int j = 0; j < effects?.Count; j++)
-                    {
-                        if (effects[j].EffectType == eEffect.Pulse)
-                            temp.Add((ECSPulseEffect)effects[j]);
-                    }
-                }
-
-                return temp;
-            }
-        }
-
-        public List<IConcentrationEffect> GetConcentrationEffects()
-        {
-            lock (EffectsLock)
-            {
-                var temp = new List<IConcentrationEffect>();
-                var allEffects = Effects.Values.ToList();
-
-                if (allEffects != null)
-                {
-                    foreach (var effects in allEffects)
-                    {
-                        for (int j = 0; j < effects?.Count; j++)
-                        {
-                            if (effects[j] is ECSPulseEffect || effects[j].IsConcentrationEffect())
-                                temp.Add(effects[j] as IConcentrationEffect);
-                        }
-                    }
-                }
-
-                return temp;
-            }
-        }
-
-        public ECSGameSpellEffect GetBestDisabledSpellEffect(eEffect effectType = eEffect.Unknown)
-        {
-            lock (EffectsLock)
-            {
-                return GetSpellEffects(effectType)?.Where(x => x.IsDisabled).OrderByDescending(x => x.SpellHandler.Spell.Value).FirstOrDefault();
-            }
-        }
-
-        public List<ECSGameSpellEffect> GetSpellEffects(eEffect effectType = eEffect.Unknown)
-        {
-            lock (EffectsLock)
-            {
-                var temp = new List<ECSGameSpellEffect>();
-                foreach (var effects in Effects.Values.ToList())
-                {
-                    for (int j = 0; j < effects?.Count; j++)
-                    {
-                        if (effects[j] is ECSGameSpellEffect)
-                        {
-                            if (effectType != eEffect.Unknown)
-                            {
-                                if (effects[j].EffectType == effectType)
-                                    temp.Add(effects[j] as ECSGameSpellEffect);
-                            }
-                            else
-                                temp.Add(effects[j] as ECSGameSpellEffect);
-                        }
-                    }
-                }
-
-                return temp.OrderBy(e => e.StartTick).ToList();
-            }
-        }
-
-        public List<ECSGameAbilityEffect> GetAbilityEffects()
-        {
-            lock (EffectsLock)
-            {
-                var temp = new List<ECSGameAbilityEffect>();
-                foreach (var effects in Effects.Values.ToList())
-                {
-                    for (int j = 0; j < effects?.Count; j++)
-                    {
-                        if (effects[j] is ECSGameAbilityEffect)
-                            temp.Add(effects[j] as ECSGameAbilityEffect);
-                    }
-                }
-
-                return temp.OrderBy(e => e.StartTick).ToList();
-            }
-        }
-
-        public ECSGameEffect TryGetEffectFromEffectId(int effectId)
-        {
-            EffectIdToEffect.TryGetValue(effectId, out var effect);
-            return effect;
-        }
-
-        public ref int GetLastUpdateEffectsCount()
-        {
-            return ref _lastUpdateEffectsCount;
-        }
-
-        public bool RemoveEffect(ECSGameEffect effect)
+        private bool RemoveEffectInternal(ECSGameEffect effect)
         {
             lock (EffectsLock)
             {
@@ -398,11 +464,11 @@ namespace DOL.GS
                         // Get the effectToRemove from the Effects list. Had issues trying to remove the effect directly from the list if it wasn't the same object.
                         ECSGameEffect effectToRemove = existingEffects.FirstOrDefault(e => e.Name == effect.Name);
                         existingEffects.Remove(effectToRemove);
-                        EffectIdToEffect.Remove(effect.Icon);
+                        _effectIdToEffect.Remove(effect.Icon);
 
                         if (existingEffects.Count == 0)
                         {
-                            EffectIdToEffect.Remove(effect.Icon);
+                            _effectIdToEffect.Remove(effect.Icon);
                             Effects.Remove(effect.EffectType);
                         }
                     }
