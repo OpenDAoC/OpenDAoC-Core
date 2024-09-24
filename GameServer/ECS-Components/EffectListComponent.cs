@@ -485,35 +485,5 @@ namespace DOL.GS
                 }
             }
         }
-
-        public bool ContainsEffectForEffectType(eEffect effectType)
-        {
-            try
-            {
-                if (Effects.ContainsKey(effectType))
-                    return true;
-                else
-                    return false;
-            } 
-            catch
-            {
-                //Console.WriteLine($"Error attempting to check effect type");
-                return false;
-            }
-        }
-
-        public void CancelAll()
-        {
-            foreach (var effects in Effects.Values.ToList())
-            {
-                for (int j = 0; j < effects.Count; j++)
-                {
-                    if (!effects[j].AllowWhileDead)
-                    {
-                        EffectService.RequestCancelEffect(effects[j]);
-                    }
-                }
-            }
-        }
     }
 }
