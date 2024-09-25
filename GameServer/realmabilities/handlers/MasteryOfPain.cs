@@ -24,25 +24,25 @@ namespace DOL.GS.RealmAbilities
 						case 1: return 3;
 						case 2: return 6;
 						case 3: return 9;
-						case 4: return 13;
-						case 5: return 17;
-						case 6: return 22;
-						case 7: return 27;
-						case 8: return 33;
-						case 9: return 39;
-						default: return 39;
+						case 4: return 12;
+						case 5: return 15;
+						case 6: return 19;
+						case 7: return 23;
+						case 8: return 27;
+						case 9: return 31;
+						default: return 31;
 				}
 			}
 			else
 			{
 				switch (level)
 				{
-						case 1: return 3;
-						case 2: return 9;
-						case 3: return 17;
-						case 4: return 27;
-						case 5: return 39;
-						default: return 39;
+						case 1: return 5;
+						case 2: return 10;
+						case 3: return 15;
+						case 4: return 20;
+						case 5: return 25;
+						default: return 25;
 				}
 			}
 		}
@@ -83,12 +83,12 @@ namespace DOL.GS.RealmAbilities
 			{
 				switch (level)
 				{
-						case 1: return 2;
-						case 2: return 5;
-						case 3: return 10;
-						case 4: return 16;
-						case 5: return 23;
-						default: return 23;
+						case 1: return 3;
+						case 2: return 6;
+						case 3: return 9;
+						case 4: return 12;
+						case 5: return 15;
+						default: return 15;
 				}
 			}
 		}
@@ -129,12 +129,12 @@ namespace DOL.GS.RealmAbilities
 			{
 				switch (level)
 				{
-						case 1: return 2;
-						case 2: return 5;
-						case 3: return 10;
-						case 4: return 16;
-						case 5: return 23;
-						default: return 23;
+						case 1: return 3;
+						case 2: return 6;
+						case 3: return 9;
+						case 4: return 12;
+						case 5: return 15;
+						default: return 15;
 				}
 			}
 		}
