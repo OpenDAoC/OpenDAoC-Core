@@ -36,6 +36,7 @@ namespace DOL.GS
 
                 long startTick = GameLoop.GetCurrentTime();
                 HandleEffects(effectListComponent);
+                effectListComponent.SendPlayerUpdates();
                 long stopTick = GameLoop.GetCurrentTime();
 
                 if (stopTick - startTick > 25)
@@ -51,10 +52,14 @@ namespace DOL.GS
         {
             if (effectListComponent.Effects.Count == 0)
             {
-                effectListComponent.SendPlayerUpdates();
                 EntityManager.Remove(effectListComponent);
                 return;
             }
+
+            // Pause if the owner is changing region.
+            // Also includes respawning NPCs, so this relies on the reaper service ticking last, otherwise effects wouldn't be cancelled.
+            if (effectListComponent.Owner.ObjectState is GameObject.eObjectState.Inactive)
+                return;
 
             List<ECSGameEffect> effectsList = [];
 
@@ -66,7 +71,7 @@ namespace DOL.GS
 
             foreach (ECSGameEffect e in effectsList)
             {
-                if ((!e.Owner.IsAlive && !e.AllowWhileDead) || e.Owner.ObjectState == GameObject.eObjectState.Deleted)
+                if (!e.Owner.IsAlive && !e.AllowWhileDead)
                 {
                     EffectService.RequestCancelEffect(e);
                     continue;
@@ -246,8 +251,6 @@ namespace DOL.GS
                     }
                 }
             }
-
-            effectListComponent.SendPlayerUpdates();
         }
 
         public static ECSGameEffect GetEffectOnTarget(GameLiving target, eEffect effectType, eSpellType spellType = eSpellType.None)
