@@ -107,7 +107,7 @@ namespace DOL.GS.RealmAbilities
 
 		public override void AddDelve(ref MiniDelveWriter w)
 		{
-			w.AddKeyValuePair("Charge: ", "Target does not consume endurance while sprinting for the duration. and Recieves a 135% speed boost");
+			w.AddKeyValuePair("Charge: ", "The useer does not consume endurance while sprinting for 15 seconds and recieves a 135% speed boost for the first 5 seconds. This speed boost breaks upon dealing damage to your target.");
 		}
 		
 		public override void AddEffectsInfo(IList<string> list)
