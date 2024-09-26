@@ -261,14 +261,14 @@ namespace DOL.GS.Spells
                 if (casterPlayer.CharacterClass.ID is (int)eCharacterClass.Minstrel or (int)eCharacterClass.Mentalist)
                 {
                     // If the target mob's level surpasses Spell.Value
-                    if (charmMob.Level > Spell.Value)
+                    if (charmMob.LevelToUse > Spell.Value)
                     {
                         // Message: {0} is too strong for you to charm!
                         MessageToCaster(LanguageMgr.GetTranslation(casterPlayer.Client, "CharmSpell.EndCast.Fail.TooStrong", charmMob.GetName(0, true)), eChatType.CT_SpellResisted);
                         return false;
                     }
                     // [BT] Minstrel: No cap based on spec for pulsing charm spells.
-                    /*if (charmMob.Level > casterPlayer.GetModifiedSpecLevel(m_spellLine.Spec) * 1.1)
+                    /*if (charmMob.LevelToUse > casterPlayer.GetModifiedSpecLevel(m_spellLine.Spec) * 1.1)
                     {
                         // Message: {0} is too strong for you to charm!
                         MessageToCaster(LanguageMgr.GetTranslation(casterPlayer.Client, "CharmSpell.EndCast.Fail.TooStrong", charmMob.GetName(0, true)), eChatType.CT_SpellResisted);
@@ -298,7 +298,7 @@ namespace DOL.GS.Spells
                     // Then check if the target mob's level surpasses Spell.Value
                     // Mob level cannot exceed the Caster's "sweet spot"
                     // The sweet spot formula is ((Caster.Level * 0.66) + (ModifiedSpec * 0.33)
-                    if (charmMob.Level > Spell.Value)
+                    if (charmMob.LevelToUse > Spell.Value)
                     {
                         // Message: {0} is too strong for you to charm!
                         MessageToCaster(LanguageMgr.GetTranslation(casterPlayer.Client, "CharmSpell.EndCast.Fail.TooStrong", charmMob.GetName(0, true)), eChatType.CT_SpellResisted);
@@ -355,20 +355,14 @@ namespace DOL.GS.Spells
                      * The higher your spec level, the greater your chance of controlling.
                      */
 
-                    // double diffLevel = (Caster.Level / 1.5 + Caster.GetModifiedSpecLevel(m_spellLine.Spec) / 3) - target.Level;
+                    // [BT] Tweaked resist chance for pulsing charms.
                     double sweetSpot = Caster.LevelToUse * 0.66 + Caster.GetModifiedSpecLevel(m_spellLine.Spec) * 0.33 - target.LevelToUse;
                     //playerCaster.Out.SendMessage($"Hi sweetSpot {sweetSpot}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
 
                     if (sweetSpot >= 0)
-                    {
-                        resistChance = 10 - sweetSpot * 3;
-                        resistChance = Math.Max(resistChance, 1);
-                    }
+                        resistChance = Math.Max(1, 10 - sweetSpot * 3);
                     else
-                    {
-                        resistChance = (10 + sweetSpot * -1.5) * 3;
-                        resistChance = Math.Min(resistChance, 99);
-                    }
+                        resistChance = Math.Min(99, 10 - sweetSpot * 3 + sweetSpot * (sweetSpot * 0.75));
                 }
                 else
                     resistChance = 100 - CalculateToHitChance(target);
