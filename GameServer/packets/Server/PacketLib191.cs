@@ -120,6 +120,8 @@ namespace DOL.GS.PacketHandler
 
 				SendTCP(pak);
 			}
+
+			SendStatusUpdate(); // send status update for convenience, mostly the conc has changed
 		}
 
 		/// <summary>
