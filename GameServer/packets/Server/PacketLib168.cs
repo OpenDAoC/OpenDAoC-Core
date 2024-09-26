@@ -2929,7 +2929,6 @@ namespace DOL.GS.PacketHandler
 				}
 				SendTCP(pak);
 			}
-			SendStatusUpdate(); // send status update for convinience, mostly the conc has changed
 		}
 
 		public void SendChangeTarget(GameObject newTarget)
