@@ -280,5 +280,10 @@ namespace DOL.GS.Spells
 			criticalChance -= Caster.GetAbility<RealmAbilities.AtlasOF_WildArcanaAbility>()?.Amount ?? 0;
 			return criticalChance;
 		}
+
+		protected override double CalculateBuffDebuffEffectiveness()
+		{
+			return 1.0; // Unused by DoTs.
+		}
 	}
 }
