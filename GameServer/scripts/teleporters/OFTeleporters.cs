@@ -30,13 +30,15 @@ namespace DOL.GS.Scripts
                     Name = "Master Elementalist";
                     Model = 61;
                     LoadEquipmentTemplateFromDatabase("master_elementalist");
+                    BroadcastLivingEquipmentUpdate();
                 }
                     break;
                 case eRealm.Hibernia:
                 {
                     Name = "Seoltoir";
-                    Model = 342;
+                    Model = 304;
                     LoadEquipmentTemplateFromDatabase("seoltoir");
+                    BroadcastLivingEquipmentUpdate();
                 }
                     break;
                 case eRealm.Midgard:
@@ -44,6 +46,7 @@ namespace DOL.GS.Scripts
                     Name = "Gothi of Odin";
                     Model = 153;
                     LoadEquipmentTemplateFromDatabase("master_runemaster");
+                    BroadcastLivingEquipmentUpdate();
                 }
                     break;
             }
@@ -57,7 +60,7 @@ namespace DOL.GS.Scripts
         {
             foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
             {
-                player.Out.SendSpellCastAnimation(this, 4369, 50);
+                player.Out.SendSpellCastAnimation(this, 4310, 50);
             }
         }
     }
@@ -170,7 +173,7 @@ namespace DOL.GS.Scripts
                 }
 
                 castTimer.Interval = PORT_SPELL.CastTime;
-                castTimer.Callback += new ECSGameTimer.ECSTimerCallback(CastTimerCallback);
+                castTimer.Callback += CastTimerCallback;
                 castTimer.Start(PORT_SPELL.CastTime);
                 followupTimer = new ECSGameTimer(this, CastTimerCallback);
                 followupTimer.Interval = PORT_SPELL.CastTime + 10000; //10s after
@@ -182,18 +185,22 @@ namespace DOL.GS.Scripts
                 }
             }
         }
-
+                
         private int CastTimerCallback(ECSGameTimer selfRegenerationTimer)
         {
             if (selfRegenerationTimer == castTimer)
             {
-                foreach (OFAssistant assi in Assistants)
-                {
-                    assi.CastEffect();
-                }
+                OFTeleporter ofTel = new OFTeleporter();
+                ofTel.CastSpell(PORT_SPELL, SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells), false);
             }
+            
+            NecklaceTeleport();
+            return 0;
+        }
 
-            DbInventoryItem medallion;
+        private void NecklaceTeleport()
+        {
+             DbInventoryItem medallion;
 
             foreach (GamePlayer player in GetPlayersInRadius(500))
             {
@@ -690,9 +697,8 @@ namespace DOL.GS.Scripts
                     player.MoveTo(PortLocation);
                 }
             }
-
-            return 0;
         }
+
 
         public override bool AddToWorld()
         {
@@ -736,6 +742,7 @@ namespace DOL.GS.Scripts
                     templateAlb.AddNPCEquipment(eInventorySlot.FeetArmor, 143, 6);
                     templateAlb.AddNPCEquipment(eInventorySlot.TwoHandWeapon, 1166);
                     Inventory = templateAlb.CloseTemplate();
+                    BroadcastLivingEquipmentUpdate();
                 }
                     break;
                 case eRealm.Hibernia:
@@ -746,8 +753,9 @@ namespace DOL.GS.Scripts
                     templateHib.AddNPCEquipment(eInventorySlot.TorsoArmor, 66, 7);
                     templateHib.AddNPCEquipment(eInventorySlot.HandsArmor, 381);
                     templateHib.AddNPCEquipment(eInventorySlot.FeetArmor, 402);
-                    templateHib.AddNPCEquipment(eInventorySlot.TwoHandWeapon, 468);
+                    //templateHib.AddNPCEquipment(eInventorySlot.TwoHandWeapon, 468);
                     Inventory = templateHib.CloseTemplate();
+                    BroadcastLivingEquipmentUpdate();
                     
                 }
                     break;
@@ -762,6 +770,7 @@ namespace DOL.GS.Scripts
                     templateMid.AddNPCEquipment(eInventorySlot.HandsArmor, 248, 26);
                     templateMid.AddNPCEquipment(eInventorySlot.FeetArmor, 249, 26);
                     Inventory = templateMid.CloseTemplate();
+                    BroadcastLivingEquipmentUpdate();
                 }
                     break;
             }
