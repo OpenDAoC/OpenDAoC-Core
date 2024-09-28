@@ -109,6 +109,7 @@ namespace DOL.GS.Scripts
         }
 
         private static Spell PORT_SPELL;
+        private static Spell SECOND_PORT_SPELL;
         private ECSGameTimer castTimer;
         private ECSGameTimer followupTimer;
 
@@ -177,7 +178,7 @@ namespace DOL.GS.Scripts
                 castTimer.Start(PORT_SPELL.CastTime);
                 followupTimer = new ECSGameTimer(this, CastTimerCallback);
                 followupTimer.Interval = PORT_SPELL.CastTime + 10000; //10s after
-                followupTimer.Callback = CastTimerCallback;
+                followupTimer.Callback += CastTimerCallback;
                 followupTimer.Start(followupTimer.Interval);
                 foreach (OFAssistant assi in Assistants)
                 {
@@ -190,8 +191,8 @@ namespace DOL.GS.Scripts
         {
             if (selfRegenerationTimer == castTimer)
             {
-                OFTeleporter ofTel = new OFTeleporter();
-                ofTel.CastSpell(PORT_SPELL, SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells), false);
+                OFTeleporter ofTel = this as OFTeleporter;
+                ofTel.CastSpell(SECOND_PORT_SPELL, SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells), false);
             }
             
             NecklaceTeleport();
@@ -721,6 +722,22 @@ namespace DOL.GS.Scripts
 
                 PORT_SPELL = new Spell(buffSpell, 0);
             }
+            if (SECOND_PORT_SPELL == null)
+            {
+                DbSpell buffSpell = new()
+                {
+                    ClientEffect = 4369,
+                    CastTime = 7,
+                    Icon = 4369,
+                    Duration = 0,
+                    Target = eSpellTarget.SELF.ToString(),
+                    Type = eSpellType.SpecArmorFactorBuff.ToString(),
+                    Name = "TELEPORTER_EFFECT",
+                    RecastDelay = 0
+                };
+
+                SECOND_PORT_SPELL = new Spell(buffSpell, 0);
+            }
 
             if (Realm == eRealm.None)
                 Realm = eRealm.Albion;
@@ -830,7 +847,6 @@ namespace DOL.GS.Scripts
                     effect = activeEffect;
                 }
             }
-
             if (effect != null || teleporter.IsCasting)
                 return;
 
