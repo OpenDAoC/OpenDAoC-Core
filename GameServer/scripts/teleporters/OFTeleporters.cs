@@ -6,7 +6,6 @@ using DOL.Database;
 using DOL.GS.Effects;
 using DOL.GS.Housing;
 using DOL.GS.PacketHandler;
-using Microsoft.IdentityModel.Tokens;
 
 namespace DOL.GS.Scripts
 {
@@ -116,7 +115,10 @@ namespace DOL.GS.Scripts
         public void StartTeleporting()
         {
             if (castTimer is null)
-                castTimer = new ECSGameTimer(this);
+                castTimer = new(this, CastTimerCallback);
+
+            if (followupTimer is null)
+                followupTimer = new(this, CastTimerCallback);
 
             bool cast = CastSpell(PORT_SPELL, SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells), false);
             if (GetSkillDisabledDuration(PORT_SPELL) > 0)
@@ -173,20 +175,16 @@ namespace DOL.GS.Scripts
                         eChatLoc.CL_ChatWindow);
                 }
 
-                castTimer.Interval = PORT_SPELL.CastTime;
-                castTimer.Callback += CastTimerCallback;
                 castTimer.Start(PORT_SPELL.CastTime);
-                followupTimer = new ECSGameTimer(this, CastTimerCallback);
-                followupTimer.Interval = PORT_SPELL.CastTime + 10000; //10s after
-                followupTimer.Callback += CastTimerCallback;
-                followupTimer.Start(followupTimer.Interval);
+                followupTimer.Start(PORT_SPELL.CastTime + 10000);
+
                 foreach (OFAssistant assi in Assistants)
                 {
                     assi.CastEffect();
                 }
             }
         }
-                
+
         private int CastTimerCallback(ECSGameTimer selfRegenerationTimer)
         {
             if (selfRegenerationTimer == castTimer)
