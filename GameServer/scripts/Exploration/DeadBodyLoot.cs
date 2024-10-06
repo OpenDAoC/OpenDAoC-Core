@@ -11,18 +11,22 @@ namespace DOL.GS.Scripts
     public class DeadBodyLoot : GameTrainingDummy
     {
         private bool interactedWithBody = false;
-
+        private object _lock = new();
+        
         public override bool Interact(GamePlayer player)
         {
             if (!base.Interact(player))
             {
                 return false;
             }
-
-            if (!interactedWithBody)
+            
+            lock (_lock)
             {
-                InteractWithGameLivingObject(player);
-            }
+                if (!interactedWithBody)
+                {
+                    InteractWithGameLivingObject(player);
+                }
+            }  
 
             return true;
         }
@@ -69,33 +73,39 @@ namespace DOL.GS.Scripts
 
         public void InteractWithGameLivingObject(GameLiving player)
         {
+            lock (_lock)
+            {
+                if (!interactedWithBody)
+                {
+                    interactedWithBody = true;
+                }
+                else
+                {
+                    return;
+                }
+            }
             int possibleInteraction = Util.Random(0, 4);
             
             switch (possibleInteraction)
             {
                 case 0:
-                    interactedWithBody = true;
+                    
                     new ECSGameTimer(this, new ECSGameTimer.ECSTimerCallback(timer => SpawnRitual(timer, player)), 500);
                     new ECSGameTimer(this, new ECSGameTimer.ECSTimerCallback(DeadBodyDies), Util.Random(3500, 4000));
                     break;
                 case 1:
                     this.Emote(eEmote.Wave);
-                    interactedWithBody = true;
                     break;
                 case 2:
                     Die(player);
-                    interactedWithBody = true;
                     break;
                 case 3:
                     Die(player);
-                    interactedWithBody = true;
                     break;
                 case 4:
                     Die(player);
-                    interactedWithBody = true;
                     break;
                 default:
-                    interactedWithBody = true;
                     break;
             }
         }
@@ -147,7 +157,7 @@ namespace DOL.GS.Scripts
             corpse.Y = Y;
             corpse.Z = Z;
             corpse.MaxSpeedBase = 180;
-            StandardMobBrain brain = new StandardMobBrain();
+            CorpseBrain brain = new CorpseBrain();
             corpse.SetOwnBrain(brain);
             brain.AggroRange = 1000;
             brain.AggroLevel = 100;
@@ -160,5 +170,33 @@ namespace DOL.GS.Scripts
             }
             return 0;
         }
+    }
+}
+
+namespace DOL.AI.Brain
+{
+    public class CorpseBrain : StandardMobBrain
+    {
+        public CorpseBrain() : base()
+        {
+            AggroLevel = 100;
+            AggroRange = 1000;
+            ThinkInterval = 1500;
+        }
+
+        public override void Think()
+        {
+            if (Body.InCombatInLast(30 * 1000) == false && Body.InCombatInLast(35 * 1000))
+            {
+                Body.RespawnInterval = -1;
+                Body.Die(Body);
+            }
+
+            if (!CheckProximityAggro())
+            {
+                Body.ReturnToSpawnPoint(NpcMovementComponent.DEFAULT_WALK_SPEED);
+            }
+        }
+
     }
 }

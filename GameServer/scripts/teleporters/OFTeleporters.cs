@@ -6,7 +6,6 @@ using DOL.Database;
 using DOL.GS.Effects;
 using DOL.GS.Housing;
 using DOL.GS.PacketHandler;
-using Microsoft.IdentityModel.Tokens;
 
 namespace DOL.GS.Scripts
 {
@@ -109,13 +108,17 @@ namespace DOL.GS.Scripts
         }
 
         private static Spell PORT_SPELL;
+        private static Spell SECOND_PORT_SPELL;
         private ECSGameTimer castTimer;
         private ECSGameTimer followupTimer;
 
         public void StartTeleporting()
         {
             if (castTimer is null)
-                castTimer = new ECSGameTimer(this);
+                castTimer = new(this, CastTimerCallback);
+
+            if (followupTimer is null)
+                followupTimer = new(this, CastTimerCallback);
 
             bool cast = CastSpell(PORT_SPELL, SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells), false);
             if (GetSkillDisabledDuration(PORT_SPELL) > 0)
@@ -172,26 +175,22 @@ namespace DOL.GS.Scripts
                         eChatLoc.CL_ChatWindow);
                 }
 
-                castTimer.Interval = PORT_SPELL.CastTime;
-                castTimer.Callback += CastTimerCallback;
                 castTimer.Start(PORT_SPELL.CastTime);
-                followupTimer = new ECSGameTimer(this, CastTimerCallback);
-                followupTimer.Interval = PORT_SPELL.CastTime + 10000; //10s after
-                followupTimer.Callback = CastTimerCallback;
-                followupTimer.Start(followupTimer.Interval);
+                followupTimer.Start(PORT_SPELL.CastTime + 10000);
+
                 foreach (OFAssistant assi in Assistants)
                 {
                     assi.CastEffect();
                 }
             }
         }
-                
+
         private int CastTimerCallback(ECSGameTimer selfRegenerationTimer)
         {
             if (selfRegenerationTimer == castTimer)
             {
-                OFTeleporter ofTel = new OFTeleporter();
-                ofTel.CastSpell(PORT_SPELL, SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells), false);
+                OFTeleporter ofTel = this as OFTeleporter;
+                ofTel.CastSpell(SECOND_PORT_SPELL, SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells), false);
             }
             
             NecklaceTeleport();
@@ -721,6 +720,22 @@ namespace DOL.GS.Scripts
 
                 PORT_SPELL = new Spell(buffSpell, 0);
             }
+            if (SECOND_PORT_SPELL == null)
+            {
+                DbSpell buffSpell = new()
+                {
+                    ClientEffect = 4369,
+                    CastTime = 7,
+                    Icon = 4369,
+                    Duration = 0,
+                    Target = eSpellTarget.SELF.ToString(),
+                    Type = eSpellType.SpecArmorFactorBuff.ToString(),
+                    Name = "TELEPORTER_EFFECT",
+                    RecastDelay = 0
+                };
+
+                SECOND_PORT_SPELL = new Spell(buffSpell, 0);
+            }
 
             if (Realm == eRealm.None)
                 Realm = eRealm.Albion;
@@ -830,7 +845,6 @@ namespace DOL.GS.Scripts
                     effect = activeEffect;
                 }
             }
-
             if (effect != null || teleporter.IsCasting)
                 return;
 
