@@ -21,9 +21,29 @@ using Microsoft.Extensions.Primitives;
 using System.IO;
 using static DOL.GS.API.ApiHost;
 using DOL.GS.API;
+using System.Xml.Linq;
 
 namespace DOL.GS.GameEvents
 {
+    public class StoredCraftingData
+    {
+        public int realm
+        {
+            get;
+            set;
+        }
+        public Response response
+        {
+            get;
+            set;
+        }
+        public int type
+        {
+            get;
+            set;
+        }
+
+    }
     public static class DumpCraftingData
     {
 
@@ -32,72 +52,92 @@ namespace DOL.GS.GameEvents
         /// </summary>
         private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
 
+
+
+        public static List<StoredCraftingData> SkillData = new List<StoredCraftingData>();
+
         [ScriptLoadedEvent]
         public static async void OnScriptLoaded(DOLEvent e, object sender, EventArgs args)
         {
-            return;
             log.Info("Generating static data");
             var allCraftedItems = GameServer.Database.SelectAllObjects<DbCraftedItem>();
 
             var allCraftedXItems = GameServer.Database.SelectAllObjects<DbCraftedXItem>();
-            var allItems = GameServer.Database.SelectAllObjects<DbItemTemplate>();
-
-            List<CraftItem> cookedCraftItems = new List<CraftItem>();
+            var allItems = GameServer.Database.SelectAllObjects<DbItemTemplate>(); 
+            foreach (var item in allItems)
+            {
+                item.Id_nb = item.Id_nb.ToLower();
+            }
+            foreach (var ci in allCraftedXItems)
+            {
+                ci.IngredientId_nb = ci.IngredientId_nb.ToLower();
+                ci.CraftedItemId_nb = ci.CraftedItemId_nb.ToLower();
+            }
+            foreach (var ci in allCraftedItems)
+            {
+                ci.Id_nb = ci.Id_nb.ToLower(); 
+            }
 
             log.Info($"Getting cooked items");
-            foreach (var dbCraftItem in allCraftedItems)
+            foreach (var craftTypeGroup in allCraftedItems.GroupBy(a => a.CraftingSkillType))
             {
-                DbItemTemplate item = allItems.Where(a => a.Id_nb.ToLower() == dbCraftItem.Id_nb.ToLower()).FirstOrDefault();
-                if (item == null)
+                List<CraftItem> cookedCraftItems = new List<CraftItem>();
+                List<CraftIngredient> typeIngredients = new List<CraftIngredient>();
+                foreach (var dbCraftItem in craftTypeGroup.ToList())
                 {
-                    log.Error($"Couldn't find {dbCraftItem.Id_nb}!!!");
-                    continue;
-                }
-                DbInventoryItem ta = new DbInventoryItem(item);
-                AppInventoryItem craftItemAppItem = new AppInventoryItem(ta);
-                craftItemAppItem.id_nb = "";
-                CraftItem craftItem = new CraftItem()
-                {
-                    id = int.Parse(dbCraftItem.CraftedItemID),
-                    id_nb = item.Id_nb,
-                    name = item.Name,
-                    model = item.Model,
-                    realm = (int)item.Realm,
-                    skill = dbCraftItem.CraftingLevel,
-                    skillType = dbCraftItem.CraftingSkillType,
-                    ingredients = new List<CraftItemIngredient>(),
-                    item = craftItemAppItem
-                };
-                var ingredientsCraftedXItems = allCraftedXItems.Where(a => a.CraftedItemId_nb.ToLower() == dbCraftItem.Id_nb.ToLower());
-                foreach (var ingredient in ingredientsCraftedXItems)
-                {
-                    DbItemTemplate ingredientItem = allItems.Where(a => a.Id_nb.ToLower() == ingredient.IngredientId_nb.ToLower()).FirstOrDefault();
-                    if (ingredientItem == null)
+                    DbItemTemplate item = allItems.Where(a => a.Id_nb == dbCraftItem.Id_nb ).FirstOrDefault();
+                    if (item == null)
                     {
-                        log.Error($"Couldn't find ingredientItem {ingredient.IngredientId_nb}!!!");
+                        log.Error($"Couldn't find {dbCraftItem.Id_nb}!!!");
                         continue;
-                    }/*
+                    }
+                    DbInventoryItem ta = new DbInventoryItem(item);
+                    AppInventoryItem craftItemAppItem = new AppInventoryItem(ta);
+                    craftItemAppItem.id_nb = "";
+                    CraftItem craftItem = new CraftItem()
+                    {
+                        id = int.Parse(dbCraftItem.CraftedItemID),
+                        id_nb = item.Id_nb,
+                        name = item.Name,
+                        model = item.Model,
+                        realm = (int)item.Realm,
+                        skill = dbCraftItem.CraftingLevel,
+                        ingredients = new List<CraftItemIngredient>(),
+                        item = craftItemAppItem
+                    };
+                    var ingredientsCraftedXItems = allCraftedXItems.Where(a => a.CraftedItemId_nb == dbCraftItem.Id_nb);
+                    foreach (var ingredient in ingredientsCraftedXItems)
+                    {
+                        DbItemTemplate ingredientItem = allItems.Where(a => a.Id_nb == ingredient.IngredientId_nb).FirstOrDefault();
+                        if (ingredientItem == null)
+                        {
+                            log.Error($"Couldn't find ingredientItem {ingredient.IngredientId_nb}!!!");
+                            continue;
+                        }/*
                     DbInventoryItem tI = new DbInventoryItem(ingredientItem);
                     AppInventoryItem ingredappItem = new AppInventoryItem(tI);*/
-                    craftItem.ingredients.Add(new CraftItemIngredient()
-                    {
-                        count = ingredient.Count,
-                        id_nb  = ingredient.IngredientId_nb,
-                        name = ingredientItem.Name,
-                        model = ingredientItem.Model,
-                        //item = ingredappItem
-                    });
+
+                        var existingIngredient = typeIngredients.Where(a => a.id_nb == ingredient.IngredientId_nb).FirstOrDefault();
+                        if (existingIngredient == null)
+                        {
+                            existingIngredient = new CraftIngredient()
+                            {
+                                id_nb = ingredient.IngredientId_nb.ToLower(),
+                                model = ingredientItem.Model,
+                                name = ingredientItem.Name
+                            };
+                            typeIngredients.Add(existingIngredient);
+                        }
+                        craftItem.ingredients.Add(new CraftItemIngredient()
+                        {
+                            count = ingredient.Count,
+                            id_nb = ingredient.IngredientId_nb,
+                        });
+                    }
+                    cookedCraftItems.Add(craftItem);
                 }
-                cookedCraftItems.Add(craftItem);
-
-
-            }
-            
-            log.Info($"got cooked items");
-            foreach (var grp in cookedCraftItems.GroupBy(a => a.skillType))
-            {
-                string name = "noname" + grp.Key;
-                switch (grp.Key)
+                string name = "noname" + craftTypeGroup.Key;
+                switch (craftTypeGroup.Key)
                 {
                     case (int)eCraftingSkill.Alchemy:
                         name = "alchemy";
@@ -124,15 +164,63 @@ namespace DOL.GS.GameEvents
                         name = "woodworking";
                         break;
                     default:
-                        name = ((eCraftingSkill)grp.Key).ToString().ToLower();
+                        name = ((eCraftingSkill)craftTypeGroup.Key).ToString().ToLower();
                         break;
                 }
-                log.Info($"Done {grp.Key}");
-                System.IO.File.WriteAllText($"craft_{name}.json", Newtonsoft.Json.JsonConvert.SerializeObject(grp.ToList()));
+                log.Info($"Done {craftTypeGroup.Key}");
+
+                Response response = new Response()
+                {
+                    recipes = cookedCraftItems.ToList(),
+                    ingredients = typeIngredients
+                };
+                System.IO.File.WriteAllText($"craft_{name}.json", System.Text.Json.JsonSerializer.Serialize(response));
+                 
+
+                foreach (var realmGrp in cookedCraftItems.GroupBy(a => a.realm))
+                {
+                    Response response2 = new Response()
+                    {
+                        recipes = realmGrp.ToList(),
+                        ingredients = typeIngredients
+                    };
+                    System.IO.File.WriteAllText($"craft_{name}_{realmGrp.Key}.json", System.Text.Json.JsonSerializer.Serialize(response2));
+                    SkillData.Add(new StoredCraftingData()
+                    {
+                        realm = realmGrp.Key,
+                        type = craftTypeGroup.Key,
+                        response = response2
+                    });
+
+
+                }
+
+
             }
+            
 
 
         }
+    }
+    public class Response
+    {
+        public List<CraftItem> recipes
+        {
+            get;
+            set;
+        }
+        public List<CraftIngredient> ingredients
+        {
+            get;
+            set;
+        }
+    }
+    public class CraftIngredient
+    {
+
+        public string id_nb { get; set; }
+        public string name { get; set; }
+        public int model { get; set; }
     }
     public class CraftItem
     {
@@ -141,7 +229,6 @@ namespace DOL.GS.GameEvents
         public string name { get; set; }
         public int model { get; set; }
         public int skill { get; set; }
-        public int skillType { get; set; }
         public int realm { get; set; }
         public List<CraftItemIngredient> ingredients { get; set; }
 
@@ -151,10 +238,7 @@ namespace DOL.GS.GameEvents
     public class CraftItemIngredient
     {
         public string id_nb { get; set; }
-        public string name { get; set; }
         public int count { get; set; }
-        public int model { get; set; }
-        public AppInventoryItem item { get; set; }
 
     }
 }

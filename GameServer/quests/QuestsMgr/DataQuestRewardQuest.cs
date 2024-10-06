@@ -20,6 +20,10 @@ using DOL.GS.API;
 
 namespace DOL.GS.Quests
 {
+    public enum EQuestType
+    {
+        DynamicTimed = 5
+    }
     public class DQRewardQ : AbstractQuest
     {
         private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
@@ -327,6 +331,26 @@ namespace DOL.GS.Quests
         #endregion Construction
 
 
+        public bool IsActive
+        {
+            get
+            {
+                return this.DBDataQuest.EndTime.Year == 1
+                    || DateTime.UtcNow < this.DBDataQuest.EndTime;
+            }
+        }
+        public override void OnQuestAssigned(GamePlayer player)
+        {
+            if ((EQuestType)this.DBDataQuest.Type == EQuestType.DynamicTimed && this.DBDataQuest.EndTime.Year == 1)
+            {
+                this.DBDataQuest.EndTime = DateTime.UtcNow.AddHours(1);
+                this.DBDataQuest.AllowAdd = true;
+                GameServer.Database.SaveObject(this.DBDataQuest);
+                GameServer.Database.ExecuteNonQuery($"update rewardquest set EndTime = DATE_ADD(NOW(), INTERVAL 1 HOUR) where ID = {this.DBDataQuest.ID}");
+
+            }
+            base.OnQuestAssigned(player);
+        }
         #region Parse Quest Data
 
         /// <summary>
@@ -832,6 +856,11 @@ namespace DOL.GS.Quests
         public override bool CheckQuestQualification(GamePlayer player)
         {
             if (player.Level < m_dataQuest.MinLevel || player.Level > m_dataQuest.MaxLevel)
+            {
+                return false;
+            }
+
+            if (DBDataQuest.EndTime.Year > 1 && DateTime.UtcNow.AddMinutes(2) > DBDataQuest.EndTime)
             {
                 return false;
             }

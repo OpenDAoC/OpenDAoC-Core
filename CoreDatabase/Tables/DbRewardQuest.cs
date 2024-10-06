@@ -18,6 +18,7 @@
  */
 
 using DOL.Database.Attributes;
+using System;
 
 namespace DOL.Database
 {
@@ -30,8 +31,6 @@ namespace DOL.Database
     {
         private int m_id;
         private string m_name;
-        private string m_startNPC;
-        private ushort m_startRegionID;
         private string m_storyText;
         private string m_summary;
         private string m_acceptText;
@@ -80,25 +79,17 @@ namespace DOL.Database
             set { m_name = value; Dirty = true; }
         }
 
+        private string m_startObjectID;
         /// <summary>
-        /// The name of the object that starts this quest
+        /// The id of the object that starts this quest
         /// </summary>
         [DataElement(Varchar = 100, AllowDbNull = false)]
-        public string StartNPC
+        public string StartObjectID
         {
-            get { return m_startNPC; }
-            set { m_startNPC = value; Dirty = true; }
+            get { return m_startObjectID; }
+            set { m_startObjectID = value; Dirty = true; }
         }
 
-        /// <summary>
-        /// The region id where this quest starts
-        /// </summary>
-        [DataElement(AllowDbNull = false)]
-        public ushort StartRegionID
-        {
-            get { return m_startRegionID; }
-            set { m_startRegionID = value; Dirty = true; }
-        }
 
         /// <summary>
         /// The quest story shown to player upon being offered the quest
@@ -345,6 +336,47 @@ namespace DOL.Database
 
         [DataElement(AllowDbNull = true)]
         public int Position
+        {
+            get;
+            set;
+        }
+        [DataElement(AllowDbNull = true)]
+        public int Type
+        {
+            get;
+            set;
+        }
+
+        [DataElement(AllowDbNull = true)]
+        public DateTime StartTime
+        {
+            get;
+            set;
+        }
+
+        //When is this quest no longer startable? (quests currently expire 1h after first accepted)
+        [DataElement(AllowDbNull = true)]
+        public DateTime  EndTime
+        {
+            get;
+            set;
+        }
+
+        [DataElement(AllowDbNull = true)]
+        public object Metadata
+        {
+            get;
+            set;
+        }
+    }
+    public class QuestMetadata
+    {
+        public byte Realm
+        {
+            get;
+            set;
+        }
+        public int ZoneID
         {
             get;
             set;

@@ -1215,7 +1215,8 @@ namespace DOL.GS
         /// <summary>
         /// A cache of every DBDataQuest object
         /// </summary>
-        protected static ILookup<ushort, DBRewardQuest> m_dqRewardQCache = null;
+      //  protected static ILookup<ushort, DBRewardQuest> m_dqRewardQCache = null;
+        protected static Dictionary<string, List<DBRewardQuest>> m_dqRewardQCache = null;
         protected static List<DBRewardQuestStep> m_dqRewardQStepsCache = null;
 
 
@@ -1239,8 +1240,7 @@ namespace DOL.GS
                 m_dqRewardQCache = null;
             }
 
-            m_dqRewardQCache = GameServer.Database.SelectAllObjects<DBRewardQuest>()
-                .ToLookup(k => k.StartRegionID);
+			m_dqRewardQCache = GameServer.Database.SelectAllObjects<DBRewardQuest>().GroupBy(a => a.StartObjectID).ToDictionary(a => a.Key, a => a.ToList());
 
             m_dqRewardQStepsCache = GameServer.Database.SelectAllObjects<DBRewardQuestStep>().ToList();
         }
@@ -1250,7 +1250,7 @@ namespace DOL.GS
         /// </summary>
         public static IList<DBRewardQuest> DQRewardCache
         {
-            get { return m_dqRewardQCache.SelectMany(k => k).ToList(); }
+            get { return m_dqRewardQCache.Values.SelectMany(A => A).ToList(); }
         }
         public static IList<DBRewardQuestStep> DQRewardStepsCache
         {
@@ -1271,31 +1271,34 @@ namespace DOL.GS
 
             try
             {
-                foreach (DBRewardQuest quest in m_dqRewardQCache[CurrentRegionID])
-                {
-                    if (quest.StartNPC == Name || quest.StartNPC == InternalID)
-                    {
-                        List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == quest.ID).ToList();
-                        DQRewardQ dq = new DQRewardQ(quest, steps, this);
-                        AddDQRewardq(dq);
+				if (m_dqRewardQCache.ContainsKey(InternalID))
+				{
+					foreach (DBRewardQuest quest in m_dqRewardQCache[this.InternalID])
+					{
+						if (quest.StartObjectID == Name || quest.StartObjectID == InternalID)
+						{
+							List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == quest.ID).ToList();
+							DQRewardQ dq = new DQRewardQ(quest, steps, this);
+							AddDQRewardq(dq);
 
-                        // if a player forced the reload report any errors
-                        if (player != null && dq.LastErrorText != "")
-                        {
-                            ChatUtil.SendErrorMessage(player, dq.LastErrorText);
-                        }
-                    }
-                }
+							// if a player forced the reload report any errors
+							if (player != null && dq.LastErrorText != "")
+							{
+								ChatUtil.SendErrorMessage(player, dq.LastErrorText);
+							}
+						}
+					}
+				}
             }
             catch
             {
             }
-
+			/*
             try
             {
                 foreach (DBRewardQuest quest in m_dqRewardQCache[0])
                 {
-                    if (quest.StartNPC == Name || quest.StartNPC == InternalID)
+                    if (quest.StartObjectID == Name || quest.StartObjectID == InternalID)
                     {
                         List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == quest.ID).ToList();
                         DQRewardQ dq = new DQRewardQ(quest, steps, this);
@@ -1311,7 +1314,7 @@ namespace DOL.GS
             }
             catch
             {
-            }
+            }*/
         }
 
         public void AddDQRewardq(DQRewardQ quest)

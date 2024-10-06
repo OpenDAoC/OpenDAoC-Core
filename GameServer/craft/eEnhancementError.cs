@@ -8,20 +8,39 @@ namespace DOL.GS
 {
     public enum eEnhancementError : int
     {
+        [StringValue("None")]
         None = 0,
 
 
+        [StringValue("This item is no longer yours!")]
         NoLongerYours = 1,
+
+        [StringValue("This item is 10 levels too high for you to enhance!")]
         TooPowerful = 2,
+
+        [StringValue("You are not trained to enhance this item!")]
         NotTrained  = 3,
 
 
+        [StringValue("Something went wrong getting the salvage material!")]
         SalvageMaterialIssue = 4,
+
+        [StringValue("You don't have the required materials!")]
         DoesNotHaveMaterials = 5,
+
+        [StringValue("This item already has a proc!")]
         AlreadyHasProc = 6,
+
+        [StringValue("Internal server error getting the proc spell")]
         ProcSpellMissing = 7,
+
+        [StringValue("Internal server error getting the proc spell")]
         AlreadyEnhanced = 8,
+
+        [StringValue("This item can not be enhanced")]
         CanNotBeEnhanced = 9,
+
+        [StringValue("Items over Level 45 can not be enhanced!")]
         ItemTooHighLevel = 10
 
     }

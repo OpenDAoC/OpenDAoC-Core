@@ -7,6 +7,7 @@ using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
 using System.Security.Cryptography;
+using System.Text.Json.Serialization;
 using BlackthornLauncher;
 using DOL.Database;
 using DOL.GS.PacketHandler.Client.v168;
@@ -375,6 +376,8 @@ namespace DOL.GS.API
             api.MapGet("/quests/get", async c => await GetQuests.Handle(c));
             api.MapPost("/quests/finish", async c => await FinishQuest.Handle(c));
 
+            api.MapPost("/craft/recipes", async c => await GetRecipes.Handle(c));
+
 
             api.MapGet("/realmhonor/all-skills", async c => await GetAllSKills.Handle(c));
             api.MapGet("/realmhonor/player-skills", async c => await PlayerSkills.Handle(c));
@@ -603,7 +606,7 @@ namespace DOL.GS.API
             });
 
 
-            api.MapGet("/macros/get", async c => await GetMacros.Handle(c));
+            api.MapGet("/macros/get", async c => await GetRecipes.Handle(c));
             api.MapPost("/macros/create", async c => await CreateMacro.Handle(c));
             api.MapPost("/admin/searchdb", async c => await SearchDB.Handle(c));
             api.MapGet("/admin/zoneitems", async c => await ZoneItems.Handle(c));
@@ -911,101 +914,123 @@ namespace DOL.GS.API
             get;
             set;
         }
+
+
+        [System.Text.Json.Serialization.JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public int bonus1
         {
             get;
             set;
         }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public int bonus2
         {
             get;
             set;
         }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public int bonus3
         {
             get;
             set;
         }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public int bonus4
         {
             get;
             set;
         }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public int bonus5
         {
             get;
             set;
         }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public int bonus6
         {
             get;
             set;
         }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public int bonus7
         {
             get;
             set;
         }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public int bonus8
         {
             get;
             set;
         }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public int bonus9
         {
             get;
             set;
         }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public int bonus10
         {
             get;
             set;
         }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public int bonus1Type
         {
             get;
             set;
         }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public int bonus2Type
         {
             get;
             set;
         }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public int bonus3Type
         {
             get;
             set;
         }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public int bonus4Type
         {
             get;
             set;
         }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public int bonus5Type
         {
             get;
             set;
         }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public int bonus6Type
         {
             get;
             set;
         }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public int bonus7Type
         {
             get;
             set;
         }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public int bonus8Type
         {
             get;
             set;
         }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public int bonus9Type
         {
             get;
             set;
         }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public int bonus10Type
         {
             get;

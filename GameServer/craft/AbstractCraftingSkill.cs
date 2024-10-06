@@ -830,7 +830,7 @@ namespace DOL.GS
             {
                 return new EnhancementPreviewResponse()
                 {
-                    Error = error.ToString()
+                    Error = error.GetStringValue()
                 };
             }
             SalvageCalculator calc = new SalvageCalculator();
@@ -1027,6 +1027,7 @@ namespace DOL.GS
             }
             if (item.Level >= 45)
             {
+				Console.WriteLine("Too high");
 				return eEnhancementError.ItemTooHighLevel;
 
             }

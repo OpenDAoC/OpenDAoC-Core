@@ -83,7 +83,7 @@ namespace DOL.GS
             get;
             set;
         }
-        public eEnhancementError enhancementError
+        public string enhancementError
         {
             get;set;
         }
@@ -105,7 +105,7 @@ namespace DOL.GS
             hasBeenEnhanced = item.Description.Contains(crafterName);
 
             eEnhancementError error = craftingSkill.CanEnhanceItem(player, item);
-            enhancementError = error;
+            enhancementError = error.GetStringValue();
         }
     }
     public class EnhancePlayer

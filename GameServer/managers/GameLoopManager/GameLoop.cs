@@ -115,6 +115,7 @@ namespace DOL.GS
                 CraftingService.Tick();
                 ReaperService.Tick();
                 ParticipationService.Tick();
+                DynamicQuestGenService.Tick();
                 FakePlayerService.Tick();
                 //DailyQuestService.Tick();
                 //WeeklyQuestService.Tick();

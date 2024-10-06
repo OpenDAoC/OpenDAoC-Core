@@ -148,14 +148,30 @@ namespace DOL.GS.Quests
         {
             BTPlayer player = sender as BTPlayer;
             bool proceed = this.AreRequirementsFulfilled(args);
-
+            
             bool playerProceed = ArePlayerRequirementsFulfilled(player);
             if (!playerProceed)
             {
                 player.Out.SendMessage($"Sadly u dont meet da requirements", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
             }
+
             if (proceed && playerProceed)
             {
+
+                //Disables double dipping (2 quests to kill Plated Fiends, only 1 quest will get cred)
+                if (args is EnemyKilledEventArgs killArgs)
+                {
+                    string weirdKey = $"kill_{killArgs.Target.InternalID.ToString()}";
+                    if (player.TempProperties.GetProperty<bool>(weirdKey))
+                    {
+                        Console.WriteLine($"no double dipping");
+                        return;
+                    }
+                    player.TempProperties.SetProperty(weirdKey, true);
+                }
+
+
+
                 this.Advance();
                 if (Current >= Target)
                 {

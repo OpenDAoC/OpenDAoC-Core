@@ -38,6 +38,10 @@ namespace DOL.GS
         public override void CommitChanges()
         {
             base.CommitChanges();
+			if (BlackthornUtils.Debug)
+			{
+				Console.WriteLine($"CommitChanges");
+			}
             (this.m_player as BTPlayer).WebSocket.SendUpdateInventory();
         }
         /// <summary>

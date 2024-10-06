@@ -159,7 +159,11 @@ namespace DOL.GS
                 _owner.TempProperties.RemoveProperty(CRAFT_QUEUE_REMAINING_PROPERTY);
                 _finishedCraft = true;
             }
-            player.WebSocket.SendUpdateInventory();
+            if (BlackthornUtils.Debug)
+            {
+                Console.WriteLine($"MakeItem");
+            }
+            //player.WebSocket.SendUpdateInventory();
         }
     }
 }

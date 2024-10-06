@@ -35,7 +35,7 @@ namespace DOL.GS
             CraftItemDto dto = JsonConvert.DeserializeObject<CraftItemDto>(body);
 
             log.Info($"API CreateMacroDto CraftItem");
-            if (dto.count <= 0 || dto.id == 0)
+            if (dto.count <= 0 || (dto.id == 0 && string.IsNullOrEmpty(dto.id_nb)))
             {
                 await c.Response.WriteAsJsonAsync(new
                 {
@@ -57,16 +57,32 @@ namespace DOL.GS
             player.TempProperties.SetProperty(CraftAction.CRAFT_QUEUE_LENGTH_PROPERTY, dto.count);
             player.TempProperties.SetProperty(CraftAction.CRAFT_QUEUE_REMAINING_PROPERTY, dto.count);
 
-            player.CraftItem((ushort)dto.id);
 
-            if (player.craftComponent == null)
-            {
-                Console.WriteLine($"No craftcomponent");
+            if (!string.IsNullOrEmpty(dto.id_nb)) {
+                DbCraftedItem craftItem = GameServer.Database.SelectObject<DbCraftedItem>(DB.Column("Id_Nb").IsEqualTo(dto.id_nb));
+                if (craftItem == null)
+                {
+                    await c.Response.WriteAsJsonAsync(new
+                    {
+                        success = false,
+                        error = "no player found"
+                    });
+                    return;
+                }
+                player.CraftItem(ushort.Parse(craftItem.CraftedItemID));
             }
-            else
-            {
-                //Console.WriteLine($"hmm {player.craftComponent.CraftAction.ToString()}");
-                //Console.WriteLine($"CraftState {player.craftComponent.CraftState}");
+            else {
+                player.CraftItem((ushort)dto.id);
+
+                if (player.craftComponent == null)
+                {
+                    Console.WriteLine($"No craftcomponent");
+                }
+                else
+                {
+                    //Console.WriteLine($"hmm {player.craftComponent.CraftAction.ToString()}");
+                    //Console.WriteLine($"CraftState {player.craftComponent.CraftState}");
+                }
             }
             await c.Response.WriteAsJsonAsync(new
             {
@@ -77,6 +93,11 @@ namespace DOL.GS
     }
     public class CraftItemDto
     {
+        public string id_nb
+        {
+            get;
+            set;
+        }
         public int id
         {
             get;

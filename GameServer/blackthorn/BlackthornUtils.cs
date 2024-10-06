@@ -15,5 +15,7 @@ namespace DOL.GS
                 return true;
             }
         }
+
+        public static bool Debug { get; internal set; }
     }
 }

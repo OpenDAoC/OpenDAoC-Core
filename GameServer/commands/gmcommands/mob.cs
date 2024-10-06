@@ -2865,6 +2865,9 @@ namespace DOL.GS.Commands
 			mob.Race = targetMob.Race;
 
 			mob.Inventory = targetMob.Inventory;
+			mob.LootListID = targetMob.LootListID;
+
+
 			if (mob.Inventory != null)
 				mob.SwitchWeapon(targetMob.ActiveWeaponSlot);
 

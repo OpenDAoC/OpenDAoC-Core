@@ -327,6 +327,8 @@ namespace DOL.GS.ServerRules
 				return false;
 
 			if (attacker is GameGuard && defender is GameTrainingDummy) return false;
+			if (attacker is TeleportPoint || defender is TeleportPoint) return false;
+
 
 			//dead things can't attack
 			if (!defender.IsAlive || !attacker.IsAlive)

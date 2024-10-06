@@ -256,5 +256,13 @@
             {
                 return spell.Radius == 0 && spell.Range > 0;
             }
+
+            public static int GetDistanceTo(this DbMob mob, DbMob mob2)
+            {
+                Point3D mobPoint = new Point3D(mob.X, mob.Y, mob.Z);
+                Point3D mob2Point = new Point3D(mob2.X, mob2.Y, mob2.Z);
+                return mobPoint.GetDistanceTo(mob2Point);
+
+            }
         }
     }

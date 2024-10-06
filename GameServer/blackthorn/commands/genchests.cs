@@ -101,8 +101,7 @@ namespace DOL.GS.Commands
                     DBRewardQuest quest = new DBRewardQuest()
                     {
                         Name = $"Treasure Chest",
-                        StartNPC = chest.InternalID,
-                        StartRegionID = chest.CurrentRegionID,
+                        StartObjectID = chest.InternalID,
                         StoryText = "",
                         Summary = "Pick an item from this chest!",
                         AcceptText = "",
