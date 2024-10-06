@@ -536,6 +536,19 @@ namespace DOL.GS
                     }
                 }
             }
+            GameObject.FillDQRewardQCache();
+            foreach (var quest in allDbQuests)
+            {
+                foreach (var region in WorldMgr.GetAllRegions())
+                {
+                    var npc = region.Objects.Where(a => a.InternalID == quest.StartObjectID).FirstOrDefault();
+                    if (npc != null)
+                    {
+                        npc.LoadDQRewardQs(null);
+                    }
+                }
+            }
+          //  targetMob.LoadDQRewardQs(client.Player);
             Debug($"Done, added {addedQuests} quests  and {hmms} hmms  {wrongs} wrongs");
 
         }
