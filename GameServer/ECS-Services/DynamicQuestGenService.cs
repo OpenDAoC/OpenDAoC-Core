@@ -23,8 +23,7 @@ namespace DOL.GS
         private static long lastTick = 0;
 
 
-        // private const long TICK_INTERVAL = 300000; // 5 minutes = 300000 ms
-        private const long TICK_INTERVAL = 300000; // 5 minutes = 300000 ms
+        private const long TICK_INTERVAL = 60000; // 1m
 
 
         static bool running = false;
