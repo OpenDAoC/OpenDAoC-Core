@@ -75,7 +75,7 @@ namespace DOL.GS
                     Spell spellToCast = new Spell(bolsteredSpell, bolsteredSpell.SpellType);
                     spellToCast.Name = spell.Name;
                     //spellToCast.Power = spell.Power;
-                    spellToCast.Level = spell.Level;
+                    //spellToCast.Level = spell.Level;
                     spellToCast.ID = spell.ID;
                     _startCastSpellRequests.Enqueue(new StartCastSpellRequest(spellToCast, startCastSpellRequest.SpellLine, startCastSpellRequest.SpellCastingAbilityHandler, startCastSpellRequest.Target));
                     EntityManager.Add(this);

@@ -385,9 +385,9 @@ namespace DOL.GS
                         {
                             lootTemplatesToDrop = m_lootTemplates[mob.LootListID.ToLower()];
                         }
-                        loot.ItemListCount = lootTemplatesToDrop.Count;
                         if (lootTemplatesToDrop != null)
                         {
+                            loot.ItemListCount = lootTemplatesToDrop.Count;
                             List<DbLootTemplate> timedDrops = new List<DbLootTemplate>();
 
                             if (lootTemplatesToDrop != null)

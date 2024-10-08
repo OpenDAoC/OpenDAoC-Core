@@ -16,6 +16,7 @@ using DOL.GS.SkillHandler;
 using DOL.GS.Spells;
 using DOL.GS.Styles;
 using DOL.Language;
+using log4net.Core;
 using static DOL.GS.GameObject;
 
 namespace DOL.GS
@@ -474,6 +475,13 @@ namespace DOL.GS
                         damageCap *= CalculateTwoHandedDamageModifier(weapon);
                     else if (player.Inventory?.GetItem(eInventorySlot.LeftHandWeapon) != null)
                         damageCap *= CalculateLeftAxeModifier();
+                }
+
+                //we should probably have something similar for downlevel
+                if (player.Bolstered && player.BolsterType == EBolsterType.Thidranki && player.TargetObject != null && player.TargetObject is GameNPC)  
+                {
+                    double mult =  1 + (1 - (((double)player.Level  - 10) / 25));
+                    effectiveness *= mult;
                 }
 
                 damageCap *= effectiveness;

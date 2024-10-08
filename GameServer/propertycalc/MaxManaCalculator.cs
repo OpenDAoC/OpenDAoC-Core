@@ -48,7 +48,7 @@ namespace DOL.GS.PropertyCalc
             int flatItemBonusCap = player.Level / 2 + 1;
             int poolItemBonusCap = player.Level / 2 + Math.Min(player.ItemBonus[(int) eProperty.PowerPoolCapBonus], player.Level);
 
-            int manaBase = player.CalculateMaxMana(player.Level, player.GetModified((eProperty) manaStat));
+            int manaBase = player.CalculateMaxMana(player.LevelToUse, player.GetModified((eProperty) manaStat));
             int flatItemBonus = Math.Min(flatItemBonusCap, living.ItemBonus[(int) property]); // Pre-ToA flat bonus.
             int poolItemBonus = Math.Min(poolItemBonusCap, living.ItemBonus[(int) eProperty.PowerPool]); // ToA bonus.
             int flatAbilityBonus = living.AbilityBonus[(int) property]; // New Ethereal Bond.

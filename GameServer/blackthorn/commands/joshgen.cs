@@ -15,6 +15,7 @@ using log4net;
 using DOL.Network;
 using System.Threading.Tasks;
 using System.Xml.Linq;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace DOL.GS.Commands
 {
@@ -28,15 +29,31 @@ namespace DOL.GS.Commands
     {
         private static readonly log4net.ILog log = log4net.LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
-    
-        
+
+        private static IMemoryCache _cache = null;
+        static T cache<T>(string key, Func<T> func)
+        {
+            var doo = _cache.Get<T>(key);
+            if (doo != null) return doo;
+            var res = func();
+            _cache.Set(key, res);
+            return res;
+        }
         public void OnCommand(GameClient client, string[] args)
         {
             if (client.Account.Name != "gesh") return;
 
             client.Player.Say($"Generating");
 
-            
+            if (_cache == null)
+            {
+                _cache = new MemoryCache(new MemoryCacheOptions());
+            }
+
+           /* var doo = cache<DbMob>("ooo", () => GameServer.Database.SelectObject<DbMob>(DB.Column("Name").IsEqualTo("clicking beetle")));
+
+            client.Player.Say($"Mob {doo.Name}");*/
+          
 
             GameNPC joshi = client.Player.CurrentRegion.Objects.Where(A => A is GameNPC).Select(a => a as GameNPC).Where(a => a.Name == "joshi").FirstOrDefault();
 

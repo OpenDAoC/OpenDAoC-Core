@@ -4647,11 +4647,10 @@ namespace DOL.GS
 
 		public override byte GetDisplayLevel(GamePlayer player)
         {
-			if (player.Bolstered)
+			if (player.Bolstered && player.Level < player.LevelToUse)
 			{
 				int conLevel = GameObject.GetConLevel(player.LevelToUse, this.Level);
 				double doo = ConLevels.GetLevelFromConLevel(player.Level, conLevel);
-                int constep = Math.Max(1, (player.Level + 10) / 10);
                 if (Name == "demoniac familiar" && Level == 15)
 				{
 					//Console.WriteLine($"({this.Level}) {this.Name} conLevel {conLevel} ({ConLevels.GetConColor(conLevel)}, {player.LevelToUse}, playerLevel {player.Level} returning {doo}, constep: {constep}");

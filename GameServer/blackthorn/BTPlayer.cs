@@ -535,8 +535,12 @@ namespace DOL.GS
                     Out.SendMessage($"Try out our brand new Enhancing feature by using the /enhance command!", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                     Out.SendMessage($"Talk to a Market Explorer in housing to try out our brand new Market feature, you can buy and sell items from Level 1!", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                     Out.SendMessage($"--------", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                    Out.SendMessage($"Update (23rd June):", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                    Out.SendMessage($"100s of temporary quests have been added across mainland albion, midgard and hibernia. Try out our new /j feature!", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+
+ 
+                    Out.SendMessage($"Update (8th October):", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    Out.SendMessage($"Dynamic Quests are now available across the world, quests despawn after a while and new ones spawn!", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    Out.SendMessage($"Fixed an issue with low melee damage in Thidranki", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    Out.SendMessage($"Fixed an issue with high resist rates in Thidranki", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
 
                     string accountVersion = Launcher.GetAccountVersion(Client.Account.Name);
                     string latestLauncher = Launcher.GetLatestLauncherVersion().Result;
@@ -654,7 +658,7 @@ namespace DOL.GS
                 MacroSpell spell = new MacroSpell(macro.Name, 100000 + SpellMacros.Count, (ushort)macro.Icon, 1 + SpellMacros.Count, tooltipId, eSpellType.Macro);
                 spell.Macro = macro;
                 SpellMacros.Add(spell);
-            }
+            } 
             if (Macros.Count > 0)
             {
                 MacroSpecialization = new MacroSpecialization("Macros", "Macros", 1);
@@ -688,7 +692,7 @@ namespace DOL.GS
             var basebase = base.GetSpecList();
             if (MacroSpecialization != null)
             {
-                basebase.Add(MacroSpecialization);
+                //basebase.Add(MacroSpecialization);
             }
             return basebase;
 

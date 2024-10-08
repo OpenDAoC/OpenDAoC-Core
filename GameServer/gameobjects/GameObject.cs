@@ -1271,7 +1271,7 @@ namespace DOL.GS
 
             try
             {
-				if (m_dqRewardQCache.ContainsKey(InternalID))
+				if (!string.IsNullOrEmpty(InternalID) && m_dqRewardQCache.ContainsKey(InternalID))
 				{
 					foreach (DBRewardQuest quest in m_dqRewardQCache[this.InternalID])
 					{

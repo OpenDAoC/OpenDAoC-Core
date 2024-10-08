@@ -13,6 +13,7 @@ using DOL.GS.Spells;
 using ECS.Debug;
 using log4net;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace DOL.GS
 {
@@ -30,10 +31,24 @@ namespace DOL.GS
 
         public static void Debug(string msg)
         {
-            Console.WriteLine(msg);
+          // Console.WriteLine(msg);
+        }
+
+        private static IMemoryCache _cache = null;
+        static T cache<T>(string key, Func<T> func)
+        {
+            var doo = _cache.Get<T>(key);
+            if (doo != null) return doo; 
+            var res = func();
+            _cache.Set(key, res);
+            return res;
         }
         public static void Tick(bool isDebugging = false)
         {
+            if (_cache == null)
+            {
+                _cache = new MemoryCache(new MemoryCacheOptions());
+            }
             GameLoop.CurrentServiceTick = SERVICE_NAME;
             Diagnostics.StartPerfCounter(SERVICE_NAME);
 
@@ -47,9 +62,12 @@ namespace DOL.GS
                 }
                 try
                 {
-                    TryGenerate();
-                    running = false;
+                    Task.Factory.StartNew(TryGenerate).ContinueWith(task =>
+                    {
 
+                        running = false;
+                    }); 
+                    
                 }
                 catch (Exception e)
                 {
@@ -81,6 +99,7 @@ namespace DOL.GS
                 allDbRegions = GameServer.Database.SelectAllObjects<DbRegion>().ToList();
             }
 
+
             List<DBRewardQuestStep> allDbSteps = GameServer.Database.SelectAllObjects<DBRewardQuestStep>().ToList();
             List<DBRewardQuest> allDbQuests = GameServer.Database.SelectAllObjects<DBRewardQuest>().ToList();
             
@@ -95,8 +114,9 @@ namespace DOL.GS
 
             validRegionIds.AddRange(allZonePoints.Where(A => validRegionIds.Contains(A.SourceRegion)).Select(A => A.TargetRegion).Distinct().ToList());
 
-            List<string> takenNames = new List<string>();
- 
+
+            List<DBRewardQuest> newQuests = new();
+            List<int> newQuestRegionIds = new();
 
             int addedQuests = 0;
             int hmms = 0;
@@ -121,15 +141,6 @@ namespace DOL.GS
                 foreach (var zone in region.Zones)
                 {
                     if (zoneIgnoreList.Contains(zone.ID)) continue;
-                   // if (zone.ID != 0) continue;
-
-                    /* foreach (var qq in allDbQuests)
-                     {
-                         if (qq.Metadata == null) continue;
-                         Console.WriteLine(qq.Metadata.ToString());
-                         QuestMetadata metadata = qq.Metadata as QuestMetadata;
-                         Console.WriteLine(metadata.ZoneID);
-                     }*/
                     int currentZoneQuestCount = allDbQuests.Where(a => questIdXMetadata.ContainsKey(a.ID) && questIdXMetadata[a.ID].ZoneID == zone.ID).ToList().Count;
                     Debug($"Zone {zone.Description} currently has {currentZoneQuestCount} quests {potentialStepNPCs?.Count} potentialStepNPCs");
                     for (int questPerZone = currentZoneQuestCount; questPerZone <= 20; questPerZone++)
@@ -138,21 +149,18 @@ namespace DOL.GS
 
                         if (potentialStepNPCs == null)
                         {
-                            // potentialStepNPCs = WorldMgr.GetNPCsFromRegion(region.ID).Where(a => IsQuestStepOk(a) && a.Name.Length >= 1 & a.Name != "horse" && a.Name != "New Mob" && a.GetType().FullName == "DOL.GS.GameNPC" && a is GameHastener == false && a is GameTeleporter == false && a is ExplorationAreaControllerNPC == false && a is GameTrainingDummy == false).OrderBy(a => System.Guid.NewGuid().ToString()).ToList();
-
                             Debug($"noPotentialStepNPCs for {region.ID} , grabbing");
                             potentialStepNPCs = GameServer.Database.SelectObjects<DbMob>(DB.Column("Region").IsEqualTo(region.ID).And(DB.Column("Realm").IsGreaterOrEqualTo(0))).Where(a => IsQuestStepOk(a)).ToList();
                             potentialStepEnemies = GameServer.Database.SelectObjects<DbMob>(DB.Column("Region").IsEqualTo(region.ID).And(DB.Column("Realm").IsEqualTo(0))).Where(a => IsQuestStepOk(a)).ToList();
                         }
-                        DbMob killTarget = potentialStepEnemies.Where(a => a.Realm == 0 && GetZone(a.Region, a.X, a.Y)?.ID == zone.ID).OrderBy(a => System.Guid.NewGuid()).FirstOrDefault();
-                        //DbMob killTarget = zone.GetNPCsOfZone(eRealm.None).Where(a => IsQuestStepOk(a) && a.GetType().FullName == "DOL.GS.GameNPC" && a is GameHastener == false && a is GameTeleporter == false && a is ExplorationAreaControllerNPC == false && a is GameTrainingDummy == false).OrderBy(a => System.Guid.NewGuid()).FirstOrDefault();
+                        DbMob killTarget = potentialStepEnemies.Where(a => a.Realm == 0 && GetZone(a.Region, a.X, a.Y)?.ZoneID == zone.ID).OrderBy(a => System.Guid.NewGuid()).FirstOrDefault();
                         if (killTarget == null)
                         {
                             Console.WriteLine($"No kill target in {zone.ID}");
                             continue;
                         }
 
-                        Zone killTargetZone = GetZone(killTarget.Region, killTarget.X, killTarget.Y);
+                        DbZone killTargetZone = GetZone(killTarget.Region, killTarget.X, killTarget.Y);
                         if (killTargetZone == null)
                         {
                             Debug($"Can't find zone for killtarget {killTarget.Region}");
@@ -190,8 +198,6 @@ namespace DOL.GS
                                     Debug($"grabbing regionPotentialGiversNPCs for {region.ID}");
                                     regionPotentialGiversNPCs = GameServer.Database.SelectObjects<DbMob>(DB.Column("Region").IsEqualTo(region.ID).And(DB.Column("Realm").IsGreatherThan(0))).Where(a => IsQuestGiverOk(a)).ToList();
                                 }
-                                //List<GameNPC> potentialGivers = zone.GetNPCsOfZone(ALL_REALMS, 0, 0, 0, 0, false).Where(a => IsQuestGiverOk(a)).ToList();
-                                Console.WriteLine($"Woop {regionPotentialGiversNPCs.Count} regionPotentialGiversNPCs");
                                 for (int distance = 20000; distance <= 100000; distance += 10000)
                                 {
                                     questGiver = FindNormalQuestGiver(distance, minLevel, maxLevel, allZonePoints, killTarget, regionPotentialGiversNPCs, allDbQuests);
@@ -255,7 +261,7 @@ namespace DOL.GS
                             StartTime = DateTime.UtcNow,
                             Metadata = new QuestMetadata()
                             {
-                                ZoneID = killTargetZone.ID,
+                                ZoneID = killTargetZone.ZoneID,
                                 Realm = (byte)questGiver.Realm
                             }
                         };
@@ -322,7 +328,6 @@ namespace DOL.GS
                                 foreach (DbMob potential in potentialStepNPCs.Where(a => ((dbQuest.MinLevel > 10 && a.GetDistanceTo(killTarget) <= 50000) || (a.GetDistanceTo(killTarget) < 13000))).OrderBy(a => System.Guid.NewGuid().ToString()).OrderBy(a => System.Guid.NewGuid().ToString()))
                                 {
                                     if (stepNpcs.Exists(b => b.Name == potential.Name)) continue;
-                                    if (takenNames.Contains(potential.Name)) continue;
                                     DbMob stepNpcClose = stepNpcs.Where(a => a.GetDistanceTo(potential) < 50000).FirstOrDefault();
                                     if (stepNpcs.Count == 0 || stepNpcClose != null)
                                     {
@@ -335,18 +340,17 @@ namespace DOL.GS
                                     // Debug($"Something went wrong getting random npc");
                                     continue;
                                 }
-                                Zone randomNPCZone = GetZone(randomNPC.Region, randomNPC.X, randomNPC.Y);
+                                DbZone randomNPCZone = GetZone(randomNPC.Region, randomNPC.X, randomNPC.Y);
                                 if (randomNPCZone == null)
                                 {
                                     // Debug($"Something went wrong getting random npc zone");
                                     continue;
                                 }
-                                description = $"Find {randomNPC.Name} in {randomNPCZone.Description}!";
-                                xOffset = randomNPC.X - (randomNPCZone.XOffset);// * 65536);
-                                yOffset = randomNPC.Y - (randomNPCZone.YOffset);// * 65536);
-                                zoneID = randomNPCZone.ID;
-                                stepNpcs.Add(randomNPC);
-                                takenNames.Add(randomNPC.Name);
+                                description = $"Find {randomNPC.Name} in {randomNPCZone.Name}!";
+                                xOffset = randomNPC.X - (randomNPCZone.OffsetX);// * 65536);
+                                yOffset = randomNPC.Y - (randomNPCZone.OffsetY);// * 65536);
+                                zoneID = randomNPCZone.ZoneID;
+                                stepNpcs.Add(randomNPC); 
                                 // stepRequirement = "{\"Name\":\"" + randomNPC.Name + "\"}";
                                 stepRequirement = "{\"equals\":{\"Target\":{\"Name\":\"" + randomNPC.Name + "\"}}}";
 
@@ -377,7 +381,6 @@ namespace DOL.GS
                                     foreach (DbMob potential in potentialStepEnemies.Where(a => a.GetDistanceTo(killTarget) < maxRange && a.Realm == (byte)eRealm.None && a.Level >= dbQuest.MinLevel && a.Level <= dbQuest.MaxLevel && a.Name != a.Name.ToLower() && a.GetDistanceTo(killTarget) >= 2000).OrderBy(a => System.Guid.NewGuid().ToString()))
                                     {
                                         if (stepNpcs.Exists(b => b.Name == potential.Name)) continue;
-                                        if (takenNames.Contains(potential.Name)) continue;
                                         if (allDbSteps.Exists(a => a.Description.Contains($"Kill {potential.Name}s ")))
                                         {
                                             continue;
@@ -402,7 +405,6 @@ namespace DOL.GS
                                     {
                                         if (stepNpcs.Exists(b => b.Name == potential.Name)) continue;
 
-                                        if (takenNames.Contains(potential.Name)) continue;
                                         if (allDbSteps.Exists(a => a.Description.Contains($"Kill {potential.Name} ")))
                                         {
                                             continue;
@@ -429,26 +431,25 @@ namespace DOL.GS
                                     Debug($"Something went wrong getting random {checkType} between {dbQuest.MinLevel} - {dbQuest.MaxLevel} maxRange:{maxRange}");
                                     continue;
                                 }
-                                Zone randomMobZone = GetZone(randomMob.Region, randomMob.X, randomMob.Y);
+                                DbZone randomMobZone = GetZone(randomMob.Region, randomMob.X, randomMob.Y);
                                 if (randomMobZone == null)
                                 {
                                     Debug($"Can't find zone for randomMobZone {randomMob.Region}");
                                     continue;
                                 }
-                                description = $"Kill {randomMob.Name}s in {randomMobZone.Description}!";
+                                description = $"Kill {randomMob.Name}s in {randomMobZone.Name}!";
                                 if (count == 1)
                                 {
-                                    description = $"Kill {randomMob.Name} in {randomMobZone.Description}!";
+                                    description = $"Kill {randomMob.Name} in {randomMobZone.Name}!";
 
                                 }
                                 //stepRequirement = "{\"Name\":\"" + randomMob.Name + "\"}";
                                 stepRequirement = "{\"equals\":{\"Target\":{\"Name\":\"" + randomMob.Name + "\"}}}";
                                 //xOffset = randomMob.CurrentZone.XOffset +  randomMob.CurrentZone.Width
-                                xOffset = randomMob.X - (randomMobZone.XOffset);// * 65536);
-                                yOffset = randomMob.Y - (randomMobZone.YOffset);// * 65536);
-                                zoneID = randomMobZone.ID;
+                                xOffset = randomMob.X - (randomMobZone.OffsetX);// * 65536);
+                                yOffset = randomMob.Y - (randomMobZone.OffsetY);// * 65536);
+                                zoneID = randomMobZone.ZoneID;
                                 stepNpcs.Add(randomMob);
-                                takenNames.Add(randomMob.Name);
 
 
                             }
@@ -484,7 +485,7 @@ namespace DOL.GS
                         }
                         //GameServer.Database.AddObject(dbQuest);
 
-                        Debug($"Generated {questName} level {dbQuest.MinLevel} - {dbQuest.MaxLevel} in {killTargetZone.Description}");
+                        Debug($"Generated {questName} level {dbQuest.MinLevel} - {dbQuest.MaxLevel} in {killTargetZone.Name}");
                         dbQuest.RewardXP = (long)(GameServer.ServerRules.GetExperienceForLiving(dbQuest.MaxLevel - 3) * stepCount * (dbQuest.MaxLevel - 3));
                         dbQuest.RewardMoney = (dbQuest.MaxLevel * dbQuest.MaxLevel * 9) * 10;
 
@@ -527,6 +528,8 @@ namespace DOL.GS
 
                         //questGiver.TempProperties.SetProperty("gen_q", true);
                         addedQuests += 1;
+                        newQuests.Add(dbQuest);
+                        newQuestRegionIds.Add(questGiver.Region);
 
                         if (addedQuests >= 50)
                         {
@@ -537,11 +540,12 @@ namespace DOL.GS
                 }
             }
             GameObject.FillDQRewardQCache();
-            foreach (var quest in allDbQuests)
+            foreach (var quest in newQuests)
             {
                 foreach (var region in WorldMgr.GetAllRegions())
                 {
-                    var npc = region.Objects.Where(a => a.InternalID == quest.StartObjectID).FirstOrDefault();
+                    if (!newQuestRegionIds.Contains(region.ID)) continue;
+                    var npc = region.Objects.Where(a => a != null && a.InternalID == quest.StartObjectID).FirstOrDefault();
                     if (npc != null)
                     {
                         npc.LoadDQRewardQs(null);
@@ -549,7 +553,7 @@ namespace DOL.GS
                 }
             }
           //  targetMob.LoadDQRewardQs(client.Player);
-            Debug($"Done, added {addedQuests} quests  and {hmms} hmms  {wrongs} wrongs");
+            Console.WriteLine($"Done, added {addedQuests} quests  and {hmms} hmms  {wrongs} wrongs");
 
         }
         static eRealm[] ALL_REALMS = { eRealm.Albion, eRealm.Midgard, eRealm.Hibernia };
@@ -634,7 +638,7 @@ namespace DOL.GS
             DbMob questGiver = null;
             foreach (var zonepoint in allZonePoints.Where(a => a.TargetRegion == killTarget.Region))
             {
-                Zone zonePointZone = GetZone(zonepoint.SourceRegion, zonepoint.SourceX, zonepoint.SourceY);
+                DbZone zonePointZone = GetZone(zonepoint.SourceRegion, zonepoint.SourceX, zonepoint.SourceY);
                 if (zonePointZone == null)
                 {
                    Debug($"Cant find zone for {zonepoint.Id} {allDbZones.Count} allDbZones");
@@ -668,14 +672,30 @@ namespace DOL.GS
         }
 
 
-        static Zone GetZone(int regionId, int x, int y)
+        static DbZone GetZone(int regionId, int x, int y)
         {
+            //const minX = (zone.OffsetX * 65536) / div;
+
+            int zoneX = (int)(Math.Floor((double)x / 8192));
+            int zoneY = (int)(Math.Floor((double)y / 8192));
+
+            foreach (var zone in allDbZones)
+            {
+                bool satX = zoneX >= zone.OffsetX && zoneX <= zone.OffsetX + zone.Width;
+                bool satY = zoneY >= zone.OffsetY && zoneY <= zone.OffsetY + zone.Height;
+                if (satX && satY)
+                {
+                    return zone;
+                }
+            }
+
+            /*
             foreach (var region in WorldMgr.GetAllRegions())
             {
                 if (region.ID != regionId) continue;
                 Zone zone = region.GetZone(x, y);
                 return zone;
-            }
+            }*/
             /*
             int zone_width = 65535;
 
