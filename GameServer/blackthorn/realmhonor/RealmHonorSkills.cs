@@ -55,14 +55,20 @@ namespace DOL.GS
         public const string CATEGORY_ARTISAN = "Path of the Artisan";
         public const string CATEGORY_HUNTSMAN = "Path of the Huntsman";
         public const string CATEGORY_SOLDIER = "Path of the Soldier";
-        public RealmHonorSkill(ERealmHonorCategory category, ERealmHonorSkills type, string name, string description)
+        public RealmHonorSkill(int tier, ERealmHonorCategory category, ERealmHonorSkills type, string name, string description)
         {
             Category = category;
             Type = type;
             Name = name;
             Description = description;
+            Tier = tier;
         }
 
+        public int Tier
+        {
+            get;
+            set;
+        }
         public ERealmHonorCategory Category
         {
             get;
@@ -88,13 +94,14 @@ namespace DOL.GS
     {
         public static List<RealmHonorSkill> Skills = new List<RealmHonorSkill>()
         {
-            new RealmHonorSkill(ERealmHonorCategory.Artisan, ERealmHonorSkills.Artisan_UnlockCraftingQuests, "Unlock Crafting Quests", "-"),
-            new RealmHonorSkill(ERealmHonorCategory.Artisan, ERealmHonorSkills.Artisan_IncreaseCraftingSpeed, "Increase Crafting Speed", "-"),
-            new RealmHonorSkill(ERealmHonorCategory.Artisan, ERealmHonorSkills.Artisan_IncreaseCraftSuccess, "Increase Craft Success", "-"),
+            new RealmHonorSkill(1, ERealmHonorCategory.Artisan, ERealmHonorSkills.Artisan_UnlockCraftingQuests, "Unlock Crafting Quests", "-"),
+            new RealmHonorSkill(2, ERealmHonorCategory.Artisan, ERealmHonorSkills.Artisan_IncreaseCraftingSpeed, "Increase Crafting Speed", "-"),
 
-            new RealmHonorSkill(ERealmHonorCategory.Huntsman, ERealmHonorSkills.Huntsman_IncreaseLootChance, "Increase Loot Chance", "-"),
-            new RealmHonorSkill(ERealmHonorCategory.Huntsman, ERealmHonorSkills.Huntsman_TinderBox, "Tinder", "-"),
-            new RealmHonorSkill(ERealmHonorCategory.Huntsman, ERealmHonorSkills.Huntsman_LootExamine, "Loot Examine", "-"),
+            new RealmHonorSkill(1, ERealmHonorCategory.Artisan, ERealmHonorSkills.Artisan_IncreaseCraftSuccess, "Increase Craft Success", "-"),
+            new RealmHonorSkill(2, ERealmHonorCategory.Huntsman, ERealmHonorSkills.Huntsman_IncreaseLootChance, "Increase Loot Chance", "-"),
+
+            new RealmHonorSkill(1, ERealmHonorCategory.Huntsman, ERealmHonorSkills.Huntsman_TinderBox, "Tinder", "-"),
+            new RealmHonorSkill(2, ERealmHonorCategory.Huntsman, ERealmHonorSkills.Huntsman_LootExamine, "Loot Examine", "-"),
              
 
 
