@@ -105,7 +105,10 @@ namespace DOL.GS
             hasBeenEnhanced = item.Description.Contains(crafterName);
 
             eEnhancementError error = craftingSkill.CanEnhanceItem(player, item);
-            enhancementError = error.GetStringValue();
+            if (error != eEnhancementError.None)
+            {
+                enhancementError = error.GetStringValue();
+            }
         }
     }
     public class EnhancePlayer

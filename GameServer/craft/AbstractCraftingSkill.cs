@@ -403,6 +403,7 @@ namespace DOL.GS
 						{
 							if (item.Count >= count)
 							{
+								if (dataSlots.ContainsKey(item.SlotPosition)) continue;
 								if (item.Count == count)
 								{
 									dataSlots.Add(item.SlotPosition, null);

@@ -62,8 +62,8 @@ namespace DOL.GS.GameEvents
             var allItems = GameServer.Database.SelectAllObjects<DbItemTemplate>(); 
             foreach (var item in allItems)
             {
-                bool recipeExists = allCraftedItems.Exists(a => a.Id_nb == item.Id_nb);
-                bool ingredientExists = allCraftedXItems.Exists(a => a.IngredientId_nb == item.Id_nb);
+                bool recipeExists = allCraftedItems.Exists(a => string.Equals(a.Id_nb, item.Id_nb, StringComparison.OrdinalIgnoreCase));
+                bool ingredientExists = allCraftedXItems.Exists(a => string.Equals(a.IngredientId_nb, item.Id_nb, StringComparison.OrdinalIgnoreCase));
 
                 if (!recipeExists && !ingredientExists) continue;
                 item.Id_nb = item.Id_nb.ToLower();
@@ -81,6 +81,7 @@ namespace DOL.GS.GameEvents
             log.Info($"Getting cooked items");
             foreach (var craftTypeGroup in allCraftedItems.GroupBy(a => a.CraftingSkillType))
             {
+
                 List<CraftItem> cookedCraftItems = new List<CraftItem>();
                 List<CraftIngredient> typeIngredients = new List<CraftIngredient>();
                 foreach (var dbCraftItem in craftTypeGroup.ToList())

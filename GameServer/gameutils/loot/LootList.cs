@@ -139,101 +139,40 @@ namespace DOL.GS
 
 
 
-
             if (DropCount > 0)
-			{
-				// Big logic change. The intended flow of the original code was to iterate over the drop list
-				// DropCount times, each iteration doing the following:
-				// 1.) clear lootCandidates array
-				// 2.) for each loot item in m_randomItemDrops roll D100 against frequency
-				// 3.) each winner gts into lootCandidates array
-				// 4.) pick one random winner out of lootCandidates, add to the returned loot list
-				// The bug reported was caused by the loot.Add being outside the main loop. only
-				// the last winner made it into the loot array that is returned.
-				// There is a secondary defect that surfaces once the loop issue is fixed. There is
-				// a high chance of duplicate items dropping. This is counter to live game server
-				// behavior.
-				//
-				// New logic iterates once accross m_randomItemDrops, rolling D100 against frequency.
-				// Winner items are placed into lootCandidates. Once that loop is complete, we enter
-				// into a second loop. In each iteration, we select one random winner from lootCandidates,
-				// add it the to returned loot array, then remove it from lootCandidates. This avoids
-				// code-induced duplicates. I imagine that ArrayList.RemoveAt() is a little expensive on cpu
-				// cycles as it has to collapse the array each time an item is removed. A second option is
-				// to build a matching array of booleans, set all to false, and each time a winner is copied
-				// to loot, set the value in the matching array at the same index value to true. This introduces
-				// the need for a nested loop to avoid true values in the matching array, and if not coded properly,
-				// will hang the server as it loops an infinite number of times. The third option is to ignore
-				// all of this, say that dupes are o.k., pull loot.Add inside the main loop of the old code
-				// and move on.
+            {
+                // Big logic change. The intended flow of the original code was to iterate over the drop list
+                // DropCount times, each iteration doing the following:
+                // 1.) clear lootCandidates array
+                // 2.) for each loot item in m_randomItemDrops roll D100 against frequency
+                // 3.) each winner gts into lootCandidates array
+                // 4.) pick one random winner out of lootCandidates, add to the returned loot list
+                // The bug reported was caused by the loot.Add being outside the main loop. only
+                // the last winner made it into the loot array that is returned.
+                // There is a secondary defect that surfaces once the loop issue is fixed. There is
+                // a high chance of duplicate items dropping. This is counter to live game server
+                // behavior.
+                //
+                // New logic iterates once accross m_randomItemDrops, rolling D100 against frequency.
+                // Winner items are placed into lootCandidates. Once that loop is complete, we enter
+                // into a second loop. In each iteration, we select one random winner from lootCandidates,
+                // add it the to returned loot array, then remove it from lootCandidates. This avoids
+                // code-induced duplicates. I imagine that ArrayList.RemoveAt() is a little expensive on cpu
+                // cycles as it has to collapse the array each time an item is removed. A second option is
+                // to build a matching array of booleans, set all to false, and each time a winner is copied
+                // to loot, set the value in the matching array at the same index value to true. This introduces
+                // the need for a nested loop to avoid true values in the matching array, and if not coded properly,
+                // will hang the server as it loops an infinite number of times. The third option is to ignore
+                // all of this, say that dupes are o.k., pull loot.Add inside the main loop of the old code
+                // and move on.
 
-				// new logic
-				var lootCandidates = new List<LootEntry>();
-                //Console.WriteLine($"We have {m_randomItemDrops.Count} m_randomItemDrops, loot: {loot.Count} and DropCount {DropCount}");
-                //Console.WriteLine("m_randomItemDrops.count " + m_randomItemDrops.Count);
-                int lootCount = 0;
-				if (string.IsNullOrEmpty(LootListID)) {
-					LootListID = "";
-				}
-
-				string listDropsKey = $"{LootListID}_LATEST_DROPS";
-				List<string> listDrops = _cache.Get<List<string>>(listDropsKey);
-				if (listDrops == null)
-					listDrops = new List<string>();
-
-				int countToCheck = ItemListCount / 2;
-				List<string> latestDrops = listDrops.Skip(listDrops.Count - countToCheck).ToList();
-				/*
-                Console.WriteLine(string.Join(',', latestDrops));
-
-				//How many times has GetLoot() been called on this list?
-				string listGenerationsKey = $"b{LootListID}_GENERATIONS";
-				int totalListGeneratons = _cache.Get<int>(listGenerationsKey);
-				Console.WriteLine($"--- totalListGeneratons: {totalListGeneratons} [{LootListID}] time: {GameLoop.GameLoopTime}");
-
-				string listLastDropTimesKey = $"{LootListID}_LAST_DROPS";
-                Dictionary<string, long> listLastDropTimes = _cache.Get<Dictionary<string, long>>(listLastDropTimesKey);
-				if (listLastDropTimes == null)
-					listLastDropTimes = new Dictionary<string, long>();
-
+                // new logic
+                var lootCandidates = new List<LootEntry>();
                 foreach (LootEntry lootEntry in m_randomItemDrops)
-				{
-					if (!listLastDropTimes.ContainsKey(lootEntry.ItemTemplate.Id_nb))
-						listLastDropTimes.Add(lootEntry.ItemTemplate.Id_nb, 0);
-                }*/
-				/*
-                var highest = m_randomItemDrops.Max(a => listLastDropTimes[a.ItemTemplate.Id_nb]);
-                foreach (LootEntry lootEntry in m_randomItemDrops.OrderBy(a => listLastDropTimes[a.ItemTemplate.Id_nb]))
                 {
-					/f*
-                    if (latestDrops.Contains(lootEntry.ItemTemplate.Id_nb))
-					{
-						Console.WriteLine($"Nope, can't drop {lootEntry.ItemTemplate.Name}, already dropped too recently");
-						continue;
-					}fs*d/
-					string itemCacheKey = $"bTOTAL_DROPS_{LootListID}_{lootEntry.ItemTemplate.Id_nb}";
-                    int totalItemDrops = _cache.Get<int>(itemCacheKey);
-					Console.WriteLine($"totalItemDrops {totalItemDrops} for {lootEntry.ItemTemplate.Id_nb} ({lootEntry.Chance}%)");
-
-					double ratio = (double)totalItemDrops / (double)totalListGeneratons;
-					if (ratio > ((double)lootEntry.Chance / 100))
-					{
-
-						//Console.WriteLine($"woah! {lootEntry.ItemTemplate.Name} droppin too much! {ratio}, lets chill");
-						//continue;
-                    }
-                    if (lootEntry.Chance >= Util.Random(1, 100) && lootCount < DropCount)
-					{
-						//lootCandidates.Add(lootEntry);
-                        loot.Add(lootEntry.ItemTemplate);
-						listDrops.Add(lootEntry.ItemTemplate.Id_nb);
-                        lootCount += 1;
-
-						listLastDropTimes[lootEntry.ItemTemplate.Id_nb] = GameLoop.GameLoopTime;
-
-                        _cache.Set(itemCacheKey, ++totalItemDrops);
-                    }
-				}*/
+                    if (lootEntry.Chance >= Util.Random(1, 100))
+                        lootCandidates.Add(lootEntry);
+                }
                 // At this point, the candidate list is filled with items that passed
                 // the %chance to drop, so we need to put DropCount of them into the return loot object.
                 //
@@ -243,27 +182,18 @@ namespace DOL.GS
 
                 // copy random winners to returned loot list
 
-                /*
-				if (lootCandidates.Count > 0)
-				{
-					for (int i = 0; i < DropCount && i < lootCandidates.Count; i++)
-					{
-                        loot.Add(lootCandidates[i].ItemTemplate);
+                if (lootCandidates.Count > 0)
+                {
+                    for (int i = 0; (i < DropCount && lootCandidates.Count != 0); i++)
+                    {
+                        int tmpidx = Util.Random(lootCandidates.Count - 1);
+                        loot.Add(lootCandidates[tmpidx].ItemTemplate);
+                        if (--(lootCandidates[tmpidx].Count) <= 0)
+                            lootCandidates.RemoveAt(tmpidx);
                     }
-					
-					
-					for (int i = 0; (i < DropCount && lootCandidates.Count != 0); i++)
-					{
-						int tmpidx = Util.Random(lootCandidates.Count - 1);
-						loot.Add(lootCandidates[tmpidx].ItemTemplate);
-						if (--(lootCandidates[tmpidx].Count) <= 0)
-							lootCandidates.RemoveAt(tmpidx);
-					}
-					
-				}*/
+
+                }
             }
-
-
             return loot;
 		}
 
