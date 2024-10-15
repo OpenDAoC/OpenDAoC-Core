@@ -156,7 +156,7 @@ namespace DOL.GS
                         DbMob killTarget = potentialStepEnemies.Where(a => a.Realm == 0 && GetZone(a.Region, a.X, a.Y)?.ZoneID == zone.ID).OrderBy(a => System.Guid.NewGuid()).FirstOrDefault();
                         if (killTarget == null)
                         {
-                            Console.WriteLine($"No kill target in {zone.ID}");
+                             Debug($"No kill target in {zone.ID}");
                             continue;
                         }
 

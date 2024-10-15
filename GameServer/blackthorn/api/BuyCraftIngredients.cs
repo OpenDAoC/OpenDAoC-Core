@@ -54,8 +54,13 @@ namespace DOL.GS
                 return;
             }
 
-
-            foreach (GameNPC npc in player.GetNPCsInRadius(300))
+            ushort radius = 300;
+            int rhTier = player.GetRealmHonorSkillTier(ERealmHonorSkills.Artisan_CraftBuyIngredients);
+            if (rhTier > 0)
+            {
+                radius = 10000;
+            }
+            foreach (GameNPC npc in player.GetNPCsInRadius(radius))
             {
                 if (npc is GameMerchant merchant)
                 {

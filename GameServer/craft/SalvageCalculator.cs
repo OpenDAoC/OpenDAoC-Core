@@ -2359,6 +2359,14 @@ namespace DOL.GS.SalvageCalc
             {
                 Yield.Count = 1;
             }
+            if (player is BTPlayer btp)
+            {
+                int rhTier = btp.GetRealmHonorSkillTier(ERealmHonorSkills.Artisan_IncreaseSalvageReturns);
+                if (rhTier > 0)
+                {
+                    Yield.Count += rhTier;
+                }
+            }
 
             #region AtlasROGs
             if (Description.Contains("Atlas ROG"))

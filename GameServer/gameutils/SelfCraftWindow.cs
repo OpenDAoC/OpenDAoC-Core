@@ -375,7 +375,7 @@ namespace DOL.GS
 				{
 					foreach (var item in m_owner.TradeWindow.TradeItems.ToList())
 					{
-						m_owner.Say($"TradeWindow bars: {item.Name}");
+						//m_owner.Say($"TradeWindow bars: {item.Name}");
 					}
 					((AdvancedCraftingSkill)skill).CombineItems(m_owner);
 				}

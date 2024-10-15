@@ -25,7 +25,7 @@ namespace DOL.GS.PropertyCalc
              */
 
             // [BT] Regen rates increased from 1.65.
-            double regen = living.Level / 10.0 + living.Level / 2.75;
+            double regen = living.LevelToUse / 10.0 + living.LevelToUse / 2.75;
             int debuff = living.SpecBuffBonusCategory[(int) property];
 
             if (debuff < 0)

@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
@@ -26,6 +27,7 @@ namespace DOL.GS
         private static int _clientCount;
 
         public static int ClientCount => _clientCount; // `_clients` contains null objects.
+        public static List<GameClient> FakeClientsToAddToWorld = new();
 
         public static void Tick()
         {
@@ -36,7 +38,36 @@ namespace DOL.GS
             {
                 _lock.EnterWriteLock();
                 _clients = EntityManager.UpdateAndGetAll<GameClient>(EntityManager.EntityType.Client, out _lastValidIndex);
+
+                if (FakeClientsToAddToWorld.Count > 0)
+                {
+                    foreach (GameClient client in FakeClientsToAddToWorld.ToList())
+                    {
+                        if (client.Player == null)
+                        {
+                            log.Error($"FakeClient player is null, skipping");
+                            continue;
+                        }
+                        if (!client.EntityManagerId.IsSet)
+                        {
+                            log.Error($"FakeClient does not have a sessionId yet");
+                            continue;
+                        }
+                        client.Player.AddToWorld();
+                        client.Player.LastPositionUpdatePoint = new(client.Player.X, client.Player.Y, client.Player.Z);
+                        client.Player.LastPositionUpdateZone = client.Player.CurrentZone;
+                        client.Player.LastPositionUpdatePacketReceivedTime = GameLoop.GameLoopTime;
+                        FakePlayerService.FakePlayers.Add(client.Player);
+                        log.Info($"Spawned fake client");
+                        FakeClientsToAddToWorld.Remove(client);
+                    }
+                }
             }
+
+
+
+
+
 
             Parallel.For(0, _lastValidIndex + 1, TickInternal);
             Diagnostics.StopPerfCounter(SERVICE_NAME);
@@ -95,7 +126,10 @@ namespace DOL.GS
                 }
 
                 startTick = GameLoop.GetCurrentTime();
-                client.PacketProcessor.ProcessTcpQueue();
+                if (client.PacketProcessor != null)
+                {
+                    client.PacketProcessor.ProcessTcpQueue();
+                } 
                 stopTick = GameLoop.GetCurrentTime();
 
                 if (stopTick - startTick > 25)

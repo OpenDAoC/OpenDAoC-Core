@@ -162,12 +162,14 @@ namespace DOL.GS.Quests
                 if (args is EnemyKilledEventArgs killArgs)
                 {
                     string weirdKey = $"kill_{killArgs.Target.InternalID.ToString()}";
-                    if (player.TempProperties.GetProperty<bool>(weirdKey))
+
+                    long lastTime = player.TempProperties.GetProperty<long>(weirdKey);
+                    if (GameLoop.GameLoopTime - lastTime < 10000)
                     {
                         Console.WriteLine($"no double dipping");
                         return;
                     }
-                    player.TempProperties.SetProperty(weirdKey, true);
+                    player.TempProperties.SetProperty(weirdKey, GameLoop.GameLoopTime);
                 }
 
 

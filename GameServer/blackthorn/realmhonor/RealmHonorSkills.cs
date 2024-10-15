@@ -35,11 +35,23 @@ namespace DOL.GS
         Artisan_UnlockCraftingQuests = 1,
         Artisan_IncreaseCraftingSpeed = 2,
         Artisan_IncreaseCraftSuccess = 3,
+        Artisan_IncreaseSalvageReturns = 4,
+        Artisan_IncreaseChanceMasterpiece = 5,
+        Artisan_CraftBuyIngredients = 6,
 
 
-        Huntsman_IncreaseLootChance = 100,
-        Huntsman_LootExamine = 101,
-        Huntsman_TinderBox = 102, 
+
+        Huntsman_GroupExpBuff = 100,
+        Huntsman_LootChance = 101,
+        Huntsman_LootExamine = 102,
+        Huntsman_Tinderbox = 103,
+        Huntsman_Remains = 104,
+        Huntsman_LootCharacterSpecific = 105,
+        Huntsman_MountPattern = 106,
+        Huntsman_PetPattern = 107,
+        Huntsman_IncreaseMountPAtternChance = 108,
+
+
 
 
 
@@ -48,23 +60,31 @@ namespace DOL.GS
     {
         Artisan = 1,
         Huntsman = 2,
-        Soldier = 3
+        Soldier = 3,
+
+        Alpha = 10
     }
     public class RealmHonorSkill
     {
         public const string CATEGORY_ARTISAN = "Path of the Artisan";
         public const string CATEGORY_HUNTSMAN = "Path of the Huntsman";
         public const string CATEGORY_SOLDIER = "Path of the Soldier";
-        public RealmHonorSkill(int tier, ERealmHonorCategory category, ERealmHonorSkills type, string name, string description)
+        public RealmHonorSkill(int tier, int maxRank, ERealmHonorCategory category, ERealmHonorSkills type, string name, string description)
         {
             Category = category;
             Type = type;
             Name = name;
             Description = description;
             Tier = tier;
+            MaxRank = maxRank;
         }
 
         public int Tier
+        {
+            get;
+            set;
+        }
+        public int MaxRank
         {
             get;
             set;
@@ -94,14 +114,24 @@ namespace DOL.GS
     {
         public static List<RealmHonorSkill> Skills = new List<RealmHonorSkill>()
         {
+            /*
             new RealmHonorSkill(1, ERealmHonorCategory.Artisan, ERealmHonorSkills.Artisan_UnlockCraftingQuests, "Unlock Crafting Quests", "-"),
             new RealmHonorSkill(2, ERealmHonorCategory.Artisan, ERealmHonorSkills.Artisan_IncreaseCraftingSpeed, "Increase Crafting Speed", "-"),
 
             new RealmHonorSkill(1, ERealmHonorCategory.Artisan, ERealmHonorSkills.Artisan_IncreaseCraftSuccess, "Increase Craft Success", "-"),
-            new RealmHonorSkill(2, ERealmHonorCategory.Huntsman, ERealmHonorSkills.Huntsman_IncreaseLootChance, "Increase Loot Chance", "-"),
+            new RealmHonorSkill(2, ERealmHonorCategory.Huntsman, ERealmHonorSkills.Huntsman_IncreaseLootChance, "Increase Loot Chance", "-"),*/
 
-            new RealmHonorSkill(1, ERealmHonorCategory.Huntsman, ERealmHonorSkills.Huntsman_TinderBox, "Tinder", "-"),
-            new RealmHonorSkill(2, ERealmHonorCategory.Huntsman, ERealmHonorSkills.Huntsman_LootExamine, "Loot Examine", "-"),
+            new RealmHonorSkill(1, 5, ERealmHonorCategory.Alpha, ERealmHonorSkills.Huntsman_Tinderbox, "Tinder", "Unlock the ability to find Tinderboxes by killing a mob (1% per level) (not implemented yet)"),
+            new RealmHonorSkill(1, 5, ERealmHonorCategory.Alpha, ERealmHonorSkills.Artisan_IncreaseCraftingSpeed, "Fast Hands", "Increases crafting speed by 25% per level"),
+            new RealmHonorSkill(1, 5,ERealmHonorCategory.Alpha, ERealmHonorSkills.Artisan_IncreaseCraftSuccess, "Smooth Hands", "Increases chance to successfully craft an item by 3% per level"),
+
+            new RealmHonorSkill(2, 5,ERealmHonorCategory.Alpha, ERealmHonorSkills.Artisan_IncreaseSalvageReturns, "Master Recycler", "Increases the amount of all salvaged materials by +1 per level"),
+            new RealmHonorSkill(2, 5,ERealmHonorCategory.Alpha, ERealmHonorSkills.Artisan_IncreaseChanceMasterpiece, "Master Crafter", "Increases chance to craft a Masterpiece by 1% per level"),
+            new RealmHonorSkill(2, 5,ERealmHonorCategory.Alpha, ERealmHonorSkills.Huntsman_LootChance, "Roll of the Dice", "Increases loot drop chance by 1% per level"),
+
+            new RealmHonorSkill(3, 5,ERealmHonorCategory.Alpha, ERealmHonorSkills.Huntsman_LootExamine, "X-ray Vision", "Unlocks the ability to see a mob's loot table (Level 3 = Red, Level 4 = Purp)"),
+            new RealmHonorSkill(3, 5,ERealmHonorCategory.Alpha, ERealmHonorSkills.Artisan_CraftBuyIngredients, "Ez Buy", "Unlocks the ability to buy crafting ingredients with an unlimited max range"),
+
              
 
 

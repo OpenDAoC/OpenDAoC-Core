@@ -2442,7 +2442,7 @@ namespace DOL.GS.Commands
 				} else
 				{
 					text.Add($"Static loot (fixed drop rates)");
-                    foreach (DbLootTemplate lootTemplate in staticLoot.Values)
+                    foreach (DbLootTemplate lootTemplate in staticLoot)
                     {
                         DbItemTemplate drop = GameServer.Database.FindObjectByKey<DbItemTemplate>(lootTemplate.ItemTemplateID);
                         if (drop == null)

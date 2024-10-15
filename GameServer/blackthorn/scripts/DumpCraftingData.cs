@@ -65,7 +65,10 @@ namespace DOL.GS.GameEvents
                 bool recipeExists = allCraftedItems.Exists(a => string.Equals(a.Id_nb, item.Id_nb, StringComparison.OrdinalIgnoreCase));
                 bool ingredientExists = allCraftedXItems.Exists(a => string.Equals(a.IngredientId_nb, item.Id_nb, StringComparison.OrdinalIgnoreCase));
 
-                if (!recipeExists && !ingredientExists) continue;
+                if (!recipeExists && !ingredientExists) {
+                   // allItems.Remove(item);
+                    continue;
+                }
                 item.Id_nb = item.Id_nb.ToLower();
             }
             foreach (var ci in allCraftedXItems)
@@ -86,10 +89,11 @@ namespace DOL.GS.GameEvents
                 List<CraftIngredient> typeIngredients = new List<CraftIngredient>();
                 foreach (var dbCraftItem in craftTypeGroup.ToList())
                 {
+                 //   if (dbCraftItem.CraftedItemID != "6775") continue;
                     DbItemTemplate item = allItems.FirstOrDefault(a => a.Id_nb == dbCraftItem.Id_nb );
                     if (item == null)
                     {
-                        log.Error($"Couldn't find {dbCraftItem.Id_nb}!!!");
+                       // log.Error($"Couldn't find {dbCraftItem.Id_nb}!!!");
                         continue;
                     }
                     DbInventoryItem ta = new DbInventoryItem(item);
@@ -112,7 +116,7 @@ namespace DOL.GS.GameEvents
                         DbItemTemplate ingredientItem = allItems.FirstOrDefault(a => a.Id_nb == ingredient.IngredientId_nb);
                         if (ingredientItem == null)
                         {
-                            log.Error($"Couldn't find ingredientItem {ingredient.IngredientId_nb}!!!");
+                            //log.Error($"Couldn't find ingredientItem {ingredient.IngredientId_nb}!!!");
                             continue;
                         }/*
                     DbInventoryItem tI = new DbInventoryItem(ingredientItem);

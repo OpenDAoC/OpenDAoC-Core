@@ -2505,6 +2505,41 @@ namespace DOL.GS
 				list.Add($"Mob loot list: {this.LootListID}");
 
 			}
+
+
+            if (player is BTPlayer btp)
+            {
+                int rhTier = btp.GetRealmHonorSkillTier(ERealmHonorSkills.Huntsman_LootExamine);
+                if (rhTier > 0)
+                {
+					list.Add($"Loot X-ray:");
+
+                    var staticLoot = LootGeneratorTemplate.GetLootTemplatesForName(this.LootListID);
+
+
+                    var lootList = LootGeneratorTemplateSets.GetLootTemplatesForName(this.LootListID);
+					if (lootList != null)
+					{
+						staticLoot.AddRange(lootList.Values);
+					}
+					if (staticLoot.Count == 0)
+					{
+						list.Add($"This mob has no loot");
+					}
+					else
+					{
+						foreach (DbLootTemplate lootTemplate in staticLoot)
+						{
+							DbItemTemplate drop = GameServer.Database.FindObjectByKey<DbItemTemplate>(lootTemplate.ItemTemplateID);
+							if (drop != null) {
+								list.Add($"{GlobalConstants.ObjectTypeToName(drop.Object_Type)} {drop.Name}");
+							}
+
+						}
+					}
+                }
+            }
+
             return list;
 		}
 		public bool IsNamed

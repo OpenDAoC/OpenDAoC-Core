@@ -2,9 +2,11 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using System.Reflection;
 using System.Threading.Tasks;
 using DOL.Database;
+using DOL.Events;
 using DOL.GS.API;
 using DOL.GS.Commands;
 using DOL.GS.PacketHandler;
@@ -35,6 +37,22 @@ namespace DOL.GS
                 {
                     fakePlayer.LastPositionUpdatePacketReceivedTime = GameLoop.GameLoopTime;
 
+                    if (!fakePlayer.IsAlive)
+                    {
+                        Console.WriteLine($"Rezzzzz");
+                        long deathTime = fakePlayer.TempProperties.GetProperty<long>("DEAD_TIME");
+                        if (GameLoop.GameLoopTime - deathTime > 10000)
+                        {
+
+                            fakePlayer.Health = fakePlayer.MaxHealth;
+                            fakePlayer.Mana = fakePlayer.MaxMana;
+                            fakePlayer.Endurance = fakePlayer.MaxEndurance;
+                            fakePlayer.StopReleaseTimer();
+                            fakePlayer.Out.SendPlayerRevive(fakePlayer);
+                            fakePlayer.Out.SendStatusUpdate();
+                            fakePlayer.Notify(GamePlayerEvent.Revive, fakePlayer);
+                        }
+                    }
                     try
                     {
 
@@ -46,6 +64,7 @@ namespace DOL.GS
                         ushort sessionId = (ushort)fakePlayer.Client.SessionID;
                         ushort zoneId = fakePlayer.CurrentZone.ID;
                         ushort state = 3072;//i have no idea
+                        state = 0;
                         if (fakePlayer.Health == 0)
                         {
                             state = 5120;
@@ -109,7 +128,8 @@ namespace DOL.GS
                             else
                             {
                                 player.Out.SendObjectDelete(fakePlayer); //remove the stealthed player from view
-                            }
+                            } 
+
                         }
                     }
                     catch (Exception e)

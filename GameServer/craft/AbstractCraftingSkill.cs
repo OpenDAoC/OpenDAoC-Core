@@ -581,27 +581,47 @@ namespace DOL.GS
 			if (con > 3)
 				con = 3;
 
+			int value = 0;
 			switch (con)
 			{
 				// Chance to MAKE ! (100 - chance to fail)
 				case -3:
-					return 100;
+                    value = 100;
+					break;
 				case -2:
-					return 100;
-				case -1:
-					return 100;
-				case 0:
-					return 100 - 8;
-				case 1:
-					return 100 - 16;
-				case 2:
-					return 100 - 32;
-				case 3:
-					return 0;
-				default:
-					return 0;
-			}
-		}
+                    value = 100;
+                    break;
+                case -1:
+                    value = 100;
+                    break;
+                case 0:
+                    value = 100 - 8;
+                    break;
+                case 1:
+                    value = 100 - 16;
+                    break;
+                case 2:
+                    value = 100 - 32;
+                    break;
+                case 3:
+                    value = 0;
+                    break;
+                default:
+                    value = 0;
+                    break;
+            }
+            if (player is BTPlayer btp)
+            {
+                int rhTier = btp.GetRealmHonorSkillTier(ERealmHonorSkills.Artisan_IncreaseCraftSuccess);
+                if (rhTier > 0)
+                {
+					value += rhTier *= 3;
+					if (value > 100) value = 100;
+                }
+            }
+			return value;
+
+        }
 
 		/// <summary>
 		/// Calculate chance to gain point
@@ -724,6 +744,21 @@ namespace DOL.GS
 			{
 				player.Out.SendMessage($"[DEBUG] Crafting time: {craftingTime}s", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			}
+
+			if (player is BTPlayer btp)
+			{
+				int rhTier = btp.GetRealmHonorSkillTier(ERealmHonorSkills.Artisan_IncreaseCraftingSpeed);
+				if (rhTier > 0)
+				{
+					Console.WriteLine($"Before {craftingTime} rhTier {rhTier}");
+					var tt = (1 + ((double)rhTier * 0.25));
+					Console.WriteLine(tt);
+					 
+                    craftingTime = (int)(craftingTime / (1 + (rhTier * 0.25)));
+                    Console.WriteLine($"after {craftingTime}");
+                }
+
+            }
 			return craftingTime;
 		}
 
@@ -737,14 +772,24 @@ namespace DOL.GS
 		/// </summary>
 		private int GetQuality(GamePlayer player, int recipeLevel)
 		{
-			// 2% chance to get masterpiece, 1:6 chance to get 94-99%, if legendary or if grey con
-			// otherwise moving the most load towards 94%, the higher the item con to the crafter skill
-			//1.87 patch raises min quality to 96%
+            // 2% chance to get masterpiece, 1:6 chance to get 94-99%, if legendary or if grey con
+            // otherwise moving the most load towards 94%, the higher the item con to the crafter skill
+            //1.87 patch raises min quality to 96%
 
-			// legendary
-			if (player.GetCraftingSkillValue(m_eskill) >= 1000)
+            int masterpieceChance = 2;
+            if (player is BTPlayer btp)
+            {
+                int rhTier = btp.GetRealmHonorSkillTier(ERealmHonorSkills.Artisan_IncreaseChanceMasterpiece);
+                if (rhTier > 0)
+                {
+                    masterpieceChance += rhTier;
+                }
+            }
+
+            // legendary
+            if (player.GetCraftingSkillValue(m_eskill) >= 1000)
 			{
-				if (Util.Chance(2))
+                if (Util.Chance(masterpieceChance))
 				{
 					return 100;	// 2% chance for master piece
 				}
@@ -754,7 +799,7 @@ namespace DOL.GS
 			int delta = GetItemCon(player.GetCraftingSkillValue(m_eskill), recipeLevel);
 			if (delta < -2)
 			{
-				if (Util.Chance(2))
+				if (Util.Chance(masterpieceChance))
 					return 100; // grey items get 2% chance to be master piece
 				return 96 + Util.Random(3); // handle grey items like legendary
 			}
