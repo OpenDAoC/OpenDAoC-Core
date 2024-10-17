@@ -864,7 +864,11 @@ namespace DOL.GS.Quests
             {
                 return false;
             }
-
+            if (this.m_dataQuestSteps.Count == 0)
+            {
+                log.Error($"Quest {DBDataQuest.ID} has no steps, player can not qualify");
+                return false;
+            }
             if (m_allowedClasses.Count > 0)
             {
                 if (!m_allowedClasses.Contains((byte)player.CharacterClass.ID))

@@ -133,6 +133,8 @@ namespace DOL.GS.GameEvents
                             };
                             typeIngredients.Add(existingIngredient);
                         }
+                        if (craftItem.ingredients.Exists(A => A.id_nb == ingredient.IngredientId_nb)) continue;
+
                         craftItem.ingredients.Add(new CraftItemIngredient()
                         {
                             count = ingredient.Count,

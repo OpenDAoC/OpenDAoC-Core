@@ -77,6 +77,10 @@ namespace DOL.GS.Commands
         {
         }
 
+        public override void SaveIntoDatabase()
+        { 
+        }
+
         static Dictionary<eRealm, string> RANDOM_NAMES = new();
         public override void Die(GameObject killer)
         {
@@ -130,11 +134,17 @@ namespace DOL.GS.Commands
                 {
                     value = 50;
                 }
+
+                if (property == eProperty.MaxHealth)
+                {
+                    value = 200;
+                }
                 player.ItemBonus[(int)property] = value;
             }
             player.Health = player.MaxHealth;
             player.Mana = player.MaxMana;
             player.Endurance = player.MaxEndurance;
+           
 
             ClientService.OnClientConnect(fakeClient);
 
@@ -144,7 +154,7 @@ namespace DOL.GS.Commands
             var clss = classXRealm.Where(A => A.Value == living.Realm).FirstOrDefault();
             player.ChangeClass(clss.Key);
 
-
+          
             /*
             if (!RANDOM_NAMES.ContainsKey(player.Realm))
             {
@@ -169,6 +179,11 @@ namespace DOL.GS.Commands
 
             this.Model = (ushort)randomRace.GetModel(Util.Chance(50) ? eGender.Male : eGender.Female);
             this.Race = (short)randomRace.ID;
+
+            foreach (var kvp in GlobalConstants.STARTING_STATS_DICT[(eRace)this.Race])
+            {
+                this.ChangeBaseStat(kvp.Key, (short)kvp.Value);
+            }
             this.LoadClassSpecializations(false);
             List<eInventorySlot> bodySlots = new List<eInventorySlot>();
             bodySlots.Add(eInventorySlot.ArmsArmor);
