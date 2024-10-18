@@ -30,7 +30,6 @@ namespace DOL.GS.Quests
 
         protected int m_step = 1;
         protected DBRewardQuest m_dataQuest = null;
-        protected List<DBRewardQuestStep> m_dataQuestSteps = new List<DBRewardQuestStep>();
         protected CharacterXRewardQuest m_charQuest = null;
         protected GameObject m_startObject = null;
         protected GameNPC m_startNPC = null;
@@ -264,8 +263,7 @@ namespace DOL.GS.Quests
         {
             m_questPlayer = questingPlayer;
             m_step = 1;
-            m_dataQuest = dataQuest;
-            m_dataQuestSteps = steps;
+            m_dataQuest = dataQuest; 
 
             Console.WriteLine("DQRewardQ 3 with CharacterXRewardQuest");
             Console.WriteLine("DQRewardQ 3 with CharacterXRewardQuest");
@@ -864,7 +862,8 @@ namespace DOL.GS.Quests
             {
                 return false;
             }
-            if (this.m_dataQuestSteps.Count == 0)
+
+            if (this.m_goals.Count == 0)
             {
                 log.Error($"Quest {DBDataQuest.ID} has no steps, player can not qualify");
                 return false;

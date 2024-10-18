@@ -1586,7 +1586,6 @@ namespace DOL.GS
 					Save(GuildMgr.SaveAllGuilds, ref guilds);
 					Save(BoatMgr.SaveAllBoats, ref boats);
 					Save(FactionMgr.SaveAllAggroToFaction, ref factions);
-					Save(CraftingProgressMgr.Save, ref crafting);
 				}
 
 				startTick = GameLoop.GetCurrentTime() - startTick;

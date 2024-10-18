@@ -493,12 +493,12 @@ namespace DOL.GS
                     {
                         doneOrInProgressDbQuestIds.Add(rquest.DBDataQuest.ID);
                     }
-                }
+                } 
                 foreach (var questId in GetQuests.INTRODUCTION_QUEST_IDs)
                 {
                     if (!doneOrInProgressDbQuestIds.Contains(questId))
                     {
-                        GiveQuest(questId);
+                       // GiveQuest(questId);
                     }
                 }
 

@@ -853,7 +853,6 @@ namespace DOL.GS
                 Shade(false);
             Out.SendPlayerQuit(false);
             Quit(true);
-            CraftingProgressMgr.FlushAndSaveInstance(this);
             SaveIntoDatabase();
             m_quitTimer?.Stop();
             m_quitTimer = null;
@@ -1212,7 +1211,6 @@ namespace DOL.GS
 
                 try
                 {
-                    CraftingProgressMgr.FlushAndSaveInstance(_playerOwner);
                     _playerOwner.SaveIntoDatabase();
                 }
                 finally
@@ -11534,6 +11532,8 @@ namespace DOL.GS
                     GameServer.Database.SaveObject(m_mlSteps.OfType<DbCharacterXMasterLevel>());
 
                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.SaveIntoDatabase.CharacterSaved"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+                SaveCraftingSkills();
             }
             catch (Exception e)
             {
@@ -11546,7 +11546,7 @@ namespace DOL.GS
 		{
 			if (DBCharacter == null)
 				return;
-			
+			 
 			DBCharacter.CraftingPrimarySkill = (byte)CraftingPrimarySkill;
 
 			string cs = "";
@@ -12488,7 +12488,6 @@ namespace DOL.GS
                 if (craftingSkill != null && count >0)
                 {
                     m_craftingSkills[skill] = count + m_craftingSkills[skill];
-                    CraftingProgressMgr.TrackChange(this, m_craftingSkills);
                     if (Client.Account.Name != "gesh") {
                         Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainCraftingSkill.GainSkill", count, craftingSkill.Name, m_craftingSkills[skill]), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                     }
@@ -12640,7 +12639,6 @@ namespace DOL.GS
                     if (craftingSkill != null)
                     {
                         m_craftingSkills.Add(skill, startValue);
-                        CraftingProgressMgr.TrackChange(this, m_craftingSkills);
                         Out.SendMessage("You gain skill in " + craftingSkill.Name + "! (" + startValue + ").", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                         return true;
                     }
@@ -12665,7 +12663,6 @@ namespace DOL.GS
                     if (craftingSkill != null)
                     {
                         m_craftingSkills[skill] = newValue;
-                        CraftingProgressMgr.TrackChange(this, m_craftingSkills);
                         if (Client.Account.Name != "gesh")
                         {
                             Out.SendMessage("You gain skill in " + craftingSkill.Name + "! (" + newValue + ").", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
@@ -12675,7 +12672,6 @@ namespace DOL.GS
                 } else
                 {
                     m_craftingSkills.Add(skill, newValue);
-                    CraftingProgressMgr.TrackChange(this, m_craftingSkills);
                     return true;
                 }
             }
@@ -12742,7 +12738,6 @@ namespace DOL.GS
 			if (DBCharacter.SerializedCraftingSkills == "" || DBCharacter.CraftingPrimarySkill == 0)
 			{
 				AddCraftingSkill(eCraftingSkill.BasicCrafting, 1);
-				SaveCraftingSkills();
 				Out.SendUpdateCraftingSkills();
 				return;
 			}
