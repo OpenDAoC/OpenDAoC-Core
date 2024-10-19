@@ -1,10 +1,16 @@
 import { CONFIG } from "../../config";
 import { RealmHonorSkill } from "../../hooks/useGetRealmHonorSkills";
-import { httpGet, httpPost } from "../../http/http";
-import { eCraftingSkill } from "../craft";
+import { httpGet, httpPost } from "../../http/http"; 
+import { eCraftingSkill } from "../../util";
 
+export class PlayerInfo {
+    level!: number
+    realm!: number;
+    craftSkill!: string;
 
-export const getPlayerInfo = async () => {
+    error?: string;
+}
+export const getPlayerInfo = async (): Promise<PlayerInfo> => {
     let data = await httpGet(`http://${CONFIG.SERVER_IP}:5000/player-info`);
     return data;
 }

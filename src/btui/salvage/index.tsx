@@ -140,10 +140,14 @@ function Salvage() {
   const onClickSalvage = () => {
     salvageItems(selectedItemIds);
   }
+  const SIZE = {
+    Width: 461,
+    Height: 790
+  }
   return (
-    <BTUIWindow containerClassName='bg_61p w-[461px] h-[756px]'   type={WindowType.Salvage}>
+    <BTUIWindow width={SIZE.Width} height={SIZE.Height} containerClassName={`w-[${SIZE.Width}px] h-[${SIZE.Height}px]`}   type={WindowType.Salvage}>
       <div id="mainBTUI">
-        <main className="text-xs relative pl-[11px] pr-[34px] select-none  overflow-y-auto  text-white text-base flex justify-start items-start gap-4">
+        <main className="bg_61p text-xs relative pl-[11px] pr-[34px] select-none  overflow-y-auto  text-white text-base flex justify-start items-start gap-4">
           <button data-tauri-drag-region className='absolute left-[0px] top-0 w-[20px] h-[20px] cursor-move'></button>
           <button onClick={() => getCurrentWindow ().close()} className='absolute right-[0px] top-0 w-[30px] h-[30px]'></button>
           <div className='h-full w-full flex flex-col'>

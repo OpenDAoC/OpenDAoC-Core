@@ -7,7 +7,7 @@
     "frontendDist": "../dist"
   },
   "productName": "Blackthorn Launcher",
-  "version": "0.3.0",
+  "version": "0.3.2",
   "plugins": {
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDMzN0MxMzNDQUQ2ODAyRUEKUldUcUFtaXRQQk44TXc5R3RVWDh1cEljZGRVNmN0TmkxY0hQZGZvN3NXQnhma1dvQ2hNMnpaSDcK",
@@ -37,7 +37,7 @@
   "app": {
     "windows": [
       {
-        "fullscreen": false,
+        "fullscreen": true,
         "decorations": false,
         "resizable": true,
         "title": "Blackthorn",
@@ -45,7 +45,8 @@
         "height": 600,
         "minWidth": 400,
         "minHeight": 300,
-        "transparent": true
+        "transparent": true,
+        "maximized": true
       }
     ],
     "security": {

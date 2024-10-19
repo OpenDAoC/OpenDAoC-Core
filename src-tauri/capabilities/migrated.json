@@ -9,7 +9,9 @@
     "/btui/salvage",
     "/btui/macros",
     "/btui/auctionhouse",
-    "/btui/journal"
+    "/btui/journal",
+    "/btui/realmhonor",
+    "/btui/realmhonormenu"
   ],
   "permissions": [
     {

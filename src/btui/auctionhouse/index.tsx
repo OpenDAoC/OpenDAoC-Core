@@ -353,8 +353,14 @@ function AuctionHouse() {
   
   const stat3Ref = useRef(null);
   const stat3TypeRef = useRef(null);
+  
+  const SIZE = {
+    Width: 1000,
+    Height: 620
+  }
+
   return (
-    <BTUIWindow type={WindowType.AuctionHouse} containerClassName='bg_152p  w-[1000px] h-[620px]'>
+    <BTUIWindow width={SIZE.Width} height={SIZE.Height} type={WindowType.AuctionHouse} containerClassName={`bg_152p  w-[${SIZE.Width}px] h-[${SIZE.Height}px]`}>
       <div id="mainBTUI">
         <div className=" pl-[10px] pr-[33px]  select-none   text-base text-white relative">
           <button data-tauri-drag-region className='absolute left-[0px] top-0 w-[20px] h-[20px] cursor-move'></button>

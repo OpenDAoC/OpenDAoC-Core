@@ -234,8 +234,12 @@ function Journal() {
   if (questCategories?.length === 0) {
     //return (<div>loading</div>)
   }
+  const SIZE = {
+    Width: 1000,
+    Height: 657
+  }
   return (
-    <BTUIWindow type={WindowType.Journal} onWebsocketMessage={onWebsocketMessage} containerClassName={'bg_152p w-[1000px] h-[657px]'}>
+    <BTUIWindow width={SIZE.Width} height={SIZE.Height} type={WindowType.Journal} onWebsocketMessage={onWebsocketMessage} containerClassName={`bg_152p w-[${SIZE.Width}px] h-[${SIZE.Height}px]`}>
       <div id="mainBTUI">
         <div className={`pl-[10px] pr-[33px]  select-none pt-[35px] select-none  overflow-y-auto  text-white text-base flex flex-col justify-start items-start gap-4`}>
           <button data-tauri-drag-region className='absolute left-[0px] top-0 w-[20px] h-[20px] cursor-move'></button>

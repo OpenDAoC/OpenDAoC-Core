@@ -2,7 +2,7 @@ import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
 import * as fs from "@tauri-apps/plugin-fs";
 import { WindowType } from "../../util";
 import { BaseDirectory } from "@tauri-apps/plugin-fs";
-import { getCurrentWindow  } from '@tauri-apps/api/window';
+import { getCurrentWindow } from '@tauri-apps/api/window';
 import { primaryMonitor } from '@tauri-apps/api/window';
 
 export const openWindow = async (dto: Dto) => {
@@ -16,6 +16,7 @@ export const openWindow = async (dto: Dto) => {
         switch (dto.WindowName) {
             case "Craft":
                 url = "/btui/craft";
+                width= 500;
                 type = WindowType.Craft;
                 break;
             case "Journal":
@@ -48,6 +49,12 @@ export const openWindow = async (dto: Dto) => {
                 width = 600;
                 height = 80;
                 break;
+            case "RealmHonor":
+                url = "/btui/realmhonormenu";
+                type = WindowType.RealmHonor;
+                width = 1000;
+                height = 657;
+                break;
         }
     try {
         let pos = {
@@ -66,20 +73,20 @@ export const openWindow = async (dto: Dto) => {
         const windowScale = pos.windowScale;
         const lastWindowScale = 1;
         let textScale = window.devicePixelRatio / lastWindowScale;
-        const scaleFactor = await (await getCurrentWindow ()).scaleFactor();
+        const scaleFactor = await (await getCurrentWindow()).scaleFactor();
         textScale = textScale / scaleFactor;
         var offsetWidth = 0 + (width * textScale);
         var offsetHeight = 0 + height * textScale;
         offsetWidth *= windowScale;
         offsetHeight *= windowScale;
         const monitor = await primaryMonitor();
-        if (monitor && ((pos.x * scaleFactor) > monitor?.size.width || (pos.y * scaleFactor) > monitor?.size.height)) { 
+        if (monitor && ((pos.x * scaleFactor) > monitor?.size.width || (pos.y * scaleFactor) > monitor?.size.height)) {
             pos.x = 100;
             pos.y = 100;
         }
-        
 
-        new WebviewWindow(url, {
+
+        const d = new WebviewWindow(url, {
             url: `${url}?windowScale=${windowScale}`,
             "title": "BTUI",
             alwaysOnTop: true,
@@ -97,8 +104,12 @@ export const openWindow = async (dto: Dto) => {
 
 
 
+        }) 
+        localStorage.setItem("Dooodi", "josh");
+        d.emit("statetest", {
+            name: "joshhhh"
         })
-
+ 
         console.log(" window.devicePixelRatio ", window.devicePixelRatio);
         //  dd.setZoom(0.2);
         // dd.setSize(new LogicalSize(500, 500));

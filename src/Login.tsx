@@ -18,7 +18,7 @@ import { fetch } from "@tauri-apps/plugin-http";
 import WebSocket from "@tauri-apps/plugin-websocket";
 import { invoke } from "@tauri-apps/api/core";
 import { useListen } from "./hooks/useListen";
-import { getCurrentWindow } from '@tauri-apps/api/window'; 
+import { getCurrentWindow } from '@tauri-apps/api/window';
 const isdev = true;
 
 type LoginState = "" | "missing game" | "logged in" | "ready to login" | "patching" | "settings" | "patchingold";
@@ -149,8 +149,14 @@ function Login() {
   };
   useListen('downloadprogress', handleDownloadProgressUpdate);
 
-  const { setToken } = useClientStore(); 
-  const login = async () => {
+  useEffect(() => {
+
+    if (CONFIG.SERVER_IP === "localhost") {
+      login(true);
+    }
+  }, []);
+  const { setToken } = useClientStore();
+  const login = async (skipOpenGame: boolean = false) => {
     setError("");
 
     if (!details.username || !details.password) {
@@ -268,8 +274,10 @@ function Login() {
             await cmd.execute();
             setDebug(`Executed command`);*/
 
-            const ddd = await invoke("run_command", { command: `connect.exe`, args: [path, serverIp, details.username, details.password] });
-            console.log("ddd", ddd);
+            if (!skipOpenGame) {
+              const ddd = await invoke("run_command", { command: `connect.exe`, args: [path, serverIp, details.username, details.password] });
+              console.log("ddd", ddd);
+            }
           }
           catch (e) {
             setDebug(`Can't run command ${e}`);
@@ -541,6 +549,29 @@ function Login() {
     }
   }, []);
 
+ // const currentZoom = useRef<number>(1);
+  /*
+  const setZoom = async (zoom: number) => {
+    const oldSize = await getCurrentWindow().outerSize();
+    await getCurrentWebview().setZoom(zoom);
+
+    await getCurrentWindow().setSize(new LogicalSize(oldSize.width * (zoom / currentZoom.current), oldSize.height * (zoom / currentZoom.current)));
+
+    currentZoom.current = zoom;
+    
+      currentZoom: 1
+      oldWidth: 100
+      newZoom: 1.5
+      newWidth = (oldWidth * (newZoom / currentZoom))
+
+
+      currentZoom: 1.25
+      oldWidth: 125
+      newZoom: 1.5
+      newWidth = (oldWidth * (newZoom / currentZoom))
+    
+
+  }*/
   return (
     <div id="mainBTUI" style={{ transform: `scale(${scale})`, translate: `0% -0%` }} className="select-none relative rounded-lg dlauncherBg flex flex-col justify-center items-center w-[800px] h-[600px] text-black" onContextMenu={(e: any) => onContextMenu(e)}>
       {(executablePath.includes("Program Files") || config?.gamePath.includes("Program Files")) && (<div className="fixed left-0 top-0 bg-red-500 text-white w-full text-center py-2">If you are having any issues, please move the launcher & game directory outside of Program Files.</div>)}

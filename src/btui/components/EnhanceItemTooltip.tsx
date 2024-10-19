@@ -1,31 +1,17 @@
-import { EnhancementError, ItemToEnhance } from "../enhance";
+import { ItemToEnhance } from "../enhance";
 
 
 interface Props {
     item: ItemToEnhance;
     playerCrafterName: string;
 }
-export default function EnhanceItemTooltip({ item, playerCrafterName }: Props) {
+export default function EnhanceItemTooltip({ item }: Props) {
 
 
     if (!item) {
         return (<></>)
     }
-    let errorMessage = "You can't enhance this item.";
-    switch (item.enhancementError) {
-        case EnhancementError.TooPowerful:
-            errorMessage = "This item is too high level for you to enhance.";
-            break;
-        case EnhancementError.NotTrained:
-            errorMessage = `You need to be a ${item.itemCraftName} to enhance this item.`;
-            break;
-        case EnhancementError.AlreadyHasProc:
-            errorMessage = `This item already has a proc.`;
-            break;
-        case EnhancementError.AlreadyEnhanced:
-            errorMessage = `This item has already been enhanced by a ${playerCrafterName}.`;
-            break;
-    }
+    let errorMessage = item.enhancementError;// "You can't enhance this item.";
     if (errorMessage && item.enhancementError) {
 
         return (

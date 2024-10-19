@@ -16,11 +16,15 @@ import Enhance from "./btui/enhance";
 import Macros from "./btui/macros";
 import Journal from "./btui/journal";
 import BTMenu from "./btui/menu";
-import RealmHonor from "./btui/realmhonor"; 
+import RealmHonor from "./btui/realmhonor/tree";
 import { isInExecutable } from "./http/http";
-
+import {
+  QueryClient,
+  QueryClientProvider,
+} from '@tanstack/react-query'
+import RealmHonorMenu from "./btui/realmhonor/menu";
 export const getBTToken = async (): Promise<string> => {
-  const defaultToken = "eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJleHAiOjE3MjMyMzE1NTMsImFjY291bnQiOiJnZXNoIiwidmVyc2lvbiI6IjEuMC4wIn0.eG4BhUTYSZPMsDjMAGsxMdavCKl88t9d0bhyMNT1ydU_LRlTMB8j5YSeB2Z6ADY1FDJ36RYX7f5nlc8mWWr_ZC-3aLVSAVBRI1RRPbPCUQaYYCZGp_cHoru1GjLJevb9i3318rS5HSGGpJxFIiuHszBWApbG7xqbOTAgVI92tFeiAXvZBbBOflsjhNSROfLWO_odKhN1zNeKS5-_X2i2Rk3dwh2sPPO31Yz5BRijtmtMaXzGwJitLE4Q5GvvaZV5uOgK1PQh5_KsI7HVKCsKp4HfWR1s55oGldyV-CavLYOIluyWNQr-SSqtIKGDlmAKP2b2TeXGVLNseBJteGPN9g";
+  const defaultToken = "eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJleHAiOjE3MjkyNDQ3MzEsImFjY291bnQiOiJnZXNoIiwidmVyc2lvbiI6IjAuMC4wIn0.gZhdFD_CToJ_PwREKdLmZc_rGGb61Y508Gf6RI_ukjk9q5pIvI-OZATjhjlIEZDHoDsrPj3XZq6BwtmtV3UBtRrTKvRQlBuU7OpiPGsLJsIeATTbP2iuVIdwqWL99R7wHQ6XGETtGsyVdotCpugvdowXmFmqxn7Jq32aTRwdSBz3eHBal-VfZ70fffCDZxKjlv26Yui03oOUO1RS_uYmfVKOjXx-k-JVy4D3MCO0COYxmM7B6YyXTBQypJY2bULRmpeJr2s2Jmgk6SIgAKoctgdHLYl0agF8_7MFlr9kG_SLjgehNpLG4pDORn8dh5UI8zmmaJO1x6_ZKHM70ERCeg";
 
   try {
     return (await invoke("get_token")) || defaultToken;
@@ -71,19 +75,23 @@ const router = createBrowserRouter([
     element: <Journal />,
   },
   {
-    path: "/btui/realmhonor",
-    element: <RealmHonor />,
-  },
+    path: "/btui/realmhonormenu",
+    element: <RealmHonorMenu />,
+  }, 
   {
     path: "/btui/menu",
     element: <BTMenu />
   }
 ]);
 
+const queryClient = new QueryClient({ 
+});
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>
-    <LauncherProvider />
-    <RouterProvider router={router} />
+    <QueryClientProvider client={queryClient}>
+      <LauncherProvider />
+      <RouterProvider router={router} />
+    </QueryClientProvider>
     {/*<App />*/}
   </React.StrictMode>,
 );

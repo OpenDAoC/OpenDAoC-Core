@@ -1,14 +1,14 @@
-import { getCurrentWindow } from '@tauri-apps/api/window';
+import { getCurrentWindow, LogicalSize } from '@tauri-apps/api/window';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { useEffect, useRef, useState } from "react";
 import { useClientStore } from "../../store/clientStore";
 import { useListen } from "../../hooks/useListen";
-import { isInExecutable } from "../../http/http"; 
+import { isInExecutable } from "../../http/http";
 import { listen } from '@tauri-apps/api/event';
 import { MessageType } from '../../websockets/MessageType';
 
 import * as fs from "@tauri-apps/plugin-fs";
-import { BaseDirectory } from '@tauri-apps/api/path'; 
+import { BaseDirectory } from '@tauri-apps/api/path';
 import { WindowType } from '../../util';
 import DAoCButton from './DAoCButton';
 
@@ -17,11 +17,14 @@ let ws = 1;
 interface Props {
     containerClassName: string;
     type: WindowType;
-    children: any; 
+    children: any;
     onWebsocketMessage?: (message: any) => void;
+    width?: number;
+    height?: number;
+
 }
 
-export default function BTUIWindow({ containerClassName, type, children, onWebsocketMessage }: Props) {
+export default function BTUIWindow({ width, height, containerClassName, type, children, onWebsocketMessage }: Props) {
 
 
     const isWindowActive = useClientStore((state) => state.isWindowActive);
@@ -73,10 +76,10 @@ export default function BTUIWindow({ containerClassName, type, children, onWebso
                     console.log("SAING");
                     console.log("SAING");
                     try {
-                    await fs.writeTextFile(`data/window_${WindowType[type]}`, JSON.stringify(windowSettings), { baseDir: BaseDirectory.Resource });
+                        await fs.writeTextFile(`data/window_${WindowType[type]}`, JSON.stringify(windowSettings), { baseDir: BaseDirectory.Resource });
                     }
                     catch (ex) {
-                        
+
                     }
                 });
             }
@@ -138,6 +141,11 @@ export default function BTUIWindow({ containerClassName, type, children, onWebso
                 }
                 let textScale = window.devicePixelRatio / lastWindowScale.current;;
                 const scaleFactor = await (await getCurrentWindow()).scaleFactor();
+
+                console.log(`textScale: ${textScale}`);
+                console.log(`scaleFactor: ${scaleFactor}`);
+                console.log(`scaleFactor: ${scaleFactor}`);
+
                 textScale = textScale / scaleFactor;
                 //  textScale = windowScale / textScale;
 
@@ -181,10 +189,26 @@ export default function BTUIWindow({ containerClassName, type, children, onWebso
 
 
                 })*/
-                await Promise.allSettled([
-                    getCurrentWebview().setZoom(newScale),
-                    //getCurrentWindow().setSize(new LogicalSize(offsetWidth, offsetHeight))
-                ]);
+
+                getCurrentWebview().setZoom(newScale).then(() => {
+                    // alert(`Done? ${a}`)
+                    if (width && height) {
+                        var newWidth = (width * textScale) * newScale;
+                        var newHeight = (height * textScale) * newScale;
+                        console.log(`Changing window size to ${newWidth}x${newHeight}`);
+                        getCurrentWindow().setSize(new LogicalSize(newWidth, newHeight));
+                    } else {
+                        alert("no width/height");
+                    }
+                }).catch(() => {
+                    alert("problem");
+                });
+                /*
+           await Promise.allSettled([
+               getCurrentWebview().setZoom(newScale),
+               getCurrentWindow().
+               //getCurrentWindow().setSize(new LogicalSize(offsetWidth, offsetHeight))
+           ]);*/
                 setInitialised(true)
             }
             catch (e) {
@@ -218,7 +242,7 @@ export default function BTUIWindow({ containerClassName, type, children, onWebso
     }, [isWindowActive]);
 
     const onContextMenu = async (e: any) => {
-        e.preventDefault();
+        // e.preventDefault();
     }
 
     const [showSettings, setShowSettings] = useState<boolean>(false);
@@ -232,15 +256,13 @@ export default function BTUIWindow({ containerClassName, type, children, onWebso
             windowScale: ws
         }
         console.log("SAING");
-        console.log("SAING");
-        console.log("SAING");
         await fs.writeTextFile(`data/window_${WindowType[type]}`, JSON.stringify(windowSettings), { baseDir: BaseDirectory.Resource });
 
     }
     const renderContent = () => {
         if (showSettings) {
             return (
-                <div className="pt-16 text-white px-8">
+                <div className="pt-16 text-white px-8 bg-neutral-900">
                     <div className="font-bold">Window Scale</div>
                     <div className="flex justify-center items-center flex-wrap w-full gap-0">
                         <DAoCButton onClick={() => { changeScale(0.50) }} className="py-4">50%</DAoCButton>
@@ -272,7 +294,7 @@ export default function BTUIWindow({ containerClassName, type, children, onWebso
 
 
                 </button>
-                <div>
+                <div> 
                     {renderContent()}
                 </div>
             </main>

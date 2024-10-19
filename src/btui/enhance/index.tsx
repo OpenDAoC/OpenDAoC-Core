@@ -36,7 +36,7 @@ export enum EnhancementError {
 }
 export class ItemToEnhance {
   hasBeenEnhanced!: boolean;
-  enhancementError!: EnhancementError;
+  enhancementError!: string;
   name!: string;
   model!: number;
   crafterName!: string;
@@ -145,7 +145,7 @@ function Enhance() {
 
   const onClickItem = (player: string, item: ItemToEnhance) => {
 
-    if (item.enhancementError !== EnhancementError.None) return;
+    if (item.enhancementError) return;
 
     httpPost(`http://${CONFIG.SERVER_IP}:5000/enhance/preview`, {
       player: player,
@@ -159,7 +159,7 @@ function Enhance() {
     });
   }
   const enhanceItem = () => {
-    if (!item || item.enhancementError !== EnhancementError.None || !toggledBars) return;
+    if (!item || item.enhancementError || !toggledBars) return;
     httpPost(`http://${CONFIG.SERVER_IP}:5000/enhance/complete`, {
       player: "",
       itemId: item.objectId,
@@ -274,8 +274,12 @@ function Enhance() {
       </>
     )
   }
+  const SIZE = {
+    Width: 687,
+    Height: 756
+  }
   return (
-    <BTUIWindow containerClassName='bg_91p w-[687px] h-[756px]'  type={WindowType.Enhance} onWebsocketMessage={onWebsocketMessage}>
+    <BTUIWindow width={SIZE.Width} height={SIZE.Height} containerClassName={`bg_91p w-[${SIZE.Width}px] h-[${SIZE.Height}px]`}  type={WindowType.Enhance} onWebsocketMessage={onWebsocketMessage}>
       <div id="mainBTUI" className='relative  pl-[20px] pr-[44px] pt-14 rounded-lg select-none'>
 
         <div data-tauri-drag-region className=' h-[42px] cursor-move leading-[40px] absolute top-[0px] font-bold text-white text-lg left-0 w-full text-center'>
@@ -310,7 +314,7 @@ function Enhance() {
                         <Disclosure.Panel className="p-2 text-sm text-gray-500">
                           {group.items.map((item) => (
                             <Tooltip overlayClassName='pop-in pointer-events-none' destroyTooltipOnHide={true} placement="top" trigger={['hover']} overlay={<EnhanceItemTooltip playerCrafterName={crafterName} item={item} />}>
-                              <div onClick={() => onClickItem(group.name, item)} className={`${item.enhancementError === EnhancementError.None ? 'text-white' : 'text-white text-opacity-20'} cursor-pointer flex justify-start items-center  mb-1`}>
+                              <div onClick={() => onClickItem(group.name, item)} className={`${!item.enhancementError ? 'text-white' : 'text-white text-opacity-20'} cursor-pointer flex justify-start items-center  mb-1`}>
                                 <div style={{ background: getItemImageUrl2(item?.model, 1) }} className="mr-1 cursor-pointer border border-transparent w-[32px] h-[32px]"></div>
                                 <div className="text-sm">{item.name}</div>
                               </div>

@@ -10,23 +10,16 @@ export const getInventoryItems = async () => {
     return data;
 }
 
-export const buyIngredients = async (itemIngredients: Array<any>) => {
-
-    const ingredients = [];
-    for (let ingredient of itemIngredients) {
-        ingredients.push({
-            id_nb: ingredient.id_nb,
-            count: ingredient.toBuy,
-        });
-    }
+export const buyIngredients = async (missingIngredients: Array<any>) => {
+ 
     return await httpPost(`http://${CONFIG.SERVER_IP}:5000/merchant/buy-ingredients`, {
-        ingredients
+        ingredients: missingIngredients
     });
 }
-export const craftItem = async (craftItemId: number, count: number) => {
+export const craftItem = async (craftItemId: string, count: number) => {
 
     return await httpPost(`http://${CONFIG.SERVER_IP}:5000/craft-item`, {
-        id: craftItemId,
+        id_nb: craftItemId,
         count
     });
 }

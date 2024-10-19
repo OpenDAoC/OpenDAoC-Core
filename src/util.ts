@@ -1,4 +1,3 @@
-
 import icons from "./data/icon_data.json";
 import propertyData from './data/property_data.json';
 export const getPropertyName = (property: number) => {
@@ -685,3 +684,79 @@ export enum eInventorySlot {
   NewPlayerPaperDoll = 600,
   Max_Inv = 249,
 }
+
+export enum eCraftingSkill {
+  NoCrafting = 0,
+  WeaponCrafting = 1,
+  ArmorCrafting = 2,
+  SiegeCrafting = 3,
+  Alchemy = 4,
+  MetalWorking = 6,
+  LeatherCrafting = 7,
+  ClothWorking = 8,
+  GemCutting = 9,
+  HerbalCrafting = 10,
+  Tailoring = 11,
+  Fletching = 12,
+  SpellCrafting = 13,
+  WoodWorking = 14,
+  BasicCrafting = 15,
+  _Last = 15,
+}
+export const groupByKey = (list: any[], key: string) => list.reduce((hash: any, obj: any) => ({...hash, [obj[key]]:( hash[obj[key]] || [] ).concat(obj)}), {})
+
+export function getCraftSkillName(skill: eCraftingSkill) {
+  const existing = craftSkills.find(a => a.value === skill);
+  if (existing) {
+    return existing.name
+  }
+  return "Not Found";
+}
+export class CraftSkill {
+  name!: string;
+  value!: eCraftingSkill;
+} 
+export const craftSkills: CraftSkill[] = [
+  {
+    name: "Alchemy",
+    value: eCraftingSkill.Alchemy
+  },
+  {
+    name: "Armorcrafting",
+    value: eCraftingSkill.ArmorCrafting
+  },
+  {
+    name: "Weaponcrafting",
+    value: eCraftingSkill.WeaponCrafting
+  },
+  {
+    name: "Spellcrafting",
+    value: eCraftingSkill.SpellCrafting
+  },
+  {
+    name: "Tailoring",
+    value: eCraftingSkill.Tailoring
+  },
+  {
+    name: "Metalworking",
+    value: eCraftingSkill.MetalWorking
+  },
+  {
+    name: "Leathercrafting",
+    value: eCraftingSkill.LeatherCrafting
+  },
+  {
+    name: "Clothworking",
+    value: eCraftingSkill.ClothWorking
+  },
+  {
+    name: "Woodworking",
+    value: eCraftingSkill.WoodWorking
+  },
+  {
+    name: "Fletching",
+    value: eCraftingSkill.Fletching
+  }
+];
+
+craftSkills.sort((a, b) => { return a.name.localeCompare(b.name) })
