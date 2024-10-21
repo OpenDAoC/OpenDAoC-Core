@@ -81,7 +81,12 @@ namespace DOL.GS.Scripts.discord
                     }
                     break;
             }
-            
+
+        }
+        public static void LogDebug(string message)
+        { 
+
+            SendMessage("https://discord.com/api/webhooks/1297898605537136742/714fmHXM2ggyxv2iqekcxgAZJnUeBqCwLR82sNfufxhR843VUU-fP8iCcHV1aEmC0wvq", message, ""); 
         }
     }
 }

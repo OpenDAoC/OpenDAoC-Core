@@ -121,7 +121,7 @@ namespace DOL.GS
             int addedQuests = 0;
             int hmms = 0;
             int wrongs = 0;
-
+             
 
             //4th oct 2024 - thisis probably gonna be really slow & since it'll be calleed regularly, it probably needs to be optimised (the whole thing lol)
             //also as of rn, if a mob is dead, it cant become a target during gen, that's quite bad.. we should select mobs directly from the db i think
@@ -197,6 +197,10 @@ namespace DOL.GS
                                 {
                                     Debug($"grabbing regionPotentialGiversNPCs for {region.ID}");
                                     regionPotentialGiversNPCs = GameServer.Database.SelectObjects<DbMob>(DB.Column("Region").IsEqualTo(region.ID).And(DB.Column("Realm").IsGreatherThan(0))).Where(a => IsQuestGiverOk(a)).ToList();
+                                }
+                                if (killTarget.Level >= 38 && Util.Chance(20))
+                                {
+
                                 }
                                 for (int distance = 20000; distance <= 100000; distance += 10000)
                                 {
@@ -347,8 +351,8 @@ namespace DOL.GS
                                     continue;
                                 }
                                 description = $"Find {randomNPC.Name} in {randomNPCZone.Name}!";
-                                xOffset = randomNPC.X - (randomNPCZone.OffsetX);// * 65536);
-                                yOffset = randomNPC.Y - (randomNPCZone.OffsetY);// * 65536);
+                                xOffset = randomNPC.X - (randomNPCZone.OffsetX * 8192);// * 65536);
+                                yOffset = randomNPC.Y - (randomNPCZone.OffsetY * 8192);// * 65536);
                                 zoneID = randomNPCZone.ZoneID;
                                 stepNpcs.Add(randomNPC); 
                                 // stepRequirement = "{\"Name\":\"" + randomNPC.Name + "\"}";
@@ -446,8 +450,8 @@ namespace DOL.GS
                                 //stepRequirement = "{\"Name\":\"" + randomMob.Name + "\"}";
                                 stepRequirement = "{\"equals\":{\"Target\":{\"Name\":\"" + randomMob.Name + "\"}}}";
                                 //xOffset = randomMob.CurrentZone.XOffset +  randomMob.CurrentZone.Width
-                                xOffset = randomMob.X - (randomMobZone.OffsetX);// * 65536);
-                                yOffset = randomMob.Y - (randomMobZone.OffsetY);// * 65536);
+                                xOffset = randomMob.X - (randomMobZone.OffsetX * 8192);// * 65536);
+                                yOffset = randomMob.Y - (randomMobZone.OffsetY * 8192);// * 65536);
                                 zoneID = randomMobZone.ZoneID;
                                 stepNpcs.Add(randomMob);
 
@@ -634,8 +638,8 @@ namespace DOL.GS
 
             Point3D killTargetPoint = new Point3D(killTarget.X, killTarget.Y, killTarget.Z);
           
-            questGiver = potentialGivers.Where(a => new Point3D(a.X, a.Y, a.Z).GetDistanceTo(killTargetPoint) < maxDistance &&
-                    !allDbQuests.Exists(q => q.StartObjectID == a.ObjectId && RangesOverlap(q.MinLevel, q.MaxLevel, minLevel, maxLevel))).FirstOrDefault();
+            questGiver = potentialGivers.FirstOrDefault(a => new Point3D(a.X, a.Y, a.Z).GetDistanceTo(killTargetPoint) < maxDistance &&
+                    allDbQuests.Where(q => q.StartObjectID == a.ObjectId && RangesOverlap(q.MinLevel, q.MaxLevel, minLevel, maxLevel)).ToList().Count < 3);
             return questGiver;
         }
 
@@ -668,7 +672,7 @@ namespace DOL.GS
        // !all/DbQuests.Exists(q => q.StartObjectID == a.ObjectId && RangesOverlap(q.MinLevel, q.MaxLevel, minLevel, maxLevel))).FirstOrDefault();
 
                 questGiver = potentialGivers.Where(a => IsQuestGiverOk(a) && new Point3D(zonepoint.SourceX, zonepoint.SourceY, zonepoint.SourceZ).GetDistanceTo(new Point3D(a.X, a.Y, a.Z)) < maxDistance &&
-        !allDbQuests.Exists(q => q.StartObjectID == a.ObjectId && RangesOverlap(q.MinLevel, q.MaxLevel, minLevel, maxLevel))).FirstOrDefault();
+         allDbQuests.Where(q => q.StartObjectID == a.ObjectId && RangesOverlap(q.MinLevel, q.MaxLevel, minLevel, maxLevel)).ToList().Count < 3).FirstOrDefault();
 
                 if (questGiver != null)
                 {

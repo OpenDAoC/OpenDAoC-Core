@@ -10,6 +10,7 @@ using DOL.Events;
 using DOL.GS.Housing;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
+using DOL.GS.Scripts.discord;
 using DOL.GS.ServerProperties;
 using DOL.Language;
 using ECS.Debug;
@@ -714,7 +715,13 @@ namespace DOL.GS.ServerRules
 			{
 				if ((item.SPD_ABS <= 20 || item.SPD_ABS >= 60) && item.Object_Type >= (int)eObjectType._FirstWeapon && item.Object_Type <= (int)eObjectType._LastWeapon)
 				{
-					return false;
+					WebhookMessage.LogDebug($"{living.Name} trying to equip broken item {item.Name}");
+					if (player !=null)
+					{
+						player.Out.SendMessage($"This item is broken and not equipable!", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+					}
+
+                    return false;
 				}
 			}
 
