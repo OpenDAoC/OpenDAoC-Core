@@ -13,25 +13,25 @@ using DOL.GS.Keeps;
 
 namespace DOL.GS
 {
-    public class Pattern : GameInventoryItem
+    public class BlackthornPattern : GameInventoryItem
     {
         private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
 
-        public Pattern()
+        public BlackthornPattern()
             : base()
         {
         }
-        public Pattern(DbItemTemplate template)
+        public BlackthornPattern(DbItemTemplate template)
             : base(template)
         {
         }
 
-        public Pattern(DbItemUnique template)
+        public BlackthornPattern(DbItemUnique template)
             : base(template)
         {
         }
 
-        public Pattern(DbInventoryItem item)
+        public BlackthornPattern(DbInventoryItem item)
             : base(item)
         {
             OwnerID = item.OwnerID;

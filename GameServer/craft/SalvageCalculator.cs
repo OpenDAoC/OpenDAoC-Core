@@ -425,7 +425,17 @@ namespace DOL.GS.SalvageCalc
             int ItemType = Item.Item_Type;
             int Extension = (int)Item.SalvageExtension;
 
-            int Difference = 0;
+            int Difference = 0; 
+
+            if (Item.Object_Type == 0 && Item.Item_Type == 40)
+            {
+                return new SalvageReturn()
+                {
+                    Count = 0,
+                    MaterialType = 0,
+                    Material = ""
+                };
+            }
 
             /*  Use Extension 0 - 3 for crafted armor
              *  Extension 0 = Lower Class
@@ -2175,7 +2185,6 @@ namespace DOL.GS.SalvageCalc
                     break;
             }
             #endregion
-
 
             player.GMDebug($"Yield.Count {Yield.Count} MaterialTYpe {MaterialType} MaterialSize {MaterialSize}");
             bool DropPenalty = false;

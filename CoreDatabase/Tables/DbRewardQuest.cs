@@ -368,6 +368,12 @@ namespace DOL.Database
             get;
             set;
         }
+        [DataElement(AllowDbNull = true)]
+        public string UUID
+        {
+            get;
+            set;
+        }
     }
     public class QuestMetadata
     {

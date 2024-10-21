@@ -150,7 +150,7 @@ namespace DOL.GS
                         if (potentialStepNPCs == null)
                         {
                             Debug($"noPotentialStepNPCs for {region.ID} , grabbing");
-                            potentialStepNPCs = GameServer.Database.SelectObjects<DbMob>(DB.Column("Region").IsEqualTo(region.ID).And(DB.Column("Realm").IsGreaterOrEqualTo(0))).Where(a => IsQuestStepOk(a)).ToList();
+                            potentialStepNPCs = GameServer.Database.SelectObjects<DbMob>(DB.Column("Region").IsEqualTo(region.ID).And(DB.Column("Realm").IsGreatherThan(0))).Where(a => IsQuestStepOk(a)).ToList();
                             potentialStepEnemies = GameServer.Database.SelectObjects<DbMob>(DB.Column("Region").IsEqualTo(region.ID).And(DB.Column("Realm").IsEqualTo(0))).Where(a => IsQuestStepOk(a)).ToList();
                         }
                         DbMob killTarget = potentialStepEnemies.Where(a => a.Realm == 0 && GetZone(a.Region, a.X, a.Y)?.ZoneID == zone.ID).OrderBy(a => System.Guid.NewGuid()).FirstOrDefault();
@@ -437,10 +437,10 @@ namespace DOL.GS
                                     Debug($"Can't find zone for randomMobZone {randomMob.Region}");
                                     continue;
                                 }
-                                description = $"Kill {randomMob.Name}s in {randomMobZone.Name}!";
+                                description = $"Slay {randomMob.Name}s in {randomMobZone.Name}!";
                                 if (count == 1)
                                 {
-                                    description = $"Kill {randomMob.Name} in {randomMobZone.Name}!";
+                                    description = $"Slay {randomMob.Name} in {randomMobZone.Name}!";
 
                                 }
                                 //stepRequirement = "{\"Name\":\"" + randomMob.Name + "\"}";
@@ -486,18 +486,27 @@ namespace DOL.GS
                         //GameServer.Database.AddObject(dbQuest);
 
                         Debug($"Generated {questName} level {dbQuest.MinLevel} - {dbQuest.MaxLevel} in {killTargetZone.Name}");
-                        dbQuest.RewardXP = (long)(GameServer.ServerRules.GetExperienceForLiving(dbQuest.MaxLevel - 3) * stepCount * (dbQuest.MaxLevel - 3));
+                        if (dbQuest.MaxLevel < 7)
+                        {
+                            dbQuest.RewardXP = (long)(GameServer.ServerRules.GetExperienceForLiving(dbQuest.MaxLevel - 1) * stepCount * (dbQuest.MaxLevel - 1));
+
+                        }
+                        else
+                        {
+                            dbQuest.RewardXP = (long)(GameServer.ServerRules.GetExperienceForLiving(dbQuest.MaxLevel - 3) * stepCount * (dbQuest.MaxLevel - 3));
+                        }
                         dbQuest.RewardMoney = (dbQuest.MaxLevel * dbQuest.MaxLevel * 9) * 10;
 
                         //  Debug("Story " + dbQuest.StoryText);
-                        string sql = "insert into rewardquest (Name, StartObjectID, Summary, StoryText, AcceptText, MaxCount, MinLevel, MaxLevel, RewardMoney, RewardXP, FinishType, Type, StartTime, Metadata) values (";
+                        string uuid = System.Guid.NewGuid().ToString().Replace("-", "");
+                        string sql = "insert into rewardquest (Name, StartObjectID, Summary, StoryText, AcceptText, MaxCount, MinLevel, MaxLevel, RewardMoney, RewardXP, FinishType, Type, StartTime, Metadata, UUID) values (";
                         sql += $"'{GameServer.Database.Escape(dbQuest.Name)}', '{GameServer.Database.Escape(dbQuest.StartObjectID)}', '{GameServer.Database.Escape(dbQuest.Summary)}', '{GameServer.Database.Escape(dbQuest.StoryText)}',  '{GameServer.Database.Escape(dbQuest.AcceptText)}',";
-                        sql += $" {dbQuest.MaxCount}, {dbQuest.MinLevel}, {dbQuest.MaxLevel}, {dbQuest.RewardMoney}, {dbQuest.RewardXP}, {dbQuest.FinishType}, {(int)EQuestType.DynamicTimed}, now(), '{Newtonsoft.Json.JsonConvert.SerializeObject(dbQuest.Metadata)}'";
+                        sql += $" {dbQuest.MaxCount}, {dbQuest.MinLevel}, {dbQuest.MaxLevel}, {dbQuest.RewardMoney}, {dbQuest.RewardXP}, {dbQuest.FinishType}, {(int)EQuestType.DynamicTimed}, now(), '{Newtonsoft.Json.JsonConvert.SerializeObject(dbQuest.Metadata)}', '{uuid}'";
                         sql += ");";
                         Debug(sql);
                         allDbQuests.Add(dbQuest);
                         GameServer.Database.ExecuteNonQuery(sql);
-                        DBRewardQuest questInDb = GameServer.Database.SelectObject<DBRewardQuest>(DB.Column("Summary").IsEqualTo(dbQuest.Summary).And(DB.Column("StartObjectID").IsEqualTo(questGiver.ObjectId)));
+                        DBRewardQuest questInDb = GameServer.Database.SelectObject<DBRewardQuest>(DB.Column("UUID").IsEqualTo(uuid).And(DB.Column("StartObjectID").IsEqualTo(questGiver.ObjectId)));
                         if (!questIdXMetadata.ContainsKey(questInDb.ID))
                         {
                             questIdXMetadata.Add(questInDb.ID, dbQuest.Metadata as QuestMetadata);
@@ -673,14 +682,13 @@ namespace DOL.GS
 
 
         static DbZone GetZone(int regionId, int x, int y)
-        {
-            //const minX = (zone.OffsetX * 65536) / div;
-
+        { 
             int zoneX = (int)(Math.Floor((double)x / 8192));
             int zoneY = (int)(Math.Floor((double)y / 8192));
 
             foreach (var zone in allDbZones)
             {
+                if (zone.RegionID != regionId) continue;
                 bool satX = zoneX >= zone.OffsetX && zoneX <= zone.OffsetX + zone.Width;
                 bool satY = zoneY >= zone.OffsetY && zoneY <= zone.OffsetY + zone.Height;
                 if (satX && satY)

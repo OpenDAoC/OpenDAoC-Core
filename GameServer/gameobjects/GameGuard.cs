@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -129,7 +130,7 @@ namespace DOL.GS
         {
             if (!base.WhisperReceive(source, str)) return false;
             if (!(source is GamePlayer)) return false;
-            GamePlayer player = (GamePlayer)source;
+            BTPlayer player = (BTPlayer)source;
             TurnTo(player.X, player.Y);
             ClearChat(player);
             if (m_NearCache == null) return true;
@@ -167,6 +168,10 @@ namespace DOL.GS
                         this.SayTo(player, eChatLoc.CL_SystemWindow, npc.Name + " is in the " + directionstring);
                         this.TurnTo(npc, 10000);
                         this.Emote(eEmote.Point);
+
+                        player.FindNPC = npc.Name;
+                        player.FindNPCTime = DateTime.UtcNow;
+                        player.Out.SendNPCsQuestEffect(npc, npc.GetQuestIndicator(player));
                         break;
                     }
                 }

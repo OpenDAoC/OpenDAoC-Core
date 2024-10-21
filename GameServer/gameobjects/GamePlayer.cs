@@ -75,7 +75,7 @@ namespace DOL.GS
             }
         }
         public virtual void Debug(string msg)
-        {
+        { 
             Out.SendMessage($"[TESTING]: {msg}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
             //Console.WriteLine(msg);
         }
@@ -13024,7 +13024,7 @@ namespace DOL.GS
         {
 			IControlledBrain npc = ControlledBrain;
 
-			if (!force && npc.Body.IsConfused)
+			if (!force && npc != null && npc.Body.IsConfused)
 			{
 				Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.CommandNpcAttack.IsConfused", npc.Body.Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return;

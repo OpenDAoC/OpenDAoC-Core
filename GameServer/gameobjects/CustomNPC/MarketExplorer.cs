@@ -141,6 +141,32 @@ namespace DOL.GS
             return true;
         }
 
+        public override bool ReceiveItem(GameLiving source, DbInventoryItem item)
+        {
+            if (source is not GamePlayer player)
+                return false;
+
+            if (!player.IsWithinRadius(this, 500))
+            {
+                player.Out.SendMessage($"You are to far away to give anything to {Name}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+
+            if (item != null)
+            {
+                if (GameConsignmentMerchant._tokenDestinations.TryGetValue(item.Id_nb, out GameLocation destination))
+                {
+                    player.MoveTo(destination);
+                    player.Inventory.RemoveItem(item);
+                    InventoryLogging.LogInventoryAction(player, this, eInventoryActionType.Merchant, item.Template, item.Count);
+                    player.SaveIntoDatabase();
+                    return true;
+                }
+            }
+
+            return base.ReceiveItem(source, item);
+        }
+
         /// <summary>
         /// Is this a move request for a market explorer.
         /// </summary>

@@ -43,7 +43,7 @@ namespace DOL.GS
 
         public object LockObject { get; } = new();
 
-        private static Dictionary<string, GameLocation> _tokenDestinations =
+        public static Dictionary<string, GameLocation> _tokenDestinations =
             new()
             {
                 // Item Id_nb, new Tuple<>(Region, X, Y, Z, Heading)

@@ -1648,9 +1648,13 @@ namespace DOL.GS
 		/// <param name="player"></param>
 		/// <returns>True if the NPC should show quest indicator, false otherwise</returns>
 		public virtual eQuestIndicator GetQuestIndicator(GamePlayer player)
-		{
-			// Available one ?
-			if (CanShowOneQuest(player))
+        {
+			if (player is BTPlayer btp && btp.FindNPC == this.Name && DateTime.UtcNow.Subtract(btp.FindNPCTime).TotalSeconds < 300)
+			{
+                return eQuestIndicator.Available;
+            } 
+            // Available one ?
+            if (CanShowOneQuest(player))
 				return eQuestIndicator.Available;
 
             // Interact goal?
@@ -2630,6 +2634,11 @@ namespace DOL.GS
 			if (player is BTPlayer pp)
 			{
 				pp.OnDoAction(EPlayerAction.InteractWithNPC, new InteractWithEventArgs(this));
+				if (pp.FindNPC == this.Name)
+				{
+					pp.FindNPC = "";
+                    player.Out.SendNPCsQuestEffect(this, this.GetQuestIndicator(player));
+                }
 			}
 			if (!GameServer.ServerRules.IsSameRealm(this, player, true) && Faction != null && Faction.GetStandingToFaction(player) >= Faction.Standing.HOSTILE)
 			{
