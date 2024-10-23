@@ -806,7 +806,12 @@ namespace DOL.GS.PacketHandler
                     pak.WriteByte((byte)validGoals.Count);
                     pak.WriteByte((byte)rquest.Level);
                     pak.WriteStringBytes(rquest.Name);
-                    pak.WritePascalString(rquest.Description);
+					string description = rquest.Description;
+					if (description.Length > 250)
+					{
+						description = description.Substring(0, 250);
+					}
+                    pak.WritePascalString(description);
                     int goalindex = 0;
 					
                     foreach (DQRQuestGoal goal in validGoals)

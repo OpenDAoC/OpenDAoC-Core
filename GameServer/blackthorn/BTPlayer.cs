@@ -19,6 +19,8 @@ using DOL.GS.Spells;
 using static DOL.Database.DbArtifactBonus;
 using System.Runtime;
 using log4net.Core;
+using DOL.GS.PropertyCalc;
+using System.Collections.Concurrent;
 
 namespace DOL.GS
 {
@@ -85,7 +87,20 @@ namespace DOL.GS
         public BTPlayer(GameClient client, DbCoreCharacter dbChar) : base(client, dbChar)
         {
             WebSocket = new PlayerWebSocket(this);
-            ThidParticipant = new ThidParticipant(this);
+            ThidParticipant = new ThidParticipant(this); 
+        }
+
+        private MaxStatsIndexer m_MaxStatsIndexer = new MaxStatsIndexer();
+        public override IPropertyIndexer ItemBonus
+        {
+            get
+            {
+                if (BlackthornUtils.IsTest && this.Level == 50)
+                {
+                    return m_MaxStatsIndexer;
+                }
+                return base.ItemBonus;
+            }
         }
 
         public override void Debug(string msg)
@@ -159,7 +174,7 @@ namespace DOL.GS
                 var rArgs = (ItemAddedArgs)args;
                 if (rArgs.Item.PackageID == "trashloot")
                 {
-                    questIdsToGive.Add(2);
+                   // questIdsToGive.Add(2);
                 }
             }
             if (e.Name == GamePlayerEvent.SalvageItem.Name)
@@ -763,6 +778,54 @@ namespace DOL.GS
             {
                 Console.WriteLine($"Sending quest websocket update");
                 WebSocket.SendUpdateQuestProgress(quest);
+            }
+        }
+    }
+    public sealed class MaxStatsIndexer : IPropertyIndexer
+    {
+        private readonly Dictionary<eProperty, int> m_propDict = new Dictionary<eProperty, int>()
+        {
+            { eProperty.Strength, 101 },
+            { eProperty.Constitution, 101 },
+            { eProperty.Dexterity, 101 },
+            { eProperty.Quickness, 101 },
+            { eProperty.Charisma, 101 },
+            { eProperty.Intelligence, 101 },
+            { eProperty.Empathy, 101 },
+            { eProperty.Piety, 101 },
+
+
+            { eProperty.MaxHealth, 500 },
+            { eProperty.MaxMana, 500 },
+            { eProperty.AllFocusLevels, 500 },
+            { eProperty.AllSkills, 500 },
+
+            { eProperty.Resist_Thrust, 50 },
+            { eProperty.Resist_Crush, 50 },
+            { eProperty.Resist_Slash, 00 },
+            { eProperty.Resist_Heat, 50 },
+            { eProperty.Resist_Cold, 50 },
+            { eProperty.Resist_Matter, 50 },
+            { eProperty.Resist_Energy, 50 },
+            { eProperty.Resist_Spirit, 50 },
+            { eProperty.Resist_Body, 50 },
+        };
+
+        public int this[int index]
+        {
+            get => m_propDict.TryGetValue((eProperty)index, out int val) ? val : 0;
+            set
+            {
+
+            }
+        }
+
+        public int this[eProperty index]
+        {
+            get => this[(int)index];
+            set
+            {
+
             }
         }
     }

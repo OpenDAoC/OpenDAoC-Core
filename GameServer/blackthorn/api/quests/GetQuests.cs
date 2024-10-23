@@ -91,7 +91,7 @@ namespace DOL.GS
         public BTUIQuest(DQRewardQ quest) {
             ID = quest.ID;
             Name = quest.Name;
-            Description = quest.Description;
+            Description = quest.Story;
             Steps = new List<BTUIQuestStep>();
             CurrentStepId = quest.CurrentGoal == null ? -1 :  quest.CurrentGoal.DBStepID;
             IsLocked = quest.IsLocked;
