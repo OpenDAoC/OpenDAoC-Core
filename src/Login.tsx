@@ -4,7 +4,6 @@ import { LogicalSize } from '@tauri-apps/api/window';
 
 import DAoCButton from "./btui/components/DAoCButton";
 import { useClientStore } from "./store/clientStore";
-import { getBTToken } from "./main";
 import { emit } from "@tauri-apps/api/event";
 import { MessageType } from "./websockets/MessageType";
 import { openWindow } from "./websockets/handlers/OpenWindowHandler";
@@ -196,12 +195,8 @@ function Login() {
         setToken(token);
         lastMsg = "Setting token";
         await invoke("set_token", { val: token });
-        const token2 = await invoke("get_token");
         lastMsg = "Got token";
-        console.log("TOKEN I NRUST", token2);
-        console.log("tokentokentokentoken", token);
         if (true) {
-          console.log("TAUUUUUUUUUUUUUURRRRRIII");
           lastMsg = "Connecting to websocket";
 
           /*  invoke('start_websocket').catch(console.error);
@@ -216,13 +211,6 @@ function Login() {
           });
           lastMsg = "connected to websocket";
           setTimeout(async () => {
-            console.log("Sending token");
-
-            const hmmstoretoken = getBTToken();
-            console.log("hmm token from store", hmmstoretoken);
-            console.log("hmm token from store", hmmstoretoken);
-            console.log("hmm token from store", hmmstoretoken);
-            console.log("hmm token from store", hmmstoretoken);
             lastMsg = "sending to websocket";
             await ws.send(JSON.stringify({
               Type: 1,
@@ -287,7 +275,7 @@ function Login() {
           setTimeout(() => {
             setDebug(`Ready to login`);
             setState("ready to login");
-          }, 30000);
+          }, 10000);
         }
 
       }

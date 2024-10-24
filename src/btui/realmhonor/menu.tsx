@@ -7,22 +7,17 @@ import BTUIWindow from '../components/BTUIWindow';
 import { WindowType } from '../../util';
 import RealmHonorTreeSkill from '../components/RealmHonorTreeSkill';
 import { RealmHonorSkill, useGetRealmHonorSkills } from '../../hooks/useGetRealmHonorSkills';
-import { useNavigate } from 'react-router-dom';
 import { useState } from 'react';
 import RealmHonorTree from './tree';
 function RealmHonorMenu() {
 
-  const { allCategories, refetchSkills, totalPoints, spentPoints } = useGetRealmHonorSkills();
+  const { allCategories, refetchSkills } = useGetRealmHonorSkills();
   const onWebsocketMessage = (_message: any) => {
   }
   const SIZE = {
     Width: 461,
     Height: 790
   }
-  const slots = [1, 2, 3, 4, 5];
-  const navigate = useNavigate();
-
-
   const [chosenCategory, setChosenCategory] = useState<string>("");
   const renderContent = () => {
     if (chosenCategory) {

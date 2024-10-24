@@ -7,8 +7,9 @@ export class PlayerInfo {
     level!: number
     realm!: number;
     craftSkill!: string;
-
+    craftSkills!: any;
     error?: string;
+    craftSkillValue: number = 0;
 }
 export const getPlayerInfo = async (): Promise<PlayerInfo> => {
     let data = await httpGet(`http://${CONFIG.SERVER_IP}:5000/player-info`);

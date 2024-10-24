@@ -2,11 +2,25 @@ import { useEffect, useState } from 'react'
 import { getQuests } from '../btui/api/player';
 import { usePlayerInfo } from './usePlayerInfo';
 import { getConLevel } from '../util';
+import { useQuery } from '@tanstack/react-query';
 
-let cached: Quest[] = [];
 export function useGetQuests() {
+ 
+  const key = `journal_quests`; 
+  const { data: quests, refetch } = useQuery(
+    [key],
+    async() => {
+      /*
+      const data = await getQuests();
+      return data.quests;*/
 
-  const [quests, setQuests] = useState<Quest[]>(cached);
+      return refetchQuests();
+    },
+    {  
+    });
+
+
+
   const [error, setError] = useState<string>("");
 
   const { playerInfo } = usePlayerInfo();
@@ -17,14 +31,13 @@ export function useGetQuests() {
     }
   }, [playerInfo]);
 
-  const refetch = async () => {
+  const refetchQuests = async (): Promise<Quest[]> => {
     const data = await getQuests();
     console.log("quests refetch", data);
     if (data.error) {
-      setError(data.error);
-      setQuests([]);
+      setError(data.error); 
       console.error(data.error);
-      return;
+      return [];
     }
     for (let quest of data.quests) {
       if (!quest.position) quest.position = 0;
@@ -62,24 +75,22 @@ export function useGetQuests() {
         return a.position! - b.position!
       }
       return a.minLevel! - b.minLevel!;
-    });
+    }); 
 
-    cached = data.quests;
-    console.log("ewww", cached);
-    setQuests(cached);
+    return data.quests || [];
   }
 
+  /*
   const forceSetQuests = (qqs: Quest[]) => {
     console.log("forceSetQuests called");
     cached = qqs;
     setQuests(qqs);
-  }
+  }*/
 
   return {
     questsError: error,
     quests,
-    refetchQuests: refetch,
-    forceSetQuests
+    refetchQuests: refetch, 
   }
 
 }

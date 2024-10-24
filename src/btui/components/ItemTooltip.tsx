@@ -90,7 +90,6 @@ export default function ItemTooltip({ item, showIcon, playerLevel }: Props) {
     if (!item) {
         return (<></>)
     }
-    console.log("itrem", item);
     return (
         <div className="flex justify-start items-start easyFont pointer-events-none">
             {showIcon && (

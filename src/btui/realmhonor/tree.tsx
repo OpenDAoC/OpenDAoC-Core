@@ -2,12 +2,10 @@ import './../shared.css'
 import './../components/tooltip.css';
 
 import 'react-toastify/dist/ReactToastify.css';
-import { getCurrentWindow } from "@tauri-apps/api/window";
-import BTUIWindow from '../components/BTUIWindow';
-import { groupByKey, WindowType } from '../../util';
+import { groupByKey } from '../../util';
 import RealmHonorTreeSkill from '../components/RealmHonorTreeSkill';
 import { RealmHonorSkill, useGetRealmHonorSkills } from '../../hooks/useGetRealmHonorSkills';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 
 interface Props {
   children?: React.ReactElement;
@@ -17,11 +15,9 @@ interface Props {
 function RealmHonorTree({ category , goBack}: Props) {
 
   const { allCategories, refetchSkills, totalPoints, spentPoints } = useGetRealmHonorSkills();
-  const onWebsocketMessage = (_message: any) => {
-  }
 
-  const navigate = useNavigate();
-  // let { category } = useParams();
+
+  const navigate = useNavigate(); 
 
   const chosenCategory = allCategories?.find(a => a.key === parseInt(category!));
 

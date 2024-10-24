@@ -1,25 +1,17 @@
-import { Fragment, useEffect, useMemo, useState } from 'react'
+import { Fragment, useMemo, useState } from 'react'
 import './../shared.css'
 import './../components/tooltip.css';
-import { CraftSkill, craftSkills, eCraftingSkill, getCraftSkillName, getItemImageUrl2, WindowType } from '../../util'
+import { CraftSkill, craftSkills, eCraftingSkill, getCraftSkillName, getItemImageUrl2 } from '../../util'
 import DAoCButton from '../components/DAoCButton';
 
-import { toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import { useInterval } from '../../hooks/useInterval';
 import { buyIngredients, craftItem, getInventoryItems } from '../api/inventory';
-import { getCurrentWindow } from "@tauri-apps/api/window";
-import { changeCraftSkill, getPlayerInfo } from '../api/player';
-import { Link, useNavigate } from 'react-router-dom';
-import { useClientStore } from '../../store/clientStore';
-import { MessageType } from '../../websockets/MessageType';
-import { usePlayerInventory } from '../../hooks/usePlayerInventory';
+import { changeCraftSkill, PlayerInfo } from '../api/player';
 import ItemTooltip from '../components/ItemTooltip';
 import Tooltip from 'rc-tooltip';
 import { Menu, Transition } from '@headlessui/react'
-import { openWindow } from '../../websockets/handlers/OpenWindowHandler';
-import BTUIWindow from '../components/BTUIWindow';
-import { httpPost, isInExecutable } from '../../http/http';
+import { httpPost } from '../../http/http';
 import { CONFIG } from '../../config';
 import { InventoryItem } from '../auctionhouse';
 import {
@@ -33,22 +25,17 @@ async function customizeTauriWindow() {
   await invoke('customize_window');
 }*/
 
-
-function Craft() {
-  const error = (msg: string) => {
-
-    toast.error(msg, {
-      "position": "top-left",
-      theme: "dark",
-      autoClose: 3000,
-      hideProgressBar: true,
-    });
-  }
+interface Props {
+  chosenCraftSkill: eCraftingSkill;
+  inventoryItems: InventoryItem[];
+  refetchInventory: () => void;
+  playerInfo?: PlayerInfo;
+  updatePlayerInfo: () => void;
+  setChosenCraftSkill: (skill: eCraftingSkill) => void;
+}
+function Craft({ chosenCraftSkill, setChosenCraftSkill, inventoryItems, refetchInventory, playerInfo, updatePlayerInfo }: Props) {
 
 
-
-
-  //const [craftCategories, setCraftCategories] = useState<any>([]); 
   const [selectedItem, setSelectedItem] = useState<CraftRecipe | undefined>(undefined);//craftData[0]);
   const [countToCraft, setCountToCraft] = useState<number>(1);
 
@@ -56,12 +43,7 @@ function Craft() {
 
   const [craftingItem, setCraftingItem] = useState<any>(null);
   const [buyError, setBuyError] = useState<string>("");
-  const [playerInfo, setPlayerInfo] = useState<any>(null);
   const [openedCategories, setOpenedCategories] = useState<string[]>([]);
-
-  const isWindowActive = useClientStore((state) => state.isWindowActive);
-  const chosenCraftSkill = useClientStore((state) => state.chosenCraftSkill);
-  const setChosenCraftSkill = useClientStore((state) => state.setChosenCraftSkill);
 
   const [searchItemsToShow, setSearchItemsToShow] = useState<any[]>([]);
 
@@ -70,7 +52,7 @@ function Craft() {
   const fetchCraftRecipes = async (): Promise<CraftRecipesResponse> => {
     const response: any = await httpPost(`http://${CONFIG.SERVER_IP}:5000/craft/recipes`, {
       type: chosenCraftSkill,
-      realm: playerInfo.realm
+      realm: playerInfo?.realm
     });
 
     const data: CraftRecipesResponse = response.recipes;
@@ -87,72 +69,22 @@ function Craft() {
       staleTime: 120000
     });
 
-  console.log("craftRecipes", craftRecipes);
+  /*
+const [, setNumber] = useState<string>("defaultnumb?? how.");
+useEffect(() => {
+  console.log("Craft grabbing initial info");
+  console.log("Craft grabbing initial info");
+  console.log("Craft grabbing initial info");
+  console.log("Craft grabbing initial info");
+  console.log("Craft grabbing initial info");
+  console.log("Craft grabbing initial info");
+  setNumber(Math.random().toString().substring(2, 7));
+  updatePlayerInfo();
+
+  //customizeTauriWindow();
+}, []);*/
 
 
-
-  useEffect(() => {
-    try {
-      if (isInExecutable()) {
-        if (!isWindowActive) {
-          //getCurrentWindow().minimize()
-          //getCurrentWindow().setIgnoreCursorEvents(true);
-        } else {
-          //getCurrentWindow().setIgnoreCursorEvents(false);
-        }
-      }
-    }
-    catch (e) {
-
-    }
-  }, [isWindowActive]);
-
-
-  const onWebsocketMessage = (message: any) => {
-    if (message.payload.Type === MessageType.UpdateInventory) {
-      console.log("Getting inventory!");
-      refetchInventory();
-      updatePlayerInfo();
-    } else if (message.payload.Type == MessageType.ClientState) {
-      //close the window when client state changes
-      getCurrentWindow().close();
-    }
-  }
-
-
-  const { inventoryItems, refetchInventory } = usePlayerInventory();
-
-  const [, setNumber] = useState<string>("defaultnumb?? how.");
-  useEffect(() => {
-    console.log("Craft grabbing initial info");
-    console.log("Craft grabbing initial info");
-    console.log("Craft grabbing initial info");
-    console.log("Craft grabbing initial info");
-    console.log("Craft grabbing initial info");
-    console.log("Craft grabbing initial info");
-    setNumber(Math.random().toString().substring(2, 7));
-    updatePlayerInfo();
-
-    //customizeTauriWindow();
-  }, []);
-
-  const updatePlayerInfo = async () => {
-    const data = await getPlayerInfo();
-    if (data.error) {
-      error(data.error);
-      return;
-    }
-    setPlayerInfo(data);
-    console.log("chosenCraftSkill uhh", chosenCraftSkill);
-    if (!chosenCraftSkill || chosenCraftSkill === eCraftingSkill.BasicCrafting) {
-      console.log("chosenCraftSkill try update");
-      const craftSkill = craftSkills.find(a => a.name === data.craftSkill);
-      console.log("chosenCraftSkill updating", craftSkill);
-      if (craftSkill) {
-        setChosenCraftSkill(craftSkill.value);
-      }
-    }
-  }
   const getCraftSkill = () => {
     if (!chosenCraftSkill) return "";
     //
@@ -269,11 +201,6 @@ function Craft() {
      })*/
     // setCraftCategories(categories);
     //setCraftData(cd);
-
-    if (openedCategories.length === 0) {
-      //setOpenedCategories(["All"]);
-    }
-
 
     return localParentCategories;
 
@@ -431,15 +358,11 @@ function Craft() {
     console.log("onSearchChange toShow", toShow);
     setSearchItemsToShow(toShow);
   }
-  const SIZE = {
-    Width: 461,
-    Height: 790
-  }
 
-  const navigate = useNavigate();
-
+  if (!playerInfo) return (<></>)
+  if (parentCraftCategories?.length === 0) return (<></>)
   return (
-    <div>
+    <div className='w-full'>
       {chosenCraftSkill == eCraftingSkill.BasicCrafting && (
 
         <div className='w-full h-full  flex flex-col'>

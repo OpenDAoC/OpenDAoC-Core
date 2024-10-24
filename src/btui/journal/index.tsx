@@ -3,7 +3,7 @@ import './../components/tooltip.css';
 
 import 'react-toastify/dist/ReactToastify.css';
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import BTUIWindow  from '../components/BTUIWindow';
+import BTUIWindow from '../components/BTUIWindow';
 import { useEffect, useState } from 'react';
 import BoringCheckbox from '../components/BoringCheckbox';
 import { useGetQuests } from '../../hooks/useGetQuests';
@@ -35,7 +35,7 @@ function Journal() {
 
 
   const [selectedQuestId, setSelectedQuestId] = useState<number>(-1);
-  const { quests, refetchQuests, forceSetQuests } = useGetQuests();
+  const { quests, refetchQuests } = useGetQuests();
 
 
   console.log("Wehave quests", quests);
@@ -48,28 +48,30 @@ function Journal() {
   useEffect(() => {
     console.log("Quests change, recalc categories");
 
-    for (let quest of quests) {
-      quest.name = quest.name.replace("Introduction to ", "");
-      for (let step of quest.steps) {
+    if (quests) {
+      for (let quest of quests) {
+        quest.name = quest.name.replace("Introduction to ", "");
+        for (let step of quest.steps) {
 
-        step.description = step.description.replace("Quest Goal: ", "");
+          step.description = step.description.replace("Quest Goal: ", "");
+        }
       }
-    }
-    let newCategories: QuestCategory[] = [];
-    for (let quest of quests) {
-      let category = newCategories.find(c => c.name === quest.category);
-      if (!category) {
-        category = {
-          name: quest.category,
-          quests: []
-        };
-        newCategories.push(category);
+      let newCategories: QuestCategory[] = [];
+      for (let quest of quests) {
+        let category = newCategories.find(c => c.name === quest.category);
+        if (!category) {
+          category = {
+            name: quest.category,
+            quests: []
+          };
+          newCategories.push(category);
+        }
+        category.quests.push({ ...quest });
       }
-      category.quests.push({ ...quest });
-    }
-    console.log("newCategories", newCategories);
+      console.log("newCategories", newCategories);
 
-    setQuestCategories(newCategories);
+      setQuestCategories(newCategories);
+    }
 
   }, [quests]);
 
@@ -97,11 +99,16 @@ function Journal() {
     } else if (message.payload.Type == MessageType.UpdateQuestProgress) {
       console.log("updating quest progress", message);
 
+      refetchQuests();
+      /*
       const { questId, steps, currentStepId } = message.payload.Data;
       const newQuests = [...quests];
       const quest = newQuests.find(q => q.id === questId);
       if (!quest) {
-        console.error("Could not find quest with id", questId);
+        console.error("Could not find quest with id", {
+          questId,
+          newQuests
+        });
         return;
       }
       quest.steps = [...quest.steps];
@@ -126,7 +133,7 @@ function Journal() {
           isComplete = false;
         }
       }
-      quest.isComplete = isComplete;
+      quest.isComplete = isComplete;*/
       /*
       if (selectedQuest?.id === questId) {
         setSelectedQuest(null);
@@ -151,8 +158,6 @@ function Journal() {
         step.isComplete = updatedStep.current >= updatedStep.target;
         step.beenEdited = "yesir";
       }*/
-      console.log("newQuests", newQuests);
-      forceSetQuests(newQuests);
     }
   }
 
@@ -271,7 +276,7 @@ function Journal() {
                             ) : null}
                             {(quest.isComplete && !quest.isFinished) && (
                               <div className='w-5 h-5 text-center text-yellow-200  text-2xl relative'>
-                                  <div className="handInAnim">!</div>
+                                <div className="handInAnim">!</div>
                               </div>
                             )}
                             <div className={`ml-1 ${quest.isLocked ? 'opacity-30' : ''}`}>{quest.name} {category.name !== 'Introduction' ? (<span className={`${quest.nameColor}`}>({quest.minLevel}-{quest.maxLevel})</span>) : null}</div>
@@ -284,7 +289,7 @@ function Journal() {
                 ))}
               </div>
             </div>
-            {selectedQuestId >= 0 && (<DetailedQuest quest={quests.find(a => a.id === selectedQuestId)} inventoryItems={inventoryItems} />)}
+            {selectedQuestId >= 0 && (<DetailedQuest quest={quests?.find(a => a.id === selectedQuestId)} inventoryItems={inventoryItems} />)}
           </div>
 
 

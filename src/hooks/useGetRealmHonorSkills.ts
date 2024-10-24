@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { getAllRealmHonorSkills, getPlayerRealmHonorSkills } from '../btui/api/player';
 import { usePlayerInfo } from './usePlayerInfo';
 import { useQuery } from '@tanstack/react-query';

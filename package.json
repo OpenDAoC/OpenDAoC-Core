@@ -19,7 +19,7 @@
     "@tauri-apps/plugin-fs": "^2.0.0-beta.3",
     "@tauri-apps/plugin-http": "^2.0.0-beta.3",
     "@tauri-apps/plugin-shell": "^2.0.0-beta.3",
-    "@tauri-apps/plugin-updater": "^2.0.0-beta.8",
+    "@tauri-apps/plugin-updater": "^2.0.0",
     "@tauri-apps/plugin-websocket": "^2.0.0-beta.3",
     "i": "^0.3.7",
     "npm": "^10.8.1",

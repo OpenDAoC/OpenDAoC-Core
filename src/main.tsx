@@ -6,9 +6,7 @@ import {
 } from "react-router-dom";
 import "./styles.css";
 import AuctionHouse from "./btui/auctionhouse";
-import Craft from "./btui/craft";
 import { listen } from '@tauri-apps/api/event'
-import Salvage from "./btui/salvage";
 import LauncherProvider from "./components/LauncherProvider";
 import Login from "./Login";
 import { invoke } from "@tauri-apps/api/core";
@@ -16,15 +14,15 @@ import Enhance from "./btui/enhance";
 import Macros from "./btui/macros";
 import Journal from "./btui/journal";
 import BTMenu from "./btui/menu";
-import RealmHonor from "./btui/realmhonor/tree";
 import { isInExecutable } from "./http/http";
 import {
   QueryClient,
   QueryClientProvider,
 } from '@tanstack/react-query'
 import RealmHonorMenu from "./btui/realmhonor/menu";
+import CraftContainer from "./btui/craft/container";
 export const getBTToken = async (): Promise<string> => {
-  const defaultToken = "eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJleHAiOjE3MjkyNDQ3MzEsImFjY291bnQiOiJnZXNoIiwidmVyc2lvbiI6IjAuMC4wIn0.gZhdFD_CToJ_PwREKdLmZc_rGGb61Y508Gf6RI_ukjk9q5pIvI-OZATjhjlIEZDHoDsrPj3XZq6BwtmtV3UBtRrTKvRQlBuU7OpiPGsLJsIeATTbP2iuVIdwqWL99R7wHQ6XGETtGsyVdotCpugvdowXmFmqxn7Jq32aTRwdSBz3eHBal-VfZ70fffCDZxKjlv26Yui03oOUO1RS_uYmfVKOjXx-k-JVy4D3MCO0COYxmM7B6YyXTBQypJY2bULRmpeJr2s2Jmgk6SIgAKoctgdHLYl0agF8_7MFlr9kG_SLjgehNpLG4pDORn8dh5UI8zmmaJO1x6_ZKHM70ERCeg";
+  const defaultToken = "eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJleHAiOjE3MjkzNDM2MjcsImFjY291bnQiOiJnZXNoIiwidmVyc2lvbiI6IjAuMC4wIn0.Uigv9mfBeFpcXUFF-HzIP1VgbvWeSlkeJ5ex9CggTrByfKikgu_Nj5XbPFgF0WnbFrNG-TrS9IwIQ9g619nosjfjkM8t1ShYs4E4Q44k3YaaKrhyWSCt_ax1WTFtOSbPS7iVOXnaV8XIc7pFfCfudR-pAfJ2Z3XFw87LwLtYFqpb9Hbwk60x1pZzKRvjb-a8EmA3aQMLiJRFJyuMWu3Cs-S3MR7GgdTYWrOT5np0hvFj1oYDjBFagJC8QG6vsqNXTbccjfzLo4m2GdwsXGwa8cxSdHTfqst8JGjHvIUUsjz3fIzUfCINDIGy5vaVRtnSDbfoHl_fiBV-I0sHE86-VA";
 
   try {
     return (await invoke("get_token")) || defaultToken;
@@ -56,11 +54,7 @@ const router = createBrowserRouter([
   },
   {
     path: "/btui/craft",
-    element: <Craft />,
-  },
-  {
-    path: "/btui/salvage",
-    element: <Salvage />,
+    element: <CraftContainer />,
   },
   {
     path: "/btui/enhance",
