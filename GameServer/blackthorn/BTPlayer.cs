@@ -103,6 +103,15 @@ namespace DOL.GS
             }
         }
 
+/*
+        public override long GetCurrentMoney()
+        {
+            if (BlackthornUtils.IsTest && this.Level == 50)
+            {
+                return 100000000;
+            }
+            return base.GetCurrentMoney();
+        }*/
         public override void Debug(string msg)
         {
             if (!IsTesting && Client.Account.Name != "gesh") return;
@@ -802,7 +811,7 @@ namespace DOL.GS
 
             { eProperty.Resist_Thrust, 50 },
             { eProperty.Resist_Crush, 50 },
-            { eProperty.Resist_Slash, 00 },
+            { eProperty.Resist_Slash, 50 },
             { eProperty.Resist_Heat, 50 },
             { eProperty.Resist_Cold, 50 },
             { eProperty.Resist_Matter, 50 },

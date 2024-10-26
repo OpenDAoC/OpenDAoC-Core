@@ -11867,7 +11867,7 @@ namespace DOL.GS
                         && (npc.Brain as IControlledBrain).GetPlayerOwner() != null)
                         continue;
 
-                    double npcLevel = Math.Max(npc.Level, 1.0);
+                    double npcLevel = Math.Max(npc.LevelToUse, 1.0);
                     double stealthLevel = player.GetModifiedSpecLevel(Specs.Stealth);
                     double detectRadius = 125.0 + ((npcLevel - stealthLevel) * 20.0);
 
@@ -11885,8 +11885,8 @@ namespace DOL.GS
                     double fieldOfView = 90.0;  //90 degrees  = standard FOV
                     double fieldOfListen = 120.0; //120 degrees = standard field of listening
 
-                    if (npc.Level > 50)
-                        fieldOfListen += (npc.Level - player.Level) * 3;
+                    if (npc.LevelToUse > 50)
+                        fieldOfListen += (npc.LevelToUse - player.LevelToUse) * 3;
 
                     double angle = npc.GetAngle(player);
 

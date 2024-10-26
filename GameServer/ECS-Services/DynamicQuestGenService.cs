@@ -106,7 +106,7 @@ namespace DOL.GS
                 allDbZones = GameServer.Database.SelectAllObjects<DbZone>().ToList();
                 allDbRegions = GameServer.Database.SelectAllObjects<DbRegion>().ToList();
             }
-
+             
 
             List<DBRewardQuestStep> allDbSteps = GameServer.Database.SelectAllObjects<DBRewardQuestStep>().ToList();
             List<DBRewardQuest> allDbQuests = GameServer.Database.SelectAllObjects<DBRewardQuest>().ToList();

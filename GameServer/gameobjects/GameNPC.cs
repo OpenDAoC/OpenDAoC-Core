@@ -4691,7 +4691,7 @@ namespace DOL.GS
 
 		public override byte GetDisplayLevel(GamePlayer player)
         {
-			if (player.Bolstered && player.Level < player.LevelToUse)
+			if (player.Bolstered) //&& player.Level < player.LevelToUse)
 			{
 				int conLevel = GameObject.GetConLevel(player.LevelToUse, this.Level);
 				double doo = ConLevels.GetLevelFromConLevel(player.Level, conLevel);

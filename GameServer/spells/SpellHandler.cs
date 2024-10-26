@@ -3056,9 +3056,9 @@ namespace DOL.GS.Spells
 			double cappedDamage = damage;
 
 			if (owner.Level < 13)
-				cappedDamage = 4.1 * owner.Level;
+				cappedDamage = 4.1 * owner.LevelToUse;
 			else if (owner.Level < 50)
-				cappedDamage = 3.8 * owner.Level;
+				cappedDamage = 3.8 * owner.LevelToUse;
 
 			return Math.Min(damage, cappedDamage);
 		}

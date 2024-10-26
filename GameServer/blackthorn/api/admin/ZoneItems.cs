@@ -118,7 +118,7 @@ namespace DOL.GS
                 var npcs = allNpcs.Where(a => a.LootListID == lootTemplate.TemplateName).ToList();
                 if (npcs.Count == 0) continue;
 
-                var item = allItems.Where(b => b.Id_nb == lootTemplate.ItemTemplateID).FirstOrDefault();
+                var item = allItems.FirstOrDefault(b => b.Id_nb == lootTemplate.ItemTemplateID);
                 if (item == null) continue;
                 if (!validObjectTypes.Contains((eObjectType)item.Object_Type)) continue;
 

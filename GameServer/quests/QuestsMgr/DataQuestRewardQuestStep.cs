@@ -588,7 +588,7 @@ namespace DOL.GS.Quests
             {
                 return double.Parse(firstValue.ToString()) == double.Parse(questValue.ToString());
             }
-            return firstValue.ToString().Equals(questValue.ToString()); 
+            return firstValue.ToString().Equals(questValue.ToString(), StringComparison.OrdinalIgnoreCase); 
         }
     }
 }

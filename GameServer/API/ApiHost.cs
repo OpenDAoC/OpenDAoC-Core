@@ -610,6 +610,7 @@ namespace DOL.GS.API
             api.MapPost("/macros/create", async c => await CreateMacro.Handle(c));
             api.MapPost("/admin/searchdb", async c => await SearchDB.Handle(c));
             api.MapGet("/admin/zoneitems", async c => await ZoneItems.Handle(c));
+            api.MapPost("/admin/giveitem", async c => await AdminGiveItem.Handle(c));
 
 
 

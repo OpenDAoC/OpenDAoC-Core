@@ -168,7 +168,7 @@ namespace DOL.GS.Commands
 			int resultCount = 0;
 			foreach (GameClient clients in clientsList)
 			{
-				if (ApplyFilter(filters, clients.Player))
+				if (clients.Player != null && clients.Player is not FakePlayer && ApplyFilter(filters, clients.Player))
 				{
 					resultCount++;
 					if (resultMessages.Count < MAX_LIST_SIZE && resultCount >= listStart)
