@@ -85,28 +85,37 @@ namespace DOL.GS.Scripts
                 }
             }
             int possibleInteraction = Util.Random(0, 4);
-            
-            switch (possibleInteraction)
+
+            if (player.Level <= Level - 10)
             {
-                case 0:
-                    
-                    new ECSGameTimer(this, new ECSGameTimer.ECSTimerCallback(timer => SpawnRitual(timer, player)), 500);
-                    new ECSGameTimer(this, new ECSGameTimer.ECSTimerCallback(DeadBodyDies), Util.Random(3500, 4000));
-                    break;
-                case 1:
-                    this.Emote(eEmote.Wave);
-                    break;
-                case 2:
-                    Die(player);
-                    break;
-                case 3:
-                    Die(player);
-                    break;
-                case 4:
-                    Die(player);
-                    break;
-                default:
-                    break;
+                new ECSGameTimer(this, new ECSGameTimer.ECSTimerCallback(timer => SpawnRitual(timer, player)), 500);
+                new ECSGameTimer(this, new ECSGameTimer.ECSTimerCallback(DeadBodyDies), Util.Random(3500, 4000));
+            }
+            else
+            {
+                switch (possibleInteraction)
+                {
+                    case 0:
+                        //Spawn Zombie
+                        new ECSGameTimer(this, new ECSGameTimer.ECSTimerCallback(timer => SpawnRitual(timer, player)), 500);
+                        new ECSGameTimer(this, new ECSGameTimer.ECSTimerCallback(DeadBodyDies), Util.Random(3500, 4000));
+                        break;
+                    case 1:
+                        this.Emote(eEmote.Wave);
+                        Die(player);
+                        break;
+                    case 2:
+                        Die(player);
+                        break;
+                    case 3:
+                        Die(player);
+                        break;
+                    case 4:
+                        Die(player);
+                        break;
+                    default:
+                        break;
+                }
             }
         }
 
@@ -148,7 +157,8 @@ namespace DOL.GS.Scripts
             GameNPC corpse = new GameNPC();
             corpse.Name = "Undead Corpse";
             corpse.Model = 446;
-            corpse.Level = (byte)(player.Level - 1);
+            corpse.Level = (byte)(Level - 1);
+            //corpse.Level = (byte)(player.Level - 1);
             corpse.RespawnInterval = -1;
             corpse.CurrentRegion = this.CurrentRegion;
             corpse.CurrentRegionID = this.CurrentRegionID;
