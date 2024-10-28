@@ -9147,8 +9147,7 @@ namespace DOL.GS
                             if (Level > 40)
                             {
                                 validModels.Add(2670); 
-                            }
-                            if (Level >  
+                            } 
                             break;
                     }
                     break;
