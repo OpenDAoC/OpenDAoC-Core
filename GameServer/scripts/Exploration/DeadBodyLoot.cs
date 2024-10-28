@@ -124,7 +124,7 @@ namespace DOL.GS.Scripts
                     case 4:
                         GameNPCHelper.CastSpellOnOwnerAndPets(this, player, SkillBase.GetSpellByID(GameHastener.SPEEDOFTHEREALMID), SkillBase.GetSpellLine(GlobalSpellsLines.Realm_Spells), false);
                         player.Out.SendSpellEffectAnimation(this, player, SkillBase.GetSpellByID(935).ClientEffect, 0, false, 1);
-                        Die(player);
+                        new ECSGameTimer(this, DeadBodyDies, Util.Random(2500, 3000));
                         break;
                     case 5:
                         Flags ^= eFlags.PEACE;
@@ -138,7 +138,7 @@ namespace DOL.GS.Scripts
                     case 7:
                         GameNPCHelper.CastSpellOnOwnerAndPets(this, player, SkillBase.GetSpellByID(GameHastener.SPEEDOFTHEREALMID), SkillBase.GetSpellLine(GlobalSpellsLines.Realm_Spells), false);
                         player.Out.SendSpellEffectAnimation(this, player, SkillBase.GetSpellByID(935).ClientEffect, 0, false, 1);
-                        Die(player);
+                        new ECSGameTimer(this, DeadBodyDies, Util.Random(2500, 3000));
                         break;
                 }
             }
