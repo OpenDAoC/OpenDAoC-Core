@@ -1,9 +1,13 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Numerics;
+using System.Reflection;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.GS;
+using DOL.GS.API;
 using DOL.GS.PacketHandler;
+using log4net.Layout;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace DOL.GS.Scripts
@@ -105,13 +109,13 @@ namespace DOL.GS.Scripts
                         Die(player);
                         break;
                     case 2:
-                        Die(player);
+                        SpawnAndMoveGhosts(player);
                         break;
                     case 3:
-                        Die(player);
+                        SpawnAndMoveGhosts(player);
                         break;
                     case 4:
-                        Die(player);
+                        SpawnAndMoveGhosts(player);
                         break;
                     default:
                         break;
@@ -127,6 +131,11 @@ namespace DOL.GS.Scripts
         public int EffectDies(ECSGameTimer timer, GameNPC effect)
         {
             effect.Die(this);
+            return 0;
+        }
+        public int GhostDies(ECSGameTimer timer, GameNPC ghost)
+        {
+            ghost.Die(this);
             return 0;
         }
 
@@ -179,6 +188,58 @@ namespace DOL.GS.Scripts
                 corpse.StartAttack(player);
             }
             return 0;
+        } 
+        private void SpawnAndMoveGhosts(GameLiving player, int numberOfGhosts = 6)
+        {
+            if (player == null)
+                return;
+            
+            for (int i = 0; i <= numberOfGhosts; i++)
+            {
+                GameNPC ghost = new GameNPC();
+                ghost.Name = "lost soul";
+                ghost.Model = 902;
+                ghost.Level = (byte)(Level + 3);
+                ghost.RespawnInterval = -1;
+                ghost.CurrentRegion = this.CurrentRegion;
+                ghost.CurrentRegionID = this.CurrentRegionID;
+                ghost.Flags = eFlags.GHOST | eFlags.FLYING;
+                ghost.RespawnInterval = -1;
+                ghost.Heading = Heading;
+                ghost.X = X;
+                ghost.Y = Y;
+                ghost.Z = Z;
+                ghost.MaxSpeedBase = 220;
+                StandardMobBrain brain = new StandardMobBrain();
+                ghost.SetOwnBrain(brain);
+                ghost.AddToWorld();
+                
+                if (i == numberOfGhosts)
+                {
+                    int playerX = player.X;
+                    int playerY = player.Y;
+                    int playerZ = player.Z;
+                    Point3D playerPoint = new(playerX, playerY, playerZ);
+                    ghost.WalkTo(playerPoint, 220);
+                }
+                else
+                {
+                    int targetX = X + Util.Random(-3000, 3000);
+                    int targetY = Y + Util.Random(300, 3000);
+                    int targetZ = Z + Util.Random(-3000, 3000);
+                    Point3D point = new(targetX, targetY, targetZ);
+
+                   MoveGhostToPosition(ghost, point);
+                }
+                if (ghost.IsAlive && ghost.IsAtDestination)
+                {
+                    new ECSGameTimer(this, new ECSGameTimer.ECSTimerCallback(timer => GhostDies(timer, ghost)), 2000);
+                }
+            }
+        }
+        private void MoveGhostToPosition(GameNPC ghost, Point3D point)
+        {
+            ghost.WalkTo(point, 220);
         }
     }
 }
