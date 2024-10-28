@@ -2169,6 +2169,8 @@ namespace DOL.GS
                 if (playerAttacker != null && playerAttacker.UseDetailedCombatLog)
                 {
                     playerAttacker.Out.SendMessage($"miss rate: {missChance * 100:0.##}% rand: {missRoll * 100:0.##}", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
+                    playerAttacker.Out.SendMessage($"miss rate: {missChance * 100:0.##}% rand: {missRoll * 100:0.##}", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
+                    playerAttacker.Out.SendMessage($"miss rate: {missChance * 100:0.##}% rand: {missRoll * 100:0.##}", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
 
                     if (fumbleChance > 0)
                         playerAttacker.Out.SendMessage($"chance to fumble: {fumbleChance * 100:0.##}% rand: {missRoll * 100:0.##}", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
@@ -2630,6 +2632,11 @@ namespace DOL.GS
                         armorBonus = armor.Bonus;
                 }
 
+                if (ad.Target is BTPlayer p && p.Bolstered)
+                {
+                    double partOne = ((double)35 / 50) * (double)p.LevelToUse / 5;
+                    armorBonus = (int)Math.Round(((double)35 / 50) * (double)p.LevelToUse / 5) * 5;
+                }
                 int bonusCap = GetBonusCapForLevel(playerTarget.LevelToUse);
 
                 if (armorBonus > bonusCap)
@@ -2640,6 +2647,11 @@ namespace DOL.GS
             {
                 int bonusCap = GetBonusCapForLevel(ad.Attacker.LevelToUse);
                 int weaponBonus = weapon.Bonus;
+                if (ad.Attacker is BTPlayer p && p.Bolstered)
+                {
+                    double partOne = ((double)35 / 50) * (double)p.LevelToUse / 5;
+                    weaponBonus = (int)Math.Round(((double)35 / 50) * (double)p.LevelToUse / 5) * 5;
+                }
 
                 if (weaponBonus > bonusCap)
                     weaponBonus = bonusCap;

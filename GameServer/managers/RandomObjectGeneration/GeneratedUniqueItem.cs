@@ -6575,9 +6575,7 @@ namespace DOL.GS
                         {
                             name = GetNameFromId(model);
                         }
-
-                        if (Util.Chance(1))
-                            model = 3458; //1% chance of being a rolling pin
+                         
                         break;
                     }
                 case eObjectType.CelticSpear:
@@ -8439,18 +8437,7 @@ namespace DOL.GS
                     break;
             }
 
-            
-            if(Util.Chance(1) && Level > 40)
-            {
-                validModels.Clear();
-                validModels.Add(3662);
-            }
-            /*
-            if (Util.Chance(1) && Level > 50)
-            {
-                validModels.Clear();
-                validModels.Add(3705);
-            }*/
+             
 
             return validModels[Util.Random(validModels.Count - 1)];
         }
@@ -8495,37 +8482,14 @@ namespace DOL.GS
                         validModels.Add(1018);
                         validModels.Add(654);
                     }
-
-                    if (Util.Chance(1) && Level > 40)
-                    {
-                        validModels.Clear();
-                        validModels.Add(3681);
-                        validModels.Add(3680);
-                    }
-                    if (Util.Chance(1) && Level > 50)
-                    {
-                        validModels.Clear();
-                        validModels.Add(3723);
-                        validModels.Add(3724);
-                    }
+                     
 
                     break;
                 default:
                     validModels.Add(2);
                     break;
             }
-
-            if (Util.Chance(1) && Level > 40)
-            {
-                validModels.Clear();
-                validModels.Add(3662);
-            }
-            /*
-            if (Util.Chance(1) && Level > 50)
-            {
-                validModels.Clear();
-                validModels.Add(3705);
-            }*/
+             
 
             return validModels[Util.Random(validModels.Count - 1)];
         }
@@ -8596,19 +8560,7 @@ namespace DOL.GS
                 default:
                     validModels.Add(6);
                     break;
-            }
-
-            if (Util.Chance(1) && Level > 40)
-            {
-                validModels.Clear();
-                validModels.Add(3658);
-            }
-            /*
-            if (Util.Chance(1) && Level > 50)
-            {
-                validModels.Clear();
-                validModels.Add(3701);
-            }*/
+            } 
 
             return validModels[Util.Random(validModels.Count - 1)];
         }
@@ -8690,21 +8642,7 @@ namespace DOL.GS
                 default:
                     validModels.Add(445);
                     break;
-            }
-
-            if (Util.Chance(1) && Level > 40)
-            {
-                validModels.Clear();
-                validModels.Add(3675);
-                validModels.Add(3674);
-            }
-            /*
-            if (Util.Chance(1) && Level > 50)
-            {
-                validModels.Clear();
-                validModels.Add(3717);
-                validModels.Add(3718);
-            }*/
+            } 
 
             return validModels[Util.Random(validModels.Count - 1)];
         }
@@ -8781,18 +8719,7 @@ namespace DOL.GS
                     validModels.Add(449);
                     break;
             }
-
-            if (Util.Chance(1) && Level > 40)
-            {
-                validModels.Clear();
-                validModels.Add(3661);
-            }
-            /*
-            if (Util.Chance(1) && Level > 50)
-            {
-                validModels.Clear();
-                validModels.Add(3704);
-            }*/
+             
 
             return validModels[Util.Random(validModels.Count - 1)];
         }
@@ -8878,13 +8805,7 @@ namespace DOL.GS
                     validModels.Add(449);
                     break;
             }
-
-            if (Util.Chance(1) && Level > 40)
-            {
-                validModels.Clear();
-                validModels.Add(3676);
-                validModels.Add(3677);
-            }
+             
             /*
             if (Util.Chance(1) && Level > 50)
             {
@@ -8921,21 +8842,7 @@ namespace DOL.GS
                 default:
                     validModels.Add(846);
                     break;
-            }
-
-            if (Util.Chance(1) && Level > 40)
-            {
-                validModels.Clear();
-                
-                validModels.Add(3657);
-            }
-            /*
-            if (Util.Chance(1) && Level > 50)
-            {
-                validModels.Clear();
-                validModels.Add(3700);
-                validModels.Add(3817);
-            }*/
+            }  
 
             return validModels[Util.Random(validModels.Count - 1)];
         }
@@ -9017,20 +8924,7 @@ namespace DOL.GS
                     validModels.Add(1);
                     break;
             }
-
-            if (Util.Chance(1) && Level > 40)
-            {
-                validModels.Clear();
-                validModels.Add(3721);
-                validModels.Add(3722);
-            }
-            /*
-            if (Util.Chance(1) && Level > 50)
-            {
-                validModels.Clear();
-                validModels.Add(3721);
-                validModels.Add(3722);
-            }*/
+             
 
             return validModels[Util.Random(validModels.Count - 1)];
         }
@@ -9053,21 +8947,11 @@ namespace DOL.GS
                                 validModels.Add(649);
                             if (Level > 40)
                             {
-                                validModels.Add(873);
-                                if (Util.Chance(1))
-                                {
-                                    validModels.Clear();
-                                    validModels.Add(3672);
-                                }
+                                validModels.Add(873); 
                             }
                             if (Level > 50)
                             {
-                                validModels.Add(874);
-                                if (Util.Chance(1))
-                                {
-                                    validModels.Clear();
-                                    validModels.Add(3715);
-                                }
+                                validModels.Add(874); 
                             }
                             break;
                         case eDamageType.Crush:
@@ -9077,15 +8961,7 @@ namespace DOL.GS
                             if (Level > 20)
                                 validModels.Add(870);
                             if (Level > 30)
-                                validModels.Add(875);
-                            if (Level > 40 &&  Util.Chance(1))
-                                validModels.Add(3673);
-                            if (Level > 50 && Util.Chance(1))
-                            {
-
-                                validModels.Add(3833);
-                                validModels.Add(3716);
-                            }
+                                validModels.Add(875); 
                             break;
                         case eDamageType.Thrust:
                             validModels.Add(26);
@@ -9097,21 +8973,11 @@ namespace DOL.GS
                                 validModels.Add(649);
                             if (Level > 40)
                             {
-                                validModels.Add(871);
-                                if (Util.Chance(1))
-                                {
-                                    validModels.Clear();
-                                    validModels.Add(3671);
-                                }
+                                validModels.Add(871); 
                             }
                             if (Level > 50)
                             {
-                                validModels.Add(872);
-                                if (Util.Chance(1))
-                                {
-                                    validModels.Clear();
-                                    validModels.Add(3714);
-                                }
+                                validModels.Add(872); 
                             }
                             break;
                     }
@@ -9184,18 +9050,7 @@ namespace DOL.GS
                     validModels.Add(328);
                     break;
             }
-
-            if (Util.Chance(1) && Level > 40)
-            {
-                validModels.Clear();
-                validModels.Add(3660);
-            }
-            /*
-            if (Util.Chance(1) && Level > 50)
-            {
-                validModels.Clear();
-                validModels.Add(3703);
-            }*/
+             
 
             return validModels[Util.Random(validModels.Count - 1)];
         }
@@ -9253,20 +9108,7 @@ namespace DOL.GS
                     validModels.Add(132);
                     break;
             }
-
-            if (Util.Chance(1) && Level > 40)
-            {
-                validModels.Clear();
-                validModels.Add(3824);
-                validModels.Add(3663);
-            }
-            /*
-            if (Util.Chance(1) && Level > 50)
-            {
-                validModels.Clear();
-                validModels.Add(3706);
-                validModels.Add(3823);
-            }*/
+             
 
             return validModels[Util.Random(validModels.Count - 1)];
         }
@@ -9289,17 +9131,8 @@ namespace DOL.GS
                                 validModels.Add(869);
                             if (Level > 40)
                             {
-                                validModels.Add(2669);
-                                if(Util.Chance(1))
-                                    validModels.Add(3653);
-                            }
-                            if (Level > 50 && Util.Chance(1))
-                            {
-                                validModels.Clear();
-                                validModels.Add(3696);
-                                validModels.Add(3815);
-                                validModels.Add(3952);
-                            }
+                                validModels.Add(2669); 
+                            } 
                             break;
                         case eDamageType.Slash:
                             validModels.Add(857);
@@ -9313,16 +9146,8 @@ namespace DOL.GS
                                 validModels.Add(868);
                             if (Level > 40)
                             {
-                                validModels.Add(2670);
-                                if (Util.Chance(1))
-                                    validModels.Add(3654);
-                            }
-                            if (Level > 50 && Util.Chance(1))
-                            {
-                                validModels.Add(3697);
-                                validModels.Add(3814);
-                                validModels.Add(3951);
-                            }
+                                validModels.Add(2670); 
+                            } 
                             break;
                     }
                     break;
@@ -9356,23 +9181,13 @@ namespace DOL.GS
                             {
                                 validModels.Add(972);
                                 validModels.Add(974);
-                                validModels.Add(976);
-                                if (Util.Chance(1))
-                                {
-                                    validModels.Add(3686);
-                                    validModels.Add(3687);
-                                }                                
+                                validModels.Add(976);                           
                             }
                             if (Level > 50)
                             {
                                 validModels.Add(978);
                                 validModels.Add(980);
-                                validModels.Add(982);
-                                if (Util.Chance(1))
-                                {
-                                    validModels.Add(3729);
-                                    validModels.Add(3730);
-                                }                                
+                                validModels.Add(982);                          
                             }
                             break;
                         case eDamageType.Slash:
@@ -9389,23 +9204,13 @@ namespace DOL.GS
                             {
                                 validModels.Add(971);
                                 validModels.Add(973);
-                                validModels.Add(975);
-                                if (Util.Chance(1))
-                                {
-                                    validModels.Add(3682);
-                                    validModels.Add(3683);
-                                }                                
+                                validModels.Add(975);                             
                             }
                             if (Level > 50)
                             {
                                 validModels.Add(977);
                                 validModels.Add(979);
-                                validModels.Add(981);
-                                if (Util.Chance(1))
-                                {
-                                    validModels.Add(3725);
-                                    validModels.Add(3726);
-                                }
+                                validModels.Add(981); 
                             }
                             break;
                     }
@@ -9442,18 +9247,6 @@ namespace DOL.GS
                     break;
             }
 
-            if (Util.Chance(1) && Level > 40)
-            {
-                validModels.Clear();
-                validModels.Add(3656);
-            }
-            if (Util.Chance(1) && Level > 50)
-            {
-                validModels.Clear();
-                validModels.Add(3816);
-                validModels.Add(3953);
-                validModels.Add(3699);
-            }
 
             return validModels[Util.Random(validModels.Count - 1)];
         }
@@ -9476,15 +9269,6 @@ namespace DOL.GS
                         validModels.Add(932);
                         validModels.Add(926);
                         validModels.Add(927);
-                        if(Util.Chance(1))
-                            validModels.Add(3665);
-                    }
-                    if (Level > 50 && Util.Chance(1))
-                    {
-                        validModels.Clear();
-                        validModels.Add(3825);
-                        validModels.Add(3708);
-                        validModels.Add(3885);
                     }
                     break;
                 default:
@@ -9566,16 +9350,6 @@ namespace DOL.GS
                     break;
             }
 
-            if (Util.Chance(1) && Level > 40)
-            {
-                validModels.Clear();
-                validModels.Add(3667);
-            }
-            if (Util.Chance(1) && Level > 50)
-            {
-                validModels.Clear();
-                validModels.Add(3710);
-            }
             
             return validModels[Util.Random(validModels.Count - 1)];
         }
@@ -9610,8 +9384,6 @@ namespace DOL.GS
                                 validModels.Add(1164);
                                 validModels.Add(1165);
                             }
-                            if (Level > 50 && Util.Chance(1))
-                                validModels.Add(3888);
                             break;
                         case 2:
                             validModels.Add(1055);
@@ -9641,8 +9413,6 @@ namespace DOL.GS
                                 validModels.Add(1161);
                                 validModels.Add(1162);
                             }
-                            if (Level > 50 && Util.Chance(1))
-                                validModels.Add(3889);
                             break;
                         case 3:
                             validModels.Add(1082);
@@ -9672,8 +9442,6 @@ namespace DOL.GS
                                 validModels.Add(1155);
                                 validModels.Add(1156);
                             }
-                            if (Level > 50 && Util.Chance(1))
-                                validModels.Add(3890);
                             break;
                     }
                     break;
@@ -9696,8 +9464,6 @@ namespace DOL.GS
                                 validModels.Add(1119);
                                 validModels.Add(1120);
                             }
-                            if (Level > 50 && Util.Chance(1))
-                                validModels.Add(3965);
                             break;
                         case 2:
                             validModels.Add(1094);
@@ -9727,8 +9493,6 @@ namespace DOL.GS
                                 validModels.Add(1116);
                                 validModels.Add(1117);
                             }
-                            if (Level > 50 && Util.Chance(1))
-                                validModels.Add(3966);
                             break;
                         case 3:
                             validModels.Add(1058);
@@ -9758,8 +9522,6 @@ namespace DOL.GS
                                 validModels.Add(1122);
                                 validModels.Add(1123);
                             }
-                            if (Level > 50 && Util.Chance(1))
-                                validModels.Add(3967);
                             break;
                     }
                     break;
@@ -9788,8 +9550,6 @@ namespace DOL.GS
                                 validModels.Add(1131);
                                 validModels.Add(1132);
                             }
-                            if (Level > 50 && Util.Chance(1))
-                                validModels.Add(3929);
                             break;
                         case 2:
                             validModels.Add(1097);
@@ -9813,8 +9573,6 @@ namespace DOL.GS
                                 validModels.Add(1128);
                                 validModels.Add(1129);
                             }
-                            if (Level > 50 && Util.Chance(1))
-                                validModels.Add(3930);
                             break;
                         case 3:
                             validModels.Add(1079);
@@ -9844,8 +9602,6 @@ namespace DOL.GS
                                 validModels.Add(1143);
                                 validModels.Add(1144);
                             }
-                            if (Level > 50 && Util.Chance(1))
-                                validModels.Add(3931);
                             break;
                     }
                     break;
@@ -9896,26 +9652,6 @@ namespace DOL.GS
                 validModels.Add(2115);
                 validModels.Add(2116);
                 validModels.Add(2117);
-            }
-            if (Level > 50 && Util.Chance(1))
-            {
-                validModels.Add(3688);
-                validModels.Add(3731);
-                validModels.Add(3848);
-                if (Util.Chance(50))
-                {
-                    if (realm == eRealm.Albion)
-                        validModels.Add(3985);
-                    if (realm == eRealm.Hibernia)
-                        validModels.Add(3908);
-                }
-                if (Util.Chance(5))
-                {
-                    if (realm == eRealm.Albion)
-                        validModels.Add(3280);
-                    if (realm == eRealm.Hibernia)
-                        validModels.Add(3239);
-                }
             }
             return validModels[Util.Random(validModels.Count - 1)];
         }

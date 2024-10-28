@@ -316,7 +316,7 @@ namespace DOL.GS
                             maxRange = 20000;
                         }
                         //dbQuest.Name += $" ({dbQuest.MinLevel}-{dbQuest.MaxLevel})";
-                        int stepCount = 2;
+                         int stepCount = 2;
                         if (Util.Chance(30) && questLevel > 10)
                         {
                             stepCount += 1;
@@ -334,7 +334,11 @@ namespace DOL.GS
                             stepCount += 1;
                         }
 
-                        for (int i = 1; i <= 1; i++)
+                        stepCount = 1;
+
+
+
+                        for (int i = 1; i <= stepCount; i++)
                         {
                             string stepRequirement = null;
                             EPlayerAction stepAction = EPlayerAction.None;
