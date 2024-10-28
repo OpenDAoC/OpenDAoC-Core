@@ -18,6 +18,7 @@ using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.Linq;
 using System.Reflection;
+using System.Security.Cryptography;
 
 namespace DOL.GS
 {
@@ -2024,7 +2025,35 @@ namespace DOL.GS
 				m_teleporterIndicator.AddToWorld();
 			}
 
-			if (Flags.HasFlag(eFlags.STEALTH))
+
+			if (IsNamed || true)
+			{
+				IList<DbLootOtd> otds = DOLDB<DbLootOtd>.SelectObjects(DB.Column("MobName").IsEqualTo(Name));
+				var lootList = LootGeneratorTemplateSets.GetLootTemplatesForName(LootListID);
+				List<DbItemTemplate> drops = otds.Select(a => GameServer.Database.FindObjectByKey<DbItemTemplate>(a.ItemTemplateID)).ToList();
+				if (lootList != null)
+				{
+					drops.AddRange(lootList.Values.Select(a => GameServer.Database.FindObjectByKey<DbItemTemplate>(a.ItemTemplateID)).ToList());
+				}
+				drops = drops.Where(a => a != null).ToList();
+				if (drops.Count > 0)
+				{
+					if (this.Inventory == null) this.Inventory = new GameNpcInventoryTemplate();
+					this.Inventory = new GameNpcInventoryTemplate();
+					GameNpcInventoryTemplate template = this.Inventory as GameNpcInventoryTemplate;
+					foreach (DbItemTemplate item in drops)
+					{
+						if (GlobalConstants.IsWeapon(item.Object_Type) || GlobalConstants.IsArmor(item.Object_Type))
+						{
+							template.AddNPCEquipment((eInventorySlot)item.Item_Type, item.Model);
+						}
+					}
+					//Say($"{drops.Count} drops");
+
+					this.BroadcastLivingEquipmentUpdate();
+				}
+			}
+            if (Flags.HasFlag(eFlags.STEALTH))
 				WasStealthed = true;
 
 			return true;
@@ -4685,7 +4714,18 @@ namespace DOL.GS
 		private double m_campBonus = 1;
 
 		public virtual double CampBonus { get => m_campBonus; set => m_campBonus = value; }
-		public virtual double MaxHealthScalingFactor => 1.0;
+		public virtual double MaxHealthScalingFactor
+		{
+			get
+			{
+				if (this.IsNamed)
+				{ 
+					return 2;
+				}
+				return 1;
+			}
+		}
+
 		public double DamageFactor { get => damageFactor; set => damageFactor = value; }
 		public int OrbsReward { get => orbsReward; set => orbsReward = value; }
 

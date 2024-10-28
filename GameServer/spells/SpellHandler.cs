@@ -3055,9 +3055,9 @@ namespace DOL.GS.Spells
 		{
 			double cappedDamage = damage;
 
-			if (owner.Level < 13)
+			if (owner.LevelToUse < 13)
 				cappedDamage = 4.1 * owner.LevelToUse;
-			else if (owner.Level < 50)
+			else if (owner.LevelToUse < 50)
 				cappedDamage = 3.8 * owner.LevelToUse;
 
 			return Math.Min(damage, cappedDamage);
@@ -3070,8 +3070,8 @@ namespace DOL.GS.Spells
 		/// </summary>
 		public virtual double CapNpcSpellDamage(double damage, GameNPC npc)
 		{
-			if (npc.Level < 50)
-				return Math.Min(damage, 4.7 * npc.Level);
+			if (npc.LevelToUse < 50)
+				return Math.Min(damage, 4.7 * npc.LevelToUse);
 
 			return damage;
 		}

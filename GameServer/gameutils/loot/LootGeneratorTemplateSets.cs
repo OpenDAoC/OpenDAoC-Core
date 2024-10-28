@@ -85,7 +85,7 @@ namespace DOL.GS
 
         public static Dictionary<string, DbLootTemplate> GetLootTemplatesForName(string name)
         {
-            Console.WriteLine($"m_lootTemplates {m_lootTemplates.Count}");
+            if (m_lootTemplates == null) return null;
             if (m_lootTemplates.ContainsKey(name.ToLower())) return m_lootTemplates[name.ToLower()];
             return null;
         }

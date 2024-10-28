@@ -142,7 +142,7 @@ namespace DOL.GS
             }
 
             var lootTemplates =
-                DOLDB<DbLootTemplate>.SelectObjects(DB.Column("TemplateName").IsEqualTo(templateName.ToLower()));
+                DOLDB<DbLootTemplate>.SelectObjects(DB.Column("TemplateName").IsEqualTo(templateName.ToLower()).And(DB.Column("System").IsEqualTo("static"));
 
 
             if (m_lootTemplates.ContainsKey(templateName.ToLower()))
