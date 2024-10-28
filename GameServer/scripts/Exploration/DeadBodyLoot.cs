@@ -95,8 +95,8 @@ namespace DOL.GS.Scripts
 
             if (player.Level <= Level - 10)
             {
-                new ECSGameTimer(this, new ECSGameTimer.ECSTimerCallback(timer => SpawnRitual(timer, player)), 500);
-                new ECSGameTimer(this, new ECSGameTimer.ECSTimerCallback(DeadBodyDies), Util.Random(3500, 4000));
+                new ECSGameTimer(this, timer => SpawnRitual(timer, player), 500);
+                new ECSGameTimer(this, DeadBodyDies, Util.Random(3500, 4000));
             }
             else
             {
@@ -105,21 +105,21 @@ namespace DOL.GS.Scripts
                     case 0:
                         //Spawn Zombie
                         Flags ^= eFlags.PEACE;
-                        new ECSGameTimer(this, new ECSGameTimer.ECSTimerCallback(timer => SpawnRitual(timer, player)), 500);
-                        new ECSGameTimer(this, new ECSGameTimer.ECSTimerCallback(timer => CastDisease(timer, player)), 1000);
-                        new ECSGameTimer(this, new ECSGameTimer.ECSTimerCallback(DeadBodyDies), Util.Random(3500, 4000));
+                        new ECSGameTimer(this, timer => SpawnRitual(timer, player), 500);
+                        new ECSGameTimer(this, timer => CastDisease(timer, player), 1000);
+                        new ECSGameTimer(this, DeadBodyDies, Util.Random(3500, 4000));
                         break;
                     case 1:
-                        new ECSGameTimer(this, new ECSGameTimer.ECSTimerCallback(DeadBodyDies), Util.Random(2500, 3000));
+                        new ECSGameTimer(this, DeadBodyDies, Util.Random(2500, 3000));
                         break;
                     case 2:
                         Flags ^= eFlags.PEACE;
-                        new ECSGameTimer(this, new ECSGameTimer.ECSTimerCallback(timer => CastDisease(timer, player)), 1000);
-                        new ECSGameTimer(this, new ECSGameTimer.ECSTimerCallback(DeadBodyDies), Util.Random(2500, 3000));
+                        new ECSGameTimer(this, timer => CastDisease(timer, player), 1000);
+                        new ECSGameTimer(this, DeadBodyDies, Util.Random(2500, 3000));
                         break;
                     case 3:
                         SpawnAndMoveGhosts(player);
-                        new ECSGameTimer(this, new ECSGameTimer.ECSTimerCallback(DeadBodyDies), Util.Random(2500, 3000));
+                        new ECSGameTimer(this, DeadBodyDies, Util.Random(2500, 3000));
                         break;
                     case 4:
                         GameNPCHelper.CastSpellOnOwnerAndPets(this, player, SkillBase.GetSpellByID(GameHastener.SPEEDOFTHEREALMID), SkillBase.GetSpellLine(GlobalSpellsLines.Realm_Spells), false);
@@ -128,19 +128,17 @@ namespace DOL.GS.Scripts
                         break;
                     case 5:
                         Flags ^= eFlags.PEACE;
-                        new ECSGameTimer(this, new ECSGameTimer.ECSTimerCallback(timer => CastDisease(timer, player)), 1000);
-                        new ECSGameTimer(this, new ECSGameTimer.ECSTimerCallback(DeadBodyDies), Util.Random(2500, 3000));
+                        new ECSGameTimer(this, timer => CastDisease(timer, player), 1000);
+                        new ECSGameTimer(this, DeadBodyDies, Util.Random(2500, 3000));
                         break;
                     case 6:
                         SpawnAndMoveGhosts(player);
-                        new ECSGameTimer(this, new ECSGameTimer.ECSTimerCallback(DeadBodyDies), Util.Random(2500, 3000));
+                        new ECSGameTimer(this, DeadBodyDies, Util.Random(2500, 3000));
                         break;
                     case 7:
                         GameNPCHelper.CastSpellOnOwnerAndPets(this, player, SkillBase.GetSpellByID(GameHastener.SPEEDOFTHEREALMID), SkillBase.GetSpellLine(GlobalSpellsLines.Realm_Spells), false);
                         player.Out.SendSpellEffectAnimation(this, player, SkillBase.GetSpellByID(935).ClientEffect, 0, false, 1);
                         Die(player);
-                        break;
-                    default:
                         break;
                 }
             }
