@@ -12,7 +12,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace DOL.GS.Scripts
 {
-    public class DeadBodyLoot : GameTrainingDummy
+    public class DeadBodyLoot : GameNPC
     {
         private bool interactedWithBody = false;
         private object _lock = new();
@@ -46,27 +46,30 @@ namespace DOL.GS.Scripts
 
         public override bool AddToWorld()
         {
-            Name = "Remains of Pilzpower";
-            GuildName = "Dead Body";
+            string[] nameBody = ["Fedrian", "Ralph", "Zyf", "Thalric", "Aeloria", "Caelum", "Maelis", "Vorath", "Eldric"];
+            Random ranName = new Random();
+            int iName = ranName.Next(nameBody.Length);
+            Name = "Remains of " + nameBody[iName];
+            Flags = eFlags.PEACE;
+            lock (_lock)
+            {
+                interactedWithBody = false;
+            }
+            
+            string[] guildBody = ["Soldier", "Guardian", "Peasant", "Throne Guard", "Warder", "Knight", "Defender", "Crusader", "Protector"];
+            Random ranGuild = new Random();
+            int iGuild = ranGuild.Next(guildBody.Length);
+            GuildName = "Fallen " + guildBody[iGuild];
             CurrentSpeed = 0;
             ushort[] IDAlb = { 1946, 1947, 2066, 2262 };
-
             Random ran = new Random();
             int index = ran.Next(IDAlb.Length);
             Model = IDAlb[index];
-            RespawnInterval = 6000; // 1 minute
-
-            //add random equipment, if skeleton has torso equiped, you get this as loot
-            //placeholder
-            //Inventory = new GameNPCInventory(GameNpcInventoryTemplate.EmptyTemplate);
-
-            GameNpcInventoryTemplate templateHib = new GameNpcInventoryTemplate();
-            templateHib.AddNPCEquipment(eInventorySlot.TorsoArmor, 66, 7);
-            templateHib.AddNPCEquipment(eInventorySlot.HandsArmor, 381);
-            templateHib.AddNPCEquipment(eInventorySlot.FeetArmor, 402);
-            templateHib.AddNPCEquipment(eInventorySlot.TwoHandWeapon, 468);
-            Inventory = templateHib.CloseTemplate();
-
+            SetOwnBrain(new StandardMobBrain());
+            RespawnInterval = 10000;
+            
+            // loot reward comes from interaction
+            
             return base.AddToWorld();
         }
 
@@ -75,7 +78,7 @@ namespace DOL.GS.Scripts
             player.Out.SendMessage(msg, eChatType.CT_Merchant, eChatLoc.CL_PopupWindow);
         }
 
-        public void InteractWithGameLivingObject(GameLiving player)
+        public void InteractWithGameLivingObject(GamePlayer player)
         {
             lock (_lock)
             {
@@ -88,7 +91,7 @@ namespace DOL.GS.Scripts
                     return;
                 }
             }
-            int possibleInteraction = Util.Random(0, 4);
+            int possibleInteraction = Util.Random(0, 7);
 
             if (player.Level <= Level - 10)
             {
@@ -101,21 +104,41 @@ namespace DOL.GS.Scripts
                 {
                     case 0:
                         //Spawn Zombie
+                        Flags ^= eFlags.PEACE;
                         new ECSGameTimer(this, new ECSGameTimer.ECSTimerCallback(timer => SpawnRitual(timer, player)), 500);
+                        new ECSGameTimer(this, new ECSGameTimer.ECSTimerCallback(timer => CastDisease(timer, player)), 1000);
                         new ECSGameTimer(this, new ECSGameTimer.ECSTimerCallback(DeadBodyDies), Util.Random(3500, 4000));
                         break;
                     case 1:
-                        this.Emote(eEmote.Wave);
-                        Die(player);
+                        new ECSGameTimer(this, new ECSGameTimer.ECSTimerCallback(DeadBodyDies), Util.Random(2500, 3000));
                         break;
                     case 2:
-                        SpawnAndMoveGhosts(player);
+                        Flags ^= eFlags.PEACE;
+                        new ECSGameTimer(this, new ECSGameTimer.ECSTimerCallback(timer => CastDisease(timer, player)), 1000);
+                        new ECSGameTimer(this, new ECSGameTimer.ECSTimerCallback(DeadBodyDies), Util.Random(2500, 3000));
                         break;
                     case 3:
                         SpawnAndMoveGhosts(player);
+                        new ECSGameTimer(this, new ECSGameTimer.ECSTimerCallback(DeadBodyDies), Util.Random(2500, 3000));
                         break;
                     case 4:
+                        GameNPCHelper.CastSpellOnOwnerAndPets(this, player, SkillBase.GetSpellByID(GameHastener.SPEEDOFTHEREALMID), SkillBase.GetSpellLine(GlobalSpellsLines.Realm_Spells), false);
+                        player.Out.SendSpellEffectAnimation(this, player, SkillBase.GetSpellByID(935).ClientEffect, 0, false, 1);
+                        Die(player);
+                        break;
+                    case 5:
+                        Flags ^= eFlags.PEACE;
+                        new ECSGameTimer(this, new ECSGameTimer.ECSTimerCallback(timer => CastDisease(timer, player)), 1000);
+                        new ECSGameTimer(this, new ECSGameTimer.ECSTimerCallback(DeadBodyDies), Util.Random(2500, 3000));
+                        break;
+                    case 6:
                         SpawnAndMoveGhosts(player);
+                        new ECSGameTimer(this, new ECSGameTimer.ECSTimerCallback(DeadBodyDies), Util.Random(2500, 3000));
+                        break;
+                    case 7:
+                        GameNPCHelper.CastSpellOnOwnerAndPets(this, player, SkillBase.GetSpellByID(GameHastener.SPEEDOFTHEREALMID), SkillBase.GetSpellLine(GlobalSpellsLines.Realm_Spells), false);
+                        player.Out.SendSpellEffectAnimation(this, player, SkillBase.GetSpellByID(935).ClientEffect, 0, false, 1);
+                        Die(player);
                         break;
                     default:
                         break;
@@ -123,6 +146,7 @@ namespace DOL.GS.Scripts
             }
         }
 
+        #region Methods
         public int DeadBodyDies(ECSGameTimer timer)
         {
             Die(this);
@@ -136,6 +160,20 @@ namespace DOL.GS.Scripts
         public int GhostDies(ECSGameTimer timer, GameNPC ghost)
         {
             ghost.Die(this);
+            return 0;
+        }
+        public int CastDisease(ECSGameTimer timer, GamePlayer player)
+        {
+            
+            if (player.TargetObject != null && IsAlive)
+            {
+                CastSpell(ZombieDisease, SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells), player);
+            }
+            /*else
+            {
+                Say("targetobject == null");
+            }*/
+            
             return 0;
         }
 
@@ -241,6 +279,44 @@ namespace DOL.GS.Scripts
         {
             ghost.WalkTo(point, 220);
         }
+        #endregion
+        
+        #region Spells
+        private Spell m_ZombieDisease;
+        private Spell ZombieDisease
+        {
+            get
+            {
+                if (m_ZombieDisease == null)
+                {
+                    DbSpell spell = new DbSpell();
+                    spell.AllowAdd = false;
+                    spell.CastTime = 0;
+                    spell.RecastDelay = 0;
+                    spell.ClientEffect = 4375;
+                    spell.Icon = 4375;
+                    spell.Name = "Cursed Plague";
+                    spell.Message1 = "You are diseased!";
+                    spell.Message2 = "{0} is diseased!";
+                    spell.Message3 = "You look healthy.";
+                    spell.Message4 = "{0} looks healthy again.";
+                    spell.TooltipId = 4375;
+                    spell.Radius = 850;
+                    spell.Range = 0;
+                    spell.Duration = 100;
+                    spell.SpellID = 11829;
+                    spell.Target = "Enemy";
+                    spell.Type = "Disease";
+                    spell.Uninterruptible = true;
+                    spell.MoveCast = true;
+                    spell.DamageType = (int)eDamageType.Energy; //Energy DMG Type
+                    m_ZombieDisease = new Spell(spell, 1);
+                    SkillBase.AddScriptedSpell(GlobalSpellsLines.Mob_Spells, m_ZombieDisease);
+                }
+                return m_ZombieDisease;
+            }
+        }
+        #endregion
     }
 }
 
@@ -257,7 +333,7 @@ namespace DOL.AI.Brain
 
         public override void Think()
         {
-            if (Body.InCombatInLast(30 * 1000) == false && Body.InCombatInLast(35 * 1000))
+            if (Body.InCombatInLast(30 * 1000) == false && Body.InCombatInLast(35 * 1000) && !HasAggro)
             {
                 Body.RespawnInterval = -1;
                 Body.Die(Body);
@@ -268,6 +344,5 @@ namespace DOL.AI.Brain
                 Body.ReturnToSpawnPoint(NpcMovementComponent.DEFAULT_WALK_SPEED);
             }
         }
-
     }
 }
