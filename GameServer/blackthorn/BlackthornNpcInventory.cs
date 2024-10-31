@@ -110,7 +110,6 @@ namespace DOL.GS
             {
                 lock (m_usedInventoryItems.SyncRoot)
                 {
-                    Console.WriteLine($"Now has {m_items.Count} AddNPCEquipment to {slot.ToString()}");
                     slot = GetValidInventorySlot(slot);
                     if (slot == eInventorySlot.Invalid)
                         return false;
@@ -127,7 +126,6 @@ namespace DOL.GS
                     string itemID = string.Format("{0}:{1},{2},{3},{4}", slot, model, color, effect, extension);
                     DbInventoryItem item = null;
 
-                    Console.WriteLine($"Now has {m_items.Count} AddNPCEquipment 2");
                     if (!m_usedInventoryItems.ContainsKey(itemID))
                     {
                         item = new GameInventoryItem();
@@ -144,7 +142,6 @@ namespace DOL.GS
                         return false;
 
                     m_items.Add(slot, item);
-                    Console.WriteLine($"Now has {m_items.Count} items in inventory");
                 }
             }
             return true;
