@@ -2474,7 +2474,11 @@ namespace DOL.GS.Spells
 			hitChance += m_caster.GetModified(eProperty.ToHitBonus);
 
 			if (m_caster is not GamePlayer || target is not GamePlayer)
+			{
+				// 1 per level difference.
+				hitChance += m_caster.EffectiveLevel - target.EffectiveLevel;
 				hitChance += Math.Max(0, target.attackComponent.Attackers.Count - 1) * Properties.MISSRATE_REDUCTION_PER_ATTACKERS;
+			}
 
 			if (m_caster.effectListComponent.ContainsEffectForEffectType(eEffect.PiercingMagic))
 			{
@@ -3032,6 +3036,7 @@ namespace DOL.GS.Spells
 
 					double varianceOffset = CalculateDamageVarianceOffsetFromLevelDifference(casterToUse, target);
 					max = 1 + varianceOffset;
+					max = Math.Max(0.2, max);
 
 					if (target.LevelToUse <= 0)
 						min = max;
