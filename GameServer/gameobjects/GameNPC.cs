@@ -2036,18 +2036,62 @@ namespace DOL.GS
 					drops.AddRange(lootList.Values.Select(a => GameServer.Database.FindObjectByKey<DbItemTemplate>(a.ItemTemplateID)).ToList());
 				}
 				drops = drops.Where(a => a != null).ToList();
-				if (drops.Count > 0)
+
+
+				/*
+				List<int> currentEquippedSlots = new List<int>();
+				if ( this.Inventory is GameNpcInventoryTemplate oldEquipInventory)
 				{
-					if (this.Inventory == null) this.Inventory = new GameNpcInventoryTemplate();
-					this.Inventory = new GameNpcInventoryTemplate();
-					GameNpcInventoryTemplate template = this.Inventory as GameNpcInventoryTemplate;
+					currentEquippedSlots = oldEquipInventory.VisibleItems.Select(A => A.SlotPosition).ToList();
+                  //  Console.WriteLine($"{this.Name} has {oldEquipInventory.VisibleItems.Count} oldEquipInventory.VisibleItems");
+
+                } 
+				Console.WriteLine($"{this.Name} has {currentEquippedSlots.Count} currentEquippedSlots");
+
+                foreach (var f in currentEquippedSlots)
+				{
+					//Console.WriteLine($"hmmmm equipped {(eInventorySlot)f}");
+				}*/
+				
+				if (drops.Count > 0 && true)
+				{
+					BlackthornNpcInventory newInventory = new BlackthornNpcInventory();
+					if (this.Inventory is GameNpcInventoryTemplate || this.Inventory is GameNPCInventory)
+					{
+						//this.Say($"I have {this.Inventory.AllItems.Count} this.Inventory.AllItems");
+
+                        foreach (var item in this.Inventory.AllItems)
+						{
+							//Console.WriteLine($"Item {item.Item_Type} model {item.Model}  color {item.Color}");
+							//item.Color = 74;
+							newInventory.AddNPCEquipment((eInventorySlot)item.SlotPosition, item.Model, item.Color, item.Effect, item.Extension);
+                        }
+					}  
+					if (this.Inventory != null)
+					{
+						this.Say(this.Inventory.GetType().FullName);
+					}
+
+                    if (this.Inventory is GameNpcInventoryTemplate == false)
+					{
+                        this.Inventory = new GameNpcInventoryTemplate();
+						//Console.WriteLine("Created new!");
+                    } 
 					foreach (DbItemTemplate item in drops)
 					{
+                      //  item.Color = 74;
+                        if (newInventory.GetItem((eInventorySlot)item.Item_Type) != null)
+						{
+							//this.Say($"Skipping {(eInventorySlot)item.Item_Type}");
+							continue;
+						}
 						if (GlobalConstants.IsWeapon(item.Object_Type) || GlobalConstants.IsArmor(item.Object_Type))
 						{
-							template.AddNPCEquipment((eInventorySlot)item.Item_Type, item.Model);
+                            newInventory.AddNPCEquipment((eInventorySlot)item.Item_Type, item.Model, item.Color, item.Effect, item.Extension);
 						}
 					}
+				
+					this.Inventory = newInventory;
 					//Say($"{drops.Count} drops");
 
 					this.BroadcastLivingEquipmentUpdate();

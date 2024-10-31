@@ -1365,7 +1365,7 @@ namespace DOL.GS.Commands
 				info.Add(" + Race:  " + targetMob.Race);
 
 			if (targetMob.BodyType > 0)
-				info.Add(" + Body Type:  " + targetMob.BodyType);
+				info.Add($" + Body Type:  {targetMob.BodyType} {(NpcTemplateMgr.eBodyType)targetMob.BodyType}");
 
 			info.Add(" ");
 
@@ -1429,6 +1429,15 @@ namespace DOL.GS.Commands
 					info.Add(" - (" + txt.Trigger + " " + txt.Chance + "% with emote #" + txt.Emote + ")");
 					info.Add("    " + txt.Text);
 				}
+			}
+
+			if (targetMob.Inventory == null)
+			{
+
+				info.Add($"No inventory");
+            } else
+			{
+				info.Add($"Inventory: {targetMob.Inventory.GetType().FullName}");
 			}
 			client.Out.SendCustomTextWindow("[ " + targetMob.Name + " ]", info);
 		}

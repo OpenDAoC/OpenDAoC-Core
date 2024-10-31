@@ -21,6 +21,7 @@ using System.Runtime;
 using log4net.Core;
 using DOL.GS.PropertyCalc;
 using System.Collections.Concurrent;
+using DOL.GS.Commands;
 
 namespace DOL.GS
 {
@@ -95,7 +96,7 @@ namespace DOL.GS
         {
             get
             {
-                if (BlackthornUtils.IsTest && this.Level == 50)
+                if ((BlackthornUtils.IsTest && this.Level == 50) || this is FakePlayer)
                 {
                     return m_MaxStatsIndexer;
                 }

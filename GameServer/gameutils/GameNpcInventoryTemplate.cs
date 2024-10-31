@@ -42,10 +42,12 @@ namespace DOL.GS
 			EmptyTemplate = temp;
 		}
 
-		/// <summary>
-		/// Holds the closed flag, if true template cannot be modified
-		/// </summary>
-		protected bool m_isClosed;
+		public override ICollection<DbInventoryItem> AllItems => m_items.Values;
+
+        /// <summary>
+        /// Holds the closed flag, if true template cannot be modified
+        /// </summary>
+        protected bool m_isClosed;
 
 		/// <summary>
 		/// Gets the closed flag
@@ -292,6 +294,7 @@ namespace DOL.GS
 				
 				foreach (DbNpcEquipment npcItem in npcEquip)
 				{
+					//Console.WriteLine("Doood adding to " + npcItem.Slot)
 					if (!AddNPCEquipment((eInventorySlot)npcItem.Slot, npcItem.Model, npcItem.Color, npcItem.Effect, npcItem.Extension, npcItem.Emblem))
 					{
 						//if (log.IsWarnEnabled)

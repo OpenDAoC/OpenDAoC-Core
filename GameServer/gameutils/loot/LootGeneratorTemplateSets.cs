@@ -509,7 +509,6 @@ namespace DOL.GS
                                 loot.DropCount = 1;
                             }
                         }
-                        Console.WriteLine($"Dropcount is {loot.DropCount}");
                         int chance = GetItemDropChance(null, mob, killer);
                         if (!Util.Chance(chance))
                         {
