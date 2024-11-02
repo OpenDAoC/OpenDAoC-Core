@@ -2052,8 +2052,13 @@ namespace DOL.GS
 				{
 					//Console.WriteLine($"hmmmm equipped {(eInventorySlot)f}");
 				}*/
-				
-				if (drops.Count > 0 && true)
+
+				List<NpcTemplateMgr.eBodyType> equipBodyTypes = new List<NpcTemplateMgr.eBodyType>()
+				{
+					NpcTemplateMgr.eBodyType.Humanoid,
+					NpcTemplateMgr.eBodyType.Undead
+				};
+				if (drops.Count > 0 && equipBodyTypes.Contains((NpcTemplateMgr.eBodyType)	BodyType))
 				{
 					BlackthornNpcInventory newInventory = new BlackthornNpcInventory();
 					if (this.Inventory is GameNpcInventoryTemplate || this.Inventory is GameNPCInventory)
@@ -2066,11 +2071,7 @@ namespace DOL.GS
 							//item.Color = 74;
 							newInventory.AddNPCEquipment((eInventorySlot)item.SlotPosition, item.Model, item.Color, item.Effect, item.Extension);
                         }
-					}  
-					if (this.Inventory != null)
-					{
-						this.Say(this.Inventory.GetType().FullName);
-					}
+					}   
 
                     if (this.Inventory is GameNpcInventoryTemplate == false)
 					{
@@ -2115,7 +2116,8 @@ namespace DOL.GS
 			{
 				var near = this.CurrentRegion.GetNPCsInRadius(new Point3D(X, Y, Z), 10000);
 				this.IsNamed = near.Where(a => a != this && a.Name.ToLower() == this.Name.ToLower() && !a.Flags.HasFlag(eFlags.PEACE)).ToList().Count == 0;
-		
+                this.IsNamed = Char.IsUpper(this.Name.First()) &&  near.Where(a => a != this && a.Name.ToLower() == this.Name.ToLower() && !a.Flags.HasFlag(eFlags.PEACE)).ToList().Count == 0;
+                this.Health = this.MaxHealth;
 			}
 			AfterAddToWorldHook = true;
 

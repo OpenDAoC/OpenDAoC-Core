@@ -201,12 +201,14 @@ namespace DOL.GS
                         Debug($"KillTArget {killTarget.Name} Level {killTarget.Level}");
 
 
+                        //questlvl = 20
+                        // 16-21
                         byte minLevel = (byte)(questLevel - 4);
-                        byte maxLevel = (byte)(questLevel + 1);
+                        byte maxLevel = (byte)(questLevel);
                         if (questLevel < 10)
                         {
                             minLevel = (byte)(questLevel - 1);
-                            maxLevel = (byte)(questLevel + 2);
+                            maxLevel = (byte)(questLevel + 1);
                         }
                         if (minLevel < 1)
                         {
@@ -454,13 +456,10 @@ namespace DOL.GS
                                         }
 
                                         // List<GameNPC> sameNamedPotentials = potential.GetNPCsInRadius(30000).Where(a => a.Name == potential.Name).ToList();
-                                        List<DbMob> sameNamedPotentials = potentialStepEnemies.Where(a => a.GetDistanceTo(potential) < 30000).ToList();
+                                        List<DbMob> sameNamedPotentials = potentialStepEnemies.Where(a => a.Name == potential.Name && a.GetDistanceTo(potential) < 30000).ToList();
                                         if (sameNamedPotentials.Count < 6) continue;
 
-                                        if (dbQuest.MinLevel < 15)
-                                        {
-                                            //   Debug($"Distance between {potential.Name} and {npc.Name} is {potential.GetDistanceTo(npc)}");
-                                        }
+                             
                                         DbMob stepNpcClose = stepNpcs.Where(a => a.GetDistanceTo(potential) < 50000).FirstOrDefault();
                                         if (stepNpcs.Count == 0 || stepNpcClose != null)
                                         {
@@ -546,15 +545,25 @@ namespace DOL.GS
                             dbQuest.Summary = questInfo.story;
                         }
                         Debug($"Generated {questName} level {dbQuest.MinLevel} - {dbQuest.MaxLevel} in {killTargetZone.Name}");
+
+                        if (dbQuest.MaxLevel < 5)
+                        {
+                            dbQuest.RewardXP = (long)(GameServer.ServerRules.GetExperienceForLiving(questLevel) * stepCount * 5);
+                        } else
+                        {
+
+                            dbQuest.RewardXP = (long)(GameServer.ServerRules.GetExperienceForLiving(questLevel) * stepCount * 10);
+                        }
+                        /*
                         if (dbQuest.MaxLevel < 7)
                         {
-                            dbQuest.RewardXP = (long)(GameServer.ServerRules.GetExperienceForLiving(dbQuest.MaxLevel - 1) * stepCount * (dbQuest.MaxLevel - 1));
+                            dbQuest.RewardXP = (long)(GameServer.ServerRules.GetExperienceForLiving(dbQuest.MaxLevel - 1) * stepCount * 10);
 
                         }
                         else
                         {
-                            dbQuest.RewardXP = (long)(GameServer.ServerRules.GetExperienceForLiving(dbQuest.MaxLevel - 3) * stepCount * (dbQuest.MaxLevel - 3));
-                        }
+                            dbQuest.RewardXP = (long)(GameServer.ServerRules.GetExperienceForLiving(dbQuest.MaxLevel - 1) * stepCount * 10);
+                        }*/
                         dbQuest.RewardMoney = (dbQuest.MaxLevel * dbQuest.MaxLevel * 9) * 10;
 
                         //  Debug("Story " + dbQuest.StoryText);

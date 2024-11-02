@@ -51,6 +51,9 @@ namespace DOL.GS
                 controller.SaveIntoDatabase();
 
             }
+            controller.Model = 667;
+            controller.Size = 25;
+            controller.chest = this;
 
             //Bogmen Treasure Chest
             string keyIdnb = $"treasure_{this.InternalID}_key";
@@ -66,6 +69,7 @@ namespace DOL.GS
                     Name = keyName,
                     Description = $"Opens the {this.Name}!",
                     PackageID = "Treasure_chest_keys",
+                    Price = 10
 
                 };
                 keyItem.Dirty = true;
@@ -86,12 +90,28 @@ namespace DOL.GS
         {
             UpdateStuff();
             return base.AddToWorld();
+        } 
+        public override bool ReceiveItem(GameLiving source, DbInventoryItem item)
+        {
+            Console.WriteLine($"ReceiveItem {item.Id_nb} v {keyItem.Id_nb}");
+             
+            Console.WriteLine($"tru");
+            if (item.Id_nb == keyItem.Id_nb)
+            {
+                BTPlayer player = source as BTPlayer;
+                player.Inventory.RemoveItem(item);
+                controller.SayTo(player, $"Key");
+                return true;
+            } 
+            return false;
         }
         public override bool Interact(GamePlayer p)
         {
             BTPlayer player = p as BTPlayer;
             if (base.Interact(player))
-            {/*
+            {
+                controller.SayTo(player, $"Hmmm, this treasure chest appears to be locked.");
+                /*
                 var qq = this.DataQuestList.FirstOrDefault();
                 if (qq == null)
                 {
@@ -135,56 +155,6 @@ namespace DOL.GS
             }
             return false;
         }
-        private int LootChestEnd(ECSGameTimer timer)
-        {
-            BTPlayer player = (BTPlayer)timer.Properties.GetProperty<object>("player", null);
-            LootChest obj = (LootChest)timer.Properties.GetProperty<object>("target", null);
-
-            if (player == null || obj == null)
-            {
-                Console.WriteLine($"NOTHING HERE :P");
-                return 0;
-            }
-
-            player.LootObjectTimer?.Stop();
-            player.LootObjectTimer = null;
-            player.Out.SendCloseTimerWindow();
-
-            GameNPC mob = new GameNPC();
-            mob.X = this.X;
-            mob.Y = this.Y;
-            mob.Z = this.Z;
-            mob.CurrentRegion = this.CurrentRegion;
-            mob.CurrentRegionID = this.CurrentRegionID;
-            mob.XPGainers.Add(player, 100);
-           
-            mob.LootListID = this.LootTableName;
-            Console.WriteLine($"Generatnig loot for {mob.Name}");
-            //mob.DropLoot(player);
-
-            var lootTemplates = LootMgr.GetLoot(mob, player).ToList().Where(a => a.Name != "bag of coins").ToList();
-            player.Debug($"LootListID: {this.LootTableName} with {lootTemplates.ToList().Count} templates");
-           
-            foreach (DbItemTemplate lootTemplate in lootTemplates)
-            {
-                if (lootTemplate == null) continue;
-
-                var invitem = GameInventoryItem.Create(lootTemplate);
-                player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, invitem);
-                player.Out.SendMessage($"You loot a {invitem.Name} from the {this.Name}.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
-                    
-            }
-            if (lootTemplates.ToList().Count == 0)
-            {
-                player.Out.SendMessage($"The {this.Name} was empty.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
-
-            }
-
-            this.RemoveFromWorld();
-                //  mob = null;
-
-                return 0;
-        }
 
         public override ushort Model
         {
@@ -204,10 +174,20 @@ namespace DOL.GS
 
     public class LootChestController : GameNPC
     {
+        public LootChest chest = null;
         public override bool Interact(GamePlayer player)
         {
             SayTo(player, "Do you want to [update] the stuff?");
             return base.Interact(player);
+        }
+        public override eQuestIndicator GetQuestIndicator(GamePlayer player)
+        {
+            BTPlayer btplayer = player as BTPlayer;
+            if (!btplayer.ExploreList.Contains(chest.InternalID))
+            {
+                return eQuestIndicator.Pending;
+            }
+            return eQuestIndicator.None;
         }
         public override bool WhisperReceive(GameLiving source, string text)
         {

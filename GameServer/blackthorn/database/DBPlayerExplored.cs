@@ -60,7 +60,12 @@ namespace DOL.Database
                 m_entityId = value;
             }
         }
-
+        [DataElement(AllowDbNull = false)]
+        public string Type
+        {
+            get;
+            set;
+        }
         [DataElement(AllowDbNull = false)]
         public DateTime Date
         {

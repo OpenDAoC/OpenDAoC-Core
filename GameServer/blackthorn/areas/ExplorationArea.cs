@@ -42,22 +42,26 @@ namespace DOL.GS
                 player.Out.SendMessage($"This area has not been setup properly, please contact a GM", PacketHandler.eChatType.CT_Advise, PacketHandler.eChatLoc.CL_ChatWindow);
                 base.OnPlayerEnter(player);
                 return;
-            }
+            }/*
 
             DBPlayerExplored dbEntity =  GameServer.Database.SelectObject<DBPlayerExplored>(DB.Column("PlayerID").IsEqualTo(player.DBCharacter.ObjectId).And(DB.Column("EntityID").IsEqualTo(controller.InternalID)));
             if (dbEntity != null)
             {
                // player.Say("I already discovered this area (nerd)");
 
-            } else 
+            } else */
+
+            if (!player.ExploreList.Contains(controller.InternalID))
             {
-                dbEntity = new DBPlayerExplored()
+                DBPlayerExplored dbEntity = new DBPlayerExplored()
                 {
                     PlayerID = player.DBCharacter.ObjectId,
                     EntityID = controller.InternalID,
+                    Type = "area",
                     Dirty = true
                 };
                 GameServer.Database.AddObject(dbEntity);
+                player.ExploreList.Add(controller.InternalID);
                 player.Out.SendMessage($"You have discovered {this.Description}", PacketHandler.eChatType.CT_ScreenCenter, PacketHandler.eChatLoc.CL_SystemWindow);
 
 

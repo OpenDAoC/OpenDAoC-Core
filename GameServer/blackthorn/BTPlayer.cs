@@ -673,6 +673,8 @@ namespace DOL.GS
 
             RealmHonorSkills = GameServer.Database.SelectObjects<DBCharacterXRealmHonorSkill>(DB.Column("Character_ID").IsEqualTo(ObjectID)).ToList();
 
+            ExploreList = GameServer.Database.SelectObjects<DBPlayerExplored>(DB.Column("PlayerID").IsEqualTo(this.DBCharacter.ObjectId)).Select(a => a.EntityID).ToList();
+
         }
         public int GetRealmHonorSkillTier(ERealmHonorSkills skill)
         {
@@ -780,6 +782,7 @@ namespace DOL.GS
             get;
             set;
         }
+        public List<string> ExploreList { get;   set; }
 
         public override void OnProgressQuestStep(DQRewardQ quest, DQRQuestGoal step)
         {

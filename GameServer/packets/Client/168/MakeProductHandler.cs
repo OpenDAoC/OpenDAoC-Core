@@ -32,7 +32,8 @@ namespace DOL.GS.PacketHandler.Client.v168
 		public void HandlePacket(GameClient client, GSPacketIn packet)
 		{
 			ushort ItemID = packet.ReadShort();
-
+            client.Player.CraftItem(ItemID);
+            /*
             string token = BlackthornWebSocket.GetPlayerToken(client.Player);
             if (string.IsNullOrEmpty(token))
             {
@@ -55,8 +56,8 @@ namespace DOL.GS.PacketHandler.Client.v168
             if (!usingLauncherUI)
             {
                 client.Player.CraftItem(ItemID);
-            }
+            }*/
 
-		}
+        }
 	}
 }

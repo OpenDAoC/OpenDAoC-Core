@@ -199,7 +199,7 @@ namespace DOL.GS
                                 pp = brain.GetPlayerOwner();
                             }
                         }
-                        if (highestLevelKiller == null || pp.Level > highestLevelKiller.Level)
+                        if (highestLevelKiller == null || (pp != null && pp.Level > highestLevelKiller.Level))
                             highestLevelKiller = pp;
                     }
                 }

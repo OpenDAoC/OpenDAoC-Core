@@ -224,7 +224,7 @@ namespace DOL.GS.SalvageCalc
             { (6, "aventurine", "dbe_921833") },
             { (6, "violet diamond", "dbe_36666") },
             { (6, "red diamond", "dbe_639533") },
-            { (6, "cat eyes apatite", "dbe_953271") },
+            { (6, "cat eyes opal", "dbe_792189") },
             { (6, "peridot", "dbe_399573") },
             { (6, "kornerupine", "dbe_538193") },
             { (6, "rhodolite", "dbe_319823") },
