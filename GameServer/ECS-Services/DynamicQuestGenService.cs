@@ -156,7 +156,13 @@ namespace DOL.GS
 
             List<int> zoneIgnoreList = allDbZones.Where(a => a.InGame == false).Select(A => A.ZoneID).ToList();
             bool finish = false;
-         
+
+            List<string> alchemyIngredientsIds = new List<string>() {
+                "Ancient_Troll_Blood", "Ancient_Giant_Blood", "ancient_crushed_focus_stone", "ancient_mirror", "ancient_pure_mercury"
+            };
+            List<DbItemTemplate> alchemyIngredients = alchemyIngredientsIds.Select(a => GameServer.Database.FindObjectByKey<DbItemTemplate>(a)).ToList();
+
+
             Console.WriteLine("TryGenerate yapp");
             foreach (var region in WorldMgr.GetAllRegions())
             {
@@ -299,11 +305,85 @@ namespace DOL.GS
                             Metadata = new QuestMetadata()
                             {
                                 ZoneID = killTargetZone.ZoneID,
-                                Realm = (byte)questGiver.Realm
+                                Realm = (byte)questGiver.Realm,
+                                GiverName = questGiver.Name
                             }
                         };
 
 
+
+                        dbQuest.NumberOfOptionalRewards = 1;
+                        var lootList = LootGeneratorTemplateSets.GetLootTemplatesForName(killTarget.LootListID.ToLower());
+                        var lootItems = new List<DbItemTemplate>();
+                        if (lootList != null && lootList.Values.Count > 0)
+                        {
+                            Console.WriteLine($"Lootlist!");
+                            lootItems.AddRange(lootList.Values.Select(a => GameServer.Database.FindObjectByKey<DbItemTemplate>(a.ItemTemplateID)));
+                        }
+                        List<string> lootListsAdded = new List<string>()
+                        {
+                            killTarget.LootListID.ToLower()
+                        };
+                        while (lootItems.Count < 3)
+                        {
+                            foreach (DbMob npc in potentialStepEnemies)
+                            {
+                                if (Math.Abs(npc.Level) - killTarget.Level >= 5) continue;
+
+                                if (lootListsAdded.Contains(npc.LootListID.ToLower())) continue;
+                                var otherNpcLootlist = LootGeneratorTemplateSets.GetLootTemplatesForName(npc.LootListID.ToLower());
+                                if (otherNpcLootlist != null && otherNpcLootlist.Values != null)
+                                {
+                                    lootItems.AddRange(otherNpcLootlist.Values.Select(a => GameServer.Database.FindObjectByKey<DbItemTemplate>(a.ItemTemplateID)));
+                                    lootListsAdded.Add(npc.LootListID.ToLower());
+                                    if (lootItems.Count > 10) break;
+                                }
+                            }
+                        }
+                        lootItems = lootItems.OrderBy(a => System.Guid.NewGuid().ToString()).ToList();
+                        Console.WriteLine($"Lootlist! {lootItems.Count} items");
+                        List<DbItemTemplate> addedItems = new List<DbItemTemplate>();
+                        foreach (var item in lootItems)
+                        {
+                            if (GlobalConstants.IsArmor(item.Object_Type))
+                            {
+                                int currentArmorCount = addedItems.Where(a => GlobalConstants.IsArmor(item.Object_Type)).ToList().Count;
+                                if (currentArmorCount < 2)
+                                {
+                                    addedItems.Add(item);
+                                }
+                            } else if (GlobalConstants.IsWeapon(item.Object_Type))
+                            {
+
+                                int currentWeaponCount = addedItems.Where(a => GlobalConstants.IsWeapon(item.Object_Type)).ToList().Count;
+                                if (currentWeaponCount < 2)
+                                {
+                                    addedItems.Add(item);
+                                }
+                            } else if (item.Object_Type == (int)eObjectType.Magical)
+                            {
+                                int currentJewelryCount = addedItems.Where(a => a.Object_Type == (int)eObjectType.Magical).ToList().Count;
+                                if (currentJewelryCount < 2)
+                                {
+                                    addedItems.Add(item);
+                                }
+                            }
+                        }
+                        if (killTarget.Level >= 35)
+                        {
+                            if (Util.Chance(20))
+                            {
+                                addedItems.Add(alchemyIngredients.OrderBy(a => System.Guid.NewGuid()).FirstOrDefault());
+                            }
+                        }
+                        Console.WriteLine($"Lootlist! setttt");
+                        addedItems = addedItems.OrderBy(a => a.Object_Type).ToList();
+                        dbQuest.OptionalRewardItemTemplates = string.Join('|', addedItems.Select(A => A.Id_nb).ToList());
+                        if (addedItems.Count == 0)
+                        {
+                            dbQuest.OptionalRewardItemTemplates = "";
+                        } 
+                         
 
                         dbQuest.StoryText = dbQuest.Summary;
 
@@ -405,11 +485,11 @@ namespace DOL.GS
                                 {
                                     count = 1;
                                 }
-                                if (dbQuest.MinLevel < 20)
+                                else  if (dbQuest.MinLevel < 20)
                                 {
                                     count = Util.Random(1, 3) * 3;
                                 }
-                                if (dbQuest.MinLevel < 5)
+                                else if (dbQuest.MinLevel < 5)
                                 {
                                     count = Util.Random(2, 3);
                                 }
@@ -548,11 +628,11 @@ namespace DOL.GS
 
                         if (dbQuest.MaxLevel < 5)
                         {
-                            dbQuest.RewardXP = (long)(GameServer.ServerRules.GetExperienceForLiving(questLevel) * stepCount * 5);
+                            dbQuest.RewardXP = (long)(GameServer.ServerRules.GetExperienceForLiving(questLevel) * stepCount * 3 * questSteps[0].RepeatNo);
                         } else
                         {
 
-                            dbQuest.RewardXP = (long)(GameServer.ServerRules.GetExperienceForLiving(questLevel) * stepCount * 10);
+                            dbQuest.RewardXP = (long)(GameServer.ServerRules.GetExperienceForLiving(questLevel) * stepCount * 2 * questSteps[0].RepeatNo);
                         }
                         /*
                         if (dbQuest.MaxLevel < 7)
@@ -568,9 +648,9 @@ namespace DOL.GS
 
                         //  Debug("Story " + dbQuest.StoryText);
                         string uuid = System.Guid.NewGuid().ToString().Replace("-", "");
-                        string sql = "insert into rewardquest (Name, StartObjectID, Summary, StoryText, AcceptText, MaxCount, MinLevel, MaxLevel, RewardMoney, RewardXP, FinishType, Type, StartTime, Metadata, UUID) values (";
+                        string sql = "insert into rewardquest (Name, StartObjectID, Summary, StoryText, AcceptText, MaxCount, MinLevel, MaxLevel, RewardMoney, RewardXP, FinishType, Type, StartTime, Metadata, UUID, OptionalRewardItemTemplates, NumberOfOptionalRewards) values (";
                         sql += $"'{GameServer.Database.Escape(dbQuest.Name)}', '{GameServer.Database.Escape(dbQuest.StartObjectID)}', '{GameServer.Database.Escape(dbQuest.Summary)}', '{GameServer.Database.Escape(dbQuest.StoryText)}',  '{GameServer.Database.Escape(dbQuest.AcceptText)}',";
-                        sql += $" {dbQuest.MaxCount}, {dbQuest.MinLevel}, {dbQuest.MaxLevel}, {dbQuest.RewardMoney}, {dbQuest.RewardXP}, {dbQuest.FinishType}, {(int)EQuestType.DynamicTimed}, now(), '{Newtonsoft.Json.JsonConvert.SerializeObject(dbQuest.Metadata)}', '{uuid}'";
+                        sql += $" {dbQuest.MaxCount}, {dbQuest.MinLevel}, {dbQuest.MaxLevel}, {dbQuest.RewardMoney}, {dbQuest.RewardXP}, {dbQuest.FinishType}, {(int)EQuestType.DynamicTimed}, now(), '{GameServer.Database.Escape(Newtonsoft.Json.JsonConvert.SerializeObject(dbQuest.Metadata))}', '{uuid}', '{GameServer.Database.Escape(dbQuest.OptionalRewardItemTemplates)}', {dbQuest.NumberOfOptionalRewards}";
                         sql += ");";
                         Debug(sql);
                         allDbQuests.Add(dbQuest);

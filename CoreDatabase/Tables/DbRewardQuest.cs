@@ -387,6 +387,11 @@ namespace DOL.Database
             get;
             set;
         }
+        public string GiverName
+        {
+            get;
+            set;
+        }
     }
     public enum eQuestFinishType
     {

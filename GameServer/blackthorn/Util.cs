@@ -46,5 +46,17 @@ namespace DOL.GS
             }
             return EPlayerAction.None;
         }
+        public static ETriggerResult TriggerResultFromString(string actionStr)
+        {
+            foreach (var val in Enum.GetValues(typeof(ETriggerResult)))
+            {
+                ETriggerResult valAction = (ETriggerResult)val;
+                if (valAction.GetStringValue() == actionStr)
+                {
+                    return valAction;
+                }
+            }
+            return ETriggerResult.None;
+        }
     }
 }

@@ -2,6 +2,7 @@ using System;
 using System.Reflection;
 using DOL.Database.Attributes;
 using log4net;
+using log4net.Core;
 
 namespace DOL.Database
 {
@@ -532,8 +533,8 @@ namespace DOL.Database
 
 		[DataElement(AllowDbNull = false)]
 		public int Bonus
-		{
-			get { return m_bonus; }
+        {
+			get { return (int)Math.Round((35.0 / 50.0) * (Level / 5.0)) * 5; }
 			set { Dirty = true; m_bonus = value; }
 		}
 

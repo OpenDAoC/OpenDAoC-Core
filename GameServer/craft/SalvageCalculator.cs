@@ -2151,7 +2151,7 @@ namespace DOL.GS.SalvageCalc
                         //DO NOT PUT CODE HERE, THIS IS A FALL THROUGH
                         if (player.Client.Account.PrivLevel >= (uint)ePrivLevel.GM)
                         {
-                            player.Debug($"Setup something for this item type  {ObjectType}");
+                            player.Debug($"Setup something for this item type  {ObjectType}  {ItemType}");
                         }
                         break;
                 }
@@ -2365,6 +2365,10 @@ namespace DOL.GS.SalvageCalc
 
             Yield.Count = (int) (Yield.Count * Properties.SALVAGE_YIELD_MULTIPLIER);
             if (Item.Object_Type == (int)eObjectType.Magical)
+            {
+                Yield.Count = 1;
+            }
+            if (Yield.Count <= 0)
             {
                 Yield.Count = 1;
             }

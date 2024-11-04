@@ -61,6 +61,12 @@ namespace DOL.GS.Commands
                     message += $"You are currently working on {activeQuests.Count} quests.";
             }
 
+            
+
+            message += "\nUse the '/journal' command to view your full ongoing and completed quests.";
+            DisplayMessage(client, message);
+
+            string finishedQuestsStr = "";
             if (finishedQuests.Count == 0)
                 message += "\nYou have not yet completed any quests.";
             else
@@ -69,7 +75,7 @@ namespace DOL.GS.Commands
                 {
                     message += "\nYou have completed the following quest(s):";
 
-                    foreach (AbstractQuest quest in finishedQuests)
+                    foreach (AbstractQuest quest in finishedQuests.Take(50))
                     {
                         // Need to protect from too long a list
                         // We'll do an easy sloppy chop at 1500 characters (packet limit is 2048)
@@ -78,13 +84,15 @@ namespace DOL.GS.Commands
                         else
                             message += string.Empty;
                     }
+                    if (finishedQuests.Count > 50)
+                    {
+                        message += $"\nPlus {finishedQuests.Count - 50} more";
+                    }
                 }
                 else
                     message += $"\nYou have completed {finishedQuests.Count} quests.";
             }
-
-            message += "\nUse the '/journal' command to view your full ongoing and completed quests.";
-            DisplayMessage(client, message);
+            DisplayMessage(client, finishedQuestsStr);
         }
     }
 }

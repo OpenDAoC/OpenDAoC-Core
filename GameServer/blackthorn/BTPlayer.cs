@@ -22,6 +22,8 @@ using log4net.Core;
 using DOL.GS.PropertyCalc;
 using System.Collections.Concurrent;
 using DOL.GS.Commands;
+using DOL.GS.Blackhtorn;
+using DOL.GS.Scripts.discord;
 
 namespace DOL.GS
 {
@@ -59,7 +61,10 @@ namespace DOL.GS
         ItemAdded = 9,
 
         [StringValue("ChangeRegion")]
-        ChangeRegion = 10
+        ChangeRegion = 10,
+
+        [StringValue("LevelUp")]
+        LevelUp = 11
     }
     public class BTPlayer : GamePlayer
     {
@@ -139,9 +144,37 @@ namespace DOL.GS
         public event EventHandler<MoveToEventArgs> OnChangedRegion;
         public event EventHandler<InteractWithEventArgs> OnInteractWithNPC;
         public event EventHandler<EnemyKilledEventArgs> OnEnemyKilled;
+        public event EventHandler<LevelUpEventArgs> OnLevelUpEvent;
 
         public void OnDoAction(EPlayerAction action, EventArgs eventArgs)
         {
+            if (TriggerManager.Triggers == null) return;
+            List<Trigger> triggers = TriggerManager.Triggers.Where(a => a.DBTrigger.Type == action.GetStringValue() && a.DBTrigger.OwnerType == "all_players").ToList();
+            //Console.WriteLine($"{action.GetStringValue()} has {triggers.Count} triggers to doo");
+            foreach (Trigger trigger in triggers)
+            {
+                bool playerPredicateValid = trigger.PlayerPredicate == null || trigger.PlayerPredicate(this);
+                bool actionPredicateValid = trigger.ActionPredicate == null || trigger.ActionPredicate(eventArgs);
+
+                if (playerPredicateValid && actionPredicateValid)
+                {
+                    switch (trigger.ResultType)
+                    {
+                        case ETriggerResult.GiveQuest:
+                            try
+                            {
+                                GiveQuest(int.Parse(trigger.DBTrigger.ResultData));
+                            }
+                            catch (Exception e)
+                            {
+                                WebhookMessage.LogDebug($"Something went wrong giving quest {trigger.DBTrigger.ResultData}");
+                            }
+                            break;
+                    }
+                } else
+                {
+                }
+            }
             switch (action)
             {
                 case EPlayerAction.SalvageItem:
@@ -171,8 +204,12 @@ namespace DOL.GS
                 case EPlayerAction.KillMob:
                     OnEnemyKilled?.Invoke(this, eventArgs as EnemyKilledEventArgs);
                     break;
+                case EPlayerAction.LevelUp:
+                    OnLevelUpEvent?.Invoke(this, eventArgs as LevelUpEventArgs);
+                    break;
             }
         }
+        
         public override void Notify(DOLEvent e, object sender, EventArgs args)
         {
             base.Notify(e, sender, args);
@@ -628,6 +665,8 @@ namespace DOL.GS
         public override void OnLevelUp(int previouslevel)
         {
             base.OnLevelUp(previouslevel);
+
+            OnDoAction(EPlayerAction.LevelUp, new LevelUpEventArgs(Level));
 
             if (Bolstered)
             {

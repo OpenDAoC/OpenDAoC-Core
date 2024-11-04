@@ -1602,9 +1602,52 @@ namespace DOL.GS.Quests
 
                     return;
                 }
+                BTPlayer player = sender as BTPlayer;
+                // Player is trying to finish a Reward Quest
+                if (e == GamePlayerEvent.QuestRewardChosen)
+                {
+                    QuestRewardChosenEventArgs rewardArgs = args as QuestRewardChosenEventArgs;
+                    if (rewardArgs == null)
+                        return;
+
+                    // Check if this particular quest has been finished.
+
+                    if (ClientQuestID != rewardArgs.QuestID)
+                    {
+                        Console.WriteLine($"ClientQuestID is different {ClientQuestID} v {rewardArgs.QuestID}");
+                        return;
+                    }
+
+                    if (QuestPlayer.HasFinishedQuest(this))
+                    {
+                        Console.WriteLine($"Player already finished quest");
+                        return;
+                    }
+
+                    m_optionalRewardChoice.Clear();
+                    m_rewardItemsChosen = rewardArgs.ItemsChosen;
+
+                    if (ExecuteCustomQuestStep(QuestPlayer, 0, eGoalTypeCheck.RewardsChosen))
+                    {
+                        if (OptionalRewards.Count > 0)
+                        {
+                            for (int reward = 0; reward < rewardArgs.CountChosen; ++reward)
+                            {
+                                m_optionalRewardChoice.Add(OptionalRewards[rewardArgs.ItemsChosen[reward]]);
+                            }
+
+                            if (NumOptionalRewardsChoice > 0 && rewardArgs.CountChosen <= 0)
+                            {
+                                QuestPlayer.Out.SendMessage(LanguageMgr.GetTranslation(QuestPlayer.Client, "RewardQuest.Notify"), eChatType.CT_System, eChatLoc.CL_ChatWindow);
+                                return;
+                            }
+                        }
+                        FinishQuest(null);
+                    }
+                    player.WebSocket.SendRefetchQuests();
+                }
                 return;
 
-                GamePlayer player = sender as GamePlayer;
                 Console.WriteLine("asdasd 2 " + e.Name);
                 if (player != null)
                 {
@@ -1723,49 +1766,7 @@ namespace DOL.GS.Quests
                 //    return;
                 //}
 
-                // Player is trying to finish a Reward Quest
-                if (e == GamePlayerEvent.QuestRewardChosen)
-                {
-                    QuestRewardChosenEventArgs rewardArgs = args as QuestRewardChosenEventArgs;
-                    if (rewardArgs == null)
-                        return;
-
-                    // Check if this particular quest has been finished.
-                    Console.WriteLine("QuestREwardcHosen");
-
-                    if (ClientQuestID != rewardArgs.QuestID)
-                    {
-                        Console.WriteLine($"ClientQuestID is different {ClientQuestID} v {rewardArgs.QuestID}");
-                        return;
-                    }
-
-                    if (QuestPlayer.HasFinishedQuest(this))
-                    {
-                        Console.WriteLine($"Player already finished quest");
-                        return;
-                    }
-                 
-                    m_optionalRewardChoice.Clear();
-                    m_rewardItemsChosen = rewardArgs.ItemsChosen;
-
-                    if (ExecuteCustomQuestStep(QuestPlayer, 0, eGoalTypeCheck.RewardsChosen))
-                    {
-                        if (OptionalRewards.Count > 0)
-                        {
-                            for (int reward = 0; reward < rewardArgs.CountChosen; ++reward)
-                            {
-                                m_optionalRewardChoice.Add(OptionalRewards[rewardArgs.ItemsChosen[reward]]);
-                            }
-
-                            if (NumOptionalRewardsChoice > 0 && rewardArgs.CountChosen <= 0)
-                            {
-                                QuestPlayer.Out.SendMessage(LanguageMgr.GetTranslation(QuestPlayer.Client, "RewardQuest.Notify"), eChatType.CT_System, eChatLoc.CL_ChatWindow);
-                                return;
-                            }
-                        }
-                        FinishQuest(null);
-                    }
-                }
+                
             }
             catch (Exception ex)
             {

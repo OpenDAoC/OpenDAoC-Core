@@ -2245,6 +2245,7 @@ namespace DOL.GS
 
         private int GetBonusCapForLevel(int level)
         {
+            return (int)Math.Round((35.0 / 50.0) * (level / 5.0)) * 5;
             int bonusCap = 0;
             if (level < 15) bonusCap = 0;
             else if (level < 20) bonusCap = 5;

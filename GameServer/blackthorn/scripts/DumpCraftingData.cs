@@ -18,6 +18,7 @@ using System.IO;
 using static DOL.GS.API.ApiHost;
 using DOL.GS.API;
 using System.Xml.Linq;
+using DOL.GS.Scripts;
 
 namespace DOL.GS.GameEvents
 {
@@ -52,14 +53,13 @@ namespace DOL.GS.GameEvents
 
         public static List<StoredCraftingData> SkillData = new List<StoredCraftingData>();
 
-        [ScriptLoadedEvent]
-        public static async void OnScriptLoaded(DOLEvent e, object sender, EventArgs args)
+        public static void StartScript()
         {
             log.Info("Generating static data");
             var allCraftedItems = GameServer.Database.SelectAllObjects<DbCraftedItem>().ToList();
 
             var allCraftedXItems = GameServer.Database.SelectAllObjects<DbCraftedXItem>().ToList();
-            var allItems = GameServer.Database.SelectAllObjects<DbItemTemplate>(); 
+            var allItems = StartDbCache.Items;
             foreach (var item in allItems)
             {
                 bool recipeExists = allCraftedItems.Exists(a => string.Equals(a.Id_nb, item.Id_nb, StringComparison.OrdinalIgnoreCase));
@@ -95,7 +95,7 @@ namespace DOL.GS.GameEvents
                     {
                        // log.Error($"Couldn't find {dbCraftItem.Id_nb}!!!");
                         continue;
-                    }
+                    } 
                     DbInventoryItem ta = new DbInventoryItem(item);
                     AppInventoryItem craftItemAppItem = new AppInventoryItem(ta);
                     craftItemAppItem.id_nb = "";

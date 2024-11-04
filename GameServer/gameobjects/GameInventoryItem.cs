@@ -42,12 +42,14 @@ namespace DOL.GS
         //blackthorn, force everything to realm 0
         public override int Realm { get
             {
+                /*
                 if (OwnerID != null && OwnerID.Contains("forsale"))
                 {
                     //return (int)eRealm.None;
                     return base.Realm;
                 }
-                return (int)eRealm.None;
+                return (int)eRealm.None;*/
+                return base.Realm;
             }
             set => base.Realm = value; }
         public virtual LanguageDataObject.eTranslationIdentifier TranslationIdentifier

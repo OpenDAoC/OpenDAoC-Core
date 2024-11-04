@@ -540,7 +540,13 @@ namespace DOL.GS.PacketHandler
                 }
                 else
                 {
-                    if (quest.FinishText.Length > MAX_STORY_LENGTH)
+					if (string.IsNullOrEmpty(quest.FinishText))
+					{
+
+                        pak.WriteShort((ushort)"Finished".Length);
+                        pak.WriteStringBytes("Finished");
+                    }
+					else  if (quest.FinishText.Length > MAX_STORY_LENGTH)
                     {
                         pak.WriteShort(MAX_STORY_LENGTH);
                         pak.WriteStringBytes(quest.FinishText.Substring(0, MAX_STORY_LENGTH));

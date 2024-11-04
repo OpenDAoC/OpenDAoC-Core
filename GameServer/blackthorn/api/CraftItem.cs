@@ -57,8 +57,21 @@ namespace DOL.GS
             player.TempProperties.SetProperty(CraftAction.CRAFT_QUEUE_LENGTH_PROPERTY, dto.count);
             player.TempProperties.SetProperty(CraftAction.CRAFT_QUEUE_REMAINING_PROPERTY, dto.count);
 
-
-            if (!string.IsNullOrEmpty(dto.id_nb)) {
+    
+            if (!string.IsNullOrEmpty(dto.id_nb) && dto.crafting_skill_type != null && dto.crafting_skill_type != 0) {
+                DbCraftedItem craftItem = GameServer.Database.SelectObject<DbCraftedItem>(DB.Column("Id_Nb").IsEqualTo(dto.id_nb).And(DB.Column("CraftingSkillType").IsEqualTo(dto.crafting_skill_type)));
+                if (craftItem == null)
+                {
+                    await c.Response.WriteAsJsonAsync(new
+                    {
+                        success = false,
+                        error = "no player found"
+                    });
+                    return;
+                }
+                player.CraftItem(ushort.Parse(craftItem.CraftedItemID));
+            }
+             else if (!string.IsNullOrEmpty(dto.id_nb)) {
                 DbCraftedItem craftItem = GameServer.Database.SelectObject<DbCraftedItem>(DB.Column("Id_Nb").IsEqualTo(dto.id_nb));
                 if (craftItem == null)
                 {
@@ -104,6 +117,11 @@ namespace DOL.GS
             set;
         }
         public int count
+        {
+            get;
+            set;
+        }
+        public int crafting_skill_type
         {
             get;
             set;

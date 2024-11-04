@@ -453,19 +453,28 @@ namespace DOL.GS.PacketHandler.Client.v168
 
 							if (questID == 0)
 								return;
-							//questID = (ushort)(objectId >> 4);
-                            DQRewardQ dqrq = null;
-                            foreach (DBRewardQuest d in GameObject.DQRewardCache)
-                            {
-                                //ChatUtil.SendDebugMessage(client, $"Quest id: {d.ID} v {questID} {extraId} - {objectId} {(objectId >> 4)}  index:{index}");
-                                if (d.ID == questID - DQRewardQ.DQREWARDQ_CLIENTOFFSET)
-								{
-                                    List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == d.ID).ToList();
-                                    dqrq = new DQRewardQ(d, steps);
-                                    break;
-                                }
-                            }
+							//questID = (ushort)(objectId >> 4); 
+							DQRewardQ dqrq = null;
 
+                            var rec = client.Player.QuestList.Where(A => A.Key is DQRewardQ && (A.Key as DQRewardQ).ID == questID).FirstOrDefault();
+							if (rec.Key != null)
+							{
+								dqrq = rec.Key as DQRewardQ;
+                            }
+							if (dqrq == null)
+							{
+								foreach (DBRewardQuest d in GameObject.DQRewardCache)
+								{
+									//ChatUtil.SendDebugMessage(client, $"Quest id: {d.ID} v {questID} {extraId} - {objectId} {(objectId >> 4)}  index:{index}");
+									//if (d.ID == questID - DQRewardQ.DQREWARDQ_CLIENTOFFSET)
+									if (d.ID == questID)
+									{
+										List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == d.ID).ToList();
+										dqrq = new DQRewardQ(d, steps);
+										break;
+									}
+								}
+							}
 							//ugly workaround
 							if (dqrq == null && client.Player.TargetObject is GameObject tobj) {
 								dqrq = tobj.DataQuestList.FirstOrDefault();
