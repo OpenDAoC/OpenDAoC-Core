@@ -145,11 +145,7 @@ namespace DOL.GS
         public override void Die(GameObject killer)
         {
             CommanderPet commander = (this.Brain as IControlledBrain).Owner as CommanderPet;
-            if (commander != null)
-            {
-                commander.RemoveControlledNpc(this.Brain as IControlledBrain);
-            }
-
+            commander.RemoveControlledBrain(this.Brain as IControlledBrain);
             base.Die(killer);
         }
     }
