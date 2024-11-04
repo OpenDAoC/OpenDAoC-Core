@@ -101,6 +101,7 @@ namespace DOL.GS
         public static async Task TryGenerate()
         {
             Console.WriteLine("TryGenerate");
+            return;
             if (allDbZones == null)
             {
                 allDbZones = GameServer.Database.SelectAllObjects<DbZone>().ToList();
@@ -324,7 +325,7 @@ namespace DOL.GS
                         {
                             killTarget.LootListID.ToLower()
                         };
-                        while (lootItems.Count < 3)
+                        while (lootItems.Count < 6)
                         {
                             foreach (DbMob npc in potentialStepEnemies)
                             {
