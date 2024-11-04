@@ -87,7 +87,7 @@ namespace DOL.GS.Spells
 
 		protected virtual void SetBrainToOwner(IControlledBrain brain)
 		{
-			Caster.SetControlledBrain(brain);
+			Caster.AddControlledBrain(brain);
 		}
 
 		protected virtual void AddHandlers() { }
@@ -180,6 +180,9 @@ namespace DOL.GS.Spells
 			}
 			else
 				return;
+
+			GameLiving petOwner = petBrain.Owner;
+			petOwner.RemoveControlledBrain(petBrain);
 
 			foreach (ECSGameAbilityEffect ability in pet.effectListComponent.GetAbilityEffects())
 			{
