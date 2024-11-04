@@ -2133,58 +2133,22 @@ namespace DOL.GS.Spells
 			if (SpellLine.KeyName is GlobalSpellsLines.Potions_Effects or GlobalSpellsLines.Item_Effects or GlobalSpellsLines.Combat_Styles_Effect or GlobalSpellsLines.Realm_Spells || Spell.Level <= 0)
 				effectiveness = 1.0;
 			else if (Spell.IsBuff)
-			{
-				GamePlayer playerCaster = Caster as GamePlayer;
-
-				if (playerCaster != null && playerCaster.CharacterClass.ClassType is not eClassType.ListCaster && (eCharacterClass) playerCaster.CharacterClass.ID is not eCharacterClass.Savage)
-					effectiveness = CalculateEffectivenessFromSpec(playerCaster); // Non list caster buffs (savage excluded).
-				else
-					effectiveness = 1.0; // List caster buffs or NPC.
-
-				effectiveness *= 1 + m_caster.GetModified(eProperty.BuffEffectiveness) * 0.01;
-
-				if (playerCaster != null && playerCaster.UseDetailedCombatLog && effectiveness != 1)
-					playerCaster.Out.SendMessage($"buff effectiveness: {effectiveness:0.##}", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
-			}
+				effectiveness = 1 + m_caster.GetModified(eProperty.BuffEffectiveness) * 0.01;
 			else if (Spell.IsDebuff)
 			{
-				GamePlayer playerCaster;
-
-				if (Caster is NecromancerPet necromancerPet && necromancerPet.Owner is GamePlayer playerOwner)
-				{
-					playerCaster = playerOwner;
-					effectiveness = CalculateEffectivenessFromSpec(playerCaster);
-
-					if (Spell.SpellType == eSpellType.ArmorFactorDebuff)
-						effectiveness *= 1 + Target.GetArmorAbsorb(eArmorSlot.TORSO);
-				}
-				else
-					playerCaster = Caster as GamePlayer;
-
-				if (playerCaster != null && playerCaster.CharacterClass.ClassType is eClassType.ListCaster)
-					effectiveness = CalculateEffectivenessFromSpec(playerCaster); // List caster debuffs.
-				else
-					effectiveness = 1.0; // Non list caster debuffs or NPC (necromancer pet excluded).
-
-				effectiveness *= 1 + m_caster.GetModified(eProperty.DebuffEffectiveness) * 0.01;
+				effectiveness = 1 + m_caster.GetModified(eProperty.DebuffEffectiveness) * 0.01;
 				effectiveness *= GetDebuffEffectivenessCriticalModifier();
-
-				if (playerCaster != null && playerCaster.UseDetailedCombatLog && effectiveness != 1)
-					playerCaster.Out.SendMessage($"debuff effectiveness: {effectiveness:0.##}", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
 			}
 			else
 				effectiveness = 1.0; // Neither a potion, item, buff, or debuff.
 
-			return effectiveness;
+			if (Caster is GamePlayer playerCaster && playerCaster.UseDetailedCombatLog && effectiveness != 1)
+				playerCaster.Out.SendMessage($"Effectiveness (bonus / crit): {effectiveness:0.##}", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
 
-			double CalculateEffectivenessFromSpec(GamePlayer player)
-			{
-				double effectiveness = 0.75 + (player.GetModifiedSpecLevel(m_spellLine.Spec) - 1.0) * 0.5 / Spell.Level;
-				return Math.Clamp(effectiveness, 0.75, 1.25);
-			}
+			return effectiveness;
 		}
 
-		protected double GetDebuffEffectivenessCriticalModifier()
+		protected virtual double GetDebuffEffectivenessCriticalModifier()
 		{
 			if (Util.Chance(Caster.DebuffCriticalChance))
 			{
@@ -2722,6 +2686,7 @@ namespace DOL.GS.Spells
 			get { return m_ability; }
 			set { m_ability = value; }
 		}
+
 		/// <summary>
 		/// The Spell
 		/// </summary>
@@ -3250,7 +3215,7 @@ namespace DOL.GS.Spells
 			if (playerCaster != null && playerCaster.UseDetailedCombatLog)
 			{
 				if (criticalChance > 0)
-					playerCaster.Out.SendMessage($"spell crit chance: {criticalChance:0.##} random: {randNum:0.##}", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
+					playerCaster.Out.SendMessage($"Spell crit chance: {criticalChance:0.##} random: {randNum:0.##}", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
 
 				playerCaster.Out.SendMessage($"BaseDamage: {baseDamage:0.##} | Variance: {variance:0.##}", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
 			}
@@ -3321,18 +3286,18 @@ namespace DOL.GS.Spells
 		/// <param name="ad"></param>
 		public virtual void SendDamageMessages(AttackData ad)
 		{
-			string modmessage = string.Empty;
-			if (ad.Modifier > 0)
-				modmessage = " (+" + ad.Modifier + ")";
-			if (ad.Modifier < 0)
-				modmessage = " (" + ad.Modifier + ")";
-			if (Caster is GamePlayer || Caster is NecromancerPet)
-				MessageToCaster(string.Format("You hit {0} for {1}{2} damage!", ad.Target.GetName(0, false), ad.Damage, modmessage), eChatType.CT_YouHit);
+			string modMessage = string.Empty;
+
+			if (ad.Modifier != 0)
+				modMessage = $" ({ad.Modifier})";
+
+			if (Caster is GamePlayer or NecromancerPet)
+				MessageToCaster(string.Format("You hit {0} for {1}{2} damage!", ad.Target.GetName(0, false), ad.Damage, modMessage), eChatType.CT_YouHit);
 			else if (Caster is GameNPC)
-				MessageToCaster(string.Format("Your " + Caster.Name + " hits {0} for {1}{2} damage!",
-											  ad.Target.GetName(0, false), ad.Damage, modmessage), eChatType.CT_YouHit);
+				MessageToCaster(string.Format("Your {0} hits {1} for {2}{3} damage!", Caster.Name, ad.Target.GetName(0, false), ad.Damage, modMessage), eChatType.CT_YouHit);
+
 			if (ad.CriticalDamage > 0)
-				MessageToCaster("You critically hit for an additional " + ad.CriticalDamage + " damage!" + " (" + m_caster.SpellCriticalChance + "%)", eChatType.CT_YouHit);
+				MessageToCaster($"You critically hit for an additional {ad.CriticalDamage} damage! ({m_caster.SpellCriticalChance}%)", eChatType.CT_YouHit);
 		}
 
 		/// <summary>

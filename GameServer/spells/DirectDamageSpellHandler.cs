@@ -146,14 +146,14 @@ namespace DOL.GS.Spells
 
 		protected virtual void DealDamage(GameLiving target)
 		{
-			if (!target.IsAlive || target.ObjectState != GameLiving.eObjectState.Active) return;
+			if (!target.IsAlive || target.ObjectState is not GameObject.eObjectState.Active)
+				return;
 
-			// calc damage
 			AttackData ad = CalculateDamageToTarget(target);
-
 			SendDamageMessages(ad);
 			DamageTarget(ad, true);
 
+			// [BT] Don't always interrupt + GTAoE immunity.
 			if (Spell.Target.ToString().ToLower() == "area" && target.effectListComponent.GetAllEffects().FirstOrDefault(effect => effect is GTAoEInterruptImmunityECSEffect) != null)
 			{
 				//do not interrupt
@@ -165,7 +165,6 @@ namespace DOL.GS.Spells
 			}
 			
 		}
-
 
 		/*
 		 * We need to send resist spell los check packets because spell resist is calculated first, and
