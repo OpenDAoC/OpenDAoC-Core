@@ -167,22 +167,17 @@ namespace DOL.GS.Spells
 			if (pet.Brain is IControlledBrain petBrain)
 			{
 				petOwner = petBrain.Owner;
-
-				if (petOwner.ControlledBrain == petBrain)
-					petOwner.SetControlledBrain(null);
+				petOwner.RemoveControlledBrain(petBrain);
 			}
-			else if (pet.Brain is AttackOwnerBrain atkBrain)
+			else if (pet.Brain is AttackOwnerBrain atkBrain) // [BT] Stuff
 			{
 				petOwner = atkBrain.m_owner;
 
 				if (petOwner.ControlledBrain != null && petOwner.ControlledBrain.Body == atkBrain.Body)
-					petOwner.SetControlledBrain(null);
+					petOwner.RemoveControlledBrain(petOwner.ControlledBrain);
 			}
 			else
 				return;
-
-			GameLiving petOwner = petBrain.Owner;
-			petOwner.RemoveControlledBrain(petBrain);
 
 			foreach (ECSGameAbilityEffect ability in pet.effectListComponent.GetAbilityEffects())
 			{

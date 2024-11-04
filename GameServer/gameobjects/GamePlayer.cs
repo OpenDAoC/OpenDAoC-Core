@@ -11987,9 +11987,6 @@ namespace DOL.GS
                     else
                         range = levelDiff * 20 + 125;
 
-                    if (ConquestService.ConquestManager.IsPlayerNearFlag(this))
-                        range += 50;
-
                     // Mastery of Stealth
                     // Disabled. This is NF MoS. OF Version does not add range, only movement speed.
                     /*RAPropertyEnhancer mos = GetAbility<MasteryOfStealthAbility>();
