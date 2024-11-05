@@ -804,7 +804,7 @@ namespace DOL.GS.API
             #endregion
             
 
-            api.RunAsync();
+            api.Run();
         } 
         public class DelveItemDto
         {

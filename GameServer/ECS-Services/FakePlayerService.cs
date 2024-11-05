@@ -39,7 +39,6 @@ namespace DOL.GS
 
                     if (!fakePlayer.IsAlive)
                     {
-                        Console.WriteLine($"Rezzzzz");
                         long deathTime = fakePlayer.TempProperties.GetProperty<long>("DEAD_TIME");
                         if (GameLoop.GameLoopTime - deathTime > 10000)
                         {
