@@ -106,6 +106,7 @@ namespace DOL.GS
             {
                 ECS.Debug.Diagnostics.StartPerfCounter(THREAD_NAME);
                 TimerService.Tick();
+                ClientService.BeginTick();
                 NpcService.Tick();
                 AttackService.Tick();
                 CastingService.Tick();
@@ -117,13 +118,9 @@ namespace DOL.GS
                 ParticipationService.Tick();
                 DynamicQuestGenService.Tick();
                 FakePlayerService.Tick();
+                ClientService.EndTick();
                 //DailyQuestService.Tick();
                 //WeeklyQuestService.Tick();
-                BountyService.Tick();
-
-                ClientService.Tick();
-                DailyQuestService.Tick();
-                WeeklyQuestService.Tick();
                 BountyService.Tick();
                 ECS.Debug.Diagnostics.Tick();
                 CurrentServiceTick = string.Empty;
