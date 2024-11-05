@@ -721,7 +721,7 @@ namespace DOL.GS.GameEvents
                 Password = "tt",
                 
             };
-            GameClient client = new GameClient(null);
+            GameClient client = new GameClient(null, null);
             client.Out = new DummyPacketLib();
             client.Account = acc;
             client.Account.Characters = new List<DbCoreCharacter>().ToArray();

@@ -49,7 +49,7 @@ namespace DOL.GS.Commands
     }
     public class FakeClient : GameClient
     {
-        public FakeClient(BaseServer srvr) : base(srvr)
+        public FakeClient(BaseServer srvr) : base(srvr, null)
         {
         }
         public override eClientState ClientState { get => eClientState.Playing; }
