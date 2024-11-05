@@ -13,32 +13,32 @@ namespace DOL.GS.Scripts
         public List<string> TeleportUnlockList { get;   set; }
         public List<string> StarterLocationsAlb = new List<string>
         {
-            "[Cotswold Village]",
-            "[Prydwen Keep]",
-            "[Caer Ulfwych]",
-            "[Campacorentin Station]",
-            "[Adribard's Retreat]",
-            "[Yarley's Farm]"
+            "Cotswold Village",
+            "Prydwen Keep",
+            "Caer Ulfwych",
+            "Campacorentin Station",
+            "Adribard's Retreat",
+            "Yarley's Farm"
         };
         public List<string> StarterLocationsHib = new List<string>
         {
-            "[Mag Mell]",
-            "[Connla]",
-            "[Howth]",
-            "[Ardee]",
-            "[Tir na mBeo]",
-            "[Ardagh]",
-            "[Innis Carthaig]"
+            "Mag Mell",
+            "Connla",
+            "Howth",
+            "Ardee",
+            "Tir na mBeo",
+            "Ardagh",
+            "Innis Carthaig"
         };
         
         public List<string> StarterLocationsMid = new List<string>
         {
-            "[Mularn]",
-            "[Fort Veldon]",
-            "[Audliten]",
-            "[Huginfell],",
-            "[Fort Atla],",
-            "[West Skona]"
+            "Mularn",
+            "Fort Veldon",
+            "Audliten",
+            "Huginfell",
+            "Fort Atla",
+            "West Skona"
         };
         public List<string> TeleportUnlockAlbList { get;   set; }
         public List<string> TeleportUnlockHibList { get;   set; }
@@ -120,19 +120,26 @@ namespace DOL.GS.Scripts
         
         public override bool Interact(GamePlayer player)
         {
-            if (!base.Interact(player) || GameRelic.IsPlayerCarryingRelic(player)) return false;
-            if (player.Realm != this.Realm && player.Client.Account.PrivLevel == 1) return false;
+            BTPlayer btplayer = player as BTPlayer;
+            if (!base.Interact(btplayer) || GameRelic.IsPlayerCarryingRelic(btplayer)) return false;
+            if (btplayer == null)
+            {
+                Console.WriteLine("btplayer == null for unlockteleport");
+                return false;
+            }
+            if (btplayer.Realm != this.Realm && btplayer.Client.Account.PrivLevel == 1) return false;
+           
             
-            TurnTo(player, 10000);
+            TurnTo(btplayer, 10000);
             
             var finalMessage = string.Empty;
             var message = string.Empty;
             var mess = string.Empty;
             
             //GuildName.Contains("Mag Mell") || GuildName.Contains("Cotswold") || GuildName.Contains("Mularn")
-            if(StarterLocationsHib.Contains(GuildName))
+            if(StarterLocationsHib.Contains(this.GuildName))
             {
-                if (player.Realm == eRealm.Hibernia && TeleportUnlockHibList.Contains(GuildName))
+                if (btplayer.Realm == eRealm.Hibernia && TeleportUnlockHibList.Contains(GuildName))
                 {
                     
                     switch (GuildName.ToLower())
@@ -145,25 +152,24 @@ namespace DOL.GS.Scripts
                 message = "Greetings, " + player.Name +
                           " I am able to channel energy to transport you to distant lands. \n\n"+
                           "I am able to teleport you to any [town] of your choice.\n";
-                if (mess != string.Empty)
-                {
-                    finalMessage = message + mess;
-                }
+                
+                finalMessage = message + mess;
+                
             }
+
             
-            if (!TeleportUnlockList.Contains(InternalID))
+            if (!btplayer.ExploreList.Contains(this.InternalID))
             {
-                DbCoreCharacterXUnlockTeleport dbEntity = new DbCoreCharacterXUnlockTeleport()
+                DBPlayerExplored dbEntity = new DBPlayerExplored()
                 {
-                    DOLCharactersObjectId = player.DBCharacter.ObjectId,
-                    DOLCharactersXUnlockTeleport_ID = InternalID,
-                    UnlockedTeleportName = GuildName,
+                    PlayerID = btplayer.DBCharacter.ObjectId,
+                    EntityID = this.InternalID,
                     Type = "teleport",
                     Dirty = true
                 };
                 GameServer.Database.AddObject(dbEntity);
-                TeleportUnlockList.Add(InternalID);
-                player.Out.SendMessage($"You have unlocked {GuildName} teleport location.", PacketHandler.eChatType.CT_ScreenCenter,
+                TeleportUnlockList.Add(this.InternalID);
+                btplayer.Out.SendMessage($"You have unlocked {GuildName} teleport location.", PacketHandler.eChatType.CT_ScreenCenter,
                     PacketHandler.eChatLoc.CL_SystemWindow);
                 
                 switch (Realm)
@@ -184,7 +190,7 @@ namespace DOL.GS.Scripts
             }
             
             
-            if (player.Realm == eRealm.Albion && TeleportUnlockAlbList.Contains(GuildName))
+            if (btplayer.Realm == eRealm.Albion && TeleportUnlockAlbList.Contains(GuildName))
             {
                 switch (GuildName.ToLower())
                 {
@@ -194,7 +200,7 @@ namespace DOL.GS.Scripts
                 }
             }
            
-            else if (player.Realm == eRealm.Midgard && TeleportUnlockMidList.Contains(GuildName))
+            else if (btplayer.Realm == eRealm.Midgard && TeleportUnlockMidList.Contains(GuildName))
             {
                 switch (GuildName.ToLower())
                 {
