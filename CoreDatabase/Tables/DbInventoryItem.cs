@@ -712,9 +712,9 @@ namespace DOL.Database
 			set { Template.ExtraBonus = value; }
 		}
 		public virtual int Bonus
-		{
-			get { return Template.Bonus; }
-			set { Template.Bonus = value; }
+        {
+            get { return (int)Math.Round((35.0 / 50.0) * (Level / 5.0)) * 5; }
+            set { Template.Bonus = value; }
 		}
 		public virtual int Bonus1
 		{

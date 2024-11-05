@@ -53,13 +53,12 @@ namespace DOL.GS.GameEvents
 
         public static List<StoredCraftingData> SkillData = new List<StoredCraftingData>();
 
-        public static void StartScript()
+        public static void StartScript(List<DbItemTemplate> allItems)
         {
             log.Info("Generating static data");
             var allCraftedItems = GameServer.Database.SelectAllObjects<DbCraftedItem>().ToList();
 
-            var allCraftedXItems = GameServer.Database.SelectAllObjects<DbCraftedXItem>().ToList();
-            var allItems = StartDbCache.Items;
+            var allCraftedXItems = GameServer.Database.SelectAllObjects<DbCraftedXItem>().ToList(); 
             foreach (var item in allItems)
             {
                 bool recipeExists = allCraftedItems.Exists(a => string.Equals(a.Id_nb, item.Id_nb, StringComparison.OrdinalIgnoreCase));

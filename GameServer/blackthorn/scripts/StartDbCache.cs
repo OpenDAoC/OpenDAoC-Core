@@ -15,8 +15,7 @@ namespace DOL.GS.Scripts
     //caches db items at serverload, so multiple scripts can use them
     public class StartDbCache
     {
-
-        public static List<DbItemTemplate> Items = new List<DbItemTemplate>();
+         
 
         /// <summary>
         /// Declare a logger for this class.
@@ -27,9 +26,9 @@ namespace DOL.GS.Scripts
         public static async void OnScriptLoaded(DOLEvent e, object sender, EventArgs args)
         {
             log.Info("Loading db cache");
-            Items = GameServer.Database.SelectAllObjects<DbItemTemplate>().ToList();
+            var Items = GameServer.Database.SelectAllObjects<DbItemTemplate>().ToList();
 
-            DumpCraftingData.StartScript();
+            DumpCraftingData.StartScript(Items);
         }
     }
 }

@@ -8,6 +8,7 @@ using System.Reflection;
 using System.Reflection.Emit;
 using System.Security.Cryptography;
 using System.Text.Json.Serialization;
+using System.Threading.Tasks;
 using BlackthornLauncher;
 using DOL.Database;
 using DOL.GS.PacketHandler.Client.v168;
@@ -18,6 +19,7 @@ using JWT.Algorithms;
 using JWT.Builder;
 using log4net;
 using log4net.Core;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -612,6 +614,14 @@ namespace DOL.GS.API
             api.MapGet("/admin/zoneitems", async c => await ZoneItems.Handle(c));
             api.MapPost("/admin/giveitem", async c => await AdminGiveItem.Handle(c));
 
+            api.MapGet("/admin/gameloop", async c =>
+            {
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    tick = GameLoop.CurrentServiceTick
+                });
+
+            });
 
 
             api.MapGet("/internal_gen_rog/{realm}/{level}/{class}", async c => {
@@ -794,9 +804,8 @@ namespace DOL.GS.API
             #endregion
             
 
-            api.Run();
-        }
-        
+            api.RunAsync();
+        } 
         public class DelveItemDto
         {
             public string objectId
