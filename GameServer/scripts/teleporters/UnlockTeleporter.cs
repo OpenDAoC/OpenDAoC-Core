@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using DOL.Database;
 using DOL.GS.Housing;
 using DOL.GS.PacketHandler;
@@ -10,7 +11,7 @@ namespace DOL.GS.Scripts
 {
     public class UnlockTeleporter : GameNPC
     {
-        public List<string> TeleportUnlockList { get;   set; }
+
         public List<string> StarterLocationsAlb = new List<string>
         {
             "Cotswold Village",
@@ -128,135 +129,106 @@ namespace DOL.GS.Scripts
                 return false;
             }
             if (btplayer.Realm != this.Realm && btplayer.Client.Account.PrivLevel == 1) return false;
-           
             
             TurnTo(btplayer, 10000);
             
             var finalMessage = string.Empty;
             var message = string.Empty;
             var mess = string.Empty;
-            
-            //GuildName.Contains("Mag Mell") || GuildName.Contains("Cotswold") || GuildName.Contains("Mularn")
-            if(StarterLocationsHib.Contains(this.GuildName))
-            {
-                if (btplayer.Realm == eRealm.Hibernia && TeleportUnlockHibList.Contains(GuildName))
-                {
-                    
-                    switch (GuildName.ToLower())
-                    {
-                        case "druim ligen":
-                            mess = "[Druim Ligen] in Connacht\n";
-                            break;
-                    }
-                }
-                message = "Greetings, " + player.Name +
-                          " I am able to channel energy to transport you to distant lands. \n\n"+
-                          "I am able to teleport you to any [town] of your choice.\n";
-                
-                finalMessage = message + mess;
-                
-            }
 
+            message = "Greetings, " + player.Name +
+                      " I am able to channel energy to transport you to distant lands. \n\n" +
+                      "I am able to teleport you to any [town] of your choice.\n";
+           
             
-            if (!btplayer.ExploreList.Contains(this.InternalID))
+            if (!btplayer.TeleportUnlockListID.Contains(this.InternalID))
             {
-                DBPlayerExplored dbEntity = new DBPlayerExplored()
+                Console.WriteLine("New Teleport Exploration!");
+                DbCoreCharacterXUnlockTeleport dbEntity = new DbCoreCharacterXUnlockTeleport()
                 {
-                    PlayerID = btplayer.DBCharacter.ObjectId,
-                    EntityID = this.InternalID,
+                    DOLCharactersObjectId = btplayer.DBCharacter.ObjectId,
+                    DOLCharactersXUnlockTeleport_ID = this.InternalID,
+                    UnlockedTeleportName = this.GuildName,
                     Type = "teleport",
                     Dirty = true
                 };
-                GameServer.Database.AddObject(dbEntity);
-                TeleportUnlockList.Add(this.InternalID);
-                btplayer.Out.SendMessage($"You have unlocked {GuildName} teleport location.", PacketHandler.eChatType.CT_ScreenCenter,
-                    PacketHandler.eChatLoc.CL_SystemWindow);
-                
-                switch (Realm)
+                if (GameServer.Database != null)
                 {
-                    case eRealm.Albion:
-                        TeleportUnlockAlbList.Add(GuildName);
-                        break;
-                    case eRealm.Hibernia:
-                        TeleportUnlockHibList.Add(GuildName);
-                        break;
-                    case eRealm.Midgard:
-                        TeleportUnlockMidList.Add(GuildName);
-                        break;
-                    default:
-                        break;
+                    GameServer.Database.AddObject(dbEntity);
+                    btplayer.TeleportUnlockListID.Add(this.InternalID); 
+                    btplayer.TeleportUnlockList.Add(this.GuildName);
+                    btplayer.Out.SendMessage(
+                        $"You have unlocked {this.GuildName} teleport location.",
+                        PacketHandler.eChatType.CT_ScreenCenter,
+                        PacketHandler.eChatLoc.CL_SystemWindow);
                 }
-
-            }
-            
-            
-            if (btplayer.Realm == eRealm.Albion && TeleportUnlockAlbList.Contains(GuildName))
-            {
-                switch (GuildName.ToLower())
+                else
                 {
-                    case "castle sauvage":
-                        mess = "[Castle Sauvage] in Camelot Hills ";
-                        break;
+                    Console.WriteLine("GameServer.Database is null, cannot add DbCoreCharacterXUnlockTeleport entity.");
                 }
             }
-           
-            else if (btplayer.Realm == eRealm.Midgard && TeleportUnlockMidList.Contains(GuildName))
+            else if (btplayer.TeleportUnlockListID == null)
             {
-                switch (GuildName.ToLower())
-                {
-                    case "svasud faste":
-                        mess = "[Svasud Faste] in Mularn";
-                        break;
-                }
+                Console.WriteLine("btplayer.TeleportUnlockListID is null.");
             }
-
             
-/*
-            switch (Realm)
+            if (this.Realm == eRealm.Hibernia && StarterLocationsHib != null && btplayer.TeleportUnlockList != null)
             {
-                case eRealm.Albion:
+                List<string> hibLocationsToCheck = new List<string> {"Druim Ligen", "Druim Cain", "Tir na Nog", "Housing", "Shannon Estuary"};
 
-                    message = "Greetings, " + player.Name +
-                              " I am able to channel energy to transport you to distant lands. I can send you to the following locations:\n\n" +
-                              "[Castle Sauvage] in Camelot Hills or \n[Snowdonia Fortress] in Black Mtns. North,\n" +
-                              "[Avalon Marsh] wharf,\n" +
-                              "[Camelot] our glorious capital,\n" +
-                              "[Entrance] to the areas of [Housing]\n" +
-                              "Or perhaps you would like to fight for your realm in the [battlegrounds]\n" +
-                              "\nor one of the many [towns] throughout Albion.";
-                              //"For this event duration, I can send you to [Darkness Falls]";
-                    break;
-
-                case eRealm.Midgard:
+                mess += "\n\nUnlocked Teleport Locations: \n\n";
+                foreach (string location in hibLocationsToCheck)
+                {
                     
-                    message = "Greetings, " + player.Name +
-                              " I am able to channel energy to transport you to distant lands. I can send you to the following locations:\n\n" +
-                              "[Svasud Faste] in Mularn or \n[Vindsaul Faste] in West Svealand,\n" +
-                              "Beaches of [Gotar] near Nailiten,\n" +
-                              "Our glorious city of [Jordheim],\n" +
-                              "[Entrance] to the areas of [Housing]\n" +
-                              "Or perhaps you would like to fight for your realm in the [battlegrounds]\n" +
-                              "\nor one of the many [towns] throughout Midgard.";
-                    break;
+                    if (btplayer.TeleportUnlockList.Contains(location) && btplayer.TeleportUnlockListID.Contains(this.InternalID))
+                    {
 
-                case eRealm.Hibernia:
-                    
-                    message = "Greetings, " + player.Name +
-                              " I am able to channel energy to transport you to distant lands. I can send you to the following locations:\n\n" +
-                              "[Druim Ligen] in Connacht or \n[Druim Cain] in Bri Leith,\n" +
-                              "[Shannon Estuary] watchtower,\n" +
-                              "[Tir na Nog] our glorious capital,\n" +
-                              "[Entrance] to the areas of [Housing]\n" +
-                              "Or perhaps you would like to fight for your realm in the [battlegrounds]\n" +
-                              "\nor one of the many [towns] throughout Hibernia.";
-                    break;
-
-                default:
-                    SayTo(player, "I have no Realm set, so don't know what locations to offer..");
-                    break;
+                        switch (location)
+                        {
+                            case "Druim Ligen":
+                                mess += "[Druim Ligen] in Connacht";
+                                mess += "\n";
+                                
+                                break;
+                            case "Druim Cain":
+                                mess += "[Druim Cain] in Bri Leith"; 
+                                mess += "\n";
+                                
+                                break;
+                            case "Tir na Nog":
+                                
+                                if (!btplayer.TeleportUnlockList.Contains("Housing"))
+                                {
+                                    mess += "[Tir na Nog] our glorious capital,\n";
+                                    mess += "The Housing teleport location is currently locked. Would you like to port to the [Entrance] of Housing to activate this location?";
+                                }
+                                else
+                                {
+                                    mess += "[Tir na Nog] our glorious capital,\n";
+                                    mess += "[Entrance] to the areas of [Housing]";
+                                }
+                                mess += "\n";
+                               
+                                break;
+                            case "Shannon Estuary":
+                                mess += "[Shannon Estuary] watchtower"; 
+                                mess += "\n";
+                                
+                                break;
+                        }
+                       
+                        Console.WriteLine($"The Location {location} is available in TeleportUnlockList");
+                    }
+                    else
+                    {
+                        Console.WriteLine($"The Location {location} is not available in TeleportUnlockList.");
+                    }
+                }
             }
             
-*/
+            
+            finalMessage = message + mess;
+            
             SayTo(player, finalMessage);
 
             return true;
