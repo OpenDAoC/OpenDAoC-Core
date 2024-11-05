@@ -10,7 +10,7 @@ namespace DOL.Database
 	public class DbCoreCharacterXUnlockTeleport : DataObject
 	{
 		//important data
-		private String m_dOLCharactersXUnlockTeleportID;
+		private string m_dOLCharactersXUnlockTeleportID;
 		private string m_unlockTeleportName;
 		private string m_dOLCharactersObjectId;
 		private DateTime m_lastModifiedTime;
@@ -54,17 +54,13 @@ namespace DOL.Database
                 m_unlockTeleportName = value;
 			}
 		}
-
-		/// <summary>
-		/// Primary Key Auto Increment.
-		/// </summary>
-		[PrimaryKey(AutoIncrement = true)]
-		public String DOLCharactersXUnlockTeleport_ID
+        
+        [DataElement(AllowDbNull = false, Index = true)]
+		public string DOLCharactersXUnlockTeleport_ID
 		{
 			get { return m_dOLCharactersXUnlockTeleportID; }
 			set
 			{
-				Dirty = true;
                 m_dOLCharactersXUnlockTeleportID = value;
 			}
 		}
@@ -82,5 +78,6 @@ namespace DOL.Database
 				m_lastModifiedTime = value;
 			}
 		}
+        
 	}
 }
