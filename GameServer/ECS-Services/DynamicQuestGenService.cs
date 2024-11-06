@@ -160,6 +160,7 @@ namespace DOL.GS
             Console.WriteLine("TryGenerate got "  + currentKillTargets.Count);
 
             List<int> zoneIgnoreList = allDbZones.Where(a => a.InGame == false).Select(A => A.ZoneID).ToList();
+            zoneIgnoreList.Add(120);
             bool finish = false;
 
             List<string> alchemyIngredientsIds = new List<string>() {
@@ -182,6 +183,7 @@ namespace DOL.GS
 
                 foreach (var zone in region.Zones.OrderBy(a => System.Guid.NewGuid().ToString()))
                 {
+                   
                     if (zoneIgnoreList.Contains(zone.ID)) continue;
                     int currentZoneQuestCount = allDbQuests.Where(a => questIdXMetadata.ContainsKey(a.ID) && questIdXMetadata[a.ID].ZoneID == zone.ID).ToList().Count;
                     Debug($"Zone {zone.Description} currently has {currentZoneQuestCount} quests {potentialStepNPCs?.Count} potentialStepNPCs");
@@ -329,20 +331,18 @@ namespace DOL.GS
                         {
                             killTarget.LootListID.ToLower()
                         };
-                        while (lootItems.Count < 6)
+                        int tries = 0;
+                        foreach (DbMob npc in potentialStepEnemies)
                         {
-                            foreach (DbMob npc in potentialStepEnemies)
-                            {
-                                if (Math.Abs(npc.Level) - killTarget.Level >= 5) continue;
+                            if (Math.Abs(npc.Level) - killTarget.Level >= 5) continue;
 
-                                if (lootListsAdded.Contains(npc.LootListID.ToLower())) continue;
-                                var otherNpcLootlist = LootGeneratorTemplateSets.GetLootTemplatesForName(npc.LootListID.ToLower());
-                                if (otherNpcLootlist != null && otherNpcLootlist.Values != null)
-                                {
-                                    lootItems.AddRange(otherNpcLootlist.Values.Select(a => GameServer.Database.FindObjectByKey<DbItemTemplate>(a.ItemTemplateID)).Where(A => Math.Abs(A.Level - killTarget.Level) <= 3));
-                                    lootListsAdded.Add(npc.LootListID.ToLower());
-                                    if (lootItems.Count > 10) break;
-                                }
+                            if (lootListsAdded.Contains(npc.LootListID.ToLower())) continue;
+                            var otherNpcLootlist = LootGeneratorTemplateSets.GetLootTemplatesForName(npc.LootListID.ToLower());
+                            if (otherNpcLootlist != null && otherNpcLootlist.Values != null)
+                            {
+                                lootItems.AddRange(otherNpcLootlist.Values.Select(a => GameServer.Database.FindObjectByKey<DbItemTemplate>(a.ItemTemplateID)).Where(A => Math.Abs(A.Level - killTarget.Level) <= 3));
+                                lootListsAdded.Add(npc.LootListID.ToLower());
+                                if (lootItems.Count > 10) break;
                             }
                         }
                         lootItems = lootItems.OrderBy(a => System.Guid.NewGuid().ToString()).ToList();
