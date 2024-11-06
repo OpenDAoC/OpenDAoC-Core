@@ -2686,11 +2686,17 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("atlas", "immunity_timer_adaptive_length", "if adapative timers, the modifer to apply to length (i.e. stun length * 6)", 6)]
         public static int IMMUNITY_TIMER_ADAPTIVE_LENGTH;
 
-		#endregion
+        #endregion
+		 
+        [ServerProperty("blackthorn", "enable_dynamic_quest_gen", "Enable dynamic quest generator?", false)]
+        public static bool ENABLE_DYNAMIC_QUEST_GEN;
+		
+		[ServerProperty("blackthorn", "discord_blackthorn_errors_webhook", "errors webook hurl", "")]
+        public static string DISCORD_BLACKTHORN_ERRORS_WEBHOOK;
 
-		#region RANDOM OBJECT GENERATION
+        #region RANDOM OBJECT GENERATION
 
-		[ServerProperty("atlas_rog", "rog_toa_item_chance", "chance of generating an object with TOA stats (in %)", 0)]
+        [ServerProperty("atlas_rog", "rog_toa_item_chance", "chance of generating an object with TOA stats (in %)", 0)]
 		public static int ROG_TOA_ITEM_CHANCE;
 		
 		[ServerProperty("atlas_rog", "rog_armor_weight", "chance of armor being included in the roll (in %)", 50)]

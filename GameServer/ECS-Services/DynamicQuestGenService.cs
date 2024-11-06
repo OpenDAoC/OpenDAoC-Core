@@ -101,7 +101,11 @@ namespace DOL.GS
         public static async Task TryGenerate()
         {
             Console.WriteLine("TryGenerate");
-            return;
+
+            if (!ServerProperties.Properties.ENABLE_DYNAMIC_QUEST_GEN)
+            { 
+                return;
+            }
             if (allDbZones == null)
             {
                 allDbZones = GameServer.Database.SelectAllObjects<DbZone>().ToList();
@@ -319,7 +323,7 @@ namespace DOL.GS
                         if (lootList != null && lootList.Values.Count > 0)
                         {
                             Console.WriteLine($"Lootlist!");
-                            lootItems.AddRange(lootList.Values.Select(a => GameServer.Database.FindObjectByKey<DbItemTemplate>(a.ItemTemplateID)));
+                            lootItems.AddRange(lootList.Values.Select(a => GameServer.Database.FindObjectByKey<DbItemTemplate>(a.ItemTemplateID)).Where(A => Math.Abs(A.Level - killTarget.Level) <= 3));
                         }
                         List<string> lootListsAdded = new List<string>()
                         {
@@ -335,7 +339,7 @@ namespace DOL.GS
                                 var otherNpcLootlist = LootGeneratorTemplateSets.GetLootTemplatesForName(npc.LootListID.ToLower());
                                 if (otherNpcLootlist != null && otherNpcLootlist.Values != null)
                                 {
-                                    lootItems.AddRange(otherNpcLootlist.Values.Select(a => GameServer.Database.FindObjectByKey<DbItemTemplate>(a.ItemTemplateID)));
+                                    lootItems.AddRange(otherNpcLootlist.Values.Select(a => GameServer.Database.FindObjectByKey<DbItemTemplate>(a.ItemTemplateID)).Where(A => Math.Abs(A.Level - killTarget.Level) <= 3));
                                     lootListsAdded.Add(npc.LootListID.ToLower());
                                     if (lootItems.Count > 10) break;
                                 }
@@ -486,13 +490,17 @@ namespace DOL.GS
                                 {
                                     count = 1;
                                 }
+                                else if (dbQuest.MinLevel < 5)
+                                {
+                                    count = Util.Random(2, 3);
+                                }
                                 else  if (dbQuest.MinLevel < 20)
                                 {
                                     count = Util.Random(1, 3) * 3;
                                 }
-                                else if (dbQuest.MinLevel < 5)
+                                else
                                 {
-                                    count = Util.Random(2, 3);
+                                    count = Util.Random(3, 6) * 2;
                                 }
 
                                 DbMob randomMob = null;
@@ -548,7 +556,7 @@ namespace DOL.GS
                                             break;
                                         }
                                     }
-                                }
+                                } 
                                 if (randomMob == null)
                                 {
                                     Debug($"Something went wrong getting random {checkType} between {dbQuest.MinLevel} - {dbQuest.MaxLevel} maxRange:{maxRange}");
@@ -627,13 +635,14 @@ namespace DOL.GS
                         }
                         Debug($"Generated {questName} level {dbQuest.MinLevel} - {dbQuest.MaxLevel} in {killTargetZone.Name}");
 
+                        int mult = killTarget.Name != killTarget.Name.ToLower() ? 10 : questSteps[0].RepeatNo;
                         if (dbQuest.MaxLevel < 5)
                         {
-                            dbQuest.RewardXP = (long)(GameServer.ServerRules.GetExperienceForLiving(questLevel) * stepCount * 3 * questSteps[0].RepeatNo);
+                            dbQuest.RewardXP = (long)(GameServer.ServerRules.GetExperienceForLiving(questLevel) * stepCount * 3 * mult);
                         } else
                         {
 
-                            dbQuest.RewardXP = (long)(GameServer.ServerRules.GetExperienceForLiving(questLevel) * stepCount * 2 * questSteps[0].RepeatNo);
+                            dbQuest.RewardXP = (long)(GameServer.ServerRules.GetExperienceForLiving(questLevel) * stepCount * 2 * mult);
                         }
                         /*
                         if (dbQuest.MaxLevel < 7)

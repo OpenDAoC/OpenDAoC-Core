@@ -98,7 +98,7 @@ namespace DOL.GS.GameEvents
                     {
                         Console.WriteLine($"Updated weight/price of {brokenItem.Id_nb} after {attempts} attempts");
 
-                        GameServer.Database.ExecuteNonQuery($"update DbItemTemplate set Weight = {gennedItem.Weight}, Price = {gennedItem.Price}, IsTradable = 1 where Id_nb = '{GameServer.Database.Escape(brokenItem.Id_nb)}'");
+                        GameServer.Database.ExecuteNonQuery($"update itemtemplate set Weight = {gennedItem.Weight}, Price = {gennedItem.Price}, IsTradable = 1 where Id_nb = '{GameServer.Database.Escape(brokenItem.Id_nb)}'");
                         //GameServer.Database.SaveObject(brokenItem);
                         fixeditems += 1;
                         break;
@@ -179,7 +179,7 @@ namespace DOL.GS.GameEvents
                     {
                         Console.WriteLine($"Updated weight of {brokenItem.Id_nb} after {attempts} attempts");
 
-                        GameServer.Database.ExecuteNonQuery($"update DbItemTemplate set Weight = {gennedItem.Weight} where Id_nb = '{GameServer.Database.Escape(brokenItem.Id_nb)}'");
+                        GameServer.Database.ExecuteNonQuery($"update itemtemplate set Weight = {gennedItem.Weight} where Id_nb = '{GameServer.Database.Escape(brokenItem.Id_nb)}'");
                         //GameServer.Database.SaveObject(brokenItem);
                         fixeditems += 1;
                         break;
@@ -207,7 +207,7 @@ namespace DOL.GS.GameEvents
 
             foreach (DbItemTemplate brokenItem in brokenItems)
             {
-                 GameServer.Database.ExecuteNonQuery($"update DbItemTemplate set Description = '' where Id_nb = '{GameServer.Database.Escape(brokenItem.Id_nb)}'");
+                 GameServer.Database.ExecuteNonQuery($"update itemtemplate set Description = '' where Id_nb = '{GameServer.Database.Escape(brokenItem.Id_nb)}'");
 
             }
 

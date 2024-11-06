@@ -19,7 +19,8 @@ namespace DOL.GS.Scripts.discord
                 avatarUrl: avatar,
                 tts: false
             );
-            client.SendToDiscord(msg);
+            var done = client.SendToDiscord(msg);  
+           
         }
         public static void SendEmbeddedMessage(String webhookId, String message)
         {
@@ -84,9 +85,9 @@ namespace DOL.GS.Scripts.discord
 
         }
         public static void LogDebug(string message)
-        { 
-
-            SendMessage("https://discord.com/api/webhooks/1297898605537136742/714fmHXM2ggyxv2iqekcxgAZJnUeBqCwLR82sNfufxhR843VUU-fP8iCcHV1aEmC0wvq", message, ""); 
+        {
+            string avatar = string.Empty;
+            SendMessage(Properties.DISCORD_BLACKTHORN_ERRORS_WEBHOOK, message, avatar); 
         }
     }
 }
