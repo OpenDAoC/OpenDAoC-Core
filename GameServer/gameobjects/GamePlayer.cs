@@ -84,6 +84,7 @@ namespace DOL.GS
 
         private readonly object m_LockObject = new();
         public new PlayerMovementComponent movementComponent;
+        public new PlayerStyleComponent styleComponent;
 
         public ChainedActions ChainedActions { get; }
         public double SpecLock { get; set; }
@@ -885,7 +886,7 @@ namespace DOL.GS
 
             private void Quit()
             {
-                if ((eCharacterClass) _owner.CharacterClass.ID is  eCharacterClass.Necromancer && _owner.IsShade)
+                if ((eCharacterClass) _owner.CharacterClass.ID is eCharacterClass.Necromancer && _owner.IsShade)
                     _owner.Shade(false);
 
                 _owner.Out.SendPlayerQuit(false);
@@ -11407,6 +11408,8 @@ namespace DOL.GS
             // check the account for the Muted flag
             if (Client.Account.IsMuted)
                 IsMuted = true;
+
+            styleComponent.OnPlayerLoadFromDatabase();
         }
 
         /// <summary>
@@ -11497,6 +11500,7 @@ namespace DOL.GS
                         DBCharacter.Direction = loc.Heading;
                     }
                 }
+                styleComponent.OnPlayerSaveIntoDatabase();
                 GameServer.Database.SaveObject(DBCharacter);
                 Inventory.SaveIntoDatabase(InternalID);
 
@@ -14648,8 +14652,8 @@ namespace DOL.GS
         /// <param name="dbChar">The character for this player</param>
         public GamePlayer(GameClient client, DbCoreCharacter dbChar) : base()
         {
-            if (movementComponent == null)
-                movementComponent = base.movementComponent as PlayerMovementComponent;
+            movementComponent ??= base.movementComponent as PlayerMovementComponent;
+            styleComponent ??= base.styleComponent as PlayerStyleComponent;
 
             IsJumping = false;
             m_steed = new WeakRef(null);
