@@ -529,12 +529,22 @@ namespace DOL.Database
 			set { Dirty = true; m_extension = value; }
 		}
 
+		 
 		#region Bonuses
 
 		[DataElement(AllowDbNull = false)]
 		public int Bonus
         {
-			get { return (int)Math.Round((35.0 / 50.0) * (Level / 5.0)) * 5; }
+			get {
+				//bool isArmor = Object_Type >= 31 && Object_Type <= 38;
+				//bool isWeapon = Object_Type >= 31 && Object_Type <= 38;
+
+                if (Object_Type >= 2 && Object_Type <= 48)
+				{
+					return (int)Math.Round((35.0 / 50.0) * (Level / 5.0)) * 5;
+				}
+				return m_bonus;
+			}
 			set { Dirty = true; m_bonus = value; }
 		}
 

@@ -211,12 +211,10 @@ namespace DOL.GS
                             continue;
                         }
                         byte questLevel = killTarget.Level;
-                        Debug($"KillTArget {killTarget.Name} Level {killTarget.Level}");
-
-
+                        Debug($"KillTArget {killTarget.Name} Level {killTarget.Level}"); 
                         //questlvl = 20
                         // 16-21
-                        byte minLevel = (byte)(questLevel - 4);
+                        byte minLevel = (byte)(questLevel - 3);
                         byte maxLevel = (byte)(questLevel);
                         if (questLevel < 10)
                         {
@@ -348,7 +346,7 @@ namespace DOL.GS
                         lootItems = lootItems.OrderBy(a => System.Guid.NewGuid().ToString()).ToList();
                         Console.WriteLine($"Lootlist! {lootItems.Count} items");
                         List<DbItemTemplate> addedItems = new List<DbItemTemplate>();
-                        foreach (var item in lootItems)
+                        foreach (var item in lootItems.OrderBy(a => System.Guid.NewGuid().ToString()))
                         {
                             if (GlobalConstants.IsArmor(item.Object_Type))
                             {
@@ -653,8 +651,15 @@ namespace DOL.GS
                         else
                         {
                             dbQuest.RewardXP = (long)(GameServer.ServerRules.GetExperienceForLiving(dbQuest.MaxLevel - 1) * stepCount * 10);
-                        }*/
-                        dbQuest.RewardMoney = (dbQuest.MaxLevel * dbQuest.MaxLevel * 9) * 10;
+                        }*/  
+                        int moneyLvl = questLevel + 1;
+                        if (moneyLvl < 1) moneyLvl = 1;
+                        int minLoot = 2 + ((moneyLvl * moneyLvl * moneyLvl) >> 3);
+
+                        long moneyCount = minLoot + Util.Random(minLoot >> 1);
+                        moneyCount = (long)((double)moneyCount * ServerProperties.Properties.MONEY_DROP);
+                        moneyCount = moneyCount * mult;
+                        dbQuest.RewardMoney = moneyCount;
 
                         //  Debug("Story " + dbQuest.StoryText);
                         string uuid = System.Guid.NewGuid().ToString().Replace("-", "");

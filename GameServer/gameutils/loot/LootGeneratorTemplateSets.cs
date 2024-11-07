@@ -178,7 +178,7 @@ namespace DOL.GS
                                 listItems.Add(new LootListSetItem()
                                 {
                                     Item = drop,
-                                    Realm = lootTemplate.Realm,
+                                    Realm = (byte)drop.Realm,
                                     LastDropTime = GameLoop.GameLoopTime
                                 });
 

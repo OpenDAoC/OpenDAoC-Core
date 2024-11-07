@@ -713,12 +713,12 @@ namespace DOL.GS.ServerRules
 
 			if ((eObjectType)item.Object_Type != eObjectType.Thrown && (eObjectType)item.Object_Type != eObjectType.Arrow)
 			{
-				if ((item.SPD_ABS <= 20 || item.SPD_ABS >= 60) && item.Object_Type >= (int)eObjectType._FirstWeapon && item.Object_Type <= (int)eObjectType._LastWeapon)
+				if ((item.SPD_ABS <= 20 || item.SPD_ABS >= 62) && item.Object_Type >= (int)eObjectType._FirstWeapon && item.Object_Type <= (int)eObjectType._LastWeapon)
 				{
 					WebhookMessage.LogDebug($"{living.Name} trying to equip broken item {item.Name}");
 					if (player !=null)
 					{
-						player.Out.SendMessage($"This item is broken and not equipable!", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+						player.Out.SendMessage($"${item.Name} is broken and not equipable!", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
 					}
 
                     return false;
@@ -2712,7 +2712,7 @@ namespace DOL.GS.ServerRules
 
 				if (npcTemplate != null)
 				{
-					npc.LoadTemplate(npcTemplate);
+					npc.LoadTemplate(npcTemplate);	
 				}
 				else
 				{

@@ -713,7 +713,15 @@ namespace DOL.Database
 		}
 		public virtual int Bonus
         {
-            get { return (int)Math.Round((35.0 / 50.0) * (Level / 5.0)) * 5; }
+			get
+			{
+				if (Object_Type >= 2 && Object_Type <= 48)
+				{
+					return (int)Math.Round((35.0 / 50.0) * (Level / 5.0)) * 5;
+				}
+				return Template.Bonus;
+			
+			}
             set { Template.Bonus = value; }
 		}
 		public virtual int Bonus1

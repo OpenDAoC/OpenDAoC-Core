@@ -64,14 +64,7 @@ namespace DOL.Database
 				m_count = value;
 			}
         }
-
-        [DataElement(AllowDbNull = false)]
-        public byte Realm
-        {
-			get;
-			set;
-        }
-
+		 
 
         [DataElement(AllowDbNull = false)]
         public string System
