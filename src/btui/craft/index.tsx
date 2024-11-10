@@ -282,7 +282,7 @@ useEffect(() => {
       setCraftingItem(null);
       setPercentage(0)
     } else {
-      await craftItem(selectedItem.id_nb, countToCraft)
+      await craftItem(selectedItem.id_nb, chosenCraftSkill, countToCraft)
       getInventoryItems();
     }
   }
@@ -585,7 +585,7 @@ useEffect(() => {
               </button>
             </div>
             <button disabled={selectedRecipe?.buyButtonDisabled} onClick={onBuyIngredients} className='ml-4 px-4 py-1 baseButton text-xs'>Buy Ingredients</button>
-            <DAoCButton disabled={!selectedRecipe?.buyButtonDisabled} onClick={onClickCraft} className='ml-4 w-32'>{craftingItem ? 'Cancel' : 'Craft'}</DAoCButton>
+            <DAoCButton disabled={!selectedRecipe?.buyButtonDisabled} onClick={() => onClickCraft()} className='ml-4 w-32'>{craftingItem ? 'Cancel' : 'Craft'}</DAoCButton>
           </div>
 
 

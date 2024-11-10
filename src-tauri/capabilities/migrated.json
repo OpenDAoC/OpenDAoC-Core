@@ -116,6 +116,7 @@
     "shell:default",
     "updater:default",
     "shell:default",
+    "updater:default",
     "updater:default"
   ]
 }

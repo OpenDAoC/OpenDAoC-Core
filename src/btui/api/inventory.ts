@@ -1,6 +1,7 @@
 import { CONFIG } from "../../config";
 import { getBTToken } from "../../main";
 import { httpGet, httpPost } from "../../http/http";
+import { eCraftingSkill } from "../../util";
 
 export const getInventoryItems = async () => { 
     console.log("GetInventoryItems called", await getBTToken());
@@ -16,10 +17,11 @@ export const buyIngredients = async (missingIngredients: Array<any>) => {
         ingredients: missingIngredients
     });
 }
-export const craftItem = async (craftItemId: string, count: number) => {
+export const craftItem = async (craftItemId: string, chosenCraftSkill: eCraftingSkill, count: number) => {
 
     return await httpPost(`http://${CONFIG.SERVER_IP}:5000/craft-item`, {
         id_nb: craftItemId,
+        crafting_skill_type: chosenCraftSkill,
         count
     });
 }
