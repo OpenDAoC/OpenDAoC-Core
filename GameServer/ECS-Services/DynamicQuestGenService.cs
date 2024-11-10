@@ -187,7 +187,13 @@ namespace DOL.GS
                     if (zoneIgnoreList.Contains(zone.ID)) continue;
                     int currentZoneQuestCount = allDbQuests.Where(a => questIdXMetadata.ContainsKey(a.ID) && questIdXMetadata[a.ID].ZoneID == zone.ID).ToList().Count;
                     Debug($"Zone {zone.Description} currently has {currentZoneQuestCount} quests {potentialStepNPCs?.Count} potentialStepNPCs");
-                    for (int questPerZone = currentZoneQuestCount; questPerZone <= 20; questPerZone++)
+
+                    int maxQuestsPerZone = 15;
+                    if (zone.IsDungeon)
+                    {
+                        maxQuestsPerZone = 3;
+                    }
+                    for (int questPerZone = currentZoneQuestCount; questPerZone <= maxQuestsPerZone; questPerZone++)
                     {
                         if (addedQuests >= 5) { Debug($"Generated max, break"); finish = true; break; }
 
@@ -351,7 +357,7 @@ namespace DOL.GS
                             if (GlobalConstants.IsArmor(item.Object_Type))
                             {
                                 int currentArmorCount = addedItems.Where(a => GlobalConstants.IsArmor(item.Object_Type)).ToList().Count;
-                                if (currentArmorCount < 2)
+                                if (currentArmorCount < 1)
                                 {
                                     addedItems.Add(item);
                                 }
@@ -359,14 +365,14 @@ namespace DOL.GS
                             {
 
                                 int currentWeaponCount = addedItems.Where(a => GlobalConstants.IsWeapon(item.Object_Type)).ToList().Count;
-                                if (currentWeaponCount < 2)
+                                if (currentWeaponCount < 1)
                                 {
                                     addedItems.Add(item);
                                 }
                             } else if (item.Object_Type == (int)eObjectType.Magical)
                             {
                                 int currentJewelryCount = addedItems.Where(a => a.Object_Type == (int)eObjectType.Magical).ToList().Count;
-                                if (currentJewelryCount < 2)
+                                if (currentJewelryCount < 1)
                                 {
                                     addedItems.Add(item);
                                 }
@@ -490,22 +496,22 @@ namespace DOL.GS
                                 }
                                 else if (dbQuest.MinLevel < 5)
                                 {
-                                    count = Util.Random(2, 3);
+                                    count = Util.Random(3, 5);
                                 }
                                 else  if (dbQuest.MinLevel < 20)
                                 {
-                                    count = Util.Random(1, 3) * 3;
+                                    count = Util.Random(2, 3) * 3;
                                 }
                                 else
                                 {
-                                    count = Util.Random(3, 6) * 2;
+                                    count = Util.Random(5, 10) * 2;
                                 }
 
                                 DbMob randomMob = null;
                                 if (i == 1)
                                 {
                                     randomMob = killTarget;
-                                }
+                                } 
                                 string checkType = "";
                                 if (randomMob == null && Util.Chance(30)) //boss
                                 {

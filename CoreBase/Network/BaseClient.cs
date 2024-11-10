@@ -74,7 +74,7 @@ namespace DOL.Network
 
         public virtual void OnDisconnect() { }
 
-        public void Receive()
+        public virtual void Receive()
         {
             if (!Socket.Connected)
                 return;

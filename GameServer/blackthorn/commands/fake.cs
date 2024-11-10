@@ -53,6 +53,11 @@ namespace DOL.GS.Commands
         {
         }
         public override eClientState ClientState { get => eClientState.Playing; }
+
+        public override void Receive()
+        {
+
+        }
     }
 
     public class FakePlayer : BTPlayer

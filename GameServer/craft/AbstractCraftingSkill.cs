@@ -1077,8 +1077,7 @@ namespace DOL.GS
                 return eEnhancementError.AlreadyEnhanced;
             }
             if (item.Level >= 45)
-            {
-				Console.WriteLine("Too high");
+            { 
 				return eEnhancementError.ItemTooHighLevel;
 
             }
