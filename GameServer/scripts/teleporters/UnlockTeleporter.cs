@@ -193,7 +193,8 @@ namespace DOL.GS.Scripts
             var finalMessage = string.Empty;
             var message = string.Empty;
             var mess = string.Empty;
-
+            var unlockMessage = string.Empty;
+            
             message = "Greetings, " + btplayer.Name +
                       " I am able to channel energy to transport you to distant lands. \n";
             
@@ -206,16 +207,24 @@ namespace DOL.GS.Scripts
                     UnlockTeleporter npc = (UnlockTeleporter)WorldMgr.GetNPCsByGuild("Tir na Nog", this.Realm).FirstOrDefault(npc => npc is UnlockTeleporter);
                     dbAddTeleportLocation(btplayer, npc);
                 }
+                else
+                {
+                    //unlockMessage += "\nTo unlock the teleport location to Tir na Nog, you need to reach level 5.";
+                }
                 if (btplayer.Level >= 10 && !btplayer.ExploreList.Contains("Druim Ligen"))
                 {
                     UnlockTeleporter npc = (UnlockTeleporter)WorldMgr.GetNPCsByGuild("Druim Ligen", this.Realm)
                         .FirstOrDefault(npc => npc is UnlockTeleporter);
                     dbAddTeleportLocation(btplayer, npc);
                 }
-                if (btplayer.Level >= 10 && !btplayer.ExploreList.Contains("Druim Cain"))
+                else if (btplayer.Level >= 10 && !btplayer.ExploreList.Contains("Druim Cain"))
                 {
                     UnlockTeleporter npc = (UnlockTeleporter)WorldMgr.GetNPCsByGuild("Druim Cain", this.Realm).FirstOrDefault(npc => npc is UnlockTeleporter);
                     dbAddTeleportLocation(btplayer, npc);
+                }
+                else
+                {
+                   //unlockMessage += "\nTo unlock the teleport location to Druim Ligen and Druim Cain, you need to reach level 10.";
                 }
                 
                 
@@ -245,7 +254,7 @@ namespace DOL.GS.Scripts
                 }
             }
             
-            finalMessage = message + mess;
+            finalMessage = message + mess + unlockMessage;
             
             SayTo(player, finalMessage);
 
