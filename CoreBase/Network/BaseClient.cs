@@ -76,9 +76,6 @@ namespace DOL.Network
 
         public virtual void Receive()
         {
-            if (!Socket.Connected)
-                return;
-
             // If an async operation is running, wait for it to be completed.
             // We could work with a new `SocketAsyncEventArgs` instead, but the implementation is tricky and I don't think there would be any benefit.
             // We could also let the callback call `OnReceiveCompletion`, but the packet would be then processed outside of the game loop.
@@ -91,15 +88,16 @@ namespace DOL.Network
                 _isReceivingAsync = false;
             }
 
-            int remaining = ReceiveBuffer.Length - ReceiveBufferOffset;
+            // Must be checked after calling `OnReceiveCompletion`.
+            if (!Socket.Connected)
+                return;
 
-            if (remaining <= 0)
+            int available = ReceiveBuffer.Length - ReceiveBufferOffset;
+
+            if (available <= 0)
             {
-                if (remaining == 0)
-                    return;
-
                 if (log.IsErrorEnabled)
-                    log.Error($"Disconnecting client because of receive buffer overflow. (Client: {this})");
+                    log.Error($"Disconnecting client because of receive buffer overflow. (Client: {this}) (Available: {available})");
 
                 Disconnect();
                 return;
@@ -107,7 +105,7 @@ namespace DOL.Network
 
             try
             {
-                _receiveArgs.SetBuffer(ReceiveBufferOffset, ReceiveBuffer.Length - ReceiveBufferOffset);
+                _receiveArgs.SetBuffer(ReceiveBufferOffset, available);
 
                 if (Socket.ReceiveAsync(_receiveArgs))
                 {

@@ -99,6 +99,7 @@ namespace DOL.GS
                     case GameClient.eClientState.Playing:
                     {
                         Receive(client);
+                        CheckHardTimeout(client);
 
                         GamePlayer player = client.Player;
 
@@ -313,7 +314,7 @@ namespace DOL.GS
 
         public static List<GameClient> GetClients<T>(CheckClientAction<T> action, T actionArgument)
         {
-            List<GameClient> players = new();
+            List<GameClient> clients = new();
 
             using (_lock)
             {
@@ -325,11 +326,11 @@ namespace DOL.GS
                         continue;
 
                     if (action?.Invoke(client, actionArgument) != false)
-                        players.Add(client);
+                        clients.Add(client);
                 }
             }
 
-            return players;
+            return clients;
         }
 
         public static GamePlayer GetPlayerByExactName(string playerName)
@@ -475,19 +476,13 @@ namespace DOL.GS
 
         public static GameClient GetClientFromId(int id)
         {
-            // Since we want to avoid locks, `_clients` may change, so we can't check for count first.
-            // This should be fine unless for some reason a client keeps sending wrong IDs.
-            try
-            {
-                using (_lock)
-                {
-                    _lock.EnterReadLock();
-                    return _clients[id - 1];
-                }
-            }
-            catch
-            {
+            if (--id < 0)
                 return null;
+
+            using (_lock)
+            {
+                _lock.EnterReadLock();
+                return id < _clients.Count ? _clients[id] : null;
             }
         }
 
