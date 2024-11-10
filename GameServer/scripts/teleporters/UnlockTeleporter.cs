@@ -111,7 +111,7 @@ namespace DOL.GS.Scripts
         private void dbAddTeleportLocation(BTPlayer player, UnlockTeleporter npc)
         {
             
-            if (!player.ExploreList.Contains(this.InternalID))
+            if (!player.ExploreList.Contains(npc.InternalID))
             {
                 Console.WriteLine("New Teleport Exploration!");
                 DBPlayerExplored dbEntity = new DBPlayerExplored()
@@ -194,35 +194,31 @@ namespace DOL.GS.Scripts
             var message = string.Empty;
             var mess = string.Empty;
 
-            message = "Greetings, " + player.Name +
+            message = "Greetings, " + btplayer.Name +
                       " I am able to channel energy to transport you to distant lands. \n";
             
             dbAddTeleportLocation(btplayer, this);
             
             if (this.Realm == eRealm.Hibernia)
             {
-                switch (btplayer.Level)
+                if (btplayer.Level >= 5 && !btplayer.ExploreList.Contains("Tir na Nog"))
                 {
-                    case >= 5 when !btplayer.ExploreList.Contains("Tir na Nog"):
-                    {
-                        UnlockTeleporter npc = (UnlockTeleporter)WorldMgr.GetNPCsByGuild("Tir na Nog", this.Realm).FirstOrDefault(npc => npc is UnlockTeleporter);
-                        dbAddTeleportLocation(btplayer, npc);
-                        break;
-                    }
-                    case >= 10 when !btplayer.ExploreList.Contains("Druim Ligen"):
-                    {
-                        UnlockTeleporter npc = (UnlockTeleporter)WorldMgr.GetNPCsByGuild("Druim Ligen", this.Realm).FirstOrDefault(npc => npc is UnlockTeleporter);
-                        dbAddTeleportLocation(btplayer, npc);
-                        break;
-                    }
-                    case >= 10 when !btplayer.ExploreList.Contains("Druim Cain"):
-                    {
-                        UnlockTeleporter npc = (UnlockTeleporter)WorldMgr.GetNPCsByGuild("Druim Cain", this.Realm).FirstOrDefault(npc => npc is UnlockTeleporter);
-                        dbAddTeleportLocation(btplayer, npc);
-                        break;
-                    }
+                    UnlockTeleporter npc = (UnlockTeleporter)WorldMgr.GetNPCsByGuild("Tir na Nog", this.Realm).FirstOrDefault(npc => npc is UnlockTeleporter);
+                    dbAddTeleportLocation(btplayer, npc);
                 }
-
+                if (btplayer.Level >= 10 && !btplayer.ExploreList.Contains("Druim Ligen"))
+                {
+                    UnlockTeleporter npc = (UnlockTeleporter)WorldMgr.GetNPCsByGuild("Druim Ligen", this.Realm)
+                        .FirstOrDefault(npc => npc is UnlockTeleporter);
+                    dbAddTeleportLocation(btplayer, npc);
+                }
+                if (btplayer.Level >= 10 && !btplayer.ExploreList.Contains("Druim Cain"))
+                {
+                    UnlockTeleporter npc = (UnlockTeleporter)WorldMgr.GetNPCsByGuild("Druim Cain", this.Realm).FirstOrDefault(npc => npc is UnlockTeleporter);
+                    dbAddTeleportLocation(btplayer, npc);
+                }
+                
+                
                 if (btplayer.ExploreList.Count >= 1)
                 {
                     foreach (string location in hibLocationsToCheck)
