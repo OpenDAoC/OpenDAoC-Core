@@ -224,8 +224,7 @@ namespace DOL.GS
                         }
                         if (lootTemplatesToDrop != null)
                         {
-                            loot.ItemListCount = lootTemplatesToDrop.Count;
-                            List<DbLootTemplate> timedDrops = new List<DbLootTemplate>();
+                            loot.ItemListCount = lootTemplatesToDrop.Count; 
 
                    
                             long dropChan = 0;
@@ -257,118 +256,16 @@ namespace DOL.GS
                                         lootChance = (int)(lootChance * percentageBoost);
                                     }
 
-                                    if (lootChance < 0)
-                                    {
-                                        timedDrops.Add(lootTemplate);
-                                    }
-                                    else if (lootChance == 100)
+                                    if (lootChance == 100)
                                     {
                                         loot.AddFixed(drop, lootTemplate.Count);
                                     }
                                     else
                                     {
-                                        loot.AddRandom(lootChance, drop, 1);
+                                        loot.AddRandom(lootChance, drop, lootTemplate.Count);
                                     }
                                 }
-                            }
-
-                            if (timedDrops.Count > 0)
-                            {
-                                DbLootTemplate
-                                    lootTemplate =
-                                        timedDrops[
-                                            Util.Random(timedDrops.Count - 1)]; //randomly pick one available drop
-
-                                lock (player._xpGainersLock)
-                                {
-                                    DbItemTemplate drop =
-                                        GameServer.Database.FindObjectByKey<DbItemTemplate>(lootTemplate
-                                            .ItemTemplateID);
-                                    int dropCooldown =
-                                        lootTemplate.Chance * -1 * 60 * 1000; //chance time in minutes
-                                    long tempProp =
-                                        player.TempProperties.GetProperty<long>(XPItemKey); //check if our loot has dropped for player
-                                    List<string> itemsDropped =
-                                        player.TempProperties
-                                            .GetProperty<List<string>>(
-                                                XPItemDroppersKey); //check our list of dropped monsters
-                                    if (itemsDropped == null) itemsDropped = new List<string>();
-                                    GamePlayer GroupedTimerToUse = null;
-
-                                    if (player.Group != null)
-                                        GroupedTimerToUse =
-                                            CheckGroupForValidXpTimer(XPItemKey, dropCooldown, player);
-
-                                    //if we've never dropped an item, or our cooldown is up, drop an item
-                                    if (tempProp == 0 ||
-                                        tempProp + dropCooldown < GameLoop.GameLoopTime)
-                                    {
-                                        long nextDropTime = GameLoop.GameLoopTime;
-
-                                        /*
-                                        AccountXRealmLoyalty realmLoyalty =
-                                            DOLDB<AccountXRealmLoyalty>.SelectObject(DB.Column("AccountID")
-                                                .IsEqualTo(player.Client.Account.ObjectId)
-                                                .And(DB.Column("Realm").IsEqualTo(player.Realm)));*/
-                                        var realmLoyalty = LoyaltyManager.GetPlayerRealmLoyalty(player);
-                                        if (realmLoyalty != null && realmLoyalty.Days > 0)
-                                        {
-                                            int tmpLoyal = realmLoyalty.Days > 30
-                                                ? 30
-                                                : realmLoyalty.Days;
-                                            nextDropTime -=
-                                                tmpLoyal *
-                                                1000; //reduce cooldown by 1s per loyalty day up to 30s cap
-                                        }
-
-                                        var numRelics = RelicMgr.GetRelicCount(player.Realm);
-                                        if (numRelics > 0) nextDropTime -= 10000 * numRelics;
-
-                                        loot.AddFixed(drop, lootTemplate.Count);
-                                        player.TempProperties.SetProperty(XPItemKey, nextDropTime);
-
-                                        itemsDropped.Clear();
-                                        player.TempProperties.SetProperty(XPItemDroppersKey, itemsDropped);
-                                    }
-                                    else if (GroupedTimerToUse != null)
-                                    {
-                                        long nextDropTime = GameLoop.GameLoopTime;
-                                        /*
-                                        AccountXRealmLoyalty realmLoyalty =
-                                            DOLDB<AccountXRealmLoyalty>.SelectObject(DB.Column("AccountID")
-                                                .IsEqualTo(GroupedTimerToUse.Client.Account.ObjectId)
-                                                .And(DB.Column("Realm").IsEqualTo(player.Realm)));*/
-                                        var realmLoyalty = LoyaltyManager.GetPlayerRealmLoyalty(GroupedTimerToUse);
-                                        if (realmLoyalty != null && realmLoyalty.Days > 0)
-                                        {
-                                            int tmpLoyal = realmLoyalty.Days > 30
-                                                ? 30
-                                                : realmLoyalty.Days;
-                                            nextDropTime -=
-                                                tmpLoyal *
-                                                1000; //reduce cooldown by 1s per loyalty day up to 30s cap
-                                        }
-
-                                        loot.AddFixed(drop, lootTemplate.Count);
-                                        GroupedTimerToUse.TempProperties.SetProperty(XPItemKey, nextDropTime);
-
-                                        itemsDropped.Clear();
-                                        GroupedTimerToUse.TempProperties.SetProperty(XPItemDroppersKey,
-                                            itemsDropped);
-                                    }
-                                    //else if this drop cycle has not seen this item, reduce global cooldown
-                                    else if (!itemsDropped.Contains(drop.Name))
-                                    {
-                                        itemsDropped.Add(drop.Name);
-                                        tempProp -= 20 * 1000; //take 20 seconds off cooldown
-                                        player.TempProperties.SetProperty(XPItemKey, tempProp);
-                                        player.TempProperties.SetProperty(XPItemDroppersKey, itemsDropped);
-                                        tmp = tempProp;
-                                        dropChan = dropCooldown;
-                                    }
-                                }
-                            }
-
+                            } 
                             if (tmp > 0 && dropChan > 0)
                             {
                                 long timeDifference = GameLoop.GameLoopTime - (tmp + dropChan);

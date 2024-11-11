@@ -132,14 +132,20 @@ namespace DOL.GS.API
                 username = username.ToLower();
                 string password = request.password;
                 string version = "";
+
+
+                bool creatingCharacter = false;
                 try
                 {
                     version = request.version;
+                    creatingCharacter = request.creatingCharacter;
+
                 }
                 catch (Exception e)
                 {
 
                 }
+                Console.WriteLine($"creatingCharacter: {creatingCharacter}");
                 if (string.IsNullOrEmpty(version))
                 {
                     version = "0.0.0";
@@ -216,12 +222,46 @@ namespace DOL.GS.API
                     });
                     return;
                 }
+
+                DbCoreCharacter charCreationCharacter = null;
+                if (creatingCharacter)
+                {
+                    Console.WriteLine("Creatnig fake character");
+                    charCreationCharacter = new DbCoreCharacter()
+                    {
+                        Name = $"{System.Guid.NewGuid().ToString().Replace("-", "").Substring(0, 10)}",
+                        AccountName = playerAccount.Name,
+                        Realm = 1,
+                        Race = (int)eRace.Briton,
+                        CreationModel = 32,
+                        CurrentModel = 32,
+                        MaxSpeed =  0,
+                        Dirty = true,
+                        Level= 1,
+                        AccountSlot = 100,
+                        Gender = (int)eGender.Male,
+                        CreationDate = DateTime.UtcNow,
+                        Region = 1,
+                        Xpos = 566021,
+                        Ypos = 512041,
+                        Zpos = 2337,
+                    };
+                    charCreationCharacter.AccountSlot = 0 + charCreationCharacter.Realm * 100;
+                    Console.WriteLine(" ");
+                    Console.WriteLine($"name: {charCreationCharacter.Name}");
+                    Console.WriteLine(" ");
+                    Console.WriteLine(" ");
+                    Console.WriteLine(" ");
+                    GameServer.Database.AddObject(charCreationCharacter);
+                }
                
    
                 await c.Response.WriteAsJsonAsync(new
                 {
                     success = true,
-                    token
+                    token,
+                    createdCharacter = charCreationCharacter?.Name,
+                    createdCharacterRealm = charCreationCharacter?.Realm
                 });
             });
             api.MapPost("/searchmarket", async c =>

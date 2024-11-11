@@ -3287,18 +3287,30 @@ namespace DOL.GS
 		/// </summary>
 		protected readonly object m_respawnTimerLock = new object();
 
-		/// <summary>
-		/// The Respawn Interval of this mob in milliseconds
-		/// </summary>
-		public virtual int RespawnInterval
+
+		CacheValue<int> m_PlayersInRadiusCache = new CacheValue<int>();
+
+        /// <summary>
+        /// The Respawn Interval of this mob in milliseconds
+        /// </summary>
+        public virtual int RespawnInterval
 		{
 			get
 			{
 				if (m_respawnInterval < 0) return m_respawnInterval;
 
+				int nearbyPlayers = m_PlayersInRadiusCache.GetOrUpdate(() =>
+				{
+					if (this.CurrentZone.IsDungeon)
+					{
+						return this.CurrentZone.GetPlayersOfZone().Count;
+					}
+					return this.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE).Count;
+				}, 30);
 
-				int spawnSeconds = this.CurrentZone.IsDungeon ? 600 : 300;
-				spawnSeconds = spawnSeconds - (this.CurrentZone.PlayerCount * 30);
+
+                int spawnSeconds = this.CurrentZone.IsDungeon ? 360 : 330;
+				spawnSeconds = spawnSeconds - (nearbyPlayers * 30);
 				if (spawnSeconds < 180) spawnSeconds = 180;
 
 				if (this.IsNamed)

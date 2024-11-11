@@ -828,7 +828,7 @@ namespace DOL.GS
 
             Point3D killTargetPoint = new Point3D(killTarget.X, killTarget.Y, killTarget.Z);
           
-            questGiver = potentialGivers.FirstOrDefault(a => new Point3D(a.X, a.Y, a.Z).GetDistanceTo(killTargetPoint) < maxDistance &&
+            questGiver = potentialGivers.OrderBy(a => System.Guid.NewGuid().ToString()).FirstOrDefault(a => new Point3D(a.X, a.Y, a.Z).GetDistanceTo(killTargetPoint) < maxDistance &&
                     allDbQuests.Where(q => q.StartObjectID == a.ObjectId && RangesOverlap(q.MinLevel, q.MaxLevel, minLevel, maxLevel)).ToList().Count < 3);
             return questGiver;
         }

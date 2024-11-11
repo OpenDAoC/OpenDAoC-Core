@@ -66,6 +66,11 @@ namespace DOL.GS
         [StringValue("LevelUp")]
         LevelUp = 11
     }
+    public enum BTPlayerType : int
+    {
+        Normal = 0,
+        CreatingCharacter = 1
+    }
     public class BTPlayer : GamePlayer
     {
         public bool IsTesting
@@ -73,6 +78,11 @@ namespace DOL.GS
             get;
             set;
         }
+        public BTPlayerType BTPlayerType
+        {
+            get;
+            set;
+        } = BTPlayerType.Normal;
         public ThidParticipant ThidParticipant
         {
             get;
