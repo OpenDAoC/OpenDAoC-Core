@@ -728,5 +728,45 @@ namespace DOL.GS
         }
 
         #endregion
+
+        public List<GamePlayer> GetPlayersOfZone()
+        {
+            if (!_initialized)
+                InitializeZone();
+
+            List<GamePlayer> list = new(); 
+
+            GamePlayer currentPlayer;
+            try
+            {
+                foreach (SubZone subZone in _subZones)
+                {
+                    foreach (LinkedListNode<GameObject> node in subZone[eGameObjectType.PLAYER])
+                    {
+                        currentPlayer = (GamePlayer)node.Value;
+                        list.Add(currentPlayer);
+
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                log.Error("GetPlayersOfZone: Caught Exception for zone " + Description + ".", ex);
+            }
+
+            return list;
+        }
+
+        /// <summary>
+        /// Cached for 30s
+        /// </summary>
+        public int PlayerCount
+        {
+            get
+            {
+                return BTCache.GetOrUpdate($"zone_{this.ID}_playercount", () => GetPlayersOfZone().Count, 30);
+            }
+        }
+
     }
 }

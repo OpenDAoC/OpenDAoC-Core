@@ -3296,11 +3296,16 @@ namespace DOL.GS
 			{
 				if (m_respawnInterval < 0) return m_respawnInterval;
 
+
+				int spawnSeconds = this.CurrentZone.IsDungeon ? 600 : 300;
+				spawnSeconds = spawnSeconds - (this.CurrentZone.PlayerCount * 30);
+				if (spawnSeconds < 180) spawnSeconds = 180;
+
 				if (this.IsNamed)
 				{
-					return (1000 * 60 * 4);
+					return (spawnSeconds * 1000) * 2;
                 }
-				return 180000;
+				return spawnSeconds * 1000;
 
                 /*
 				if (m_respawnInterval > 0 || m_respawnInterval < 0)
