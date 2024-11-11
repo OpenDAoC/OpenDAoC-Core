@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations.Schema;
 using System.Linq;
 using DOL.Database;
 using DOL.GS.Housing;
@@ -21,17 +22,7 @@ namespace DOL.GS.Scripts
             "Adribard's Retreat",
             "Yarley's Farm"
         };
-        public List<string> StarterLocationsHib = new List<string>
-        {
-            "Mag Mell",
-            "Connla",
-            "Howth",
-            "Ardee",
-            "Tir na mBeo",
-            "Ardagh",
-            "Innis Carthaig"
-        };
-        
+
         public List<string> StarterLocationsMid = new List<string>
         {
             "Mularn",
@@ -41,9 +32,7 @@ namespace DOL.GS.Scripts
             "Fort Atla",
             "West Skona"
         };
-        public List<string> TeleportUnlockAlbList { get;   set; }
-        public List<string> TeleportUnlockHibList { get;   set; }
-        public List<string> TeleportUnlockMidList { get;   set; }
+
         /// <summary>
         /// The type of teleporter; this is used in order to be able to handle
         /// identical TeleportIDs differently, depending on the actual teleporter.
@@ -118,7 +107,71 @@ namespace DOL.GS.Scripts
         {
             get { return true; }
         }
+
+        private void dbAddTeleportLocation(BTPlayer player, UnlockTeleporter npc)
+        {
+            
+            if (!player.ExploreList.Contains(npc.InternalID))
+            {
+                Console.WriteLine("New Teleport Exploration!");
+                DBPlayerExplored dbEntity = new DBPlayerExplored()
+                {
+                    PlayerID = player.DBCharacter.ObjectId,
+                    EntityID = npc.InternalID,
+                    Type = "teleport",
+                    Dirty = true
+                };
+                if (GameServer.Database != null)
+                {
+                    GameServer.Database.AddObject(dbEntity);
+                    player.ExploreList.Add(npc.InternalID); 
+                    player.Out.SendMessage(
+                        $"You have unlocked {npc.GuildName} teleport location.",
+                        PacketHandler.eChatType.CT_ScreenCenter,
+                        PacketHandler.eChatLoc.CL_SystemWindow);
+                }
+                else
+                {
+                    Console.WriteLine("GameServer.Database is null, cannot add DBPlayerExplored entity.");
+                }
+            }
+            else if (player.ExploreList == null)
+            {
+                Console.WriteLine("btplayer.ExploreList is null.");
+            }
+        }
+        void AddLocationIfUnlocked(string location, BTPlayer btplayer)
+        {
+            UnlockTeleporter npc = (UnlockTeleporter)WorldMgr.GetNPCsByGuild(location, this.Realm).FirstOrDefault(n => n is UnlockTeleporter);
+            if (npc != null)
+            {
+                dbAddTeleportLocation(btplayer, npc);
+            }
+        }
         
+        string GetLocationDescription(string location, BTPlayer btplayer)
+        {
+            return location switch
+            {
+                "Druim Ligen" => "[Druim Ligen] in Connacht",
+                "Druim Cain" => "[Druim Cain] in Bri Leith",
+                "Tir na Nog" => btplayer.ExploreList.Contains(WorldMgr.GetNPCsByGuild("Housing", this.Realm).FirstOrDefault(npc => npc is UnlockTeleporter)?.InternalID)
+                    ? "[Tir na Nog] our glorious capital"
+                    : "[Tir na Nog] our glorious capital,\nThe Housing teleport location is currently locked. Would you like to port to the [Entrance] of Housing to activate this location?",
+                "Housing" => btplayer.ExploreList.Contains(WorldMgr.GetNPCsByGuild("Tir na Nog", this.Realm).FirstOrDefault(npc => npc is UnlockTeleporter)?.InternalID)
+                    ? "\n\nHousing:\n\n[Entrance]\nThe welcoming entryway to the housing districts, connecting adventurers to their personal and guild spaces.\n[Personal House]\nA private retreat, customized to reflect your style and store personal belongings.\n[Guild House]\nA shared space for guild members to meet, strategize, and strengthen bonds."
+                    : "[Entrance] to the areas of [Housing],\nThe Tir na Nog teleport location is currently locked. Would you like to port to [Tir na Nog] to activate this location?",
+                "Shannon Estuary" => "[Shannon Estuary] watchtower",
+                "Mag Mell" => "[Mag Mell] in Lough Derg",
+                "Ardee" => "[Ardee] in Connacht",
+                "Tir na mBeo" => "[Tir na mBeo] in Lough Derg",
+                "Ardagh" => "[Ardagh] in Silvermine Mountains",
+                "Howth" => "[Howth] in Silvermine Mountains",
+                "Connla" => "[Connla] in Shannon Estuary",
+                "Innis Carthaig" => "[Innis Carthaig] in Lough Gur",
+                _ => location
+            };
+        }
         public override bool Interact(GamePlayer player)
         {
             BTPlayer btplayer = player as BTPlayer;
@@ -131,103 +184,77 @@ namespace DOL.GS.Scripts
             if (btplayer.Realm != this.Realm && btplayer.Client.Account.PrivLevel == 1) return false;
             
             TurnTo(btplayer, 10000);
+
             
+            var hibLocationsToCheck = new List<string> { "Druim Ligen", "Druim Cain", "Tir na Nog", "Shannon Estuary", "Mag Mell", "Connla", "Howth", "Ardee", "Tir na mBeo", "Ardagh", "Innis Carthaig", "Housing"};
+            
+            var unlockedLocations = new List<string>();
+            var lockedLocations = new List<string>();
             var finalMessage = string.Empty;
             var message = string.Empty;
             var mess = string.Empty;
-
-            message = "Greetings, " + player.Name +
-                      " I am able to channel energy to transport you to distant lands. \n\n" +
-                      "I am able to teleport you to any [town] of your choice.\n";
-           
+            var unlockMessage = string.Empty;
             
-            if (!btplayer.TeleportUnlockListID.Contains(this.InternalID))
+            message = "Greetings, " + btplayer.Name +
+                      " I am able to channel energy to transport you to distant lands. \n";
+            
+            dbAddTeleportLocation(btplayer, this);
+            
+            if (this.Realm == eRealm.Hibernia)
             {
-                Console.WriteLine("New Teleport Exploration!");
-                DbCoreCharacterXUnlockTeleport dbEntity = new DbCoreCharacterXUnlockTeleport()
+                if (btplayer.Level >= 5 && !btplayer.ExploreList.Contains("Tir na Nog"))
                 {
-                    DOLCharactersObjectId = btplayer.DBCharacter.ObjectId,
-                    DOLCharactersXUnlockTeleport_ID = this.InternalID,
-                    UnlockedTeleportName = this.GuildName,
-                    Type = "teleport",
-                    Dirty = true
-                };
-                if (GameServer.Database != null)
-                {
-                    GameServer.Database.AddObject(dbEntity);
-                    btplayer.TeleportUnlockListID.Add(this.InternalID); 
-                    btplayer.TeleportUnlockList.Add(this.GuildName);
-                    btplayer.Out.SendMessage(
-                        $"You have unlocked {this.GuildName} teleport location.",
-                        PacketHandler.eChatType.CT_ScreenCenter,
-                        PacketHandler.eChatLoc.CL_SystemWindow);
+                    UnlockTeleporter npc = (UnlockTeleporter)WorldMgr.GetNPCsByGuild("Tir na Nog", this.Realm).FirstOrDefault(npc => npc is UnlockTeleporter);
+                    dbAddTeleportLocation(btplayer, npc);
                 }
                 else
                 {
-                    Console.WriteLine("GameServer.Database is null, cannot add DbCoreCharacterXUnlockTeleport entity.");
+                    //unlockMessage += "\nTo unlock the teleport location to Tir na Nog, you need to reach level 5.";
                 }
-            }
-            else if (btplayer.TeleportUnlockListID == null)
-            {
-                Console.WriteLine("btplayer.TeleportUnlockListID is null.");
-            }
-            
-            if (this.Realm == eRealm.Hibernia && StarterLocationsHib != null && btplayer.TeleportUnlockList != null)
-            {
-                List<string> hibLocationsToCheck = new List<string> {"Druim Ligen", "Druim Cain", "Tir na Nog", "Housing", "Shannon Estuary"};
-
-                mess += "\n\nUnlocked Teleport Locations: \n\n";
-                foreach (string location in hibLocationsToCheck)
+                if (btplayer.Level >= 10 && !btplayer.ExploreList.Contains("Druim Ligen"))
                 {
-                    
-                    if (btplayer.TeleportUnlockList.Contains(location) && btplayer.TeleportUnlockListID.Contains(this.InternalID))
+                    UnlockTeleporter npc = (UnlockTeleporter)WorldMgr.GetNPCsByGuild("Druim Ligen", this.Realm)
+                        .FirstOrDefault(npc => npc is UnlockTeleporter);
+                    dbAddTeleportLocation(btplayer, npc);
+                }
+                else if (btplayer.Level >= 10 && !btplayer.ExploreList.Contains("Druim Cain"))
+                {
+                    UnlockTeleporter npc = (UnlockTeleporter)WorldMgr.GetNPCsByGuild("Druim Cain", this.Realm).FirstOrDefault(npc => npc is UnlockTeleporter);
+                    dbAddTeleportLocation(btplayer, npc);
+                }
+                else
+                {
+                   //unlockMessage += "\nTo unlock the teleport location to Druim Ligen and Druim Cain, you need to reach level 10.";
+                }
+                
+                
+                if (btplayer.ExploreList.Count >= 1)
+                {
+                    foreach (string location in hibLocationsToCheck)
                     {
-
-                        switch (location)
+                        GameNPC npc = WorldMgr.GetNPCsByGuild(location, this.Realm).FirstOrDefault(npc => npc is UnlockTeleporter);
+                        if (npc == null) continue;
+                        if(btplayer.ExploreList.Contains(npc.InternalID))
+                            unlockedLocations.Add(location);
+                        else
                         {
-                            case "Druim Ligen":
-                                mess += "[Druim Ligen] in Connacht";
-                                mess += "\n";
-                                
-                                break;
-                            case "Druim Cain":
-                                mess += "[Druim Cain] in Bri Leith"; 
-                                mess += "\n";
-                                
-                                break;
-                            case "Tir na Nog":
-                                
-                                if (!btplayer.TeleportUnlockList.Contains("Housing"))
-                                {
-                                    mess += "[Tir na Nog] our glorious capital,\n";
-                                    mess += "The Housing teleport location is currently locked. Would you like to port to the [Entrance] of Housing to activate this location?";
-                                }
-                                else
-                                {
-                                    mess += "[Tir na Nog] our glorious capital,\n";
-                                    mess += "[Entrance] to the areas of [Housing]";
-                                }
-                                mess += "\n";
-                               
-                                break;
-                            case "Shannon Estuary":
-                                mess += "[Shannon Estuary] watchtower"; 
-                                mess += "\n";
-                                
-                                break;
+                            lockedLocations.Add(location);
                         }
-                       
-                        Console.WriteLine($"The Location {location} is available in TeleportUnlockList");
                     }
-                    else
-                    {
-                        Console.WriteLine($"The Location {location} is not available in TeleportUnlockList.");
-                    }
+
+                    mess += "\n\nUnlocked Teleport Locations: \n\n";
+                    
+                }
+                 
+                mess += string.Join(",\n", unlockedLocations.Select(loc => GetLocationDescription(loc, btplayer))) + "\n";
+
+                if (lockedLocations.Count >= 1)
+                {
+                    mess += "\n\nLocked locations:\n" + string.Join(",\n", lockedLocations) + "\n";
                 }
             }
             
-            
-            finalMessage = message + mess;
+            finalMessage = message + mess + unlockMessage;
             
             SayTo(player, finalMessage);
 

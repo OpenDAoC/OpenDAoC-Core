@@ -713,8 +713,6 @@ namespace DOL.GS
             RealmHonorSkills = GameServer.Database.SelectObjects<DBCharacterXRealmHonorSkill>(DB.Column("Character_ID").IsEqualTo(ObjectID)).ToList();
 
             ExploreList = GameServer.Database.SelectObjects<DBPlayerExplored>(DB.Column("PlayerID").IsEqualTo(this.DBCharacter.ObjectId)).Select(a => a.EntityID).ToList();
-            TeleportUnlockList = GameServer.Database.SelectObjects<DbCoreCharacterXUnlockTeleport>(DB.Column("DOLCharactersObjectId").IsEqualTo(this.DBCharacter.ObjectId)).Select(a => a.DOLCharactersObjectId).ToList();
-            //TeleportUnlockListID = GameServer.Database.SelectObjects<DbCoreCharacterXUnlockTeleport>(DB.Column("UnlockedTeleportName").IsEqualTo(this.DBCharacter.ObjectId)).Select(a => a.UnlockedTeleportName).ToList();
 
         }
         public int GetRealmHonorSkillTier(ERealmHonorSkills skill)
