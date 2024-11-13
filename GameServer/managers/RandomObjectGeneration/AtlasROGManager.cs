@@ -72,6 +72,8 @@ namespace DOL.GS
             item = new GeneratedUniqueItem(realm, charclass, itemLevel);
             item.AllowAdd = true;
             item.IsTradable = true;
+            item.PackSize = 1;
+
 
             if (UseEventColors)
             {

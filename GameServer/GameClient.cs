@@ -137,9 +137,9 @@ namespace DOL.GS
         public GSPacketIn LastPositionUpdatePacketReceived { get; set; }
         public bool IsConnected { get; set; } = true;
         public int ActiveCharIndex { get; set; } = -1;
-        public long PingTime { get; set; } = GameLoop.GameLoopTime;
+        public virtual long PingTime { get; set; } = GameLoop.GameLoopTime;
         public string LocalIP { get; set; } = string.Empty;
-        public long UdpPingTime { get; set; } = GameLoop.GameLoopTime;
+        public virtual long UdpPingTime { get; set; } = GameLoop.GameLoopTime;
         public bool UdpConfirm { get; set; }
         public IPacketLib Out { get; set; }
         public PacketProcessor PacketProcessor { get; set; }

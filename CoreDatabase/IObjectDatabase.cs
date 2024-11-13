@@ -91,12 +91,15 @@ namespace DOL.Database
 		IList<TObject> SelectObjects<TObject>(WhereClause whereClause)
 			where TObject : DataObject;
 
-		/// <summary>
-		/// Retrieve a Two-Dimensional Collection of DataObjects from database based on the WhereClauseBatch with implied parameters
-		/// </summary>
-		/// <param name="whereClauseBatch">Batch of WhereClauses with implied parameters</param>
-		/// <returns>Collection of matching DataObjects</returns>
-		IList<IList<TObject>> MultipleSelectObjects<TObject>(IEnumerable<WhereClause> whereClauseBatch)
+        List<TObject> SelectObjectsRaw<TObject>(string rawWhere)
+            where TObject : DataObject;
+
+        /// <summary>
+        /// Retrieve a Two-Dimensional Collection of DataObjects from database based on the WhereClauseBatch with implied parameters
+        /// </summary>
+        /// <param name="whereClauseBatch">Batch of WhereClauses with implied parameters</param>
+        /// <returns>Collection of matching DataObjects</returns>
+        IList<IList<TObject>> MultipleSelectObjects<TObject>(IEnumerable<WhereClause> whereClauseBatch)
 			where TObject : DataObject;
 		#endregion
 		

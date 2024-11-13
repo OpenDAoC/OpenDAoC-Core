@@ -705,9 +705,28 @@ namespace DOL.Database
 			where TObject : DataObject
 		{
 			return MultipleSelectObjects<TObject>(new[] { whereClause }).First();
-		}
+        }
+        public List<TObject> SelectObjectsRaw<TObject>(string where)
+            where TObject : DataObject
+        {
+            var tableHandler = GetTableOrViewHandler(typeof(TObject));
+            if (tableHandler == null)
+            {
+                if (log.IsErrorEnabled)
+                    log.ErrorFormat("SelectObjects: DataObject Type ({0}) not registered !", typeof(TObject).FullName);
 
-		public IList<IList<TObject>> MultipleSelectObjects<TObject>(IEnumerable<WhereClause> whereClauseBatch)
+                throw new DatabaseException(string.Format("Table {0} is not registered for Database Connection...", typeof(TObject).FullName));
+            }
+
+			//	var objs = SelectObjectsRawImpl(tableHandler, where, parameters).Select(res => res.OfType<TObject>().ToArray());
+			var objs = SelectObjectsRawImpl(tableHandler, where).Select(res => res as TObject).ToList();
+
+            FillObjectRelations(objs.Select(obj => obj), false);
+
+			return objs;
+        }
+
+        public IList<IList<TObject>> MultipleSelectObjects<TObject>(IEnumerable<WhereClause> whereClauseBatch)
 			where TObject : DataObject
 		{
 			if (whereClauseBatch == null) throw new ArgumentNullException("Parameter whereClauseBatch may not be null.");
@@ -835,17 +854,18 @@ namespace DOL.Database
 		/// <returns>True if objects were deleted successfully; false otherwise</returns>
 		protected abstract IEnumerable<bool> DeleteObjectImpl(DataTableHandler tableHandler, IEnumerable<DataObject> dataObjects);
 
-		/// <summary>
-		/// Retrieve a Collection of DataObjects Sets from database filtered by Parametrized Where Expression
-		/// </summary>
-		/// <param name="tableHandler">Table Handler for these DataObjects</param>
-		/// <param name="whereExpression">Parametrized Where Expression</param>
-		/// <param name="parameters">Parameters for filtering</param>
-		/// <param name="isolation">Isolation Level</param>
-		/// <returns>Collection of DataObjects Sets matching Parametrized Where Expression</returns>
-		protected abstract IList<IList<DataObject>> SelectObjectsImpl(DataTableHandler tableHandler, string whereExpression, IEnumerable<IEnumerable<QueryParameter>> parameters, Transaction.EIsolationLevel isolation);
+        /// <summary>
+        /// Retrieve a Collection of DataObjects Sets from database filtered by Parametrized Where Expression
+        /// </summary>
+        /// <param name="tableHandler">Table Handler for these DataObjects</param>
+        /// <param name="whereExpression">Parametrized Where Expression</param>
+        /// <param name="parameters">Parameters for filtering</param>
+        /// <param name="isolation">Isolation Level</param>
+        /// <returns>Collection of DataObjects Sets matching Parametrized Where Expression</returns>
+        protected abstract IList<IList<DataObject>> SelectObjectsImpl(DataTableHandler tableHandler, string whereExpression, IEnumerable<IEnumerable<QueryParameter>> parameters, Transaction.EIsolationLevel isolation);
+        protected abstract List<DataObject> SelectObjectsRawImpl(DataTableHandler tableHandler, string whereExpression);
 
-		protected abstract IList<IList<DataObject>> MultipleSelectObjectsImpl(DataTableHandler tableHandler, IEnumerable<WhereClause> whereClauseBatch);
+        protected abstract IList<IList<DataObject>> MultipleSelectObjectsImpl(DataTableHandler tableHandler, IEnumerable<WhereClause> whereClauseBatch);
 
 		/// <summary>
 		/// Gets the number of objects in a given table in the database based on a given set of criteria. (where clause)

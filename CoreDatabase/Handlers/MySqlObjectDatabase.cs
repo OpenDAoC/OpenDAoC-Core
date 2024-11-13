@@ -647,5 +647,6 @@ namespace DOL.Database.Handlers
 			}
 			return false;
 		}
-	}
+
+    }
 }

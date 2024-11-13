@@ -401,8 +401,32 @@ namespace DOL.Database
 			
 			return dataObjects.ToArray();
 		}
+        protected override List<DataObject> SelectObjectsRawImpl(DataTableHandler tableHandler, string whereExpression)
+        {
+            var columns = tableHandler.FieldElementBindings.ToArray();
 
-		protected override IList<IList<DataObject>> MultipleSelectObjectsImpl(DataTableHandler tableHandler, IEnumerable<WhereClause> whereClauseBatch)
+            string command = null;
+			command = $"SELECT {string.Join(", ", columns.Select(col => string.Format("`{0}`", col.ColumnName)))} FROM `{tableHandler.TableName}` WHERE {whereExpression}";
+			/*
+            if (!string.IsNullOrEmpty(whereExpression))
+                command = string.Format("SELECT {0} FROM `{1}` WHERE {2}",
+                                        string.Join(", ", columns.Select(col => string.Format("`{0}`", col.ColumnName))),
+                                        tableHandler.TableName,
+                                        whereExpression);
+            else
+                command = string.Format("SELECT {0} FROM `{1}`",
+                                        string.Join(", ", columns.Select(col => string.Format("`{0}`", col.ColumnName))),
+                                        tableHandler.TableName);*/
+
+			var primary = columns.FirstOrDefault(col => col.PrimaryKey != null);
+            var dataObjects = new List<IList<DataObject>>();
+            ExecuteSelectImpl(command, reader => FillQueryResultList(reader, tableHandler, columns, primary, dataObjects));
+
+			return dataObjects.FirstOrDefault().ToList();
+        }
+
+
+        protected override IList<IList<DataObject>> MultipleSelectObjectsImpl(DataTableHandler tableHandler, IEnumerable<WhereClause> whereClauseBatch)
 		{
 			var columns = tableHandler.FieldElementBindings.ToArray();
 
@@ -678,8 +702,65 @@ namespace DOL.Database
 			}
 			while (repeat);
 		}
+        protected virtual void ExecuteSelectImpl(string query, Action<IDataReader> Reader)
+        {
 
-		protected abstract DbConnection CreateConnection(string connectionsString);
+            if (log.IsDebugEnabled)
+                log.DebugFormat("ExecuteSelectImpl: {0}", query);
+
+            using (var conn = CreateConnection(ConnectionString))
+            {
+                using (var cmd = conn.CreateCommand())
+                {
+                    try
+                    {
+                        conn.Open();
+                        long start = (DateTime.UtcNow.Ticks / 10000);
+
+						cmd.CommandText = query;
+                        cmd.Prepare();
+
+                        using (var reader = cmd.ExecuteReader())
+                        {
+                            try
+                            {
+                                Reader(reader);
+                            }
+                            catch (Exception es)
+                            {
+                                if (log.IsWarnEnabled)
+                                    log.WarnFormat("ExecuteSelectImpl: Exception in Select Callback : {2}{0}{2}{1}", es, Environment.StackTrace, Environment.NewLine);
+                            }
+                            finally
+                            {
+                                reader.Close();
+                            }
+                        } 
+                        if (log.IsDebugEnabled)
+                            log.DebugFormat("ExecuteSelectImpl: SQL Select exec time {0}ms", ((DateTime.UtcNow.Ticks / 10000) - start));
+                        else if (log.IsWarnEnabled && (DateTime.UtcNow.Ticks / 10000) - start > 500)
+                            log.WarnFormat("ExecuteSelectImpl: SQL Select took {0}ms!\n{1}", ((DateTime.UtcNow.Ticks / 10000) - start), query);
+
+                    }
+                    catch (Exception e)
+                    {
+                        if (!HandleException(e))
+                        {
+                            if (log.IsErrorEnabled)
+                                log.ErrorFormat("ExecuteSelectImpl: UnHandled Exception in Select Query \"{0}\"\n{1}", query, e);
+
+                            throw;
+                        } 
+                    }
+                    finally
+                    {
+                        CloseConnection(conn);
+                    }
+                }
+            }
+        }
+
+        protected abstract DbConnection CreateConnection(string connectionsString);
 
 		protected abstract void CloseConnection(DbConnection connection);
 		#endregion

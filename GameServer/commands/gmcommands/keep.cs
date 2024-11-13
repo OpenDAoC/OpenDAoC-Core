@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using DOL.Database;
 using DOL.GS.Keeps;
 using DOL.Language;
@@ -2588,10 +2590,86 @@ namespace DOL.GS.Commands
 
 						break;
 					}
-				#endregion Move
+                case "copy":
+                    { 
 
-					#region Default
-				default:
+                        try
+                        {
+                            byte copyId = Convert.ToByte(args[2]);
+							client.Player.Out.SendMessage($"copying {copyId}", PacketHandler.eChatType.CT_Important, PacketHandler.eChatLoc.CL_ChatWindow);
+							DbKeep toCopy = GameServer.Database.SelectObject<DbKeep>(DB.Column("KeepID").IsEqualTo(copyId));
+							if (toCopy == null)
+							{
+								return;
+							}
+							int newKeepID = 0;
+							var allKeeps = GameServer.Database.SelectAllObjects<DbKeep>().ToList();
+							for (int i = 0; i <= 1000;i++)
+							{
+								if (!allKeeps.Exists(b => b.KeepID == i))
+								{
+									newKeepID = i;
+									break;
+								}
+							}
+							List<DbKeepComponent> toCopyComponents = GameServer.Database.SelectObjects<DbKeepComponent>(DB.Column("KeepID").IsEqualTo(copyId)).ToList();
+							foreach (var component in toCopyComponents)
+							{
+								DbKeepComponent newComponent = new DbKeepComponent()
+								{
+									KeepID = newKeepID,
+									X = component.X,
+									Y = component.Y,
+									Heading = component.Heading,
+									Health = component.Health,
+									Skin = component.Skin,
+									ID = component.ID,
+									Dirty = true,
+                                };
+								GameServer.Database.AddObject(newComponent);
+							}
+                            DbKeep keep = new DbKeep(toCopy.CreateInfo) ;
+                            keep.Name = toCopy.Name;
+                            keep.KeepID = newKeepID;
+                            keep.Level = 0;
+                            keep.Region = client.Player.CurrentRegionID;
+                            keep.X = client.Player.X;
+                            keep.Y = client.Player.Y;
+                            keep.Z = client.Player.Z;
+                            keep.Heading = client.Player.Heading;
+                            keep.BaseLevel = toCopy.Level;
+                            GameServer.Database.AddObject(keep);
+
+
+                            GameKeep k = new GameKeep();
+                            k.Load(keep);
+							  
+                            client.Player.TempProperties.SetProperty(TEMP_KEEP_LAST, k);
+                            DisplayMessage(client, LanguageMgr.GetTranslation(client.Account.Language, "GMCommands.Keep.FastCreate.KeepCreated"));
+
+                            //send the creation packets
+                            foreach (GamePlayer otherPlayer in ClientService.GetPlayersOfRegion(client.Player.CurrentRegion))
+                            {
+                                otherPlayer.Out.SendKeepInfo(k);
+
+                                foreach (GameKeepComponent keepComponent in k.KeepComponents)
+                                    otherPlayer.Out.SendKeepComponentInfo(keepComponent);
+                            }
+
+                            GameServer.KeepManager.RegisterKeep(k.KeepID, k);
+
+                        }
+                        catch
+                        {
+                            DisplayMessage(client, "/keep copy id");
+                        }
+
+                        break;
+                    }
+                #endregion Move
+
+                #region Default
+                default:
 					{
 						DisplaySyntax(client);
 						break;

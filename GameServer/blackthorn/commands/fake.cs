@@ -58,7 +58,21 @@ namespace DOL.GS.Commands
         {
 
         }
-       
+        public override long PingTime
+        {
+            get
+            {
+                return GameLoop.GameLoopTime;
+            }
+        }
+        public override long UdpPingTime
+        {
+            get
+            {
+                return GameLoop.GameLoopTime;
+            }
+        }
+
     }
 
     public class FakePlayer : BTPlayer

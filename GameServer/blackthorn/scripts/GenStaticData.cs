@@ -47,6 +47,7 @@ namespace DOL.GS.GameEvents
             {
                 allClasses.Add(eCharacterClass);
             }
+            allClasses = allClasses.OrderBy(A => System.Guid.NewGuid().ToString()).ToList();
 
             //fix spd_abs
             int fixeditems = 0;

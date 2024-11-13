@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.Linq;
 using System.Reflection;
+using System.Threading.Tasks;
 using DOL.Database;
 using log4net;
 
@@ -73,7 +74,7 @@ namespace DOL.GS
 
 			if (m_lootGenerators != null) // did we find any loot generators
 			{
-				foreach (DbLootGenerator dbGenerator in m_lootGenerators)
+				Parallel.ForEach(m_lootGenerators, (dbGenerator) =>
 				{
 					ILootGenerator generator = GetGeneratorInCache(dbGenerator);
 					if (generator == null)
@@ -94,14 +95,14 @@ namespace DOL.GS
 						{
 							if (log.IsErrorEnabled)
 								log.Error("Could not find LootGenerator: " + dbGenerator.LootGeneratorClass + "!!!");
-							continue;
+							return;
 						}
 						generator = (ILootGenerator)Activator.CreateInstance(generatorType);
 
 						PutGeneratorInCache(dbGenerator, generator);
 					}
 					RegisterLootGenerator(generator, dbGenerator.MobName, dbGenerator.MobGuild, dbGenerator.MobFaction, dbGenerator.RegionID);
-				}
+				});
 			}
 			if (log.IsDebugEnabled)
 			{
