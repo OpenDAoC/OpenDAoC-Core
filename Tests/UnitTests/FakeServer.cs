@@ -24,7 +24,7 @@ namespace DOL.Tests.Unit.Gameserver
         public override void SendCharStatsUpdate() { }
         public override void SendUpdateWeaponAndArmorStats() { }
         public override void SendUpdateMaxSpeed() { }
-        public override void SendEncumberance() { }
+        public override void SendEncumbrance() { }
         public override void SendStatusUpdate() { }
 
         public override void SendCharResistsUpdate()
@@ -34,7 +34,7 @@ namespace DOL.Tests.Unit.Gameserver
         {
            
         }
-        public override void SendInventorySlotsUpdate(ICollection<int> slots)
+        public override void SendInventorySlotsUpdate(ICollection<eInventorySlot> slots)
         {
         }
         public override void SendInventoryItemsUpdate(eInventoryWindowType windowType, ICollection<DbInventoryItem> itemsToUpdate)
