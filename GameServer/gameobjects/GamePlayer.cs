@@ -11501,6 +11501,8 @@ namespace DOL.GS
                     }
                 }
                 styleComponent.OnPlayerSaveIntoDatabase();
+
+                SaveCraftingSkills();
                 GameServer.Database.SaveObject(DBCharacter);
                 Inventory.SaveIntoDatabase(InternalID);
 
@@ -11538,7 +11540,6 @@ namespace DOL.GS
 
                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.SaveIntoDatabase.CharacterSaved"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
-                SaveCraftingSkills();
             }
             catch (Exception e)
             {
@@ -11551,7 +11552,7 @@ namespace DOL.GS
 		{
 			if (DBCharacter == null)
 				return;
-			 
+             
 			DBCharacter.CraftingPrimarySkill = (byte)CraftingPrimarySkill;
 
 			string cs = "";
@@ -11570,6 +11571,7 @@ namespace DOL.GS
 			}
 
 			DBCharacter.SerializedCraftingSkills = cs;
+            Console.WriteLine($"Saved {cs}");
 		}
 
         #endregion
@@ -12766,7 +12768,6 @@ namespace DOL.GS
                             }
                         }
                     }
-                    //m_craftingSkills = GetCraftDict(DBCharacter);
 
                 }
 			}

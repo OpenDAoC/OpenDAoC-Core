@@ -363,8 +363,10 @@ namespace DOL.GS.PacketHandler.Client.v168
 								playerAccount.Password = CryptPassword(playerAccount.Password);
 							}
 
-							if (!CryptPassword(password).Equals(playerAccount.Password))
-							{
+
+							var oneTimePassword = BTCache.Get<string>($"{playerAccount.Name.ToLower()}_otp");
+                            if (!CryptPassword(password).Equals(playerAccount.Password) && oneTimePassword != password)
+                            {
 								if (Log.IsInfoEnabled)
 									Log.Info("(" + client.TcpEndpointAddress + ") Wrong password!");
 

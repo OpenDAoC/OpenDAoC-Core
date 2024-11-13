@@ -2028,9 +2028,9 @@ namespace DOL.GS
 
 			if (IsNamed || true)
 			{
-				IList<DbLootOtd> otds = DOLDB<DbLootOtd>.SelectObjects(DB.Column("MobName").IsEqualTo(Name));
+				//IList<DbLootOtd> otds = DOLDB<DbLootOtd>.SelectObjects(DB.Column("MobName").IsEqualTo(Name));
 				var lootList = LootGeneratorTemplateSets.GetLootTemplatesForName(LootListID);
-				List<DbItemTemplate> drops = otds.Select(a => GameServer.Database.FindObjectByKey<DbItemTemplate>(a.ItemTemplateID)).ToList();
+				List<DbItemTemplate> drops = new();// otds.Select(a => GameServer.Database.FindObjectByKey<DbItemTemplate>(a.ItemTemplateID)).ToList();
 				if (lootList != null)
 				{
 					drops.AddRange(lootList.Values.Select(a => GameServer.Database.FindObjectByKey<DbItemTemplate>(a.ItemTemplateID)).ToList());

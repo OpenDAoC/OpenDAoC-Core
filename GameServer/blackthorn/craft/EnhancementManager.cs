@@ -316,7 +316,7 @@ namespace DOL.GS
         public int Points { get; set; }
         public int QualityIncrease { get; set; }
         public int LevelIncrease { get; set; }
-        public DbInventoryItem Bars { get; internal set; }
+        public List<DbInventoryItem> Bars { get; internal set; }
         public SalvageReturn Salvage { get; internal set; }
         public int BarsCount { get; set; }
         public int BarsNeeded { get; set; }

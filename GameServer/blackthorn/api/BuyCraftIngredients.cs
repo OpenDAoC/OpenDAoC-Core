@@ -54,7 +54,7 @@ namespace DOL.GS
                 return;
             }
 
-            ushort radius = 300;
+            ushort radius = 500;
             int rhTier = player.GetRealmHonorSkillTier(ERealmHonorSkills.Artisan_CraftBuyIngredients);
             if (rhTier > 0)
             {
@@ -101,7 +101,7 @@ namespace DOL.GS
                                         });
                                         return;
                                     }
-                                    merchant.OnPlayerBuy(player, i, page, ingredient.count);
+                                    merchant.OnPlayerBuy(player, i, page, ingredient.count, true);
                                     Console.WriteLine($"Bought!");
                                     ingredient.count = 0;
                                 }

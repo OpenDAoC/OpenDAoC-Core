@@ -141,7 +141,7 @@ namespace DOL.GS
 			}
 		}
 
-		public virtual void OnPlayerBuy(GamePlayer player, int item_slot, int pagenumber, int number)
+		public virtual void OnPlayerBuy(GamePlayer player, int item_slot, int pagenumber, int number, bool ignoreRangeRequirement = false)
 		{
 			//Get the template
 			int slotnumber = item_slot % MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS;
@@ -168,7 +168,7 @@ namespace DOL.GS
 					return;
 				}
 
-				if (!this.IsWithinRadius(player, GS.ServerProperties.Properties.WORLD_PICKUP_DISTANCE)) // tested
+				if (!ignoreRangeRequirement && !this.IsWithinRadius(player, GS.ServerProperties.Properties.WORLD_PICKUP_DISTANCE)) // tested
 				{
 					player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameMerchant.OnPlayerSell.TooFarAway", GetName(0, true)), eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
 					return;

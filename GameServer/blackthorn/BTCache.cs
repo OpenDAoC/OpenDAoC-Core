@@ -7,17 +7,25 @@ using System.Threading.Tasks;
 
 namespace DOL.GS
 {
-    public class BTCache
+    public static class BTCache
     {
-        private static IMemoryCache _cache = null;
+        private static IMemoryCache _cache = new MemoryCache(new MemoryCacheOptions());
+
+        public static T Get<T>(string key)
+        {
+            var current = _cache.Get<T>(key);
+            return current;
+        }
         public static T GetOrUpdate<T>(string key, Func<T> func, long seconds)
         {
-            if (_cache == null)
-            {
-                _cache = new MemoryCache(new MemoryCacheOptions());
-            }
             var current = _cache.Get<T>(key);
             if (!object.Equals(current, default(T))) return current;
+            var res = func();
+            _cache.Set(key, res, DateTimeOffset.UtcNow.AddSeconds(seconds));
+            return res;
+        }
+        public static T Set<T>(string key, Func<T> func, long seconds)
+        {
             var res = func();
             _cache.Set(key, res, DateTimeOffset.UtcNow.AddSeconds(seconds));
             return res;

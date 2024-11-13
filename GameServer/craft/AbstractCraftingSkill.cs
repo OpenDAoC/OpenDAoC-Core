@@ -940,7 +940,8 @@ namespace DOL.GS
             {
                 DbItemTemplate barsDbItem = GameServer.Database.FindObjectByKey<DbItemTemplate>(bars.Id_nb);
                 //SalvageMaterial salvageMat = EnhancementManager.SALVAGE_MATERIALS.Where(a => a.Realm == player.Realm && a.Id_nb == bars.Id_nb).FirstOrDefault();
-                DbInventoryItem item = inventoryBars.Where(a => a.Id_nb == bars.Id_nb).FirstOrDefault();
+              //  DbInventoryItem item = inventoryBars.Where(a => a.Id_nb == bars.Id_nb).FirstOrDefault();
+                List< DbInventoryItem> materialItems = inventoryBars.Where(a => a.Id_nb == bars.Id_nb).ToList();
 
 
                 int playerCraftSkill = player.GetCraftingSkillValue(eSkill);
@@ -1032,7 +1033,7 @@ namespace DOL.GS
                 EnhancementPreview preview = new EnhancementPreview()
                 {
                     BarsId = bars.Id_nb,
-                    BarsCount = item != null ? item.Count : 0,
+                    BarsCount = materialItems.Sum(a => a.Count),
                     BarsNeeded = neededBars,
                     Skill = eSkill,
                     ExpReward = xp,
@@ -1047,7 +1048,7 @@ namespace DOL.GS
                 };
                 if (inclBars)
                 {
-                    preview.Bars = item;
+                    preview.Bars = materialItems;
                     preview.Salvage = salvage;
                 }
                 previews.Add(preview);
@@ -1172,7 +1173,20 @@ namespace DOL.GS
 
 
             player.Inventory.RemoveItem(weapon);
-            player.Inventory.RemoveCountFromStack(preview.Bars, preview.BarsNeeded);
+			// player.Inventory.RemoveCountFromStack(preview.Bars, preview.BarsNeeded);
+			int removedSoFar = 0;
+            foreach (var bars in preview.Bars)
+			{
+				int countToRemove = preview.BarsNeeded;
+				if (countToRemove > bars.Count)
+				{
+					countToRemove = bars.Count;
+                }
+				removedSoFar += countToRemove;
+
+                player.Inventory.RemoveCountFromStack(bars, countToRemove);
+				if (removedSoFar >= preview.BarsNeeded) break;
+			}
             DbItemUnique unique = new DbItemUnique(weapon.Template);
 
 

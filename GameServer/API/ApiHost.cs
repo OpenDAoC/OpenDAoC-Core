@@ -201,6 +201,11 @@ namespace DOL.GS.API
 
                 BlackthornWebSocket.AccountTokens.AddOrUpdate(username.ToLower(), token, (key, oldValue) => token);
 
+                Random rand = new Random();
+                int number = rand.Next(1000, 9999);
+
+                BTCache.Set($"{username.ToLower()}_otp", () => number.ToString(), 60);
+
                 DbAccount playerAccount = GameServer.Database.FindObjectByKey<DbAccount>(username);
                 if (playerAccount == null)
                 {
@@ -261,7 +266,8 @@ namespace DOL.GS.API
                     success = true,
                     token,
                     createdCharacter = charCreationCharacter?.Name,
-                    createdCharacterRealm = charCreationCharacter?.Realm
+                    createdCharacterRealm = charCreationCharacter?.Realm,
+                    otp = number
                 });
             });
             api.MapPost("/searchmarket", async c =>
