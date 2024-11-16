@@ -817,6 +817,8 @@ namespace DOL.GS
                 case eEffect.MatterResistDebuff:
                 case eEffect.HeatColdMatterBuff:
                 case eEffect.BodySpiritEnergyBuff:
+                case eEffect.HeatColdMatterDebuff:
+                case eEffect.BodyEnergySpiritDebuff:
                 case eEffect.AllMagicResistsBuff:
                 case eEffect.SlashResistBuff:
                 case eEffect.SlashResistDebuff:

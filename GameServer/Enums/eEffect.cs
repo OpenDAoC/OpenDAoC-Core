@@ -99,7 +99,6 @@ namespace DOL.GS
         ThrustResistDebuff,
         NaturalResistDebuff,
         AllMeleeResistsDebuff,
-
         #endregion
 
         //other
