@@ -428,7 +428,7 @@ namespace DOL.GS
         StylePowerDrain,
         UniPortalKeep,
         ValkyrieOffensiveProc,
-        HeatColdMatterDebuff ,
+        HeatColdMatterDebuff,
         BodyEnergySpiritDebuff,
         SummonRecharger,
         BuffCommand, // [BT] Buff command
