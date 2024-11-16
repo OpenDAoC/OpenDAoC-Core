@@ -2086,7 +2086,7 @@ namespace DOL.GS
 							//this.Say($"Skipping {(eInventorySlot)item.Item_Type}");
 							continue;
 						}
-						if (item.Item_Type === (int)eInventorySlot.DistanceWeapon) continue;
+						if (item.Item_Type == (int)eInventorySlot.DistanceWeapon) continue;
 						if (GlobalConstants.IsWeapon(item.Object_Type) || GlobalConstants.IsArmor(item.Object_Type))
 						{
                             newInventory.AddNPCEquipment((eInventorySlot)item.Item_Type, item.Model, item.Color, item.Effect, item.Extension);
