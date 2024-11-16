@@ -2086,6 +2086,7 @@ namespace DOL.GS
 							//this.Say($"Skipping {(eInventorySlot)item.Item_Type}");
 							continue;
 						}
+						if (item.Item_Type === (int)eInventorySlot.DistanceWeapon) continue;
 						if (GlobalConstants.IsWeapon(item.Object_Type) || GlobalConstants.IsArmor(item.Object_Type))
 						{
                             newInventory.AddNPCEquipment((eInventorySlot)item.Item_Type, item.Model, item.Color, item.Effect, item.Extension);
@@ -2713,7 +2714,10 @@ namespace DOL.GS
 				if (pp.FindNPC == this.Name)
 				{
 					pp.FindNPC = "";
-                    player.Out.SendNPCsQuestEffect(this, this.GetQuestIndicator(player));
+					foreach (GameNPC npc in GetNPCsInRadius(WorldMgr.VISIBILITY_DISTANCE))
+                    {
+                        player.Out.SendNPCsQuestEffect(npc, npc.GetQuestIndicator(player));
+                    }
                 }
 			}
 			if (!GameServer.ServerRules.IsSameRealm(this, player, true) && Faction != null && Faction.GetStandingToFaction(player) >= Faction.Standing.HOSTILE)

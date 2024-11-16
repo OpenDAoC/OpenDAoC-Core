@@ -2368,7 +2368,7 @@ namespace DOL.GS.SalvageCalc
             {
                 Yield.Count = 1;
             }
-            if (Yield.Count <= 0)
+            if (Yield.Count <= 0 && (GlobalConstants.IsArmor(Item.Object_Type) || GlobalConstants.IsWeapon(Item.Object_Type)))
             {
                 Yield.Count = 1;
             }

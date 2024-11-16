@@ -549,7 +549,7 @@ namespace DOL.GS
                                         }
 
                                         // List<GameNPC> sameNamedPotentials = potential.GetNPCsInRadius(30000).Where(a => a.Name == potential.Name).ToList();
-                                        List<DbMob> sameNamedPotentials = potentialStepEnemies.Where(a => a.Name == potential.Name && a.GetDistanceTo(potential) < 30000).ToList();
+                                        List<DbMob> sameNamedPotentials = potentialStepEnemies.Where(a => a.Name == potential.Name && a.GetDistanceTo(potential) < WorldMgr.VISIBILITY_DISTANCE).ToList();
                                         if (sameNamedPotentials.Count < 6) continue;
 
                              

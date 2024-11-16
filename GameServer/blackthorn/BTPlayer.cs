@@ -694,6 +694,12 @@ namespace DOL.GS
                 Console.WriteLine($"This shouldn't be hpapening");
                 //Out.SendMessage($"Something went wrong regarding leveling up", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
             }
+
+            foreach (GameNPC npc in GetNPCsInRadius(WorldMgr.VISIBILITY_DISTANCE))
+            {
+                Out.SendNPCsQuestEffect(npc, npc.GetQuestIndicator(this));
+            }
+
         }
         public override void Release(eReleaseType releaseCommand, bool forced)
         {

@@ -168,8 +168,11 @@ namespace DOL.GS
                         this.Emote(eEmote.Point);
 
                         player.FindNPC = npc.Name;
-                        player.FindNPCTime = DateTime.UtcNow;
-                        player.Out.SendNPCsQuestEffect(npc, npc.GetQuestIndicator(player));
+                        player.FindNPCTime = DateTime.UtcNow; ;
+                        foreach (GameNPC ff in GetNPCsInRadius(WorldMgr.VISIBILITY_DISTANCE))
+                        {
+                            player.Out.SendNPCsQuestEffect(ff, ff.GetQuestIndicator(player));
+                        }
                         break;
                     }
                 }
