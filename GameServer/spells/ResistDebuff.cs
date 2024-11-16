@@ -245,7 +245,7 @@ namespace DOL.GS.Spells
 
 
     /// <summary>
-    /// Crush/Slash/Thrust resistance debuff
+    /// Heat/Cold/Matter resistance debuff
     /// </summary>
     [SpellHandler(eSpellType.HeatColdMatterDebuff)]
     public class HeatColdMatterResistDebuff : AbstractResistDebuff

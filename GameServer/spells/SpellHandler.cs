@@ -3678,6 +3678,8 @@ namespace DOL.GS.Spells
 				case eSpellType.HeatResistDebuff:
 				case eSpellType.MatterResistBuff:
 				case eSpellType.MatterResistDebuff:
+                case eSpellType.HeatColdMatterDebuff:
+                case eSpellType.BodyEnergySpiritDebuff:
 				case eSpellType.MeleeDamageBuff:
 				case eSpellType.MeleeDamageDebuff:
 				case eSpellType.MesmerizeDurationBuff:
@@ -3808,11 +3810,14 @@ namespace DOL.GS.Spells
 					dw.AddKeyValuePair(parm, "36");
 					break;
 				case eSpellType.HeatColdMatterBuff:
-					dw.AddKeyValuePair(parm, "97");
-					break;
+                case eSpellType.HeatColdMatterDebuff:
+                    dw.AddKeyValuePair(parm, "97");
+                    break;
 				case eSpellType.BodySpiritEnergyBuff:
-					dw.AddKeyValuePair(parm, "98");
-					break;
+                case eSpellType.BodyEnergySpiritDebuff:
+                    dw.AddKeyValuePair(parm, "98");
+                    break;
+
 				case eSpellType.DirectDamageWithDebuff:
 					//Added to fix the mis-match between client and server
 					int addTo;
@@ -4074,6 +4079,12 @@ namespace DOL.GS.Spells
 				case eSpellType.SlashResistDebuff:
 					dw.AddKeyValuePair("delve_string", $"Decreases target's resistance to Slash by {(int)Spell.Value}% for {(int)Spell.Duration / 1000} seconds.");
 					break;
+                case eSpellType.HeatColdMatterDebuff:
+                    dw.AddKeyValuePair("delve_string", $"Decreases target's resistance to heat, cold and matter damage by {(int)Spell.Value}%.");
+                    break;
+                case eSpellType.BodyEnergySpiritDebuff:
+                    dw.AddKeyValuePair("delve_string", $"Decreases target's resistance to body, spirit and energy damage by {(int)Spell.Value}%.");
+                    break;
 					
 			}
 		}
