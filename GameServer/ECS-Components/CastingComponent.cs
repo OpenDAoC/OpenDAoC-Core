@@ -11,7 +11,6 @@ using log4net;
 
 namespace DOL.GS
 {
-    // This component will hold all data related to casting spells.
     public class CastingComponent : IManagedEntity
     {
         private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
@@ -28,12 +27,14 @@ namespace DOL.GS
             Owner = owner;
         }
 
-        public static CastingComponent Create(GameLiving owner)
+        public static CastingComponent Create(GameLiving living)
         {
-            if (owner is GamePlayer playerOwner)
-                return new PlayerCastingComponent(playerOwner);
+            if (living is GameNPC npc)
+                return new NpcCastingComponent(npc);
+            else if (living is GamePlayer player)
+                return new PlayerCastingComponent(player);
             else
-                return new CastingComponent(owner);
+                return new CastingComponent(living);
         }
 
         public void Tick()
@@ -124,10 +125,10 @@ namespace DOL.GS
             SpellHandler?.CancelFocusSpells(moving);
         }
 
-        public void ClearUpSpellHandlers()
+        public virtual void ClearUpSpellHandlers()
         {
-            SpellHandler = null;
             QueuedSpellHandler = null;
+            SpellHandler = null;
         }
 
         public void ClearUpQueuedSpellHandler()
