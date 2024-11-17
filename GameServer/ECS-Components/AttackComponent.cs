@@ -1644,8 +1644,8 @@ namespace DOL.GS
                 // 5 | 0.375  | 0.25
                 // Absolute minimum spec is set to 1 to prevent an issue where the lower bound (with staffs for example) would slightly rise with the target's level.
                 // Also prevents negative values.
-                spec = Math.Max(owner.LeveltoUse < 5 ? 2 : 1, spec);
-                double specVsTargetLevelMod = (spec - 1) / ((double) target.LeveltoUse + 1);
+                spec = Math.Max(owner.LevelToUse < 5 ? 2 : 1, spec);
+                double specVsTargetLevelMod = (spec - 1) / ((double) target.LevelToUse + 1);
                 varianceRange = (Math.Min(0.75 * specVsTargetLevelMod + 0.25, 1.0), Math.Min(Math.Max(1.25 + (3.0 * specVsTargetLevelMod - 2) * 0.25, 1.25), 1.5));
 
                 // [BT] Bolster

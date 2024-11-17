@@ -108,5 +108,10 @@ namespace DOL.Tests.Unit.Gameserver
         {
             return new List<TObject>();
         }
+
+        public List<TObject> SelectObjectsRaw<TObject>(string rawWhere) where TObject : DataObject
+        {
+            return new List<TObject>();
+        }
     }
 }
