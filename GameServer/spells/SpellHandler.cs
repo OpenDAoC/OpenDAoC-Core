@@ -2406,12 +2406,12 @@ namespace DOL.GS.Spells
 		public virtual double CalculateToHitChance(GameLiving target)
 		{
 			int spellLevel;
+			GamePlayer playerCaster = m_caster as GamePlayer;
 
-			if (m_caster is not GamePlayer playerCaster ||
-				m_spellLine.KeyName is GlobalSpellsLines.Realm_Spells or GlobalSpellsLines.Reserved_Spells)
-			{
-				spellLevel = m_caster.EffectiveLevel;
-			}
+			if (m_spellLine.KeyName is GlobalSpellsLines.Item_Effects && m_spellItem != null)
+				spellLevel = m_spellItem.Template.LevelRequirement > 0 ? m_spellItem.Template.LevelRequirement : m_spellItem.Level;
+			else if (m_spellLine.KeyName is GlobalSpellsLines.Realm_Spells or GlobalSpellsLines.Reserved_Spells || playerCaster == null)
+				spellLevel = m_caster.EffectiveLevel; // NPCs go there too.
 			else
 			{
 				spellLevel = Spell.Level + m_caster.GetModified(eProperty.SpellLevel);
@@ -2447,7 +2447,7 @@ namespace DOL.GS.Spells
 			double hitChance = 87.5 + (spellLevel - target.LevelToUse) / 2.0;
 			hitChance += m_caster.GetModified(eProperty.ToHitBonus);
 
-			if (m_caster is not GamePlayer || target is not GamePlayer)
+			if (playerCaster == null || target is not GamePlayer)
 			{
 				// 1 per level difference.
 				hitChance += m_caster.EffectiveLevel - target.EffectiveLevel;
@@ -2481,18 +2481,7 @@ namespace DOL.GS.Spells
 			if (HasPositiveEffect)
 				return 0;
 
-			if (m_spellLine.KeyName == GlobalSpellsLines.Item_Effects && m_spellItem != null)
-			{
-				if (Caster is GamePlayer playerCaster)
-				{
-					int itemSpellLevel = m_spellItem.Template.LevelRequirement > 0 ? m_spellItem.Template.LevelRequirement : Math.Min(playerCaster.MaxLevel, m_spellItem.Level);
-					return 100 - (85 + (itemSpellLevel - target.LevelToUse) / 2);
-				}
-			}
-
-			double hitchance = CalculateToHitChance(target);
-
-            return 100 - hitchance;
+			return 100 - CalculateToHitChance(target);
 		}
 
 		protected virtual bool CheckSpellResist(GameLiving target)
@@ -3141,7 +3130,7 @@ namespace DOL.GS.Spells
 		public virtual double AdjustDamageForHitChance(double damage, double hitChance)
 		{
 			if (hitChance < 55)
-				damage *= (hitChance - 55) * Properties.SPELL_HITCHANCE_DAMAGE_REDUCTION_MULTIPLIER * 0.01;
+				damage += (hitChance - 55) * Properties.SPELL_HITCHANCE_DAMAGE_REDUCTION_MULTIPLIER * 0.01;
 
 			return damage;
 		}
