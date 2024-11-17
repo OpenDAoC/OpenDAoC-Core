@@ -15,7 +15,7 @@ namespace DOL.GS.Scripts
     {
         private List<string> hibLocationsToCheck = new List<string> { "Druim Ligen", "Druim Cain", "Tir na Nog", "Shannon Estuary", "Mag Mell", "Connla", "Howth", "Ardee", "Tir na mBeo", "Ardagh", "Innis Carthaig", "Housing"};
         private List<string> albLocationsToCheck = new List<string> { "Castle Sauvage", "Snowdonia Fortress", "Camelot", "Avalon Marsh", "Cotswold Village", "Prydwen Keep", "Caer Ulfwych", "Campacorentin Station", "Adribard's Retreat", "Cornwall Station", "Yarley's Farm", "Housing"};
-        private List<string> midLocationsToCheck = new List<string> { "Svasud Faste", "Vindsaul Faste", "Jordheim", "Nalliten", "Mularn", "Fort Veldon", "Audliten", "Huginfell", "Fort Atla", "Galplen", "West Skona", "Housing"};
+        private List<string> midLocationsToCheck = new List<string> { "Svasud Faste", "Vindsaul Faste", "Jordheim", "Nalliten", "Mularn", "Vasudheim", "Fort Veldon", "Audliten", "Huginfell", "Fort Atla", "Galplen", "West Skona", "Housing"};
 
         
         private static readonly ConcurrentDictionary<string, HashSet <UnlockTeleporter>> unLock 
@@ -186,6 +186,7 @@ namespace DOL.GS.Scripts
                 "Mularn" => "[Mularn] in Vale of Mularn",
                 "Fort Veldon" => "[Fort Veldon] in Vale of Mularn",
                 "Audliten" => "[Audliten] in East Svealand",
+                "Vasudheim" => "[Vasudheim] in East Svealand",
                 "Huginfell" => "[Huginfell] in West Svealand",
                 "Fort Atla" => "[Fort Atla] in Gotar",
                 "Galplen" => "[Galplen] in Myrkwood Forest",
