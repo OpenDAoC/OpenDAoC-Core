@@ -132,7 +132,7 @@ namespace DOL.GS.Scripts
             }
         }
         
-        string GetLocationDescription(string location, BTPlayer btplayer, string realm)
+        string GetLocationDescription(string location, BTPlayer btplayer, eRealm realm)
         {
             
             var housingUnlocked = unLock.TryGetValue("Housing", out var housingTeleporter)
@@ -147,17 +147,17 @@ namespace DOL.GS.Scripts
             return location switch
             {
                 // Albion (Alb)
-                "Housing" when realm == eRealm.Albion.ToString() => camelotUnlocked
+                "Housing" when realm == eRealm.Albion => camelotUnlocked
                     ? "\n\nHousing:\n\n[Entrance]\nThe welcoming entryway to the housing districts, connecting adventurers to their personal and guild spaces.\n[Personal House]\nA private retreat, customized to reflect your style and store personal belongings.\n[Guild House]\nA shared space for guild members to meet, strategize, and strengthen bonds.\n[Hearth]\nA sacred Bindstone, anchoring you to your chosen home."
                     : "\nThe Camelot teleport location is currently locked. Would you like to port to [Camelot] to activate this location?",
 
                 // Midgard (Mid)
-                "Housing" when realm == eRealm.Midgard.ToString() => jordUnlocked
+                "Housing" when realm == eRealm.Midgard => jordUnlocked
                     ? "\n\nHousing:\n\n[Entrance]\nThe welcoming entryway to the housing districts in Midgard.\n[Personal House]\nA private retreat with the essence of Norse craftsmanship.\n[Guild House]\nA meeting place for the most honored guilds.\n[Hearth]\nA sacred Bindstone, anchoring you to your chosen home."
                     : "\nThe Jordheim teleport location is currently locked. Would you like to port to [Jordheim] to activate this location?",
 
                 // Hibernia (Hib)
-                "Housing" when realm == eRealm.Hibernia.ToString() => tnnUnlocked
+                "Housing" when realm == eRealm.Hibernia => tnnUnlocked
                     ? "\n\nHousing:\n\n[Entrance]\nThe welcoming entryway to the housing districts, connecting adventurers to their personal and guild spaces.\n[Personal House]\nA retreat harmonized with nature's beauty.\n[Guild House]\nA meeting place for Hibernian guilds.\n[Hearth]\nA sacred Bindstone, anchoring you to your chosen home."
                     : "\nThe Tir na Nog teleport location is currently locked. Would you like to port to [Tir na Nog] to activate this location?",
 
@@ -285,7 +285,7 @@ namespace DOL.GS.Scripts
                             
                     }
                          
-                    mess += string.Join(",\n", unlockedLocations.Select(loc => GetLocationDescription(loc, btplayer, btplayer.Realm.ToString()))) + "\n";
+                    mess += string.Join(",\n", unlockedLocations.Select(loc => GetLocationDescription(loc, btplayer, btplayer.Realm))) + "\n";
 
                     if (lockedLocations.Count >= 1)
                     {
@@ -343,7 +343,7 @@ namespace DOL.GS.Scripts
                             
                     }
                          
-                    mess += string.Join(",\n", unlockedLocations.Select(loc => GetLocationDescription(loc, btplayer, btplayer.Realm.ToString()))) + "\n";
+                    mess += string.Join(",\n", unlockedLocations.Select(loc => GetLocationDescription(loc, btplayer, btplayer.Realm))) + "\n";
 
                     if (lockedLocations.Count >= 1)
                     {
@@ -402,7 +402,7 @@ namespace DOL.GS.Scripts
                             
                         }
                          
-                        mess += string.Join(",\n", unlockedLocations.Select(loc => GetLocationDescription(loc, btplayer, btplayer.Realm.ToString()))) + "\n";
+                        mess += string.Join(",\n", unlockedLocations.Select(loc => GetLocationDescription(loc, btplayer, btplayer.Realm))) + "\n";
 
                         if (lockedLocations.Count >= 1)
                         {
