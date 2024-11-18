@@ -53,15 +53,6 @@ namespace DOL.GS.PlayerClass
             base.Die(killer);
         }
 
-        public override bool RemoveFromWorld()
-        {
-
-            if (Player.IsShade)
-                Player.Shade(false);
-
-            return base.RemoveFromWorld();
-        }
-
         public override void CommandNpcRelease()
         {
             base.CommandNpcRelease();
@@ -70,7 +61,7 @@ namespace DOL.GS.PlayerClass
 
         public override void OnPetReleased()
         {
-            if (Player.IsShade)
+            if (Player.HasShadeModel)
                 Player.Shade(false);
 
             Player.InitControlledBrainArray(0);
