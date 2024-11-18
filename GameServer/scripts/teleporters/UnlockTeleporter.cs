@@ -13,9 +13,9 @@ namespace DOL.GS.Scripts
 {
     public class UnlockTeleporter : GameNPC
     {
-        private List<string> hibLocationsToCheck = new List<string> { "Druim Ligen", "Druim Cain", "Tir na Nog", "Shannon Estuary", "Mag Mell", "Connla", "Howth", "Ardee", "Tir na mBeo", "Ardagh", "Innis Carthaig", "Cursed Forest Encampment", "Housing"};
-        private List<string> albLocationsToCheck = new List<string> { "Castle Sauvage", "Snowdonia Fortress", "Camelot", "Avalon Marsh", "Cotswold Village", "Prydwen Keep", "Caer Ulfwych", "Campacorentin Station", "Adribard's Retreat", "Cornwall Station", "Yarley's Farm", "Housing"};
-        private List<string> midLocationsToCheck = new List<string> { "Svasud Faste", "Vindsaul Faste", "Jordheim", "Nalliten", "Mularn", "Vasudheim", "Fort Veldon", "Audliten", "Huginfell", "Fort Atla", "Galplen", "West Skona", "Housing"};
+        private List<string> hibLocationsToCheck = new List<string> { "Druim Ligen", "Druim Cain", "Tir na Nog", "Shannon Estuary", "Mag Mell", "Connla", "Howth", "Ardee", "Basar", "Tir na mBeo", "Mardagh", "Ardagh", "Brynach", "Innis Carthaig", "Culraid", "Tir Urphost", "Cursed Forest Encampment", "Siopa", "Housing"};
+        private List<string> albLocationsToCheck = new List<string> { "Castle Sauvage", "Snowdonia Fortress", "Camelot", "Avalon Marsh", "Cotswold Village", "Ludlow Village", "Humberton", "Prydwen Keep", "Caer Ulfwych", "Campacorentin Station", "Adribard's Retreat", "Caer Witrin", "Cornwall Station", "Swanton Keep", "Yarley's Farm", "Llyn Barfog Encampment", "Housing"};
+        private List<string> midLocationsToCheck = new List<string> { "Svasud Faste", "Vindsaul Faste", "Jordheim", "Nalliten", "Mularn", "Haggerfel", "Vasudheim", "Fort Veldon", "Audliten", "Huginfell", "Fort Atla", "Galplen", "Gna Faste", "Raumarik Encampment", "West Skona", "Housing"};
         
         private static readonly ConcurrentDictionary<string, HashSet <UnlockTeleporter>> unLock 
             = new();
@@ -168,12 +168,18 @@ namespace DOL.GS.Scripts
                     : "[Camelot] our glorious capital,\nThe Housing teleport location is currently locked. Would you like to port to the [Entrance] of Housing to activate this location?",
                 "Avalon Marsh" => "[Avalon Marsh] wharf",
                 "Cotswold Village" => "[Cotswold Village] in Camelot Hills",
+                "Ludlow Village" => "[Ludlow Village] in Black Mountains South",
+                "Humberton" => "[Humberton] in Black Mountains South",
                 "Prydwen Keep" => "[Prydwen Keep] in Camelot Hills",
                 "Caer Ulfwych" => "[Caer Ulfwych] in Campacorentin Forest",
                 "Campacorentin Station" => "[Campacorentin Station] in Campacorentin Forest",
                 "Adribard's Retreat" => "[Adribard's Retreat] in Avalon Marsh",
+                "Caer Witrin" => "[Caer Witrin] in Avalon Marsh",
+                "West Downs" => "[West Downs] in Salisbury Plains",
+                "Swanton Keep" => "[Swanton Keep] in Black Mountains North",
                 "Cornwall Station" => "[Cornwall Station] in Cornwall",
                 "Yarley's Farm" => "[Yarley's Farm] in Cornwall",
+                "Llyn Barfog Encampment" => "[Llyn Barfog Encampment] in Llyn Barfog",
                 
                 //mid
                 "Svasud Faste" => "[Svasud Faste] in Vale of Mularn",
@@ -183,29 +189,38 @@ namespace DOL.GS.Scripts
                     : "[Jordheim] our glorious city,\nThe Housing teleport location is currently locked. Would you like to port to the [Entrance] of Housing to activate this location?",
                 "Nalliten" => "[Nalliten] in Gotar",
                 "Mularn" => "[Mularn] in Vale of Mularn",
+                "Haggerfel" => "[Haggerfel] in Vale of Mularn",
                 "Fort Veldon" => "[Fort Veldon] in Vale of Mularn",
                 "Audliten" => "[Audliten] in East Svealand",
                 "Vasudheim" => "[Vasudheim] in East Svealand",
                 "Huginfell" => "[Huginfell] in West Svealand",
+                "Raumarik Encampment" => "[Raumarik Encampment] in West Svealand",
                 "Fort Atla" => "[Fort Atla] in Gotar",
                 "Galplen" => "[Galplen] in Myrkwood Forest",
+                "Gna Faste" => "[Gna Faste] in Myrkwood Forest",
                 "West Skona" => "[West Skona] in Skona Ravine",
                 
                 //hib
                 "Druim Ligen" => "[Druim Ligen] in Connacht",
-                "Druim Cain" => "[Druim Cain] in Bri Leith",
+                "Druim Cain" => "[Druim Cain] in Valley of Bri Leith",
                 "Tir na Nog" => housingUnlocked
                     ? "[Tir na Nog] our glorious capital"
                     : "[Tir na Nog] our glorious capital,\nThe Housing teleport location is currently locked. Would you like to port to the [Entrance] of Housing to activate this location?",
                 "Shannon Estuary" => "[Shannon Estuary] watchtower",
                 "Mag Mell" => "[Mag Mell] in Lough Derg",
                 "Ardee" => "[Ardee] in Connacht",
+                "Basar" => "[Basar] in Connacht",
                 "Tir na mBeo" => "[Tir na mBeo] in Lough Derg",
+                "Mardagh" => "[Mardagh] in Lough Derg",
                 "Ardagh" => "[Ardagh] in Silvermine Mountains",
+                "Brynach" => "[Brynach] in Valley of Bri Leith",
                 "Howth" => "[Howth] in Silvermine Mountains",
                 "Connla" => "[Connla] in Shannon Estuary",
                 "Innis Carthaig" => "[Innis Carthaig] in Lough Gur",
-                "Cursed Forest Encampment" => "[Cursed Forest Encampment] in Bri Leith",
+                "Culraid" => "[Culraid] in Lough Gur",
+                "Tir Urphost" => "[Tir Urphost] in Cliffs of Moher",
+                "Cursed Forest Encampment" => "[Cursed Forest Encampment] in Valley of Bri Leith",
+                "Siopa" => "[Siopa] in Bog of Cullen",
                 
                 _ => location
             };
