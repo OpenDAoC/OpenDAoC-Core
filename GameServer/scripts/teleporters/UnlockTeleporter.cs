@@ -13,11 +13,9 @@ namespace DOL.GS.Scripts
 {
     public class UnlockTeleporter : GameNPC
     {
-        private List<string> hibLocationsToCheck = new List<string> { "Druim Ligen", "Druim Cain", "Tir na Nog", "Shannon Estuary", "Mag Mell", "Connla", "Howth", "Ardee", "Tir na mBeo", "Ardagh", "Innis Carthaig", "Housing"};
+        private List<string> hibLocationsToCheck = new List<string> { "Druim Ligen", "Druim Cain", "Tir na Nog", "Shannon Estuary", "Mag Mell", "Connla", "Howth", "Ardee", "Tir na mBeo", "Ardagh", "Innis Carthaig", "Cursed Forest Encampment", "Housing"};
         private List<string> albLocationsToCheck = new List<string> { "Castle Sauvage", "Snowdonia Fortress", "Camelot", "Avalon Marsh", "Cotswold Village", "Prydwen Keep", "Caer Ulfwych", "Campacorentin Station", "Adribard's Retreat", "Cornwall Station", "Yarley's Farm", "Housing"};
         private List<string> midLocationsToCheck = new List<string> { "Svasud Faste", "Vindsaul Faste", "Jordheim", "Nalliten", "Mularn", "Vasudheim", "Fort Veldon", "Audliten", "Huginfell", "Fort Atla", "Galplen", "West Skona", "Housing"};
-        private List<string> housingLocations = new List<string> { "Entrance", "Personal House", "Guild House", "Hearth" };
-
         
         private static readonly ConcurrentDictionary<string, HashSet <UnlockTeleporter>> unLock 
             = new();
