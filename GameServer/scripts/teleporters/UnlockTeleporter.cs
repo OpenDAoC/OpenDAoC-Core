@@ -16,6 +16,7 @@ namespace DOL.GS.Scripts
         private List<string> hibLocationsToCheck = new List<string> { "Druim Ligen", "Druim Cain", "Tir na Nog", "Shannon Estuary", "Mag Mell", "Connla", "Howth", "Ardee", "Tir na mBeo", "Ardagh", "Innis Carthaig", "Housing"};
         private List<string> albLocationsToCheck = new List<string> { "Castle Sauvage", "Snowdonia Fortress", "Camelot", "Avalon Marsh", "Cotswold Village", "Prydwen Keep", "Caer Ulfwych", "Campacorentin Station", "Adribard's Retreat", "Cornwall Station", "Yarley's Farm", "Housing"};
         private List<string> midLocationsToCheck = new List<string> { "Svasud Faste", "Vindsaul Faste", "Jordheim", "Nalliten", "Mularn", "Vasudheim", "Fort Veldon", "Audliten", "Huginfell", "Fort Atla", "Galplen", "West Skona", "Housing"};
+        private List<string> housingLocations = new List<string> { "Entrance", "Personal House", "Guild House", "Hearth" };
 
         
         private static readonly ConcurrentDictionary<string, HashSet <UnlockTeleporter>> unLock 
@@ -232,7 +233,7 @@ namespace DOL.GS.Scripts
                       " I am able to channel energy to transport you to distant lands. \n";
             
             dbAddTeleportLocation(btplayer, this);
-
+            
             switch (this.Realm)
             {
                 case eRealm.Albion:
@@ -451,12 +452,12 @@ namespace DOL.GS.Scripts
                 case eRealm._First:
                     break;
                 case eRealm.Albion:
-                    if (btPlayer.ExploreList.Contains(text))
-                    {
                         switch (text)
                         {
                             case "battlegrounds":
-                                if (player.Level is >= 10 and <= 35 || player.Client.Account.PrivLevel > 1)
+                                if (btPlayer.Client.Account.PrivLevel <= 1)
+                                    break;
+                                if (btPlayer.Level is >= 10 and <= 35 || btPlayer.Client.Account.PrivLevel > 1)
                                 {
                                     DbTeleport teleport = new DbTeleport();
                                     teleport.TeleportID = "Thidranki";
@@ -466,19 +467,19 @@ namespace DOL.GS.Scripts
                                     teleport.Y = 635086;
                                     teleport.Z = 5466;
                                     teleport.Heading = 2069;
-                                    OnDestinationPicked(player, teleport);
+                                    OnDestinationPicked(btPlayer, teleport);
                                 }
-                                else if (player.Level < 10)
+                                else if (btPlayer.Level < 10)
                                 {
                                     SayTo(player,
-                                        "Greetings, " + player.Name +
+                                        "Greetings, " + btPlayer.Name +
                                         ", please come back when you are strong enough to help your realm in the battlegrounds.");
                                     return true;
                                 }
-                                else if (player.Level > 35)
+                                else if (btPlayer.Level > 35)
                                 {
-                                    SayTo(player,
-                                        "Greetings, " + player.Name +
+                                    SayTo(btPlayer,
+                                        "Greetings, " + btPlayer.Name +
                                         ", there are other missions for experienced knights in Old Frontiers, we need everyone to fight for glory.");
                                     return true;
                                 }
@@ -505,7 +506,7 @@ namespace DOL.GS.Scripts
                                     teleport.Y = location.Y;
                                     teleport.Z = location.Z;
                                     teleport.Heading = location.Heading;
-                                    OnDestinationPicked(btPlayer, teleport);
+                                    IsTeleporterUnlocked(teleport, btPlayer);
                                     return true;
                                 }
 
@@ -529,7 +530,7 @@ namespace DOL.GS.Scripts
                                     teleport.Y = location.Y;
                                     teleport.Z = location.Z;
                                     teleport.Heading = location.Heading;
-                                    OnDestinationPicked(btPlayer, teleport);
+                                    IsTeleporterUnlocked(teleport, btPlayer);
                                 }
 
                                 break;
@@ -537,7 +538,7 @@ namespace DOL.GS.Scripts
                                 // Check if player has set a house bind
                                 if (!(btPlayer.BindHouseRegion > 0))
                                 {
-                                    SayTo(player, "Sorry, you haven't set any house bind point yet.");
+                                    SayTo(btPlayer, "Sorry, you haven't set any house bind point yet.");
                                     return false;
                                 }
 
@@ -547,7 +548,7 @@ namespace DOL.GS.Scripts
                                     btPlayer.BindHouseXpos, btPlayer.BindHouseYpos, 700);
                                 if (houses.Count == 0)
                                 {
-                                    SayTo(player,
+                                    SayTo(btPlayer,
                                         "I'm afraid I can't teleport you to your hearth since the house at your " +
                                         "house bind location has been torn down.");
                                     return false;
@@ -597,19 +598,19 @@ namespace DOL.GS.Scripts
                                 teleportH.Y = btPlayer.BindHouseYpos;
                                 teleportH.Z = btPlayer.BindHouseZpos;
                                 teleportH.Heading = btPlayer.BindHouseHeading;
-                                OnDestinationPicked(btPlayer, teleportH);
+                                IsTeleporterUnlocked(teleportH, btPlayer);
                                 break;
                         }
-                    }
+                    
 
                     break;
                 case eRealm.Midgard:
-                    if (btPlayer.ExploreList.Contains(text))
-                    {
                         switch (text)
                         {
                             case "battlegrounds":
-                                if (player.Level is >= 10 and <= 35 || player.Client.Account.PrivLevel > 1)
+                                if (btPlayer.Client.Account.PrivLevel <= 1)
+                                    break;
+                                if (btPlayer.Level is >= 10 and <= 35 || btPlayer.Client.Account.PrivLevel > 1)
                                 {
                                     DbTeleport teleport = new DbTeleport();
                                     teleport.TeleportID = "Thidranki";
@@ -619,19 +620,19 @@ namespace DOL.GS.Scripts
                                     teleport.Y = 605899;
                                     teleport.Z = 5760;
                                     teleport.Heading = 649;
-                                    OnDestinationPicked(player, teleport);
+                                    OnDestinationPicked(btPlayer, teleport);
                                 }
-                                else if (player.Level < 10)
+                                else if (btPlayer.Level < 10)
                                 {
-                                    SayTo(player,
-                                        "Greetings, " + player.Name +
+                                    SayTo(btPlayer,
+                                        "Greetings, " + btPlayer.Name +
                                         ", please come back when you are strong enough to help your realm in the battlegrounds.");
                                     return true;
                                 }
-                                else if (player.Level > 35)
+                                else if (btPlayer.Level > 35)
                                 {
                                     SayTo(player,
-                                        "Greetings, " + player.Name +
+                                        "Greetings, " + btPlayer.Name +
                                         ", there are other missions for experienced warriors in Old Frontiers, we need everyone to fight for glory.");
                                     return true;
                                 }
@@ -658,7 +659,7 @@ namespace DOL.GS.Scripts
                                     teleport.Y = location.Y;
                                     teleport.Z = location.Z;
                                     teleport.Heading = location.Heading;
-                                    OnDestinationPicked(btPlayer, teleport);
+                                    IsTeleporterUnlocked(teleport, btPlayer);
                                     return true;
                                 }
 
@@ -682,7 +683,7 @@ namespace DOL.GS.Scripts
                                     teleport.Y = location.Y;
                                     teleport.Z = location.Z;
                                     teleport.Heading = location.Heading;
-                                    OnDestinationPicked(btPlayer, teleport);
+                                    IsTeleporterUnlocked(teleport, btPlayer);
                                 }
 
                                 break;
@@ -750,31 +751,17 @@ namespace DOL.GS.Scripts
                                 teleportH.Y = btPlayer.BindHouseYpos;
                                 teleportH.Z = btPlayer.BindHouseZpos;
                                 teleportH.Heading = btPlayer.BindHouseHeading;
-                                OnDestinationPicked(btPlayer, teleportH);
+                                IsTeleporterUnlocked(teleportH, btPlayer);
                                 break;
                         }
-                    }
-
-                    break;
+                        break;
                 case eRealm.Hibernia:
-                    switch (text)
-                    {
-                        case "Tir na Nog" when btPlayer.ExploreList.Contains("Tir na Nog") &&
-                                               !btPlayer.ExploreList.Contains("Housing"):
-
-                            break;
-                        case "Housing" when btPlayer.ExploreList.Contains("Housing") &&
-                                            !btPlayer.ExploreList.Contains("Tir na Nog"):
-
-                            break;
-                    }
-
-                    if (btPlayer.ExploreList.Contains(text))
-                    {
                         switch (text)
                         {
                             case "battlegrounds":
-                                if (player.Level is >= 10 and <= 35 || player.Client.Account.PrivLevel > 1)
+                                if (btPlayer.Client.Account.PrivLevel <= 1)
+                                    break;
+                                if (btPlayer.Level is >= 10 and <= 35 || btPlayer.Client.Account.PrivLevel > 1)
                                 {
                                     DbTeleport teleport = new DbTeleport();
                                     teleport.TeleportID = "Thidranki";
@@ -784,19 +771,19 @@ namespace DOL.GS.Scripts
                                     teleport.Y = 599349;
                                     teleport.Z = 5808;
                                     teleport.Heading = 3530;
-                                    OnDestinationPicked(player, teleport);
+                                    OnDestinationPicked(btPlayer, teleport);
                                 }
-                                else if (player.Level < 10)
+                                else if (btPlayer.Level < 10)
                                 {
-                                    SayTo(player,
-                                        "Greetings, " + player.Name +
+                                    SayTo(btPlayer,
+                                        "Greetings, " + btPlayer.Name +
                                         ", please come back when you are strong enough to help your realm in the battlegrounds.");
                                     return true;
                                 }
-                                else if (player.Level > 35)
+                                else if (btPlayer.Level > 35)
                                 {
-                                    SayTo(player,
-                                        "Greetings, " + player.Name +
+                                    SayTo(btPlayer,
+                                        "Greetings, " + btPlayer.Name +
                                         ", there are other missions for experienced guardians in Old Frontiers, we need everyone to fight for glory.");
                                     return true;
                                 }
@@ -823,7 +810,7 @@ namespace DOL.GS.Scripts
                                     teleport.Y = location.Y;
                                     teleport.Z = location.Z;
                                     teleport.Heading = location.Heading;
-                                    OnDestinationPicked(btPlayer, teleport);
+                                    IsTeleporterUnlocked(teleport, btPlayer);
                                 }
                                 break;
                             case "Guild House":
@@ -845,7 +832,7 @@ namespace DOL.GS.Scripts
                                     teleport.Y = location.Y;
                                     teleport.Z = location.Z;
                                     teleport.Heading = location.Heading;
-                                    OnDestinationPicked(btPlayer, teleport);
+                                    IsTeleporterUnlocked(teleport, btPlayer);
                                 }
 
                                 break;
@@ -853,7 +840,7 @@ namespace DOL.GS.Scripts
                                 // Check if player has set a house bind
                                 if (!(btPlayer.BindHouseRegion > 0))
                                 {
-                                    SayTo(player, "Sorry, you haven't set any house bind point yet.");
+                                    SayTo(btPlayer, "Sorry, you haven't set any house bind point yet.");
                                     return false;
                                 }
 
@@ -863,7 +850,7 @@ namespace DOL.GS.Scripts
                                     btPlayer.BindHouseXpos, btPlayer.BindHouseYpos, 700);
                                 if (houses.Count == 0)
                                 {
-                                    SayTo(player,
+                                    SayTo(btPlayer,
                                         "I'm afraid I can't teleport you to your hearth since the house at your " +
                                         "house bind location has been torn down.");
                                     return false;
@@ -913,34 +900,94 @@ namespace DOL.GS.Scripts
                                 teleportH.Y = btPlayer.BindHouseYpos;
                                 teleportH.Z = btPlayer.BindHouseZpos;
                                 teleportH.Heading = btPlayer.BindHouseHeading;
-                                OnDestinationPicked(btPlayer, teleportH);
+                                IsTeleporterUnlocked(teleportH, btPlayer);
                                 break;
                         }
-                    }
 
-                    break;
-                case eRealm.Door:
-                    break;
+                        break;
                 default:
-                    break;
+                    throw new ArgumentOutOfRangeException();
             }
-
+            
             DbTeleport port = WorldMgr.GetTeleportLocation(DestinationRealm, String.Format("{0}:{1}", Type, text));
-            if (port != null)
+            if (port != null && IsTeleporterUnlocked(port, btPlayer))
             {
                 if (port.RegionID == 0 && port.X == 0 && port.Y == 0 && port.Z == 0)
                 {
-                    OnSubSelectionPicked(player, port);
+                    OnSubSelectionPicked(btPlayer, port);
                 }
                 else
                 {
-                    OnDestinationPicked(player, port);
+                    OnDestinationPicked(btPlayer, port);
                 }
 
                 return false;
             }
 
             return true;
+        }
+
+        private bool IsTeleporterUnlocked(DbTeleport port, BTPlayer player)
+        {
+            var housingUnlocked = unLock.TryGetValue("Housing", out var housingTeleporter)
+                                  && housingTeleporter.Any(npc => player.ExploreList.Contains(npc.InternalID));
+            var tnnUnlocked = unLock.TryGetValue("Tir na Nog", out var tnnTeleporter)
+                              && tnnTeleporter.Any(npc => player.ExploreList.Contains(npc.InternalID));
+            var camelotUnlocked = unLock.TryGetValue("Camelot", out var camelotTeleporter)
+                                  && camelotTeleporter.Any(npc => player.ExploreList.Contains(npc.InternalID));
+            var jordUnlocked = unLock.TryGetValue("Jordheim", out var jordTeleporter)
+                               && jordTeleporter.Any(npc => player.ExploreList.Contains(npc.InternalID));
+            var coreLocationsUnlocked = tnnUnlocked || camelotUnlocked || jordUnlocked;
+
+            
+            switch (port.TeleportID)
+            {
+                case "Thidranki":
+                    if (!(player.Level is >= 10 and <= 35 && player.Client.Account.PrivLevel > 1))
+                    {
+                        SayTo(player, "You are not allowed to teleport to Thidranki.");
+                        return false; 
+                    }
+                        
+                    OnDestinationPicked(player, port);
+                    return true;
+                case "entrance":
+                    if (!coreLocationsUnlocked && !housingUnlocked) return false;
+                    
+                    OnDestinationPicked(player, port);
+                    return true;
+                case "guild":
+                    if (!housingUnlocked || !coreLocationsUnlocked || HouseMgr.GetGuildHouseByPlayer(player) == null)
+                    {
+                        SayTo(player, "You are not allowed to teleport to your guild house. You have to unlock your housing and capital city teleport locations.");
+                        return false;
+                    }
+                        
+                    OnDestinationPicked(player, port);
+                    return true;
+                case "personal":
+                    if (!housingUnlocked && !coreLocationsUnlocked && HouseMgr.GetHouseByPlayer(player) != null)
+                    {
+                        SayTo(player, "You are not allowed to teleport to your personal house. You have to unlock your housing and capital city teleport locations.");
+                        return false;
+                    }
+                    
+                    OnDestinationPicked(player, port);
+                    return true;
+                case "hearth":
+                    if (!housingUnlocked && !coreLocationsUnlocked && player.BindHouseRegion <= 0)
+                    {
+                        SayTo(player, "You are not allowed to teleport to your hearth bindstone. You have to unlock your housing and capital city teleport locations.");
+                    }
+                    
+                    OnDestinationPicked(player, port);
+                    return true;
+                default:
+                    break;
+            }
+            
+            return unLock.TryGetValue(port.TeleportID, out var teleporters)
+                   && teleporters.Any(npc => player.ExploreList.Contains(npc.InternalID));
         }
 
         /// <summary>
@@ -953,19 +1000,22 @@ namespace DOL.GS.Scripts
         protected virtual void OnDestinationPicked(GamePlayer player, DbTeleport destination)
         {
             Region region = WorldMgr.GetRegion((ushort) destination.RegionID);
-
+            var btPlayer = player as BTPlayer;
+            if (btPlayer == null)
+                return;
+            
             if (region == null || region.IsDisabled)
             {
-                player.Out.SendMessage("This destination is not available.", eChatType.CT_System,
+                btPlayer.Out.SendMessage("This destination is not available.", eChatType.CT_System,
                     eChatLoc.CL_SystemWindow);
                 return;
             }
             
             var message = $"{Name} says, \"I'm now teleporting you to {destination.TeleportID}.\"";
             
-            player.Out.SendMessage(message, eChatType.CT_Say, eChatLoc.CL_ChatWindow);
+            btPlayer.Out.SendMessage(message, eChatType.CT_Say, eChatLoc.CL_ChatWindow);
             
-            OnTeleportSpell(player, destination);
+            OnTeleportSpell(btPlayer, destination);
         }
 
         /// <summary>
