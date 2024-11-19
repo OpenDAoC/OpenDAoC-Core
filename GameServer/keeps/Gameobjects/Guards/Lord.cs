@@ -209,6 +209,13 @@ namespace DOL.GS.Keeps
                     ParticipationService.PlayerKillsLord(player); //register participation
                 }
 
+            if (CurrentRegion.IsFrontier || CurrentRegion.IsRvR)
+                foreach (var player in XPGainers.Keys.OfType<BTPlayer>().ToList())
+                {
+                    // 2 Bubble Reward
+                    player.GainExperience(eXPSource.Keep, (player.ExperienceForNextLevel - player.ExperienceForCurrentLevel) / 5, false);
+                }
+            
             base.Die(killer);
 
             if (Component != null )

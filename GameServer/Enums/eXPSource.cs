@@ -18,6 +18,7 @@ namespace DOL.GS
         Crafting,
         Enhancing,
         Exploration,
+        Keep,
         Other
     }
 }
