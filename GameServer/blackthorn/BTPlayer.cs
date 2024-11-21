@@ -362,10 +362,10 @@ namespace DOL.GS
 
             if (Bolstered)
             {
-                RefreshBolsterEffect();
+                RefreshBolsterEffect(false);
             }
         }
-        public void RefreshBolsterEffect()
+        public void RefreshBolsterEffect(bool refreshNpcs = true)
         {
             switch (BolsterType)
             {
@@ -380,7 +380,10 @@ namespace DOL.GS
                         {
                             handler.Execute(null, this);
                         }
-                        ClearUpdateCaches();
+                        if (refreshNpcs)
+                        {
+                            ClearUpdateCaches();
+                        }
                     }
                     break;
                 case EBolsterType.DownLevel:
