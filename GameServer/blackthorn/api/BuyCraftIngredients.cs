@@ -78,7 +78,7 @@ namespace DOL.GS
                                 var item = (DbItemTemplate)pageItems[(int)i];
                                 foreach (var ingredient in dto.ingredients)
                                 {
-                                    if (item.Id_nb != ingredient.id_nb) continue;
+                                    if (item.Id_nb.ToLower() != ingredient.id_nb.ToLower()) continue;
                                     Console.WriteLine($"Ingredient {ingredient.id_nb} - count {ingredient.count}");
                                     if (ingredient.count <= 0)
                                     {

@@ -428,9 +428,12 @@ namespace DOL.GS.Keeps
 				//normal door
 				if (DoorIndex == 1)
 					distance = 150;
-				//side or internal door
-				else
-					distance = 100;
+                else if (DoorIndex == 6) //inner postern door
+                    distance = 250;
+
+                //side or internal door
+                else
+                    distance = 100;
 
 				//calculate Z
 				if (Component.Keep is GameKeepTower && !Component.Keep.IsPortalKeep)

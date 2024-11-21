@@ -271,7 +271,10 @@ namespace DOL.GS.Keeps
             }
             else
             {
-                guard.Realm = guard.CurrentZone.Realm;
+                if (guard.CurrentZone != null)
+                {
+                    guard.Realm = guard.CurrentZone.Realm;
+                }
                 guard.ModelRealm = guard.Realm;
             }
         }
