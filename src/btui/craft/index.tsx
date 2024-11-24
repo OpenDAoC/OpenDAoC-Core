@@ -123,7 +123,8 @@ useEffect(() => {
 
 
 
-    const cd = craftRecipes.recipes.filter(a => a.skill <= playerInfo?.craftSkillValue + 100);
+    const playerCraftSkill = getCraftSkill();
+    const cd = craftRecipes.recipes.filter(a => a.skill <=playerCraftSkill + 100);
     if (!selectedItem) {
       setSelectedItem(cd[0]);
     }
@@ -133,7 +134,6 @@ useEffect(() => {
       "items": cd,
       name: "All"
     }]
-    const playerCraftSkill = getCraftSkill();
     cd.sort((a, b) => a.skill - b.skill);
     for (let craftItem of cd) {
       let split = craftItem.name.split(' ');

@@ -174,7 +174,8 @@ function Login() {
         body: JSON.stringify({
           username: details.username,
           password: details.password,
-          version
+          version,
+       //   creatingCharacter: true
         }),
       });
 
@@ -263,7 +264,13 @@ function Login() {
             setDebug(`Executed command`);*/
 
             if (!skipOpenGame) {
-              const ddd = await invoke("run_command", { command: `connect.exe`, args: [path, serverIp, details.username, details.password] });
+              let args = [path, serverIp, details.username, data.otp ? data.otp.toString() : details.password];
+              if (data.createdCharacter) {
+                //args.push("Bab");
+                args.push(data.createdCharacter);
+                args.push(data.createdCharacterRealm.toString());
+              }
+              const ddd = await invoke("run_command", { command: `connect.exe`, args });
               console.log("ddd", ddd);
             }
           }
@@ -537,7 +544,7 @@ function Login() {
     }
   }, []);
 
- // const currentZoom = useRef<number>(1);
+  // const currentZoom = useRef<number>(1);
   /*
   const setZoom = async (zoom: number) => {
     const oldSize = await getCurrentWindow().outerSize();
