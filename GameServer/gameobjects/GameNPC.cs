@@ -2781,7 +2781,8 @@ namespace DOL.GS
 		{
 			if (!base.WhisperReceive(source, text))
 				return false;
-			if (source is GamePlayer == false)
+
+			if (source is not GamePlayer player || source.TargetObject is not GameLiving targetLiving)
 				return true;
 
 			 GamePlayer player = (GamePlayer)source;
