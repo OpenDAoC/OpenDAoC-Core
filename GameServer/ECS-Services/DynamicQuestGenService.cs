@@ -233,7 +233,7 @@ namespace DOL.GS
                             DbMob killTarget = potentialStepEnemies.Where(a => a.Level == levelrange.Max && a.Realm == 0 && GetZone(a.Region, a.X, a.Y)?.ZoneID == zone.ID).OrderBy(a => System.Guid.NewGuid()).FirstOrDefault();
                             if (killTarget == null)
                             {
-                                Error($"No kill target in {zone.ID} for range {levelrange.Min}-{levelrange.Max} there are {potentialStepEnemies.Count} potentialStepEnemies");
+                                //Error($"No kill target in {zone.ID} for range {levelrange.Min}-{levelrange.Max} there are {potentialStepEnemies.Count} potentialStepEnemies");
                                 continue;
                             }
 
