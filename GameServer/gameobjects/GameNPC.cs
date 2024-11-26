@@ -590,7 +590,9 @@ namespace DOL.GS
 			/// <summary>
 			/// npc is swimming
 			/// </summary>
-			SWIMMING = 0x100
+			SWIMMING = 0x100,
+
+			INVISIBLETOPLAYERS = 0x200
 		}
 
 		/// <summary>

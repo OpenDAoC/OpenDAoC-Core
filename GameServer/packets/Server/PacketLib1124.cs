@@ -131,7 +131,12 @@ namespace DOL.GS.PacketHandler
 				return;
 			if (m_gameClient.Player.IsSimulatedPlayer) return;
 
-			npcCreates += 1;
+            if ((npc.Flags & GameNPC.eFlags.INVISIBLETOPLAYERS) != 0 && m_gameClient.Account.PrivLevel == (int)ePrivLevel.Player)
+			{
+				return;
+			}
+
+            npcCreates += 1;
 
 
             // Mines are not shown to enemy players.
