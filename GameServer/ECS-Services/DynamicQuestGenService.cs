@@ -178,8 +178,8 @@ namespace DOL.GS
                    // Console.WriteLine($"Target {target}");
                     currentKillTargets.Add(target);
                 }
-            } 
-            Console.WriteLine("TryGenerate got "  + currentKillTargets.Count);
+            }
+            Console.WriteLine($"Currently got {currentKillTargets.Count}");
 
             List<int> zoneIgnoreList = allDbZones.Where(a => a.InGame == false).Select(A => A.ZoneID).ToList();
             zoneIgnoreList.Add(120);
@@ -227,7 +227,9 @@ namespace DOL.GS
                                 potentialStepNPCs = GameServer.Database.SelectObjects<DbMob>(DB.Column("Region").IsEqualTo(region.ID).And(DB.Column("Realm").IsGreatherThan(0))).Where(a => IsQuestStepOk(a)).OrderBy(a => System.Guid.NewGuid().ToString()).ToList();
                                 potentialStepEnemies = GameServer.Database.SelectObjects<DbMob>(DB.Column("Region").IsEqualTo(region.ID).And(DB.Column("Realm").IsEqualTo(0))).Where(a => !currentKillTargets.Contains(a.Name) && IsQuestStepOk(a)).OrderBy(a => System.Guid.NewGuid().ToString()).ToList();
                             }
-                           // DbMob killTarget = potentialStepEnemies.Where(a => a.Realm == 0 && GetZone(a.Region, a.X, a.Y)?.ZoneID == zone.ID).OrderBy(a => System.Guid.NewGuid()).FirstOrDefault();
+                            potentialStepEnemies = potentialStepEnemies.Where(a => !currentKillTargets.Contains(a.Name)).ToList();
+
+                            // DbMob killTarget = potentialStepEnemies.Where(a => a.Realm == 0 && GetZone(a.Region, a.X, a.Y)?.ZoneID == zone.ID).OrderBy(a => System.Guid.NewGuid()).FirstOrDefault();
                             DbMob killTarget = potentialStepEnemies.Where(a => a.Level == levelrange.Max && a.Realm == 0 && GetZone(a.Region, a.X, a.Y)?.ZoneID == zone.ID).OrderBy(a => System.Guid.NewGuid()).FirstOrDefault();
                             if (killTarget == null)
                             {
@@ -667,6 +669,11 @@ namespace DOL.GS
                                 dbQuest.Name = questName;
                                 dbQuest.StoryText = questInfo.story;
                                 dbQuest.Summary = questInfo.story;
+                            }
+                            if (allDbQuests.Exists(b => b.Name == dbQuest.Name))
+                            {
+                                Console.WriteLine($"There's already a quest called {dbQuest.Name}");
+                                return;
                             }
                             Debug($"Generated {questName} level {dbQuest.MinLevel} - {dbQuest.MaxLevel} in {killTargetZone.Name}");
 
