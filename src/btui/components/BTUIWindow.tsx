@@ -241,8 +241,8 @@ export default function BTUIWindow({ width, height, containerClassName, type, ch
         }
     }, [isWindowActive]);
 
-    const onContextMenu = async (e: any) => {
-        //e.preventDefault();
+    const onContextMenu = async (_e: any) => {
+       // e.preventDefault();
     }
 
     const [showSettings, setShowSettings] = useState<boolean>(false);

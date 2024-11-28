@@ -13,7 +13,7 @@
     "@fortawesome/react-fontawesome": "^0.2.2",
     "@headlessui/react": "^1.7.18",
     "@tanstack/react-query": "^4.36.1",
-    "@tauri-apps/api": "^2.0.0-rc.0",
+    "@tauri-apps/api": "^2.1.1",
     "@tauri-apps/plugin-app": "^2.0.0-alpha.1",
     "@tauri-apps/plugin-dialog": "^2.0.0-beta.3",
     "@tauri-apps/plugin-fs": "^2.0.0-beta.3",
@@ -36,7 +36,7 @@
     "zustand": "^4.5.0"
   },
   "devDependencies": {
-    "@tauri-apps/cli": "^2.0.0-rc.1",
+    "@tauri-apps/cli": "^2.1.0",
     "@types/react": "^18.2.15",
     "@types/react-dom": "^18.2.7",
     "@types/react-pie-menu": "^1.0.3",

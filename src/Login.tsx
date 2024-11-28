@@ -18,6 +18,10 @@ import WebSocket from "@tauri-apps/plugin-websocket";
 import { invoke } from "@tauri-apps/api/core";
 import { useListen } from "./hooks/useListen";
 import { getCurrentWindow } from '@tauri-apps/api/window';
+
+import { check } from '@tauri-apps/plugin-updater';
+import { ask } from '@tauri-apps/plugin-dialog';
+
 const isdev = true;
 
 type LoginState = "" | "missing game" | "logged in" | "ready to login" | "patching" | "settings" | "patchingold";
@@ -32,6 +36,7 @@ function Login() {
 
   const [config, setConfig] = useState<{
     gamePath: string,
+    lastPatchVersion?: string
   }>({
     gamePath: ""
   })
@@ -45,9 +50,7 @@ function Login() {
         username: last_username,
         password: ""
       })
-      getVersion().then((version) => {
-        setVersion(version);
-      });
+      setVersion(await getVersion());
       if (!(await exists(`data`, { baseDir: BaseDirectory.Resource }))) {
         await mkdir(`data`, { baseDir: BaseDirectory.Resource });
       }
@@ -67,7 +70,11 @@ function Login() {
       console.log("reading config", contents);
       const conf = JSON.parse(contents)
       setConfig(conf);
-      if (conf.gamePath) {
+      if (!config.lastPatchVersion || config.lastPatchVersion !== version) { 
+        alert("We need to update!!");
+        setState("patching");
+      }
+      else if (conf.gamePath) {
         setState("ready to login");
         //setState("patching")
       }
@@ -91,6 +98,45 @@ function Login() {
       ...details,
       password
     })
+  }
+
+  const checkForUpdates = async () => {
+    try {
+      const update = await check();
+      let onUserClick = true;
+
+      if (update === null) {
+        await message('Failed to check for updates.\nPlease try again later.', {
+          title: 'Error',
+          kind: 'error',
+          okLabel: 'OK'
+        });
+        return;
+      } else if (update?.available) {
+        const yes = await ask(`Update to ${update.version} is available!\n\nRelease notes: ${update.body}`, {
+          title: 'Update Available',
+          kind: 'info',
+          okLabel: 'Update',
+          cancelLabel: 'Cancel'
+        });
+        if (yes) {
+          await update.downloadAndInstall();
+          // Restart the app after the update is installed by calling the Tauri command that handles restart for your app
+          // It is good practice to shut down any background processes gracefully before restarting
+          // As an alternative, you could ask the user to restart the app manually
+          await invoke("graceful_restart");
+        }
+      } else if (onUserClick) {
+        await message('You are on the latest version. Stay awesome!', {
+          title: 'No Update Available',
+          kind: 'info',
+          okLabel: 'OK'
+        });
+      }
+    }
+    catch (ex) {
+      console.error(ex);
+    }
   }
 
   const resizeWindow = async () => {
@@ -148,6 +194,13 @@ function Login() {
   };
   useListen('downloadprogress', handleDownloadProgressUpdate);
 
+  useListen('tauri://update-status', (wspayload: any) => {
+    console.log("update-status", wspayload);
+    console.log(" ");
+    console.log(" ");
+    console.log(" ");
+    console.log(" ");
+  });
   useEffect(() => {
 
     if (CONFIG.SERVER_IP === "localhost") {
@@ -175,7 +228,7 @@ function Login() {
           username: details.username,
           password: details.password,
           version,
-       //   creatingCharacter: true
+          //   creatingCharacter: true
         }),
       });
 
@@ -331,6 +384,13 @@ function Login() {
     }
 
     await invoke("write_text_file", { gamePath: config.gamePath, filePath: "D:\\games\\test.txt", content: "test" });
+    const conf = {
+      ...config,
+      lastPatchVersion: version
+    };
+    setConfig(conf);
+    saveConfig(conf);
+
     setTimeout(() => {
       setState("ready to login");
     }, 1000);
@@ -572,6 +632,7 @@ function Login() {
       {(executablePath.includes("Program Files") || config?.gamePath.includes("Program Files")) && (<div className="fixed left-0 top-0 bg-red-500 text-white w-full text-center py-2">If you are having any issues, please move the launcher & game directory outside of Program Files.</div>)}
       <button className="text-sm top-[10px] left-[10px] absolute text-white hover:text-yellow-500 cursor-pointer z-10" onClick={() => setState("settings")}>Settings</button>
 
+<button onClick={checkForUpdates} className="text-white">Check for updates</button>
       <div className="text-sm bottom-[10px] right-[10px] absolute text-white">v{version}</div>
       <div data-tauri-drag-region className="titlebar">
         <div onClick={minimize} className="titlebar-button" id="titlebar-minimize">

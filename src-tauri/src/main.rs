@@ -190,7 +190,7 @@ active window: ActiveWindow {
 fn is_daoc_active() -> bool {
     match get_active_window() {
         Ok(active_window) => {
-            //println!("active window: {:#?}", active_window);
+           // println!("active window: {:#?}", active_window);
 
             if active_window.title == "BTUI" {
                 //modify_window_style();
@@ -223,6 +223,7 @@ fn is_daoc_active() -> bool {
                         None => std::ptr::null_mut(), // or handle this case according to your logic
                     };
 
+                    //daoc window_id: "HWND(528074)",
                     println!("active window_handle: {:#?}", hwnd_raw);
                     //SetForegroundWindow(hwnd_raw);
                     //user32::ShowWindow(hwnd_raw, 9);
