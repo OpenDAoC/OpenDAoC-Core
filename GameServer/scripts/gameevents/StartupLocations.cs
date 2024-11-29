@@ -123,7 +123,7 @@ namespace DOL.GS.GameEvents
                 }
 
                 int hibregion = 200;
-                int midregion = 100;
+                int midregion = 240;
                 int albregion = 1;
                 
                 #region albion
