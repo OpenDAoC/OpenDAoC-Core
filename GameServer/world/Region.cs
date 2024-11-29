@@ -314,9 +314,6 @@ namespace DOL.GS
                     case 235://5to9BG
                     case 236://10to14BG
                     case 237://15to19BG
-                    case 238://20to24BG
-                    case 239://25to29BG
-                    case 240://30to34BG
                     case 241://35to39BG
                     case 242://40to44BG and Test BG
                     case 244://Frontiers RvR dungeon
