@@ -15,7 +15,7 @@ namespace DOL.GS
 {
     public class DummyPacketLib : IPacketLib
     {
-        public void SendCheckLos(GameObject obj, GameObject obj2, CheckLosResponse resp) { }
+        public bool SendCheckLos(GameObject obj, GameObject obj2, CheckLosResponse resp) { return false; }
 
         /// <summary>
         /// Defines a logger for this class.
