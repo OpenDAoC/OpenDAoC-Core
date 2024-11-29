@@ -96,6 +96,8 @@ namespace DOL.AI.Brain
 			get { return GS.ServerProperties.Properties.PET_THINK_INTERVAL; }
 		}
 
+		protected override int ThinkOffsetOnStart => 0;
+
 		#region Control
 
 		/// <summary>
@@ -188,7 +190,7 @@ namespace DOL.AI.Brain
             set
             {
                 if (m_walkState != value)
-                    Body.effectListComponent.RequestPlayerUpdate(EffectService.PlayerUpdate.ICONS);
+                    Body?.effectListComponent.RequestPlayerUpdate(EffectService.PlayerUpdate.ICONS);
 
                 m_walkState = value;
             }
@@ -203,7 +205,7 @@ namespace DOL.AI.Brain
             set
             {
                 if (m_aggressionState != value)
-                    Body.effectListComponent.RequestPlayerUpdate(EffectService.PlayerUpdate.ICONS);
+                    Body?.effectListComponent.RequestPlayerUpdate(EffectService.PlayerUpdate.ICONS);
 
                 m_aggressionState = value;
 
