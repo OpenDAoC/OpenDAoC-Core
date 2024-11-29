@@ -379,7 +379,7 @@ namespace DOL.GS.GameEvents
                         ch.Region = 1;
                     } else if (ch.Realm == (int)eRealm.Midgard)
                     {
-                        ch.Region = 100;
+                        ch.Region = 240;
                     } else if (ch.Realm == (int)eRealm.Hibernia)
                     {
                         ch.Region = 200;
