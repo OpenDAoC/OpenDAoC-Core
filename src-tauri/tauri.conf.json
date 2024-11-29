@@ -7,7 +7,7 @@
     "frontendDist": "../dist"
   },
   "productName": "Blackthorn Launcher",
-  "version": "0.3.9",
+  "version": "0.4.1",
   "plugins": {
     "updater": {
       "active": true,
@@ -40,7 +40,7 @@
     "windows": [
       {
         "fullscreen": false,
-        "decorations": false,
+        "decorations": true,
         "resizable": false,
         "title": "Blackthorn",
         "width": 800,

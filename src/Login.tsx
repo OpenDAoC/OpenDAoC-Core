@@ -50,7 +50,8 @@ function Login() {
         username: last_username,
         password: ""
       })
-      setVersion(await getVersion());
+      const appVersion = await getVersion();
+      setVersion(appVersion);
       if (!(await exists(`data`, { baseDir: BaseDirectory.Resource }))) {
         await mkdir(`data`, { baseDir: BaseDirectory.Resource });
       }
@@ -70,8 +71,8 @@ function Login() {
       console.log("reading config", contents);
       const conf = JSON.parse(contents)
       setConfig(conf);
-      if (!config.lastPatchVersion || config.lastPatchVersion !== version) { 
-        alert("We need to update!!");
+      if (!conf.lastPatchVersion || conf.lastPatchVersion !== appVersion) {
+        alert(`${conf.lastPatchVersion} !== ${appVersion}`);
         setState("patching");
       }
       else if (conf.gamePath) {
@@ -172,9 +173,13 @@ function Login() {
 
     }
   }
+  function delay(ms: number) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+  }
   useEffect(() => {
     async function dstuff() {
 
+      await delay(1);
       resizeWindow();
 
 
@@ -561,14 +566,15 @@ function Login() {
     setConfig(conf);
     saveConfig(conf);
     if (oldPath !== conf.gamePath) {
-      setState("patching")
+      //setState("patching")
     }
   }
   const saveConfig = (conf: any) => {
+    let txt = JSON.stringify(conf); 
     console.log("Config saved", conf);
     fs.writeTextFile(
       "config.json",
-      JSON.stringify(conf),
+      txt,
       {
         baseDir: BaseDirectory.Resource
       }
@@ -632,7 +638,6 @@ function Login() {
       {(executablePath.includes("Program Files") || config?.gamePath.includes("Program Files")) && (<div className="fixed left-0 top-0 bg-red-500 text-white w-full text-center py-2">If you are having any issues, please move the launcher & game directory outside of Program Files.</div>)}
       <button className="text-sm top-[10px] left-[10px] absolute text-white hover:text-yellow-500 cursor-pointer z-10" onClick={() => setState("settings")}>Settings</button>
 
-<button onClick={checkForUpdates} className="text-white">Check for updates</button>
       <div className="text-sm bottom-[10px] right-[10px] absolute text-white">v{version}</div>
       <div data-tauri-drag-region className="titlebar">
         <div onClick={minimize} className="titlebar-button" id="titlebar-minimize">
@@ -665,9 +670,9 @@ function Login() {
       <div className="h-8 text-red-500">
         <div>{error}</div>
       </div>
-      <div className="text-white">
+      {/*<div className="text-white">
         <div>Debug: {debug}</div>
-      </div>
+      </div>*/}
     </div >
   );
 
@@ -728,6 +733,7 @@ function Login() {
                 </div>
               </div>
             </button>
+            <button onClick={checkForUpdates} className="text-white bg-black px-4 py-2 rounded-lg mt-2">Check for updates</button>
 
             <DAoCButton className="py-2 my-8 w-64 text-xl" onClick={() => setState("patching")} disabled={config.gamePath === undefined}>Continue</DAoCButton>
           </div>
