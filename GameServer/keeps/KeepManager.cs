@@ -135,6 +135,26 @@ namespace DOL.GS.Keeps
 
 				if (keepcomponents != null)
 				{
+
+                    foreach (DbKeep datakeep in keeps)
+					{
+						var templateComponents = keepcomponents.Where(a => a.KeepTemplateID == datakeep.KeepTemplateID).ToList();
+						foreach (var component in templateComponents)
+						{
+							AbstractGameKeep keep = GetKeepByID(datakeep.KeepID);
+                            if (keep == null)
+                            {
+                                //missingKeeps = true;
+                                continue;
+                            }
+
+							component.Health = 34000;
+                            GameKeepComponent gamecomponent = keep.CurrentRegion.CreateGameKeepComponent();
+                            gamecomponent.LoadFromDatabase(component, keep);
+                            keep.KeepComponents.Add(gamecomponent);
+                        }
+					}
+                    /*
 					keepcomponents
 					.GroupBy(x => x.KeepID)
 					.AsParallel()
@@ -153,8 +173,8 @@ namespace DOL.GS.Keeps
 							gamecomponent.LoadFromDatabase(component, keep);
 							keep.KeepComponents.Add(gamecomponent);
 						}
-					});
-				}
+					});*/
+                }
 
 				/*if (missingKeeps && log.IsWarnEnabled)
 				{

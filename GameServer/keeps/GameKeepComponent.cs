@@ -10,6 +10,19 @@ using log4net;
 
 namespace DOL.GS.Keeps
 {
+	public class FakeTargetKeepComponent : GameNPC
+	{
+        public override eFlags Flags { get => GameNPC.eFlags.INVISIBLETOPLAYERS | GameNPC.eFlags.FLYING; set => base.Flags = value; }
+
+		public GameKeepComponent Component
+		{
+			get;
+			set;
+		}
+
+        public override int Health { get => Component != null ? Component.Health : 0; set => base.Health = value; }
+        public override byte HealthPercent => Component != null ? Component.HealthPercent : (byte)0;
+    }
 	//TODO : find all skin of keep door to load it from here
 	/// <summary>
 	/// A keepComponent
@@ -169,11 +182,15 @@ namespace DOL.GS.Keeps
 			}
 		}
 
-		public GameKeepComponent()
+
+		public FakeTargetKeepComponent FakeTargetNPC = null;
+        public GameKeepComponent()
 		{
 			HookPoints = new Dictionary<int, GameKeepHookPoint>(41);
 			Positions = new Hashtable();
-		}
+
+
+        }
 
 		/// <summary>
 		/// load component from db object
@@ -216,7 +233,20 @@ namespace DOL.GS.Keeps
 			RepairedHealth = MaxHealth;
 			m_CreateInfo = component.CreateInfo;
 			StartHealthRegeneration();
-		}
+
+			/*
+            FakeTargetNPC = new FakeTargetKeepComponent();
+            FakeTargetNPC.Component = this;
+			FakeTargetNPC.X = X;
+			FakeTargetNPC.Y = Y;
+			FakeTargetNPC.Z = Z + 1500;
+			FakeTargetNPC.Level = 50;
+			FakeTargetNPC.Name = this.Name + " controller";
+
+            FakeTargetNPC.CurrentRegionID = CurrentRegion.ID;
+			FakeTargetNPC.AddToWorld();*/
+
+        }
 
 		public virtual void LoadPositions()
 		{
@@ -423,7 +453,7 @@ namespace DOL.GS.Keeps
 				obj = new DbKeepComponent();
 				New = true;
 			}
-			obj.KeepID = Keep.KeepID;
+		//	obj.KeepTemplateID = Keep.t;
 			obj.Heading = ComponentHeading;
 			obj.Health = Health;
 			obj.X = ComponentX;

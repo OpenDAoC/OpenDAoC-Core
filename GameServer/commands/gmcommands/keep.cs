@@ -2254,7 +2254,18 @@ namespace DOL.GS.Commands
 						}
 						
 						myKeep.KeepID++;
-						DisplayMessage(client, "You change the id of the current keep to " + myKeep.KeepID);
+						foreach (var component in myKeep.KeepComponents)
+						{
+							
+						}
+						client.Player.Out.SendKeepInfo(myKeep);
+
+                        foreach (var component in myKeep.KeepComponents)
+                        {
+							client.Player.Out.SendKeepComponentInfo(component);
+
+                        }
+                        DisplayMessage(client, "You change the id of the current keep to " + myKeep.KeepID);
 						break;
 					}
 				case "idprev":
@@ -2559,9 +2570,180 @@ namespace DOL.GS.Commands
 						DisplayMessage(client, "Keep moved.  Don't forget to '/keep save' your changes.");
 						break;
 					}
-				#endregion Move
-				#region SkinType
-				case "skintype":
+                #endregion Move
+
+                case "x--":
+                    {
+                        if (client.Account.PrivLevel < 3)
+                            return;
+
+                        if (myKeep == null)
+                        {
+                            DisplayMessage(client, LanguageMgr.GetTranslation(client.Account.Language, "GMCommands.Keep.Remove.MustCreateKeepFirst"));
+                            return;
+                        }
+
+                        myKeep.X -= 25;
+
+                        foreach (GamePlayer otherPlayer in ClientService.GetPlayersOfRegion(client.Player.CurrentRegion))
+                        {
+                            otherPlayer.Out.SendKeepRemove(myKeep);
+                            otherPlayer.Out.SendKeepInfo(myKeep);
+
+                            foreach (GameKeepComponent keepComponent in myKeep.KeepComponents)
+                            {
+                                otherPlayer.Out.SendKeepComponentInfo(keepComponent);
+                                otherPlayer.Out.SendKeepComponentDetailUpdate(keepComponent);
+                            }
+                        }
+
+                        DisplayMessage(client, "Keep moved.  Don't forget to '/keep save' your changes.");
+                        break;
+                    }
+
+                case "x++":
+                    {
+                        if (client.Account.PrivLevel < 3)
+                            return;
+
+                        if (myKeep == null)
+                        {
+                            DisplayMessage(client, LanguageMgr.GetTranslation(client.Account.Language, "GMCommands.Keep.Remove.MustCreateKeepFirst"));
+                            return;
+                        }
+
+                        myKeep.X += 25;
+
+                        foreach (GamePlayer otherPlayer in ClientService.GetPlayersOfRegion(client.Player.CurrentRegion))
+                        {
+                            otherPlayer.Out.SendKeepRemove(myKeep);
+                            otherPlayer.Out.SendKeepInfo(myKeep);
+
+                            foreach (GameKeepComponent keepComponent in myKeep.KeepComponents)
+                            {
+                                otherPlayer.Out.SendKeepComponentInfo(keepComponent);
+                                otherPlayer.Out.SendKeepComponentDetailUpdate(keepComponent);
+                            }
+                        }
+
+                        DisplayMessage(client, "Keep moved.  Don't forget to '/keep save' your changes.");
+                        break;
+                    }
+                case "y--":
+                    {
+                        if (client.Account.PrivLevel < 3)
+                            return;
+
+                        if (myKeep == null)
+                        {
+                            DisplayMessage(client, LanguageMgr.GetTranslation(client.Account.Language, "GMCommands.Keep.Remove.MustCreateKeepFirst"));
+                            return;
+                        }
+
+                        myKeep.Y -= 25;
+
+                        foreach (GamePlayer otherPlayer in ClientService.GetPlayersOfRegion(client.Player.CurrentRegion))
+                        {
+                            otherPlayer.Out.SendKeepRemove(myKeep);
+                            otherPlayer.Out.SendKeepInfo(myKeep);
+
+                            foreach (GameKeepComponent keepComponent in myKeep.KeepComponents)
+                            {
+                                otherPlayer.Out.SendKeepComponentInfo(keepComponent);
+                                otherPlayer.Out.SendKeepComponentDetailUpdate(keepComponent);
+                            }
+                        }
+
+                        DisplayMessage(client, "Keep moved.  Don't forget to '/keep save' your changes.");
+                        break;
+                    }
+
+                case "y++":
+                    {
+                        if (client.Account.PrivLevel < 3)
+                            return;
+
+                        if (myKeep == null)
+                        {
+                            DisplayMessage(client, LanguageMgr.GetTranslation(client.Account.Language, "GMCommands.Keep.Remove.MustCreateKeepFirst"));
+                            return;
+                        }
+
+                        myKeep.Y += 25;
+
+                        foreach (GamePlayer otherPlayer in ClientService.GetPlayersOfRegion(client.Player.CurrentRegion))
+                        {
+                            otherPlayer.Out.SendKeepRemove(myKeep);
+                            otherPlayer.Out.SendKeepInfo(myKeep);
+
+                            foreach (GameKeepComponent keepComponent in myKeep.KeepComponents)
+                            {
+                                otherPlayer.Out.SendKeepComponentInfo(keepComponent);
+                                otherPlayer.Out.SendKeepComponentDetailUpdate(keepComponent);
+                            }
+                        }
+
+                        DisplayMessage(client, "Keep moved.  Don't forget to '/keep save' your changes.");
+                        break;
+                    }
+                case "heading++":
+                    {
+                        if (client.Account.PrivLevel < 3)
+                            return;
+
+                        if (myKeep == null)
+                        {
+                            DisplayMessage(client, LanguageMgr.GetTranslation(client.Account.Language, "GMCommands.Keep.Remove.MustCreateKeepFirst"));
+                            return;
+                        }
+
+						myKeep.Heading += 5;
+
+                        foreach (GamePlayer otherPlayer in ClientService.GetPlayersOfRegion(client.Player.CurrentRegion))
+                        {
+                            otherPlayer.Out.SendKeepRemove(myKeep);
+                            otherPlayer.Out.SendKeepInfo(myKeep);
+
+                            foreach (GameKeepComponent keepComponent in myKeep.KeepComponents)
+                            {
+                                otherPlayer.Out.SendKeepComponentInfo(keepComponent);
+                                otherPlayer.Out.SendKeepComponentDetailUpdate(keepComponent);
+                            }
+                        }
+
+                        DisplayMessage(client, "Keep moved.  Don't forget to '/keep save' your changes.");
+                        break;
+                    }
+                case "heading--":
+                    {
+                        if (client.Account.PrivLevel < 3)
+                            return;
+
+                        if (myKeep == null)
+                        {
+                            DisplayMessage(client, LanguageMgr.GetTranslation(client.Account.Language, "GMCommands.Keep.Remove.MustCreateKeepFirst"));
+                            return;
+                        }
+
+                        myKeep.Heading -= 5;
+
+                        foreach (GamePlayer otherPlayer in ClientService.GetPlayersOfRegion(client.Player.CurrentRegion))
+                        {
+                            otherPlayer.Out.SendKeepRemove(myKeep);
+                            otherPlayer.Out.SendKeepInfo(myKeep);
+
+                            foreach (GameKeepComponent keepComponent in myKeep.KeepComponents)
+                            {
+                                otherPlayer.Out.SendKeepComponentInfo(keepComponent);
+                                otherPlayer.Out.SendKeepComponentDetailUpdate(keepComponent);
+                            }
+                        }
+
+                        DisplayMessage(client, "Keep moved.  Don't forget to '/keep save' your changes.");
+                        break;
+                    }
+                #region SkinType
+                case "skintype":
 					{
 						if (myKeep == null)
 						{
@@ -2599,8 +2781,9 @@ namespace DOL.GS.Commands
 							client.Player.Out.SendMessage($"copying {copyId}", PacketHandler.eChatType.CT_Important, PacketHandler.eChatLoc.CL_ChatWindow);
 							DbKeep toCopy = GameServer.Database.SelectObject<DbKeep>(DB.Column("KeepID").IsEqualTo(copyId));
 							if (toCopy == null)
-							{
-								return;
+                            {
+								client.Player.Say($"not found"); 
+                                return;
 							}
 							int newKeepID = 0;
 							var allKeeps = GameServer.Database.SelectAllObjects<DbKeep>().ToList();
@@ -2611,23 +2794,7 @@ namespace DOL.GS.Commands
 									newKeepID = i;
 									break;
 								}
-							}
-							List<DbKeepComponent> toCopyComponents = GameServer.Database.SelectObjects<DbKeepComponent>(DB.Column("KeepID").IsEqualTo(copyId)).ToList();
-							foreach (var component in toCopyComponents)
-							{
-								DbKeepComponent newComponent = new DbKeepComponent()
-								{
-									KeepID = newKeepID,
-									X = component.X,
-									Y = component.Y,
-									Heading = component.Heading,
-									Health = component.Health,
-									Skin = component.Skin,
-									ID = component.ID,
-									Dirty = true,
-                                };
-								GameServer.Database.AddObject(newComponent);
-							}
+							}  
                             DbKeep keep = new DbKeep(toCopy.CreateInfo) ;
                             keep.Name = toCopy.Name;
                             keep.KeepID = newKeepID;
@@ -2638,6 +2805,7 @@ namespace DOL.GS.Commands
                             keep.Z = client.Player.Z;
                             keep.Heading = client.Player.Heading;
                             keep.BaseLevel = toCopy.Level;
+							keep.KeepTemplateID = toCopy.KeepTemplateID;
                             GameServer.Database.AddObject(keep);
 
 
@@ -2657,6 +2825,7 @@ namespace DOL.GS.Commands
                             }
 
                             GameServer.KeepManager.RegisterKeep(k.KeepID, k);
+							client.Player.Say($"Done, restart server");
 
                         }
                         catch

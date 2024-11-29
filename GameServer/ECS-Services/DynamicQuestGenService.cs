@@ -237,7 +237,7 @@ namespace DOL.GS
                     Stopwatch potentialStepEnemiesWatch = new Stopwatch();
                     potentialStepEnemiesWatch.Start();
                     //List<DbMob> potentialStepEnemies = GameServer.Database.SelectObjects<DbMob>(DB.Column("Region").IsEqualTo(region.ID).And(DB.Column("Realm").IsEqualTo(0))).Where(a => IsQuestStepOk(a)).ToList();
-                    List<DbMob> potentialStepEnemies = GameServer.Database.SelectObjects<DbMob>(DB.Column("Region").IsEqualTo(region.ID).And(DB.Column("X").IsGreaterOrEqualTo(minX).And(DB.Column("X").IsLessOrEqualTo(maxX).And(DB.Column("Y").IsGreaterOrEqualTo(minY).And(DB.Column("Y").IsLessOrEqualTo(maxY)))))).Where(a => IsQuestStepOk(a)).ToList();
+                    List<DbMob> potentialStepEnemies = GameServer.Database.SelectObjects<DbMob>(DB.Column("Region").IsEqualTo(region.ID).And(DB.Column("Realm").IsEqualTo(0).And(DB.Column("X").IsGreaterOrEqualTo(minX).And(DB.Column("X").IsLessOrEqualTo(maxX).And(DB.Column("Y").IsGreaterOrEqualTo(minY).And(DB.Column("Y").IsLessOrEqualTo(maxY))))))).Where(a => IsQuestStepOk(a)).ToList();
                     potentialStepEnemiesWatch.Stop();
                     if (potentialStepEnemiesWatch.ElapsedMilliseconds > 1000)
                     {

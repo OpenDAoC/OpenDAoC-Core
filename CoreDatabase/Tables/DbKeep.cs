@@ -17,7 +17,9 @@ namespace DOL.Database
 		private byte m_realm;
 		private byte m_level;
 		private int m_keepID;
-		private string m_guildName;
+		private int m_KeepTemplateID;
+
+        private string m_guildName;
 		private int m_albionDifficultyLevel;
 		private int m_midgardDifficultyLevel;
 		private int m_hiberniaDifficultyLevel;
@@ -366,5 +368,21 @@ namespace DOL.Database
 				Dirty = true; m_createInfo = value;
 			}
 		}
-	}
+
+
+        [DataElement(AllowDbNull = false)]
+        public int KeepTemplateID
+        {
+            get
+            {
+                return m_KeepTemplateID;
+            }
+            set
+            {
+                Dirty = true;
+                m_KeepTemplateID = value;
+            }
+        }
+
+    }
 }

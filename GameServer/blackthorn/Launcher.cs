@@ -18,7 +18,7 @@ namespace DOL.GS
 
         public static void UpdateAccountVersion(string account, string version)
         {
-            AccountXVersion.TryAdd(account, version);
+            AccountXVersion.AddOrUpdate(account, version,(key, oldVal) => version);
         }
         public static string GetAccountVersion(string account)
         {

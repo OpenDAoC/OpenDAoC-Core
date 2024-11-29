@@ -1,3 +1,5 @@
+using DOL.GS.Keeps;
+
 namespace DOL.GS.PacketHandler.Client.v168
 {
     [PacketHandlerAttribute(PacketHandlerType.TCP, eClientPackets.PlayerTarget, "Handle Player Target Change.", eClientStatus.PlayerInGame)]
@@ -27,7 +29,26 @@ namespace DOL.GS.PacketHandler.Client.v168
                 actionSource.Out.SendObjectDelete(newTargetId);
                 target = null;
             }
+            if (target != null && target.Name != actionSource.Name)
+            {
+               // actionSource.Out.SendChangeTarget(actionSource);
+            }
 
+            if (target is GameKeepComponent keepComponent)
+            {
+                if (keepComponent.FakeTargetNPC != null)
+                {
+                    actionSource.TargetObject = keepComponent.FakeTargetNPC;
+                    actionSource.TargetInView = true;
+
+                    actionSource.Out.SendChangeTarget(keepComponent.FakeTargetNPC);
+                    return;
+                } else
+                {
+                   // actionSource.Say($"Not found :(");
+                }
+
+            }
             actionSource.TargetObject = target;
             actionSource.TargetInView = targetInView;
 

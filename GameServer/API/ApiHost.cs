@@ -145,11 +145,31 @@ namespace DOL.GS.API
                 {
 
                 }
+
+                const int MINIMUM_VERSION = 41;
                 Console.WriteLine($"creatingCharacter: {creatingCharacter}");
                 if (string.IsNullOrEmpty(version))
                 {
                     version = "0.0.0";
                 }
+                //0.3.8
+                //38
+
+
+                //1.2.3
+                //123
+
+                int numberVersion = int.Parse(version.Replace("0.", "").Replace(".", ""));
+                if (numberVersion < MINIMUM_VERSION)
+                {
+                    await c.Response.WriteAsJsonAsync(new
+                    {
+                        success = false,
+                        error = $"You need the latest launcher, download it at https://blackthorn-daoc.com/launcher"
+                    });
+                    return;
+                }
+
 
                 if (string.IsNullOrEmpty(username) || string.IsNullOrEmpty(password))
                 {
