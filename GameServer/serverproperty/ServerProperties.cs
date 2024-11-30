@@ -2511,6 +2511,14 @@ namespace DOL.GS.ServerProperties
 
 		#endregion
 
+        #region Unlock Teleport
+        /// <summary>
+        /// Enable Unlock Teleporter
+        /// </summary>
+        [ServerProperty("teleporter", "enable_unlock_Teleporter", "Enable Teleporter to unlock locations", false)]
+        public static bool ENABLE_UNLOCK_TELEPORTER;
+        #endregion
+        
 		#region ATLAS
 		/// <summary>
 		/// Allow claiming of BG keeps
