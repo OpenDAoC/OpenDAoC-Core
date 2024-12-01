@@ -23,7 +23,7 @@ namespace DOL.GS.Scripts
         private List<string> albLocationsToCheck = new List<string>
         {
             "Castle Sauvage", "Snowdonia Fortress", "Camelot", "Avalon Marsh", "Cotswold Village", "Ludlow Village",
-            "Humberton", "Prydwen Keep", "Caer Ulfwych", "Campacorentin Station", "Adribard's Retreat", "Caer Witrin",
+            "Humberton", "Prydwen Keep", "West Downs", "Caer Ulfwych", "Campacorentin Station", "Adribard's Retreat", "Caer Witrin",
             "Cornwall Station", "Swanton Keep", "Yarley's Farm", "Llyn Barfog Encampment", "Housing"
         };
 
@@ -199,11 +199,11 @@ namespace DOL.GS.Scripts
                 "Ludlow Village" => "[Ludlow Village] in Black Mountains South",
                 "Humberton" => "[Humberton] in Black Mountains South",
                 "Prydwen Keep" => "[Prydwen Keep] in Camelot Hills",
+                "West Downs" => "[West Downs] in Salisbury Plains",
                 "Caer Ulfwych" => "[Caer Ulfwych] in Campacorentin Forest",
                 "Campacorentin Station" => "[Campacorentin Station] in Campacorentin Forest",
                 "Adribard's Retreat" => "[Adribard's Retreat] in Avalon Marsh",
                 "Caer Witrin" => "[Caer Witrin] in Avalon Marsh",
-                "West Downs" => "[West Downs] in Salisbury Plains",
                 "Swanton Keep" => "[Swanton Keep] in Black Mountains North",
                 "Cornwall Station" => "[Cornwall Station] in Cornwall",
                 "Yarley's Farm" => "[Yarley's Farm] in Cornwall",
