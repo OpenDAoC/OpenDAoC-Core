@@ -13,11 +13,27 @@ namespace DOL.GS.Scripts
 {
     public class UnlockTeleporter : GameNPC
     {
-        private List<string> hibLocationsToCheck = new List<string> { "Druim Ligen", "Druim Cain", "Tir na Nog", "Shannon Estuary", "Mag Mell", "Connla", "Howth", "Ardee", "Basar", "Tir na mBeo", "Mardagh", "Ardagh", "Brynach", "Innis Carthaig", "Culraid", "Tir Urphost", "Cursed Forest Encampment", "Siopa", "Housing"};
-        private List<string> albLocationsToCheck = new List<string> { "Castle Sauvage", "Snowdonia Fortress", "Camelot", "Avalon Marsh", "Cotswold Village", "Ludlow Village", "Humberton", "Prydwen Keep", "Caer Ulfwych", "Campacorentin Station", "Adribard's Retreat", "Caer Witrin", "Cornwall Station", "Swanton Keep", "Yarley's Farm", "Llyn Barfog Encampment", "Housing"};
-        private List<string> midLocationsToCheck = new List<string> { "Svasud Faste", "Vindsaul Faste", "Jordheim", "Nalliten", "Mularn", "Haggerfel", "Vasudheim", "Fort Veldon", "Audliten", "Huginfell", "Fort Atla", "Galplen", "Gna Faste", "Raumarik Encampment", "West Skona", "Housing"};
-        
-        private static readonly ConcurrentDictionary<string, HashSet <UnlockTeleporter>> unLock 
+        private List<string> hibLocationsToCheck = new List<string>
+        {
+            "Druim Ligen", "Druim Cain", "Tir na Nog", "Shannon Estuary", "Mag Mell", "Connla", "Howth", "Ardee",
+            "Basar", "Tir na mBeo", "Mardagh", "Ardagh", "Brynach", "Innis Carthaig", "Culraid", "Tir Urphost",
+            "Cursed Forest Encampment", "Siopa", "Housing"
+        };
+
+        private List<string> albLocationsToCheck = new List<string>
+        {
+            "Castle Sauvage", "Snowdonia Fortress", "Camelot", "Avalon Marsh", "Cotswold Village", "Ludlow Village",
+            "Humberton", "Prydwen Keep", "West Downs", "Caer Ulfwych", "Campacorentin Station", "Adribard's Retreat", "Caer Witrin",
+            "Cornwall Station", "Swanton Keep", "Yarley's Farm", "Llyn Barfog Encampment", "Housing"
+        };
+
+        private List<string> midLocationsToCheck = new List<string>
+        {
+            "Svasud Faste", "Vindsaul Faste", "Jordheim", "Nalliten", "Mularn", "Haggerfel", "Vasudheim", "Fort Veldon",
+            "Audliten", "Huginfell", "Fort Atla", "Galplen", "Gna Faste", "Raumarik Encampment", "West Skona", "Housing"
+        };
+
+        private static readonly ConcurrentDictionary<string, HashSet<UnlockTeleporter>> unLock
             = new();
 
         /// <summary>
@@ -80,22 +96,22 @@ namespace DOL.GS.Scripts
                     break;
             }
 
-            
+
             unLock.AddOrUpdate(
                 this.GuildName,
                 _ => new HashSet<UnlockTeleporter> { this as UnlockTeleporter },
                 (key, existingSet) =>
                 {
-                    existingSet.Add(this as UnlockTeleporter); 
+                    existingSet.Add(this as UnlockTeleporter);
                     return existingSet;
                 }
             );
-            
+
 
             Level = 60;
             Size = 50;
             Flags |= GameNPC.eFlags.PEACE;
-            
+
             return base.AddToWorld();
         }
 
@@ -109,7 +125,7 @@ namespace DOL.GS.Scripts
 
         private void dbAddTeleportLocation(BTPlayer player, UnlockTeleporter npc)
         {
-            
+
             if (!player.ExploreList.Contains(npc.InternalID))
             {
                 DBPlayerExplored dbEntity = new DBPlayerExplored()
@@ -122,7 +138,7 @@ namespace DOL.GS.Scripts
                 if (GameServer.Database != null)
                 {
                     GameServer.Database.AddObject(dbEntity);
-                    player.ExploreList.Add(npc.InternalID); 
+                    player.ExploreList.Add(npc.InternalID);
                     player.Out.SendMessage(
                         $"You have unlocked {npc.GuildName} teleport location.",
                         PacketHandler.eChatType.CT_ScreenCenter,
@@ -130,18 +146,30 @@ namespace DOL.GS.Scripts
                 }
             }
         }
-        
+
         string GetLocationDescription(string location, BTPlayer btplayer, eRealm realm)
         {
-            
-            var housingUnlocked = unLock.TryGetValue("Housing", out var housingTeleporter)
-                                   && housingTeleporter.Any(npc => btplayer.ExploreList.Contains(npc.InternalID));
-            var tnnUnlocked = unLock.TryGetValue("Tir na Nog", out var tnnTeleporter)
-                                  && tnnTeleporter.Any(npc => btplayer.ExploreList.Contains(npc.InternalID));
-            var camelotUnlocked = unLock.TryGetValue("Camelot", out var camelotTeleporter)
-                              && camelotTeleporter.Any(npc => btplayer.ExploreList.Contains(npc.InternalID));
-            var jordUnlocked = unLock.TryGetValue("Jordheim", out var jordTeleporter)
-                              && jordTeleporter.Any(npc => btplayer.ExploreList.Contains(npc.InternalID));
+            var housingUnlocked = false;
+            var tnnUnlocked = false;
+            var camelotUnlocked = false;
+            var jordUnlocked = false;
+
+            if (!ServerProperties.Properties.ENABLE_UNLOCK_TELEPORTER)
+            {
+                // Force all unlocks to true if the feature is disabled
+                housingUnlocked = tnnUnlocked = camelotUnlocked = jordUnlocked = true;
+            }
+            else
+            {
+                housingUnlocked = unLock.TryGetValue("Housing", out var housingTeleporter)
+                                  && housingTeleporter.Any(npc => btplayer.ExploreList.Contains(npc.InternalID));
+                tnnUnlocked = unLock.TryGetValue("Tir na Nog", out var tnnTeleporter)
+                              && tnnTeleporter.Any(npc => btplayer.ExploreList.Contains(npc.InternalID));
+                camelotUnlocked = unLock.TryGetValue("Camelot", out var camelotTeleporter)
+                                  && camelotTeleporter.Any(npc => btplayer.ExploreList.Contains(npc.InternalID));
+                jordUnlocked = unLock.TryGetValue("Jordheim", out var jordTeleporter)
+                               && jordTeleporter.Any(npc => btplayer.ExploreList.Contains(npc.InternalID));
+            }
             
             return location switch
             {
@@ -171,11 +199,11 @@ namespace DOL.GS.Scripts
                 "Ludlow Village" => "[Ludlow Village] in Black Mountains South",
                 "Humberton" => "[Humberton] in Black Mountains South",
                 "Prydwen Keep" => "[Prydwen Keep] in Camelot Hills",
+                "West Downs" => "[West Downs] in Salisbury Plains",
                 "Caer Ulfwych" => "[Caer Ulfwych] in Campacorentin Forest",
                 "Campacorentin Station" => "[Campacorentin Station] in Campacorentin Forest",
                 "Adribard's Retreat" => "[Adribard's Retreat] in Avalon Marsh",
                 "Caer Witrin" => "[Caer Witrin] in Avalon Marsh",
-                "West Downs" => "[West Downs] in Salisbury Plains",
                 "Swanton Keep" => "[Swanton Keep] in Black Mountains North",
                 "Cornwall Station" => "[Cornwall Station] in Cornwall",
                 "Yarley's Farm" => "[Yarley's Farm] in Cornwall",
@@ -243,163 +271,50 @@ namespace DOL.GS.Scripts
             var unlockMessage = string.Empty;
             
             message = "Greetings, " + btplayer.Name +
-                      " I am able to channel energy to transport you to distant lands. \n";
+                      " I am able to channel energy to transport you to distant lands. \n\n";
             
             dbAddTeleportLocation(btplayer, this);
+            
+            bool unlockSystemEnabled = ServerProperties.Properties.ENABLE_UNLOCK_TELEPORTER;
             
             switch (this.Realm)
             {
                 case eRealm.Albion:
-                    if (btplayer.Level >= 5 && !btplayer.ExploreList.Contains("Camelot") && unLock.TryGetValue("Camelot", out var camelotNPC))
+                    if (unlockSystemEnabled)
                     {
-                        foreach (var npc in camelotNPC)
+                        if (btplayer.Level >= 5 && !btplayer.ExploreList.Contains("Camelot") && unLock.TryGetValue("Camelot", out var camelotNPC))
                         {
-                            dbAddTeleportLocation(btplayer, npc);
-                        }
-                    }
-                    else
-                    {
-                        //unlockMessage += "\nTo unlock the teleport location to Camelot, you need to reach level 5.";
-                    }
-                    if (btplayer.Level >= 10 && !btplayer.ExploreList.Contains("Castle Sauvage") && unLock.TryGetValue("Castle Sauvage", out var castleSauvNPC))
-                    {
-                        foreach (var npc in castleSauvNPC)
-                        {
-                            dbAddTeleportLocation(btplayer, npc);
-                        }
-                    }
-                    else if (btplayer.Level >= 10 && !btplayer.ExploreList.Contains("Snowdonia Fortress") && unLock.TryGetValue("Snowdonia Fortress", out var snowFortNPC))
-                    {
-                        foreach (var npc in snowFortNPC)
-                        {
-                            dbAddTeleportLocation(btplayer, npc);
-                        }
-                    }
-                    else
-                    {
-                        //unlockMessage += "\nTo unlock the teleport location to Castle Sauvage and Snowdonia Fortress, you need to reach level 10.";
-                    }
-                    
-                    if (btplayer.ExploreList.Count >= 1)
-                    {
-                        foreach (string location in albLocationsToCheck)
-                        {
-                            if (!unLock.TryGetValue(location, out var npcs)) continue;
-                            if(npcs.Any((npc => btplayer.ExploreList.Contains(npc.InternalID))))
-                            {
-                                unlockedLocations.Add(location);
-                            }
-                            else
-                            {
-                                lockedLocations.Add(location);
-                            }
-
-                        }
-
-                        mess += "\n\nUnlocked Teleport Locations: \n\n";
-                            
-                    }
-                         
-                    mess += string.Join(",\n", unlockedLocations.Select(loc => GetLocationDescription(loc, btplayer, btplayer.Realm))) + "\n";
-
-                    if (lockedLocations.Count >= 1)
-                    {
-                        mess += "\n\nLocked locations:\n" + string.Join(",\n", lockedLocations) + "\n";
-                    }
-                    break;
-                case eRealm.Midgard:
-                    if (btplayer.Level >= 5 && !btplayer.ExploreList.Contains("Jordheim") && unLock.TryGetValue("Jordheim", out var jordheimNPC))
-                    {
-                        foreach (var npc in jordheimNPC)
-                        {
-                            dbAddTeleportLocation(btplayer, npc);
-                        }
-                    }
-                    else
-                    {
-                        //unlockMessage += "\nTo unlock the teleport location to Jordheim, you need to reach level 5.";
-                    }
-                    if (btplayer.Level >= 10 && !btplayer.ExploreList.Contains("Svasud Faste") && unLock.TryGetValue("Svasud Faste", out var svasudNPC))
-                    {
-                        foreach (var npc in svasudNPC)
-                        {
-                            dbAddTeleportLocation(btplayer, npc);
-                        }
-                    }
-                    else if (btplayer.Level >= 10 && !btplayer.ExploreList.Contains("Vindsaul Faste") && unLock.TryGetValue("Vindsaul Faste", out var vindsaulNPC))
-                    {
-                        foreach (var npc in vindsaulNPC)
-                        {
-                            dbAddTeleportLocation(btplayer, npc);
-                        }
-                    }
-                    else
-                    {
-                        //unlockMessage += "\nTo unlock the teleport location to Svasud Faste and Vindsaul Faste, you need to reach level 10.";
-                    }
-                    
-                    if (btplayer.ExploreList.Count >= 1)
-                    {
-                        foreach (string location in midLocationsToCheck)
-                        {
-                            if (!unLock.TryGetValue(location, out var npcs)) continue;
-                            if(npcs.Any((npc => btplayer.ExploreList.Contains(npc.InternalID))))
-                            {
-                                unlockedLocations.Add(location);
-                            }
-                            else
-                            {
-                                lockedLocations.Add(location);
-                            }
-
-                        }
-
-                        mess += "\n\nUnlocked Teleport Locations: \n\n";
-                            
-                    }
-                         
-                    mess += string.Join(",\n", unlockedLocations.Select(loc => GetLocationDescription(loc, btplayer, btplayer.Realm))) + "\n";
-
-                    if (lockedLocations.Count >= 1)
-                    {
-                        mess += "\n\nLocked locations:\n" + string.Join(",\n", lockedLocations) + "\n";
-                    }
-                    break;
-                case eRealm.Hibernia:
-                        if (btplayer.Level >= 5 && !btplayer.ExploreList.Contains("Tir na Nog") && unLock.TryGetValue("Tir na Nog", out var tirNaNogNPC))
-                        {
-                            foreach (var npc in tirNaNogNPC)
+                            foreach (var npc in camelotNPC)
                             {
                                 dbAddTeleportLocation(btplayer, npc);
                             }
                         }
                         else
                         {
-                            //unlockMessage += "\nTo unlock the teleport location to Tir na Nog, you need to reach level 5.";
+                            //unlockMessage += "\nTo unlock the teleport location to Camelot, you need to reach level 5.";
                         }
-                        if (btplayer.Level >= 10 && !btplayer.ExploreList.Contains("Druim Ligen") && unLock.TryGetValue("Druim Ligen", out var druimLigenNPC))
+                        if (btplayer.Level >= 10 && !btplayer.ExploreList.Contains("Castle Sauvage") && unLock.TryGetValue("Castle Sauvage", out var castleSauvNPC))
                         {
-                            foreach (var npc in druimLigenNPC)
+                            foreach (var npc in castleSauvNPC)
                             {
                                 dbAddTeleportLocation(btplayer, npc);
                             }
                         }
-                        else if (btplayer.Level >= 10 && !btplayer.ExploreList.Contains("Druim Cain") && unLock.TryGetValue("Druim Cain", out var druimCainNPC))
+                        else if (btplayer.Level >= 10 && !btplayer.ExploreList.Contains("Snowdonia Fortress") && unLock.TryGetValue("Snowdonia Fortress", out var snowFortNPC))
                         {
-                            foreach (var npc in druimCainNPC)
+                            foreach (var npc in snowFortNPC)
                             {
                                 dbAddTeleportLocation(btplayer, npc);
                             }
                         }
                         else
                         {
-                           //unlockMessage += "\nTo unlock the teleport location to Druim Ligen and Druim Cain, you need to reach level 10.";
+                            //unlockMessage += "\nTo unlock the teleport location to Castle Sauvage and Snowdonia Fortress, you need to reach level 10.";
                         }
-                        
                         
                         if (btplayer.ExploreList.Count >= 1)
                         {
-                            foreach (string location in hibLocationsToCheck)
+                            foreach (string location in albLocationsToCheck)
                             {
                                 if (!unLock.TryGetValue(location, out var npcs)) continue;
                                 if(npcs.Any((npc => btplayer.ExploreList.Contains(npc.InternalID))))
@@ -413,17 +328,146 @@ namespace DOL.GS.Scripts
 
                             }
 
-                            mess += "\n\nUnlocked Teleport Locations: \n\n";
-                            
+                            mess += "\nUnlocked Teleport Locations: \n\n";
+                                
                         }
-                         
                         mess += string.Join(",\n", unlockedLocations.Select(loc => GetLocationDescription(loc, btplayer, btplayer.Realm))) + "\n";
-
-                        if (lockedLocations.Count >= 1)
+                    }
+                    else
+                    {
+                        unlockedLocations.AddRange(albLocationsToCheck);
+                        mess += string.Join(",\n", unlockedLocations.Select(loc => GetLocationDescription(loc, btplayer, btplayer.Realm))) + "\n";
+                    }
+                    break;
+                case eRealm.Midgard:
+                    if (unlockSystemEnabled)
+                    {
+                        if (btplayer.Level >= 5 && !btplayer.ExploreList.Contains("Jordheim") &&
+                            unLock.TryGetValue("Jordheim", out var jordheimNPC))
                         {
-                            mess += "\n\nLocked locations:\n" + string.Join(",\n", lockedLocations) + "\n";
+                            foreach (var npc in jordheimNPC)
+                            {
+                                dbAddTeleportLocation(btplayer, npc);
+                            }
                         }
-                        break;
+                        else
+                        {
+                            //unlockMessage += "\nTo unlock the teleport location to Jordheim, you need to reach level 5.";
+                        }
+
+                        if (btplayer.Level >= 10 && !btplayer.ExploreList.Contains("Svasud Faste") &&
+                            unLock.TryGetValue("Svasud Faste", out var svasudNPC))
+                        {
+                            foreach (var npc in svasudNPC)
+                            {
+                                dbAddTeleportLocation(btplayer, npc);
+                            }
+                        }
+                        else if (btplayer.Level >= 10 && !btplayer.ExploreList.Contains("Vindsaul Faste") &&
+                                 unLock.TryGetValue("Vindsaul Faste", out var vindsaulNPC))
+                        {
+                            foreach (var npc in vindsaulNPC)
+                            {
+                                dbAddTeleportLocation(btplayer, npc);
+                            }
+                        }
+                        else
+                        {
+                            //unlockMessage += "\nTo unlock the teleport location to Svasud Faste and Vindsaul Faste, you need to reach level 10.";
+                        }
+
+                        if (btplayer.ExploreList.Count >= 1)
+                        {
+                            foreach (string location in midLocationsToCheck)
+                            {
+                                if (!unLock.TryGetValue(location, out var npcs)) continue;
+                                if (npcs.Any((npc => btplayer.ExploreList.Contains(npc.InternalID))))
+                                {
+                                    unlockedLocations.Add(location);
+                                }
+                                else
+                                {
+                                    lockedLocations.Add(location);
+                                }
+
+                            }
+
+                            mess += "\nUnlocked Teleport Locations: \n\n";
+
+                        }
+                        mess += string.Join(",\n", unlockedLocations.Select(loc => GetLocationDescription(loc, btplayer, btplayer.Realm))) + "\n";
+                    }
+                    else
+                    {
+                        unlockedLocations.AddRange(midLocationsToCheck);
+                        mess += string.Join(",\n", unlockedLocations.Select(loc => GetLocationDescription(loc, btplayer, btplayer.Realm))) + "\n";
+                    }     
+                    break;
+                case eRealm.Hibernia:
+                    if (unlockSystemEnabled)
+                    {
+                        if (btplayer.Level >= 5 && !btplayer.ExploreList.Contains("Tir na Nog") &&
+                            unLock.TryGetValue("Tir na Nog", out var tirNaNogNPC))
+                        {
+                            foreach (var npc in tirNaNogNPC)
+                            {
+                                dbAddTeleportLocation(btplayer, npc);
+                            }
+                        }
+                        else
+                        {
+                            //unlockMessage += "\nTo unlock the teleport location to Tir na Nog, you need to reach level 5.";
+                        }
+
+                        if (btplayer.Level >= 10 && !btplayer.ExploreList.Contains("Druim Ligen") &&
+                            unLock.TryGetValue("Druim Ligen", out var druimLigenNPC))
+                        {
+                            foreach (var npc in druimLigenNPC)
+                            {
+                                dbAddTeleportLocation(btplayer, npc);
+                            }
+                        }
+                        else if (btplayer.Level >= 10 && !btplayer.ExploreList.Contains("Druim Cain") &&
+                                 unLock.TryGetValue("Druim Cain", out var druimCainNPC))
+                        {
+                            foreach (var npc in druimCainNPC)
+                            {
+                                dbAddTeleportLocation(btplayer, npc);
+                            }
+                        }
+                        else
+                        {
+                            //unlockMessage += "\nTo unlock the teleport location to Druim Ligen and Druim Cain, you need to reach level 10.";
+                        }
+
+
+                        if (btplayer.ExploreList.Count >= 1)
+                        {
+                            foreach (string location in hibLocationsToCheck)
+                            {
+                                if (!unLock.TryGetValue(location, out var npcs)) continue;
+                                if (npcs.Any((npc => btplayer.ExploreList.Contains(npc.InternalID))))
+                                {
+                                    unlockedLocations.Add(location);
+                                }
+                                else
+                                {
+                                    lockedLocations.Add(location);
+                                }
+
+                            }
+
+                            mess += "\nUnlocked Teleport Locations: \n\n";
+
+                        }
+                        mess += string.Join(",\n", unlockedLocations.Select(loc => GetLocationDescription(loc, btplayer, btplayer.Realm))) + "\n";
+                    }
+                    else
+                    {
+                        unlockedLocations.AddRange(hibLocationsToCheck);
+                        mess += string.Join(",\n", unlockedLocations.Select(loc => GetLocationDescription(loc, btplayer, btplayer.Realm))) + "\n";
+                    }
+                    break;
                 case eRealm._First:
                     break;
                 case eRealm.Door:
@@ -432,10 +476,13 @@ namespace DOL.GS.Scripts
                     mess += "\n\nThis Teleporter has no Realm set.";
                     break;
             }
-                
+            
+            if (unlockSystemEnabled && lockedLocations.Count >= 1)
+            {
+                mess += "\n\nLocked locations:\n" + string.Join(",\n", lockedLocations);
+            }
             
             finalMessage = message + mess + unlockMessage;
-            
             SayTo(player, finalMessage);
 
             return true;
@@ -942,6 +989,11 @@ namespace DOL.GS.Scripts
 
         private bool IsTeleporterUnlocked(DbTeleport port, BTPlayer player)
         {
+            if (!ServerProperties.Properties.ENABLE_UNLOCK_TELEPORTER)
+            {
+                return true;
+            }
+            
             var housingUnlocked = unLock.TryGetValue("Housing", out var housingTeleporter)
                                   && housingTeleporter.Any(npc => player.ExploreList.Contains(npc.InternalID));
             var tnnUnlocked = unLock.TryGetValue("Tir na Nog", out var tnnTeleporter)
