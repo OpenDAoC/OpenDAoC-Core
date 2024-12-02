@@ -9,6 +9,7 @@ class Quest {
 
     isComplete!: boolean;
     isLocked?: boolean;
+    playerHas?: boolean;
     showProgressBar?: boolean;
     expReward?: number;
     moneyReward?: number;

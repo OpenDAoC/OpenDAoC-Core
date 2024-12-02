@@ -39,7 +39,7 @@ export function useGetQuests() {
       console.error(data.error);
       return [];
     }
-    for (let quest of data.quests) {
+    for (let quest of data.allQuests) {
       if (!quest.position) quest.position = 0;
       if (!quest.minLevel) quest.minLevel = 0;
 
@@ -70,14 +70,14 @@ export function useGetQuests() {
       }
 
     }
-    data.quests.sort((a: Quest, b: Quest) => {
+    data.allQuests.sort((a: Quest, b: Quest) => {
       if (a.position !== b.position) {
         return a.position! - b.position!
       }
       return a.minLevel! - b.minLevel!;
     }); 
 
-    return data.quests || [];
+    return data.allQuests || [];
   }
 
   /*

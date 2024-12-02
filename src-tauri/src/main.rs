@@ -67,6 +67,7 @@ type WebSocketStream =
 struct AppState {
     count: Mutex<i32>,
     token: Mutex<String>,
+    window_has_focus: Mutex<bool>,
 }
 // the payload type must implement `Serialize` and `Clone`.
 #[derive(Clone, serde::Serialize)]
@@ -187,10 +188,10 @@ active window: ActiveWindow {
     */
 
 #[tauri::command]
-fn is_daoc_active() -> bool {
+fn is_daoc_active(state: State<AppState>) -> bool {
     match get_active_window() {
         Ok(active_window) => {
-           // println!("active window: {:#?}", active_window);
+          //  println!("active window: {:#?}", active_window);
 
             if active_window.title == "BTUI" {
                 //modify_window_style();
@@ -204,16 +205,21 @@ fn is_daoc_active() -> bool {
                     // user32::ShowWindow(daoc_hwnd_ptr, 9);
                 }
                 unsafe {
+                    /*
                     let window_name = CString::new(
                         "Dark Age of Camelot © 2001-2021 Electronic Arts Inc. All Rights Reserved.",
                     )
-                    .unwrap();
-                    let window_handle =
-                        user32::FindWindowA(std::ptr::null_mut(), window_name.as_ptr());
+                    .unwrap();*/
+                    //let window_name = CString::new(
+                  //      "Dark Age of Camelot",/
+                   // )
+                   // .unwrap();
+                   // let window_handle =
+                    //    user32::FindWindowA(std::ptr::null_mut(), window_name.as_ptr());
 
                     //let hwndd: *mut HWND__ = DAOC_HWND_PTR;
 
-                    /*
+                    /*///////
                     let hwnd_raw = match DAOC_HWND_PTR {
                         Some(hwnd) => hwnd as *mut winapi::windef::HWND__,
                         None => std::ptr::null_mut(), // or handle this case according to your logic
@@ -224,13 +230,27 @@ fn is_daoc_active() -> bool {
                     };
 
                     //daoc window_id: "HWND(528074)",
+                    
+                    let mut window_has_focus = state.window_has_focus.lock().unwrap();
+                    /*
+                    println!("window_has_focus Camelot: {:#?}", window_has_focus);
+                    println!("Dark Age of Camelot ptr: {:#?}", DAOC_HWND_PTR);
                     println!("active window_handle: {:#?}", hwnd_raw);
-                    //SetForegroundWindow(hwnd_raw);
+                    println!("window_handle window_handle: {:#?}", window_handle);*/
+                   //SetForegroundWindow(hwnd_raw);
+                   
+                   if *window_has_focus == false {
+                    //println!("btwindow does not have focus setting: {:#?}", hwnd_raw);
+                    SetForegroundWindow(hwnd_raw);
+                   } else {
+                    //println!("btwindow DOES have focus");
+
+                   }
+                    
                     //user32::ShowWindow(hwnd_raw, 9);
                 }
             }
-            /*
-            if active_window.app_name == "Dark Age of Camelot" {
+            if active_window.app_name == "Dark Age of Camelot" && unsafe { DAOC_HWND_PTR.is_none() } {
                 //DAOC_HWND = active_window.window_id.replace("HWND(", "").replace(")", "");
                 //DAOC_HWND = HWND(active_window.window_id as isize);
                 //DAOC_HWND = active_window.window_id;
@@ -259,7 +279,7 @@ fn is_daoc_active() -> bool {
                     }
                 }
                 //println!("DAOC_HWND: {:#?}", DAOC_HWND);
-            }*/
+            }
             active_window.app_name == "Dark Age of Camelot" || active_window.title == "BTUI"
         }
         Err(()) => {
@@ -283,6 +303,13 @@ fn get_token(state: State<AppState>) -> String {
 fn set_token(val: &str, state: State<AppState>) {
     let mut token = state.token.lock().unwrap();
     *token = val.to_string()
+}
+
+#[tauri::command]
+fn set_btwindow_has_focus(val: bool, state: State<AppState>) {
+    let mut window_has_focus = state.window_has_focus.lock().unwrap();
+    *window_has_focus = val;
+    println!("updated window_has_focus to: {}", window_has_focus);
 }
 
 #[tauri::command]
@@ -340,6 +367,10 @@ async fn download_files_from_patchlist(
             println!("Skipping {}", line);
             // continue;
         }
+        if line.trim().is_empty() {
+            println!("skipping empty line");
+            continue;
+        }
 
         let parts: Vec<&str> = line.split('|').collect();
         let my_data = DownloadProgress {
@@ -391,7 +422,7 @@ async fn download_file(
         eprintln!("Invalid path specified: {}", path);
     }
 
-    println!("filename is {}", &path);
+    println!("filename issss {}", &path);
 
     // Creating a new file to write the downloaded content
     let mut file = File::create(&path)?;
@@ -468,6 +499,7 @@ fn main() {
         .manage(AppState {
             count: Mutex::new(0),
             token: Mutex::new("".to_string()),
+            window_has_focus: Mutex::new(false),
         })
         .plugin(tauri_plugin_websocket::init())
         .invoke_handler(tauri::generate_handler![
@@ -475,6 +507,7 @@ fn main() {
             is_daoc_active,
             get_token,
             set_token,
+            set_btwindow_has_focus,
             write_text_file,
             modify_window_style,
             get_exe_path,

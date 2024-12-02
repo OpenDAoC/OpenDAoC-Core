@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useMemo } from "react";
 
 
 
@@ -25,35 +25,46 @@ function convertPriceToMetals(price: number) {
     // Calculate the amount of silver
     const silver = Math.floor(price / SILVER_VALUE);
 
-    return { platinum, gold, silver };
+    price %= SILVER_VALUE;
+
+    const copper = price;
+    return { platinum, gold, silver, copper };
 }
 
 
-export default function DAoCGold({ price, includeText }: Props) {
-    const [metals, setMetals] = useState({ platinum: 0, gold: 0, silver: 0 });
-    useEffect(() => {
-        setMetals(convertPriceToMetals(price));
-    }, [price]);
+export default function DAoCGold({ price, includeText }: Props) { 
+ 
+
+    const metals = useMemo(() => convertPriceToMetals(price), [price]);
+    console.log(`price ${price}`, metals);
+
     return (
         <div className='flex justify-start items-center gap-px'>
             {metals.platinum > 0 && (
                 <>
                     <div>{metals.platinum}</div>
-                    <img src="/client/platinum.png" className='w-[18px] mt-1 h-[12px] mr-2' />
+                    <img src="/client/platinum.png" className='w-[18px] mt-1 h-[12px] mr-[4px]' />
                 </>
             )}
 
             {metals.gold > 0  && (
                 <>
                     <div>{metals.gold}</div>
-                    <img src="/client/gold.png" className='w-[18px] mt-1 h-[12px] mr-2' />
+                    <img src="/client/gold.png" className='w-[18px] mt-1 h-[12px] mr-[4px]' />
                 </>
             )}
 
             {metals.silver > 0  && (
                 <>
                     <div>{metals.silver}</div>
-                    <img src="/client/silver.png" className='w-[18px] mt-1 h-[12px] mr-2' />
+                    <img src="/client/silver.png" className='w-[18px] mt-1 h-[12px] mr-[4px]' />
+                </>
+            )}
+
+            {metals.copper > 0  && (
+                <>
+                    <div>{metals.copper}</div>
+                    <img src="/client/copper.png" className='w-[18px] mt-1 h-[12px] mr-[4px]' />
                 </>
             )}
             {includeText && (<div className="ysabeauBold">MONEY</div>)}

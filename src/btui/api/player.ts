@@ -32,6 +32,12 @@ export const completeQuest = async (questId: number) => {
     console.log("completeQuest response", data);
     return data;
 }
+export const abandonQuest = async (questId: number) => {
+    let data = await httpPost(`http://${CONFIG.SERVER_IP}:5000/quests/abandon`, {
+        questId
+    });
+    return data;
+}
 export const getAllRealmHonorSkills = async () => {
     let data = await httpGet(`http://${CONFIG.SERVER_IP}:5000/realmhonor/all-skills`);
     return data;

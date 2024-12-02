@@ -9,7 +9,7 @@ import { MessageType } from '../../websockets/MessageType';
 
 import * as fs from "@tauri-apps/plugin-fs";
 import { BaseDirectory } from '@tauri-apps/api/path';
-import { WindowType } from '../../util';
+import { setWindowHasFocus, WindowType } from '../../util';
 import DAoCButton from './DAoCButton';
 
 let ws = 1;
@@ -241,8 +241,8 @@ export default function BTUIWindow({ width, height, containerClassName, type, ch
         }
     }, [isWindowActive]);
 
-    const onContextMenu = async (_e: any) => {
-       // e.preventDefault();
+    const onContextMenu = async (e: any) => {
+        e.preventDefault();
     }
 
     const [showSettings, setShowSettings] = useState<boolean>(false);
@@ -281,12 +281,25 @@ export default function BTUIWindow({ width, height, containerClassName, type, ch
         return children;
     }
     const alwaysShow = false;
+    const onClickDragButton = async (e: React.MouseEvent<HTMLButtonElement, MouseEvent>) => {
+        if (e.buttons === 1 && e.detail === 1) {
+            setWindowHasFocus(true)
+            await getCurrentWindow().startDragging();
+            setTimeout(() => {
+                setWindowHasFocus(false);
+            }, 5000);
+        }
+
+
+    }
+    const mouseup = () => {
+    }
     return (
         <>
-            <main id="mainBTUI" className={`${containerClassName} relative ${alwaysShow || (isWindowActive && isIngame) ? 'block' : 'pointer-events-none  hidden'} ${initialised || alwaysShow ? 'o' : 'opacity-0'}`} onContextMenu={(e: any) => onContextMenu(e)}>
+            <main onMouseUp={mouseup} id="mainBTUI" className={`${containerClassName} relative ${alwaysShow || (isWindowActive && isIngame) ? 'block' : 'pointer-events-none  hidden'} ${initialised || alwaysShow ? 'o' : 'opacity-0'}`} onContextMenu={(e: any) => onContextMenu(e)}>
                 {/*<div className="bg-red-500 text-white p-4">{initialised ? 'initialised' : ' not yet'}</div>*/}
-                <button data-tauri-drag-region className='absolute left-[0px] top-0 w-[20px] h-[20px] cursor-move z-10 '></button>
-                <button onClick={() => { try { getCurrentWindow().close(); } catch (err) { } }} className='absolute z-10 right-[0px] top-0 w-[30px] h-[30px]'></button>
+                <button id="btuidrag" onMouseDown={(e) => onClickDragButton(e)} className='absolute left-[0px] top-0 w-[20px] h-[20px] cursor-move z-10 '></button>
+                <button onClick={() => { try { getCurrentWindow().close(); setWindowHasFocus(true) } catch (err) { } }} className='absolute z-10 right-[0px] top-0 w-[30px] h-[30px]'></button>
                 <button onClick={() => { setShowSettings(true) }} className='absolute z-10 bottom-[0px] right-0  w-[20px] h-[20px] p-2'>
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="#FFFFFF" className="size-3">
                         <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 4.5 15 15m0 0V8.25m0 11.25H8.25" />
@@ -294,7 +307,7 @@ export default function BTUIWindow({ width, height, containerClassName, type, ch
 
 
                 </button>
-                <div> 
+                <div>
                     {renderContent()}
                 </div>
             </main>

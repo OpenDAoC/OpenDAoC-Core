@@ -279,9 +279,19 @@ input[type=number] {
   left: 50%;
   transform: translate(-50%, -50%);
 }
-
+.alignMiddle3 {
+  position: absolute;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
 .menuButton {
   z-index: 900;
+}
+.selectedCraftItem {
+  background: linear-gradient(90deg, rgba(79,105,187,0.35) 0%, rgba(79,105,187,1) 25%, rgba(79,105,187,1) 75%, rgba(79,105,187,0.35) 100%);
+}
+.leading-zero {
+  line-height: 0
 }
 .menuButton:hover {
   filter: sepia(100%);

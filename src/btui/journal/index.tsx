@@ -4,7 +4,7 @@ import './../components/tooltip.css';
 import 'react-toastify/dist/ReactToastify.css';
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import BTUIWindow from '../components/BTUIWindow';
-import { useEffect, useState } from 'react';
+import { useMemo, useState } from 'react';
 import BoringCheckbox from '../components/BoringCheckbox';
 import { useGetQuests } from '../../hooks/useGetQuests';
 import { MessageType } from '../../websockets/MessageType';
@@ -39,15 +39,20 @@ function Journal() {
 
 
   console.log("Wehave quests", quests);
-
+/*
   const [questCategories, setQuestCategories] = useState<QuestCategory[]>([{
     name: "Test",
     quests: []
-  }]);
+  }]);*/
+  const [onlyShowMyQuests, setOnlyShowMyQuests] = useState(false);
+  /*
+  const visibleCategories = useMemo(() => {
 
-  useEffect(() => {
-    console.log("Quests change, recalc categories");
+    return questCategories.filter(c => c.quests.some(q => !onlyShowMyQuests || q.playerHas));
+  }, [onlyShowMyQuests, questCategories]);*/
 
+
+  const questCategories = useMemo(() => {
     if (quests) {
       for (let quest of quests) {
         quest.name = quest.name.replace("Introduction to ", "");
@@ -58,6 +63,8 @@ function Journal() {
       }
       let newCategories: QuestCategory[] = [];
       for (let quest of quests) {
+        if (onlyShowMyQuests && !quest.playerHas) continue;
+
         let category = newCategories.find(c => c.name === quest.category);
         if (!category) {
           category = {
@@ -70,10 +77,12 @@ function Journal() {
       }
       console.log("newCategories", newCategories);
 
-      setQuestCategories(newCategories);
+      return newCategories;
+    } else {
+      return [];
     }
 
-  }, [quests]);
+  }, [quests, onlyShowMyQuests]); 
 
 
 
@@ -252,10 +261,17 @@ function Journal() {
 
           <div className="flex justify-start items-start gap-2 w-full m-1 mt-2 ysabeau">
             <div className="bg-neutral-900 h-[570px] border border-neutral-800 rounded-md w-[300px] p-2">
-              <div className="text-center ysabeauBold text-lg mb-2 ">Quests</div>
+
+              <div className='w-full flex justify-between mr-2 mb-2'>
+                <div className="text-center ysabeauBold text-lg ">Quests</div>
+                <button onClick={() => setOnlyShowMyQuests(a => !a)} className={`ml-auto   rounded-md text-xs px-2 ${onlyShowMyQuests ? 'bg-neutral-800 border border-yellow-900' : ''}`}>Only Show My Quests</button>
+              </div>
               <div className="text-left max-h-[520px] overflow-y-auto">
 
-
+                {/*
+                <div className='w-full flex justify-end mr-2 mb-2'>
+                  <button className="ml-auto bg-neutral-700 px-4 py-1 rounded-md">Only Show My Quests</button>
+                </div>*/}
                 {questCategories.map((category) => (
                   <div className='mb-4' key={category.name}>
                     <div className={`flex justify-between items-center bg-black ysabeauBold w-full border border-neutral-800 px-2 py-1 mb-1 text-base flex gap-1 justify-start items-center`}>
@@ -279,7 +295,7 @@ function Journal() {
                                 <div className="handInAnim">!</div>
                               </div>
                             )}
-                            <div className={`ml-1 ${quest.isLocked ? 'opacity-30' : ''}`}>{quest.name} {category.name !== 'Introduction' ? (<span className={`${quest.nameColor}`}>({quest.minLevel}-{quest.maxLevel})</span>) : null}</div>
+                            <div className={`ml-1 ${(quest.isLocked || !quest.playerHas) ? 'opacity-30' : ''}`}>{quest.name} {category.name !== 'Introduction' ? (<span className={`${quest.nameColor}`}>({quest.minLevel}-{quest.maxLevel})</span>) : null}</div>
                           </button>
 
                         ))
@@ -289,7 +305,7 @@ function Journal() {
                 ))}
               </div>
             </div>
-            {selectedQuestId >= 0 && (<DetailedQuest quest={quests?.find(a => a.id === selectedQuestId)} inventoryItems={inventoryItems} />)}
+            {selectedQuestId >= 0 && (<DetailedQuest refetchQuests={refetchQuests} quest={quests?.find(a => a.id === selectedQuestId)} inventoryItems={inventoryItems} />)}
           </div>
 
 

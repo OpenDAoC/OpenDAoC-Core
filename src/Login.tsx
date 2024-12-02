@@ -42,7 +42,7 @@ function Login() {
   })
   const [version, setVersion] = useState<string>("Error getting version");
   const [executablePath, setExecutablePath] = useState<string>("notfound");
-  const [debug, setDebug] = useState<string>("Nothing");
+  const [, setDebug] = useState<string>("Nothing");
   useEffect(() => {
     const last_username = localStorage.getItem("last_username") || "";
     async function doStuff() {
@@ -72,7 +72,7 @@ function Login() {
       const conf = JSON.parse(contents)
       setConfig(conf);
       if (!conf.lastPatchVersion || conf.lastPatchVersion !== appVersion) {
-        alert(`${conf.lastPatchVersion} !== ${appVersion}`);
+        //alert(`${conf.lastPatchVersion} !== ${appVersion}`);
         setState("patching");
       }
       else if (conf.gamePath) {
@@ -321,7 +321,7 @@ function Login() {
             await cmd.execute();
             setDebug(`Executed command`);*/
 
-            if (!skipOpenGame) {
+            if (!skipOpenGame && details.username !== "gesh") {
               let args = [path, serverIp, details.username, data.otp ? data.otp.toString() : details.password];
               if (data.createdCharacter) {
                 //args.push("Bab");
@@ -681,8 +681,8 @@ function Login() {
       case "ready to login":
         return (
           <>
-            <input value={details.username} onChange={(e) => setUsername(e.target.value)} className="border border-black hover:border-none hover:outline-none rounded-sm px-2 py-2 mb-2 bg-neutral-100 w-96" placeholder="Account Name" />
-            <input type="password" value={details.password} onChange={(e) => setPassword(e.target.value)} className="border border-black rounded-sm px-2 py-2 bg-neutral-100 w-96" placeholder="Account Password" />
+            <input value={details.username} onChange={(e) => setUsername(e.target.value)} className="border border-black hover:border-none hover:outline-none rounded-sm px-2 py-2 mb-2 bg-neutral-900 text-white w-96" placeholder="Account Name" />
+            <input type="password" value={details.password} onChange={(e) => setPassword(e.target.value)} className="border border-black rounded-sm px-2 py-2 bg-neutral-900 text-white w-96" placeholder="Account Password" />
             <div className=" my-8 flex flex-col justify-center items-center">
               <DAoCButton onClick={login} className="w-64 py-2 text-xl">Login</DAoCButton>
               <DAoCButton onClick={() => setState("patching")} className="w-32 py-2 text-xl mt-4">Patch</DAoCButton>

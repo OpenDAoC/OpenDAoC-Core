@@ -1,3 +1,4 @@
+import { invoke } from "@tauri-apps/api/core";
 import icons from "./data/icon_data.json";
 import propertyData from './data/property_data.json';
 export const getPropertyName = (property: number) => {
@@ -759,4 +760,9 @@ export const craftSkills: CraftSkill[] = [
   }
 ];
 
+
+export const setWindowHasFocus = async( hasFocus: boolean) => {
+  await invoke("set_btwindow_has_focus", { val: hasFocus });
+}
 craftSkills.sort((a, b) => { return a.name.localeCompare(b.name) })
+

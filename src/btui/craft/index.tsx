@@ -1,7 +1,7 @@
 import { Fragment, useMemo, useState } from 'react'
 import './../shared.css'
 import './../components/tooltip.css';
-import { CraftSkill, craftSkills, eCraftingSkill, getCraftSkillName, getItemImageUrl2 } from '../../util'
+import { CraftSkill, craftSkills, eCraftingSkill, getCraftSkillName, getItemImageUrl2, setWindowHasFocus } from '../../util'
 import DAoCButton from '../components/DAoCButton';
 
 import 'react-toastify/dist/ReactToastify.css';
@@ -17,6 +17,7 @@ import { InventoryItem } from '../auctionhouse';
 import {
   useQuery,
 } from '@tanstack/react-query';
+import DAoCGold from '../components/DAoCGold';
 
 
 
@@ -124,7 +125,7 @@ useEffect(() => {
 
 
     const playerCraftSkill = getCraftSkill();
-    const cd = craftRecipes.recipes.filter(a => a.skill <=playerCraftSkill + 100);
+    const cd = craftRecipes.recipes.filter(a => a.skill <= playerCraftSkill + 100);
     if (!selectedItem) {
       setSelectedItem(cd[0]);
     }
@@ -289,7 +290,7 @@ useEffect(() => {
   const getCraftItemClassName = (item: any) => {
 
     if (selectedItem === item) {
-      return "text-cyan-300";
+      return "text-white selectedCraftItem";
     }
     const delta = item.skill - getCraftSkill();
     if (delta <= -50) {
@@ -361,6 +362,11 @@ useEffect(() => {
 
   if (!playerInfo) return (<></>)
   if (parentCraftCategories?.length === 0) return (<></>)
+
+
+  const totalIngredientsPrice = selectedRecipe?.ingredients.filter(a => a.needed > a.currentCount).reduce((acc, a) => acc + (a.info?.price || 0) * (a.needed - a.currentCount), 0);
+
+
   return (
     <div className='w-full'>
       {chosenCraftSkill == eCraftingSkill.BasicCrafting && (
@@ -494,7 +500,7 @@ useEffect(() => {
 
             </div>
             <div className='h-[370px] w-full overflow-y-auto text-left'>
-              <input className="px-2 mx-2 my-1 w-[370px] bg-neutral-800 focus:outline-none" placeholder="Search for an item" onChange={(e) => onSearchChange(e)} />
+              <input onFocus={() => setWindowHasFocus(true)} onBlur={() => setWindowHasFocus(false)} className="px-2 mx-2 my-1 w-[370px] bg-neutral-800 focus:outline-none" placeholder="Search for an item" onChange={(e) => onSearchChange(e)} />
               {searchItemsToShow.length > 0 && searchItemsToShow.map((item: any) => (
                 <button key={'searchitem' + item.id_nb} onClick={() => setSelectedItem(item)} className={`${getCraftItemClassName(item)} px-4 w-full text-xs flex justify-start items-center`}>
                   <Tooltip overlayClassName='pop-in pointer-events-none' destroyTooltipOnHide={true} placement="top" trigger={['hover']} overlay={<ItemTooltip playerLevel={playerInfo?.level || 1} showIcon={false} item={item.item} />}>
@@ -508,15 +514,26 @@ useEffect(() => {
               {searchItemsToShow.length === 0 && parentCraftCategories.map((parent: ParentCraftCategory) => (
                 parent.children.map((category: CraftCategory) => (
                   <div className='px-2'>
-                    <button className='flex justify-start items-center' onClick={() => onClickCategory(category)}>
-                      <div className={`w-[12px] h-[12px] rounded-full flex-none ${openedCategories.includes(category.name) ? 'bg-neutral-300' : 'border border-neutral-300'}`}></div>
+                    <button className='flex justify-start items-center text-sm' onClick={() => onClickCategory(category)}>
+
+                      {!openedCategories.includes(category.name) ?
+                        (<button className="relative bg-neutral-800 border border-neutral-700 rounded-2xl w-[16px] h-[16px] shrink-0">
+                          <div className='absolute top-[30%] text-lg alignMiddle3 '>-</div>
+                        </button>
+                        ) : (
+                          <button className="relative bg-neutral-800 border border-neutral-700 rounded-2xl w-[16px] h-[16px] shrink-0">
+                            <div className='absolute top-[30%] text-lg alignMiddle3 '>+</div>
+                          </button>
+
+                        )}
+
                       <button className='text-left font-bold w-full px-1'>{category.name}</button>
                     </button>
                     {openedCategories.includes(category.name) && category.items.map((item: CraftRecipe) => (
 
-                      <button key={item.id_nb} onClick={() => setSelectedItem(item)} className={`${getCraftItemClassName(item)} px-4 w-full text-xs flex justify-start items-center`}>
+                      <button key={item.id_nb} onClick={() => setSelectedItem(item)} className={`${getCraftItemClassName(item)} px-4 w-full text-sm flex justify-start items-center`}>
                         <Tooltip overlayClassName='pop-in pointer-events-none' destroyTooltipOnHide={true} placement="top" trigger={['hover']} overlay={<ItemTooltip playerLevel={playerInfo?.level || 1} showIcon={false} item={item.item} />}>
-                          <div style={{ background: getItemImageUrl2(item?.item?.model, 1) }} className="mr-1 rounded-lg cursor-pointer border border-transparent w-[32px] h-[32px]"></div>
+                          <div style={{ background: getItemImageUrl2(item?.item?.model, 0.75) }} className="mr-1 rounded-lg cursor-pointer border border-transparent w-[24px] h-[24px]"></div>
 
                         </Tooltip>
                         <div>{item.name.replace(" " + category.name, "")}</div>
@@ -542,17 +559,31 @@ useEffect(() => {
                         <div className="absolute inset-0 bg-blue-500 bg-opacity-50 h-full rounded-md" style={{ width: (percentage) + '%' }}></div>
 
                       </div>
-                      <div className="absolute inset-0 pl-2 z-10 text-left">{selectedItem.name}</div>
+                      <div className="absolute inset-0 pl-2 z-10 text-left ysabeauBold">{selectedItem.name}</div>
 
                     </div>
                   </div>
-                  <div className='text-left my-2 text-sm'>Ingredients:</div>
-                  <div className='flex flex-col gap-2 h-[165px] overflow-y-auto'>
-                    {selectedRecipe?.ingredients.map((ingredient, index: number) => (
-                      <div className={`${getIngredientClassName(ingredient)} flex justify-start items-center  rounded-md ${index % 2 === 0 ? 'bg-neutral-800' : 'bg-neutral-900'}`}>
-                        <div className={`${ingredient.currentCount < 100 ? 'text-base' : 'text-xs'} p-2 text-center w-[50px]`}>{ingredient.currentCount}/{ingredient.needed}</div>
-                        <div style={{ background: getItemImageUrl2(ingredient?.info?.model || 1, 1) }} className="mr-px rounded-lg cursor-pointer border border-transparent w-[32px] h-[32px]"></div>
-                        <div className='pl-1 text-xs'>{ingredient.info?.name}</div>
+                  <div className="w-full flex justify-between items-center">
+                    <div className='text-left my-2 text-sm'>Ingredients:</div>
+                    <DAoCGold price={totalIngredientsPrice || 0} />
+                  </div>
+                  <div className='flex flex-col gap-2  overflow-y-auto grid grid-cols-2 mb-[64px]'>
+                    {selectedRecipe?.ingredients.map((ingredient) => (
+                      <div className={`${getIngredientClassName(ingredient)} flex justify-start items-center  rounded-md`}>
+
+                        <div style={{ background: getItemImageUrl2(ingredient?.info?.model || 1, 1.5) }} className="relative mr-px rounded-lg cursor-pointer border border-transparent w-[48px] h-[48px]">
+
+                        </div>
+
+                        <div className='text-left pl-1 leading-none  rounded-md bg-neutral-800 border border-black h-[48px] flex justify-center items-start flex-col min-w-[145px]'>
+                          <div className='ysabeauBold text-xs'>{ingredient.info?.name}</div>
+                          <div className="w-full flex justify-between items-center">
+
+                            <div className='text-xs'>{ingredient.currentCount}/{ingredient.needed}</div>
+                            <DAoCGold price={(ingredient.info?.price || 0) * (ingredient.needed - ingredient.currentCount)} />
+                          </div>
+
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -624,6 +655,7 @@ class CraftRecipeIngredient {
   id_nb!: string;
   name!: string;
   model!: number;
+  price!: number;
 }
 export class CraftRecipe {
   id_nb!: string;

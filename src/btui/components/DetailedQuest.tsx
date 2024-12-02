@@ -6,16 +6,19 @@ import ExperienceBar from "./ExperienceBar";
 import { getItemImageUrl2 } from "../../util";
 import ItemTooltip from "./ItemTooltip";
 import DAoCButton from "./DAoCButton";
-import { completeQuest } from "../api/player";
+import { abandonQuest, completeQuest } from "../api/player";
+import ConfirmDialog from "./ConfirmDialog";
+import { useState } from "react";
 
 
 
 interface Props {
     quest?: Quest;
     inventoryItems: InventoryItem[];
+    refetchQuests: () => void;
 }
 
-export default function DetailedQuest({ quest, inventoryItems }: Props) {
+export default function DetailedQuest({ quest, inventoryItems, refetchQuests }: Props) {
 
 
 
@@ -65,12 +68,23 @@ export default function DetailedQuest({ quest, inventoryItems }: Props) {
     )*/
     }
 
+    const tryAbandonQuest = () => {
+        setShowAbandonDialog(true);
+    }
+    const onAbandonQuest = async () => {
+        setShowAbandonDialog(false);
+        await abandonQuest(quest!.id);
+        await refetchQuests();
+    }
+    const [showAbandonDialog, setShowAbandonDialog] = useState<boolean>(false);
     const allStepsComplete = quest?.steps?.every(step => step.isComplete);
     if (!quest) {
         return null;
     }
+
     return (
         <div className="bg-neutral-900 rounded-md w-[635px] h-[570px] overflow-y-auto p-2 text-left">
+            {showAbandonDialog && (<ConfirmDialog title="Abandon Quest" text="Are you sure you want to abandon this quest?" onCancel={() => setShowAbandonDialog(false)} onConfirm={onAbandonQuest} />)}
             <div className='flex justify-start items-center gap-2'>
                 <div className="w-16 h-16 border border-neutral-800 relative">
                     <img src="/client/mid.png" className='w-12 h-12 absolute' style={{ left: "50%", top: "50%", transform: "translateX(-50%) translateY(-50%)" }} />
@@ -81,6 +95,9 @@ export default function DetailedQuest({ quest, inventoryItems }: Props) {
 
                 </div>
 
+                {(quest.finishType === 1 && !allStepsComplete) && !quest.isFinished && (
+                    <div className="ml-auto hover:text-red-500 cursor-pointer" onClick={tryAbandonQuest}>Abandon Quest</div>
+                )}
                 {(quest.finishType === 1 && allStepsComplete && !quest.isFinished) ? (
                     <DAoCButton className="ml-auto" onClick={() => { completeQuest(quest.id); console.log("completeQuest called"); }}>Complete Quest</DAoCButton>
                 ) : null}
@@ -90,7 +107,7 @@ export default function DetailedQuest({ quest, inventoryItems }: Props) {
             </div>
             {!quest?.isLocked && (<div className="mt-2">{quest?.description}</div>)}
             {quest?.isLocked && (<div className='text-red-500'>{quest.playerRequirementText}</div>)}
-            {!quest?.isLocked && (
+            {(!quest?.isLocked && quest?.playerHas) && (
                 <div className="mt-2 border border-neutral-800 bg-black px-2 py-1">
                     <div className=' mb-1 font-bold ysabeauBold'>OBJECTIVES:</div>
                     {/*<div className="mb-3 border-b border-neutral-700 border-opacity-80 pb-4">
@@ -125,7 +142,7 @@ export default function DetailedQuest({ quest, inventoryItems }: Props) {
                     ))}
                 </div>
             )}
-            {!quest.isFinished && (
+            {(!quest.isFinished && quest?.playerHas) && (
                 <div className="mt-2 px-2 py-1 leading-none">
                     <div className='text-purple-200 mb-1 leading-none ysabeauBold'>REWARDS:</div>
                     <div className="text-sm leading-none">You will receive:</div>
