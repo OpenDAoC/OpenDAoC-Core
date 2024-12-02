@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Http;
 using Newtonsoft.Json;
 using DOL.GS.API;
 using DOL.GS.Quests;
+using System;
 
 namespace DOL.GS
 {
@@ -32,7 +33,6 @@ namespace DOL.GS
             List<int> questIdsToHide = player.TempProperties.GetProperty<List<int>>("QUEST_IDS_TO_HIDE");
             if (questIdsToHide == null) questIdsToHide = new List<int>();
             List<BTUIQuest> btFinishedQuests = player.GetFinishedQuests().Where(a => a is DQRewardQ).Select(a => new BTUIQuest(a as DQRewardQ)).Where(a => (questIdsToHide.Contains(a.ID) || INTRODUCTION_QUEST_IDs.Contains(a.ID))).ToList();
-             
 
             foreach (var qq in btFinishedQuests)
             {
@@ -43,13 +43,53 @@ namespace DOL.GS
                     step.Current = step.Max;
                 }
             }
+
             btQuests.AddRange(btFinishedQuests);
 
             foreach (BTUIQuest quest in btQuests)
             {
+                quest.PlayerHas = true;
                 quest.Category = INTRODUCTION_QUEST_IDs.Contains(quest.ID) ? "Introduction" : "Journal";
+
+                quest.Category = quest.Zone;
             }
             return btQuests;
+        }
+
+        static List<DbZonePoint> zonePoints = null;
+        public static List<BTUIQuest> GetAvailableQuests(BTPlayer player)
+        {
+            var validQuests = GameObject.DQRewardCache.Where(A => A.EndTime.Year == 1 || DateTime.UtcNow < A.EndTime).ToList();
+            List<BTUIQuest> availableQuests = new List<BTUIQuest>();
+
+            if (zonePoints == null)
+            {
+                zonePoints = GameServer.Database.SelectAllObjects<DbZonePoint>().ToList();
+            }
+            Console.WriteLine("validQuests " + validQuests.Count);
+            foreach (var quest in validQuests)
+            {
+                QuestMetadata metadata = JsonConvert.DeserializeObject<QuestMetadata>(quest.Metadata.ToString());
+                var zone = WorldMgr.GetZone((ushort)metadata.ZoneID);
+                if (zone == null) continue;
+                if (player.CurrentRegionID != zone.ZoneRegion.ID)
+                {
+                    var validZPs = zonePoints.Where(a => (player.CurrentRegionID == a.SourceRegion && a.TargetRegion == zone.ZoneRegion.ID)).ToList();
+                    if (validZPs.Count == 0) continue;
+                }
+                BTUIQuest availableQuest = new BTUIQuest();
+                availableQuest.ID = quest.ID;
+                availableQuest.MinLevel = quest.MinLevel;
+                availableQuest.MaxLevel = quest.MaxLevel;
+                availableQuest.Description = $"This quest starts at {metadata.GiverName} in {metadata.GiverZone}.";
+                availableQuest.Name = quest.Name;
+                availableQuest.Zone = zone.Description;
+                availableQuest.PlayerHas = false;
+                availableQuest.Steps = new List<BTUIQuestStep>();
+                availableQuest.Category = availableQuest.Zone;
+                availableQuests.Add(availableQuest);
+            }
+            return availableQuests;
         }
         public static async Task Handle(HttpContext c)
         {
@@ -78,16 +118,55 @@ namespace DOL.GS
             }
 
             List<BTUIQuest> btQuests = GetPlayerQuests(player);
+            List<int> playerQuestIds = btQuests.Select(a => a.ID).ToList();
+            //quest level 18-20
+            //player level 21
+
+
+            List<BTUIQuest> availableQuests = GetAvailableQuests(player).Where(a => !playerQuestIds.Contains(a.ID) && player.Level <= a.MaxLevel && (int)Math.Abs(a.MaxLevel - player.Level) <= 5).ToList();
+
+
+            List<BTUIQuest> newQuestsList = btQuests.ToList();
+            newQuestsList.AddRange(availableQuests);
             await c.Response.WriteAsJsonAsync(new
             {
                 success = true,
-                quests = btQuests
+                quests = btQuests,
+                allQuests = newQuestsList
+                /*
+                questsByZone = btQuests.GroupBy(a => a.Zone).Select(a => new ZoneWrapper()
+                {
+                    ZoneName = a.Key,
+                    Quests = a.ToList()
+                }),
+                availableQuests = availableQuests.GroupBy(a => a.Zone).Select(a => new ZoneWrapper()
+                {
+                    ZoneName = a.Key,
+                    Quests = a.ToList()
+                })*/
             });
         }
     }
 
+    public class ZoneWrapper
+    {
+        public string ZoneName
+        {
+            get;
+            set;
+        }
+        public List<BTUIQuest> Quests
+        {
+            get;
+            set;
+        }
+    }
     public class BTUIQuest
     {
+        public BTUIQuest()
+        {
+
+        }
         public BTUIQuest(DQRewardQ quest) {
             ID = quest.ID;
             Name = quest.Name;
@@ -103,6 +182,8 @@ namespace DOL.GS
             Position = quest.DBDataQuest.Position;
             MinLevel = quest.DBDataQuest.MinLevel;
             MaxLevel = quest.DBDataQuest.MaxLevel;
+
+            Zone = quest.Zone?.Description;
 
             foreach (var goal in quest.Goals)
             {
@@ -191,6 +272,8 @@ namespace DOL.GS
             set;
         }
         public bool IsFinished { get; set; }
+        public bool PlayerHas { get; internal set; }
+        public string Zone { get; internal set; }
     }
     public class BTUIQuestStep
     {

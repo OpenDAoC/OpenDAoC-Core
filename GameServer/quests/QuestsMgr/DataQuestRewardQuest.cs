@@ -17,6 +17,8 @@ using System.Text;
 using Newtonsoft.Json.Linq;
 using static DOL.GS.Quests.DQRQuestGoal;
 using DOL.GS.API;
+using Newtonsoft.Json;
+using System.Collections;
 
 namespace DOL.GS.Quests
 {
@@ -164,6 +166,11 @@ namespace DOL.GS.Quests
         {
         }
 
+        public Zone Zone
+        {
+            get;
+            set;
+        }
         /// <summary>
         /// DQRewardQ object used for delving RewardItems or other information
         /// </summary>
@@ -179,6 +186,13 @@ namespace DOL.GS.Quests
             {
                 CurrentGoal = Goals[0];
             }
+
+            if (dataQuest.Metadata != null)
+            {
+                QuestMetadata metadata = JsonConvert.DeserializeObject<QuestMetadata>(dataQuest.Metadata.ToString());
+                Zone = WorldMgr.GetZone((ushort)metadata.ZoneID);
+            }
+
         }
 
         /// <summary>
@@ -197,6 +211,11 @@ namespace DOL.GS.Quests
             if (Goals.Count > 0)
             {
                 CurrentGoal = Goals[0];
+            }
+            if (dataQuest.Metadata != null)
+            {
+                QuestMetadata metadata = JsonConvert.DeserializeObject<QuestMetadata>(dataQuest.Metadata.ToString());
+                Zone = WorldMgr.GetZone((ushort)metadata.ZoneID);
             }
         }
 
@@ -281,6 +300,12 @@ namespace DOL.GS.Quests
                     CurrentGoal.Load();
                 }
             }
+
+            if (dataQuest.Metadata != null)
+            {
+                QuestMetadata metadata = JsonConvert.DeserializeObject<QuestMetadata>(dataQuest.Metadata.ToString());
+                Zone = WorldMgr.GetZone((ushort)metadata.ZoneID);
+            }
         }
 
         /// <summary>
@@ -315,6 +340,12 @@ namespace DOL.GS.Quests
             {
                 CurrentGoal = firstUncompleteStep;
                 CurrentGoal.Load();
+            }
+
+            if (dataQuest.Metadata != null)
+            {
+                QuestMetadata metadata = JsonConvert.DeserializeObject<QuestMetadata>(dataQuest.Metadata.ToString());
+                Zone = WorldMgr.GetZone((ushort)metadata.ZoneID);
             }
         }
 

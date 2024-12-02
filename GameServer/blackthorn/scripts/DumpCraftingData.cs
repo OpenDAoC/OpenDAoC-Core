@@ -113,7 +113,8 @@ namespace DOL.GS.GameEvents
                         realm = (int)item.Realm,
                         skill = dbCraftItem.CraftingLevel,
                         ingredients = new List<CraftItemIngredient>(),
-                        item = craftItemAppItem
+                        item = craftItemAppItem,
+
                     };
                     var ingredientsCraftedXItems = allCraftedXItems.Where(a => a.CraftedItemId_nb == dbCraftItem.Id_nb);
                     foreach (var ingredient in ingredientsCraftedXItems)
@@ -134,7 +135,8 @@ namespace DOL.GS.GameEvents
                             {
                                 id_nb = ingredient.IngredientId_nb.ToLower(),
                                 model = ingredientItem.Model,
-                                name = ingredientItem.Name
+                                name = ingredientItem.Name,
+                                price = ingredientItem.Price
                             };
                             typeIngredients.Add(existingIngredient);
                         }
@@ -231,6 +233,7 @@ namespace DOL.GS.GameEvents
         public string id_nb { get; set; }
         public string name { get; set; }
         public int model { get; set; }
+        public long price { get; set; }
     }
     public class CraftItem
     {

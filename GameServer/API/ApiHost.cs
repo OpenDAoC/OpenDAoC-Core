@@ -443,6 +443,8 @@ namespace DOL.GS.API
 
             api.MapGet("/quests/get", async c => await GetQuests.Handle(c));
             api.MapPost("/quests/finish", async c => await FinishQuest.Handle(c));
+            api.MapPost("/quests/abandon", async c => await AbandonQuest.Handle(c));
+            api.MapPost("/quests/share", async c => await ShareQuest.Handle(c));
 
             api.MapPost("/craft/recipes", async c => await GetRecipes.Handle(c));
 
