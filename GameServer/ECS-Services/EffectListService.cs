@@ -72,7 +72,7 @@ namespace DOL.GS
             foreach (ECSGameEffect effect in effectsList)
             {
                 // [BT] Check AllowWhileDead.
-                if (!effect.Owner.IsAlive && !e.AllowWhileDead)
+                if (!effect.Owner.IsAlive && !effect.AllowWhileDead)
                     EffectService.RequestCancelEffect(effect);
                 else if (effect is ECSGameAbilityEffect abilityEffect)
                     HandleAbilityEffect(abilityEffect);

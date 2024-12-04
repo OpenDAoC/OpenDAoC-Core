@@ -363,7 +363,7 @@ namespace DOL.GS
                     //Console.WriteLine($"Speed after {speed} quiMod {(1.0 - (qui - 60) * 0.002)} melee speed {0.01 * p.GetModified(eProperty.MeleeSpeed)} together {(1.0 - (qui - 60) * 0.002) * 0.01 * p.GetModified(eProperty.MeleeSpeed)}");
                 }
 
-                return Math.Max(15, (int) (speed * 100));
+                return (int) Math.Max(1500, speed * 100);
             }
             else
             {
@@ -401,7 +401,7 @@ namespace DOL.GS
                     }
                 }
 
-                return (int) Math.Max(500.0, speed);
+                return (int) Math.Max(500, speed);
             }
         }
 
@@ -1050,26 +1050,14 @@ namespace DOL.GS
                 DamageType = AttackDamageType(weapon),
                 Weapon = weapon,
                 Interval = interval,
-                IsOffHand = weapon != null && weapon.SlotPosition == Slot.LEFTHAND
+                IsOffHand = weapon != null && weapon.SlotPosition is Slot.LEFTHAND
             };
 
             // Asp style range add.
             IEnumerable<(Spell, int, int)> rangeProc = style?.Procs.Where(x => x.Item1.SpellType is eSpellType.StyleRange);
             int addRange = rangeProc?.Any() == true ? (int) (rangeProc.First().Item1.Value - AttackRange) : 0;
 
-            if (dualWield && (ad.Attacker is GamePlayer gPlayer) && gPlayer.CharacterClass.ID != (int) eCharacterClass.Savage)
-                ad.AttackType = AttackData.eAttackType.MeleeDualWield;
-            else if (weapon == null)
-                ad.AttackType = AttackData.eAttackType.MeleeOneHand;
-            else
-            {
-                ad.AttackType = weapon.SlotPosition switch
-                {
-                    Slot.TWOHAND => AttackData.eAttackType.MeleeTwoHand,
-                    Slot.RANGED => AttackData.eAttackType.Ranged,
-                    _ => AttackData.eAttackType.MeleeOneHand,
-                };
-            }
+            ad.AttackType = AttackData.GetAttackType(weapon, dualWield, ad.Attacker);
 
             // No target.
             if (ad.Target == null)
@@ -1080,7 +1068,7 @@ namespace DOL.GS
             }
 
             // Region / state check.
-            if (ad.Target.CurrentRegionID != owner.CurrentRegionID || ad.Target.ObjectState != eObjectState.Active)
+            if (ad.Target.CurrentRegionID != owner.CurrentRegionID || ad.Target.ObjectState is not eObjectState.Active)
             {
                 ad.AttackResult = eAttackResult.NoValidTarget;
                 SendAttackingCombatMessages(action, ad);
@@ -1088,8 +1076,8 @@ namespace DOL.GS
             }
 
             // LoS / in front check.
-            if (!ignoreLOS && ad.AttackType != AttackData.eAttackType.Ranged && owner is GamePlayer &&
-                !(ad.Target is GameKeepComponent) &&
+            if (!ignoreLOS && ad.AttackType is not AttackData.eAttackType.Ranged && owner is GamePlayer &&
+                ad.Target is not GameKeepComponent &&
                 !(owner.IsObjectInFront(ad.Target, 120) && owner.TargetInView))
             {
                 ad.AttackResult = eAttackResult.TargetNotVisible;
@@ -1106,7 +1094,7 @@ namespace DOL.GS
             }
 
             // Melee range check (ranged is already done at this point).
-            if (ad.AttackType != AttackData.eAttackType.Ranged)
+            if (ad.AttackType is not AttackData.eAttackType.Ranged)
             {
                 if (!owner.IsWithinRadius(ad.Target, AttackRange + addRange))
                 {
@@ -1594,11 +1582,11 @@ namespace DOL.GS
             return baseWeaponSkill * relicBonus * specModifier;
         }
 
-        public double CalculateDefensePenetration(AttackData ad)
+        public double CalculateDefensePenetration(DbInventoryItem weapon, int targetLevel)
         {
-            int levelDifference = (owner is GamePlayer ? owner.WeaponSpecLevel(ad.Weapon) : owner.LevelToUse) - ad.Target.LevelToUse;
+            int levelDifference = (owner is GamePlayer ? owner.WeaponSpecLevel(weapon) : owner.LevelToUse) - targetLevel;
             double specModifier = 1 + levelDifference * 0.01;
-            return CalculateWeaponSkill(ad.Weapon, specModifier, out _) * 0.08 / 100;
+            return CalculateWeaponSkill(weapon, specModifier, out _) * 0.08 / 100;
         }
 
         public int CalculateSpec(DbInventoryItem weapon)
@@ -2052,7 +2040,7 @@ namespace DOL.GS
                 intercept = null;
             }
 
-            ad.DefensePenetration = ad.Attacker.attackComponent.CalculateDefensePenetration(ad);
+            ad.DefensePenetration = ad.Attacker.attackComponent.CalculateDefensePenetration(ad.Weapon, ad.Target.LevelToUse);
 
             if (!defenseDisabled)
             {
@@ -2696,10 +2684,12 @@ namespace DOL.GS
         {
             get
             {
-                if (owner is GamePlayer)
-                    return (owner as GamePlayer).CharacterClass.CanUseLefthandedWeapon;
-                else
-                    return false;
+                if (owner is GamePlayer playerOwner)
+                    return playerOwner.CharacterClass.CanUseLefthandedWeapon;
+                else if (owner is GameNPC)
+                    return true;
+
+                return false;
             }
         }
 
@@ -2718,13 +2708,11 @@ namespace DOL.GS
             return 0;
         }
 
-        public (double, double, double) CalculateHthSwingChances()
+        public (double, double, double) CalculateHthSwingChances(DbInventoryItem leftWeapon)
         {
             int specLevel = owner.GetModifiedSpecLevel(Specs.HandToHand);
-            DbInventoryItem attackWeapon = owner.ActiveWeapon;
-            DbInventoryItem leftWeapon = owner.Inventory?.GetItem(eInventorySlot.LeftHandWeapon);
 
-            if (specLevel <= 0 || attackWeapon == null || leftWeapon == null || (eObjectType) leftWeapon.Object_Type is not eObjectType.HandToHand)
+            if (specLevel <= 0 || (eObjectType) leftWeapon.Object_Type is not eObjectType.HandToHand)
                 return (0, 0, 0);
 
             double doubleSwingChance = specLevel * 0.5; // specLevel >> 1
@@ -2738,12 +2726,20 @@ namespace DOL.GS
         /// <summary>
         /// Calculates how many times left hand swings
         /// </summary>
-        public int CalculateLeftHandSwingCount()
+        public int CalculateLeftHandSwingCount(DbInventoryItem mainWeapon, DbInventoryItem leftWeapon)
         {
-            if (!CanUseLefthandedWeapon)
+            // Let's make NPCs require an actual weapon too. It looks silly otherwise.
+            if (leftWeapon == null || !CanUseLefthandedWeapon) 
                 return 0;
 
-            GamePlayer playerOwner = owner as GamePlayer;
+            if (owner is GameNPC npcOwner)
+            {
+                double random = Util.RandomDouble() * 100;
+                return random < npcOwner.LeftHandSwingChance ? 1 : 0;
+            }
+
+            if (owner is not GamePlayer playerOwner || (eObjectType) leftWeapon.Object_Type is eObjectType.Shield || mainWeapon == null)
+                return 0;
 
             if (owner.GetBaseSpecLevel(Specs.Left_Axe) > 0)
             {
@@ -2751,10 +2747,10 @@ namespace DOL.GS
                 {
                     // This shouldn't be done here.
                     double effectiveness = CalculateLeftAxeModifier();
-                    playerOwner.Out.SendMessage($"{Math.Round(effectiveness * 100, 2)}% dmg (after LA penalty) \n", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
+                    playerOwner.Out.SendMessage($"{Math.Round(effectiveness * 100, 2)}% dmg (after LA penalty)\n", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
                 }
 
-                return 1; // always use left axe
+                return 1; // Always use left axe.
             }
 
             double leftHandSwingChance = CalculateDwCdLeftHandSwingChance();
@@ -2769,7 +2765,7 @@ namespace DOL.GS
                 return random < leftHandSwingChance ? 1 : 0;
             }
 
-            (double doubleSwingChance, double tripleSwingChance, double quadSwingChance) hthSwingChances = CalculateHthSwingChances();
+            (double doubleSwingChance, double tripleSwingChance, double quadSwingChance) hthSwingChances = CalculateHthSwingChances(leftWeapon);
 
             if (hthSwingChances.doubleSwingChance > 0)
             {
