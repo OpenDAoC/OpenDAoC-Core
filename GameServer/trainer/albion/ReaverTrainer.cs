@@ -33,7 +33,9 @@ namespace DOL.GS.Trainer
 			get { return eCharacterClass.Reaver; }
 		}
 
-		public ReaverTrainer() : base()
+        public const string WEAPON_ID1 = "reaver_item";
+
+        public ReaverTrainer() : base()
 		{
 		}
 
@@ -85,6 +87,11 @@ namespace DOL.GS.Trainer
                 // promote player to other class
                 if (CanPromotePlayer(player)) 
                 {
+                //only 1 weapon per zyfrig  https://docs.google.com/spreadsheets/d/116T-Ao77DLzaaywT0gx_ohWEateHSf9m4_uwyAMexiE/edit?gid=612402066#gid=612402066
+
+                PromotePlayer(player, (int)eCharacterClass.Savage, LanguageMgr.GetTranslation(player.Client.Account.Language, "ReaverTrainer.WhisperReceive.Text1", player.GetName(0, false)), null);
+                player.ReceiveItem(this, WEAPON_ID1);
+                /*
                     switch (text)
                     {
                         case "Path of Retribution":
@@ -99,7 +106,8 @@ namespace DOL.GS.Trainer
                             //player.ReceiveItem(this,WEAPON_ID2);
                             break;
                     }
-                }
+                */
+            }
             return true;
 		}
 	}

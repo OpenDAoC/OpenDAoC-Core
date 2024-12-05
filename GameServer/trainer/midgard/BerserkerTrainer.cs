@@ -33,7 +33,9 @@ namespace DOL.GS.Trainer
 			get { return eCharacterClass.Berserker; }
 		}
 
-		public BerserkerTrainer() : base()
+        public const string WEAPON_ID1 = "dbe_156112";
+
+        public BerserkerTrainer() : base()
 		{
 		}
 
@@ -88,7 +90,7 @@ namespace DOL.GS.Trainer
                 if (CanPromotePlayer(player))
                 {
                     PromotePlayer(player, (int)eCharacterClass.Berserker, LanguageMgr.GetTranslation(player.Client.Account.Language, "BerserkerTrainer.WhisperReceive.Text1", player.GetName(0, false)), null);
-                    
+                    player.ReceiveItem(this, WEAPON_ID1);
                 }
             }
             return true;
