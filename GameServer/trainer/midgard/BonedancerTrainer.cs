@@ -34,7 +34,7 @@ namespace DOL.GS.Trainer
 			get { return eCharacterClass.Bonedancer; }
 		}
 
-		public const string WEAPON_ID1 = "bonedancer_item";
+		public const string WEAPON_ID1 = "dbe_848218";
 
 		public BonedancerTrainer() : base()
 		{

@@ -33,7 +33,7 @@ namespace DOL.GS.Trainer
 			get { return eCharacterClass.Spiritmaster; }
 		}
 
-		public const string WEAPON_ID = "spiritmaster_item";
+		public const string WEAPON_ID = "dbe_960847";
 
 		/// <summary>
 		/// Interact with trainer

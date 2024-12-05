@@ -34,7 +34,7 @@ namespace DOL.GS.Trainer
 			get { return eCharacterClass.Thane; }
 		}
 
-		public const string WEAPON_ID = "thane_item";
+		public const string WEAPON_ID = "dbe_437923";
 
 		/// <summary>
 		/// Interact with trainer

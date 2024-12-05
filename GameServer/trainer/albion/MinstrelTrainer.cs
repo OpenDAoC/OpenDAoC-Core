@@ -33,7 +33,7 @@ namespace DOL.GS.Trainer
 			get { return eCharacterClass.Minstrel; }
 		}
 
-        public const string WEAPON_ID1 = "dbe_873030";
+        public const string WEAPON_ID1 = "dbe_828953";
 
         /// <summary>
         /// Interact with trainer

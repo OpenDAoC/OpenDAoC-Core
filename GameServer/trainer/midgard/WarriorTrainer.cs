@@ -33,7 +33,7 @@ namespace DOL.GS.Trainer
 			get { return eCharacterClass.Warrior; }
 		}
 
-        public const string WEAPON_ID = "warrior_item";
+        public const string WEAPON_ID = "dbe_518329";
 
 		/// <summary>
 		/// Interact with trainer
