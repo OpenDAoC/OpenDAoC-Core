@@ -59,26 +59,30 @@ namespace Blackthorn.GS
 
         public override int AggroRange { get => base.AggroRange > 100 ? base.AggroRange : 100; set => base.AggroRange = value; }
 
-        List<BTPlayer> entitiesInArea = new List<BTPlayer>();
+        HashSet<BTPlayer> entitiesInArea = new HashSet<BTPlayer>();
         public override void Think()
         {
             NPCArea npcAreaBody = this.Body as NPCArea;
-            List<BTPlayer> newEntitiesInArea = this.Body.GetPlayersInRadius((ushort)this.AggroRange).Where(p => npcAreaBody.CanEnterArea(p as BTPlayer)).Select(p => p as BTPlayer).ToList();
+            IEnumerable<BTPlayer> newEntitiesInArea = this.Body.GetPlayersInRadius((ushort)this.AggroRange).Select(p => p as BTPlayer).Where(p => npcAreaBody.CanEnterArea(p));
             
             foreach (BTPlayer player in newEntitiesInArea)
             {
-                if (entitiesInArea.Contains(player)) continue;
-                npcAreaBody.OnEnterArea(player);
-                entitiesInArea.Add(player);
+                if (entitiesInArea.Add(player))
+                {
+                    npcAreaBody.OnEnterArea(player);
+                }
             }
 
-            //handle players leaving the area
-            foreach (BTPlayer player in entitiesInArea.ToList())
+            entitiesInArea.RemoveWhere((player) =>
             {
-                if (npcAreaBody.IsWithinRadius(player, AggroRange)) continue;
-                npcAreaBody.OnLeaveArea(player);
-                entitiesInArea.Remove(player);
-            } 
+                if (!npcAreaBody.IsWithinRadius(player, AggroRange))
+                {
+                    npcAreaBody.OnLeaveArea(player);
+                    return true;
+                }
+
+                return false;
+            }); 
         }
     }
 }
