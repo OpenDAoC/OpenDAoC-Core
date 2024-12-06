@@ -33,12 +33,14 @@ namespace DOL.GS.Trainer
 			get { return eCharacterClass.Minstrel; }
 		}
 
-		/// <summary>
-		/// Interact with trainer
-		/// </summary>
-		/// <param name="player"></param>
-		/// <returns></returns>
- 		public override bool Interact(GamePlayer player)
+        public const string WEAPON_ID1 = "dbe_828953";
+
+        /// <summary>
+        /// Interact with trainer
+        /// </summary>
+        /// <param name="player"></param>
+        /// <returns></returns>
+        public override bool Interact(GamePlayer player)
  		{		
             if (!base.Interact(player)) return false;
 			
@@ -84,7 +86,7 @@ namespace DOL.GS.Trainer
                 if (CanPromotePlayer(player)) 
                 {
                     PromotePlayer(player, (int)eCharacterClass.Minstrel, LanguageMgr.GetTranslation(player.Client.Account.Language, "MinstrelTrainer.WhisperReceive.Text1", player.GetName(0, false)), null);
-                   // player.ReceiveItem(this,WEAPON_ID);
+                    player.ReceiveItem(this,WEAPON_ID1);
                 }
             }
             return true;		

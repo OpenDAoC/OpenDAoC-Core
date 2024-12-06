@@ -33,7 +33,9 @@ namespace DOL.GS.Trainer
 			get { return eCharacterClass.Savage; }
 		}
 
-		public SavageTrainer() : base()
+        public const string WEAPON_ID1 = "dbe_873030";
+
+        public SavageTrainer() : base()
 		{
 		}
 
@@ -88,7 +90,7 @@ namespace DOL.GS.Trainer
                 if (CanPromotePlayer(player))
                 {
                     PromotePlayer(player, (int)eCharacterClass.Savage, LanguageMgr.GetTranslation(player.Client.Account.Language, "SavageTrainer.WhisperReceive.Text1", player.GetName(0, false)), null);
-                    
+                    player.ReceiveItem(this, WEAPON_ID1);
                 }
             }
             return true;

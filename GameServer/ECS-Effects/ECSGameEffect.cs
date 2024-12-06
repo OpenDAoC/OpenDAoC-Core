@@ -40,7 +40,6 @@ namespace DOL.GS
         public eEffect EffectType;
         public GameLiving Owner;
         public GamePlayer OwnerPlayer;
-        public int TickInterval;
         public long NextTick;
         public int PreviousPosition = -1;
         public bool AllowWhileDead;

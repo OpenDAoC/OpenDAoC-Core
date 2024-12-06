@@ -33,7 +33,7 @@ namespace DOL.GS.Trainer
 			get { return eCharacterClass.Runemaster; }
 		}
 
-		public const string WEAPON_ID = "runemaster_item";
+		public const string WEAPON_ID = "dbe_135621";
 
 		public RunemasterTrainer() : base()
 		{

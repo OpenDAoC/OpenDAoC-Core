@@ -810,7 +810,8 @@ namespace DOL.GS
 
             private GamePlayer _owner;
             private Func<int> _onQuitTimerEnd;
-            private int _remainingDurationsIndex;
+            private int _remainingDurationsIndex = 1;
+            private long _lastCombatTick;
 
             public QuitTimer(GamePlayer owner, Func<int> onQuitTimerEnd) : base(owner)
             {
@@ -825,31 +826,11 @@ namespace DOL.GS
                     return;
                 }
 
-                long lastCombatTick = Math.Max(owner.LastAttackedByEnemyTick, owner.LastAttackTick);
-                int lastCombatTickOffset = MAX_DURATION - MIN_DURATION;
-
-                if (GameLoop.GameLoopTime - lastCombatTick > lastCombatTickOffset)
-                    lastCombatTick = GameLoop.GameLoopTime - lastCombatTickOffset;
-
-                int quitDuration = Math.Max(0, (int) Math.Ceiling((MAX_DURATION - (GameLoop.GameLoopTime - lastCombatTick)) / 1000.0));
+                _lastCombatTick = GetLastCombatTick();
+                int quitDuration = CalculateQuitDuration(_lastCombatTick);
                 owner.Out.SendMessage(LanguageMgr.GetTranslation(owner.Client.Account.Language, "GamePlayer.Quit.RecentlyInCombat"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 owner.Out.SendMessage(LanguageMgr.GetTranslation(owner.Client.Account.Language, "GamePlayer.Quit.YouWillQuit2", quitDuration), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                Start(CalculateFirstInterval());
-
-                int CalculateFirstInterval()
-                {
-                    int result = REMAINING_DURATIONS[_remainingDurationsIndex];
-                    result = quitDuration - result;
-
-                    if (REMAINING_DURATIONS.Length > 1)
-                    {
-                        result += REMAINING_DURATIONS[_remainingDurationsIndex];
-                        _remainingDurationsIndex++;
-                        result -= REMAINING_DURATIONS[_remainingDurationsIndex];
-                    }
-
-                    return result * 1000;
-                }
+                Start(CalculateFirstInterval(quitDuration));
             }
 
             protected override int OnTick(ECSGameTimer timer)
@@ -861,6 +842,15 @@ namespace DOL.GS
                 {
                     _owner.Out.SendMessage(LanguageMgr.GetTranslation(_owner.Client.Account.Language, "GamePlayer.Quit.CantQuitCrafting"), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                     return _onQuitTimerEnd();
+                }
+
+                long newLastCombatTick = GetLastCombatTick();
+
+                if (newLastCombatTick > _lastCombatTick)
+                {
+                    _remainingDurationsIndex = 1;
+                    _lastCombatTick = newLastCombatTick;
+                    return CalculateFirstInterval(CalculateQuitDuration(_lastCombatTick));
                 }
 
                 if (_remainingDurationsIndex == REMAINING_DURATIONS.Length)
@@ -882,6 +872,35 @@ namespace DOL.GS
 
                     return currentRemainingDuration * 1000;
                 }
+            }
+
+            private long GetLastCombatTick()
+            {
+                return Math.Max(_owner.LastAttackedByEnemyTick, _owner.LastAttackTick);
+            }
+
+            private static int CalculateQuitDuration(long lastCombatTick)
+            {
+                int lastCombatTickOffset = MAX_DURATION - MIN_DURATION;
+
+                if (GameLoop.GameLoopTime - lastCombatTick > lastCombatTickOffset)
+                    lastCombatTick = GameLoop.GameLoopTime - lastCombatTickOffset;
+
+                return Math.Max(0, (int) Math.Ceiling((MAX_DURATION - (GameLoop.GameLoopTime - lastCombatTick)) / 1000.0));
+            }
+
+            private static int CalculateFirstInterval(int quitDuration)
+            {
+                int result = REMAINING_DURATIONS[0];
+                result = quitDuration - result;
+
+                if (REMAINING_DURATIONS.Length > 1)
+                {
+                    result += REMAINING_DURATIONS[0];
+                    result -= REMAINING_DURATIONS[1];
+                }
+
+                return result * 1000;
             }
 
             private void Quit()
@@ -9743,12 +9762,12 @@ namespace DOL.GS
                     IsEncumbered = true;
                     string message;
 
-                    if (MaxSpeed == 0)
-                        message = "PropertyCalc.MaxSpeed.YouAreEncumbered";
+                    if (movementComponent.MaxSpeedPercent <= 0)
+                        message = "GamePlayer.UpdateEncumbrance.EncumberedCannotMove";
                     else
                         message = "GamePlayer.UpdateEncumbrance.EncumberedMoveSlowly";
 
-                    Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, message), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, message), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 }
                 else
                     IsEncumbered = false;
@@ -11873,8 +11892,13 @@ namespace DOL.GS
                     double detectRadius = 125.0 + ((npcLevel - stealthLevel) * 20.0);
 
                     // we have detect hidden and enemy don't = higher range
-                    if (npc.HasAbility(Abilities.DetectHidden) && EffectListService.GetAbilityEffectOnTarget(player, eEffect.Camouflage) == null)
+                    if (npc.HasAbility(Abilities.DetectHidden) &&
+                        !player.HasAbility(Abilities.DetectHidden) &&
+                        !player.effectListComponent.ContainsEffectForEffectType(eEffect.Camouflage) &&
+                        !player.effectListComponent.ContainsEffectForEffectType(eEffect.Vanish))
+                    {
                         detectRadius += 125;
+                    }
 
                     if (detectRadius < 126) detectRadius = 126;
 
@@ -11984,12 +12008,16 @@ namespace DOL.GS
                     int enemyStealthLevel = Math.Min(50, enemyPlayer.GetModifiedSpecLevel(Specs.Stealth));
                     int levelDiff = Math.Max(0, Level - enemyStealthLevel);
                     int range;
-                    bool enemyHasCamouflage = enemyPlayer.effectListComponent.ContainsEffectForEffectType(eEffect.Camouflage);
-                    bool enemyHasVanish = enemyPlayer.effectListComponent.ContainsEffectForEffectType(eEffect.Vanish);
 
-                    // If we have detect hidden and enemy doesn't.
-                    if (HasAbility(Abilities.DetectHidden) && !enemyHasVanish && !enemyHasCamouflage)
-                        range = levelDiff * 50 + 250; // Was +300 before.
+                    // Detect hidden works only if the enemy doesn't have it or camouflage or vanish.
+                    // According to https://disorder.dk/daoc/stealth/, it's possible that the range per level difference is supposed to be 50 even when Detect Hidden is cancelled out.
+                    if (HasAbility(Abilities.DetectHidden) &&
+                        !enemyPlayer.HasAbility(Abilities.DetectHidden) &&
+                        !enemyPlayer.effectListComponent.ContainsEffectForEffectType(eEffect.Camouflage) &&
+                        !enemyPlayer.effectListComponent.ContainsEffectForEffectType(eEffect.Vanish))
+                    {
+                        range = levelDiff * 50 + 250;
+                    }
                     else
                         range = levelDiff * 20 + 125;
 

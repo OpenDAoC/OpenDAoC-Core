@@ -33,7 +33,7 @@ namespace DOL.GS.Trainer
 			get { return eCharacterClass.Skald; }
 		}
 
-		public const string WEAPON_ID = "skald_item";
+		public const string WEAPON_ID = "dbe_57503";
 
 		/// <summary>
 		/// Interact with trainer

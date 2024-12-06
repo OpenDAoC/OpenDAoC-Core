@@ -33,7 +33,8 @@ namespace DOL.GS.Trainer
 			get { return eCharacterClass.Healer; }
 		}
 
-		public HealerTrainer() : base()
+        public const string ARMOR_ID1 = "dbe_368738";
+        public HealerTrainer() : base()
 		{
 		}
 
@@ -88,7 +89,7 @@ namespace DOL.GS.Trainer
                 if (CanPromotePlayer(player))
                 {
                     PromotePlayer(player, (int)eCharacterClass.Healer, LanguageMgr.GetTranslation(player.Client.Account.Language, "HealerTrainer.WhisperReceive.Text1", player.GetName(0, false)), null);
-                    
+                    player.ReceiveItem(this, ARMOR_ID1);
                 }
             }
             return true;

@@ -40,42 +40,54 @@ namespace DOL.GS.Commands
 
             info.Add("");
             info.Add("+ Resists:");
-            info.Add($"Thrust:  {target.GetModified(eProperty.Resist_Thrust)}%  |  Crush:  {target.GetModified(eProperty.Resist_Crush)}%  |  Slash:  {target.GetModified(eProperty.Resist_Slash)}%");
-            info.Add($"Heat:  {target.GetModified(eProperty.Resist_Heat)}%  |  Cold:  {target.GetModified(eProperty.Resist_Cold)}%  |  Matter:  {target.GetModified(eProperty.Resist_Matter)}%");
-            info.Add($"Energy:  {target.GetModified(eProperty.Resist_Energy)}%  |  Spirit:  {target.GetModified(eProperty.Resist_Spirit)}%  |  Body:  {target.GetModified(eProperty.Resist_Body)}%");
+            info.Add($"Thrust:  {target.GetResist(eDamageType.Thrust)}%  |  Crush:  {target.GetResist(eDamageType.Crush)}%  |  Slash:  {target.GetResist(eDamageType.Slash)}%");
+            info.Add($"Heat:  {target.GetResist(eDamageType.Heat)}%  |  Cold:  {target.GetResist(eDamageType.Cold)}%  |  Matter:  {target.GetResist(eDamageType.Matter)}%");
+            info.Add($"Energy:  {target.GetResist(eDamageType.Energy)}%  |  Spirit:  {target.GetResist(eDamageType.Spirit)}%  |  Body:  {target.GetResist(eDamageType.Body)}%");
 
-            int naturalResist = target.GetModified(eProperty.Resist_Natural);
+            int naturalResist = target.GetResist(eDamageType.Natural);
 
             if (naturalResist != 0)
                 info.Add($"Natural:  {naturalResist}%");
 
-            DbInventoryItem weapon = target.ActiveWeapon;
+            DbInventoryItem mainWeapon = target.ActiveWeapon;
+            DbInventoryItem leftWeapon = target.Inventory?.GetItem(eInventorySlot.LeftHandWeapon);
+            int leftHandSwingCount = target.attackComponent.CalculateLeftHandSwingCount(mainWeapon, leftWeapon);
+            bool isDualWieldAttack = WeaponAction.IsDualWieldAttack(mainWeapon, leftWeapon, target, leftHandSwingCount);
+            AttackData.eAttackType attackType = AttackData.GetAttackType(mainWeapon, isDualWieldAttack, target);
 
-            if (target is GameNPC || weapon != null)
+            if (target is GameNPC || mainWeapon != null)
             {
                 info.Add("");
                 info.Add("+ Attack (main hand):");
-                DisplayWeaponInfo(weapon);
+                DisplayWeaponInfo(mainWeapon, attackType);
             }
 
-            weapon = target.Inventory?.GetItem(eInventorySlot.LeftHandWeapon);
-
-            if (target.attackComponent.CanUseLefthandedWeapon && (target is GameNPC || weapon != null))
+            if (target.attackComponent.CanUseLefthandedWeapon)
             {
-                info.Add("");
-                info.Add("+ Attack (offhand):");
-                DisplayWeaponInfo(weapon);
-
-                double leftHandSwingChance = target.attackComponent.CalculateDwCdLeftHandSwingChance();
-
-                if (leftHandSwingChance > 0)
-                    info.Add($"Swing:  {leftHandSwingChance:0.##}%");
-                else
+                if (target is GameNPC npcTarget)
                 {
-                    (double doubleSwingChance, double tripleSwingChance, double quadSwingChance) hthSwingChances = target.attackComponent.CalculateHthSwingChances();
+                    double leftHandSwingChance = npcTarget.LeftHandSwingChance;
 
-                    if (hthSwingChances.doubleSwingChance > 0)
-                        info.Add($"Double swing:  {hthSwingChances.doubleSwingChance:0.##}%  |  Triple swing:  {hthSwingChances.tripleSwingChance:0.##}%  |  Quad swing:  {hthSwingChances.quadSwingChance:0.##}%");
+                    if (leftHandSwingChance > 0)
+                        info.Add($"Left hand swing chance:  {leftHandSwingChance:0.##}%");
+                }
+                else if (target is GamePlayer)
+                {
+                    info.Add("");
+                    info.Add("+ Attack (offhand):");
+
+                    DisplayWeaponInfo(leftWeapon, attackType);
+                    double leftHandSwingChance = target.attackComponent.CalculateDwCdLeftHandSwingChance();
+
+                    if (leftHandSwingChance > 0)
+                        info.Add($"Swing:  {leftHandSwingChance:0.##}%");
+                    else
+                    {
+                        (double doubleSwingChance, double tripleSwingChance, double quadSwingChance) = target.attackComponent.CalculateHthSwingChances(leftWeapon);
+
+                        if (doubleSwingChance > 0)
+                            info.Add($"Double swing:  {doubleSwingChance:0.##}%  |  Triple swing:  {tripleSwingChance:0.##}%  |  Quad swing:  {quadSwingChance:0.##}%");
+                    }
                 }
             }
 
@@ -101,7 +113,7 @@ namespace DOL.GS.Commands
             client.Out.SendCustomTextWindow($"[{target.Name}]", info);
             return;
 
-            void DisplayWeaponInfo(DbInventoryItem weapon)
+            void DisplayWeaponInfo(DbInventoryItem weapon, AttackData.eAttackType attackType)
             {
                 double weaponDamage = target.attackComponent.AttackDamage(weapon, out double weaponDamageCap);
                 info.Add($"Weapon damage:  {weaponDamage:0}  |  {weaponDamageCap:0}");
@@ -110,6 +122,26 @@ namespace DOL.GS.Commands
                 info.Add($"Weapon skill:  {baseWeaponSkill:0.##}");
                 info.Add($"Variance range:  {varianceRange.lowerLimit:0.00}~{varianceRange.upperLimit:0.00}");
                 info.Add($"Attack speed:  {target.AttackSpeed(weapon) / 1000.0:0.###}");
+
+                double defensePenetration = target.attackComponent.CalculateDefensePenetration(weapon, client.Player.LevelToUse);
+                string defensePenetrationString = $"Defense penetration:  {defensePenetration * 100:0.##}%";
+
+                if (attackType is AttackData.eAttackType.MeleeTwoHand)
+                {
+                    double twoHandedDefensePenetration = defensePenetration + (1 - defensePenetration) * target.TwoHandedDefensePenetrationFactor;
+
+                    if (twoHandedDefensePenetration != defensePenetration)
+                        defensePenetrationString += $"  (vs parry:  {twoHandedDefensePenetration * 100:0.##}%)";
+                }
+                else if (attackType is AttackData.eAttackType.MeleeDualWield)
+                {
+                    double dualWieldDefensePenetration = defensePenetration + (1 - defensePenetration) * target.DualWieldDefensePenetrationFactor;
+
+                    if (dualWieldDefensePenetration != defensePenetration)
+                        defensePenetrationString += $"  (vs evade / block:  {dualWieldDefensePenetration * 100:0.##}%)";
+                }
+
+                info.Add(defensePenetrationString);
             }
         }
     }
