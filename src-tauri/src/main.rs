@@ -240,10 +240,10 @@ fn is_daoc_active(state: State<AppState>) -> bool {
                    //SetForegroundWindow(hwnd_raw);
                    
                    if *window_has_focus == false {
-                    //println!("btwindow does not have focus setting: {:#?}", hwnd_raw);
+                    println!("btwindow does not have focus setting: {:#?}", hwnd_raw);
                     SetForegroundWindow(hwnd_raw);
                    } else {
-                    //println!("btwindow DOES have focus");
+                    println!("btwindow DOES have focus");
 
                    }
                     

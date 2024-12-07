@@ -81,6 +81,7 @@ function Login() {
       }
     }
     doStuff();
+    checkForUpdates();
 
   }, []);
 
@@ -107,11 +108,7 @@ function Login() {
       let onUserClick = true;
 
       if (update === null) {
-        await message('Failed to check for updates.\nPlease try again later.', {
-          title: 'Error',
-          kind: 'error',
-          okLabel: 'OK'
-        });
+        console.log("No upda  te available");
         return;
       } else if (update?.available) {
         const yes = await ask(`Update to ${update.version} is available!\n\nRelease notes: ${update.body}`, {

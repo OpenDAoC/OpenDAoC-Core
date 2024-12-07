@@ -22,7 +22,7 @@ import {
 import RealmHonorMenu from "./btui/realmhonor/menu";
 import CraftContainer from "./btui/craft/container";
 export const getBTToken = async (): Promise<string> => {
-  const defaultToken = "eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJleHAiOjE3MzMxNDMxMDcsImFjY291bnQiOiJnZXNoIiwidmVyc2lvbiI6IjAuNC4yIn0.ZAARguaZ43pvRcHwwaJs_vIz2O4LMqTsUKWiJkQZUq5VGVcLQyXRhoMrZs4mTHm-Lp8s2X-tCUNWoT5P726dTTE7s-HWXCbERnY6f-o88uDDuoyqO0tSSFfpLAHhR4CVzaNYCvzzIRwlyi4WyZF9QK2v867q3h2DgxSgsoQuX4vJqPZTV0xy72eAysgLz-gMIgVYZZcJ7-q-xYVhMSNWKZoJbeKzpvz_d1I3L-RAxqUXAOCTWwR0j-NpmiJzS3-aMcOL8-ArQa-4YeRoYAIuzzbZNIyWjQ8icfvuKDNTSiUaAv18wvfFHdRfGO71LilxXd7om61dfgU1JeTFA0deWw";
+  const defaultToken = "eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJleHAiOjE3MzMxNTUzMTksImFjY291bnQiOiJnZXNoIiwidmVyc2lvbiI6IjAuNC4yIn0.gLucj_SH0RMpDZT3agnziiizXmE4WuIk3a1hLwYDmGf_uVFQcHRXEuipWjYWFFzAnSyxc6k5I3F9Vz4Slw-0WnbcEofYW1SQ0_SGjCaWlbrXfVHH53ILg4TveWjT2sHBP5p1hXClxJtVP4EvWa0LQUAODUK3XTtNpzKOpYTNv_kZYtWfrL8zOTUtq5JSXUIlQqT7mT0NoJZkm_g5A5JF32rjwTnRW1bjqFRIPcjBgbnkYOSMc_CzIyp0VKBQlbjay4rdH7FQa7LcIPgFyuYna1f5tSosT166ZHRdrHZ2emKuUUSdr5RxCoppxIdXdTPh7UDHl6uCOLSeLl9EqSpxaA";
   try {
     return (await invoke("get_token")) || defaultToken;
   }
