@@ -146,7 +146,7 @@ namespace DOL.GS.API
 
                 }
 
-                const int MINIMUM_VERSION = 41;
+                const int MINIMUM_VERSION = 45;
                 Console.WriteLine($"creatingCharacter: {creatingCharacter}");
                 if (string.IsNullOrEmpty(version))
                 {

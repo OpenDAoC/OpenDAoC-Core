@@ -21,9 +21,7 @@ public class ExplorationAreaControllerNPC : GameNPC
         if (added)
         {
             AddArea();
-        }
-
-
+        } 
         return added;
     }
     public override bool IsVisibleTo(GameObject checkObject)

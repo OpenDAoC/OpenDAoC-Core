@@ -376,13 +376,13 @@ namespace DOL.GS.GameEvents
                     ch.Zpos = loc.Z;
                     if (ch.Realm == (int)eRealm.Albion)
                     {
-                        ch.Region = 1;
+                        ch.Region = (int)ERegion.AlbionMainland;
                     } else if (ch.Realm == (int)eRealm.Midgard)
                     {
-                        ch.Region = 240;
+                        ch.Region = (int)ERegion.MidgardMainland;
                     } else if (ch.Realm == (int)eRealm.Hibernia)
                     {
-                        ch.Region = 200;
+                        ch.Region = (int)ERegion.HiberniaMainland;
                     }
                     ch.Direction = loc.Heading;
                 }

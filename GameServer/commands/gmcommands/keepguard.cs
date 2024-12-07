@@ -238,6 +238,7 @@ namespace DOL.GS.Commands
 						}
 
 						GameKeepComponent component = client.Player.TargetObject as GameKeepComponent;
+                        /*
 						if (component != null)
 						{
 							int height = component.Height;
@@ -285,9 +286,35 @@ namespace DOL.GS.Commands
 
 							if (guard.Component != null && guard.Component.Keep != null)
 								guard.Component.Keep.Guards.Add(DOL.Database.UniqueID.IdGenerator.GenerateID(), guard);
-						}
+						}*/
 
-						PositionMgr.FillPositions();
+                        guard.CurrentRegion = client.Player.CurrentRegion;
+                        guard.X = client.Player.X;
+                        guard.Y = client.Player.Y;
+                        guard.Z = client.Player.Z;
+                        guard.Heading = client.Player.Heading;
+                        guard.Realm = guard.CurrentZone.Realm;
+                        guard.LoadedFromScript = false;
+                        guard.SaveIntoDatabase();
+
+                        foreach (AbstractArea area in guard.CurrentAreas)
+                        {
+                            if (area is KeepArea)
+                            {
+                                AbstractGameKeep keep = (area as KeepArea).Keep;
+                                guard.Component = new GameKeepComponent();
+                                guard.Component.Keep = keep;
+                                break;
+                            }
+                        }
+
+                        guard.RefreshTemplate();
+                          guard.AddToWorld();
+
+                        if (guard.Component != null && guard.Component.Keep != null)
+                            guard.Component.Keep.Guards.Add(DOL.Database.UniqueID.IdGenerator.GenerateID(), guard);
+
+                        PositionMgr.FillPositions();
 
 						DisplayMessage(client, LanguageMgr.GetTranslation(client.Account.Language, "GMCommands.KeepGuard.Create.GuardAdded"));
 						break;

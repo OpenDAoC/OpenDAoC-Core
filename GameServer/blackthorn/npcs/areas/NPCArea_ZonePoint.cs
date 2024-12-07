@@ -17,14 +17,14 @@ namespace Blackthorn.GS
     {
         public override string DisplayMessage => string.Empty;
 
-        GameNPC jumpToNPC = null;
+        List<GameNPC> jumpToNPCs = null;
 
 
         public override bool AddToWorld()
         {
             if (!Flags.HasFlag(eFlags.INVISIBLETOPLAYERS))
             {
-                Flags = eFlags.INVISIBLETOPLAYERS;
+                Flags = eFlags.INVISIBLETOPLAYERS & eFlags.PEACE;
             }
             return base.AddToWorld();
         }
@@ -49,20 +49,35 @@ namespace Blackthorn.GS
         {
             base.OnEnterArea(player);
 
-            if (jumpToNPC == null)
+            if (jumpToNPCs == null || jumpToNPCs.Count == 0)
             {
                 RelinkJumpTo();
+            }
+            jumpToNPCs.Shuffle();
+
+            var jumpToNPC = jumpToNPCs.FirstOrDefault(a => a.Realm == player.Realm);
+            if (jumpToNPC == null)
+            {
+                jumpToNPC = jumpToNPCs.FirstOrDefault();
             }
             if (jumpToNPC != null)
             {
                 player.MoveTo(jumpToNPC.CurrentRegionID, jumpToNPC.X, jumpToNPC.Y, jumpToNPC.Z, jumpToNPC.Heading);
+            } else
+            {
+                Console.WriteLine("Nothing to jump to");
             }
 
         }
+
+
         public void RelinkJumpTo()
         {
-            jumpToNPC = WorldMgr.GetNPCsByName($"target:{this.Name}", eRealm.None).FirstOrDefault(a => a is ZonePointTarget);
+            //first find realmspecific 
+            jumpToNPCs = WorldMgr.GetNPCsByName($"target:{this.Name}").Where(a => a is ZonePointTarget).ToList();
         }
+
+        public override ushort Model { get => 1438; set => base.Model = value; }
     }
     public class ZonePointTarget : GameNPC
     {
@@ -70,7 +85,7 @@ namespace Blackthorn.GS
         {
             if (!Flags.HasFlag(eFlags.INVISIBLETOPLAYERS))
             {
-                Flags = eFlags.INVISIBLETOPLAYERS;
+                Flags = eFlags.INVISIBLETOPLAYERS & eFlags.PEACE;
             }
             return base.AddToWorld();
         }

@@ -57,7 +57,7 @@ namespace DOL.GS
         }
 
         static List<DbZonePoint> zonePoints = null;
-        public static List<BTUIQuest> GetAvailableQuests(BTPlayer player)
+        public static List<BTUIQuest> GetAvailableQuests(eRealm realm)
         {
             var validQuests = GameObject.DQRewardCache.Where(A => A.EndTime.Year == 1 || DateTime.UtcNow < A.EndTime).ToList();
             List<BTUIQuest> availableQuests = new List<BTUIQuest>();
@@ -67,16 +67,32 @@ namespace DOL.GS
                 zonePoints = GameServer.Database.SelectAllObjects<DbZonePoint>().ToList();
             }
             Console.WriteLine("validQuests " + validQuests.Count);
-            foreach (var quest in validQuests)
+
+            ERegion startRegion = 0;
+            switch (realm)
             {
+                case eRealm.Albion:
+                    startRegion = ERegion.AlbionMainland;
+                    break;
+                case eRealm.Midgard:
+                    startRegion = ERegion.MidgardMainland;
+                    break;
+                case eRealm.Hibernia:
+                    startRegion = ERegion.HiberniaMainland;
+                    break;
+            }
+            List<ushort> validRegionIds = zonePoints.Where(a => a.SourceRegion == (int)startRegion).Select(a => a.TargetRegion).Distinct().ToList();
+            validRegionIds.Add((ushort)startRegion);
+
+            foreach (var quest in validQuests)
+            { 
                 QuestMetadata metadata = JsonConvert.DeserializeObject<QuestMetadata>(quest.Metadata.ToString());
                 var zone = WorldMgr.GetZone((ushort)metadata.ZoneID);
                 if (zone == null) continue;
-                if (player.CurrentRegionID != zone.ZoneRegion.ID)
-                {
-                    var validZPs = zonePoints.Where(a => (player.CurrentRegionID == a.SourceRegion && a.TargetRegion == zone.ZoneRegion.ID)).ToList();
-                    if (validZPs.Count == 0) continue;
-                }
+
+                bool isQuestValid = validRegionIds.Contains(zone.ZoneRegion.ID);
+                if (!isQuestValid) continue;
+
                 BTUIQuest availableQuest = new BTUIQuest();
                 availableQuest.ID = quest.ID;
                 availableQuest.MinLevel = quest.MinLevel;
@@ -123,7 +139,8 @@ namespace DOL.GS
             //player level 21
 
 
-            List<BTUIQuest> availableQuests = GetAvailableQuests(player).Where(a => !playerQuestIds.Contains(a.ID) && player.Level <= a.MaxLevel && (int)Math.Abs(a.MaxLevel - player.Level) <= 5).ToList();
+            List<BTUIQuest> availableQuests = BTCache.GetOrUpdate<List<BTUIQuest>>($"AVAILABLE_QUESTS_{player.Realm}", () => GetAvailableQuests(player.Realm), 5);
+            availableQuests = availableQuests.Where(a => !playerQuestIds.Contains(a.ID) && player.Level <= a.MaxLevel && (int)Math.Abs(a.MaxLevel - player.Level) <= 5).ToList();
 
 
             List<BTUIQuest> newQuestsList = btQuests.ToList();

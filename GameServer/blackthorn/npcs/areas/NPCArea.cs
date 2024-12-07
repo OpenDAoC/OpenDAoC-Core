@@ -63,7 +63,7 @@ namespace Blackthorn.GS
         public override void Think()
         {
             NPCArea npcAreaBody = this.Body as NPCArea;
-            IEnumerable<BTPlayer> newEntitiesInArea = this.Body.GetPlayersInRadius((ushort)this.AggroRange).Select(p => p as BTPlayer).Where(p => npcAreaBody.CanEnterArea(p));
+            IEnumerable<BTPlayer> newEntitiesInArea = this.Body.GetPlayersInRadius((ushort)this.AggroRange, true).Select(p => p as BTPlayer).Where(p => npcAreaBody.CanEnterArea(p));
             
             foreach (BTPlayer player in newEntitiesInArea)
             {

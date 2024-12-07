@@ -69,19 +69,25 @@ namespace DOL.GS.Commands
 
 		public void OnCommand(GameClient client, string[] args)
 		{
-			if (args.Length == 1)
+            AbstractGameKeep myKeep = client.Player.TempProperties.GetProperty<AbstractGameKeep>(TEMP_KEEP_LAST);
+            if (myKeep == null) myKeep = GameServer.KeepManager.GetKeepCloseToSpot(client.Player.CurrentRegionID, client.Player, 10000);
+
+            if (myKeep != null)
+            {
+                client.Player.Out.SendMessage($"Keep ID: {myKeep.KeepID}", PacketHandler.eChatType.CT_System, PacketHandler.eChatLoc.CL_ChatWindow);
+            }
+            else
+            {
+
+                client.Player.Out.SendMessage($"no keep nearby", PacketHandler.eChatType.CT_System, PacketHandler.eChatLoc.CL_ChatWindow);
+            }
+            if (args.Length == 1)
 			{
 				DisplaySyntax(client);
 				return;
 			}
 
-			AbstractGameKeep myKeep = client.Player.TempProperties.GetProperty<AbstractGameKeep>(TEMP_KEEP_LAST);
-			if (myKeep == null) myKeep = GameServer.KeepManager.GetKeepCloseToSpot(client.Player.CurrentRegionID, client.Player, 10000);
 			
-			if (myKeep != null)
-			{
-				client.Player.Out.SendMessage($"Keep ID: {myKeep.KeepID}", PacketHandler.eChatType.CT_System, PacketHandler.eChatLoc.CL_ChatWindow);
-			}
 			switch (args[1])
 			{
 				#region FastCreate
@@ -2217,6 +2223,7 @@ namespace DOL.GS.Commands
 							return;
 						}
 						myKeep.Name = String.Join(" ", args, 2, args.Length - 2);
+						myKeep.SaveIntoDatabase();
 						DisplayMessage(client, LanguageMgr.GetTranslation(client.Account.Language, "GMCommands.Keep.Remove.YouChangeKeepName", myKeep.Name));
 						break;
 					}
@@ -2790,6 +2797,7 @@ namespace DOL.GS.Commands
                         try
                         {
                             byte copyId = Convert.ToByte(args[2]);
+							string newName = args[3];
 							client.Player.Out.SendMessage($"copying {copyId}", PacketHandler.eChatType.CT_Important, PacketHandler.eChatLoc.CL_ChatWindow);
 							DbKeep toCopy = GameServer.Database.SelectObject<DbKeep>(DB.Column("KeepID").IsEqualTo(copyId));
 							if (toCopy == null)
@@ -2808,7 +2816,7 @@ namespace DOL.GS.Commands
 								}
 							}  
                             DbKeep keep = new DbKeep(toCopy.CreateInfo) ;
-                            keep.Name = toCopy.Name;
+                            keep.Name = newName;
                             keep.KeepID = newKeepID;
                             keep.Level = 0;
                             keep.Region = client.Player.CurrentRegionID;

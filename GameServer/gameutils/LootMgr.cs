@@ -492,6 +492,7 @@ namespace DOL.GS
 
 			foreach (ILootGenerator generator in allGenerators)
 			{
+				if (generator == null) continue;
 				if (generator.ExclusivePriority > 0)
 				{
 					if (exclusiveGenerator == null || exclusiveGenerator.ExclusivePriority < generator.ExclusivePriority)

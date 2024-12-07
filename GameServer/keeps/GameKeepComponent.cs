@@ -272,8 +272,18 @@ namespace DOL.GS.Keeps
 			}
 			var DBPositions = DOLDB<DbKeepPosition>.SelectObjects(whereClause);
 
+			List<string> classTypeIgnoreList = new List<string>()
+			{
+                "DOL.GS.Keeps.GuardLord",
+                "DOL.GS.Keeps.GuardArcher",
+                "DOL.GS.Keeps.GuardFighter",
+                "DOL.GS.Keeps.GuardCaster",
+                "DOL.GS.Keeps.Patrol",
+
+            };
 			foreach (DbKeepPosition position in DBPositions)
 			{
+				if (classTypeIgnoreList.Contains(position.ClassType)) continue;
 				DbKeepPosition[] list = this.Positions[position.TemplateID] as DbKeepPosition[];
 				if (list == null)
 				{

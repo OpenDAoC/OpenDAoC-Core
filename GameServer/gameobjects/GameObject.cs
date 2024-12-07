@@ -989,7 +989,7 @@ namespace DOL.GS
                 //player3.Out.SendMessage($"refreshed", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);*/
             return result;
         }
-        public List<T> GetObjectsInRadius<T>(eGameObjectType objectType, ushort radiusToCheck)  where T : GameObject
+        public List<T> GetObjectsInRadius<T>(eGameObjectType objectType, ushort radiusToCheck, bool ignoreCache = false)  where T : GameObject
 		{
             List<T> result = new();
 
@@ -1010,7 +1010,7 @@ namespace DOL.GS
 
 			var cachedValues = _objectsInRadiusCache[objectType];
 
-			if (cachedValues.Item3 >= GameLoop.GameLoopTime)
+			if (!ignoreCache && cachedValues.Item3 >= GameLoop.GameLoopTime)
 			{
 				if (cachedValues.Item2 <= radiusToCheck)
 				{
@@ -1036,9 +1036,9 @@ namespace DOL.GS
             return result;
 		}
 
-        public List<GamePlayer> GetPlayersInRadius(ushort radiusToCheck)
+        public List<GamePlayer> GetPlayersInRadius(ushort radiusToCheck, bool ignoreCache = false)
 		{
-			return GetObjectsInRadius<GamePlayer>(eGameObjectType.PLAYER, radiusToCheck);
+			return GetObjectsInRadius<GamePlayer>(eGameObjectType.PLAYER, radiusToCheck, ignoreCache);
 		}
 
 		public List<GameNPC> GetNPCsInRadius(ushort radiusToCheck)

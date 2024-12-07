@@ -750,12 +750,19 @@ namespace DOL.GS
 			
 			return (GameObject[]) reg.Objects.Where(obj => obj != null && obj.Realm == realm && obj.Name == name).OfTypeAndToArray(objectType);
 		}
+        public static GameObject[] GetObjectsByNameFromRegion(string name, ushort regionID, Type objectType)
+        {
+            Region reg;
+            if (!m_regions.TryGetValue(regionID, out reg))
+                return new GameObject[0];
 
-		/// <summary>
-		/// Returns the npcs in a given region
-		/// </summary>
-		/// <returns></returns>
-		public static GameNPC[] GetNPCsFromRegion(ushort regionID)
+            return (GameObject[])reg.Objects.Where(obj => obj != null && obj.Name == name).OfTypeAndToArray(objectType);
+        }
+        /// <summary>
+        /// Returns the npcs in a given region
+        /// </summary>
+        /// <returns></returns>
+        public static GameNPC[] GetNPCsFromRegion(ushort regionID)
 		{
 			Region reg;
 			if (!m_regions.TryGetValue(regionID, out reg))
@@ -776,15 +783,20 @@ namespace DOL.GS
 			return (GameObject[]) m_regions.Values.Select(reg => GetObjectsByNameFromRegion(name, reg.ID, realm, objectType))
 				.SelectMany(objs => objs).OfTypeAndToArray(objectType);
 		}
+        public static GameObject[] GetObjectsByName(string name, Type objectType)
+        {
+            return (GameObject[])m_regions.Values.Select(reg => GetObjectsByNameFromRegion(name, reg.ID, objectType))
+                .SelectMany(objs => objs).OfTypeAndToArray(objectType);
+        }
 
-		/// <summary>
-		/// Searches for all NPCs with the given name, from a specific region and realm
-		/// </summary>
-		/// <param name="name">The name of the object to search</param>
-		/// <param name="regionID">The region to search</param>
-		/// <param name="realm">The realm of the object we search!</param>
-		/// <returns>All NPCs with the specified parameters</returns>
-		public static GameNPC[] GetNPCsByNameFromRegion(string name, ushort regionID, eRealm realm)
+        /// <summary>
+        /// Searches for all NPCs with the given name, from a specific region and realm
+        /// </summary>
+        /// <param name="name">The name of the object to search</param>
+        /// <param name="regionID">The region to search</param>
+        /// <param name="realm">The realm of the object we search!</param>
+        /// <returns>All NPCs with the specified parameters</returns>
+        public static GameNPC[] GetNPCsByNameFromRegion(string name, ushort regionID, eRealm realm)
 		{
 			return (GameNPC[])GetObjectsByNameFromRegion(name, regionID, realm, typeof(GameNPC));
 		}
@@ -799,14 +811,17 @@ namespace DOL.GS
 		{
 			return (GameNPC[])GetObjectsByName(name, realm, typeof(GameNPC));
 		}
-
-		/// <summary>
-		/// Searches for all NPCs with the given guild and realm in ALL regions!
-		/// </summary>
-		/// <param name="guild">The guild name for the npc</param>
-		/// <param name="realm">The realm of the npc</param>
-		/// <returns>A collection of NPCs which match the result</returns>
-		public static List<GameNPC> GetNPCsByGuild(string guild, eRealm realm)
+        public static GameNPC[] GetNPCsByName(string name)
+        {
+            return (GameNPC[])GetObjectsByName(name, typeof(GameNPC));
+        }
+        /// <summary>
+        /// Searches for all NPCs with the given guild and realm in ALL regions!
+        /// </summary>
+        /// <param name="guild">The guild name for the npc</param>
+        /// <param name="realm">The realm of the npc</param>
+        /// <returns>A collection of NPCs which match the result</returns>
+        public static List<GameNPC> GetNPCsByGuild(string guild, eRealm realm)
 		{
 			return m_regions.Values.Select(r => r.Objects.OfType<GameNPC>().Where(npc => npc.Realm == realm && npc.GuildName == guild))
 				.SelectMany(objs => objs).ToList();
