@@ -395,14 +395,15 @@ namespace DOL.GS.Keeps
 			attackData.CriticalDamage = criticalDamage;
 		}
 
+		public override int InteractDistance => 300;
 
-		/// <summary>
-		/// This function is called from the ObjectInteractRequestHandler
-		/// It teleport player in the keep if player and keep have the same realm
-		/// </summary>
-		/// <param name="player">GamePlayer that interacts with this object</param>
-		/// <returns>false if interaction is prevented</returns>
-		public override bool Interact(GamePlayer player)
+        /// <summary>
+        /// This function is called from the ObjectInteractRequestHandler
+        /// It teleport player in the keep if player and keep have the same realm
+        /// </summary>
+        /// <param name="player">GamePlayer that interacts with this object</param>
+        /// <returns>false if interaction is prevented</returns>
+        public override bool Interact(GamePlayer player)
 		{
 			if (!base.Interact(player))
 				return false;
@@ -418,9 +419,7 @@ namespace DOL.GS.Keeps
 				player.Out.SendMessage("You are stunned!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return false;
 			}
-
-
-			if (!GameServer.KeepManager.IsEnemy(this, player) || player.Client.Account.PrivLevel != 1)
+            if (!GameServer.KeepManager.IsEnemy(this, player) || player.Client.Account.PrivLevel != 1)
 			{
 				int keepz = Z, distance = 0;
 
@@ -428,12 +427,18 @@ namespace DOL.GS.Keeps
 				//normal door
 				if (DoorIndex == 1)
 					distance = 150;
+                else if (DoorIndex == 3)
+                    distance = 200;
+                else if (DoorIndex == 4)
+					distance = 200;
+                else if (DoorIndex == 5)
+                    distance = 150;
                 else if (DoorIndex == 6) //inner postern door
-                    distance = 250;
+					distance = 250;
 
-                //side or internal door
-                else
-                    distance = 100;
+				//side or internal door
+				else
+					distance = 100;
 
 				//calculate Z
 				if (Component.Keep is GameKeepTower && !Component.Keep.IsPortalKeep)
@@ -487,7 +492,7 @@ namespace DOL.GS.Keeps
 				else
 					keepPoint = GetPointFromHeading(Heading, distance );
 
-				player.Debug($"GameKeepDoor {this.DoorID} doorId keepZ {keepz}, thisZ {Z}, DoorIndex {DoorIndex} infront?: {IsObjectInFront(player, 180)}");
+				player.Debug($"GameKeepDoor {this.DoorID} doorId, keepZ {Z} keepZModified {keepz}, thisZ {Z}, DoorIndex {DoorIndex} infront?: {IsObjectInFront(player, 180)}");
 				player.Debug($"Internal: {this.ObjectID}, PositionID: {this.KeepPositionID}");
 				//move player
 
@@ -560,6 +565,15 @@ namespace DOL.GS.Keeps
 
 			list.Add(text);
 
+			if (player.Client.Account.PrivLevel >= (uint)ePrivLevel.GM)
+			{
+				int zDiff = this.Z - player.Z;
+				list.Add($"zDifference is {zDiff}, door: {this.Z}, you: {player.Z}");
+				if (Math.Abs(zDiff) > 100)
+				{
+					list.Add($"This is potentially a problem");
+				}
+			}
 			ChatUtil.SendDebugMessage(player, "Health = " + Health);
 
 			if (IsAttackableDoor)
@@ -581,6 +595,7 @@ namespace DOL.GS.Keeps
 			return "the " + base.GetName(article, firstLetterUppercase);
 		}
 
+	
 		public override void StartHealthRegeneration()
 		{
 			if (!IsAttackableDoor)

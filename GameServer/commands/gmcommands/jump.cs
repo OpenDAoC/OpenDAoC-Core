@@ -87,9 +87,15 @@ namespace DOL.GS.Commands
 					client.Player.MoveTo(client.Player.CurrentRegionID, client.Player.GroundTarget.X, client.Player.GroundTarget.Y, client.Player.GroundTarget.Z, client.Player.Heading);
 					return;
 				}
-				#endregion Jump to GT
-				#region Jump to house
-				else if (args.Length >= 3 && args[1].ToLower() == "to" && (args[2].ToLower() == "house" || args[2].ToLower() == "myhouse"))
+                #endregion Jump to GT
+
+                if (args.Length == 3 && args[1].ToLower() == "to" && args[2].ToLower() == "target")
+                {
+                    client.Player.MoveTo(client.Player.TargetObject.CurrentRegionID, client.Player.TargetObject.X, client.Player.TargetObject.Y, client.Player.TargetObject.Z, client.Player.Heading);
+                    return;
+                }
+                #region Jump to house
+                else if (args.Length >= 3 && args[1].ToLower() == "to" && (args[2].ToLower() == "house" || args[2].ToLower() == "myhouse"))
 				{
 					House house = null;
 					if (args[2] == "myhouse")

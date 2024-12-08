@@ -215,16 +215,16 @@ namespace DOL.GS.Scripts
                             switch (medallion.Id_nb)
                             {
                                 case OdinID:
-                                    PortLocation = new GameLocation("Odin Alb", 100, 596364, 631509, 5971);
+                                    PortLocation = new GameLocation("Odin Alb", (int)ERegion.MidgardMainland, 596364, 631509, 5971);
                                     break;
                                 case EmainID:
-                                    PortLocation = new GameLocation("Emain Alb", 200, 475835, 343661, 4080);
+                                    PortLocation = new GameLocation("Emain Alb", (int)ERegion.HiberniaMainland, 475835, 343661, 4080);
                                     break;
                                 case SnowdoniaID:
-                                    PortLocation = new GameLocation("Snowdonia Alb", 1, 527608, 358918, 3083);
+                                    PortLocation = new GameLocation("Snowdonia Alb", (int)ERegion.AlbionMainland, 527608, 358918, 3083);
                                     break;
                                 case HomeID:
-                                    PortLocation = new GameLocation("Home Alb", 1, 584285, 477200, 2600);
+                                    PortLocation = new GameLocation("Home Alb", (int)ERegion.AlbionMainland, 584285, 477200, 2600);
                                     break;
                                 case CityID:
                                     PortLocation = new GameLocation("City Alb", 10, 36226, 29820, 7971);
@@ -234,7 +234,7 @@ namespace DOL.GS.Scripts
                                     {
                                         break;
                                     }
-                                    PortLocation = new GameLocation("Caer Berkstead", 1, 584271, 390681,  5848, 2160);
+                                    PortLocation = new GameLocation("Caer Berkstead", (int)ERegion.AlbionMainland, 584271, 390681,  5848, 2160);
                                     break;
                                 case BattlegroundsID:
                                 
@@ -375,16 +375,16 @@ namespace DOL.GS.Scripts
                             switch (medallion.Id_nb)
                             {
                                 case HadrianID:
-                                    PortLocation = new GameLocation("Hadrian Mid", 1, 655200, 293217, 4879);
+                                    PortLocation = new GameLocation("Hadrian Mid", (int)ERegion.AlbionMainland, 655200, 293217, 4879);
                                     break;
                                 case EmainID:
-                                    PortLocation = new GameLocation("Emain Mid", 200, 474107, 295199, 3871);
+                                    PortLocation = new GameLocation("Emain Mid", (int)ERegion.HiberniaMainland, 474107, 295199, 3871);
                                     break;
                                 case VindsaulID:
-                                    PortLocation = new GameLocation("Vindsaul Faste Mid", 100, 704916, 738544, 5704);
+                                    PortLocation = new GameLocation("Vindsaul Faste Mid", (int)ERegion.MidgardMainland, 704916, 738544, 5704);
                                     break;
                                 case HomeID:
-                                    PortLocation = new GameLocation("Home Mid", 100, 766811, 669605, 5736);
+                                    PortLocation = new GameLocation("Home Mid", (int)ERegion.MidgardMainland, 766811, 669605, 5736);
                                     break;
                                 case CityID:
                                     PortLocation = new GameLocation("City Mid", 101, 31746, 27429, 8792);
@@ -394,7 +394,7 @@ namespace DOL.GS.Scripts
                                     {
                                         break;
                                     }
-                                    PortLocation = new GameLocation("Glenlock Faste", 100, 707024, 657565, 5184, 2050);
+                                    PortLocation = new GameLocation("Glenlock Faste", (int)ERegion.MidgardMainland, 707024, 657565, 5184, 2050);
                                     break;
                                 case BattlegroundsID:
                                     // if (player.Level >= 15 && player.Level <= 19)
@@ -534,16 +534,16 @@ namespace DOL.GS.Scripts
                             switch (medallion.Id_nb)
                             {
                                 case OdinID:
-                                    PortLocation = new GameLocation("Odin Hib", 100, 596055, 581400, 6031);
+                                    PortLocation = new GameLocation("Odin Hib", (int)ERegion.MidgardMainland, 596055, 581400, 6031);
                                     break;
                                 case HadrianID:
-                                    PortLocation = new GameLocation("Hadrian Hib", 1, 605743, 293676, 4839);
+                                    PortLocation = new GameLocation("Hadrian Hib", (int)ERegion.AlbionMainland, 605743, 293676, 4839);
                                     break;
                                 case CainID:
-                                    PortLocation = new GameLocation("Druim Cain Hib", 200, 421788, 486493, 1824);
+                                    PortLocation = new GameLocation("Druim Cain Hib", (int)ERegion.HiberniaMainland, 421788, 486493, 1824);
                                     break;
                                 case HomeID:
-                                    PortLocation = new GameLocation("Home Hib", 200, 334386, 420071, 5184);
+                                    PortLocation = new GameLocation("Home Hib", (int)ERegion.HiberniaMainland, 334386, 420071, 5184);
                                     break;
                                 case CityID:
                                     PortLocation = new GameLocation("City Hib", 201, 34140, 32058, 8047);
@@ -553,7 +553,7 @@ namespace DOL.GS.Scripts
                                     {
                                         break;
                                     }
-                                    PortLocation = new GameLocation("Dun nGed", 200, 397316, 399496, 4328,3030);
+                                    PortLocation = new GameLocation("Dun nGed", (int)ERegion.HiberniaMainland, 397316, 399496, 4328,3030);
                                     break;
                                 case BattlegroundsID:
                                 

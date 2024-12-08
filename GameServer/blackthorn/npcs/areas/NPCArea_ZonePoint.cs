@@ -22,10 +22,7 @@ namespace Blackthorn.GS
 
         public override bool AddToWorld()
         {
-            if (!Flags.HasFlag(eFlags.INVISIBLETOPLAYERS))
-            {
-                Flags = eFlags.INVISIBLETOPLAYERS & eFlags.PEACE;
-            }
+            Flags ^= GameNPC.eFlags.INVISIBLETOPLAYERS | GameNPC.eFlags.PEACE;
             return base.AddToWorld();
         }
 
@@ -42,6 +39,7 @@ namespace Blackthorn.GS
             if (source is GamePlayer player && player.Client.Account.PrivLevel >= (uint)ePrivLevel.GM && text == "relink")
             {
                 RelinkJumpTo();
+                SayTo(player, $"Linked {jumpToNPCs.Count} targets");
             }
             return base.WhisperReceive(source, text);
         }
@@ -55,7 +53,7 @@ namespace Blackthorn.GS
             }
             jumpToNPCs.Shuffle();
 
-            var jumpToNPC = jumpToNPCs.FirstOrDefault(a => a.Realm == player.Realm);
+            var jumpToNPC = jumpToNPCs.FirstOrDefault(a => a.Realm == player.Realm || a.Realm == eRealm.None);
             if (jumpToNPC == null)
             {
                 jumpToNPC = jumpToNPCs.FirstOrDefault();
@@ -75,6 +73,7 @@ namespace Blackthorn.GS
         {
             //first find realmspecific 
             jumpToNPCs = WorldMgr.GetNPCsByName($"target:{this.Name}").Where(a => a is ZonePointTarget).ToList();
+            
         }
 
         public override ushort Model { get => 1438; set => base.Model = value; }
@@ -82,11 +81,8 @@ namespace Blackthorn.GS
     public class ZonePointTarget : GameNPC
     {
         public override bool AddToWorld()
-        {
-            if (!Flags.HasFlag(eFlags.INVISIBLETOPLAYERS))
-            {
-                Flags = eFlags.INVISIBLETOPLAYERS & eFlags.PEACE;
-            }
+        { 
+            Flags ^= GameNPC.eFlags.INVISIBLETOPLAYERS | GameNPC.eFlags.PEACE;
             return base.AddToWorld();
         }
     }

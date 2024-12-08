@@ -10,6 +10,7 @@ using DOL.GS.PacketHandler;
 using DOL.GS.Quests;
 using DOL.Language;
 using System.Threading.Tasks;
+using DOL.GS.Keeps;
 
 namespace DOL.GS
 {
@@ -151,7 +152,7 @@ namespace DOL.GS
 			if (obj == null)
 				return false;
 
-            return base.IsWithinRadius(obj, radius, false);
+			return base.IsWithinRadius(obj, radius, false);
         }
 
 		/// <summary>
