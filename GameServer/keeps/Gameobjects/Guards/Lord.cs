@@ -24,7 +24,7 @@ namespace DOL.GS.Keeps
 
         public override int MaxHealth => base.MaxHealth * 3;
 
-        public override int RespawnInterval { get => 0; set => base.RespawnInterval = value; }
+        public override int RespawnInterval { get => 1; set => base.RespawnInterval = value; }
         public override int RealmPointsValue
         {
             get
