@@ -134,7 +134,7 @@ namespace DOL.GS.Quests.Midgard
 
 			if (npcs.Length > 0)
 				foreach (GameNPC npc in npcs)
-					if (npc.CurrentRegionID == 100 && npc.X == 760118 && npc.Y == 758453)
+					if (npc.CurrentRegionID == 240 && npc.X == 760118 && npc.Y == 758453)
 					{
 						Lynnleigh = npc;
 						break;
@@ -149,7 +149,7 @@ namespace DOL.GS.Quests.Midgard
 				Lynnleigh.Name = "Lynnleigh";
 				Lynnleigh.GuildName = string.Empty;
 				Lynnleigh.Realm = eRealm.Midgard;
-				Lynnleigh.CurrentRegionID = 100;
+				Lynnleigh.CurrentRegionID = 240;
 				Lynnleigh.Size = 51;
 				Lynnleigh.Level = 50;
 				Lynnleigh.X = 760118;
@@ -167,7 +167,7 @@ namespace DOL.GS.Quests.Midgard
 
 			if (npcs.Length > 0)
 				foreach (GameNPC npc in npcs)
-					if (npc.CurrentRegionID == 100 && npc.X == 802597 && npc.Y == 727896)
+					if (npc.CurrentRegionID == 240 && npc.X == 802597 && npc.Y == 727896)
 					{
 						Elizabeth = npc;
 						break;
@@ -182,7 +182,7 @@ namespace DOL.GS.Quests.Midgard
 				Elizabeth.GuildName = "Enchanter";
 				Elizabeth.Name = "Elizabeth";
 				Elizabeth.Realm = eRealm.Midgard;
-				Elizabeth.CurrentRegionID = 100;
+				Elizabeth.CurrentRegionID = 240;
 				Elizabeth.LoadEquipmentTemplateFromDatabase("Elizabeth");
 				Elizabeth.Size = 51;
 				Elizabeth.Level = 17;
@@ -191,10 +191,8 @@ namespace DOL.GS.Quests.Midgard
 				Elizabeth.Z = 4696;
 				Elizabeth.Heading = 2353;
 				Elizabeth.AddToWorld();
-				if (SAVE_INTO_DATABASE)
-				{
-					Elizabeth.SaveIntoDatabase();
-				}
+				Elizabeth.SaveIntoDatabase();
+				
 
 			}
 			// end npc
@@ -203,7 +201,7 @@ namespace DOL.GS.Quests.Midgard
 
 			if (npcs.Length > 0)
 				foreach (GameNPC npc in npcs)
-					if (npc.CurrentRegionID == 100 && npc.X == 665094 && npc.Y == 894559)
+					if (npc.CurrentRegionID == 240 && npc.X == 665094 && npc.Y == 894559)
 					{
 						Ydenia = npc as Ydenia;
 						break;
@@ -218,7 +216,7 @@ namespace DOL.GS.Quests.Midgard
 				Ydenia.Name = "Ydenia of the Seithkona";
 				Ydenia.GuildName = string.Empty;
 				Ydenia.Realm = eRealm.None;
-				Ydenia.CurrentRegionID = 100;
+				Ydenia.CurrentRegionID = 240;
 				Ydenia.Size = 60;
 				Ydenia.Level = 65;
 				Ydenia.X = 665094;
@@ -228,10 +226,8 @@ namespace DOL.GS.Quests.Midgard
 				Ydenia.Flags |= GameNPC.eFlags.GHOST;
 				Ydenia.MaxSpeedBase = 280;
 				Ydenia.AddToWorld();
-				if (SAVE_INTO_DATABASE)
-				{
-					Ydenia.SaveIntoDatabase();
-				}
+				Ydenia.SaveIntoDatabase();
+
 			}
 			// end npc
 

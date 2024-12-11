@@ -31,7 +31,7 @@ namespace DOL.Tests.Unit.Gameserver
             Y = 748466;
             Z = 369;
             Level = 50;
-            CurrentRegionID = 1;
+            CurrentRegionID = 239;
             Health = MaxHealth;
         }
 

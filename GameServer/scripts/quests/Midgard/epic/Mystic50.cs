@@ -121,7 +121,7 @@ namespace DOL.GS.Quests.Midgard
 
 			if (npcs.Length > 0)
 				foreach (GameNPC npc in npcs)
-					if (npc.CurrentRegionID == 100 && npc.X == 802818 && npc.Y == 727413)
+					if (npc.CurrentRegionID == 240 && npc.X == 802818 && npc.Y == 727413)
 					{
 						Danica = npc;
 						break;
@@ -136,7 +136,7 @@ namespace DOL.GS.Quests.Midgard
 				Danica.Name = "Danica";
 				Danica.GuildName = string.Empty;
 				Danica.Realm = eRealm.Midgard;
-				Danica.CurrentRegionID = 100;
+				Danica.CurrentRegionID = 240;
 				Danica.LoadEquipmentTemplateFromDatabase("Danica");
 				Danica.Size = 51;
 				Danica.Level = 50;
@@ -145,10 +145,8 @@ namespace DOL.GS.Quests.Midgard
 				Danica.Z = 4719;
 				Danica.Heading = 2193;
 				Danica.AddToWorld();
-				if (SAVE_INTO_DATABASE)
-				{
 					Danica.SaveIntoDatabase();
-				}
+
 			}
 			// end npc
 
@@ -156,7 +154,7 @@ namespace DOL.GS.Quests.Midgard
 
 			if (npcs.Length > 0)
 				foreach (GameNPC npc in npcs)
-					if (npc.CurrentRegionID == 100 && npc.X == 621577 && npc.Y == 745848)
+					if (npc.CurrentRegionID == 240 && npc.X == 621577 && npc.Y == 745848)
 					{
 						Kelic = npc as Kelic;
 						break;
@@ -171,7 +169,7 @@ namespace DOL.GS.Quests.Midgard
 				Kelic.Name = "Kelic";
 				Kelic.GuildName = string.Empty;
 				Kelic.Realm = eRealm.None;
-				Kelic.CurrentRegionID = 100;
+				Kelic.CurrentRegionID = 240;
 				Kelic.Size = 100;
 				Kelic.Level = 65;
 				Kelic.X = 621577;

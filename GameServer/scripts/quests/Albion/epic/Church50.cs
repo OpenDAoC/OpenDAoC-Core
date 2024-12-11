@@ -98,7 +98,7 @@ namespace DOL.GS.Quests.Albion
 
 			if (npcs.Length > 0)
 				foreach (GameNPC npc in npcs)
-					if (npc.CurrentRegionID == 1 && npc.X == 408557 && npc.Y == 651675)
+					if (npc.CurrentRegionID == 239 && npc.X == 408557 && npc.Y == 651675)
 					{
 						Roben = npc;
 						break;
@@ -113,7 +113,7 @@ namespace DOL.GS.Quests.Albion
 				Roben.Name = "Roben Fraomar";
 				Roben.GuildName = string.Empty;
 				Roben.Realm = eRealm.Albion;
-				Roben.CurrentRegionID = 1;
+				Roben.CurrentRegionID = 239;
 				Roben.Size = 52;
 				Roben.Level = 50;
 				Roben.X = 408557;
@@ -131,7 +131,7 @@ namespace DOL.GS.Quests.Albion
 
 			if (npcs.Length > 0)
 				foreach (GameNPC npc in npcs)
-					if (npc.CurrentRegionID == 1 && npc.X == 322231 && npc.Y == 671546)
+					if (npc.CurrentRegionID == 239 && npc.X == 322231 && npc.Y == 671546)
 					{
 						Blythe = npc as SisterBlythe;
 						break;
@@ -146,7 +146,7 @@ namespace DOL.GS.Quests.Albion
 				Blythe.Name = "Sister Blythe";
 				Blythe.GuildName = string.Empty;
 				Blythe.Realm = eRealm.None;
-				Blythe.CurrentRegionID = 1;
+				Blythe.CurrentRegionID = 239;
 				Blythe.Size = 50;
 				Blythe.Level = 69;
 				Blythe.X = 322231;
@@ -154,9 +154,8 @@ namespace DOL.GS.Quests.Albion
 				Blythe.Z = 2762;
 				Blythe.Heading = 1683;
 				Blythe.AddToWorld();
-
-				if (SAVE_INTO_DATABASE)
-					Blythe.SaveIntoDatabase();
+                if (SAVE_INTO_DATABASE)
+                    Blythe.SaveIntoDatabase();
 			}
 			// end npc
 

@@ -100,7 +100,7 @@ namespace DOL.GS
         public static void ScriptLoaded(DOLEvent e, object sender, EventArgs args)
         {
             GameNPC[] npcs;
-            npcs = WorldMgr.GetNPCsByNameFromRegion("Evern", 200, (eRealm) 0);
+            npcs = WorldMgr.GetNPCsByNameFromRegion("Evern", 241, (eRealm) 0);
             if (npcs.Length == 0)
             {
                 log.Warn("Evern not found, creating it...");
@@ -112,7 +112,7 @@ namespace DOL.GS
                 CO.Realm = 0;
                 CO.Level = 75;
                 CO.Size = 120;
-                CO.CurrentRegionID = 200; //OF breifine
+                CO.CurrentRegionID = 241; //OF breifine
 
                 CO.Strength = 5;
                 CO.Intelligence = 150;
@@ -237,7 +237,7 @@ namespace DOL.AI.Brain
                 Add.X = 429764 + Util.Random(-100, 100);
                 Add.Y = 380398 + Util.Random(-100, 100);
                 Add.Z = 2726;
-                Add.CurrentRegionID = 200;
+                Add.CurrentRegionID = 241;
                 Add.Heading = 3889;
                 Add.AddToWorld();
             }

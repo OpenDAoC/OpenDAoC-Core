@@ -117,7 +117,7 @@ namespace DOL.GS.Quests.Hibernia
 
 			if (npcs.Length > 0)
 				foreach (GameNPC npc in npcs)
-					if (npc.CurrentRegionID == 200 && npc.X == 421281 && npc.Y == 516273)
+					if (npc.CurrentRegionID == 241 && npc.X == 421281 && npc.Y == 516273)
 					{
 						Ainrebh = npc;
 						break;
@@ -132,7 +132,7 @@ namespace DOL.GS.Quests.Hibernia
 				Ainrebh.Name = "Ainrebh";
 				Ainrebh.GuildName = "Enchanter";
 				Ainrebh.Realm = eRealm.Hibernia;
-				Ainrebh.CurrentRegionID = 200;
+				Ainrebh.CurrentRegionID = 241;
 				Ainrebh.Size = 48;
 				Ainrebh.Level = 40;
 				Ainrebh.X = 421281;
@@ -151,7 +151,7 @@ namespace DOL.GS.Quests.Hibernia
 
 			if (npcs.Length > 0)
 				foreach (GameNPC npc in npcs)
-					if (npc.CurrentRegionID == 200 && npc.X == 488306 && npc.Y == 521440)
+					if (npc.CurrentRegionID == 241 && npc.X == 488306 && npc.Y == 521440)
 					{
 						GreenMaw = npc as GreenMaw;
 						break;
@@ -166,7 +166,7 @@ namespace DOL.GS.Quests.Hibernia
 				GreenMaw.Name = "Green Maw";
 				GreenMaw.GuildName = string.Empty;
 				GreenMaw.Realm = eRealm.None;
-				GreenMaw.CurrentRegionID = 200;
+				GreenMaw.CurrentRegionID = 241;
 				GreenMaw.Size = 50;
 				GreenMaw.Level = 65;
 				GreenMaw.X = 488306;

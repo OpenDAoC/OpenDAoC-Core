@@ -104,7 +104,7 @@ namespace DOL.GS.Quests.Midgard
 
 			if (npcs.Length > 0)
 				foreach (GameNPC npc in npcs)
-					if (npc.CurrentRegionID == 100 && npc.X == 749099 && npc.Y == 813104)
+					if (npc.CurrentRegionID == 240 && npc.X == 749099 && npc.Y == 813104)
 					{
 						Masrim = npc;
 						break;
@@ -119,7 +119,7 @@ namespace DOL.GS.Quests.Midgard
 				Masrim.Name = "Masrim";
 				Masrim.GuildName = string.Empty;
 				Masrim.Realm = eRealm.Midgard;
-				Masrim.CurrentRegionID = 100;
+				Masrim.CurrentRegionID = 240;
 				Masrim.Size = 52;
 				Masrim.Level = 40;
 				Masrim.X = 749099;
@@ -138,7 +138,7 @@ namespace DOL.GS.Quests.Midgard
 
 			if (npcs.Length > 0)
 				foreach (GameNPC npc in npcs)
-					if (npc.CurrentRegionID == 100 && npc.X == 607233 && npc.Y == 786850)
+					if (npc.CurrentRegionID == 240 && npc.X == 607233 && npc.Y == 786850)
 					{
 						Oona = npc as Oona;
 						break;
@@ -153,7 +153,7 @@ namespace DOL.GS.Quests.Midgard
 				Oona.Name = "Oona";
 				Oona.GuildName = string.Empty;
 				Oona.Realm = eRealm.None;
-				Oona.CurrentRegionID = 100;
+				Oona.CurrentRegionID = 240;
 				Oona.Size = 50;
 				Oona.Level = 65;
 				Oona.X = 607233;

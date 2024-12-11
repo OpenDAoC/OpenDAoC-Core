@@ -87,9 +87,9 @@ namespace DOL.GS.Scripts
                 case eRealm.Albion:
                     Name = "Sall Fadri";
                     Model = 61;
-                    if(CurrentRegionID == 200)
+                    if(CurrentRegionID == 241)
                         TradeItems = new MerchantTradeItems("OFMerchant_Alb_HomeHib");
-                    else if(CurrentRegionID == 100)
+                    else if(CurrentRegionID == 240)
                         TradeItems = new MerchantTradeItems("OFMerchant_Alb_HomeMid");
                     else 
                         TradeItems = new MerchantTradeItems("OFMerchant_Alb_Home");
@@ -97,9 +97,9 @@ namespace DOL.GS.Scripts
                 case eRealm.Midgard:
                     Name = "Gwulla";
                     Model = 215;
-                    if(CurrentRegionID == 200)
+                    if(CurrentRegionID == 241)
                         TradeItems = new MerchantTradeItems("OFMerchant_Mid_HomeHib");
-                    else if(CurrentRegionID == 1)
+                    else if(CurrentRegionID == 239)
                         TradeItems = new MerchantTradeItems("OFMerchant_Mid_HomeAlb");
                     else 
                         TradeItems = new MerchantTradeItems("OFMerchant_Mid_Home");
@@ -107,9 +107,9 @@ namespace DOL.GS.Scripts
                 case eRealm.Hibernia:
                     Name = "Araisa";
                     Model = 342;
-                    if(CurrentRegionID == 100)
+                    if(CurrentRegionID == 240)
                         TradeItems = new MerchantTradeItems("OFMerchant_Hib_HomeMid");
-                    else if(CurrentRegionID == 1)
+                    else if(CurrentRegionID == 239)
                         TradeItems = new MerchantTradeItems("OFMerchant_Hib_HomeAlb");
                     else 
                         TradeItems = new MerchantTradeItems("OFMerchant_Hib_Home");

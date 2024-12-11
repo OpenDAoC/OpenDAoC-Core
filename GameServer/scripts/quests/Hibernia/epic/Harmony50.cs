@@ -117,7 +117,7 @@ namespace DOL.GS.Quests.Hibernia
 
 			if (npcs.Length > 0)
 				foreach (GameNPC npc in npcs)
-					if (npc.CurrentRegionID == 200 && npc.X == 343442 && npc.Y == 706235)
+					if (npc.CurrentRegionID == 241 && npc.X == 343442 && npc.Y == 706235)
 					{
 						Revelin = npc;
 						break;
@@ -132,7 +132,7 @@ namespace DOL.GS.Quests.Hibernia
 				Revelin.Name = "Revelin";
 				Revelin.GuildName = string.Empty;
 				Revelin.Realm = eRealm.Hibernia;
-				Revelin.CurrentRegionID = 200;
+				Revelin.CurrentRegionID = 241;
 				Revelin.Size = 42;
 				Revelin.Level = 20;
 				Revelin.X = 343442;
@@ -141,10 +141,8 @@ namespace DOL.GS.Quests.Hibernia
 				Revelin.Heading = 2127;
 				Revelin.Flags ^= GameNPC.eFlags.PEACE;
 				Revelin.AddToWorld();
-				if (SAVE_INTO_DATABASE)
-				{
-					Revelin.SaveIntoDatabase();
-				}
+                if (SAVE_INTO_DATABASE)
+                    Revelin.SaveIntoDatabase();
 			}
 			// end npc
 
@@ -152,7 +150,7 @@ namespace DOL.GS.Quests.Hibernia
 
 			if (npcs.Length > 0)
 				foreach (GameNPC npc in npcs)
-					if (npc.CurrentRegionID == 200 && npc.X == 479042 && npc.Y == 508134)
+					if (npc.CurrentRegionID == 241 && npc.X == 479042 && npc.Y == 508134)
 					{
 						Cailean = npc as Cailean;
 						break;
@@ -167,7 +165,7 @@ namespace DOL.GS.Quests.Hibernia
 				Cailean.Name = "Cailean";
 				Cailean.GuildName = string.Empty;
 				Cailean.Realm = eRealm.None;
-				Cailean.CurrentRegionID = 200;
+				Cailean.CurrentRegionID = 241;
 				Cailean.Size = 60;
 				Cailean.Level = 65;
 				Cailean.X = 479042;

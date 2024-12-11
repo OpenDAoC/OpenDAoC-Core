@@ -66,7 +66,7 @@ namespace DOL.GS
 		{
 			GameNPC[] npcs;
 
-			npcs = WorldMgr.GetNPCsByNameFromRegion("Glacier Giant", 100, (eRealm)0);
+			npcs = WorldMgr.GetNPCsByNameFromRegion("Glacier Giant", 240, (eRealm)0);
 			if (npcs.Length == 0)
 			{
 				log.Warn("Glacier Giant not found, creating it...");
@@ -78,7 +78,7 @@ namespace DOL.GS
 				OF.Realm = 0;
 				OF.Level = 80;
 				OF.Size = 255;
-				OF.CurrentRegionID = 100;//OF odins gate
+				OF.CurrentRegionID = 240;//OF odins gate
 
 				OF.Strength = 5;
 				OF.Intelligence = 150;

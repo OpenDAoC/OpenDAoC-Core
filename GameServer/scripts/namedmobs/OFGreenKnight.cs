@@ -104,7 +104,7 @@ namespace DOL.GS
         public static void ScriptLoaded(DOLEvent e, object sender, EventArgs args)
         {
             GameNPC[] npcs;
-            npcs = WorldMgr.GetNPCsByNameFromRegion("Green Knight", 1, (eRealm) 0);
+            npcs = WorldMgr.GetNPCsByNameFromRegion("Green Knight", 239, (eRealm) 0);
             if (npcs.Length == 0)
             {
                 log.Warn("Green Knight not found, creating it...");
@@ -116,7 +116,7 @@ namespace DOL.GS
                 OF.Realm = 0;
                 OF.Level = 79;
                 OF.Size = 120;
-                OF.CurrentRegionID = 1; //albion Forest sauvage
+                OF.CurrentRegionID = 239; //albion Forest sauvage
                 OF.MeleeDamageType = eDamageType.Slash;
                 OF.RespawnInterval = ServerProperties.Properties.SET_SI_EPIC_ENCOUNTER_RESPAWNINTERVAL * 60000; //1min is 60000 miliseconds
                 OF.Faction = FactionMgr.GetFactionByID(236);

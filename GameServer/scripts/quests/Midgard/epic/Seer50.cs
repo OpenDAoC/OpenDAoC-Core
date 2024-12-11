@@ -105,7 +105,7 @@ namespace DOL.GS.Quests.Midgard
 
 			if (npcs.Length > 0)
 				foreach (GameNPC npc in npcs)
-					if (npc.CurrentRegionID == 100 && npc.X == 805929 && npc.Y == 702449)
+					if (npc.CurrentRegionID == 240 && npc.X == 805929 && npc.Y == 702449)
 					{
 						Inaksha = npc;
 						break;
@@ -120,7 +120,7 @@ namespace DOL.GS.Quests.Midgard
 				Inaksha.Name = "Inaksha";
 				Inaksha.GuildName = string.Empty;
 				Inaksha.Realm = eRealm.Midgard;
-				Inaksha.CurrentRegionID = 100;
+				Inaksha.CurrentRegionID = 240;
 				Inaksha.Size = 50;
 				Inaksha.Level = 41;
 				Inaksha.X = 805929;
@@ -139,7 +139,7 @@ namespace DOL.GS.Quests.Midgard
 
 			if (npcs.Length > 0)
 				foreach (GameNPC npc in npcs)
-					if (npc.CurrentRegionID == 100 && npc.X == 636784 && npc.Y == 762433)
+					if (npc.CurrentRegionID == 240 && npc.X == 636784 && npc.Y == 762433)
 					{
 						Loken = npc as Loken;
 						break;
@@ -154,7 +154,7 @@ namespace DOL.GS.Quests.Midgard
 				Loken.Name = "Loken";
 				Loken.GuildName = string.Empty;
 				Loken.Realm = eRealm.None;
-				Loken.CurrentRegionID = 100;
+				Loken.CurrentRegionID = 240;
 				Loken.Size = 50;
 				Loken.Level = 65;
 				Loken.X = 636784;
@@ -162,10 +162,8 @@ namespace DOL.GS.Quests.Midgard
 				Loken.Z = 4596;
 				Loken.Heading = 3777;
 				Loken.AddToWorld();
-				if (SAVE_INTO_DATABASE)
-				{
-					Loken.SaveIntoDatabase();
-				}
+				Loken.SaveIntoDatabase();
+				
 			}
 			// end npc
 

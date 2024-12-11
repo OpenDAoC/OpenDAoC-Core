@@ -218,10 +218,17 @@ namespace DOL.GS
 			if (objectTypeID >= 32 && objectTypeID <= 38) return true;
 			return false;
 		}
-		/// <summary>
-		/// Offensive, Defensive, or Positional
-		/// </summary>
-		public static string StyleOpeningTypeToName(int openingType)
+
+        public static bool IsInstrument(int objectTypeID)
+        {
+            if (objectTypeID == 45) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// Offensive, Defensive, or Positional
+        /// </summary>
+        public static string StyleOpeningTypeToName(int openingType)
 		{
 			return Enum.GetName(typeof(Styles.Style.eOpening), openingType);
 		}

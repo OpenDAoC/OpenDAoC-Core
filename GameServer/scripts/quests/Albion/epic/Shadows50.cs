@@ -108,7 +108,7 @@ namespace DOL.GS.Quests.Albion
 
 			if (npcs.Length > 0)
 				foreach (GameNPC npc in npcs)
-					if (npc.CurrentRegionID == 1 && npc.X == 466464 && npc.Y == 634554)
+					if (npc.CurrentRegionID == 239 && npc.X == 466464 && npc.Y == 634554)
 					{
 						Lidmann = npc;
 						break;
@@ -123,7 +123,7 @@ namespace DOL.GS.Quests.Albion
 				Lidmann.Name = "Lidmann Halsey";
 				Lidmann.GuildName = string.Empty;
 				Lidmann.Realm = eRealm.Albion;
-				Lidmann.CurrentRegionID = 1;
+				Lidmann.CurrentRegionID = 239;
 				Lidmann.Size = 50;
 				Lidmann.Level = 50;
 				Lidmann.X = 466464;
@@ -142,7 +142,7 @@ namespace DOL.GS.Quests.Albion
 
 			if (npcs.Length > 0)
 				foreach (GameNPC npc in npcs)
-					if (npc.CurrentRegionID == 1 && npc.X == 316218 && npc.Y == 664484)
+					if (npc.CurrentRegionID == 239 && npc.X == 316218 && npc.Y == 664484)
 					{
 						Uragaig = npc as CailleachUragaig;
 						break;
@@ -157,7 +157,7 @@ namespace DOL.GS.Quests.Albion
 				Uragaig.Name = "Cailleach Uragaig";
 				Uragaig.GuildName = string.Empty;
 				Uragaig.Realm = eRealm.None;
-				Uragaig.CurrentRegionID = 1;
+				Uragaig.CurrentRegionID = 239;
 				Uragaig.Size = 55;
 				Uragaig.Level = 70;
 				Uragaig.X = 316218;

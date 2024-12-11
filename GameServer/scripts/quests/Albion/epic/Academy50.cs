@@ -112,7 +112,7 @@ namespace DOL.GS.Quests.Albion
 
 			if (npcs.Length > 0)
 				foreach (GameNPC npc in npcs)
-					if (npc.CurrentRegionID == 1 && npc.X == 559690 && npc.Y == 510258)
+					if (npc.CurrentRegionID == 239 && npc.X == 559690 && npc.Y == 510258)
 					{
 						Ferowl = npc;
 						break;
@@ -127,7 +127,7 @@ namespace DOL.GS.Quests.Albion
 					log.Warn("Could not find " + Ferowl.Name + " , creating it ...");
 				Ferowl.GuildName = string.Empty;
 				Ferowl.Realm = eRealm.Albion;
-				Ferowl.CurrentRegionID = 1;
+				Ferowl.CurrentRegionID = 239;
 				Ferowl.Size = 51;
 				Ferowl.Level = 40;
 				Ferowl.X = 559461;
@@ -135,9 +135,8 @@ namespace DOL.GS.Quests.Albion
 				Ferowl.Z = 2712;
 				Ferowl.Heading = 3607;
 				Ferowl.AddToWorld();
-
-				if (SAVE_INTO_DATABASE)
-					Ferowl.SaveIntoDatabase();
+                if (SAVE_INTO_DATABASE)
+                    Ferowl.SaveIntoDatabase();
 			}
 			// end npc
 
@@ -145,7 +144,7 @@ namespace DOL.GS.Quests.Albion
 
 			if (npcs.Length > 0)
 				foreach (GameNPC npc in npcs)
-					if (npc.CurrentRegionID == 1 && npc.X == 306093 && npc.Y == 670120)
+					if (npc.CurrentRegionID == 239 && npc.X == 306093 && npc.Y == 670120)
 					{
 						Morgana = npc as Morgana;
 						break;
@@ -160,7 +159,7 @@ namespace DOL.GS.Quests.Albion
 					log.Warn("Could not find " + Morgana.Name + " , creating it ...");
 				Morgana.GuildName = string.Empty;
 				Morgana.Realm = eRealm.None;
-				Morgana.CurrentRegionID = 1;
+				Morgana.CurrentRegionID = 239;
 				Morgana.Size = 51;
 				Morgana.Level = 90;
 				Morgana.X = 306093;
@@ -182,8 +181,8 @@ namespace DOL.GS.Quests.Albion
 //				Morgana.AddNPCEquipment((byte) eVisibleItems.BOOT, 133, 61, 0, 0);
 
 				Morgana.AddToWorld();
-				if (SAVE_INTO_DATABASE)
-					Morgana.SaveIntoDatabase();
+                if (SAVE_INTO_DATABASE)
+                    Morgana.SaveIntoDatabase();
 			}
 			// end npc
 
@@ -191,7 +190,7 @@ namespace DOL.GS.Quests.Albion
 
 			if (npcs.Length > 0)
 				foreach (GameNPC npc in npcs)
-					if (npc.CurrentRegionID == 1 && npc.X == 306025 && npc.Y == 670473)
+					if (npc.CurrentRegionID == 239 && npc.X == 306025 && npc.Y == 670473)
 					{
 						Bechard = npc as Bechard;
 						break;
@@ -224,7 +223,7 @@ namespace DOL.GS.Quests.Albion
 
 			if (npcs.Length > 0)
 				foreach (GameNPC npc in npcs)
-					if (npc.CurrentRegionID == 1 && npc.X == 306252 && npc.Y == 670274)
+					if (npc.CurrentRegionID == 239 && npc.X == 306252 && npc.Y == 670274)
 					{
 						Silcharde = npc as Silcharde;
 						break;

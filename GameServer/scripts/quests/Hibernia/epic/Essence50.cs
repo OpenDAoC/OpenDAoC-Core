@@ -140,10 +140,7 @@ namespace DOL.GS.Quests.Hibernia
 				Brigit.Z = 8008;
 				Brigit.Heading = 2055;
 				Brigit.AddToWorld();
-				if (SAVE_INTO_DATABASE)
-				{
-					Brigit.SaveIntoDatabase();
-				}
+				Brigit.SaveIntoDatabase();
 			}
 			// end npc
 
@@ -151,7 +148,7 @@ namespace DOL.GS.Quests.Hibernia
 
 			if (npcs.Length > 0)
 				foreach (GameNPC npc in npcs)
-					if (npc.CurrentRegionID == 200 && npc.X == 470547 && npc.Y == 531497)
+					if (npc.CurrentRegionID == 241 && npc.X == 470547 && npc.Y == 531497)
 					{
 						Caithor = npc as GhostOfCaithor;
 						break;
@@ -166,7 +163,7 @@ namespace DOL.GS.Quests.Hibernia
 				Caithor.Name = "Giant Caithor";
 				Caithor.GuildName = string.Empty;
 				Caithor.Realm = eRealm.None;
-				Caithor.CurrentRegionID = 200;
+				Caithor.CurrentRegionID = 241;
 				Caithor.Size = 160;
 				Caithor.Level = (byte)Util.Random(62,64);
 				Caithor.X = 470547;
