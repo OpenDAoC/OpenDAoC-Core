@@ -818,7 +818,7 @@ namespace DOL.Database
         [DataElement(AllowDbNull = true)]
         public string LootListID
         {
-            get { return m_lootListID; }
+            get { return m_lootListID ?? Name; }
             set
             {
                 Dirty = true;

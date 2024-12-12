@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using System.Text;
 using DOL.Database;
@@ -308,6 +309,10 @@ namespace DOL.GS.Keeps
 					{
 						bool create = false;
 						string sKey = position.TemplateID + ID;
+						if (position.ClassType == typeof(GameKeepDoor).FullName)
+						{
+							sKey = position.TemplateID;
+						}
 
 						switch (position.ClassType)
 						{
@@ -317,7 +322,13 @@ namespace DOL.GS.Keeps
 								break;
 							case "DOL.GS.Keeps.GameKeepDoor":
 								if (Keep.Doors.ContainsKey(sKey) == false)
+								{
+									
 									create = true;
+								} else
+								{
+									
+								}
 								break;
 							case "DOL.GS.Keeps.FrontierTeleportStone":
 								if (Keep.TeleportStone == null)
@@ -374,6 +385,7 @@ namespace DOL.GS.Keeps
 							//create the object
 							try
 							{
+								//Console.WriteLine($"Creating {position.ClassType}");
 								Assembly asm = Assembly.GetExecutingAssembly();
 								IKeepItem obj = (IKeepItem)asm.CreateInstance(position.ClassType, true);
 								if (obj != null)

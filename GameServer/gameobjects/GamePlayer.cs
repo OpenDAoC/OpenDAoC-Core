@@ -1740,9 +1740,6 @@ namespace DOL.GS
                         case 236:
                         case 237:
                         case 238:
-                        case 239:
-                        case 240:
-                        case 241:
                         case 242:
                         {
                             //get the bg cap

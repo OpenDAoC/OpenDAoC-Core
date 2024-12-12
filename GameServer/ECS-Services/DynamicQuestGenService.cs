@@ -65,7 +65,7 @@ namespace DOL.GS
 
                 if (running)
                 {
-                    Console.WriteLine("DynamicQuestGenService Already running");
+                    //Console.WriteLine("DynamicQuestGenService Already running");
                     return;
                 }
                 try
@@ -154,9 +154,9 @@ namespace DOL.GS
             allDbSteps = allDbSteps.Where(a => allDbQuests.Exists(b => b.ID == a.QuestID)).ToList();
 
             List<ushort> validRegionIds = new List<ushort>();
-            validRegionIds.Add(1);
+            validRegionIds.Add(239);
             validRegionIds.Add(240);
-            validRegionIds.Add(200);
+            validRegionIds.Add(241);
 
             validRegionIds.AddRange(allZonePoints.Where(A => validRegionIds.Contains(A.SourceRegion)).Select(A => A.TargetRegion).Distinct().ToList());
             validRegionIds.Remove(2);

@@ -213,16 +213,16 @@ namespace DOL.GS
             switch (type)
             {
                 case eParticipationType.Player:
-                    value = PLAYER_KILL_CONTRIBUTION - (int)Math.Round((PLAYER_KILL_CONTRIBUTION/10.0) * currentKills);
+                    value = PLAYER_KILL_CONTRIBUTION;// - (int)Math.Round((PLAYER_KILL_CONTRIBUTION/10.0) * currentKills);
                     break;
                 case eParticipationType.Lord:
-                    value = LORD_KILL_CONTRIBUTION - (int)Math.Round((LORD_KILL_CONTRIBUTION/10.0) * currentKills);
+                    value = LORD_KILL_CONTRIBUTION;// - (int)Math.Round((LORD_KILL_CONTRIBUTION/10.0) * currentKills);
                     break;
                 case eParticipationType.Guard:
-                    value = GUARD_KILL_CONTRIBUTION - (int)Math.Round((GUARD_KILL_CONTRIBUTION/10.0) * currentKills);
+                    value = GUARD_KILL_CONTRIBUTION;// - (int)Math.Round((GUARD_KILL_CONTRIBUTION/10.0) * currentKills);
                     break;
                 case eParticipationType.Mob:
-                    value = MOB_KILL_CONTRIBUTION - (int)Math.Round((MOB_KILL_CONTRIBUTION/10.0) * currentKills);
+                    value = MOB_KILL_CONTRIBUTION;// - (int)Math.Round((MOB_KILL_CONTRIBUTION/10.0) * currentKills);
                     break;
                 case eParticipationType.PlayerDeath:
                     value = DIE_TO_PLAYER_CONTRIBUTION;

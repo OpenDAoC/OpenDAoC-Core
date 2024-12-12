@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.Linq;
 using System.Reflection;
+using Blackthorn.GS;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
@@ -329,6 +330,8 @@ namespace DOL.GS.ServerRules
 
 			if (attacker is GameGuard && defender is GameTrainingDummy) return false;
 			if (attacker is TeleportPoint || defender is TeleportPoint) return false;
+
+			if (defender is NPCArea) return false;
 
 
 			//dead things can't attack

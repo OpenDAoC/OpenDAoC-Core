@@ -25,6 +25,7 @@ namespace Blackthorn.GS
             Flags ^= GameNPC.eFlags.INVISIBLETOPLAYERS | GameNPC.eFlags.PEACE;
             return base.AddToWorld();
         }
+        public override int RespawnInterval { get => 11; set => base.RespawnInterval = value; }
 
         public override bool Interact(GamePlayer player)
         {
@@ -85,5 +86,8 @@ namespace Blackthorn.GS
             Flags ^= GameNPC.eFlags.INVISIBLETOPLAYERS | GameNPC.eFlags.PEACE;
             return base.AddToWorld();
         }
+        public override bool IsAttackable => false;
+
+        public override int RespawnInterval { get => 11; set => base.RespawnInterval = value; }
     }
 }
