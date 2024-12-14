@@ -50,51 +50,78 @@ namespace DOL.GS.Scripts
             {
                 List<DbTeleport> teleportSpots = GameServer.Database.SelectAllObjects<DbTeleport>().ToList();
 
-                var filteredSpots = teleportSpots
-                    .Where(t => !new[] { "home", "hearth", "guild", "entrance" }.Contains(t.TeleportID.ToLower()))
+                // Filter out teleport spots with RegionID 0
+                teleportSpots = teleportSpots.Where(t => t.RegionID != 0).ToList();
+
+                // Group teleport spots by RegionID as per the new rules
+                var groupedSpots = new Dictionary<string, List<DbTeleport>>
+    {
+        // Category: Capitals (RegionID 201, 10, 101)
+        { "Capitals", teleportSpots.Where(t => new[] { 201, 10, 101 }.Contains(t.RegionID)).OrderBy(t => t.TeleportID, StringComparer.OrdinalIgnoreCase).DistinctBy(t => t.TeleportID).ToList() },
+
+        // Category: Dungeons (RegionIDs: 20, 21, 22, 23, 24125, 126, 127, 128, 129, 220, 221, 222, 223, 224, 246, 248, 249, 277)
+        { "Dungeons", teleportSpots.Where(t => new[] { 20, 21, 22, 23, 24,125, 126, 127, 128, 129, 220, 221, 222, 223, 224, 246, 248, 249, 276, 277 }.Contains(t.RegionID))
+            .OrderBy(t => t.TeleportID, StringComparer.OrdinalIgnoreCase)
+            .DistinctBy(t => t.TeleportID).ToList() },
+
+        // Category: Albion (RegionID 239, 202)
+        { "Albion", teleportSpots.Where(t => t.RegionID == 239 || t.RegionID == 202).OrderBy(t => t.TeleportID, StringComparer.OrdinalIgnoreCase).DistinctBy(t => t.TeleportID).ToList() },
+
+        // Category: Midgard (RegionID 240, 102)
+        { "Midgard", teleportSpots.Where(t => t.RegionID == 240 || t.RegionID == 102).OrderBy(t => t.TeleportID, StringComparer.OrdinalIgnoreCase).DistinctBy(t => t.TeleportID).ToList() },
+
+        // Category: Hibernia (RegionID 241, 202)
+        { "Hibernia", teleportSpots.Where(t => t.RegionID == 241 || t.RegionID == 202).OrderBy(t => t.TeleportID, StringComparer.OrdinalIgnoreCase).DistinctBy(t => t.TeleportID).ToList() },
+    };
+
+                // List to hold the "Other" category which will include any RegionIDs other than those already categorized
+                var otherCategory = teleportSpots
+                    .Where(t => !(new[] { 239, 240, 241, 202, 102, 201, 10, 101, 20, 21, 22, 23, 24,125, 126, 127, 128, 129, 220, 221, 222, 223, 224, 246, 248, 249, 276,277 }.Contains(t.RegionID)))
+                    .OrderBy(t => t.TeleportID, StringComparer.OrdinalIgnoreCase)
+                    .DistinctBy(t => t.TeleportID)
                     .ToList();
 
-                var groupedSpots = filteredSpots
-                    .GroupBy(t => t.Realm)
-                    .OrderBy(g => g.Key)
-                    .ToList();
-
-                foreach (var realmGroup in groupedSpots)
+                // If there are any teleport spots in "Other", add it to the dictionary
+                if (otherCategory.Any())
                 {
-                    string realmHeader = realmGroup.Key switch
+                    groupedSpots.Add("Other", otherCategory);
+                }
+
+                // Loop through categories and send the teleport options to the player
+                var categoryOrder = new[] { "Capitals", "Dungeons", "Albion", "Midgard", "Hibernia" };
+                foreach (var categoryName in categoryOrder)
+                {
+                    if (groupedSpots.ContainsKey(categoryName) && groupedSpots[categoryName].Count > 0)
                     {
-                        1 => "Albion",
-                        2 => "Midgard",
-                        3 => "Hibernia",
-                        _ => "Unknown Realm"
-                    };
+                        string message = $"{categoryName}:\n";
 
-                    string message = $"{realmHeader}:\n";
-                    int currentMessageLength = message.Length;
-
-                    foreach (var spot in realmGroup)
-                    {
-                        string spotMessage = $"\n[{spot.TeleportID}]";
-
-                        if (currentMessageLength + spotMessage.Length > 300)
+                        foreach (var spot in groupedSpots[categoryName])
                         {
-                            player.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_PopupWindow);
-                            message = spotMessage;
-                            currentMessageLength = spotMessage.Length;
+                            message += $"\n[{spot.TeleportID}]";
                         }
-                        else
-                        {
-                            message += spotMessage;
-                            currentMessageLength += spotMessage.Length;
-                        }
-                    }
 
-                    if (!string.IsNullOrEmpty(message))
-                    {
                         player.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_PopupWindow);
                     }
                 }
+
+                // If there are any other categories (Other), send them as well
+                if (groupedSpots.ContainsKey("Other") && groupedSpots["Other"].Count > 0)
+                {
+                    string message = "Other:\n";
+
+                    foreach (var spot in groupedSpots["Other"])
+                    {
+                        message += $"\n[{spot.TeleportID}]";
+                    }
+
+                    player.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_PopupWindow);
+                }
             }
+
+
+
+
+
 
             public override bool WhisperReceive(GameLiving source, string str)
             {
