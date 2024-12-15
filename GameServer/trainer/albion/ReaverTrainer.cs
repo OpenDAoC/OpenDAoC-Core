@@ -89,7 +89,7 @@ namespace DOL.GS.Trainer
                 {
                 //only 1 weapon per zyfrig  https://docs.google.com/spreadsheets/d/116T-Ao77DLzaaywT0gx_ohWEateHSf9m4_uwyAMexiE/edit?gid=612402066#gid=612402066
 
-                PromotePlayer(player, (int)eCharacterClass.Savage, LanguageMgr.GetTranslation(player.Client.Account.Language, "ReaverTrainer.WhisperReceive.Text1", player.GetName(0, false)), null);
+                PromotePlayer(player, (int)eCharacterClass.Reaver, LanguageMgr.GetTranslation(player.Client.Account.Language, "ReaverTrainer.WhisperReceive.Text1", player.GetName(0, false)), null);
                 player.ReceiveItem(this, WEAPON_ID1);
                 /*
                     switch (text)
