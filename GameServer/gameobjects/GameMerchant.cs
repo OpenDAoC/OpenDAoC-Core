@@ -455,6 +455,15 @@ namespace DOL.GS
 	{
 		protected readonly static Dictionary<string, int> m_currencyValues = null;
 
+        /// <summary>
+        /// send the merchants item offer window to a player
+        /// </summary>
+        /// <param name="player"></param>
+        public override void SendMerchantWindow(GamePlayer player)
+        {
+            player.Out.SendMerchantWindow(m_tradeItems, eMerchantWindowType.Bp);
+        }
+        
 		/// <summary>
 		/// Populate bp conversion rates
 		/// </summary>
@@ -575,7 +584,16 @@ namespace DOL.GS
 		protected DbItemTemplate m_itemTemplate = null;
 		protected WorldInventoryItem m_moneyItem = null;
 		protected static readonly Dictionary<String, int> m_currencyValues = null;
-
+        
+        /// <summary>
+        /// send the merchants item offer window to a player
+        /// </summary>
+        /// <param name="player"></param>
+        public override void SendMerchantWindow(GamePlayer player)
+        {
+            player.Out.SendMerchantWindow(m_tradeItems, eMerchantWindowType.Count);
+        }
+        
 		/// <summary>
 		/// The item to use as currency
 		/// </summary>
@@ -606,7 +624,7 @@ namespace DOL.GS
 			if (MoneyKey != null)
 			{
 				m_itemTemplate = GameServer.Database.FindObjectByKey<DbItemTemplate>(MoneyKey);
-
+                Console.WriteLine("itemtemplate == "+ MoneyKey);
 				if (m_itemTemplate != null)
 					m_moneyItem = WorldInventoryItem.CreateFromTemplate(m_itemTemplate);
 
