@@ -4,9 +4,11 @@ using System.Collections.Generic;
 using DOL.Language;
 using DOL.GS.Keeps;
 using DOL.GS.ServerRules;
+using BlackthornLauncher;
 using System;
 using System.Diagnostics;
 using System.Net.Http;
+using Newtonsoft.Json;
 
 namespace DOL.GS.Commands
 {
@@ -24,18 +26,26 @@ namespace DOL.GS.Commands
                 return;
             
             const string charBuilderLink = "https://blackthorn-daoc.com/class"; 
-            try
+            GamePlayer player = client.Player;
+            string token = BlackthornWebSocket.GetPlayerToken(player);
+            if (string.IsNullOrEmpty(token))
             {
-                Process.Start(new ProcessStartInfo
-                {
-                    FileName = charBuilderLink,
-                    UseShellExecute = true
-                });
+
+                player.Out.SendMessage($"Please reconnect to the server using the Blackthorn Launcher", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+                return;
             }
-            catch (Exception ex)
+            WebSocketMessageDto_OpenWebsite openLink = new WebSocketMessageDto_OpenWebsite()
             {
-                client.Out.SendMessage($"Could not open the charbuilder browser. Error: {ex.Message}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            }
+                Link = charBuilderLink
+            };
+
+            dynamic msg = new
+            {
+                Type = BTWebSocketMessageType.OpenLink,
+                Data = openLink
+            };
+            string str = JsonConvert.SerializeObject(msg);
+            BTWebSocketServer.SendTo(token, str);
         }
     }
 }
