@@ -22,7 +22,7 @@ namespace Blackthorn.GS
 
         public override bool AddToWorld()
         {
-            Flags ^= GameNPC.eFlags.INVISIBLETOPLAYERS | GameNPC.eFlags.PEACE;
+            Flags = GameNPC.eFlags.INVISIBLETOPLAYERS | GameNPC.eFlags.PEACE;  //overwrite all flags and set them to this
             return base.AddToWorld();
         }
         public override int RespawnInterval { get => 11; set => base.RespawnInterval = value; }
@@ -83,7 +83,7 @@ namespace Blackthorn.GS
     {
         public override bool AddToWorld()
         { 
-            Flags ^= GameNPC.eFlags.INVISIBLETOPLAYERS | GameNPC.eFlags.PEACE;
+            Flags = GameNPC.eFlags.INVISIBLETOPLAYERS | GameNPC.eFlags.PEACE; //overwrite all flags and set them to this
             return base.AddToWorld();
         }
         public override bool IsAttackable => false;
