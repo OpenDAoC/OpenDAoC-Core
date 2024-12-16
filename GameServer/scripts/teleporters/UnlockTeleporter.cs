@@ -30,7 +30,7 @@ namespace DOL.GS.Scripts
         private List<string> midLocationsToCheck = new List<string>
         {
             "Svasud Faste", "Vindsaul Faste", "Jordheim", "Nalliten", "Mularn", "Haggerfel", "Vasudheim", "Fort Veldon",
-            "Audliten", "Huginfell", "Fort Atla", "Galplen", "Gna Faste", "Raumarik Encampment", "West Skona", "Housing"
+            "Audliten", "Huginfell", "Fort Atla", "Galplen", "Gna Faste", "Raumarik Encampment", "West Skona", "Vanern Swamp Encampment", "Housing"
         };
 
         private static readonly ConcurrentDictionary<string, HashSet<UnlockTeleporter>> unLock
@@ -227,6 +227,7 @@ namespace DOL.GS.Scripts
                 "Galplen" => "[Galplen] in Myrkwood Forest",
                 "Gna Faste" => "[Gna Faste] in Myrkwood Forest",
                 "West Skona" => "[West Skona] in Skona Ravine",
+                "Vanern Swamp Encampment" => "[Vanern Swamp Encampment] in Vanern Swamp",
                 
                 //hib
                 "Druim Ligen" => "[Druim Ligen] in Connacht",
