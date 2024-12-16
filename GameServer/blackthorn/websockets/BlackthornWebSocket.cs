@@ -172,7 +172,8 @@ namespace BlackthornLauncher
         UpdateInventory = 5,
         ClientState = 6,
         UpdateQuestProgress = 7,
-        RefetchQuests = 8
+        RefetchQuests = 8,
+        OpenLink = 9
     }
     public class WebSocketBaseMessage
     {
@@ -348,6 +349,15 @@ namespace BlackthornLauncher
     public class WebSocketMessageDto_OpenWindow : WebSocketMessageDto
     {
         public string WindowName
+        {
+            get;
+            set;
+        }
+    }
+    
+    public class WebSocketMessageDto_OpenWebsite: WebSocketMessageDto
+    {
+        public string Link
         {
             get;
             set;
