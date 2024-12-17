@@ -25,7 +25,7 @@ namespace DOL.GS.Commands
             if (IsSpammingCommand(client.Player, "charbuilder"))
                 return;
             
-            const string charBuilderLink = "https://blackthorn-daoc.com/class"; 
+            
             GamePlayer player = client.Player;
             string token = BlackthornWebSocket.GetPlayerToken(player);
             if (string.IsNullOrEmpty(token))
@@ -36,7 +36,7 @@ namespace DOL.GS.Commands
             }
             WebSocketMessageDto_OpenWebsite openLink = new WebSocketMessageDto_OpenWebsite()
             {
-                Link = charBuilderLink
+                Link = "charbuilder"
             };
 
             dynamic msg = new
