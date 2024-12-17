@@ -140,7 +140,8 @@ namespace DOL.GS
 
 
             List<BTUIQuest> availableQuests = BTCache.GetOrUpdate<List<BTUIQuest>>($"AVAILABLE_QUESTS_{player.Realm}", () => GetAvailableQuests(player.Realm), 5);
-            availableQuests = availableQuests.Where(a => !playerQuestIds.Contains(a.ID) && player.Level <= a.MaxLevel && (int)Math.Abs(a.MaxLevel - player.Level) <= 5).ToList();
+           // availableQuests = availableQuests.Where(a => !playerQuestIds.Contains(a.ID) && player.Level <= a.MaxLevel && (int)Math.Abs(a.MaxLevel - player.Level) <= 5).ToList();
+            availableQuests = availableQuests.Where(a => !playerQuestIds.Contains(a.ID) && player.Level <= a.MaxLevel && player.Level >= a.MinLevel).ToList();
 
 
             List<BTUIQuest> newQuestsList = btQuests.ToList();

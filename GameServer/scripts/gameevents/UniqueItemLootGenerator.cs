@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.GS.PacketHandler;
@@ -476,7 +477,7 @@ namespace DOL.GS
 			return weapons;
 		}
 
-        public static void GenerateWeapon(GameLiving player, eCharacterClass charClass, eObjectType type, eInventorySlot invSlot)
+        public static List<DbInventoryItem> GenerateWeapon(GameLiving player, eCharacterClass charClass, eObjectType type, eInventorySlot invSlot)
         {
 			//need to figure out shield size
 			eColor color = eColor.White;
@@ -492,23 +493,51 @@ namespace DOL.GS
 				case eRealm.Midgard:
 					color = eColor.Blue_4;
 					break;
-			}
-			if(type == eObjectType.Shield)
+            }
+            List<DbInventoryItem> items = new List<DbInventoryItem>();
+
+            List<int> procIds = new List<int>() { 31136, 31138, 31139 };
+            procIds.Shuffle();
+            if (type == eObjectType.Shield)
             {
 				int shieldSize = GetShieldSizeFromClass(charClass);
-                for (int i = 0; i < shieldSize; i++)
+				GeneratedUniqueItem item = null;
+				item = new GeneratedUniqueItem(realm, charClass, player.Level, type, invSlot, (eDamageType)shieldSize);
+				item.AllowAdd = true;
+				item.IsTradable = false;
+				item.Price = 1;
+				item.Quality = 100;
+                if (item.Level >= 50)
                 {
-					GeneratedUniqueItem item = null;
-					item = new GeneratedUniqueItem(realm, charClass, player.Level, type, invSlot, (eDamageType)i+1);
-					item.AllowAdd = true;
-					item.IsTradable = false;
-					item.Price = 1;
-					//item.CapUtility(81);
-					DbInventoryItem invitem = GameInventoryItem.Create<DbItemUnique>(item);
-					player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, invitem);
-				}
-				
-			}
+                    item.ProcSpellID = procIds.FirstOrDefault();
+                }
+				//item.CapUtility(81);
+				DbInventoryItem invitem = GameInventoryItem.Create<DbItemUnique>(item);
+
+                if (player.Inventory.GetItem(invSlot) == null)
+                {
+                    player.Inventory.AddItem(invSlot, invitem);
+                    switch ((eInventorySlot)invitem.Item_Type)
+                    {
+                        case eInventorySlot.TwoHandWeapon:
+                            player.SwitchWeapon(eActiveWeaponSlot.TwoHanded);
+                            break;
+                        case eInventorySlot.DistanceWeapon:
+                            player.SwitchWeapon(eActiveWeaponSlot.Distance);
+                            break;
+                        default:
+                            player.SwitchWeapon(eActiveWeaponSlot.Standard);
+                            break;
+                    }
+
+                }
+                else
+                {
+                    player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, invitem);
+                }
+				items.Add(invitem);
+
+            }
 			else if (type == eObjectType.Flexible)
             {
 				//slash flex
@@ -516,8 +545,13 @@ namespace DOL.GS
 				dmgTypeItem.AllowAdd = true;
 				dmgTypeItem.IsTradable = false;
 				dmgTypeItem.Price = 1;
-				//dmgTypeItem.CapUtility(81);
-				DbInventoryItem tempItem = GameInventoryItem.Create<DbItemUnique>(dmgTypeItem);
+                dmgTypeItem.Quality = 100;
+                if (dmgTypeItem.Level >= 50)
+                {
+                    dmgTypeItem.ProcSpellID = procIds.FirstOrDefault();
+                }
+                //dmgTypeItem.CapUtility(81);
+                DbInventoryItem tempItem = GameInventoryItem.Create<DbItemUnique>(dmgTypeItem);
 				player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, tempItem);
 
 				//crush flex
@@ -525,10 +559,17 @@ namespace DOL.GS
 				dmgTypeItem2.AllowAdd = true;
 				dmgTypeItem2.IsTradable = false;
 				dmgTypeItem2.Price = 1;
-				//dmgTypeItem2.CapUtility(81);
-				DbInventoryItem tempItem2 = GameInventoryItem.Create<DbItemUnique>(dmgTypeItem2);
+                dmgTypeItem2.Quality = 100;
+                if (dmgTypeItem2.Level >= 50)
+                {
+                    dmgTypeItem2.ProcSpellID = procIds.FirstOrDefault();
+                }
+                //dmgTypeItem2.CapUtility(81);
+                DbInventoryItem tempItem2 = GameInventoryItem.Create<DbItemUnique>(dmgTypeItem2);
 				player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, tempItem2);
-			}
+				items.Add(tempItem);
+				items.Add(tempItem2);
+            }
 			else if(type == eObjectType.TwoHandedWeapon || type == eObjectType.PolearmWeapon || type == eObjectType.LargeWeapons)
             {
 				int endDmgType = 4; //default for all 3, slash/crush/thrust
@@ -544,9 +585,15 @@ namespace DOL.GS
 					dmgTypeItem.AllowAdd = true;
 					dmgTypeItem.IsTradable = false;
 					dmgTypeItem.Price = 1;
-					//dmgTypeItem.CapUtility(81);
-					DbInventoryItem tempItem = GameInventoryItem.Create<DbItemUnique>(dmgTypeItem);
+                    dmgTypeItem.Quality = 100;
+                    if (dmgTypeItem.Level >= 50)
+                    {
+                        dmgTypeItem.ProcSpellID = procIds.FirstOrDefault();
+                    }
+                    //dmgTypeItem.CapUtility(81);
+                    DbInventoryItem tempItem = GameInventoryItem.Create<DbItemUnique>(dmgTypeItem);
 					player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, tempItem);
+					items.Add(tempItem);
 				}	
 			} else
             {
@@ -555,10 +602,38 @@ namespace DOL.GS
 				item.AllowAdd = true;
 				item.IsTradable = false;
 				item.Price = 1;
-				//item.CapUtility(81);
-				DbInventoryItem invitem = GameInventoryItem.Create<DbItemUnique>(item);
-				player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, invitem);
-			}	
+                item.Quality = 100;
+                if (item.Level >= 50)
+                {
+                    item.ProcSpellID = procIds.FirstOrDefault();
+                }
+                //item.CapUtility(81);
+                DbInventoryItem invitem = GameInventoryItem.Create<DbItemUnique>(item);
+
+				if (player.Inventory.GetItem(invSlot) == null)
+                {
+                    player.Inventory.AddItem(invSlot, invitem);
+					switch ((eInventorySlot)invitem.Item_Type)
+					{
+						case eInventorySlot.TwoHandWeapon:
+                            player.SwitchWeapon(eActiveWeaponSlot.TwoHanded);
+                            break;
+                        case eInventorySlot.DistanceWeapon:
+                            player.SwitchWeapon(eActiveWeaponSlot.Distance);
+                            break;
+						default:
+                            player.SwitchWeapon(eActiveWeaponSlot.Standard);
+                            break;
+                    }   
+
+                }
+				else
+				{
+					player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, invitem);
+                }
+                items.Add(invitem);
+            }
+			return items;
 		}
 
         public static int GetShieldSizeFromClass(eCharacterClass charClass)

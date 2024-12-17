@@ -364,6 +364,18 @@ namespace DOL.GS.GameEvents
                     loc = (StartLocation)ClassicLocations[ch.Race][ch.Class];
                 }
 
+/*
+                //i50 alpha
+                switch (ch.Realm)
+                {
+                    case 1:
+                        break;
+                    case 2:
+                        loc = new StartLocation(766733, 668022, 5736, 2258, 240);
+                        break;
+                }*/
+
+
                 if (loc == null)
                 {
                     log.Warn("startup location not found: account=" + ch.AccountName + "; char name=" + ch.Name + "; region=" + ch.Region + "; realm=" + ch.Realm + "; class=" + ch.Class + " (" + (eCharacterClass)ch.Class + "); race=" + ch.Race + " (" + (eRace)ch.Race + ")");

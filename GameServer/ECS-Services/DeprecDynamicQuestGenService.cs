@@ -827,12 +827,14 @@ namespace DOL.GS
 
             if (ignoreList.Exists(a => a.FullName == npc.ClassType)) return false;
             if (npc.Name.StartsWith("ambient")) return false;
-            if (npc.Name == "horse") return false;
+            if (npc.Name.Contains("horse")) return false;
             if (string.IsNullOrEmpty(npc.ObjectId)) return false;
-
+             
             DOL.GS.GameNPC.eFlags flags = (DOL.GS.GameNPC.eFlags)npc.Flags;
 
             if (flags.HasFlag(GameNPC.eFlags.CANTTARGET)) return false;
+            if (flags.HasFlag(GameNPC.eFlags.INVISIBLETOPLAYERS)) return false;
+
 
 
             return true;

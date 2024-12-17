@@ -10410,32 +10410,11 @@ namespace DOL.GS
             eObjectType.Longbow,
             eObjectType.Flexible,
             eObjectType.PolearmWeapon,
-            eObjectType.FistWraps, //Maulers
-			eObjectType.MaulerStaff,//Maulers
 			eObjectType.Instrument,
-            eObjectType.Crossbow,
-            eObjectType.ThrustWeapon,
-            eObjectType.CrushingWeapon,
-            eObjectType.SlashingWeapon,
-            eObjectType.Shield,
-            eObjectType.Staff,
-            eObjectType.TwoHandedWeapon,
-            eObjectType.Longbow,
-            eObjectType.Flexible,
-            eObjectType.PolearmWeapon,
-            eObjectType.FistWraps, //Maulers
-			eObjectType.MaulerStaff,//Maulers
-			eObjectType.Instrument,
-            eObjectType.Crossbow,
         };
 
         public static eObjectType[] AlbionArmor = new eObjectType[]
         {
-            eObjectType.Cloth,
-            eObjectType.Leather,
-            eObjectType.Studded,
-            eObjectType.Chain,
-            eObjectType.Plate,
             eObjectType.Cloth,
             eObjectType.Leather,
             eObjectType.Studded,
@@ -10453,23 +10432,10 @@ namespace DOL.GS
             eObjectType.CompositeBow ,
             eObjectType.LeftAxe,
             eObjectType.HandToHand,
-            eObjectType.Sword,
-            eObjectType.Hammer,
-            eObjectType.Axe,
-            eObjectType.Shield,
-            eObjectType.Staff,
-            eObjectType.Spear,
-            eObjectType.CompositeBow ,
-            eObjectType.LeftAxe,
-            eObjectType.HandToHand,
         };
 
         public static eObjectType[] MidgardArmor = new eObjectType[]
         {
-            eObjectType.Cloth,
-            eObjectType.Leather,
-            eObjectType.Studded,
-            eObjectType.Chain,
             eObjectType.Cloth,
             eObjectType.Leather,
             eObjectType.Studded,
@@ -10488,28 +10454,10 @@ namespace DOL.GS
             eObjectType.Scythe,
             eObjectType.RecurvedBow,
             eObjectType.Instrument,
-            eObjectType.FistWraps,//Maulers
-			eObjectType.MaulerStaff,//Maulers
-			eObjectType.Blades,
-            eObjectType.Blunt,
-            eObjectType.Piercing,
-            eObjectType.Shield,
-            eObjectType.Staff,
-            eObjectType.LargeWeapons,
-            eObjectType.CelticSpear,
-            eObjectType.Scythe,
-            eObjectType.RecurvedBow,
-            eObjectType.Instrument,
-            eObjectType.FistWraps,//Maulers
-			eObjectType.MaulerStaff,//Maulers
         };
 
         public static eObjectType[] HiberniaArmor = new eObjectType[]
         {
-            eObjectType.Cloth,
-            eObjectType.Leather,
-            eObjectType.Reinforced,
-            eObjectType.Scale,
             eObjectType.Cloth,
             eObjectType.Leather,
             eObjectType.Reinforced,

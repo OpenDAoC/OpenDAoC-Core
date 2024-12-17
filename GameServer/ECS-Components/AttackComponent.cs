@@ -2611,7 +2611,6 @@ namespace DOL.GS
                 int weaponBonus = weapon.Bonus;
                 if (ad.Attacker is BTPlayer p && p.Bolstered)
                 {
-                    double partOne = ((double)35 / 50) * (double)p.LevelToUse / 5;
                     weaponBonus = (int)Math.Round(((double)35 / 50) * (double)p.LevelToUse / 5) * 5;
                 }
 

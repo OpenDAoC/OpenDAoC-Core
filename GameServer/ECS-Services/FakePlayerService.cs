@@ -33,9 +33,15 @@ namespace DOL.GS
             if (lastTick + TICK_INTERVAL <= GameLoop.GameLoopTime)
             {
                 // Remove objects from one sub zone, and add them to another.
+                Console.WriteLine($"Wooppp {FakePlayers.Count} fake players");
                 Parallel.ForEach(FakePlayers, fakePlayer =>
                 {
                     fakePlayer.LastPositionUpdatePacketReceivedTime = GameLoop.GameLoopTime;
+                    fakePlayer.LastPositionUpdatePoint.X = fakePlayer.X;
+                    fakePlayer.LastPositionUpdatePoint.Y = fakePlayer.Y;
+                    fakePlayer.LastPositionUpdatePoint.Z = fakePlayer.Z;
+                    fakePlayer.LastPositionUpdateZone = fakePlayer.CurrentZone;
+
 
                     if (!fakePlayer.IsAlive)
                     {
@@ -54,7 +60,6 @@ namespace DOL.GS
                     }
                     try
                     {
-
                         float x = fakePlayer.X;
                         float y = fakePlayer.Y;
                         float z = fakePlayer.Z;
@@ -72,6 +77,7 @@ namespace DOL.GS
                         foreach (GamePlayer player in fakePlayer.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
                         {
                             if (player.Client is FakeClient) continue;
+                            Console.WriteLine($"sending position to {player.Name}");
                             GSUDPPacketOut outpak1124 = new(player.Client.Out.GetPacketCode(eServerPackets.PlayerPosition));
                             //patch 0069 test to fix player swim out byte flag
                             byte playerOutAction = 0x00;
@@ -120,7 +126,10 @@ namespace DOL.GS
                             if (!fakePlayer.IsStealthed || player.CanDetect(fakePlayer))
                             {
                                 if (player.Client.Version >= GameClient.eClientVersion.Version1127)
+                                {
+                                    Console.WriteLine($"1127 {fakePlayer.ObjectID}");
                                     player.Out.SendUDP(outpak1127);
+                                }
                                 else if (player.Client.Version >= GameClient.eClientVersion.Version1124)
                                     player.Out.SendUDP(outpak1124);
                             }

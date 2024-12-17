@@ -557,7 +557,7 @@ namespace DOL.GS
                 if (!string.IsNullOrEmpty(ServerProperties.Properties.AUTO_START_GAME_PATH))
                 {
 
-                    string command = ServerProperties.Properties.AUTO_START_GAME_PATH.Replace("game1127.dll", "") + "\\connect.exe " + ServerProperties.Properties.AUTO_START_GAME_PATH + " " + "127.0.0.1" + " " + ServerProperties.Properties.AUTO_START_GAME_USERNAME + " " + ServerProperties.Properties.AUTO_START_GAME_PASSWORD;
+                    string command = ServerProperties.Properties.AUTO_START_GAME_PATH.Replace("game1127.dll", "") + "\\connect.exe game1127.dll " + "127.0.0.1" + " " + ServerProperties.Properties.AUTO_START_GAME_USERNAME + " " + ServerProperties.Properties.AUTO_START_GAME_PASSWORD;
                     Process PlayProcess;
                     var ProcessInfo = new ProcessStartInfo("cmd.exe", "/K " + command);
                     ProcessInfo.WindowStyle = ProcessWindowStyle.Hidden;
