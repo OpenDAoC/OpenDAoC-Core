@@ -1180,9 +1180,9 @@ namespace DOL.GS.ServerRules
 						value.Count++;
 						value.Damage += damage;
 						totalDamage = value.Damage;
-						int level = player.Level;
+						int level = player.LevelToUse;
 
-						if (value.HighestLevelPlayer.Level < level)
+						if (value.HighestLevelPlayer.LevelToUse < level)
 							value.HighestLevelPlayer = player;
 					}
 					else
@@ -1391,7 +1391,7 @@ namespace DOL.GS.ServerRules
 					// Downwards loop. Return the first level found.
 					for (int i = playerToAward.LevelToUse - 1; i > 1; i--)
 					{
-						if (ConLevels.GetConColor(ConLevels.GetConLevel(playerToAward.Level, i)) == conColorForHighestLevelPlayerInGroup)
+						if (ConLevels.GetConColor(ConLevels.GetConLevel(playerToAward.LevelToUse, i)) == conColorForHighestLevelPlayerInGroup)
 						{
 							level = i;
 							break;
