@@ -3859,12 +3859,7 @@ namespace DOL.GS.Spells
 					break;
 				case eSpellType.DamageAdd:
 				case eSpellType.DamageSpeedDecrease:
-                case eSpellType.NightshadeNuke:
-                    dw.AddKeyValuePair("damage", Spell.Damage);
-                    break;
                 case eSpellType.DamageShield:
-                    dw.AddKeyValuePair("damage", Spell.Damage*10);
-					break;
                 case eSpellType.DirectDamageWithDebuff:
 				case eSpellType.Lifedrain:
 				case eSpellType.PetLifedrain:
@@ -3875,7 +3870,8 @@ namespace DOL.GS.Spells
 					break;
 				case eSpellType.DamageOverTime:
 				case eSpellType.StyleBleeding:
-					dw.AddKeyValuePair("damage", Spell.Damage);
+                case eSpellType.NightshadeNuke:
+                    dw.AddKeyValuePair("damage", Spell.Damage);
 					break;
 				case eSpellType.Resurrect:
 					dw.AddKeyValuePair("damage", Spell.ResurrectHealth);
