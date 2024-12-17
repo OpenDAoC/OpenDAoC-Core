@@ -344,6 +344,7 @@ namespace DOL.GS.GameEvents
 			{
                 StartLocation loc = null;
                 GameClient client = chArgs.GameClient;
+                /*
                 if (ch.Region == 27) // tutorial all realms use the same region
                 {
                     switch (ch.Realm)
@@ -362,18 +363,22 @@ namespace DOL.GS.GameEvents
                 else 
                 {
                     loc = (StartLocation)ClassicLocations[ch.Race][ch.Class];
-                }
+                }*/
 
-/*
+
                 //i50 alpha
                 switch (ch.Realm)
                 {
                     case 1:
+                        loc = new StartLocation(561195, 511534, 2360, 849, 239);
                         break;
                     case 2:
-                        loc = new StartLocation(766733, 668022, 5736, 2258, 240);
+                        loc = new StartLocation(804565, 723119, 4680, 3946, 240);
                         break;
-                }*/
+                    case 3:
+                        loc = new StartLocation(344652, 490396, 5192, 3255, 241);
+                        break;
+                }
 
 
                 if (loc == null)

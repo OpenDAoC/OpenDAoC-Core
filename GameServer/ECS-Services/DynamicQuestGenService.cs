@@ -542,7 +542,11 @@ namespace DOL.GS
                                     if (randomMob == null && Util.Chance(30)) //boss
                                     {
                                         checkType = "boss";
-                                        foreach (DbMob potential in potentialStepEnemies.Where(a => a.GetDistanceTo(killTarget) < maxRange && a.Realm == (byte)eRealm.None && a.Level >= dbQuest.MinLevel && a.Level <= dbQuest.MaxLevel && a.Name != a.Name.ToLower() && a.GetDistanceTo(killTarget) >= 2000).OrderBy(a => System.Guid.NewGuid().ToString()))
+
+                                        var bosses = potentialStepEnemies.Where(a => a.GetDistanceTo(killTarget) < maxRange && a.Realm == (byte)eRealm.None && a.Level >= dbQuest.MinLevel && a.Level <= dbQuest.MaxLevel && a.Name != a.Name.ToLower() && a.GetDistanceTo(killTarget) >= 2000).ToList();
+                                        bosses.Shuffle();
+
+                                        foreach (DbMob potential in bosses.GroupBy(a => a.Name).Where(A => A.ToList().Count == 1))
                                         {
                                             if (stepNpcs.Exists(b => b.Name == potential.Name)) continue;
                                             if (allDbSteps.Exists(a => a.Description.Contains($"Kill {potential.Name}s ")))
