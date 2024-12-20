@@ -4056,7 +4056,7 @@ namespace DOL.GS.Spells
 						dw.AddKeyValuePair("delve_string", $"Decreases your threat to monster targets by {-(int)Spell.Value} damage.");
 					break;
 				case eSpellType.NaturesShield:
-					dw.AddKeyValuePair("delve_string", $"Gives the user a {(int)Spell.Value}% base chance to block ranged melee attacks while this style is prepared.");
+					dw.AddKeyValuePair("delve_string", $"Gives the user a chance to block ranged melee attacks while this style is prepared.");
 					break;
 				case eSpellType.SlashResistDebuff:
 					dw.AddKeyValuePair("delve_string", $"Decreases target's resistance to Slash by {(int)Spell.Value}% for {(int)Spell.Duration / 1000} seconds.");
@@ -4067,7 +4067,12 @@ namespace DOL.GS.Spells
                 case eSpellType.BodyEnergySpiritDebuff:
                     dw.AddKeyValuePair("delve_string", $"Decreases target's resistance to body, spirit and energy damage by {(int)Spell.Value}%.");
                     break;
-					
+				case eSpellType.CureDisease:
+				case eSpellType.CurePoison:
+				case eSpellType.CureNearsight:
+					dw.AddKeyValuePair("delve_string", $"{(string)Spell.Description}");
+					break;
+
 			}
 		}
 
