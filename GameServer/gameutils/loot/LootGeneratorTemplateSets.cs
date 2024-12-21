@@ -438,7 +438,7 @@ namespace DOL.GS
                 }
 
                 GamePlayer highestLevelKiller = null;
-                lock (mob.XPGainers.SyncRoot)
+                lock (mob._xpGainersLock)
                 {
                     foreach (GameObject gainer in mob.XPGainers.Keys)
                     {
@@ -551,7 +551,7 @@ namespace DOL.GS
         private GamePlayer CheckGroupForValidXpTimer(String xpItemKey, int dropCooldown, GamePlayer player)
         {
             //check if any group member has a valid timer to use
-            foreach (GamePlayer groupMember in player.Group.GetNearbyPlayersInTheGroup(player))
+            foreach (GamePlayer groupMember in player.Group.GetPlayersInTheGroup())
             {
                 if ((player.CurrentZone != groupMember.CurrentZone) ||
                     player.CurrentRegion != groupMember.CurrentRegion) continue;

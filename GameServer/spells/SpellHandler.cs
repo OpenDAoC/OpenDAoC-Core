@@ -34,7 +34,7 @@ namespace DOL.GS.Spells
 		private static readonly int[] PulseSpellGroupsIgnoringOtherPulseSpells = [1151, 4211];
 
 		public GameLiving Target { get; set; }
-		protected eCastState CastState { get; private set; }
+		public eCastState CastState { get; private set; }
 		protected bool HasLos { get; private set; }
 		protected double DistanceFallOff { get; private set; }
 		protected double CasterEffectiveness { get; private set; } = 1.0; // Needs to default to 1 since some spell handlers override `StartSpell`, preventing it from being set.
@@ -344,7 +344,7 @@ namespace DOL.GS.Spells
 		///</summary>
 		public virtual void SendSpellMessages()
 		{
-			if (Spell.SpellType != eSpellType.PveResurrectionIllness && Spell.SpellType != eSpellType.RvrResurrectionIllness)
+			if (Spell.SpellType is not eSpellType.PveResurrectionIllness and not eSpellType.RvrResurrectionIllness)
 			{
 				if (Spell.InstrumentRequirement == 0)
 				{
@@ -353,7 +353,7 @@ namespace DOL.GS.Spells
 						// Message: You begin casting a {0} spell!
 						MessageToCaster(LanguageMgr.GetTranslation(playerCaster.Client, "SpellHandler.CastSpell.Msg.YouBeginCasting", Spell.Name), eChatType.CT_Spell);
 					}
-					if (Caster is NecromancerPet {Owner: GamePlayer casterOwner})
+					else if (Caster is NecromancerPet petCaster && petCaster.Owner is GamePlayer casterOwner)
 					{
 						// Message: {0} begins casting a {1} spell!
 						casterOwner.Out.SendMessage(LanguageMgr.GetTranslation(casterOwner.Client.Account.Language, "SpellHandler.CastSpell.Msg.PetBeginsCasting", Caster.GetName(0, true), Spell.Name), eChatType.CT_Spell, eChatLoc.CL_SystemWindow);
@@ -1130,6 +1130,7 @@ namespace DOL.GS.Spells
 					break;
 				}
 				case eCastState.Casting:
+				case eCastState.CastingRetry:
 				{
 					if (!CheckDuringCast(Target))
 						CastState = eCastState.Interrupted;
@@ -1138,8 +1139,10 @@ namespace DOL.GS.Spells
 					{
 						if (!CheckEndCast(Target))
 						{
-							// Allow flute mez to spam (1.65 compliance).
-							if (!m_spell.IsPulsing || m_spell.SpellType is not eSpellType.Mesmerize)
+							// Allow flute mez to keep trying (1.65 compliance).
+							if (m_spell.IsPulsing && m_spell.SpellType is eSpellType.Mesmerize)
+								CastState = eCastState.CastingRetry;
+							else
 								CastState = eCastState.Interrupted;
 						}
 						else
@@ -1960,7 +1963,7 @@ namespace DOL.GS.Spells
 
 			bool IsAllowedTarget(GameLiving target)
 			{
-				if (target is GameKeepDoor or GameKeepComponent && Spell.SpellType is not eSpellType.SiegeDirectDamage or eSpellType.SiegeArrow)
+				if (target is GameKeepDoor or GameKeepComponent && Spell.SpellType is not eSpellType.SiegeDirectDamage or eSpellType.SiegeArrow && !IsSummoningSpell)
 				{
 					MessageToCaster($"Your spell has no effect on the {target.Name}.", eChatType.CT_SpellResisted);
 					return false;
@@ -2082,9 +2085,6 @@ namespace DOL.GS.Spells
 				targets = GetGroupAndPets(Spell);
 			else
 				targets = SelectTargets(Target);
-
-			if (SpellLine.KeyName == "OffensiveProc" && Caster is GameSummonedPet gpet && !Spell.ScaledToPetLevel)
-				gpet.ScalePetSpell(Spell);
 
 			CasterEffectiveness = Caster.Effectiveness;
 
@@ -3012,36 +3012,6 @@ namespace DOL.GS.Spells
 		}
 
 		/// <summary>
-		/// Player pet damage cap
-		/// This simulates a player casting a baseline nuke with the capped damage near (but not exactly) that of the equivilent spell of the players level.
-		/// This cap is not applied if the player is level 50
-		/// </summary>
-		public virtual double CapPetSpellDamage(double damage, GameLiving owner)
-		{
-			double cappedDamage = damage;
-
-			if (owner.LevelToUse < 13)
-				cappedDamage = 4.1 * owner.LevelToUse;
-			else if (owner.LevelToUse < 50)
-				cappedDamage = 3.8 * owner.LevelToUse;
-
-			return Math.Min(damage, cappedDamage);
-		}
-
-		/// <summary>
-		/// Put a calculated cap on NPC damage to solve a problem where an npc is given a high level spell but needs damage
-		/// capped to the npc level.  This uses player spec nukes to calculate damage cap.
-		/// NPC's level 50 and above are not capped
-		/// </summary>
-		public virtual double CapNpcSpellDamage(double damage, GameNPC npc)
-		{
-			if (npc.LevelToUse < 50)
-				return Math.Min(damage, 4.7 * npc.LevelToUse);
-
-			return damage;
-		}
-
-		/// <summary>
 		/// Calculates the base 100% spell damage which is then modified by damage variance factors
 		/// </summary>
 		/// <returns></returns>
@@ -3070,23 +3040,8 @@ namespace DOL.GS.Spells
 			double acuity = 0.0;
 			double specBonus = 0.0;
 
-			if (modifiedCaster is GameSummonedPet summonedPetCaster && summonedPetCaster.Brain is IControlledBrain brain)
-			{
+			if (modifiedCaster is GameNPC)
 				acuity = modifiedCaster.GetModified(eProperty.Intelligence);
-				GamePlayer playerOwner = brain.GetPlayerOwner();
-
-				if (playerOwner != null)
-				{
-					// There is no reason to cap pet spell damage if it's being scaled anyway.
-					if (Properties.PET_SCALE_SPELL_MAX_LEVEL <= 0)
-						spellDamage = CapPetSpellDamage(spellDamage, playerOwner);
-				}
-			}
-			else if (modifiedCaster is GameNPC npcCaster)
-			{
-				acuity = modifiedCaster.GetModified(eProperty.Intelligence);
-				spellDamage = CapNpcSpellDamage(spellDamage, npcCaster);
-			}
 			else if (modifiedCaster is GamePlayer playerCaster)
 			{
 				switch ((eCharacterClass) playerCaster.CharacterClass.ID)
@@ -3178,7 +3133,7 @@ namespace DOL.GS.Spells
 			finalDamage = ModifyDamageWithTargetResist(ad, finalDamage);
 			double conversionMod = AttackComponent.CalculateTargetConversion(ad.Target);
 			double preConversionDamage = finalDamage;
-			finalDamage = finalDamage * conversionMod;
+			finalDamage *= conversionMod;
 			ad.Modifier += (int) Math.Floor(finalDamage - preConversionDamage);
 
 			// Apply damage cap.

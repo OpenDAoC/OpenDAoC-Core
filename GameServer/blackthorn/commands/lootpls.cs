@@ -51,10 +51,8 @@ namespace DOL.GS.Commands
             foreach (GameNPC npc in player.GetNPCsInRadius(10000))
             {
                 npc.AddXPGainer(client.Player, 1);
-                npc.DropLoot(client.Player);
+                GameServer.ServerRules.DropLoot(npc, player, [new(player, 0)]);
             }
-
-
         }
     }
 }
