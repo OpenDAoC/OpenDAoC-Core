@@ -1407,6 +1407,14 @@ namespace DOL.GS.ServerProperties
 		/// </summary>
 		[ServerProperty("pvp", "enable_warmapmgr", "Shall we enable the WarMap manager ?", false)]
 		public static bool ENABLE_WARMAPMGR;
+        
+        #region Unlock Teleport
+        /// <summary>
+        /// Enable Charge Ability to use a Target (Object)
+        /// </summary>
+        [ServerProperty("pvp", "enable_charge_target", "Enable Charge Ability needs a Target", false)]
+        public static bool ENABLE_CHARGE_TARGET;
+        #endregion
 		
 		/// <summary>
 		/// Toggle con loss on PvP server type
