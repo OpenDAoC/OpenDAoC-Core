@@ -38,34 +38,32 @@ namespace DOL.GS.RealmAbilities
 		{
 			if (level < 1) return 0;
 			if (ServerProperties.Properties.USE_NEW_PASSIVES_RAS_SCALING)
-			{
-				switch (level)
-				{
-						case 1: return 3;
-						case 2: return 6;
-						case 3: return 9;
-						case 4: return 12;
-						case 5: return 15;
-						case 6: return 19;
-						case 7: return 23;
-						case 8: return 27;
-						case 9: return 31;
-						default: return 31;
-				}
-			}
-			else
-			{
-				switch (level)
-				{
-						case 1: return 5;
-						case 2: return 10;
-						case 3: return 15;
-						case 4: return 20;
-						case 5: return 25;
-						default: return 25;
-				}
-			}
-		}
+            {
+                return level switch
+                {
+                    1 => 3,
+                    2 => 6,
+                    3 => 9,
+                    4 => 12,
+                    5 => 15,
+                    6 => 19,
+                    7 => 23,
+                    8 => 27,
+                    9 => 31,
+                    _ => 31
+                };
+            }
+
+            return level switch
+            {
+                1 => 5,
+                2 => 10,
+                3 => 15,
+                4 => 20,
+                5 => 25,
+                _ => 25
+            };
+        }
 	}
 
 
@@ -105,34 +103,32 @@ namespace DOL.GS.RealmAbilities
 		{
 			if (level < 1) return 0;
 			if (ServerProperties.Properties.USE_NEW_PASSIVES_RAS_SCALING)
-			{
-				switch (level)
-				{
-						case 1: return 3;
-						case 2: return 6;
-						case 3: return 9;
-						case 4: return 12;
-						case 5: return 15;
-						case 6: return 19;
-						case 7: return 23;
-						case 8: return 27;
-						case 9: return 31;
-						default: return 31;
-				}
-			}
-			else
-			{
-				switch (level)
-				{
-						case 1: return 5;
-						case 2: return 10;
-						case 3: return 15;
-						case 4: return 20;
-						case 5: return 25;
-						default: return 25;
-				}
-			}
-		}
+            {
+                return level switch
+                {
+                    1 => 3,
+                    2 => 6,
+                    3 => 9,
+                    4 => 12,
+                    5 => 15,
+                    6 => 19,
+                    7 => 23,
+                    8 => 27,
+                    9 => 31,
+                    _ => 31
+                };
+            }
+
+            return level switch
+            {
+                1 => 5,
+                2 => 10,
+                3 => 15,
+                4 => 20,
+                5 => 25,
+                _ => 25
+            };
+        }
 	}
 
 	/// <summary>
@@ -165,34 +161,32 @@ namespace DOL.GS.RealmAbilities
 		{
 			if (level < 1) return 0;
 			if (ServerProperties.Properties.USE_NEW_PASSIVES_RAS_SCALING)
-			{
-				switch (level)
-				{
-						case 1: return 3;
-						case 2: return 6;
-						case 3: return 9;
-						case 4: return 13;
-						case 5: return 17;
-						case 6: return 22;
-						case 7: return 27;
-						case 8: return 33;
-						case 9: return 39;
-						default: return 39;
-				}
-			}
-			else
-			{
-				switch (level)
-				{
-						case 1: return 3;
-						case 2: return 9;
-						case 3: return 17;
-						case 4: return 27;
-						case 5: return 39;
-						default: return 39;
-				}
-			}
-		}
+            {
+                return level switch
+                {
+                    1 => 3,
+                    2 => 6,
+                    3 => 9,
+                    4 => 13,
+                    5 => 17,
+                    6 => 22,
+                    7 => 27,
+                    8 => 33,
+                    9 => 39,
+                    _ => 39
+                };
+            }
+
+            return level switch
+            {
+                1 => 3,
+                2 => 9,
+                3 => 17,
+                4 => 27,
+                5 => 39,
+                _ => 39
+            };
+        }
 
 		public override bool CheckRequirement(GamePlayer player)
 		{

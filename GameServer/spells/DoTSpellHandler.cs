@@ -275,9 +275,9 @@ namespace DOL.GS.Spells
 			int criticalChance = Caster.DebuffCriticalChance;
 			if (m_spellLine.KeyName == GlobalSpellsLines.Mundane_Poisons)
 				return criticalChance;
-			// BT customization, use WP instead of WildArcana for non-poison Dots
-			criticalChance += Caster.GetAbility<RealmAbilities.AtlasOF_WildPowerAbility>()?.Amount ?? 0;
-			criticalChance -= Caster.GetAbility<RealmAbilities.AtlasOF_WildArcanaAbility>()?.Amount ?? 0;
+			// BT customization, use WildArcana instead of WP for non-poison Dots
+            criticalChance += Caster.GetAbility<RealmAbilities.AtlasOF_WildArcanaAbility>()?.Amount ?? 0;
+			criticalChance -= Caster.GetAbility<RealmAbilities.AtlasOF_WildPowerAbility>()?.Amount ?? 0;
 			return criticalChance;
 		}
 
