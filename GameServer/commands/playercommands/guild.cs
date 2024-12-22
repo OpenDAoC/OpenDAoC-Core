@@ -2436,11 +2436,17 @@ namespace DOL.GS.Commands
 								client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.NoPrivilages"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 								return;
 							}
-							if (args[2] == null)
-							{
-								client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildDues"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-								return;
-							}
+							if (args.Length == 2)
+                            {
+                                client.Out.SendMessage(
+                                    client.Player.Guild.GetGuildDuesPercent() > 0
+                                        ? LanguageMgr.GetTranslation(client.Account.Language,
+                                            "Scripts.Player.Guild.DuesOn", client.Player.Guild.GetGuildDuesPercent())
+                                        : LanguageMgr.GetTranslation(client.Account.Language,
+                                            "Scripts.Player.Guild.DuesOff"), eChatType.CT_Guild,
+                                    eChatLoc.CL_SystemWindow);
+                                return;
+                            }
 
                             var maxDuesValue = ServerProperties.Properties.GUILD_DUES_MAX_VALUE;
                             maxDuesValue = maxDuesValue switch
@@ -2455,7 +2461,10 @@ namespace DOL.GS.Commands
                                 case 0:
                                     client.Player.Guild.SetGuildDues(false);
                                     client.Player.Guild.SetGuildDuesPercent(0);
-                                    client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.DuesOff"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
+                                    foreach (GamePlayer guildPlayer in client.Player.Guild.GetListOfOnlineMembers())
+                                    {
+                                        guildPlayer.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.DuesOff"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
+                                    }
                                     break;
                                 case > 0 when amount <= maxDuesValue:
                                 {
@@ -2463,14 +2472,19 @@ namespace DOL.GS.Commands
                                     if (ServerProperties.Properties.NEW_GUILD_DUES)
                                     {
                                         client.Player.Guild.SetGuildDuesPercent(amount);
-                                        client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.DuesOn", amount), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
+                                        foreach (GamePlayer guildPlayer in client.Player.Guild.GetListOfOnlineMembers())
+                                        {
+                                            guildPlayer.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.DuesOn", amount), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
+                                        }
                                     }
                                     else
                                     {
                                         client.Player.Guild.SetGuildDuesPercent(2);
-                                        client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.DuesOnDefault", 2), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
+                                        foreach (GamePlayer guildPlayer in client.Player.Guild.GetListOfOnlineMembers())
+                                        {
+                                            guildPlayer.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.DuesOnDefault", 2), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
+                                        }
                                     }
-
                                     break;
                                 }
                                 default:
