@@ -2336,6 +2336,12 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("guild", "guild_num", "Players Needed For Guild Form - Edit this to change the amount of players required to form a guild", 8)]
 		public static int GUILD_NUM;
 
+        /// <summary>
+        /// This enables or disables guild information for withdrawing money from guild bank account.
+        /// </summary>
+        [ServerProperty("guild", "info_withdraw", "This enables or disables guild information for withdrawing money from guild bank account", true)]
+        public static bool ENABLE_WITHDRAW_INFO;
+        
 		/// <summary>
 		/// This enables or disables new guild dues.
 		/// </summary>

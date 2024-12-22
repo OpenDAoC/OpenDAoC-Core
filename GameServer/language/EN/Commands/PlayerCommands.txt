@@ -535,7 +535,8 @@ Scripts.Player.Guild.UnknownCommand:			{0} is not a valid command:
 Scripts.Player.Guild.UpgradeNoLevel:			You must specify a level to target for upgrade.	
 Scripts.Player.Guild.UpgradeScndArg:			The second argument must be a number.	
 Scripts.Player.Guild.WebpageSet:				You have set the guild webpage to {0}.	
-Scripts.Player.Guild.Withdrawamount:			You withdraw {0} from the guild bank.
+Scripts.Player.Guild.WithdrawAmount:			You withdraw {0} from the guild bank.
+Scripts.Player.Guild.InfoWithdrawAmount:		{0} withdraws {1} from the guild bank.
 Scripts.Player.Guild.WithdrawInvalid:			That is an invalid amount to withdraw.	
 Scripts.Player.Guild.WithdrawTooMuch:			You cannot withdraw that much money from the guild bank.
 

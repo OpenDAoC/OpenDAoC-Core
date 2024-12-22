@@ -2547,8 +2547,13 @@ namespace DOL.GS.Commands
 								client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.NoPrivilages"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 								return;
 							}
-
-							double amount = double.Parse(args[2]);
+                            if (args.Length == 2)
+                            {
+                                client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildWithdraw"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                return;
+                            }
+                            
+							long amount = long.Parse(args[2]);
 							if (amount < 0 || amount > 1000000001)
 							{
 								client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.WithdrawInvalid"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -2561,7 +2566,13 @@ namespace DOL.GS.Commands
 							else
 							{
 								client.Player.Guild.WithdrawGuildBank(client.Player, amount);
-
+                                if (ServerProperties.Properties.ENABLE_WITHDRAW_INFO)
+                                {
+                                    foreach (GamePlayer guildPlayer in client.Player.Guild.GetListOfOnlineMembers())
+                                    {
+                                        guildPlayer.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.InfoWithdrawAmount", client.Player.Name, Money.GetString(amount)), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
+                                    }
+                                }
 							}
 							client.Player.Guild.UpdateGuildWindow();
 						}
