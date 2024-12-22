@@ -1,4 +1,6 @@
 ﻿using System;
+using System.Security.Cryptography;
+using System.Threading;
 using DOL.AI.Brain;
 using DOL.Events;
 
@@ -17,16 +19,12 @@ namespace DOL.GS
 		/// <summary>
 		/// Keep track of globules
 		/// </summary>
-		private static int m_globuleCount;
+		private static long m_globuleCount;
 
-		/// <summary>
-		/// Keep track of globules, decrease on death, increase on spawn method
-		/// </summary>
-		public static int GlobuleNumber
-		{
-			get { return m_globuleCount; }
-			set { m_globuleCount = value; }
-		}
+        /// <summary>
+        /// Keep track of globules, decrease on death, increase on spawn method
+        /// </summary>
+        public static long GlobuleNumber => Interlocked.Read(ref m_globuleCount);
 
 
 		/// <summary>
@@ -35,7 +33,7 @@ namespace DOL.GS
 		/// <returns></returns>
 		public int SpawnGlobule()
 		{
-			AlluvianGlobule globulespawn = new AlluvianGlobule();
+			var globulespawn = new AlluvianGlobule();
 			globulespawn.Model = 928;
 			globulespawn.Size = 40;
 			globulespawn.Level = (byte)Util.Random(3, 4);
@@ -57,7 +55,7 @@ namespace DOL.GS
 			globulespawn.SetOwnBrain(brain);
 			globulespawn.AutoSetStats();
 			globulespawn.AddToWorld();
-			GlobuleNumber++;
+            Interlocked.Increment(ref m_globuleCount);
 			brain.WalkFromSpawn();
 			GameEventMgr.AddHandler(globulespawn, GameLivingEvent.Dying, new DOLEventHandler(GlobuleHasDied));
 			return 0;
@@ -69,9 +67,9 @@ namespace DOL.GS
 		/// <param name="e"></param>
 		/// <param name="sender"></param>
 		/// <param name="args"></param>
-		public static void GlobuleHasDied(DOLEvent e, object sender, EventArgs args)
+        private static void GlobuleHasDied(DOLEvent e, object sender, EventArgs args)
 		{
-			GlobuleNumber--;
+            Interlocked.Decrement(ref m_globuleCount);
 			GameEventMgr.RemoveHandler(sender, GameLivingEvent.Dying, new DOLEventHandler(GlobuleHasDied));
 			return;
 		}
