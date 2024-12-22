@@ -2508,8 +2508,13 @@ namespace DOL.GS.Commands
 							{
 								client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.NotMember"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 							}
-
-							double amount = double.Parse(args[2]);
+                            if (args.Length == 2)
+                            {
+                                client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildDeposit"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                return;
+                            }
+							
+                            long amount = long.Parse(args[2]);
 							if (amount < 0 || amount > 1000000001)
 							{
 								client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.DepositInvalid"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -2521,7 +2526,11 @@ namespace DOL.GS.Commands
 							else
 							{
 								client.Player.Guild.SetGuildBank(client.Player, amount);
-							}
+                                foreach (GamePlayer guildPlayer in client.Player.Guild.GetListOfOnlineMembers())
+                                {
+                                    guildPlayer.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.InfoDepositAmount", client.Player.Name, Money.GetString(amount)), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
+                                }
+                            }
 							client.Player.Guild.UpdateGuildWindow();
 						}
 						break;
