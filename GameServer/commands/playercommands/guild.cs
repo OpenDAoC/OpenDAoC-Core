@@ -2442,31 +2442,47 @@ namespace DOL.GS.Commands
 								return;
 							}
 
-							long amount = long.Parse(args[2]);
-							if (amount == 0)
-							{
-								client.Player.Guild.SetGuildDues(false);
-								client.Player.Guild.SetGuildDuesPercent(0);
-								client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.DuesOff"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
-							}
-							else if (amount > 0 && amount <= 25)
-							{
-								client.Player.Guild.SetGuildDues(true);
-								if (ServerProperties.Properties.NEW_GUILD_DUES)
-								{
-									client.Player.Guild.SetGuildDuesPercent(amount);
-									client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.DuesOn", amount), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
-								}
-								else
-								{
-									client.Player.Guild.SetGuildDuesPercent(2);
-									client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.DuesOn", 2), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
-								}
-							}
-							else
-							{
-								client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.Help.GuildDues"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
-							}
+                            var maxDuesValue = ServerProperties.Properties.GUILD_DUES_MAX_VALUE;
+                            maxDuesValue = maxDuesValue switch
+                            {
+                                < 2 => 2,
+                                > 100 => 100,
+                                _ => maxDuesValue
+                            };
+                            var amount = long.Parse(args[2]);
+							switch (amount)
+                            {
+                                case 0:
+                                    client.Player.Guild.SetGuildDues(false);
+                                    client.Player.Guild.SetGuildDuesPercent(0);
+                                    client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.DuesOff"), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
+                                    break;
+                                case > 0 when amount <= maxDuesValue:
+                                {
+                                    client.Player.Guild.SetGuildDues(true);
+                                    if (ServerProperties.Properties.NEW_GUILD_DUES)
+                                    {
+                                        client.Player.Guild.SetGuildDuesPercent(amount);
+                                        client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.DuesOn", amount), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
+                                    }
+                                    else
+                                    {
+                                        client.Player.Guild.SetGuildDuesPercent(2);
+                                        client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.DuesOnDefault", 2), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
+                                    }
+
+                                    break;
+                                }
+                                default:
+                                    client.Out.SendMessage(
+                                        !ServerProperties.Properties.NEW_GUILD_DUES
+                                            ? LanguageMgr.GetTranslation(client.Account.Language,
+                                                "Scripts.Player.Guild.Help.GuildDues", 0, 2)
+                                            : LanguageMgr.GetTranslation(client.Account.Language,
+                                                "Scripts.Player.Guild.Help.GuildDues", 0, maxDuesValue), eChatType.CT_Guild,
+                                        eChatLoc.CL_SystemWindow);
+                                    break;
+                            }
 							client.Player.Guild.UpdateGuildWindow();
 						}
 						break;
