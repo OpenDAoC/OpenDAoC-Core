@@ -2336,23 +2336,17 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("guild", "guild_num", "Players Needed For Guild Form - Edit this to change the amount of players required to form a guild", 8)]
 		public static int GUILD_NUM;
 
-        /// <summary>
-        /// This enables or disables guild information for withdrawing money from guild bank account.
-        /// </summary>
-        [ServerProperty("guild", "info_withdraw", "This enables or disables guild information for withdrawing money from guild bank account", true)]
-        public static bool ENABLE_WITHDRAW_INFO;
-        
 		/// <summary>
 		/// This enables or disables new guild dues.
 		/// </summary>
-		[ServerProperty("guild", "new_guild_dues", "Guild dues can be set from 1-100% if enabled, or standard 2% if not", false)]
+		[ServerProperty("guild", "new_guild_dues", "Guild dues can be set from 1-100% if enabled, or standard 2% if not", true)]
 		public static bool NEW_GUILD_DUES;
-        
-        /// <summary>
-        /// This Sets the Guild Dues Max Value from 2-100%. Live standard is 2% dues
-        /// </summary>
-        [ServerProperty("guild", "guild_dues_max_value", "Guild dues can be set from 2-100%", 2)]
-        public static int GUILD_DUES_MAX_VALUE;
+
+		/// <summary>
+		/// This sets the guild dues max value to 0~100%.
+		/// </summary>
+		[ServerProperty("guild", "guild_dues_max_value", "Guild dues can be set from 1-100%", 25)]
+		public static int GUILD_DUES_MAX_VALUE;
 
 		/// <summary>
 		/// Do we allow guild members from other realms
