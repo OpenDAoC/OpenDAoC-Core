@@ -7505,16 +7505,11 @@ namespace DOL.GS
                                     Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.HorseItemLevel", useItem.Level), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                     return;
                                 }
-
-                                ControlledHorse horse = new ControlledHorse(this);
-                                
                                 if (useItem.PackageID == "BT_UseItem_From_Mountslot")
                                 {
-                                    SpellLine line = SkillBase.GetSpellLine("Usable Item from Mountslot");
+                                    SpellLine line = SkillBase.GetSpellLine(GlobalSpellsLines.Item_Spells);
                                     Spell castSpell = SkillBase.GetSpellByID(useItem.SpellID);
-                                    
-                                    ISpellHandler spellhandler = ScriptMgr.CreateSpellHandler(this, castSpell, line);
-                                    spellhandler.StartSpell(this);
+                                    this.CastSpell(castSpell, line);
                                     return;
                                 }
                                 
