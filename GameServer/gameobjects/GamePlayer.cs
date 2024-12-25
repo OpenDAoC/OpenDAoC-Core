@@ -9,6 +9,7 @@ using DOL.AI;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
+using DOL.GS.API;
 using DOL.GS.Commands;
 using DOL.GS.Effects;
 using DOL.GS.Housing;
@@ -7453,47 +7454,71 @@ namespace DOL.GS
                             IsOnHorse = false;
                         else
                         {
-                            if (Level < useItem.Level)
+                            if (ServerProperties.Properties.ENABLE_MOUNTS)
                             {
-                                Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.SummonHorseLevel", useItem.Level), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                                return;
+                                if (Level < useItem.Level)
+                                {
+                                    Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.SummonHorseLevel"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                    return;
+                                }
+
+                                string reason = GameServer.ServerRules.ReasonForDisallowMounting(this);
+
+                                if (!string.IsNullOrEmpty(reason))
+                                {
+                                    Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, reason), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                    return;
+                                }
+
+                                if (IsSummoningMount)
+                                {
+                                    Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.StopCallingMount"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                    StopWhistleTimers();
+                                    return;
+                                }
+                                
+                                Out.SendTimerWindow("Summoning Mount", 5);
+
+                                foreach (GamePlayer plr in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+                                {
+                                    if (plr == null)
+                                        continue;
+                                    plr.Out.SendEmoteAnimation(this, eEmote.Horse_whistle);
+                                }
+
+                                GameSpellEffect effects = SpellHandler.FindEffectOnTarget(this, "VampiirSpeedEnhancement");
+                                ECSGameEffect effect = EffectListService.GetEffectOnTarget(this, eEffect.MovementSpeedBuff);
+
+                                if (effects != null)
+                                    effects.Cancel(false);
+
+                                if (effect != null)
+                                    EffectService.RequestImmediateCancelEffect(effect);
+
+                                Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.WhistleMount"), eChatType.CT_Emote, eChatLoc.CL_SystemWindow);
+                                m_whistleMountTimer = new(this, new ECSGameTimer.ECSTimerCallback(WhistleMountTimerCallback), 5000);
                             }
-
-                            string reason = GameServer.ServerRules.ReasonForDisallowMounting(this);
-
-                            if (!string.IsNullOrEmpty(reason))
+                            else
                             {
-                                Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, reason), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                                return;
+                                if (Level < useItem.Level)
+                                {
+                                    Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.HorseItemLevel", useItem.Level), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                    return;
+                                }
+
+                                ControlledHorse horse = new ControlledHorse(this);
+                                
+                                if (useItem.PackageID == "BT_UseItem_From_Mountslot")
+                                {
+                                    SpellLine line = SkillBase.GetSpellLine("Usable Item from Mountslot");
+                                    Spell castSpell = SkillBase.GetSpellByID(useItem.SpellID);
+                                    
+                                    ISpellHandler spellhandler = ScriptMgr.CreateSpellHandler(this, castSpell, line);
+                                    spellhandler.StartSpell(this);
+                                    return;
+                                }
+                                
                             }
-
-                            if (IsSummoningMount)
-                            {
-                                Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.StopCallingMount"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                                StopWhistleTimers();
-                                return;
-                            }
-
-                            Out.SendTimerWindow("Summoning Mount", 5);
-
-                            foreach (GamePlayer plr in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
-                            {
-                                if (plr == null)
-                                    continue;
-                                plr.Out.SendEmoteAnimation(this, eEmote.Horse_whistle);
-                            }
-
-                            GameSpellEffect effects = SpellHandler.FindEffectOnTarget(this, "VampiirSpeedEnhancement");
-                            ECSGameEffect effect = EffectListService.GetEffectOnTarget(this, eEffect.MovementSpeedBuff);
-
-                            if (effects != null)
-                                effects.Cancel(false);
-
-                            if (effect != null)
-                                EffectService.RequestImmediateCancelEffect(effect);
-
-                            Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.WhistleMount"), eChatType.CT_Emote, eChatLoc.CL_SystemWindow);
-                            m_whistleMountTimer = new(this, new ECSGameTimer.ECSTimerCallback(WhistleMountTimerCallback), 5000);
                         }
 
                         break;
@@ -8534,7 +8559,7 @@ namespace DOL.GS
             if (Steed != null)
                 if (!DismountSteed(forced))
                     return false;
-
+            
             if (IsOnHorse)
                 IsOnHorse = false;
 
@@ -8551,7 +8576,25 @@ namespace DOL.GS
             foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
             {
                 if (player == null) continue;
-                player.Out.SendRiding(this, steed, false);
+                if (!ServerProperties.Properties.ENABLE_MOUNTS)
+                {
+                    //Make Items usable from Saddle/mount window
+                    player.Out.SendRiding(this, steed, true);
+                    var horse = new ControlledHorse(player);
+                    if (horse.Saddle != null)
+                    {
+                        
+                        Console.WriteLine("horse.Saddle is not null");
+                        if (UseItem.SpellID != null || UseItem.SpellID1 != null)
+                        {
+                            UseItem.PackageID.Contains("BT_UseItem_From_Mountslot");
+                        }
+                    }
+                }
+                else
+                {
+                    player.Out.SendRiding(this, steed, false);
+                }
             }
 
             return true;

@@ -2533,6 +2533,14 @@ namespace DOL.GS.ServerProperties
         public static bool ENABLE_UNLOCK_TELEPORTER;
         #endregion
         
+        #region Mounts
+        /// <summary>
+        /// Enable Mounts
+        /// </summary>
+        [ServerProperty("mounts", "enable_mounts", "Enable mounts to ride a horse for example", true)]
+        public static bool ENABLE_MOUNTS;
+        #endregion
+        
 		#region ATLAS
 		/// <summary>
 		/// Allow claiming of BG keeps
