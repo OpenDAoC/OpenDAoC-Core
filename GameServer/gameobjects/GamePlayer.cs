@@ -8576,25 +8576,7 @@ namespace DOL.GS
             foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
             {
                 if (player == null) continue;
-                if (!ServerProperties.Properties.ENABLE_MOUNTS)
-                {
-                    //Make Items usable from Saddle/mount window
-                    player.Out.SendRiding(this, steed, true);
-                    var horse = new ControlledHorse(player);
-                    if (horse.Saddle != null)
-                    {
-                        
-                        Console.WriteLine("horse.Saddle is not null");
-                        if (UseItem.SpellID != null || UseItem.SpellID1 != null)
-                        {
-                            UseItem.PackageID.Contains("BT_UseItem_From_Mountslot");
-                        }
-                    }
-                }
-                else
-                {
-                    player.Out.SendRiding(this, steed, false);
-                }
+                player.Out.SendRiding(this, steed, false);
             }
 
             return true;
