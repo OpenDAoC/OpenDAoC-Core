@@ -9644,6 +9644,9 @@ namespace DOL.GS
             {
                 validModels.Clear();
                 validModels.Add(2116);
+                validModels.Add(3280);
+                validModels.Add(3688);
+
             }
 
             return validModels[Util.Random(validModels.Count - 1)];
