@@ -9640,6 +9640,12 @@ namespace DOL.GS
                 validModels.Add(2116);
                 validModels.Add(2117);
             }
+            if (Level == 50)
+            {
+                validModels.Clear();
+                validModels.Add(2116);
+            }
+
             return validModels[Util.Random(validModels.Count - 1)];
         }
 
