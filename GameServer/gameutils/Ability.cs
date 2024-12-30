@@ -184,7 +184,7 @@ namespace DOL.GS
 		/// get the level represented as roman numbers
 		/// </summary>
 		/// <returns></returns>
-		protected string getRomanLevel()
+		public string getRomanLevel()
 		{
 			int remain = Level;
 			if (remain > 3999)

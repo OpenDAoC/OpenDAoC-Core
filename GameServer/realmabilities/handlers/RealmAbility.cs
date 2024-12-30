@@ -22,6 +22,7 @@ using DOL.Database;
 using DOL.Language;
 using DOL.GS.PacketHandler;
 using DOL.GS.Styles;
+using System.Linq;
 
 namespace DOL.GS.RealmAbilities
 {
@@ -71,7 +72,10 @@ namespace DOL.GS.RealmAbilities
 			if (Icon > 0)
 				w.AddKeyValuePair("icon", Icon);
 
-			for (int i = 0; i <= MaxLevel - 1; i++)
+
+			w.AddKeyValuePair("description_string", string.Join("\n", DelveInfo));
+
+            for (int i = 0; i <= MaxLevel - 1; i++)
 			{
 				if (CostForUpgrade(i) > 0)
 					w.AddKeyValuePair(string.Format("TrainingCost_{0}", (i + 1)), CostForUpgrade(i));
@@ -82,13 +86,16 @@ namespace DOL.GS.RealmAbilities
 		{
 			get
 			{
-				//Lifeflight: Right after a RA is trained the m_name already contains the roman numerals
-				//So check to see if it ends with the correct RomanLevel, and if so just return m_name
-				if (m_name.EndsWith(getRomanLevel()))
+                //Lifeflight: Right after a RA is trained the m_name already contains the roman numerals
+                //So check to see if it ends with the correct RomanLevel, and if so just return m_name
+                /*if (m_name.EndsWith(getRomanLevel()))
 					return m_name;
 				else
-					return (Level <= 1) ? base.Name : m_name + " " + getRomanLevel();
-			}
+					return (Level <= 1) ? base.Name : m_name + " " + getRomanLevel();*/
+				 
+                return base.Name;
+
+            }
 		}
 
 

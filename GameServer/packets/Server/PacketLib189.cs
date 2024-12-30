@@ -1,9 +1,11 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using DOL.Database;
 using DOL.GS.Housing;
 using log4net;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace DOL.GS.PacketHandler
 {
@@ -159,6 +161,13 @@ namespace DOL.GS.PacketHandler
 		/// </summary>
 		protected override void SendInventorySlotsUpdateRange(ICollection<eInventorySlot> slots, eInventoryWindowType windowType)
 		{
+
+			//Send BTUI inventory update (only for inventory, nothing else)
+			if (m_gameClient.Player is BTPlayer btp && windowType == eInventoryWindowType.Update)
+			{
+				btp.WebSocket.SendUpdateInventorySlots(slots);
+			}
+
 			using (GSTCPPacketOut pak = new GSTCPPacketOut(GetPacketCode(eServerPackets.InventoryUpdate)))
 			{
 				GameVault houseVault = m_gameClient.Player.ActiveInventoryObject as GameVault;
@@ -202,7 +211,7 @@ namespace DOL.GS.PacketHandler
 			}
 		}
 
-		protected static int MAX_NAME_LENGTH = 55;
+        protected static int MAX_NAME_LENGTH = 55;
 
 		protected virtual void WriteItemData(GSTCPPacketOut pak, DbInventoryItem item)
 		{

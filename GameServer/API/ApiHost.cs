@@ -36,7 +36,7 @@ namespace DOL.GS.API
         private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
 
         public void ConfigureServices(IServiceCollection services)
-        {
+        {  
             services.AddCors(options =>
             {
                 options.AddDefaultPolicy(
@@ -169,8 +169,7 @@ namespace DOL.GS.API
                     });
                     return;
                 }
-
-
+                 
                 if (string.IsNullOrEmpty(username) || string.IsNullOrEmpty(password))
                 {
                     log.Info($"API Login Attempt - invalid fields {username}");

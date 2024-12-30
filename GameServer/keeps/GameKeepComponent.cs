@@ -268,6 +268,7 @@ namespace DOL.GS.Keeps
                 "DOL.GS.Keeps.GuardLord",
                 "DOL.GS.Keeps.GuardArcher",
                 "DOL.GS.Keeps.GuardFighter",
+                "DOL.GS.Keeps.GuardHealer",
                 "DOL.GS.Keeps.GuardCaster",
                 "DOL.GS.Keeps.Patrol",
 

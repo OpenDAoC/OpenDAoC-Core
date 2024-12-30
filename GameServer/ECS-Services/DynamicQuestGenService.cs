@@ -256,6 +256,9 @@ namespace DOL.GS
                         Debug($"No potential step npcs");
                         continue;
                     }*/
+                     
+                    /* this code is all fucked, we're not doing any of the (6 mobs in area check) etc because of the if statemnets */
+
                     int addedForLevelRange = 0;
                     Stopwatch levelrangesWatch = new Stopwatch();
                     levelrangesWatch.Start();

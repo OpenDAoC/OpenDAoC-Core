@@ -1,5 +1,6 @@
 ﻿using BlackthornLauncher;
 using DOL.GS;
+using DOL.GS.API;
 using DOL.GS.Quests;
 using Newtonsoft.Json;
 using System;
@@ -25,6 +26,33 @@ namespace DOL.GS
                 {
 
                 }
+            };
+            string str = JsonConvert.SerializeObject(msg);
+            BTWebSocketServer.SendTo(token, str);
+
+        }
+        public void SendUpdateInventorySlots(ICollection<eInventorySlot> slots)
+        {
+            // WriteItemData(pak, m_gameClient.Player.Inventory.GetItem((eInventorySlot)(updatedSlot)));
+
+            List<object> itemSlots = new List<object>();
+            if (slots != null)
+            {
+                foreach (eInventorySlot slot in slots)
+                {
+                    var item = player.Inventory.GetItem(slot);
+                    itemSlots.Add(new
+                    {
+                        slot = (int)slot,
+                        item = item == null ? null : new AppInventoryItem(item)
+                    });
+                }
+            }
+            string token = BlackthornWebSocket.GetPlayerToken(player);
+            dynamic msg = new
+            {
+                Type = BTWebSocketMessageType.PartialInventoryUpdate,
+                Data = itemSlots
             };
             string str = JsonConvert.SerializeObject(msg);
             BTWebSocketServer.SendTo(token, str);

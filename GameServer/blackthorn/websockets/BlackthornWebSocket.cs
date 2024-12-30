@@ -30,6 +30,7 @@ namespace BlackthornLauncher
 
         public static string GetAccountToken(string accountName)
         {
+            Console.WriteLine($"AccountTokens {AccountTokens.Count}");
             AccountTokens.TryGetValue(accountName.ToLower(), out string token);
             return token;
         }
@@ -173,7 +174,8 @@ namespace BlackthornLauncher
         ClientState = 6,
         UpdateQuestProgress = 7,
         RefetchQuests = 8,
-        OpenLink = 9
+        OpenLink = 9,
+        PartialInventoryUpdate = 10,
     }
     public class WebSocketBaseMessage
     {

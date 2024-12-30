@@ -44,6 +44,7 @@ namespace DOL.GS
             {
                 level = player.Level,
                 realm = (int)player.Realm,
+                craftSkillType = (int)player.CraftingPrimarySkill,
                 craftSkill = CraftingMgr.GetSkillFriendlyName(player.CraftingPrimarySkill),
                 craftSkillValue = player.GetCraftingSkillValue(player.CraftingPrimarySkill),
                 metalworking = player.GetCraftingSkillValue(eCraftingSkill.MetalWorking),

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using DOL.Database;
+using DOL.GS.RealmAbilities;
 using DOL.GS.Styles;
 using log4net;
 
@@ -79,9 +80,16 @@ namespace DOL.GS.PacketHandler
 							pak.WriteShort(0);
 							pak.WriteByte((byte)0);
 							pak.WriteShort((ushort)ab.Icon);
-							pak.WritePascalString(ab.Name);
+							if (skill is RealmAbility ra)
+                            {
+								pak.WritePascalString($"{ab.Name} {ab.getRomanLevel()}");
+							}
+							else
+							{
+								pak.WritePascalString(ab.Name);
+							}
 
-						}
+                        }
 						else if (skill is Spell)
 						{
 							Spell spell = (Spell)skill;

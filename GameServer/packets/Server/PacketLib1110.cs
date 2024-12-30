@@ -59,10 +59,6 @@ namespace DOL.GS.PacketHandler
 		/// <param name="info"></param>
 		public override void SendDelveInfo(string info, string from = "")
 		{
-			if (info.Contains("Magic Shield"))
-			{
-				Console.WriteLine($"SendDeveInfo {info} from {from}");
-			}
 			using (var pak = new GSTCPPacketOut(GetPacketCode(eServerPackets.DelveInfo)))
 			{
 				pak.WriteString(info, 2048);
@@ -197,7 +193,7 @@ namespace DOL.GS.PacketHandler
 		/// <param name="skills"></param>
 		protected virtual void SendForceTooltipUpdate(IEnumerable<Skill> skills)
 		{
-			foreach (Skill t in skills)
+            foreach (Skill t in skills)
 			{
 				if (t is Specialization)
 					continue;

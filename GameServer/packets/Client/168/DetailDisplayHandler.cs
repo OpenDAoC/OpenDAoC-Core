@@ -60,8 +60,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 			var snapLists = client.Player.GetAllUsableListSpells();
 			// find the first non-specialization index.
 			int indexAtSpecOid = Math.Max(0, snapSkills.FindIndex(it => (it.Item1 is Specialization) == false)) + (objectId - 100);
-			
-			switch (objectType)
+            switch (objectType)
 			{
 					#region Inventory Item
 				case 1: //Display Infos on inventory item
@@ -936,8 +935,8 @@ namespace DOL.GS.PacketHandler.Client.v168
                     break;
 				case 28://AbilityNew
                     if (client.CanSendTooltip(28, objectId))
-				        client.Out.SendDelveInfo(DelveAbility(client, objectId), "abilnew");
-			        break;
+                    	client.Out.SendDelveInfo(DelveAbility(client, objectId), "abilnew");
+                    break;
 				#endregion
 				#region ChampionAbilities delve from trainer window
 				default:
@@ -1965,7 +1964,7 @@ namespace DOL.GS.PacketHandler.Client.v168
         	
         	MiniDelveWriter dw = new MiniDelveWriter(sk is Ability ? "Ability" : "Skill");
 
-        	dw.AddKeyValuePair("Index", unchecked((short)id));
+            dw.AddKeyValuePair("Index", unchecked((short)id));
 
             if (sk != null) 
             {
@@ -2235,7 +2234,7 @@ namespace DOL.GS.PacketHandler.Client.v168
             {
            		dw.AddKeyValuePair("Name", "(not found)");
             }
-            
+
             return dw.ToString();
         }
         #endregion
