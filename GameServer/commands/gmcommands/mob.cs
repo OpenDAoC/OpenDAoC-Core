@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 using DOL.AI;
 using DOL.AI.Brain;
 using DOL.Database;
+using DOL.GS.API;
 using DOL.GS.Housing;
 using DOL.GS.Movement;
 using DOL.GS.PacketHandler;
@@ -1208,7 +1209,7 @@ namespace DOL.GS.Commands
 		{
 			try
 			{
-				lock (targetMob.XPGainers.SyncRoot)
+				lock (targetMob._xpGainersLock)
 				{
 					targetMob.AddXPGainer(client.Player, targetMob.Health);
 					targetMob.Die(client.Player);
@@ -2127,7 +2128,7 @@ namespace DOL.GS.Commands
 				if (args.Length > 3 && args[3] == "inv")
 				{
 					targetMob.AddXPGainer(client.Player, 1);
-					targetMob.DropLoot(client.Player);
+					GameServer.ServerRules.DropLoot(targetMob, client.Player, [new(client.Player, 0)]);
 					return;
 				}
                 // generated loots go in inventory
@@ -2151,7 +2152,7 @@ namespace DOL.GS.Commands
 						for (int i = 0; i < 30; i++)
 						{
 							targetMob.AddXPGainer(client.Player, 1);
-							targetMob.DropLoot(client.Player);
+							GameServer.ServerRules.DropLoot(targetMob, client.Player, [new(client.Player, 0)]);
                             await Task.Delay(20);
                         }
 					

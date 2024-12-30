@@ -127,7 +127,9 @@ PlayerPositionUpdateHandler.SafeFall:			        The damage was lessened by your 
 GameNPC.Interact.AlreadyRiding:				You are already riding this {0}.
 GamePlayer.IsOnHorse.MountSteed:			You mount your steed.
 GamePlayer.Sit.MustDismount:				You must dismount first.
-GamePlayer.UseSlot.MustDismountBefore:			You must dismount first.
+GamePlayer.UseSlot.MustDismountBefore:		You must dismount first.
+GamePlayer.UseSlot.SummonHorseLevel:        You do not meet the requirements to use this item.
+GamePlayer.UseSlot.HorseItemLevel:          You need to have the required level ({0}) for the item to use it.
 
 ## Kill Spam
 GamePlayer.Die.Killed:							{0} was just killed!

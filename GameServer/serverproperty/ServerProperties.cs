@@ -769,12 +769,6 @@ namespace DOL.GS.ServerProperties
 		public static int XP_CAP_PERCENT;
 
 		/// <summary>
-		/// Xp Cap for a player in a group.  Given in percent of level.  Default is 125%
-		/// </summary>
-		[ServerProperty("rates", "XP_Group_Cap_Percent", "Maximum XP a player can earn while in a group, given in percent of their level. Default is 125%", 125)]
-		public static int XP_GROUP_CAP_PERCENT;
-
-		/// <summary>
 		/// Xp Cap for a player vs player kill.  Given in percent of level.  Default is 125%
 		/// </summary>
 		[ServerProperty("rates", "XP_PVP_Cap_Percent", "Maximum XP a player can earn killing another player, given in percent of their level. Default is 125%", 125)]
@@ -1413,6 +1407,14 @@ namespace DOL.GS.ServerProperties
 		/// </summary>
 		[ServerProperty("pvp", "enable_warmapmgr", "Shall we enable the WarMap manager ?", false)]
 		public static bool ENABLE_WARMAPMGR;
+        
+        #region Unlock Teleport
+        /// <summary>
+        /// Enable Charge Ability to use a Target (Object)
+        /// </summary>
+        [ServerProperty("pvp", "enable_charge_target", "Enable Charge Ability needs a Target", false)]
+        public static bool ENABLE_CHARGE_TARGET;
+        #endregion
 		
 		/// <summary>
 		/// Toggle con loss on PvP server type
@@ -2335,10 +2337,16 @@ namespace DOL.GS.ServerProperties
 		public static int GUILD_NUM;
 
 		/// <summary>
-		/// This enables or disables new guild dues. Live standard is 2% dues
+		/// This enables or disables new guild dues.
 		/// </summary>
-		[ServerProperty("guild", "new_guild_dues", "Guild dues can be set from 1-100% if enabled, or standard 2% if not", false)]
+		[ServerProperty("guild", "new_guild_dues", "Guild dues can be set from 1-100% if enabled, or standard 2% if not", true)]
 		public static bool NEW_GUILD_DUES;
+
+		/// <summary>
+		/// This sets the guild dues max value to 0~100%.
+		/// </summary>
+		[ServerProperty("guild", "guild_dues_max_value", "Guild dues can be set from 1-100%", 25)]
+		public static int GUILD_DUES_MAX_VALUE;
 
 		/// <summary>
 		/// Do we allow guild members from other realms
@@ -2523,6 +2531,14 @@ namespace DOL.GS.ServerProperties
         /// </summary>
         [ServerProperty("teleporter", "enable_unlock_Teleporter", "Enable Teleporter to unlock locations", false)]
         public static bool ENABLE_UNLOCK_TELEPORTER;
+        #endregion
+        
+        #region Mounts
+        /// <summary>
+        /// Enable Mounts
+        /// </summary>
+        [ServerProperty("mounts", "enable_mounts", "Enable mounts to ride a horse for example", true)]
+        public static bool ENABLE_MOUNTS;
         #endregion
         
 		#region ATLAS

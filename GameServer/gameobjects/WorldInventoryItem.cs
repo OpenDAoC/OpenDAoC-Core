@@ -55,7 +55,7 @@ namespace DOL.GS
 			this.Name = item.Name;
 		}
 
-		public override bool IsOwner(GameObject testOwner)
+		public override bool IsOwner(GamePlayer testOwner)
 		{
 			//so lazy
 			if (this.Name == "ethereal orbs")

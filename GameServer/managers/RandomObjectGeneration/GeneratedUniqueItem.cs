@@ -6734,35 +6734,22 @@ namespace DOL.GS
                     }
                 case eObjectType.Instrument:
                     {
-                        switch (this.DPS_AF)
+                        model = GetInstrumentModelForLevel(Level, realm);
+                        name = GetNameFromId(model);
+                        switch (name)
                         {
-                            case 0:
-                            case 1:
-                            case 2:
-                            case 3:
-                                {
-                                    model = GetInstrumentModelForLevel(Level, realm);
-                                    name = GetNameFromId(model);
-                                    break;
-                                }
-                                /*
-                                    {
-                                        name = "Drum";
-                                        model = 228;
-                                        break;
-                                    }
-
-                                    {
-                                        name = "Lute";
-                                        model = 227;
-                                        break;
-                                    }
-
-                                    {
-                                        name = "Flute";
-                                        model = 325;
-                                        break;
-                                    }*/
+                            case "Drum":
+                                this.DPS_AF=1;
+                                break;
+                            case "Lute":
+                                this.DPS_AF=2;
+                                break;
+                            case "Flute":
+                                this.DPS_AF=3;
+                                break;
+                            case "Harp":
+                                this.DPS_AF=4;
+                                break;
                         }
                         break;
                     }
@@ -9653,6 +9640,15 @@ namespace DOL.GS
                 validModels.Add(2116);
                 validModels.Add(2117);
             }
+            if (Level == 50)
+            {
+                validModels.Clear();
+                validModels.Add(2116);
+                validModels.Add(3280);
+                validModels.Add(3688);
+
+            }
+
             return validModels[Util.Random(validModels.Count - 1)];
         }
 

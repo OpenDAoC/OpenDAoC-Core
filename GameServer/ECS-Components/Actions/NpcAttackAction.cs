@@ -8,14 +8,13 @@ namespace DOL.GS
 {
     public class NpcAttackAction : AttackAction
     {
-        private const int HEALTH_PERCENT_THRESHOLD_FOR_MELEE_SWITCH_ON_INTERRUPT = 80;
-        private const double TIME_TO_TARGET_THRESHOLD_BEFORE_MELEE_SWITCH = 250; // NPCs will switch to melee if within melee range + (this * maxSpeed * 0.001).
         private const double TIME_TO_TARGET_THRESHOLD_BEFORE_RANGED_SWITCH = 1000; // NPCs will switch to ranged if further than melee range + (this * maxSpeed * 0.001).
 
         private GameNPC _npcOwner;
         private bool _hasLos;
         private CheckLosTimer _checkLosTimer;
         private GameObject _losCheckTarget;
+        private bool _wasMeleeWeaponSwitchForced; // Used to prevent NPCs from switching to their ranged weapon automatically if they explicitly switched to a melee weapon during combat.
 
         private static int LosCheckInterval => Properties.CHECK_LOS_DURING_RANGED_ATTACK_MINIMUM_INTERVAL;
         private bool IsGuardArcherOrImmobile => _npcOwner is GuardArcher || _npcOwner.MaxSpeedBase == 0;
@@ -30,11 +29,32 @@ namespace DOL.GS
             // If the NPC is interrupted, we need to tell it to stop following its target if we want the following code to work.
             _npcOwner.StopFollowing();
 
-            // Guard archers and immobile NPCs should ignore the health threshold.
-            // They will still switch to melee if their target gets in melee range.
-            if ((!IsGuardArcherOrImmobile && _npcOwner.HealthPercent < HEALTH_PERCENT_THRESHOLD_FOR_MELEE_SWITCH_ON_INTERRUPT) ||
-                (attacker is GameLiving livingAttacker && livingAttacker.ActiveWeaponSlot is not eActiveWeaponSlot.Distance && livingAttacker.IsWithinRadius(_npcOwner, livingAttacker.attackComponent.AttackRange)))
-                SwitchToMeleeAndTick();
+            if (attacker is GameLiving livingAttacker)
+            {
+                if (!IsGuardArcherOrImmobile ||
+                    (livingAttacker.ActiveWeaponSlot is not eActiveWeaponSlot.Distance && livingAttacker.IsWithinRadius(_npcOwner, livingAttacker.attackComponent.AttackRange)))
+                {
+                    SwitchToMeleeAndTick();
+                }
+            }
+        }
+
+        public override void OnForcedWeaponSwitch()
+        {
+            switch (_npcOwner.ActiveWeaponSlot)
+            {
+                case eActiveWeaponSlot.Standard:
+                case eActiveWeaponSlot.TwoHanded:
+                {
+                    _wasMeleeWeaponSwitchForced = true;
+                    break;
+                }
+                case eActiveWeaponSlot.Distance:
+                {
+                    _wasMeleeWeaponSwitchForced = false;
+                    break;
+                }
+            }
         }
 
         public override bool OnOutOfRangeOrNoLosRangedAttack()
@@ -82,7 +102,8 @@ namespace DOL.GS
             // NPCs try to switch to their ranged weapon whenever possible.
             if (!_npcOwner.IsBeingInterrupted &&
                 _npcOwner.Inventory?.GetItem(eInventorySlot.DistanceWeapon) != null &&
-                !_npcOwner.IsWithinRadius(_target, offsetMeleeAttackRange))
+                !_npcOwner.IsWithinRadius(_target, offsetMeleeAttackRange) &&
+                !_wasMeleeWeaponSwitchForced)
             {
                 // But only if there is no timer running or if it has LoS on its current target.
                 // If the timer is running, it'll check for LoS continuously.
@@ -160,6 +181,7 @@ namespace DOL.GS
                 _checkLosTimer = null;
             }
 
+            _wasMeleeWeaponSwitchForced = false;
             base.CleanUp();
         }
 
@@ -168,7 +190,7 @@ namespace DOL.GS
             if (_npcOwner.ActiveWeaponSlot is not eActiveWeaponSlot.Distance)
                 return;
 
-            _npcOwner.SwitchToMelee(_target);
+            _npcOwner.StartAttackWithMeleeWeapon(_target);
         }
 
         private void SwitchToRangedAndTick()
@@ -176,7 +198,7 @@ namespace DOL.GS
             if (_npcOwner.ActiveWeaponSlot is eActiveWeaponSlot.Distance)
                 return;
 
-            _npcOwner.SwitchToRanged(_target);
+            _npcOwner.StartAttackWithRangedWeapon(_target);
         }
 
         private void LosCheckCallback(GamePlayer player, eLosCheckResponse response, ushort sourceOID, ushort targetOID)

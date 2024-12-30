@@ -32,15 +32,15 @@ namespace DOL.GS.RealmAbilities
     /// This class exists because there is no way to get a player context when CostForUpgrade is called
     /// so we cannot dynamically change the cost based on class type (pure tank vs hybrid vs casters).
     /// </summary>
-    public class AtlasOF_PurgeAbilityHybrid : AtlasOF_PurgeAbility
+    public class AtlasOF_PurgeHybrid : AtlasOF_PurgeAbility
     {
-        public AtlasOF_PurgeAbilityHybrid(DbAbility dba, int level) : base(dba, level) { }
+        public AtlasOF_PurgeHybrid(DbAbility dba, int level) : base(dba, level) { }
         public override int CostForUpgrade(int level) { return 4; }
     }
     
-    public class AtlasOF_PurgeAbilityMainTank : AtlasOF_PurgeAbility
+    public class AtlasOF_PurgeMainTank : AtlasOF_PurgeAbility
     {
-        public AtlasOF_PurgeAbilityMainTank(DbAbility dba, int level) : base(dba, level) { }
+        public AtlasOF_PurgeMainTank(DbAbility dba, int level) : base(dba, level) { }
         public override int CostForUpgrade(int level) { return 3; }
     }
 

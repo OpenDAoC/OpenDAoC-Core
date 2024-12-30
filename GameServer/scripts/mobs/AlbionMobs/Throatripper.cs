@@ -1,4 +1,5 @@
-﻿using DOL.AI.Brain;
+﻿using System.Threading;
+using DOL.AI.Brain;
 using DOL.GS;
 
 namespace DOL.GS
@@ -28,6 +29,12 @@ namespace DOL.AI.Brain
 	public class ThroatripperBrain : StandardMobBrain
 	{
 		private static readonly log4net.ILog log = log4net.LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        
+        /// <summary>
+        /// Keep track of Throatripper
+        /// </summary>
+        private static long m_throatRipperCount;
+        
 		public ThroatripperBrain() : base()
 		{
 			AggroLevel = 80;
@@ -39,7 +46,7 @@ namespace DOL.AI.Brain
 		bool changed;
 		public override void Think()
 		{
-			if (ThroatripperAdd.ThroatripperAddCount >= 10 && Body.CurrentRegion.IsNightTime)
+			if (Interlocked.Increment(ref m_throatRipperCount) >= 10 && Body.CurrentRegion.IsNightTime)
 			{
 				if (changed)
 				{
@@ -87,6 +94,12 @@ namespace DOL.GS
 	{
 		public ThroatripperAdd() : base() { }
 
+        private static long m_throatripperAddCount;
+        public static long ThroatripperAddCount
+        {
+            set => Interlocked.Exchange(ref m_throatripperAddCount, value);
+        }
+        
 		public override bool AddToWorld()
 		{
 			INpcTemplate npcTemplate = NpcTemplateMgr.GetTemplate(12137);
@@ -99,11 +112,11 @@ namespace DOL.GS
 			base.AddToWorld();
 			return true;
 		}
-		public static int ThroatripperAddCount = 0;
+        
 		public override void Die(GameObject killer)
 		{
 			if (CurrentRegion.IsNightTime)
-				++ThroatripperAddCount;
+                Interlocked.Increment(ref m_throatripperAddCount);
 			base.Die(killer);
 		}
 	}
