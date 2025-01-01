@@ -781,6 +781,9 @@ namespace DOL.AI.Brain
                         }
                     }
                 }
+                // Duo's count as solo players.
+                if (attackersCount == 2)
+                    attackersCount = 1;
 
                 // Player is alone.
                 if (attackersCount == 0)
