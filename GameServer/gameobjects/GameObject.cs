@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using System.Threading;
 using DOL.Database;
 using DOL.Events;
 using DOL.GS.Housing;
@@ -806,7 +807,7 @@ namespace DOL.GS
 
 		#region Quests
 
-		/// <summary>
+		protected readonly Lock _dataQuestsLock = new();
 
 		/// <summary>
 		/// Flag to prevent loading quests on every respawn

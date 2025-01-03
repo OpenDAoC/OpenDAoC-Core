@@ -45,7 +45,7 @@ namespace DOL.GS
             if (attackData.Attacker == owner)
                 return;
 
-            lock (_attackersCheckTimer.LockObject)
+            lock (_attackersCheckTimer.Lock)
             {
                 if (!_attackersCheckTimer.IsAlive)
                 {
@@ -111,21 +111,16 @@ namespace DOL.GS
         /// <summary>
         /// The chance for a critical hit
         /// </summary>
-        public int AttackCriticalChance(WeaponAction action, DbInventoryItem weapon)
+        public int CalculateCriticalChance(WeaponAction action)
         {
-            if (weapon == null)
-                return 0;
-
-            switch ((eInventorySlot) weapon.SlotPosition)
+            switch (owner.ActiveWeaponSlot)
             {
-                case eInventorySlot.RightHandWeapon:
-                case eInventorySlot.LeftHandWeapon:
-                case eInventorySlot.TwoHandWeapon:
-                    return owner.GetModified(eProperty.CriticalMeleeHitChance);
-                case eInventorySlot.DistanceWeapon:
-                    return action.RangedAttackType is eRangedAttackType.Critical ? 0 : owner.GetModified(eProperty.CriticalArcheryHitChance);
                 default:
-                    return 0;
+                case eActiveWeaponSlot.Standard:
+                case eActiveWeaponSlot.TwoHanded:
+                    return owner.GetModified(eProperty.CriticalMeleeHitChance);
+                case eActiveWeaponSlot.Distance:
+                    return action?.RangedAttackType is eRangedAttackType.Critical ? 0 : owner.GetModified(eProperty.CriticalArcheryHitChance);
             }
         }
 
@@ -1244,7 +1239,8 @@ namespace DOL.GS
 
                     ad.Damage = (int) damage;
                     ad.Modifier = (int) Math.Floor(modifier);
-                    ad.CriticalDamage = CalculateMeleeCriticalDamage(ad, action, weapon);
+                    ad.CriticalChance = CalculateCriticalChance(action);
+                    ad.CriticalDamage = CalculateCriticalDamage(ad);
 
                     if (conversionMod < 1)
                     {
@@ -1483,7 +1479,7 @@ namespace DOL.GS
                             if (ad.CriticalDamage > 0)
                             {
                                 player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.YourCriticallyHits"),
-                                    ad.Attacker.Name, ad.Target.GetName(0, false), ad.CriticalDamage) + $" ({AttackCriticalChance(action, ad.Weapon)}%)",
+                                    ad.Attacker.Name, ad.Target.GetName(0, false), ad.CriticalDamage) + $" ({ad.CriticalChance}%)",
                                     eChatType.CT_YouHit,eChatLoc.CL_SystemWindow);
                             }
 
@@ -1684,7 +1680,7 @@ namespace DOL.GS
             armorFactor = target.GetArmorAF(armorSlot) + INHERENT_ARMOR_FACTOR;
 
             // Gives an extra 0.4~20 bonus AF to players. Ideally this should be done in `ArmorFactorCalculator`.
-            if (target is GamePlayer)
+            if (target is GamePlayer or GameTrainingDummy)
                 armorFactor += target.LevelToUse * 20 / 50.0;
 
             absorb = target.GetArmorAbsorb(armorSlot);
@@ -2390,7 +2386,7 @@ namespace DOL.GS
                                 p.Out.SendMessage(LanguageMgr.GetTranslation(p.Client.Account.Language,
                                         "GamePlayer.Attack.Critical",
                                         ad.Target.GetName(0, false, p.Client.Account.Language, (ad.Target as GameNPC)),
-                                        ad.CriticalDamage) + $" ({AttackCriticalChance(action, ad.Weapon)}%)",
+                                        ad.CriticalDamage) + $" ({ad.CriticalChance}%)",
                                     eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
                             break;
                     }
@@ -2516,7 +2512,7 @@ namespace DOL.GS
                                 p.Out.SendMessage(
                                     LanguageMgr.GetTranslation(p.Client.Account.Language,
                                         "GamePlayer.Attack.Critical", ad.Target.GetName(0, false),
-                                        ad.CriticalDamage) + $" ({AttackCriticalChance(action, ad.Weapon)}%)", eChatType.CT_YouHit,
+                                        ad.CriticalDamage) + $" ({ad.CriticalChance}%)", eChatType.CT_YouHit,
                                     eChatLoc.CL_SystemWindow);
                             break;
                     }
@@ -2524,9 +2520,9 @@ namespace DOL.GS
             }
         }
 
-        public int CalculateMeleeCriticalDamage(AttackData ad, WeaponAction action, DbInventoryItem weapon)
+        public int CalculateCriticalDamage(AttackData ad)
         {
-            if (!Util.Chance(AttackCriticalChance(action, weapon)))
+            if (!Util.Chance(ad.CriticalChance))
                 return 0;
 
             if (owner is GamePlayer)
@@ -2565,7 +2561,7 @@ namespace DOL.GS
 
                 critMin = Math.Max(critMin, 0);
                 critMax = Math.Max(critMin, critMax);
-                return ad.CriticalDamage = Util.Random(critMin, critMax);
+                return Util.Random(critMin, critMax);
             }
             else
             {
@@ -2935,8 +2931,8 @@ namespace DOL.GS
 
         public abstract class AttackersCheckTimer : ECSGameTimerWrapperBase
         {
+            public readonly Lock Lock = new();
             protected GameLiving _owner;
-            public object LockObject { get; } = new();
 
             public AttackersCheckTimer(GameObject owner) : base(owner)
             {

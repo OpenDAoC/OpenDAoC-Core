@@ -106,7 +106,7 @@ namespace DOL.GS
         /// <returns>true if added</returns>
         public bool AddNPCEquipment(eInventorySlot slot, int model, int color, int effect, int extension, int emblem = 0)
         {
-            lock (LockObject)
+            lock (Lock)
             {
                 lock (m_usedInventoryItems.SyncRoot)
                 {
@@ -154,7 +154,7 @@ namespace DOL.GS
         /// <returns>true if removed</returns>
         public bool RemoveNPCEquipment(eInventorySlot slot)
         {
-            lock (LockObject)
+            lock (Lock)
             {
                 slot = GetValidInventorySlot(slot);
 

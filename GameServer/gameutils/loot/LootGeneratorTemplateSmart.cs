@@ -372,7 +372,7 @@ namespace DOL.GS
                 }
 
                 GamePlayer highestLevelKiller = null;
-                lock (mob._xpGainersLock)
+                lock (mob.XpGainersLock)
                 {
                     foreach (GameObject gainer in mob.XPGainers.Keys)
                     {
@@ -513,7 +513,7 @@ namespace DOL.GS
                                             timedDrops[
                                                 Util.Random(timedDrops.Count - 1)]; //randomly pick one available drop
 
-                                    lock (player._xpGainersLock)
+                                    lock (player.XpGainersLock)
                                     {
                                         DbItemTemplate drop =
                                             GameServer.Database.FindObjectByKey<DbItemTemplate>(lootTemplate
@@ -691,7 +691,7 @@ namespace DOL.GS
                                             timedDrops[
                                                 Util.Random(timedDrops.Count - 1)]; //randomly pick one available drop
 
-                                    lock (player._xpGainersLock)
+                                    lock (player.XpGainersLock)
                                     {
                                         DbItemTemplate drop =
                                             GameServer.Database.FindObjectByKey<DbItemTemplate>(lootTemplate

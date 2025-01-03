@@ -707,8 +707,12 @@ namespace DOL.GS.PacketHandler
 					pak.WriteInt(0x00);
 				else
 				{
-					pak.WriteShort(guild.ID);
-					pak.WriteShort(guild.ID);
+					// Since we load every guild, the runtime ID might be too big for the client.
+					// No idea what happens if there's a collision.
+					// It's also possible that the two shorts should be an int instead.
+					ushort id = (ushort) (guild.ID % ushort.MaxValue);
+					pak.WriteShort(id);
+					pak.WriteShort(id);
 				}
 				pak.WriteShort(0x00); //seems random, not used by the client
 				SendTCP(pak);
@@ -1942,7 +1946,7 @@ namespace DOL.GS.PacketHandler
 				return;
 			using (var pak = new GSTCPPacketOut(GetPacketCode(eServerPackets.TradeWindow)))
 			{
-				lock (m_gameClient.Player.TradeWindow.Sync)
+				lock (m_gameClient.Player.TradeWindow.Lock)
 				{
 					foreach (DbInventoryItem item in m_gameClient.Player.TradeWindow.TradeItems)
 					{

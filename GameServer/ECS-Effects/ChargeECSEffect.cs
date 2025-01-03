@@ -1,11 +1,6 @@
 ﻿using DOL.AI.Brain;
 using DOL.GS.PacketHandler;
 using DOL.Language;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace DOL.GS
 {
@@ -61,6 +56,27 @@ namespace DOL.GS
             {
                 t_player.Out.SendSpellEffectAnimation(Owner, Owner, 7035, 0, false, 1);
             }
+
+            ////sets player into combat mode
+            //living.LastAttackTickPvP = m_startTick;
+            //ArrayList speedSpells = new ArrayList();
+            //lock (living.EffectList.Lock)
+            //{
+            //    foreach (IGameEffect effect in living.EffectList)
+            //    {
+            //        if (effect is GameSpellEffect == false) continue;
+            //        if ((effect as GameSpellEffect).Spell.SpellType == eSpellType.SpeedEnhancement)
+            //            speedSpells.Add(effect);
+            //    }
+            //}
+            //foreach (GameSpellEffect spell in speedSpells)
+            //    spell.Cancel(false);
+            //m_living.BuffBonusMultCategory1.Set((int)eProperty.MaxSpeed, this, PropertyCalc.MaxSpeedCalculator.SPEED3);
+            //m_living.TempProperties.setProperty("Charging", true);
+            //if (m_living is GamePlayer)
+            //    ((GamePlayer)m_living).Out.SendUpdateMaxSpeed();
+            //StartTimers();
+            //m_living.EffectList.Add(this);
         }
         public override void OnStopEffect()
         {
