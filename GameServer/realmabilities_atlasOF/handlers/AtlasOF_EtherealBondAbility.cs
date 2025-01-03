@@ -19,8 +19,9 @@ namespace DOL.GS.RealmAbilities
 
         public AtlasOF_EtherealBondAbility(DbAbility dba, int level) : base(dba, level, eProperty.MaxMana) { }
 
-        protected override string ValueUnit { get { return "%"; } }
+        protected override string ValueUnit { get { return ""; } }
 
+        public override int MaxLevel { get { return 9; } }
         public override bool CheckRequirement(GamePlayer player) { return true; }
 
         public override int GetAmountForLevel(int level)
@@ -42,7 +43,22 @@ namespace DOL.GS.RealmAbilities
             }
         }
 
-        public override int CostForUpgrade(int level) { return AtlasRAHelpers.GetCommonUpgradeCostFor5LevelsRA(level); }
+        public override int CostForUpgrade(int level)
+        {
+            switch (level)
+            {
+                case 1: return 3;
+                case 2: return 6;
+                case 3: return 9;
+                case 4: return 12;
+                case 5: return 15;
+                case 6: return 19;
+                case 7: return 23;
+                case 8: return 27;
+                case 9: return 31;
+                default: return 31;
+            }
+        }
 
         public override void Activate(GameLiving living, bool sendUpdates)
         {

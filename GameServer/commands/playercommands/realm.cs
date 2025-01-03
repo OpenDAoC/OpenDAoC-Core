@@ -77,13 +77,13 @@ namespace DOL.GS.Commands
 			string midKeeps = string.Empty;
 			string hibKeeps = string.Empty;
 			ICollection<AbstractGameKeep> keepList = GameServer.KeepManager.GetFrontierKeeps();
-			ICollection<AbstractGameKeep> albKeepList = GameServer.KeepManager.GetKeepsOfRegion(1);
-			ICollection<AbstractGameKeep> midKeepList = GameServer.KeepManager.GetKeepsOfRegion(100);
-			ICollection<AbstractGameKeep> hibKeepList = GameServer.KeepManager.GetKeepsOfRegion(200);
+			ICollection<AbstractGameKeep> albKeepList = GameServer.KeepManager.GetKeepsOfRegion(239);
+			ICollection<AbstractGameKeep> midKeepList = GameServer.KeepManager.GetKeepsOfRegion(240);
+			ICollection<AbstractGameKeep> hibKeepList = GameServer.KeepManager.GetKeepsOfRegion(241);
 
 			foreach (AbstractGameKeep keep in albKeepList)
 			{
-				if (keep.Name.ToLower().Contains("myrddin") || keep.Name.ToLower().Contains("excalibur"))
+				if (keep.Name.ToLower().Contains("myrddin") || keep.Name.ToLower().Contains("excalibur")|| keep.Name.ToLower().Contains("braemar"))
 					continue;
 				
 				if (keep is GameKeep)
@@ -95,7 +95,7 @@ namespace DOL.GS.Commands
 
 			foreach (AbstractGameKeep keep in midKeepList)
 			{
-				if (keep.Name.ToLower().Contains("grallarhorn") || keep.Name.ToLower().Contains("mjollner"))
+				if (keep.Name.ToLower().Contains("grallarhorn") || keep.Name.ToLower().Contains("mjollner")|| keep.Name.ToLower().Contains("wilton"))
 					continue;
 				if (keep is GameKeep)
 				{
@@ -106,7 +106,7 @@ namespace DOL.GS.Commands
 			
 			foreach (AbstractGameKeep keep in hibKeepList)
 			{
-				if (keep.Name.ToLower().Contains("dagda") || keep.Name.ToLower().Contains("lamfhota"))
+				if (keep.Name.ToLower().Contains("dagda") || keep.Name.ToLower().Contains("lamfhota") || keep.Name.ToLower().Contains("molvik"))
 					continue;
 				
 				if (keep is GameKeep)
