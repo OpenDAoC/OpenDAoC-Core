@@ -907,14 +907,11 @@ namespace DOL.GS.Quests
                 }
             }
 
-            lock (player.QuestList)
+            foreach (AbstractQuest q in player.QuestList.Keys)
             {
-                foreach (AbstractQuest q in player.QuestList.Keys)
-                {
-                    if (q is DQRewardQ && (q as DQRewardQ).ID == ID)
-                    { 
-                        return false;  // player is currently doing this quest
-                    }
+                if (q is DQRewardQ && (q as DQRewardQ).ID == ID)
+                { 
+                    return false;  // player is currently doing this quest
                 }
             }
 
@@ -1880,7 +1877,7 @@ namespace DOL.GS.Quests
             // try rewards first
 
             List<string> screenMsgsToShow = new List<string>();
-            lock (m_questPlayer.Inventory)
+            lock (m_questPlayer.Inventory.Lock)
             {
                 if (m_questPlayer.Inventory.IsSlotsFree(m_finalRewards.Count + m_optionalRewardChoice.Count, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
                 {
