@@ -109,7 +109,7 @@ namespace DOL.GS.Spells
             //        Spell.Name, ad.Target.GetName(0, false), ad.CriticalDamage)) + " (" + (ad.Attacker.SpellCriticalChance - 10) + "%)", eChatType.CT_YouHit);
 
 			if (this.CriticalDamage > 0)
-				MessageToCaster("You critically hit for an additional " + this.CriticalDamage + " damage!" + " (" + CalculateDotCritChance() + "%)", eChatType.CT_YouHit);
+				MessageToCaster("You critically hit for an additional " + this.CriticalDamage + " damage!" + " (" + Caster.DebuffCriticalChance + "%)", eChatType.CT_YouHit);
 
 			//			if (ad.Damage > 0)
 			//			{
@@ -251,9 +251,9 @@ namespace DOL.GS.Spells
 			if (CriticalDamage > 0 || !firstTick)
 				return CriticalDamage;
 
-			ad.CriticalChance = CalculateDotCritChance();
+			ad.CriticalChance = Caster.DebuffCriticalChance;
 
-			if (ad.CriticalChance < 0)
+            if (ad.CriticalChance < 0)
 				return 0;
 
 			int randNum = Util.CryptoNextInt(0, 100);
