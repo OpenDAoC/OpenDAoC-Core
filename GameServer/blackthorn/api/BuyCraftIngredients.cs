@@ -64,6 +64,12 @@ namespace DOL.GS
             {
                 if (npc is GameMerchant merchant)
                 {
+                    if (merchant.TradeItems == null)
+                    {
+                        Console.WriteLine(merchant.Name + " Merchant has no trade items available.");
+                        continue; // Skip this merchant if no trade items
+                    }
+
                     for (int page = 0; page < 5; page++)
                     {
                         var pageItems = merchant.TradeItems.GetItemsInPage(page);

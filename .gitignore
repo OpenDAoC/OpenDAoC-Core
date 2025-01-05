@@ -433,3 +433,5 @@ FodyWeavers.xsd
 .vscode/settings.json
 .config/dotnet-tools.json
 .vscode/settings.json
+GameServer/commands/playercommands/craft.cs
+GameServer/commands/playercommands/craft.cs
