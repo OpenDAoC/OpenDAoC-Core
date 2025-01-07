@@ -2602,7 +2602,7 @@ namespace DOL.GS
 
                         ECSGameEffect enduPot = EffectListService.GetEffectOnTarget(this, eEffect.EnduranceRegenBuff, eSpellType.EnduranceRegenBuff);
 
-                        if (!enduPot.IsDisabled)
+                        if (enduPot?.IsDisabled == false)
                             sprintCost -= (int)enduPot.SpellHandler.Spell.Damage;
 
                         if (raLongWind != null)
