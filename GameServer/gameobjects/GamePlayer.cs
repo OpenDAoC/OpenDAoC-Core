@@ -2592,7 +2592,7 @@ namespace DOL.GS
                 int regen = GetModified(eProperty.EnduranceRegenerationAmount);
                 int endChant = GetModified(eProperty.FatigueConsumption);
                 ECSGameEffect charge = EffectListService.GetEffectOnTarget(this, eEffect.Charge);
-                int longWind = 5;
+                int sprintCost = 5;
 
                 if (sprinting && IsMoving)
                 {
@@ -2600,16 +2600,21 @@ namespace DOL.GS
                     {
                         AtlasOF_LongWindAbility raLongWind = GetAbility<AtlasOF_LongWindAbility>();
 
-                        if (raLongWind != null)
-                            longWind -= raLongWind.GetAmountForLevel(CalculateSkillLevel(raLongWind)) * 5 / 100;
+                        ECSGameEffect enduPot = EffectListService.GetEffectOnTarget(this, eEffect.EnduranceRegenBuff, eSpellType.EnduranceRegenBuff);
 
-                        regen -= longWind;
+                        if (!enduPot.IsDisabled)
+                            sprintCost -= (int)enduPot.SpellHandler.Spell.Damage;
+
+                        if (raLongWind != null)
+                            sprintCost -= raLongWind.GetAmountForLevel(CalculateSkillLevel(raLongWind)) * 5 / 100;
+
+                        regen -= sprintCost;
 
                         if (endChant > 1)
                             regen = (int) Math.Ceiling(regen * endChant * 0.01);
 
-                        if (Endurance + regen > MaxEndurance - longWind)
-                            regen -= Endurance + regen - (MaxEndurance - longWind);
+                        if (Endurance + regen > MaxEndurance - sprintCost)
+                            regen -= Endurance + regen - (MaxEndurance - sprintCost);
                     }
                 }
 
