@@ -12,7 +12,7 @@ namespace DOL.GS.RealmAbilities
 	public class ChargeAbility : TimedRealmAbility, ISpellCastingAbilityHandler
 	{
 		public const int DURATION = 15000;
-		public const int SPEED_DURATION = 5000;
+		public const int SPEED_DURATION = 7000;
 
 		private DbSpell m_speed_dbspell;
 		private Spell m_speed_spell = null;
@@ -24,24 +24,25 @@ namespace DOL.GS.RealmAbilities
 		public SpellLine SpellLine { get { return m_speed_spellline; } }
 		public Ability Ability { get { return this; } }
 
-		// no charge when snared
-		public override bool CheckPreconditions(GameLiving living, long bitmask)
+        // no charge when snared - not used for BT
+		/*  
+        public override bool CheckPreconditions(GameLiving living, long bitmask)
 		{
-			lock (living.EffectList)
-			{
+        		lock (living.EffectList)
+        	{
 				var effect = EffectListService.GetSpellEffectOnTarget(living, eEffect.MovementSpeedDebuff);
-				if (effect != null && effect.SpellHandler.Spell.Value != 99)
-				{
-					GamePlayer player = living as GamePlayer;
-					if (player != null) player.Out.SendMessage("You may not use this ability while snared!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-					return true;
-				}
-			}
-			return base.CheckPreconditions(living, bitmask);
-		}
+        		if (effect != null && effect.SpellHandler.Spell.Value != 99)
+        	{
+				GamePlayer player = living as GamePlayer;
+        			if (player != null) player.Out.SendMessage("You may not use this ability while snared!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+        			return true;
+			 }
+        }
+        	return base.CheckPreconditions(living, bitmask);
+        }
+        */ 
 
-
-		public virtual void CreateSpell()
+        public virtual void CreateSpell()
 		{
 			m_speed_spell = SkillBase.GetSpellByID(30678);
 			m_speed_spellline = new SpellLine(GlobalSpellsLines.Realm_Spells, string.Empty, string.Empty, true);
@@ -108,14 +109,14 @@ namespace DOL.GS.RealmAbilities
 
 		public override void AddDelve(ref MiniDelveWriter w)
 		{
-			w.AddKeyValuePair("Charge: ", "The useer does not consume endurance while sprinting for 15 seconds and recieves a 135% speed boost for the first 5 seconds. This speed boost breaks upon dealing damage to your target.");
+			w.AddKeyValuePair("Charge: ", "The user does not consume endurance while sprinting for 15 seconds and recieves a 135% speed boost for the first 7 seconds. This speed boost only breaks upon taking any offensive action or when its duration runs out. This ability does not grant CC immunity.");
 		}
 		
 		public override void AddEffectsInfo(IList<string> list)
 		{
 			list.Add("Target: Self");
 			list.Add("Duration: 15 sec - Sprint cost");
-			list.Add("Duration: 5 sec - Speed Boost");
+			list.Add("Duration: 7 sec - Speed Boost");
 			list.Add("Casting time: instant");
 		}
 

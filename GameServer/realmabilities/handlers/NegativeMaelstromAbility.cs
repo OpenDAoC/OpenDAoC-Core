@@ -66,7 +66,7 @@ namespace DOL.GS.RealmAbilities
 				}
             }*/
 
-            dmgValue = 240;
+            dmgValue = 400;
             
 			duration = 30;
 			foreach (GamePlayer i_player in caster.GetPlayersInRadius(WorldMgr.INFO_DISTANCE))
