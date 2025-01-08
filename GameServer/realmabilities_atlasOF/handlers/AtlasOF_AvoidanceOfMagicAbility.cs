@@ -12,7 +12,7 @@ namespace DOL.GS.RealmAbilities
 		public override int MaxLevel => 9;
 		public AtlasOF_AvoidanceOfMagicAbility(DbAbility dba, int level) : base(dba, level) { }
 		public override int GetAmountForLevel(int level) {
-			return AtlasRAHelpers.BlackthornMasteryHelperMediumScaling(level);
+			return AtlasRAHelpers.BlackthornMasteryHelperLowScaling(level);
 		}
 		public override int CostForUpgrade(int level) { return AtlasRAHelpers.GetNNFUpgradeCostFor9LevelRA(level); }
 	}
