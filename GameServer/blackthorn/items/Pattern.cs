@@ -1,5 +1,4 @@
-﻿
-using System;
+﻿using System;
 using System.Reflection;
 using System.Collections;
 using System.Collections.Generic;
@@ -21,6 +20,7 @@ namespace DOL.GS
             : base()
         {
         }
+
         public BlackthornPattern(DbItemTemplate template)
             : base(template)
         {
@@ -51,12 +51,13 @@ namespace DOL.GS
                 default:
                     return false;
             }
+
             return true;
         }
 
         private bool CombineEtherealItem(GamePlayer player, DbInventoryItem targetItem)
         {
-            GameNPC nearbyConjurer = null ;
+            GameNPC nearbyConjurer = null;
             foreach (GameNPC npc in player.GetNPCsInRadius(500))
             {
                 if (npc is EtherealOrbsHandInNPC)
@@ -64,7 +65,8 @@ namespace DOL.GS
                     nearbyConjurer = npc;
                 }
             }
-            if (nearbyConjurer== null)
+
+            if (nearbyConjurer == null)
             {
                 player.Out.SendMessage($"You need to be near a Orb Conjurer in order to create a new item!", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                 return false;
@@ -77,25 +79,28 @@ namespace DOL.GS
             {
                 case "ethereal_orb_jewelry":
                 case "rare_ethereal_orb_jewelry":
-                    if (targetItem.Object_Type != (int)eObjectType.Magical)
+                    if (targetItem.Object_Type != (int) eObjectType.Magical)
                     {
                         wrongType = true;
                     }
+
                     break;
                 case "ethereal_orb_armor":
                 case "rare_ethereal_orb_armor":
-                    if (targetItem.Object_Type < (int)eObjectType._FirstArmor || targetItem.Object_Type > (int)eObjectType._LastArmor)
+                    if (targetItem.Object_Type < (int) eObjectType._FirstArmor || targetItem.Object_Type > (int) eObjectType._LastArmor)
                     {
                         wrongType = true;
                     }
+
                     break;
                 case "ethereal_orb_weaponry":
                 case "rare_ethereal_orb_weaponry":
 
-                    if (targetItem.Object_Type < (int)eObjectType._FirstWeapon || targetItem.Object_Type > (int)eObjectType._LastWeapon)
+                    if (targetItem.Object_Type < (int) eObjectType._FirstWeapon || targetItem.Object_Type > (int) eObjectType._LastWeapon)
                     {
                         wrongType = true;
                     }
+
                     break;
                 default:
                     player.Out.SendMessage("I don't know what that item is...", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
@@ -112,7 +117,7 @@ namespace DOL.GS
 
 
             GeneratedUniqueItem rogItem = null;
-            rogItem = new GeneratedUniqueItem(player.Realm, (eCharacterClass)player.CharacterClass.ID, player.Level, (eObjectType)targetItem.Object_Type, (eInventorySlot)targetItem.Item_Type, targetItem.Type_Damage);
+            rogItem = new GeneratedUniqueItem(player.Realm, (eCharacterClass) player.CharacterClass.ID, player.Level, (eObjectType) targetItem.Object_Type, (eInventorySlot) targetItem.Item_Type, targetItem.Type_Damage);
             rogItem.AllowAdd = true;
             rogItem.IsTradable = true;
             rogItem.Price = 1;
@@ -124,6 +129,7 @@ namespace DOL.GS
             {
                 rogItem.Quality = Util.Random(90, 93);
             }
+
             GameServer.Database.AddObject(rogItem);
             DbInventoryItem invitem = GameInventoryItem.Create<DbItemUnique>(rogItem);
 
@@ -138,15 +144,52 @@ namespace DOL.GS
         {
             if (this is BlackthornPattern_Speed)
             {
-                if(targetItem.Object_Type != this.Object_Type)
+                if (targetItem.Object_Type != this.Object_Type)
                 {
                     player.Out.SendMessage("This pattern does not apply to this item.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     return false;
                 }
-                
+
                 return HandleSpeedPattern(player, targetItem);
             }
-            
+
+            if (this is BlackthornPattern_Proc)
+            {
+                if (targetItem.ProcSpellID != 0 && targetItem.ProcSpellID != this.SpellID
+                                                && targetItem.ProcSpellID1 != 0 && targetItem.ProcSpellID1 != this.SpellID)
+                {
+                    player.Out.SendMessage("This pattern will not fit onto this item.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return false;
+                }
+                
+                if(targetItem.Object_Type < (int) eObjectType._FirstWeapon || targetItem.Object_Type > (int) eObjectType._LastArmor)
+                {
+                    player.Out.SendMessage("Procs may only be put on armor and weapons.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return false;
+                }
+
+                return HandleProcPattern(player, targetItem);
+
+            }
+
+            if (this is BlackthornPattern_Charge)
+            {
+                if (targetItem.SpellID != 0 && targetItem.SpellID != this.SpellID
+                                            && targetItem.SpellID1 != 0 && targetItem.SpellID1 != this.SpellID)
+                {
+                    player.Out.SendMessage("This pattern will not fit onto this item.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return false;
+                }
+
+                if(this.SpellID == 0 || this.MaxCharges == 0)             
+                {
+                    player.Out.SendMessage("This pattern has no valid charges.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return false;
+                }
+
+                return HandleChargePattern(player, targetItem);
+            }
+
             return true;
         }
 
@@ -154,124 +197,226 @@ namespace DOL.GS
         {
             var weapon = targetItem as GameInventoryItem;
             if (weapon == null) return false;
-            
-            if (weapon.Object_Type is < (int)eObjectType._FirstWeapon or > (int)eObjectType._LastWeapon)
+
+            if (weapon.Object_Type is < (int) eObjectType._FirstWeapon or > (int) eObjectType._LastWeapon)
             {
                 player.Out.SendMessage("You can only apply speed patterns to weapons.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return false;
             }
-            
+
             //check weapon flags for existing patterns
-            bool hasMinusTwoSpeedApplication = (weapon.Flags & (int) eItemFlags.MinusTwoSpeedApplication) == (int)eItemFlags.MinusTwoSpeedApplication;
-            bool hasMinusOneSpeedApplication = (weapon.Flags & (int)eItemFlags.MinusOneSpeedApplication) == (int)eItemFlags.MinusOneSpeedApplication;
-            bool hasPlusOneSpeedApplication  = (weapon.Flags & (int)eItemFlags.PlusOneSpeedApplication) == (int)eItemFlags.PlusOneSpeedApplication;
-            bool hasPlusTwoSpeedApplication  = (weapon.Flags & (int)eItemFlags.PlusTwoSpeedApplication) == (int)eItemFlags.PlusTwoSpeedApplication;
+            bool hasMinusTwoSpeedApplication = (weapon.Flags & (int) eItemFlags.MinusTwoSpeedApplication) == (int) eItemFlags.MinusTwoSpeedApplication;
+            bool hasMinusOneSpeedApplication = (weapon.Flags & (int) eItemFlags.MinusOneSpeedApplication) == (int) eItemFlags.MinusOneSpeedApplication;
+            bool hasPlusOneSpeedApplication = (weapon.Flags & (int) eItemFlags.PlusOneSpeedApplication) == (int) eItemFlags.PlusOneSpeedApplication;
+            bool hasPlusTwoSpeedApplication = (weapon.Flags & (int) eItemFlags.PlusTwoSpeedApplication) == (int) eItemFlags.PlusTwoSpeedApplication;
             int amountToChange = 0;
-            
+
             switch (this.SPD_ABS)
             {
                 case -2:
                     //check for existence of flag
-                    if(hasMinusTwoSpeedApplication)
+                    if (hasMinusTwoSpeedApplication)
                     {
                         player.Out.SendMessage("This item already has a -2 pattern applied.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                         return false;
                     }
-                    
+
                     //calculate sum change from other applications
                     amountToChange = -2;
-                    if(hasMinusOneSpeedApplication)
+                    if (hasMinusOneSpeedApplication)
                         amountToChange = -1;
-                    if(hasPlusOneSpeedApplication)
+                    if (hasPlusOneSpeedApplication)
                         amountToChange = -3;
-                    if(hasPlusTwoSpeedApplication)
+                    if (hasPlusTwoSpeedApplication)
                         amountToChange = -4;
-                    
+
                     //apply change
                     targetItem.SPD_ABS += amountToChange;
-                    
+
                     //add new flag
                     weapon.Flags |= (int) eItemFlags.MinusTwoSpeedApplication;
                     //remove other flags
                     weapon.Flags &= (int) ~eItemFlags.MinusOneSpeedApplication;
                     weapon.Flags &= (int) ~eItemFlags.PlusOneSpeedApplication;
                     weapon.Flags &= (int) ~eItemFlags.PlusTwoSpeedApplication;
-                    
+
                     break;
-                
+
                 case -1:
-                    if((weapon.Flags & (int) eItemFlags.MinusOneSpeedApplication) == (int)eItemFlags.MinusOneSpeedApplication)
+                    if ((weapon.Flags & (int) eItemFlags.MinusOneSpeedApplication) == (int) eItemFlags.MinusOneSpeedApplication)
                     {
                         player.Out.SendMessage("This item already has a -1 pattern applied.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                         return false;
                     }
-          
+
                     amountToChange = -1;
-                    if(hasMinusTwoSpeedApplication)
+                    if (hasMinusTwoSpeedApplication)
                         amountToChange = 1;
-                    if(hasPlusOneSpeedApplication)
+                    if (hasPlusOneSpeedApplication)
                         amountToChange = -2;
-                    if(hasPlusTwoSpeedApplication)
+                    if (hasPlusTwoSpeedApplication)
                         amountToChange = -3;
-                    
+
                     targetItem.SPD_ABS += amountToChange;
-                    
+
                     weapon.Flags |= (int) eItemFlags.MinusOneSpeedApplication;
                     weapon.Flags &= (int) ~eItemFlags.MinusTwoSpeedApplication;
                     weapon.Flags &= (int) ~eItemFlags.PlusOneSpeedApplication;
                     weapon.Flags &= (int) ~eItemFlags.PlusTwoSpeedApplication;
-                    
+
                     break;
                 case 1:
-                    if((weapon.Flags & (int) eItemFlags.PlusOneSpeedApplication) == (int)eItemFlags.PlusOneSpeedApplication)
+                    if ((weapon.Flags & (int) eItemFlags.PlusOneSpeedApplication) == (int) eItemFlags.PlusOneSpeedApplication)
                     {
                         player.Out.SendMessage("This item already has a +1 pattern applied.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                         return false;
                     }
-                    
+
                     amountToChange = 1;
-                    if(hasMinusTwoSpeedApplication)
+                    if (hasMinusTwoSpeedApplication)
                         amountToChange = 3;
-                    if(hasMinusOneSpeedApplication)
+                    if (hasMinusOneSpeedApplication)
                         amountToChange = 2;
-                    if(hasPlusTwoSpeedApplication)
+                    if (hasPlusTwoSpeedApplication)
                         amountToChange = -1;
-                    
+
                     targetItem.SPD_ABS += amountToChange;
-                    
+
                     weapon.Flags |= (int) eItemFlags.PlusOneSpeedApplication;
                     weapon.Flags &= (int) ~eItemFlags.MinusTwoSpeedApplication;
                     weapon.Flags &= (int) ~eItemFlags.MinusOneSpeedApplication;
                     weapon.Flags &= (int) ~eItemFlags.PlusTwoSpeedApplication;
-                    
+
                     break;
                 case 2:
-                    if((weapon.Flags & (int) eItemFlags.PlusTwoSpeedApplication) == (int)eItemFlags.PlusTwoSpeedApplication)
+                    if ((weapon.Flags & (int) eItemFlags.PlusTwoSpeedApplication) == (int) eItemFlags.PlusTwoSpeedApplication)
                     {
                         player.Out.SendMessage("This item already has a +2 pattern applied.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                         return false;
                     }
-                    
+
                     amountToChange = 2;
-                    if(hasMinusTwoSpeedApplication)
+                    if (hasMinusTwoSpeedApplication)
                         amountToChange = 4;
-                    if(hasMinusOneSpeedApplication)
+                    if (hasMinusOneSpeedApplication)
                         amountToChange = 3;
-                    if(hasPlusOneSpeedApplication)
+                    if (hasPlusOneSpeedApplication)
                         amountToChange = 1;
-                    
+
                     targetItem.SPD_ABS += amountToChange;
-                    
+
                     weapon.Flags |= (int) eItemFlags.PlusTwoSpeedApplication;
                     weapon.Flags &= (int) ~eItemFlags.MinusTwoSpeedApplication;
                     weapon.Flags &= (int) ~eItemFlags.MinusOneSpeedApplication;
                     weapon.Flags &= (int) ~eItemFlags.PlusOneSpeedApplication;
-                    
+
                     break;
             }
             
+            player.Out.SendMessage($"Weapon speed adjusted by {amountToChange * 0.1}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
             player.Inventory.RemoveItem(this);
             GameServer.Database.SaveObject(weapon);
+            player.Inventory.SaveIntoDatabase(player.InternalID);
+            return true;
+        }
+
+        private bool HandleProcPattern(GamePlayer player, DbInventoryItem targetItem)
+        {
+            var weaponOrArmor = targetItem as GameInventoryItem;
+            if (weaponOrArmor == null) return false;
+
+            var spell = SkillBase.GetSpellByID(this.ProcSpellID);
+            if(spell == null)
+            {
+                player.Out.SendMessage("This pattern is not associated with a valid spell.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+            
+            if (spell.SpellType != eSpellType.OffensiveProc && spell.SpellType != eSpellType.OffensiveProcPvE && (weaponOrArmor.Object_Type > (int) eObjectType._FirstWeapon && weaponOrArmor.Object_Type < (int) eObjectType._LastWeapon) && weaponOrArmor.Object_Type != (int) eObjectType.Shield)
+            {
+                player.Out.SendMessage("Only offensive procs may be applied to weapons.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+            
+            if (spell.SpellType != eSpellType.DefensiveProc && (weaponOrArmor.Object_Type > (int) eObjectType._FirstArmor && weaponOrArmor.Object_Type < (int) eObjectType._LastArmor) && weaponOrArmor.Object_Type != (int) eObjectType.Shield)
+            {
+                player.Out.SendMessage("Only defensive procs may be applied to armor.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+            
+            //this is where we will upgrade existing procs if that is possible
+            
+            //if no proc exists
+            if (weaponOrArmor.ProcSpellID == 0)
+            {
+                weaponOrArmor.ProcSpellID = this.ProcSpellID;
+            } else if (weaponOrArmor.ProcSpellID1 == 0)
+            {
+                weaponOrArmor.ProcSpellID1 = this.ProcSpellID;
+            } else
+            {
+                player.Out.SendMessage("This item already has two procs applied.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+            
+            player.Out.SendMessage($"{spell.Name} proc applied to {weaponOrArmor.Name}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            
+            player.Inventory.RemoveItem(weaponOrArmor);
+            player.Inventory.RemoveItem(this);
+            GameServer.Database.SaveObject(weaponOrArmor);
+            player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, weaponOrArmor);
+            player.Inventory.SaveIntoDatabase(player.InternalID);
+            return true;
+        }
+
+        private bool HandleChargePattern(GamePlayer player, DbInventoryItem targetItem)
+        {
+            var playerItem = targetItem as GameInventoryItem;
+            if (playerItem == null) return false;
+
+            var spell = SkillBase.GetSpellByID(this.SpellID);
+            if(spell == null)
+            {
+                player.Out.SendMessage("This pattern is not associated with a valid spell.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+
+            if (playerItem.SpellID == this.SpellID)
+            {
+                if (this.MaxCharges > playerItem.MaxCharges)
+                {
+                    playerItem.MaxCharges = this.MaxCharges;
+                }
+            } else if (playerItem.SpellID1 == this.SpellID)
+            {
+                if (this.MaxCharges > playerItem.MaxCharges1)
+                {
+                    playerItem.MaxCharges1 = this.MaxCharges;
+                }
+            } else
+            {
+                if (playerItem.SpellID == 0)
+                {
+                    playerItem.SpellID = this.SpellID;
+                    playerItem.MaxCharges = this.MaxCharges;
+                    playerItem.Charges = MaxCharges;
+                } else if (playerItem.SpellID1 == 0)
+                {
+                    playerItem.SpellID1 = this.SpellID;
+                    playerItem.MaxCharges1 = this.MaxCharges;
+                    playerItem.Charges1 = MaxCharges1;
+                } else
+                {
+                    player.Out.SendMessage("This item already has two charges applied.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return false;
+                }
+            }
+            
+            player.Out.SendMessage($"{spell?.Name} charge applied to {playerItem?.Name}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+           
+            player.Inventory.RemoveItem(this);
+            GameServer.Database.SaveObject(playerItem);
             player.Inventory.SaveIntoDatabase(player.InternalID);
             return true;
         }
@@ -279,8 +424,8 @@ namespace DOL.GS
 
     public class BlackthornPattern_Speed : BlackthornPattern
     {
-    
-       
+
+
         public BlackthornPattern_Speed() : base()
         {
         }
@@ -297,4 +442,43 @@ namespace DOL.GS
         {
         }
     }
+
+    public class BlackthornPattern_Proc : BlackthornPattern
+    {
+        public BlackthornPattern_Proc() : base()
+        {
+        }
+
+        public BlackthornPattern_Proc(DbItemTemplate template) : base(template)
+        {
+        }
+
+        public BlackthornPattern_Proc(DbItemUnique template) : base(template)
+        {
+        }
+
+        public BlackthornPattern_Proc(DbInventoryItem item) : base(item)
+        {
+        }
+    }
+
+    public class BlackthornPattern_Charge : BlackthornPattern
+    {
+        public BlackthornPattern_Charge() : base()
+        { 
+        }
+
+        public BlackthornPattern_Charge(DbItemTemplate template) : base(template)
+        {
+        }
+
+        public BlackthornPattern_Charge(DbItemUnique template) : base(template)
+        {
+        }
+
+        public BlackthornPattern_Charge(DbInventoryItem item) : base(item)
+        {
+        }
+    }
+
 }
