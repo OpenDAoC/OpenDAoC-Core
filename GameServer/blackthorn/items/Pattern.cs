@@ -371,7 +371,7 @@ namespace DOL.GS
             
             if (existingProc != null)
             {
-                if (existingProc.SpellType != patternProc.SpellType)
+                if (existingProc.SpellType != patternProc.SpellType || existingProc.DamageType != patternProc.DamageType)
                 {
                     player.Out.SendMessage("This pattern is not compatible with the existing proc.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     return false;
