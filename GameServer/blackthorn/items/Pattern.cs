@@ -155,8 +155,7 @@ namespace DOL.GS
 
             if (this is BlackthornPattern_Proc)
             {
-                if (targetItem.ProcSpellID != 0 && targetItem.ProcSpellID != this.SpellID
-                                                && targetItem.ProcSpellID1 != 0 && targetItem.ProcSpellID1 != this.SpellID)
+                if (targetItem.SpellID != 0)
                 {
                     player.Out.SendMessage("This pattern will not fit onto this item.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     return false;
@@ -174,8 +173,7 @@ namespace DOL.GS
 
             if (this is BlackthornPattern_Charge)
             {
-                if (targetItem.SpellID != 0 && targetItem.SpellID != this.SpellID
-                                            && targetItem.SpellID1 != 0 && targetItem.SpellID1 != this.SpellID)
+                if (targetItem.ProcSpellID != 0)
                 {
                     player.Out.SendMessage("This pattern will not fit onto this item.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     return false;
@@ -346,41 +344,72 @@ namespace DOL.GS
             var weaponOrArmor = targetItem as GameInventoryItem;
             if (weaponOrArmor == null) return false;
 
-            var spell = SkillBase.GetSpellByID(this.ProcSpellID);
-            if(spell == null)
+            var patternProc = SkillBase.GetSpellByID(this.ProcSpellID);
+            
+            if(patternProc == null)
             {
                 player.Out.SendMessage("This pattern is not associated with a valid spell.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return false;
             }
             
-            if (spell.SpellType != eSpellType.OffensiveProc && spell.SpellType != eSpellType.OffensiveProcPvE && (weaponOrArmor.Object_Type > (int) eObjectType._FirstWeapon && weaponOrArmor.Object_Type < (int) eObjectType._LastWeapon) && weaponOrArmor.Object_Type != (int) eObjectType.Shield)
+            if (this is BlackthornPattern_OffensiveProc && (weaponOrArmor.Object_Type < (int) eObjectType._FirstWeapon || weaponOrArmor.Object_Type > (int) eObjectType._LastWeapon) && weaponOrArmor.Object_Type != (int) eObjectType.Shield)
             {
                 player.Out.SendMessage("Only offensive procs may be applied to weapons.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return false;
             }
             
-            if (spell.SpellType != eSpellType.DefensiveProc && (weaponOrArmor.Object_Type > (int) eObjectType._FirstArmor && weaponOrArmor.Object_Type < (int) eObjectType._LastArmor) && weaponOrArmor.Object_Type != (int) eObjectType.Shield)
+            if (this is BlackthornPattern_DefensiveProc && (weaponOrArmor.Object_Type < (int) eObjectType._FirstArmor || weaponOrArmor.Object_Type > (int) eObjectType._LastArmor) && weaponOrArmor.Object_Type != (int) eObjectType.Shield)
             {
                 player.Out.SendMessage("Only defensive procs may be applied to armor.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return false;
             }
             
-            //this is where we will upgrade existing procs if that is possible
+            Console.WriteLine($"Pattern proc spell {patternProc?.Name} | {patternProc?.SpellType} | {patternProc?.Damage} | {patternProc?.Value}");
+
+            Spell existingProc = null;
+            if(weaponOrArmor.ProcSpellID != 0) 
+                existingProc = SkillBase.GetSpellByID(weaponOrArmor.ProcSpellID);
             
-            //if no proc exists
-            if (weaponOrArmor.ProcSpellID == 0)
+            Console.WriteLine($"Existing proc: {existingProc?.Name} | {existingProc?.SpellType} | {existingProc?.Damage} | {existingProc?.Value}");
+            
+            if (existingProc != null)
             {
-                weaponOrArmor.ProcSpellID = this.ProcSpellID;
-            } else if (weaponOrArmor.ProcSpellID1 == 0)
-            {
-                weaponOrArmor.ProcSpellID1 = this.ProcSpellID;
+                if (existingProc.SpellType != patternProc.SpellType)
+                {
+                    player.Out.SendMessage("This pattern is not compatible with the existing proc.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return false;
+                }
+                
+                var bestChance = Math.Max(weaponOrArmor.ProcChance, this.ProcChance);
+                var bestDamage = Math.Max(patternProc.Damage, existingProc?.Damage ?? 0);
+                var bestValue = Math.Max(patternProc.Value, existingProc?.Value ?? 0);
+            
+                Console.WriteLine($"chance {bestChance} | damage {bestDamage} | value {bestValue}");
+            
+                var matchingSpell = SkillBase.GetSpellByAttributes(patternProc.SpellType, bestDamage, bestValue);
+
+                Console.WriteLine($"Matching spell {matchingSpell?.Name} | {matchingSpell?.SpellType} | {matchingSpell?.Damage} | {matchingSpell?.Value}");
+                if (matchingSpell != null)
+                {
+                    weaponOrArmor.ProcSpellID = matchingSpell.ID;
+                    weaponOrArmor.ProcChance = bestChance;
+                }
             } else
             {
-                player.Out.SendMessage("This item already has two procs applied.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                return false;
+                //if no proc exists
+                if (weaponOrArmor.ProcSpellID == 0)
+                {
+                    weaponOrArmor.ProcSpellID = this.ProcSpellID;
+                    weaponOrArmor.ProcChance = this.ProcChance;
+                }
+                else
+                {
+                    player.Out.SendMessage("This item already has a proc applied.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return false;
+                }
             }
-            
-            player.Out.SendMessage($"{spell?.Name} proc applied to {weaponOrArmor?.Name}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+            player.Out.SendMessage($"{patternProc?.Name} proc applied to {weaponOrArmor?.Name}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             
             
             player.Inventory.RemoveItem(this);
@@ -407,12 +436,6 @@ namespace DOL.GS
                 {
                     playerItem.MaxCharges = this.MaxCharges;
                 }
-            } else if (playerItem.SpellID1 == this.SpellID)
-            {
-                if (this.MaxCharges > playerItem.MaxCharges1)
-                {
-                    playerItem.MaxCharges1 = this.MaxCharges;
-                }
             } else
             {
                 if (playerItem.SpellID == 0)
@@ -420,14 +443,9 @@ namespace DOL.GS
                     playerItem.SpellID = this.SpellID;
                     playerItem.MaxCharges = this.MaxCharges;
                     playerItem.Charges = MaxCharges;
-                } else if (playerItem.SpellID1 == 0)
-                {
-                    playerItem.SpellID1 = this.SpellID;
-                    playerItem.MaxCharges1 = this.MaxCharges;
-                    playerItem.Charges1 = MaxCharges1;
                 } else
                 {
-                    player.Out.SendMessage("This item already has two charges applied.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    player.Out.SendMessage("This item already has a charge applied.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     return false;
                 }
             }
@@ -671,6 +689,44 @@ namespace DOL.GS
         }
 
         public BlackthornPattern_Level51(DbInventoryItem item) : base(item)
+        {
+        }
+    }
+    
+    public class BlackthornPattern_OffensiveProc : BlackthornPattern_Proc
+    {
+        public BlackthornPattern_OffensiveProc() : base()
+        {
+        }
+
+        public BlackthornPattern_OffensiveProc(DbItemTemplate template) : base(template)
+        {
+        }
+
+        public BlackthornPattern_OffensiveProc(DbItemUnique template) : base(template)
+        {
+        }
+
+        public BlackthornPattern_OffensiveProc(DbInventoryItem item) : base(item)
+        {
+        }
+    }
+    
+    public class BlackthornPattern_DefensiveProc : BlackthornPattern_Proc
+    {
+        public BlackthornPattern_DefensiveProc() : base()
+        {
+        }
+
+        public BlackthornPattern_DefensiveProc(DbItemTemplate template) : base(template)
+        {
+        }
+
+        public BlackthornPattern_DefensiveProc(DbItemUnique template) : base(template)
+        {
+        }
+
+        public BlackthornPattern_DefensiveProc(DbInventoryItem item) : base(item)
         {
         }
     }
