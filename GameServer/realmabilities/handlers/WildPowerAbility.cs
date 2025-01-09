@@ -36,24 +36,15 @@ namespace DOL.GS.RealmAbilities
 
 		public override int GetAmountForLevel(int level)
 		{
-			if (level < 1) return 0;
-			if (ServerProperties.Properties.USE_NEW_PASSIVES_RAS_SCALING)
-            {
-                return level switch
-                {
-                    1 => 3,
-                    2 => 6,
-                    3 => 9,
-                    4 => 12,
-                    5 => 15,
-                    6 => 19,
-                    7 => 23,
-                    8 => 27,
-                    9 => 31,
-                    _ => 31
-                };
-            }
 
+            {
+                if (level < 1) return 0;
+                return AtlasRAHelpers.BlackthornMasteryHelperHighScaling(level);
+            };
+
+            // Old RA scaling
+			/*
+            if (level < 1) return 0;
             return level switch
             {
                 1 => 5,
@@ -63,6 +54,7 @@ namespace DOL.GS.RealmAbilities
                 5 => 25,
                 _ => 25
             };
+			*/
         }
 	}
 
@@ -101,24 +93,15 @@ namespace DOL.GS.RealmAbilities
 
 		public override int GetAmountForLevel(int level)
 		{
-			if (level < 1) return 0;
-			if (ServerProperties.Properties.USE_NEW_PASSIVES_RAS_SCALING)
+            
             {
-                return level switch
-                {
-                    1 => 3,
-                    2 => 6,
-                    3 => 9,
-                    4 => 12,
-                    5 => 15,
-                    6 => 19,
-                    7 => 23,
-                    8 => 27,
-                    9 => 31,
-                    _ => 31
-                };
-            }
+                if (level < 1) return 0;
+                return AtlasRAHelpers.BlackthornMasteryHelperHighScaling(level);
+            };
 
+           // Old RA scaling
+			/*
+			if (level < 1) return 0;
             return level switch
             {
                 1 => 5,
@@ -128,6 +111,7 @@ namespace DOL.GS.RealmAbilities
                 5 => 25,
                 _ => 25
             };
+			*/ 
         }
 	}
 
@@ -164,16 +148,16 @@ namespace DOL.GS.RealmAbilities
             {
                 return level switch
                 {
-                    1 => 3,
-                    2 => 6,
-                    3 => 9,
-                    4 => 13,
-                    5 => 17,
-                    6 => 22,
-                    7 => 27,
+                    1 => 5,
+                    2 => 9,
+                    3 => 13,
+                    4 => 17,
+                    5 => 21,
+                    6 => 25,
+                    7 => 29,
                     8 => 33,
-                    9 => 39,
-                    _ => 39
+                    9 => 37,
+                    _ => 37
                 };
             }
 

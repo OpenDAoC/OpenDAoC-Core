@@ -14,25 +14,16 @@ namespace DOL.GS.RealmAbilities
 
 		protected override string ValueUnit { get { return "%"; } }
 
-		public override int GetAmountForLevel(int level)
-		{
-			if (level < 1) return 0;
-			if (ServerProperties.Properties.USE_NEW_PASSIVES_RAS_SCALING)
-			{
-				switch (level)
-				{
-						case 1: return 3;
-						case 2: return 6;
-						case 3: return 9;
-						case 4: return 12;
-						case 5: return 15;
-						case 6: return 19;
-						case 7: return 23;
-						case 8: return 27;
-						case 9: return 31;
-						default: return 31;
-				}
-			}
+        public override int GetAmountForLevel(int level)
+        {
+
+            {
+                if (level < 1) return 0;
+                return AtlasRAHelpers.BlackthornMasteryHelperHighScaling(level);
+            };
+
+            // Old scaling, not used on BT
+            /*
 			else
 			{
 				switch (level)
@@ -45,7 +36,8 @@ namespace DOL.GS.RealmAbilities
 						default: return 25;
 				}
 			}
-		}
+			*/
+        }
 	}
 
 	/// <summary>
@@ -60,25 +52,16 @@ namespace DOL.GS.RealmAbilities
 
 		protected override string ValueUnit { get { return "%"; } }
 
-		public override int GetAmountForLevel(int level)
-		{
-			if (level < 1) return 0;
-			if (ServerProperties.Properties.USE_NEW_PASSIVES_RAS_SCALING)
-			{
-				switch (level)
-				{
-						case 1: return 2;
-						case 2: return 4;
-						case 3: return 6;
-						case 4: return 9;
-						case 5: return 12;
-						case 6: return 15;
-						case 7: return 18;
-						case 8: return 21;
-						case 9: return 25;
-						default: return 25;
-				}
-			}
+        public override int GetAmountForLevel(int level)
+        {
+
+            {
+                if (level < 1) return 0;
+                return AtlasRAHelpers.BlackthornMasteryHelperMediumScaling(level);
+            };
+
+			//Old scaling, not used on BT
+            /*
 			else
 			{
 				switch (level)
@@ -91,7 +74,8 @@ namespace DOL.GS.RealmAbilities
 						default: return 15;
 				}
 			}
-		}
+			*/
+        }
 	}
 
 	/// <summary>
@@ -106,26 +90,18 @@ namespace DOL.GS.RealmAbilities
 
 		protected override string ValueUnit { get { return "%"; } }
 
-		public override int GetAmountForLevel(int level)
-		{
-			if (level < 1) return 0;
-			if (ServerProperties.Properties.USE_NEW_PASSIVES_RAS_SCALING)
-			{
-				switch (level)
-				{
-						case 1: return 2;
-						case 2: return 4;
-						case 3: return 6;
-						case 4: return 9;
-						case 5: return 12;
-						case 6: return 15;
-						case 7: return 18;
-						case 8: return 21;
-						case 9: return 25;
-						default: return 25;
-				}
-			}
-			else
+        public override int GetAmountForLevel(int level)
+        {
+
+            {
+                if (level < 1) return 0;
+                return AtlasRAHelpers.BlackthornMasteryHelperMediumScaling(level);
+            };
+
+
+		//Old scaling, not used on BT
+		/*
+            else
 			{
 				switch (level)
 				{
@@ -137,6 +113,7 @@ namespace DOL.GS.RealmAbilities
 						default: return 15;
 				}
 			}
+		*/
 		}
 	}
 }

@@ -18,15 +18,15 @@ namespace DOL.GS.RealmAbilities
 
             switch (level)
             {
-                case 1: return 25;
-                case 2: return 50;
-                case 3: return 75;
-                case 4: return 100;
-                case 5: return 150;
-                case 6: return 200;
-                case 7: return 250;
-                case 8: return 325;
-                case 9: return 400;
+                case 1: return 50;
+                case 2: return 100;
+                case 3: return 150;
+                case 4: return 200;
+                case 5: return 250;
+                case 6: return 300;
+                case 7: return 350;
+                case 8: return 400;
+                case 9: return 450;
                 default: return 15;
             }
         }
