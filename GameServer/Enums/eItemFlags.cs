@@ -31,9 +31,7 @@ namespace DOL.GS
         CanBeDroppedAsLoot = 1 << 4, // 16
         MinusTwoSpeedApplication = 1 << 5, // 32
         MinusOneSpeedApplication = 1 << 6, // 64
-        NoSpeedApplication = 1 << 7, // 128
-        PlusOneSpeedApplication = 1 << 8, // 256
-        PlusTwoSpeedApplication = 1 << 9, // 512
-        
+        PlusOneSpeedApplication = 1 << 7, // 128
+        PlusTwoSpeedApplication = 1 << 8 // 256
 	}
 }
