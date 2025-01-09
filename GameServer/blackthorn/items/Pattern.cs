@@ -263,7 +263,7 @@ namespace DOL.GS
                     break;
 
                 case -1:
-                    if ((weapon.Flags & (int) eItemFlags.MinusOneSpeedApplication) == (int) eItemFlags.MinusOneSpeedApplication)
+                    if (hasMinusOneSpeedApplication)
                     {
                         player.Out.SendMessage("This item already has a -1 pattern applied.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                         return false;
@@ -286,7 +286,7 @@ namespace DOL.GS
 
                     break;
                 case 1:
-                    if ((weapon.Flags & (int) eItemFlags.PlusOneSpeedApplication) == (int) eItemFlags.PlusOneSpeedApplication)
+                    if (hasPlusOneSpeedApplication)
                     {
                         player.Out.SendMessage("This item already has a +1 pattern applied.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                         return false;
@@ -309,7 +309,7 @@ namespace DOL.GS
 
                     break;
                 case 2:
-                    if ((weapon.Flags & (int) eItemFlags.PlusTwoSpeedApplication) == (int) eItemFlags.PlusTwoSpeedApplication)
+                    if (hasPlusTwoSpeedApplication)
                     {
                         player.Out.SendMessage("This item already has a +2 pattern applied.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                         return false;
@@ -333,7 +333,7 @@ namespace DOL.GS
                     break;
             }
             
-            player.Out.SendMessage($"Weapon speed adjusted by {amountToChange * 0.1}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage($"Weapon speed adjusted by {Math.Round(amountToChange * 0.1, 1)}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
             player.Inventory.RemoveItem(this);
             GameServer.Database.SaveObject(weapon);
@@ -380,7 +380,7 @@ namespace DOL.GS
                 return false;
             }
             
-            player.Out.SendMessage($"{spell.Name} proc applied to {weaponOrArmor.Name}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage($"{spell?.Name} proc applied to {weaponOrArmor?.Name}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             
             
             player.Inventory.RemoveItem(this);
@@ -447,7 +447,7 @@ namespace DOL.GS
 
             if (playerItem.Model == this.SpellID)
             {
-                player.Out.SendMessage("This item is already that skin.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage("This item already has that appearance.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return false;
             }
 
@@ -510,14 +510,16 @@ namespace DOL.GS
                 player.Out.SendMessage("This item is already level 51.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return false;
             }
+            
+            if(playerItem.Level < 50)
+            {
+                player.Out.SendMessage("This pattern only applies to level 50 items.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
+            }
 
-            playerItem.Level = 51;
-            
-            
-            if (playerItem.Object_Type == (int)eObjectType.Cloth)
-                this.DPS_AF = this.Level;
-            else this.DPS_AF = this.Level * 2;
-            player.Out.SendMessage($"Item level changed to {playerItem.Level}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            var before = playerItem.DPS_AF;
+            playerItem.Level = 51;            
+            player.Out.SendMessage($"Item level changed to {playerItem.Level}. DPS/AF changed from {before} to {playerItem.DPS_AF}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             
             player.Inventory.RemoveItem(this);
             GameServer.Database.SaveObject(playerItem);
