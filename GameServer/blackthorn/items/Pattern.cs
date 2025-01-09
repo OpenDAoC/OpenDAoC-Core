@@ -210,7 +210,7 @@ namespace DOL.GS
                 return HandleLevel51Pattern(player, targetItem);
             }
 
-            return true;
+            return false;
         }
 
         private bool HandleSpeedPattern(GamePlayer player, DbInventoryItem targetItem)
