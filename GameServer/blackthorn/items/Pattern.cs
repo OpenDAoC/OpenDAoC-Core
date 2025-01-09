@@ -189,6 +189,26 @@ namespace DOL.GS
 
                 return HandleChargePattern(player, targetItem);
             }
+            
+            if(this is BlackthornPattern_Skin)
+            {
+                return HandleSkinPattern(player, targetItem);
+            }
+            
+            if(this is BlackthornPattern_Glow)
+            {
+                return HandleGlowPattern(player, targetItem);
+            }
+            
+            if(this is BlackthornPattern_Masterpiece)
+            {
+                return HandleMasterpiecePattern(player, targetItem);
+            }
+            
+            if(this is BlackthornPattern_Level51)
+            {
+                return HandleLevel51Pattern(player, targetItem);
+            }
 
             return true;
         }
@@ -362,10 +382,9 @@ namespace DOL.GS
             
             player.Out.SendMessage($"{spell.Name} proc applied to {weaponOrArmor.Name}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             
-            player.Inventory.RemoveItem(weaponOrArmor);
+            
             player.Inventory.RemoveItem(this);
             GameServer.Database.SaveObject(weaponOrArmor);
-            player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, weaponOrArmor);
             player.Inventory.SaveIntoDatabase(player.InternalID);
             return true;
         }
@@ -415,6 +434,91 @@ namespace DOL.GS
             
             player.Out.SendMessage($"{spell?.Name} charge applied to {playerItem?.Name}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
            
+            player.Inventory.RemoveItem(this);
+            GameServer.Database.SaveObject(playerItem);
+            player.Inventory.SaveIntoDatabase(player.InternalID);
+            return true;
+        }
+        
+        private bool HandleSkinPattern(GamePlayer player, DbInventoryItem targetItem)
+        {
+            var playerItem = targetItem as GameInventoryItem;
+            if (playerItem == null) return false;
+
+            if (playerItem.Model == this.SpellID)
+            {
+                player.Out.SendMessage("This item is already that skin.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+
+            playerItem.Model = this.SpellID;
+            player.Out.SendMessage($"Item model changed to {playerItem.Model}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            
+            player.Inventory.RemoveItem(this);
+            GameServer.Database.SaveObject(playerItem);
+            player.Inventory.SaveIntoDatabase(player.InternalID);
+            return true;
+        }
+        
+        private bool HandleGlowPattern(GamePlayer player, DbInventoryItem targetItem)
+        {
+            var playerItem = targetItem as GameInventoryItem;
+            if (playerItem == null) return false;
+
+            if (playerItem.Effect == this.SpellID)
+            {
+                player.Out.SendMessage("This item already has that glow.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+
+            playerItem.Effect = this.SpellID;
+            player.Out.SendMessage($"Item glow changed to {playerItem.Effect}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            
+            player.Inventory.RemoveItem(this);
+            GameServer.Database.SaveObject(playerItem);
+            player.Inventory.SaveIntoDatabase(player.InternalID);
+            return true;
+        }
+        
+        private bool HandleMasterpiecePattern(GamePlayer player, DbInventoryItem targetItem)
+        {
+            var playerItem = targetItem as GameInventoryItem;
+            if (playerItem == null) return false;
+
+            if (playerItem.Quality == 100)
+            {
+                player.Out.SendMessage("This item is already a masterpiece.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+
+            playerItem.Quality = 100;
+            player.Out.SendMessage($"Item quality changed to {playerItem.Quality}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            
+            player.Inventory.RemoveItem(this);
+            GameServer.Database.SaveObject(playerItem);
+            player.Inventory.SaveIntoDatabase(player.InternalID);
+            return true;
+        }
+        
+        private bool HandleLevel51Pattern(GamePlayer player, DbInventoryItem targetItem)
+        {
+            var playerItem = targetItem as GameInventoryItem;
+            if (playerItem == null) return false;
+
+            if (playerItem.Level == 51)
+            {
+                player.Out.SendMessage("This item is already level 51.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+
+            playerItem.Level = 51;
+            
+            
+            if (playerItem.Object_Type == (int)eObjectType.Cloth)
+                this.DPS_AF = this.Level;
+            else this.DPS_AF = this.Level * 2;
+            player.Out.SendMessage($"Item level changed to {playerItem.Level}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            
             player.Inventory.RemoveItem(this);
             GameServer.Database.SaveObject(playerItem);
             player.Inventory.SaveIntoDatabase(player.InternalID);
@@ -477,6 +581,82 @@ namespace DOL.GS
         }
 
         public BlackthornPattern_Charge(DbInventoryItem item) : base(item)
+        {
+        }
+    }
+    
+    public class BlackthornPattern_Skin : BlackthornPattern
+    {
+        public BlackthornPattern_Skin() : base()
+        {
+        }
+
+        public BlackthornPattern_Skin(DbItemTemplate template) : base(template)
+        {
+        }
+
+        public BlackthornPattern_Skin(DbItemUnique template) : base(template)
+        {
+        }
+
+        public BlackthornPattern_Skin(DbInventoryItem item) : base(item)
+        {
+        }
+    }
+    
+    public class BlackthornPattern_Glow : BlackthornPattern
+    {
+        public BlackthornPattern_Glow() : base()
+        {
+        }
+
+        public BlackthornPattern_Glow(DbItemTemplate template) : base(template)
+        {
+        }
+
+        public BlackthornPattern_Glow(DbItemUnique template) : base(template)
+        {
+        }
+
+        public BlackthornPattern_Glow(DbInventoryItem item) : base(item)
+        {
+        }
+    }
+    
+    public class BlackthornPattern_Masterpiece : BlackthornPattern
+    {
+        public BlackthornPattern_Masterpiece() : base()
+        {
+        }
+
+        public BlackthornPattern_Masterpiece(DbItemTemplate template) : base(template)
+        {
+        }
+
+        public BlackthornPattern_Masterpiece(DbItemUnique template) : base(template)
+        {
+        }
+
+        public BlackthornPattern_Masterpiece(DbInventoryItem item) : base(item)
+        {
+        }
+    }
+    
+    public class BlackthornPattern_Level51 : BlackthornPattern
+    {
+        public BlackthornPattern_Level51() : base()
+        {
+        }
+
+        public BlackthornPattern_Level51(DbItemTemplate template) : base(template)
+        {
+        }
+
+        public BlackthornPattern_Level51(DbItemUnique template) : base(template)
+        {
+        }
+
+        public BlackthornPattern_Level51(DbInventoryItem item) : base(item)
         {
         }
     }
