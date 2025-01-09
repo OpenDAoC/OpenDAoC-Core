@@ -450,6 +450,12 @@ namespace DOL.GS
                 player.Out.SendMessage("This item already has that appearance.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return false;
             }
+            
+            if(playerItem.Object_Type != this.Object_Type)
+            {
+                player.Out.SendMessage("This skin does not apply to this type of item.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
+            }
 
             playerItem.Model = this.SpellID;
             player.Out.SendMessage($"Item model changed to {playerItem.Model}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -468,6 +474,12 @@ namespace DOL.GS
             if (playerItem.Effect == this.SpellID)
             {
                 player.Out.SendMessage("This item already has that glow.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+            
+            if(playerItem.Object_Type != this.Object_Type)
+            {
+                player.Out.SendMessage("This glow does not apply to this type of item.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return false;
             }
 
