@@ -364,13 +364,10 @@ namespace DOL.GS
                 return false;
             }
             
-            Console.WriteLine($"Pattern proc spell {patternProc?.Name} | {patternProc?.SpellType} | {patternProc?.Damage} | {patternProc?.Value}");
 
             Spell existingProc = null;
             if(weaponOrArmor.ProcSpellID != 0) 
                 existingProc = SkillBase.GetSpellByID(weaponOrArmor.ProcSpellID);
-            
-            Console.WriteLine($"Existing proc: {existingProc?.Name} | {existingProc?.SpellType} | {existingProc?.Damage} | {existingProc?.Value}");
             
             if (existingProc != null)
             {
@@ -384,11 +381,8 @@ namespace DOL.GS
                 var bestDamage = Math.Max(patternProc.Damage, existingProc?.Damage ?? 0);
                 var bestValue = Math.Max(patternProc.Value, existingProc?.Value ?? 0);
             
-                Console.WriteLine($"chance {bestChance} | damage {bestDamage} | value {bestValue}");
-            
                 var matchingSpell = SkillBase.GetSpellByAttributes(patternProc.SpellType, bestDamage, bestValue);
-
-                Console.WriteLine($"Matching spell {matchingSpell?.Name} | {matchingSpell?.SpellType} | {matchingSpell?.Damage} | {matchingSpell?.Value}");
+                
                 if (matchingSpell != null)
                 {
                     weaponOrArmor.ProcSpellID = matchingSpell.ID;
