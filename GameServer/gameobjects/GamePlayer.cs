@@ -7658,7 +7658,6 @@ namespace DOL.GS
                                 // So for the case of potions we will only restrict the level of usage if LevelRequirement is >0 for the item.
                                 long nextPotionAvailTime = TempProperties.GetProperty<long>($"{NEXT_POTION_AVAIL_TIME}_Type{spell.SharedTimerGroup}");
                                 
-                                Console.WriteLine($"Using charge item. ID: {spell.ID} | ActiveMain {ActiveMainBuffCharges} | ActiveSecondary {ActiveSecondaryBuffCharges} | StatContains {StatBuffChargeIDs.Contains(spell.ID)} | EffectContains {effectListComponent.GetSpellEffects().FirstOrDefault(x => x.SpellHandler.Spell.ID == spell.ID) == null}");
                                 if (ActiveMainBuffCharges >= 2
                                     && StatBuffChargeIDs.Contains(spell.ID)
                                     && effectListComponent.GetSpellEffects().FirstOrDefault(x => x.SpellHandler.Spell.ID == spell.ID) == null)
