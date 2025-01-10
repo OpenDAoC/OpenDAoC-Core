@@ -802,7 +802,7 @@ namespace DOL.GS.Spells
 				//self buff charge IDs should not count against conc cap
 				maxConc += playerCaster.effectListComponent.ConcentrationEffects.Count(concentrationEffect =>
 				{
-					return concentrationEffect.SpellHandler?.Spell?.ID != null && playerCaster.SelfBuffChargeIDs.Contains(concentrationEffect.SpellHandler.Spell.ID);
+					return concentrationEffect.SpellHandler?.Spell?.ID != null && playerCaster.StatBuffChargeIDs.Contains(concentrationEffect.SpellHandler.Spell.ID);
 				});
 
 				if (m_caster.effectListComponent.ConcentrationEffects.Count >= maxConc)

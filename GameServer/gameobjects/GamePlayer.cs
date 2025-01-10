@@ -7742,7 +7742,7 @@ namespace DOL.GS
 
                                 if ((IsStunned && !(Steed != null && Steed.Name == "Forceful Zephyr")) || IsMezzed || !IsAlive)
                                     Out.SendMessage("In your state you can't discharge any object.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                                else if ((type == 1 && SelfBuffChargeIDs.Contains(useItem.SpellID)) || (type == 2 && SelfBuffChargeIDs.Contains(useItem.SpellID1)))
+                                else if ((type == 1 && StatBuffChargeIDs.Contains(useItem.SpellID)) || (type == 2 && StatBuffChargeIDs.Contains(useItem.SpellID1)))
                                     UseItemCharge(useItem, type);
                                 else if (Client.Account.PrivLevel == 1 && (changeTime < delay || (CurrentRegion.Time - itemDelay) < itemReuse)) //2 minutes reuse timer
                                 {
@@ -7945,17 +7945,11 @@ namespace DOL.GS
             if (spell != null)
             {
                 if (ActiveBuffCharges >= Properties.MAX_CHARGE_ITEMS
-                    && SelfBuffChargeIDs.Contains(spell.ID)
+                    && StatBuffChargeIDs.Contains(spell.ID)
                     && effectListComponent.GetSpellEffects().FirstOrDefault(x => x.SpellHandler.Spell.ID == spell.ID) == null)
                 {
                     Out.SendMessage("You may only use two buff charge effects.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     return;
-                }
-
-                if (LoyaltyManager.GetPlayerRealmLoyalty(this).Days > 30 && SelfBuffChargeIDs.Contains(spell.ID))
-                {
-                    spell.Duration = 0;
-                    spell.Concentration = 1;
                 }
 
                 GameLiving target = TargetObject as GameLiving;
@@ -10017,19 +10011,177 @@ namespace DOL.GS
         }
 
         private List<int> m_selfBuffIds;
-        public List<int> SelfBuffChargeIDs {
+        public List<int> StatBuffChargeIDs {
             get
             {
                 if (m_selfBuffIds == null)
                 {
                     m_selfBuffIds = new List<int>();
-                    m_selfBuffIds.Add(31133); //str/con charge
-                    m_selfBuffIds.Add(31132); //dex/qui charge
-                    m_selfBuffIds.Add(31131); //acuity charge
-                    m_selfBuffIds.Add(31130); //AF charge
+                    
+                    //Str/Con 
+                    m_selfBuffIds.Add(62028); //Weak barrel 40
+                    m_selfBuffIds.Add(62031); //Weak draught 50
+                    m_selfBuffIds.Add(62034); //Weak elixir 50
+                    m_selfBuffIds.Add(62035); //Barrel 70
+                    m_selfBuffIds.Add(62032); //Draught 70
+                    m_selfBuffIds.Add(62029); //Elixir 70
+                    m_selfBuffIds.Add(62036); //Strong barrel 75
+                    m_selfBuffIds.Add(62033); //Strong draught 75
+                    m_selfBuffIds.Add(62030); //Strong elixir 75
+                    
+                    //Dex/Qui 
+                    m_selfBuffIds.Add(62043); //Weak barrel 50
+                    m_selfBuffIds.Add(62040); //Weak draught 50
+                    m_selfBuffIds.Add(62037); //Weak elixir 50
+                    m_selfBuffIds.Add(62044); //Barrel 70
+                    m_selfBuffIds.Add(62041); //Draught 70
+                    m_selfBuffIds.Add(62038); //Elixir 70
+                    m_selfBuffIds.Add(62045); //Strong barrel 75
+                    m_selfBuffIds.Add(62042); //Strong draught 75
+                    m_selfBuffIds.Add(62039); //Strong elixir 75
+                    
+                    //Acuity
+                    m_selfBuffIds.Add(62052); //Weak Barrel 50
+                    m_selfBuffIds.Add(62049); //Weak Draught 50
+                    m_selfBuffIds.Add(62046); //Weak Elixir 50
+                    m_selfBuffIds.Add(62053); //Barrel 70
+                    m_selfBuffIds.Add(62050); //Draught 70
+                    m_selfBuffIds.Add(62047); //Elixir 70
+                    m_selfBuffIds.Add(62054); //Strong barrel 75 
+                    m_selfBuffIds.Add(62051); //Strong draught 75
+                    m_selfBuffIds.Add(62048); //Strong elixir 75
+                    
+                    //Str 
+                    m_selfBuffIds.Add(62003); //Weak barrel 30
+                    m_selfBuffIds.Add(62002); //Weak draught 30
+                    m_selfBuffIds.Add(62001); //Weak elixir 30
+                    m_selfBuffIds.Add(62006); //Barrel 40
+                    m_selfBuffIds.Add(62005); //Draught 40
+                    m_selfBuffIds.Add(62004); //Elixir 40
+                    m_selfBuffIds.Add(62009); //Strong barrel 45
+                    m_selfBuffIds.Add(62008); //Strong draught 45
+                    m_selfBuffIds.Add(62007); //Strong elixir 45
+                    
+                    //Con 
+                    m_selfBuffIds.Add(62025); //Weak barrel 30
+                    m_selfBuffIds.Add(62022); //Weak draught 30
+                    m_selfBuffIds.Add(62019); //Weak elixir 30
+                    m_selfBuffIds.Add(62026); //Barrel 40
+                    m_selfBuffIds.Add(62023); //Draught 40
+                    m_selfBuffIds.Add(62020); //Elixir 40
+                    m_selfBuffIds.Add(62027); //Strong barrel 45
+                    m_selfBuffIds.Add(62024); //Strong draught 45
+                    m_selfBuffIds.Add(62021); //Strong elixir 45
+                    
+                    //Dex 
+                    m_selfBuffIds.Add(62016); //Weak barrel 30
+                    m_selfBuffIds.Add(62013); //Weak draught 30
+                    m_selfBuffIds.Add(62010); //Weak elixir 30
+                    m_selfBuffIds.Add(62017); //Barrel  40
+                    m_selfBuffIds.Add(62014); //Draught 40
+                    m_selfBuffIds.Add(62011); //Elixir 40
+                    m_selfBuffIds.Add(62018); //Strong barrel 45
+                    m_selfBuffIds.Add(62015); //Strong draught 45
+                    m_selfBuffIds.Add(62012); //Strong elixir 45
+                    
+                    //Subsistence 20/30
+                    m_selfBuffIds.Add(61051); //Barrel 
+                    m_selfBuffIds.Add(31051); //Draught 
+                    m_selfBuffIds.Add(31051); //Elixir 
                 }
 
                 return m_selfBuffIds;
+            }
+        }
+
+        private List<int> m_secondaryBuffIds;
+        
+        public List<int> SecondaryBuffChargeIDs
+        {
+            get
+            {
+                if (m_secondaryBuffIds == null)
+                {
+                    m_secondaryBuffIds = new List<int>();
+                    
+                    //AF
+                    m_secondaryBuffIds.Add(62059); //Barrel 60
+                    m_secondaryBuffIds.Add(62057); //Draught 60
+                    m_secondaryBuffIds.Add(62055); //Elixir 60
+                    m_secondaryBuffIds.Add(62060); //Strong barrel 75
+                    m_secondaryBuffIds.Add(62058); //Strong draught 75
+                    m_secondaryBuffIds.Add(62056); //Strong elixir 75
+                    
+                    //Haste
+                    m_secondaryBuffIds.Add(62081); //weak barrel
+                    m_secondaryBuffIds.Add(62077); //weak draught
+                    m_secondaryBuffIds.Add(62073); //weak elixir
+                    m_secondaryBuffIds.Add(62082); //Barrel
+                    m_secondaryBuffIds.Add(62078); //Draught
+                    m_secondaryBuffIds.Add(62074); //Elixir
+                    m_secondaryBuffIds.Add(62083); //Improved barrel
+                    m_secondaryBuffIds.Add(62079); //Improved draught
+                    m_secondaryBuffIds.Add(62075); //Improved elixir
+                    m_secondaryBuffIds.Add(62084); //Strong barrel
+                    m_secondaryBuffIds.Add(62080); //Strong draught
+                    m_secondaryBuffIds.Add(62076); //Strong elixir
+                    
+                    //Health Regen
+                    m_secondaryBuffIds.Add(62097); //Weak barrel
+                    m_secondaryBuffIds.Add(62093); //Weak draught
+                    m_secondaryBuffIds.Add(62085); //Weak elixir
+                    m_secondaryBuffIds.Add(62089); //Weak potion
+                    m_secondaryBuffIds.Add(62098); //Barrel
+                    m_secondaryBuffIds.Add(62094); //Draught
+                    m_secondaryBuffIds.Add(62086); //Elixir
+                    m_secondaryBuffIds.Add(62090); //Potion
+                    m_secondaryBuffIds.Add(62099); //Improved barrel
+                    m_secondaryBuffIds.Add(62095); //Improved draught
+                    m_secondaryBuffIds.Add(62087); //Improved elixir
+                    m_secondaryBuffIds.Add(62091); //Improved potion
+                    m_secondaryBuffIds.Add(62100); //Strong barrel
+                    m_secondaryBuffIds.Add(62096); //Strong draught
+                    m_secondaryBuffIds.Add(62088); //Strong elixir
+                    m_secondaryBuffIds.Add(62092); //Strong potion
+                    
+                    //Endu Regen
+                    m_secondaryBuffIds.Add(62113); //Weak barrel
+                    m_secondaryBuffIds.Add(62109); //Weak draught
+                    m_secondaryBuffIds.Add(62101); //Weak elixir
+                    m_secondaryBuffIds.Add(62105); //Weak potion
+                    m_secondaryBuffIds.Add(62114); //Barrel
+                    m_secondaryBuffIds.Add(62110); //Draught
+                    m_secondaryBuffIds.Add(62102); //Elixir
+                    m_secondaryBuffIds.Add(62106); //Potion
+                    m_secondaryBuffIds.Add(62115); //Improved barrel
+                    m_secondaryBuffIds.Add(62111); //Improved draught
+                    m_secondaryBuffIds.Add(62103); //Improved elixir
+                    m_secondaryBuffIds.Add(62107); //Improved potion
+                    m_secondaryBuffIds.Add(62116); //Strong barrel
+                    m_secondaryBuffIds.Add(62112); //Strong draught
+                    m_secondaryBuffIds.Add(62104); //Strong elixir
+                    m_secondaryBuffIds.Add(62108); //Strong potion
+                    
+                    //Power Regen
+                    m_secondaryBuffIds.Add(62129); //Weak barrel
+                    m_secondaryBuffIds.Add(62125); //Weak draught
+                    m_secondaryBuffIds.Add(62117); //Weak elixir
+                    m_secondaryBuffIds.Add(62121); //Weak potion
+                    m_secondaryBuffIds.Add(62130); //Barrel 
+                    m_secondaryBuffIds.Add(62126); //Draught
+                    m_secondaryBuffIds.Add(62118); //Elixir
+                    m_secondaryBuffIds.Add(62122); //Potion
+                    m_secondaryBuffIds.Add(62131); //Improved barrel
+                    m_secondaryBuffIds.Add(62127); //Improved draught
+                    m_secondaryBuffIds.Add(62119); //Improved elixir
+                    m_secondaryBuffIds.Add(62123); //Improved potion
+                    m_secondaryBuffIds.Add(62132); //Strong barrel
+                    m_secondaryBuffIds.Add(62128); //Strong draught
+                    m_secondaryBuffIds.Add(62120); //Strong elixir
+                    m_secondaryBuffIds.Add(62124); //Strong potion
+                }
+
+                return m_secondaryBuffIds;
             }
         }
 
@@ -10075,7 +10227,7 @@ namespace DOL.GS
             }
 
             // Cancel any self buffs that are unequipped.
-            if (item.SpellID > 0 && SelfBuffChargeIDs.Contains(item.SpellID) && Inventory.EquippedItems.Where(x => x.SpellID == item.SpellID).Count() <= 1)
+            if (item.SpellID > 0 && StatBuffChargeIDs.Contains(item.SpellID) && Inventory.EquippedItems.Where(x => x.SpellID == item.SpellID).Count() <= 1)
                 CancelChargeBuff(item.SpellID);
 
             if (!item.IsMagical)

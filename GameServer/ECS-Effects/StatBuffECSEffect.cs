@@ -9,7 +9,7 @@ namespace DOL.GS
 
         public override void OnStartEffect()
         {
-            if (OwnerPlayer != null && OwnerPlayer.SelfBuffChargeIDs.Contains(SpellHandler.Spell.ID))
+            if (OwnerPlayer != null && OwnerPlayer.StatBuffChargeIDs.Contains(SpellHandler.Spell.ID))
                 OwnerPlayer.ActiveBuffCharges++;
 
             if (EffectType is eEffect.StrengthConBuff or eEffect.DexQuickBuff)
@@ -59,7 +59,7 @@ namespace DOL.GS
 
         public override void OnStopEffect()
         {
-            if (OwnerPlayer != null && OwnerPlayer.SelfBuffChargeIDs.Contains(SpellHandler.Spell.ID))
+            if (OwnerPlayer != null && OwnerPlayer.StatBuffChargeIDs.Contains(SpellHandler.Spell.ID))
                 OwnerPlayer.ActiveBuffCharges--;
 
             if (EffectType is eEffect.StrengthConBuff or eEffect.DexQuickBuff)
