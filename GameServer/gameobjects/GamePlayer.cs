@@ -7657,6 +7657,23 @@ namespace DOL.GS
                                 // For potions most can be used by any player level except a few higher level ones.
                                 // So for the case of potions we will only restrict the level of usage if LevelRequirement is >0 for the item.
                                 long nextPotionAvailTime = TempProperties.GetProperty<long>($"{NEXT_POTION_AVAIL_TIME}_Type{spell.SharedTimerGroup}");
+                                
+                                Console.WriteLine($"Using charge item. ID: {spell.ID} | ActiveMain {ActiveMainBuffCharges} | ActiveSecondary {ActiveSecondaryBuffCharges} | StatContains {StatBuffChargeIDs.Contains(spell.ID)} | EffectContains {effectListComponent.GetSpellEffects().FirstOrDefault(x => x.SpellHandler.Spell.ID == spell.ID) == null}");
+                                if (ActiveMainBuffCharges >= 2
+                                    && StatBuffChargeIDs.Contains(spell.ID)
+                                    && effectListComponent.GetSpellEffects().FirstOrDefault(x => x.SpellHandler.Spell.ID == spell.ID) == null)
+                                {
+                                    Out.SendMessage("You have reached the maximum amount of stat potion buffs!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                    return;
+                                }
+                
+                                if(ActiveSecondaryBuffCharges >= 2
+                                   && StatBuffChargeIDs.Contains(spell.ID)
+                                   && effectListComponent.GetSpellEffects().FirstOrDefault(x => x.SpellHandler.Spell.ID == spell.ID) == null)
+                                {
+                                    Out.SendMessage("You have reached the maximum amount of secondary potion buffs!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                    return;
+                                }
 
                                 if (Client.Account.PrivLevel == 1 && nextPotionAvailTime > CurrentRegion.Time)
                                     Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.MustWaitBeforeUse", (nextPotionAvailTime - CurrentRegion.Time) / 1000), eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -7672,6 +7689,18 @@ namespace DOL.GS
                                             Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.CantUseState", useItem.GetName(0, false)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                         else if (spell.CastTime > 0 && IsCasting)
                                             Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.CantUseCast", useItem.GetName(0, false)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                        else if ((StatBuffChargeIDs.Contains(spell.ID) || SecondaryBuffChargeIDs.Contains(spell.ID)) && effectListComponent.GetSpellEffects().FirstOrDefault(x => x.SpellHandler.Spell.ID == spell.ID) != null)
+                                        {
+                                            
+                                            var existingEffect = effectListComponent.GetSpellEffects().FirstOrDefault(x => x.SpellHandler.Spell.ID == spell.ID);
+                                            existingEffect.Duration = Math.Min(spell.Duration + existingEffect.Duration, 1800000); //30 minute cap
+                                            existingEffect.ExpireTick = existingEffect.Duration + GameLoop.GameLoopTime;
+                                            effectListComponent.RequestPlayerUpdate(EffectService.PlayerUpdate.ICONS);
+                                            if (existingEffect.SpellHandler is SpellHandler spellHandler)
+                                            {
+                                                spellHandler.SendEffectAnimation(this, 0, false, 1);
+                                            }
+                                        } 
                                         else
                                         {
                                             if (ScriptMgr.CreateSpellHandler(this, spell, potionEffectLine) is SpellHandler spellHandler)
@@ -7941,17 +7970,9 @@ namespace DOL.GS
                 spell = SkillBase.GetSpellByID(useItem.SpellID);
             else
                 spell = SkillBase.GetSpellByID(useItem.SpellID1);
-
+            
             if (spell != null)
             {
-                if (ActiveBuffCharges >= Properties.MAX_CHARGE_ITEMS
-                    && StatBuffChargeIDs.Contains(spell.ID)
-                    && effectListComponent.GetSpellEffects().FirstOrDefault(x => x.SpellHandler.Spell.ID == spell.ID) == null)
-                {
-                    Out.SendMessage("You may only use two buff charge effects.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    return;
-                }
-
                 GameLiving target = TargetObject as GameLiving;
                 ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(this, spell, chargeEffectLine);
 
@@ -9996,19 +10017,8 @@ namespace DOL.GS
             _statsSenderOnEquipmentChange ??= new(this, OnStatsSendCompletionAfterEquipmentChange);
         }
 
-        private int m_activeBuffCharges = 0;
-
-        public int ActiveBuffCharges
-        {
-            get
-            {
-                return m_activeBuffCharges;
-            }
-            set
-            {
-                m_activeBuffCharges = value;
-            }
-        }
+        public int ActiveMainBuffCharges => effectListComponent.Effects.Values.SelectMany(e => e).Count(e => StatBuffChargeIDs.Contains(((ECSGameSpellEffect)e).SpellHandler.Spell.ID));
+        public int ActiveSecondaryBuffCharges => effectListComponent.Effects.Values.SelectMany(e => e).Count(e => SecondaryBuffChargeIDs.Contains(((ECSGameSpellEffect)e).SpellHandler.Spell.ID));
 
         private List<int> m_selfBuffIds;
         public List<int> StatBuffChargeIDs {
