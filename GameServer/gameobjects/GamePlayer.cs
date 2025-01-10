@@ -7667,7 +7667,7 @@ namespace DOL.GS
                                 }
                 
                                 if(ActiveSecondaryBuffCharges >= 2
-                                   && StatBuffChargeIDs.Contains(spell.ID)
+                                   && SecondaryBuffChargeIDs.Contains(spell.ID)
                                    && effectListComponent.GetSpellEffects().FirstOrDefault(x => x.SpellHandler.Spell.ID == spell.ID) == null)
                                 {
                                     Out.SendMessage("You have reached the maximum amount of secondary potion buffs!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
