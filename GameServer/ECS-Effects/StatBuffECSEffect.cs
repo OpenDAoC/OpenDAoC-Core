@@ -149,5 +149,17 @@ namespace DOL.GS
             }
             return bonuscat;
         }
+
+        public override bool IsBetterThan(ECSGameSpellEffect effect)
+        {
+            if (EffectType is eEffect.EnduranceRegenBuff 
+                && (OwnerPlayer.StatBuffChargeIDs.Contains(effect.SpellHandler.Spell.ID) 
+                    || OwnerPlayer.SecondaryBuffChargeIDs.Contains(effect.SpellHandler.Spell.ID)))
+            {
+                return true;
+            }
+            
+            return base.IsBetterThan(effect);
+        }
     }
 }
