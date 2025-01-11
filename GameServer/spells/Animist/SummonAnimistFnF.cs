@@ -17,33 +17,6 @@ namespace DOL.GS.Spells
 
         public override bool CheckBeginCast(GameLiving selectedTarget)
         {
-			if (Caster.GroundTarget == null)
-			{
-				if (Caster is GamePlayer)
-					MessageToCaster(LanguageMgr.GetTranslation((Caster as GamePlayer).Client, "SummonAnimistPet.CheckBeginCast.GroundTargetNull"), eChatType.CT_SpellResisted);
-				return false;
-			}
-
-			if (!Caster.GroundTargetInView)
-			{
-				if (Caster is GamePlayer)
-					MessageToCaster(LanguageMgr.GetTranslation((Caster as GamePlayer).Client, "SummonAnimistPet.CheckBeginCast.GroundTargetNotInView"), eChatType.CT_SpellResisted);
-				return false;
-			}
-
-			if (!Caster.IsWithinRadius(Caster.GroundTarget, CalculateSpellRange()))
-			{
-				if (Caster is GamePlayer)
-					MessageToCaster(LanguageMgr.GetTranslation((Caster as GamePlayer).Client, "SummonAnimistPet.CheckBeginCast.GroundTargetNotInSpellRange"), eChatType.CT_SpellResisted);
-				return false;
-			}
-            
-            if (Caster.ControlledBrain is {IsMainPet: true} && Caster.ControlledBrain.WalkState != eWalkState.Stay)
-            {
-                MessageToCaster("Your main pet has awakened and you cannot focus on controlling lesser turrets at this time.", eChatType.CT_SpellResisted);
-                return false;
-            }
-			
             int nCount = 0;
 
             Region rgn = WorldMgr.GetRegion(Caster.CurrentRegion.ID);

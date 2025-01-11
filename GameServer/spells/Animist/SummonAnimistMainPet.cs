@@ -45,11 +45,5 @@ namespace DOL.GS.Spells
 
             return base.GetPetBrain(owner);
         }
-
-    public override void FinishSpellCast(GameLiving target)
-    {
-      base.FinishSpellCast(target);
-      m_pet?.ControlledBrain?.Stay();
-    }
     }
 }
