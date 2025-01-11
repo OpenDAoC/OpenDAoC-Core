@@ -10,6 +10,7 @@ namespace DOL.AI.Brain
         private List<GameLiving> _filteredAggroList = [];
         
         public TurretFNFBrain(GameLiving owner) : base(owner) { }
+
         protected override bool CheckLosBeforeCastingOffensiveSpells => Properties.CHECK_LOS_BEFORE_AGGRO_FNF;
 
         public override void Think()
