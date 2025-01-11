@@ -120,26 +120,20 @@ public class TurretMainPetBrain : TurretBrain
         m_tempZ = Body.Z;
         WalkState = eWalkState.Stay;
         Body.StopMoving();
+        GetPlayerOwner()?.Out.SendMessage("Your pet digs its roots deep into the ground, drawing upon natural energies. You are once again able to control lesser turrets.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
     }
 
     private void Awaken()
     {
         Awakened = true;
-        GetPlayerOwner()?.Out.SendMessage("You channel nature's power into your pet, causing it to awaken. You can no longer focus on controlling lesser turrets. Commanding your pet to 'Stay' will cause it to slumber once more.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+        GetPlayerOwner()?.Out.SendMessage("You channel nature's power into your pet, causing it to awaken. You can no longer focus on controlling lesser turrets. Commanding your pet to 'Stay' will cause it to slumber once more.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
         //kill all nearby FnF turrets when activating main turret follow mode
-        foreach (GameNPC npc in Body.CurrentRegion.GetNPCsInRadius(Body, 6000))
-        {
-            if (npc is not TurretPet || npc.Brain is not TurretFNFBrain || !npc.IsAlive)
-                continue;
-
-            if (Owner.IsControlledNPC(npc))
-                npc.Die(Owner);
-        }
+        AbsorbNearbyFnFs(6000);
     }
 
-    private void AbsorbNearbyFnFs()
+    private void AbsorbNearbyFnFs(ushort radius = 1500)
     {
-        foreach (GameNPC npc in Body.CurrentRegion.GetNPCsInRadius(Body, 1500))
+        foreach (GameNPC npc in Body.CurrentRegion.GetNPCsInRadius(Body, radius))
         {
             if (npc is not TurretPet || npc.Brain is not TurretFNFBrain || !npc.IsAlive)
                 continue;
@@ -147,7 +141,7 @@ public class TurretMainPetBrain : TurretBrain
             if (Owner.IsControlledNPC(npc))
             {
                 npc.Die(Owner);
-                if(Owner is GamePlayer p) p.Out.SendMessage($"{this.Body.Name} absorbs the natural energy of {npc.Name}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                if(Owner is GamePlayer p) p.Out.SendMessage($"{this.Body.Name} absorbs the natural energy of {npc.Name}", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
             }
         }
     }
