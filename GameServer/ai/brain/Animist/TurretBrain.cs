@@ -15,15 +15,6 @@ namespace DOL.AI.Brain
         }
         
         public override int AggroRange => (Body as TurretPet).TurretSpell.Range;
-        
-        public override void Think()
-        {
-            if (AggressionState == eAggressionState.Aggressive)
-                CheckProximityAggro();
-
-            if (!CheckSpells(eCheckSpellType.Defensive))
-                CheckSpells(eCheckSpellType.Offensive);
-        }
 
         public override bool CheckSpells(eCheckSpellType type)
         {

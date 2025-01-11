@@ -9,8 +9,9 @@ namespace DOL.GS.Spells
     /// </summary>
     /// <author>IST</author>
     [SpellHandler(eSpellType.SummonAnimistPet)]
-    public class SummonAnimistMainPet(GameLiving caster, Spell spell, SpellLine line) : SummonAnimistPet(caster, spell, line)
+    public class SummonAnimistMainPet : SummonAnimistPet
     {
+        public SummonAnimistMainPet(GameLiving caster, Spell spell, SpellLine line) : base(caster, spell, line) { }
         public override bool CheckEndCast(GameLiving selectedTarget)
         {
             if (Caster is GamePlayer && Caster.ControlledBrain != null)
@@ -43,11 +44,5 @@ namespace DOL.GS.Spells
 
             return base.GetPetBrain(owner);
         }
-
-    public override void FinishSpellCast(GameLiving target)
-    {
-      base.FinishSpellCast(target);
-      m_pet?.ControlledBrain?.Stay();
-    }
     }
 }
