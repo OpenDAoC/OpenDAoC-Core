@@ -40,7 +40,6 @@ namespace DOL.GS
 
         public override bool Combine(GamePlayer player, DbInventoryItem targetItem)
         {
-            Console.WriteLine($"try combine on {this.Id_nb}");
             // { } brackets indicate a non-null check
             switch (this.Id_nb)
             {
