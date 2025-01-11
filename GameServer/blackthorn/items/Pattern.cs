@@ -353,14 +353,13 @@ namespace DOL.GS
                 return false;
             }
 
+            bool isRare = false;
+            
             var lowUpgradeChance = 15;
             var highUpgradeChance = 1;
 
             if (Name.Contains("rare", StringComparison.CurrentCultureIgnoreCase))
-            {
-                lowUpgradeChance = 50;
-                highUpgradeChance = 10;
-            }
+                isRare = true;
             
             List<int> optionsToUpgrade = new List<int>();
             //1 = proc chance, 2 = damage, 3 = value
@@ -383,6 +382,11 @@ namespace DOL.GS
             switch (selectedOption)
             {
                 case 1:
+                    if (isRare)
+                    {
+                        lowUpgradeChance = 50;
+                        highUpgradeChance = 10;
+                    }
                     if (Util.Chance(highUpgradeChance))
                     {
                         weaponOrArmor.ProcChance = 12;
@@ -393,9 +397,13 @@ namespace DOL.GS
                     }
                     break;
                 case 2:
+                    double maxDamage = BlackthornPatternHelper.GetMaxDamageForSpellType(existingProc.SpellType);
+                    double newDamage = GenerateWeightedRandom(existingProc.Damage, maxDamage, upgradeInterval, isRare);
                     newProc = SkillBase.GetSpellByAttributes(existingProc.SpellType, existingProc.Damage + upgradeInterval, existingProc.Value);
                     break;
                 case 3:
+                    double maxValue = BlackthornPatternHelper.GetMaxValueForSpellType(existingProc.SpellType);
+                    double newValue = GenerateWeightedRandom(existingProc.Value, maxValue, upgradeInterval, isRare);
                     newProc = SkillBase.GetSpellByAttributes(existingProc.SpellType, existingProc.Damage, existingProc.Value + upgradeInterval);
                     break;
             } 
@@ -553,6 +561,44 @@ namespace DOL.GS
             GameServer.Database.SaveObject(playerItem);
             player.Inventory.SaveIntoDatabase(player.InternalID);
             return true;
+        }
+        
+        private static double GenerateWeightedRandom(double lowerBound, double upperBound, double upgradeInterval, bool isRare)
+        {
+            Random rand = new Random();
+            int intervals = (int)((upperBound - lowerBound) / upgradeInterval) + 1;
+            double[] commonProbabilities = new double[intervals];
+            double[] rareProbabilities = new double[intervals];
+
+            // Define the desired distribution percentages
+            double[] desiredCommonPercentages = { 0.40, 0.32, 0.19, 0.06, 0.02, 0.01 };
+            double[] desiredRarePercentages = { 0.10, 0.23, 0.35, 0.20, 0.08, 0.04 };
+
+            // Scale the desired percentages to fit the number of intervals
+            for (int i = 0; i < intervals; i++)
+            {
+                commonProbabilities[i] = desiredCommonPercentages[i % desiredCommonPercentages.Length];
+                rareProbabilities[i] = desiredRarePercentages[i % desiredRarePercentages.Length];
+            }
+
+            double[] probabilities = isRare ? rareProbabilities : commonProbabilities;
+
+            double randomValue = rand.NextDouble();
+            double cumulativeProbability = 0.0;
+            double value = lowerBound;
+
+            //good enough
+            for (int i = 0; i < probabilities.Length; i++)
+            {
+                cumulativeProbability += probabilities[i];
+                if (randomValue <= cumulativeProbability)
+                {
+                    value = lowerBound + i * upgradeInterval;
+                    break;
+                }
+            }
+
+            return value;
         }
     }
 

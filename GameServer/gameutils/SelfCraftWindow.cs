@@ -8,6 +8,7 @@ using log4net;
 using System.Linq;
 using System.Collections.Generic;
 using DOL.GS.API;
+using Microsoft.Extensions.FileSystemGlobbing.Internal.Patterns;
 
 namespace DOL.GS
 {
@@ -254,7 +255,7 @@ namespace DOL.GS
                                 skill = CraftingMgr.getSkillbyEnum(eCraftingSkill.SpellCrafting);
                                 break;
                             }
-                        }
+                        } 
                     }
                 }
                 // --------------------------------------------------------------
@@ -307,6 +308,19 @@ namespace DOL.GS
                             {
                                 skill = CraftingMgr.getSkillbyEnum(eCraftingSkill.SpellCrafting);
                                 break;
+                            }
+                        } else if (i is BlackthornPattern_Proc or BlackthornPattern_Charge)
+                        {
+                            DbInventoryItem itemToCombine = (DbInventoryItem)PartnerTradeItems[0];
+                            if (i is BlackthornPattern_Proc proc)
+                            {
+                                var success = proc.ApplyPattern(m_owner, itemToCombine);
+                                if (!success) break;
+                            }
+                            else if (i is BlackthornPattern_Charge charge)
+                            {
+                                var success = charge.ApplyPattern(m_owner, itemToCombine);
+                                if (!success) break;
                             }
                         }
                     }
