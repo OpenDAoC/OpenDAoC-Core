@@ -154,9 +154,9 @@ namespace DOL.GS
 
             if (this is BlackthornPattern_Proc)
             {
-                if (targetItem.SpellID != 0)
+                if (targetItem.ProcSpellID == 0)
                 {
-                    player.Out.SendMessage("This pattern will not fit onto this item.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    player.Out.SendMessage("There is no proc to upgrade.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     return false;
                 }
                 
@@ -172,9 +172,9 @@ namespace DOL.GS
 
             if (this is BlackthornPattern_Charge)
             {
-                if (targetItem.ProcSpellID != 0)
+                if (targetItem.SpellID == 0)
                 {
-                    player.Out.SendMessage("This pattern will not fit onto this item.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    player.Out.SendMessage("There is no charge to upgrade.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     return false;
                 }
 
@@ -342,68 +342,73 @@ namespace DOL.GS
         {
             var weaponOrArmor = targetItem as GameInventoryItem;
             if (weaponOrArmor == null) return false;
-
-            var patternProc = SkillBase.GetSpellByID(this.ProcSpellID);
             
-            if(patternProc == null)
-            {
-                player.Out.SendMessage("This pattern is not associated with a valid spell.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                return false;
-            }
-            
-            if (this is BlackthornPattern_OffensiveProc && (weaponOrArmor.Object_Type < (int) eObjectType._FirstWeapon || weaponOrArmor.Object_Type > (int) eObjectType._LastWeapon) && weaponOrArmor.Object_Type != (int) eObjectType.Shield)
-            {
-                player.Out.SendMessage("Only offensive procs may be applied to weapons.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                return false;
-            }
-            
-            if (this is BlackthornPattern_DefensiveProc && (weaponOrArmor.Object_Type < (int) eObjectType._FirstArmor || weaponOrArmor.Object_Type > (int) eObjectType._LastArmor) && weaponOrArmor.Object_Type != (int) eObjectType.Shield)
-            {
-                player.Out.SendMessage("Only defensive procs may be applied to armor.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                return false;
-            }
-            
-
             Spell existingProc = null;
             if(weaponOrArmor.ProcSpellID != 0) 
                 existingProc = SkillBase.GetSpellByID(weaponOrArmor.ProcSpellID);
-            
-            if (existingProc != null)
+
+            if (existingProc == null)
             {
-                if (existingProc.SpellType != patternProc.SpellType || existingProc.DamageType != patternProc.DamageType)
-                {
-                    player.Out.SendMessage("This pattern is not compatible with the existing proc.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    return false;
-                }
-                
-                var bestChance = Math.Max(weaponOrArmor.ProcChance, this.ProcChance);
-                var bestDamage = Math.Max(patternProc.Damage, existingProc?.Damage ?? 0);
-                var bestValue = Math.Max(patternProc.Value, existingProc?.Value ?? 0);
-            
-                var matchingSpell = SkillBase.GetSpellByAttributes(patternProc.SpellType, bestDamage, bestValue);
-                
-                if (matchingSpell != null)
-                {
-                    weaponOrArmor.ProcSpellID = matchingSpell.ID;
-                    weaponOrArmor.ProcChance = bestChance;
-                }
-            } else
-            {
-                //if no proc exists
-                if (weaponOrArmor.ProcSpellID == 0)
-                {
-                    weaponOrArmor.ProcSpellID = this.ProcSpellID;
-                    weaponOrArmor.ProcChance = this.ProcChance;
-                }
-                else
-                {
-                    player.Out.SendMessage("This item already has a proc applied.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    return false;
-                }
+                player.Out.SendMessage("Could not find a valid proc to upgrade.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
             }
 
-            player.Out.SendMessage($"{patternProc?.Name} proc applied to {weaponOrArmor?.Name}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            var lowUpgradeChance = 15;
+            var highUpgradeChance = 1;
+
+            if (Name.Contains("rare", StringComparison.CurrentCultureIgnoreCase))
+            {
+                lowUpgradeChance = 50;
+                highUpgradeChance = 10;
+            }
             
+            List<int> optionsToUpgrade = new List<int>();
+            //1 = proc chance, 2 = damage, 3 = value
+            if (weaponOrArmor.ProcChance != 0 && weaponOrArmor.ProcChance < 12) optionsToUpgrade.Add(1);
+            if (existingProc.Damage != 0 && existingProc.Damage < BlackthornPatternHelper.GetMaxDamageForSpellType(existingProc.SpellType)) optionsToUpgrade.Add(2);
+            //use absolute value check for lifedrain since it uses negative value key
+            if (existingProc.Value != 0 && (existingProc.SpellType == eSpellType.Lifedrain ? Math.Abs(existingProc.Value) : existingProc.Value) < BlackthornPatternHelper.GetMaxValueForSpellType(existingProc.SpellType)) optionsToUpgrade.Add(3);
+
+            if (optionsToUpgrade.Count < 1)
+            {
+                player.Out.SendMessage("This item is already at the maximum upgrade level.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+            
+            var upgradeInterval = existingProc.SpellType is eSpellType.DamageAdd or eSpellType.DamageShield ? 0.1 : 1;
+            if(existingProc.SpellType == eSpellType.Lifedrain) upgradeInterval *= -1;
+            
+            int selectedOption = optionsToUpgrade[Util.Random(0, optionsToUpgrade.Count - 1)];
+            Spell newProc = null;
+            switch (selectedOption)
+            {
+                case 1:
+                    if (Util.Chance(highUpgradeChance))
+                    {
+                        weaponOrArmor.ProcChance = 12;
+                    }
+                    else if (Util.Chance(lowUpgradeChance))
+                    {
+                        weaponOrArmor.ProcChance = 11;
+                    }
+                    break;
+                case 2:
+                    newProc = SkillBase.GetSpellByAttributes(existingProc.SpellType, existingProc.Damage + upgradeInterval, existingProc.Value);
+                    break;
+                case 3:
+                    newProc = SkillBase.GetSpellByAttributes(existingProc.SpellType, existingProc.Damage, existingProc.Value + upgradeInterval);
+                    break;
+            } 
+            
+            if(newProc == null)
+            {
+                player.Out.SendMessage("Could not find a valid proc to upgrade.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+            
+            weaponOrArmor.ProcSpellID = newProc.ID;
+
+            player.Out.SendMessage($"{newProc?.Name} proc applied to {weaponOrArmor?.Name}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             
             player.Inventory.RemoveItem(this);
             GameServer.Database.SaveObject(weaponOrArmor);
@@ -724,4 +729,78 @@ namespace DOL.GS
         }
     }
 
+    public static class BlackthornPatternHelper
+    {
+        public static double GetMaxDamageForSpellType(eSpellType spellType, bool AoE = false)
+        {
+            switch (spellType)
+            {
+                case eSpellType.DirectDamage:
+                    if (AoE)
+                        return 91;
+                    return 101;
+                case eSpellType.Lifedrain:
+                    return 71;
+                case eSpellType.DamageOverTime:
+                    return 70;
+                case eSpellType.DamageShield:
+                    return 8.9;
+                case eSpellType.DamageAdd:
+                    return 11.9;
+                case eSpellType.AblativeArmor:
+                    return 50;
+                case eSpellType.Heal:
+                    return 0;
+                case eSpellType.EnduranceHeal:
+                    return 0;
+                case eSpellType.PowerHeal:
+                    return 0;
+                case eSpellType.CombatSpeedBuff:
+                    return 0;
+                case eSpellType.HealthRegenBuff:
+                    return 0;
+                case eSpellType.DexterityQuicknessDebuff:
+                    return 0;
+                case eSpellType.StrengthConstitutionDebuff:
+                    return 0;
+                default:
+                    return 0;
+            }
+        }
+        
+        public static double GetMaxValueForSpellType(eSpellType spellType)
+        {
+            switch (spellType)
+            {
+                case eSpellType.DirectDamage:
+                    return 0;
+                case eSpellType.Lifedrain:
+                    return 100;
+                case eSpellType.DamageOverTime:
+                    return 0;
+                case eSpellType.DamageShield:
+                    return 0;
+                case eSpellType.DamageAdd:
+                    return 0;
+                case eSpellType.AblativeArmor:
+                    return 115;
+                case eSpellType.Heal:
+                    return 91;
+                case eSpellType.EnduranceHeal:
+                    return 80;
+                case eSpellType.PowerHeal:
+                    return 95;
+                case eSpellType.CombatSpeedBuff:
+                    return 23;
+                case eSpellType.HealthRegenBuff:
+                    return 57;
+                case eSpellType.DexterityQuicknessDebuff:
+                    return 61;
+                case eSpellType.StrengthConstitutionDebuff:
+                    return 61;
+                default:
+                    return 0;
+            }
+        }
+    }
 }
