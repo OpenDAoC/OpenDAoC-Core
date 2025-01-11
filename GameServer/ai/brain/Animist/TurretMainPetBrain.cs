@@ -141,7 +141,7 @@ public class TurretMainPetBrain : TurretBrain
             if (Owner.IsControlledNPC(npc))
             {
                 npc.Die(Owner);
-                if(Owner is GamePlayer p) p.Out.SendMessage($"{this.Body.Name} absorbs the natural energy of {npc.Name}", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                if(Owner is GamePlayer p) p.Out.SendMessage($"{this.Body.Name} absorbs the essence of {npc.Name}!", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
             }
         }
     }
