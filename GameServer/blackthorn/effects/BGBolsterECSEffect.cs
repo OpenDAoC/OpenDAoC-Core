@@ -256,7 +256,7 @@ namespace DOL.GS
             }
             foreach (var kvp in givenBuffBonus4Bonuses)
             {
-                OwnerPlayer.BuffBonusCategory4[(int)kvp.Key] -= kvp.Value;
+                OwnerPlayer.OtherBonus[(int)kvp.Key] -= kvp.Value;
             }
             /*
             int maxItemBonus = (int)(GamePlayer.BOLSTER_LEVEL * 1.5);

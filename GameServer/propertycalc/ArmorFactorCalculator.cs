@@ -46,8 +46,8 @@ namespace DOL.GS.PropertyCalc
                 int armorFactor = Math.Min((int) (living.LevelToUse * 1.875), living.SpecBuffBonusCategory[(int) property]);
                 armorFactor -= Math.Abs(living.DebuffCategory[(int) property]);
                 armorFactor += Math.Min(living.LevelToUse, living.ItemBonus[(int) property]);
-                armorFactor += living.BuffBonusCategory4[(int) property];
-                armorFactor += living.BlackthornCategory[(int)property];
+                armorFactor += living.OtherBonus[(int) property];
+                armorFactor += living.BlackthornCategory[(int)property]; // [BT] Use custom category.
                 return armorFactor;
             }
 
@@ -60,7 +60,7 @@ namespace DOL.GS.PropertyCalc
 
                 armorFactor += living.SpecBuffBonusCategory[(int) property];
                 armorFactor -= Math.Abs(living.DebuffCategory[(int) property]);
-                armorFactor += living.BuffBonusCategory4[(int) property];
+                armorFactor += living.OtherBonus[(int) property];
                 return armorFactor;
             }
 

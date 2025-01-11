@@ -10,67 +10,34 @@ namespace DOL.GS.PropertyCalc
 
         public override int CalcValue(GameLiving living, eProperty property)
         {
-            int propertyIndex = (int) property;
-
-            // Necromancer pets receive resistances from Avoidance of Magic.
-            GameLiving livingToCheck;
-            if (living is NecromancerPet necroPet && necroPet.Owner is GamePlayer playerOwner)
-                livingToCheck = playerOwner;
-            else
-                livingToCheck = living;
-
-            // Abilities/racials/debuffs.
-            int debuff = Math.Abs(living.DebuffCategory[propertyIndex]) + Math.Abs(living.SpecDebuffCategory[propertyIndex]);
-            int abilityBonus = livingToCheck.AbilityBonus[propertyIndex];
-            int racialBonus = SkillBase.GetRaceResist(living.Race, (eResist)property);
-
-            // Items and buffs.
-            int itemBonus = CalcValueFromItems(living, property);
-            int buffBonus = CalcValueFromBuffs(living, property);
-
-            switch (property)
-            {
-                case eProperty.Resist_Body:
-                case eProperty.Resist_Cold:
-                case eProperty.Resist_Energy:
-                case eProperty.Resist_Heat:
-                case eProperty.Resist_Matter:
-                case eProperty.Resist_Spirit:
-                case eProperty.Resist_Natural:
-                {
-                    debuff += Math.Abs(living.DebuffCategory[eProperty.MagicAbsorption]);
-                    abilityBonus += living.AbilityBonus[eProperty.MagicAbsorption];
-                    buffBonus += living.BaseBuffBonusCategory[eProperty.MagicAbsorption];
-                    break;
-                }
-            }
-
-            buffBonus -= Math.Abs(debuff);
-
-            if (buffBonus < 0 && living is GamePlayer)
-            {
-                itemBonus += buffBonus / 2;
-                buffBonus = 0;
-            }
-
-            int result = itemBonus + buffBonus + abilityBonus + racialBonus;
-
-            if (living is GameNPC)
-            {
-                double resistanceFromConstitution = StatCalculator.CalculateBuffContributionToAbsorbOrResist(living, eProperty.Constitution) / 8;
-                result += (int) ((100 - result) * resistanceFromConstitution);
-            }
-
-            // Add up and apply hardcap.
-            return Math.Min(result, HardCap);
+            return CalcValueInternal(living, property, false);
         }
 
         public override int CalcValueBase(GameLiving living, eProperty property)
         {
-            int propertyIndex = (int)property;
-            int debuff = Math.Abs(living.DebuffCategory[propertyIndex]) + Math.Abs(living.SpecDebuffCategory[propertyIndex]);
-            int racialBonus = (living is GamePlayer) ? SkillBase.GetRaceResist((living as GamePlayer).Race, (eResist)property) : 0;
+            return CalcValueInternal(living, property, true);
+        }
+
+        private int CalcValueInternal(GameLiving living, eProperty property, bool forCrowdControlDuration)
+        {
+            int propertyIndex = (int) property;
+
+            // Necromancer pets receive resistances from Avoidance of Magic and other active RAs.
+            GameLiving livingToCheck;
+
+            if (living is NecromancerPet necroPet && necroPet.Owner is GamePlayer playerOwner)
+                livingToCheck = playerOwner;
+            else
+                livingToCheck = living;
+
             int itemBonus = CalcValueFromItems(living, property);
+            int abilityBonus = livingToCheck.AbilityBonus[propertyIndex]; // Applied as secondary resists.
+
+            // Ability bonuses are taken into account for crowd control duration unless they're put in `OtherBonus`.
+            if (!forCrowdControlDuration)
+                abilityBonus += livingToCheck.OtherBonus[propertyIndex];
+
+            int racialBonus = SkillBase.GetRaceResist(living.Race, (eResist) property);
             int buffBonus = CalcValueFromBuffs(living, property);
 
             switch (property)
@@ -83,32 +50,37 @@ namespace DOL.GS.PropertyCalc
                 case eProperty.Resist_Spirit:
                 case eProperty.Resist_Natural:
                 {
-                    debuff += Math.Abs(living.DebuffCategory[eProperty.MagicAbsorption]);
-                    buffBonus += living.BaseBuffBonusCategory[eProperty.MagicAbsorption];
+                    abilityBonus += livingToCheck.AbilityBonus[eProperty.MagicAbsorption];
+
+                    if (!forCrowdControlDuration)
+                        abilityBonus += livingToCheck.OtherBonus[eProperty.MagicAbsorption];
+
                     break;
                 }
             }
 
-            buffBonus -= Math.Abs(debuff);
+            int result = itemBonus + buffBonus; // Primary resists.
+            result += (int) ((1 - result * 0.01) * abilityBonus); // Secondary resists.
 
-            if (living is GamePlayer && buffBonus < 0)
+            // Treat NPC resists from constitution buffs as another layer of resists for now.
+            if (living is GameNPC)
             {
-                itemBonus += buffBonus / 2;
-                buffBonus = 0;
-
-                if (itemBonus < 0)
-                    itemBonus = 0;
+                double resistanceFromConstitution = StatCalculator.CalculateBuffContributionToAbsorbOrResist(living, eProperty.Constitution) / 8 * 100;
+                result += (int) ((1 - result * 0.01) * resistanceFromConstitution);
             }
 
-            return Math.Min(itemBonus + buffBonus + racialBonus, HardCap);
+            // http://www.postcount.net/forum/showthread.php?192979-Primary-Secondary-and-Tertiary-resist-graphs-plus-racial-resist-oddities
+            result += racialBonus;
+            return Math.Min(result, HardCap);
         }
 
         /// <summary>
-        /// Calculate modified resists from buffs only.
+        /// Calculate modified resists from buffs and debuffs.
         /// </summary>
         public override int CalcValueFromBuffs(GameLiving living, eProperty property)
         {
-            // Necromancer pets receive resistances from The Empty Mind.
+            int propertyIndex = (int) property;
+
             GameLiving livingToCheck;
 
             if (living is NecromancerPet necroPet && necroPet.Owner is GamePlayer playerOwner)
@@ -116,10 +88,32 @@ namespace DOL.GS.PropertyCalc
             else
                 livingToCheck = living;
 
-            int buffBonus = living.BaseBuffBonusCategory[(int)property] + living.BuffBonusCategory4[(int)property];
-            int RACalcHolder = livingToCheck is GameNPC ? buffBonus : Math.Min(buffBonus, BuffBonusCap);
+            int buff = living.BaseBuffBonusCategory[propertyIndex] + living.SpecBuffBonusCategory[propertyIndex];
+            buff = livingToCheck is GameNPC ? buff : Math.Min(buff, BuffBonusCap);
+            int debuff = Math.Abs(living.DebuffCategory[property]) + Math.Abs(living.SpecDebuffCategory[property]);
 
-            return RACalcHolder + livingToCheck.SpecBuffBonusCategory[(int)property];
+            switch (property)
+            {
+                case eProperty.Resist_Body:
+                case eProperty.Resist_Cold:
+                case eProperty.Resist_Energy:
+                case eProperty.Resist_Heat:
+                case eProperty.Resist_Matter:
+                case eProperty.Resist_Spirit:
+                case eProperty.Resist_Natural:
+                {
+                    buff += living.BaseBuffBonusCategory[eProperty.MagicAbsorption] + living.SpecBuffBonusCategory[eProperty.MagicAbsorption];
+                    debuff += Math.Abs(living.DebuffCategory[eProperty.MagicAbsorption]);
+                    break;
+                }
+            }
+
+            buff -= Math.Abs(debuff);
+
+            if (buff < 0 && living is GamePlayer)
+                buff /= 2;
+
+            return buff;
         }
 
         /// <summary>
