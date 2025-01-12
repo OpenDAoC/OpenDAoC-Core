@@ -645,7 +645,8 @@ namespace DOL.GS
                     {
                         output.Add("- Spell Not Found: " + ProcSpellID);
                     }
-
+                    
+                    output = WriteProcChances(output, client);
                     output.Add(" ");
                 }
                 #endregion
@@ -684,7 +685,8 @@ namespace DOL.GS
                     {
                         output.Add("- Spell Not Found: " + ProcSpellID1);
                     }
-
+                    
+                    output = WriteProcChances(output, client);
                     output.Add(" ");
                 }
                 #endregion
@@ -851,6 +853,16 @@ namespace DOL.GS
                 output.Add(" ");
                 
             }
+        }
+        
+        private List<string> WriteProcChances(List<string> output, GameClient client)
+        {
+            output.Add(" ");
+            output.Add("Base Proc Chance: " + (ProcChance > 0 ? ProcChance : 10) + "%");
+            if(Object_Type <= (int)eObjectType._LastWeapon)
+                output.Add("Actual Proc Chance: " + (client.Player.CalculateRealProcChanceForWeapon(this) * 100).ToString("0.00") + "% (calculated from weapon speed)");
+
+            return output;
         }
 
         public double GetTotalUtility()
