@@ -455,7 +455,7 @@ namespace DOL.GS
                     break;
                 case 3:
                     var newValue = BlackthornPatternHelper.GenerateUpgradeForSpellType(existingProc.SpellType, isRare, existingProc.Radius > 0);
-                    if (newValue <= existingProc.Damage)
+                    if (newValue <= existingProc.Value)
                     {
                         player.Out.SendMessage("Tried to upgrade Value but found only weaker values.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                         ConsumePattern(player, weaponOrArmor);
