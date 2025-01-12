@@ -10,9 +10,6 @@ namespace DOL.GS
         {
             base.OnStartEffect();
 
-            if (OwnerPlayer != null && OwnerPlayer.SelfBuffChargeIDs.Contains(SpellHandler.Spell.ID))
-                OwnerPlayer.ActiveBuffCharges++;
-
             if (EffectType is eEffect.MovementSpeedBuff)
             {
                 if (!Owner.IsStealthed)
@@ -47,9 +44,6 @@ namespace DOL.GS
         {
             base.OnStopEffect();
 
-            if (OwnerPlayer != null && OwnerPlayer.SelfBuffChargeIDs.Contains(SpellHandler.Spell.ID))
-                OwnerPlayer.ActiveBuffCharges--;
-
             if (EffectType is eEffect.MovementSpeedBuff)
             {
                 Owner.BuffBonusMultCategory1.Remove((int) eProperty.MaxSpeed, EffectType);
@@ -68,6 +62,18 @@ namespace DOL.GS
             // "{0} loses their graceful edge.""
             OnEffectExpiresMsg(Owner, true, false, true);
             IsBuffActive = false;
+        }
+        
+        public override bool IsBetterThan(ECSGameSpellEffect effect)
+        {
+            if (EffectType is eEffect.EnduranceRegenBuff 
+                && (OwnerPlayer.StatBuffChargeIDs.Contains(effect.SpellHandler.Spell.ID) 
+                    || OwnerPlayer.SecondaryBuffChargeIDs.Contains(effect.SpellHandler.Spell.ID)))
+            {
+                return true;
+            }
+            
+            return base.IsBetterThan(effect);
         }
     }
 }
