@@ -166,7 +166,7 @@ namespace DOL.GS
                     return false;
                 }
 
-                return HandleProcPattern(player, targetItem);
+                return HandleProcOrChargeUpgrade(player, targetItem);
 
             }
 
@@ -178,13 +178,13 @@ namespace DOL.GS
                     return false;
                 }
 
-                if(this.SpellID == 0 || this.MaxCharges == 0)             
+                if(this.SpellID == 0)             
                 {
                     player.Out.SendMessage("This pattern has no valid charges.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     return false;
                 }
 
-                return HandleChargePattern(player, targetItem);
+                return HandleProcOrChargeUpgrade(player, targetItem);
             }
             
             if(this is BlackthornPattern_Skin)
@@ -338,7 +338,7 @@ namespace DOL.GS
             return true;
         }
 
-        private bool HandleProcPattern(GamePlayer player, DbInventoryItem targetItem)
+        private bool HandleProcOrChargeUpgrade(GamePlayer player, DbInventoryItem targetItem)
         {
             var weaponOrArmor = targetItem as GameInventoryItem;
             if (weaponOrArmor == null) return false;
@@ -354,16 +354,23 @@ namespace DOL.GS
             }
 
             bool isRare = false;
-            
-            var lowUpgradeChance = 15;
-            var highUpgradeChance = 1;
+            bool isProc = this is BlackthornPattern_Proc;
+            bool isCharge = this is BlackthornPattern_Charge;
 
             if (Name.Contains("rare", StringComparison.CurrentCultureIgnoreCase))
                 isRare = true;
-            
+
             List<int> optionsToUpgrade = new List<int>();
-            //1 = proc chance, 2 = damage, 3 = value
-            if (weaponOrArmor.ProcChance != 0 && weaponOrArmor.ProcChance < 12) optionsToUpgrade.Add(1);
+            //1 = proc chance/max charge , 2 = damage, 3 = value
+            if (isProc)
+            {
+                if (weaponOrArmor.ProcChance < 12) optionsToUpgrade.Add(1);   
+            } 
+            if (isCharge)
+            {
+                if(weaponOrArmor.MaxCharges != 0 && weaponOrArmor.MaxCharges < 20) optionsToUpgrade.Add(1);
+            }
+            
             if (existingProc.Damage != 0 && existingProc.Damage < BlackthornPatternHelper.GetMaxDamageForSpellType(existingProc.SpellType)) optionsToUpgrade.Add(2);
             //use absolute value check for lifedrain since it uses negative value key
             if (existingProc.Value != 0 && (existingProc.SpellType == eSpellType.Lifedrain ? Math.Abs(existingProc.Value) : existingProc.Value) < BlackthornPatternHelper.GetMaxValueForSpellType(existingProc.SpellType)) optionsToUpgrade.Add(3);
@@ -374,96 +381,113 @@ namespace DOL.GS
                 return false;
             }
             
-            var upgradeInterval = existingProc.SpellType is eSpellType.DamageAdd or eSpellType.DamageShield ? 0.1 : 1;
-            if(existingProc.SpellType == eSpellType.Lifedrain) upgradeInterval *= -1;
-            
             int selectedOption = optionsToUpgrade[Util.Random(0, optionsToUpgrade.Count - 1)];
-            Spell newProc = null;
+            
+            player.Out.SendMessage($"Attempting to upgrade: {(selectedOption == 1 ? "Chance/Charge" : selectedOption == 2 ? "Damage" : "Value")}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            
+            Spell newSpell = null;
             switch (selectedOption)
             {
                 case 1:
+                    var lowUpgradeChance = 15;
+                    var highUpgradeChance = 1;
                     if (isRare)
                     {
                         lowUpgradeChance = 50;
                         highUpgradeChance = 10;
                     }
-                    if (Util.Chance(highUpgradeChance))
+                    
+                    if (isProc)
                     {
-                        weaponOrArmor.ProcChance = 12;
+
+                        if (Util.Chance(highUpgradeChance))
+                        {
+                            weaponOrArmor.ProcChance = 12;
+                            player.Out.SendMessage("Proc chance upgraded to 12%.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        }
+                            
+                        
+                        else if (Util.Chance(lowUpgradeChance) && weaponOrArmor.ProcChance < 11)
+                        {
+                            weaponOrArmor.ProcChance = 11;
+                            player.Out.SendMessage("Proc chance upgraded to 11%.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        }
+                        else
+                        {
+                            player.Out.SendMessage("Tried to upgrade proc chance but found only weaker values.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            ConsumePattern(player, weaponOrArmor);
+                            return true;
+                        }
+                        
+                        
                     }
-                    else if (Util.Chance(lowUpgradeChance))
+                    
+                    if(isCharge)
                     {
-                        weaponOrArmor.ProcChance = 11;
+                        if (Util.Chance(highUpgradeChance))
+                        {
+                            weaponOrArmor.MaxCharges = 20;
+                            player.Out.SendMessage("Max charges upgraded to 20.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        }
+                        
+                        else if (Util.Chance(lowUpgradeChance))
+                        {
+                            weaponOrArmor.MaxCharges = 15;
+                            player.Out.SendMessage("Max charges upgraded to 15.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        }
+                        else
+                        {
+                            player.Out.SendMessage("Tried to upgrade max charges but found only weaker values.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            ConsumePattern(player, weaponOrArmor);
+                            return true;
+                        }
                     }
                     break;
                 case 2:
-                    double maxDamage = BlackthornPatternHelper.GetMaxDamageForSpellType(existingProc.SpellType);
-                    double newDamage = GenerateWeightedRandom(existingProc.Damage, maxDamage, upgradeInterval, isRare);
-                    newProc = SkillBase.GetSpellByAttributes(existingProc.SpellType, existingProc.Damage + upgradeInterval, existingProc.Value);
+                    var newDamage = BlackthornPatternHelper.GenerateUpgradeForSpellType(existingProc.SpellType, isRare, existingProc.Radius > 0);
+                    if (newDamage <= existingProc.Damage)
+                    {
+                        player.Out.SendMessage("Tried to upgrade damage but found only weaker values.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        ConsumePattern(player, weaponOrArmor);
+                        return true;
+                    }
+                    newSpell = SkillBase.GetSpellByAttributes(existingProc.SpellType, newDamage, existingProc.Value);
                     break;
                 case 3:
-                    double maxValue = BlackthornPatternHelper.GetMaxValueForSpellType(existingProc.SpellType);
-                    double newValue = GenerateWeightedRandom(existingProc.Value, maxValue, upgradeInterval, isRare);
-                    newProc = SkillBase.GetSpellByAttributes(existingProc.SpellType, existingProc.Damage, existingProc.Value + upgradeInterval);
+                    var newValue = BlackthornPatternHelper.GenerateUpgradeForSpellType(existingProc.SpellType, isRare, existingProc.Radius > 0);
+                    if (newValue <= existingProc.Damage)
+                    {
+                        player.Out.SendMessage("Tried to upgrade Value but found only weaker values.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        ConsumePattern(player, weaponOrArmor);
+                        return true;
+                    }
+                    newSpell = SkillBase.GetSpellByAttributes(existingProc.SpellType, existingProc.Damage, newValue);
                     break;
             } 
             
-            if(newProc == null)
+            if(newSpell == null && selectedOption != 1)
             {
-                player.Out.SendMessage("Could not find a valid proc to upgrade.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage("Could not find a valid spell to upgrade.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return false;
             }
             
-            weaponOrArmor.ProcSpellID = newProc.ID;
+            if(newSpell != null)
+                weaponOrArmor.ProcSpellID = newSpell.ID;
 
-            player.Out.SendMessage($"{newProc?.Name} proc applied to {weaponOrArmor?.Name}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            //make the final output better
+            player.Out.SendMessage($"{newSpell?.Name} applied to {weaponOrArmor?.Name}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             
+            ConsumePattern(player, weaponOrArmor);
+            return true;
+        }
+
+        private void ConsumePattern(GamePlayer player, GameInventoryItem weaponOrArmor)
+        {
             player.Inventory.RemoveItem(this);
             GameServer.Database.SaveObject(weaponOrArmor);
             player.Inventory.SaveIntoDatabase(player.InternalID);
-            return true;
         }
 
-        private bool HandleChargePattern(GamePlayer player, DbInventoryItem targetItem)
-        {
-            var playerItem = targetItem as GameInventoryItem;
-            if (playerItem == null) return false;
-
-            var spell = SkillBase.GetSpellByID(this.SpellID);
-            if(spell == null)
-            {
-                player.Out.SendMessage("This pattern is not associated with a valid spell.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                return false;
-            }
-
-            if (playerItem.SpellID == this.SpellID)
-            {
-                if (this.MaxCharges > playerItem.MaxCharges)
-                {
-                    playerItem.MaxCharges = this.MaxCharges;
-                }
-            } else
-            {
-                if (playerItem.SpellID == 0)
-                {
-                    playerItem.SpellID = this.SpellID;
-                    playerItem.MaxCharges = this.MaxCharges;
-                    playerItem.Charges = MaxCharges;
-                } else
-                {
-                    player.Out.SendMessage("This item already has a charge applied.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    return false;
-                }
-            }
-            
-            player.Out.SendMessage($"{spell?.Name} charge applied to {playerItem?.Name}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-           
-            player.Inventory.RemoveItem(this);
-            GameServer.Database.SaveObject(playerItem);
-            player.Inventory.SaveIntoDatabase(player.InternalID);
-            return true;
-        }
-        
         private bool HandleSkinPattern(GamePlayer player, DbInventoryItem targetItem)
         {
             var playerItem = targetItem as GameInventoryItem;
@@ -561,44 +585,6 @@ namespace DOL.GS
             GameServer.Database.SaveObject(playerItem);
             player.Inventory.SaveIntoDatabase(player.InternalID);
             return true;
-        }
-        
-        private static double GenerateWeightedRandom(double lowerBound, double upperBound, double upgradeInterval, bool isRare)
-        {
-            Random rand = new Random();
-            int intervals = (int)((upperBound - lowerBound) / upgradeInterval) + 1;
-            double[] commonProbabilities = new double[intervals];
-            double[] rareProbabilities = new double[intervals];
-
-            // Define the desired distribution percentages
-            double[] desiredCommonPercentages = { 0.40, 0.32, 0.19, 0.06, 0.02, 0.01 };
-            double[] desiredRarePercentages = { 0.10, 0.23, 0.35, 0.20, 0.08, 0.04 };
-
-            // Scale the desired percentages to fit the number of intervals
-            for (int i = 0; i < intervals; i++)
-            {
-                commonProbabilities[i] = desiredCommonPercentages[i % desiredCommonPercentages.Length];
-                rareProbabilities[i] = desiredRarePercentages[i % desiredRarePercentages.Length];
-            }
-
-            double[] probabilities = isRare ? rareProbabilities : commonProbabilities;
-
-            double randomValue = rand.NextDouble();
-            double cumulativeProbability = 0.0;
-            double value = lowerBound;
-
-            //good enough
-            for (int i = 0; i < probabilities.Length; i++)
-            {
-                cumulativeProbability += probabilities[i];
-                if (randomValue <= cumulativeProbability)
-                {
-                    value = lowerBound + i * upgradeInterval;
-                    break;
-                }
-            }
-
-            return value;
         }
     }
 
@@ -848,5 +834,109 @@ namespace DOL.GS
                     return 0;
             }
         }
+        
+        public static double GenerateWeightedRandom(double lowerBound, double upperBound, double[] probabilities)
+        {
+            Random rand = new Random();
+            double randomValue = rand.NextDouble();
+            double cumulativeProbability = 0.0;
+            double value = lowerBound;
+            double interval = (upperBound - lowerBound) / (probabilities.Length - 1);
+
+            for (int i = 0; i < probabilities.Length; i++)
+            {
+                cumulativeProbability += probabilities[i];
+                if (randomValue <= cumulativeProbability)
+                {
+                    value = lowerBound + i * interval;
+                    break;
+                }
+            }
+
+            return value;
+        }
+
+        public static double GenerateUpgradeForSpellType(eSpellType spellType, bool isRare, bool AoE = false)
+        {
+            var lowerbound = 0.0;
+            var upperbound = 0.0;
+            var arrayToUse = isRare ? RareUpgradeArray : CommonUpgradeArray;
+            
+            switch (spellType)
+            {
+                case eSpellType.DirectDamage:
+                    if (AoE)
+                    {
+                        lowerbound = 86;
+                        upperbound = 91;
+                    }
+                    else
+                    {
+                        lowerbound = 96;
+                        upperbound = 101;
+                    }
+                    break;
+                case eSpellType.Lifedrain:
+                    lowerbound = 66;
+                    upperbound  = 71;
+                    break;
+                case eSpellType.DamageOverTime:
+                    lowerbound = 65;
+                    upperbound = 70;
+                    break;
+                case eSpellType.DamageShield:
+                    arrayToUse = isRare ? [0.05, 0.08, 0.10, 0.18, 0.24, 0.15, 0.10, 0.07, 0.03] : [0.27, 0.22, 0.18, 0.15, 0.07, 0.05, 0.03, 0.02, 0.01];
+                    lowerbound = 8.1;
+                    upperbound = 8.9;
+                    break;
+                case eSpellType.DamageAdd:
+                    lowerbound = 11.4;
+                    upperbound = 11.9;
+                    break;
+                case eSpellType.AblativeArmor:
+                    lowerbound = 101;
+                    upperbound = 115;
+                    arrayToUse = isRare ? [0.01, 0.03, 0.04, 0.05, 0.06, 0.08, 0.10, 0.12, 0.12, 0.11, 0.10, 0.07, 0.05, 0.04, 0.02] : [0.05, 0.07, 0.09, 0.11, 0.12, 0.11, 0.10, 0.09, 0.08, 0.07, 0.04, 0.03, 0.02, 0.01, 0.01];
+                    break;
+                case eSpellType.Heal:
+                    lowerbound = 86;
+                    upperbound = 91;
+                    break;
+                case eSpellType.EnduranceHeal:
+                    lowerbound = 71;
+                    upperbound = 80;
+                    arrayToUse = isRare ? [.22,.21,.18,.15,.09,.05,.04,.03,.02,.01] : [.05,.08,.1,.16,.18,.15,.12,.09,.04,.03];
+                    break;
+                case eSpellType.PowerHeal:
+                    lowerbound = 86;
+                    upperbound = 95;
+                    arrayToUse = isRare ? [.22,.21,.18,.15,.09,.05,.04,.03,.02,.01] : [.05,.08,.1,.16,.18,.15,.12,.09,.04,.03];
+                    break;
+                case eSpellType.CombatSpeedBuff:
+                    lowerbound = 21;
+                    upperbound = 23;
+                    arrayToUse = isRare ? [.1,.75,.15] : [.82,.15,.03];
+                    break;
+                case eSpellType.HealthRegenBuff:
+                    lowerbound = 52;
+                    upperbound = 57;
+                    break;
+                case eSpellType.DexterityQuicknessDebuff:
+                    lowerbound = 57;
+                    upperbound = 61;
+                    arrayToUse = isRare ? [.05, .17, .5, .2, .08] : [.4, .33, .19, .06, .02];
+                    break;
+                case eSpellType.StrengthConstitutionDebuff:
+                    lowerbound = 57;
+                    upperbound = 61;
+                    arrayToUse = isRare ? [.05, .17, .5, .2, .08] : [.4, .33, .19, .06, .02];
+                    break;
+            }
+
+            return GenerateWeightedRandom(lowerbound, upperbound, arrayToUse);
+        }
+
+        private static readonly double[] CommonUpgradeArray = {0.40, 0.32, 0.19, 0.06, 0.02, 0.01};
+        private static readonly double[] RareUpgradeArray = {0.10, 0.23, 0.35, 0.20, 0.08, 0.04};
     }
 }

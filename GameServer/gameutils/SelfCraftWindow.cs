@@ -325,7 +325,7 @@ namespace DOL.GS
                         }
                     }
                 }
-                if (skill == null)
+                if (skill == null && !m_owner.TradeWindow.TradeItems.All(item => item is BlackthornPattern))
                 {
 					if (m_owner.CraftingPrimarySkill == eCraftingSkill.BasicCrafting)
 					{
