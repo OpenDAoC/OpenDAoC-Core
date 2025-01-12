@@ -17,6 +17,12 @@ namespace DOL.GS.Spells
 
         public override bool CheckBeginCast(GameLiving selectedTarget)
         {
+            if (Caster.ControlledBrain is {IsMainPet: true} && Caster.ControlledBrain.WalkState != eWalkState.Stay)
+            {
+                MessageToCaster("Your main pet has awakened and you cannot focus on controlling lesser turrets at this time.", eChatType.CT_SpellResisted);
+                return false;
+            }
+			
             int nCount = 0;
 
             Region rgn = WorldMgr.GetRegion(Caster.CurrentRegion.ID);

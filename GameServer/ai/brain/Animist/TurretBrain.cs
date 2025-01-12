@@ -13,7 +13,7 @@ namespace DOL.AI.Brain
         {
             _defensiveSpellTargets = new();
         }
-
+        
         public override int AggroRange => (Body as TurretPet).TurretSpell.Range;
 
         public override bool CheckSpells(eCheckSpellType type)

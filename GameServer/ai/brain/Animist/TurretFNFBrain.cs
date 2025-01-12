@@ -8,7 +8,7 @@ namespace DOL.AI.Brain
     public class TurretFNFBrain : TurretBrain
     {
         private List<GameLiving> _filteredAggroList = [];
-
+        
         public TurretFNFBrain(GameLiving owner) : base(owner) { }
 
         protected override bool CheckLosBeforeCastingOffensiveSpells => Properties.CHECK_LOS_BEFORE_AGGRO_FNF;
@@ -16,7 +16,6 @@ namespace DOL.AI.Brain
         public override void Think()
         {
             CheckProximityAggro();
-
             if (!CheckSpells(eCheckSpellType.Offensive))
                 CheckSpells(eCheckSpellType.Defensive);
         }
