@@ -9,9 +9,9 @@
       "type": "coreclr",
       "request": "launch",
       "preLaunchTask": "build",
-      "program": "${workspaceFolder}/Net5/Debug/DOLServer.dll",
+      "program": "${workspaceFolder}/Debug/CoreServer.dll",
       "args": [],
-      "cwd": "${workspaceFolder}/Net5",
+      "cwd": "${workspaceFolder}",
       "console": "internalConsole",
       "stopAtEntry": false
     },
