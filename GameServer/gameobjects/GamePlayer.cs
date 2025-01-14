@@ -6647,11 +6647,20 @@ namespace DOL.GS
             {
                 ((GamePlayer)killer).Out.SendMessage(LanguageMgr.GetTranslation(((GamePlayer)killer).Client.Account.Language, "GamePlayer.Die.YouKilled", GetName(0, false)), eChatType.CT_PlayerDied, eChatLoc.CL_SystemWindow);
                 ((GamePlayer)killer).Out.SendMessage(playerMessage, messageType, eChatLoc.CL_SystemWindow);
-                ParticipationService.DiesToPlayer(this as BTPlayer);
+                if(killer.CurrentZone.ID == 299)
+                    ThidrankiParticipationService.DiesToPlayer(this as BTPlayer);
+                else if (killer.CurrentZone.IsRvR && !killer.CurrentZone.IsBG)
+                    FrontierParticipationService.DiesToPlayer(killer as BTPlayer, this as BTPlayer);
             }
-            
-            if(killer is GameKeepGuard && killer.CurrentZone is {ID: 299})
-                ParticipationService.DiesToGuard(this as BTPlayer);
+
+            if (killer is GameKeepGuard)
+            {
+                if(killer.CurrentZone is {ID: 299})
+                    ThidrankiParticipationService.DiesToGuard(this as BTPlayer);
+                else if (CurrentZone.IsRvR && !CurrentZone.IsBG) 
+                    FrontierParticipationService.DiesToGuard(this as BTPlayer); //register participation
+                    
+            } 
 
             List<GamePlayer> players;
 

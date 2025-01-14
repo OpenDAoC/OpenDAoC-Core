@@ -14,20 +14,10 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace DOL.GS
 {
-    public enum eParticipationType
-    {
-        Player,
-        Lord,
-        Guard,
-        Mob,
-        PlayerDeath,
-        GuardDeath
-    }
-    
-    public class ParticipationService
+    public class ThidrankiParticipationService
     {
         private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
-        private const string SERVICE_NAME = nameof(ParticipationService);
+        private const string SERVICE_NAME = nameof(ThidrankiParticipationService);
         private static long lastAwardTick = 0;
 
         private const int PLAYER_KILL_CONTRIBUTION = 20;

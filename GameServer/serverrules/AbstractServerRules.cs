@@ -1901,7 +1901,10 @@ namespace DOL.GS.ServerRules
 
                 if (expGainPlayer is BTPlayer b)
 				{
-					ParticipationService.PlayerKillsPlayer(b); //register rvr participation
+                    if(b.CurrentZone.ID == 299)
+					    ThidrankiParticipationService.PlayerKillsPlayer(b); //register rvr participation
+                    else if (b.CurrentZone.IsRvR && !b.CurrentZone.IsBG)
+                        FrontierParticipationService.PlayerKillsPlayer(b, killedPlayer as BTPlayer); //register rvr participation
 				}
 
 				double damagePercent = (double) de.Value / totalDamage;

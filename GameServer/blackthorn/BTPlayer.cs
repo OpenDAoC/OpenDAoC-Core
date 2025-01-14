@@ -88,6 +88,11 @@ namespace DOL.GS
             get;
             set;
         }
+        public FrontierParticipant FrontierParticipant
+        {
+            get;
+            set;
+        }
 
         public string FindNPC
         {
@@ -104,6 +109,7 @@ namespace DOL.GS
         {
             WebSocket = new PlayerWebSocket(this);
             ThidParticipant = new ThidParticipant(this); 
+            FrontierParticipant = new FrontierParticipant(this);
         }
 
         private MaxStatsIndexer m_MaxStatsIndexer = new MaxStatsIndexer();
