@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using DOL.GS;
 
@@ -22,9 +23,9 @@ namespace DOL.AI.Brain
 
         public override void Think()
         {
-            base.Think();
             if (Body.InCombatInLast(30000)) return; //give them 30 seconds of grace time after combat
             HandleVisibilityChecks();
+            base.Think();
         }
 
         public bool IsActivePortalGuard = true;
