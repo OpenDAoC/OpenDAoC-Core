@@ -165,6 +165,15 @@ namespace DOL.GS.Commands
 						realmInfo.Add(realmName + " can enter Darkness Falls for another " + TimeSpan.FromMilliseconds(pve).Minutes + "m " + TimeSpan.FromMilliseconds(pve).Seconds + "s");
 				}	
 			}
+            
+            if(FrontierPortalService.NextTick > GameLoop.GameLoopTime)
+            {
+                var portals = FrontierPortalService.NextTick - GameLoop.GameLoopTime;
+                realmInfo.Add("\nNext portal activation in " + TimeSpan.FromMilliseconds(portals).Minutes + "m " + TimeSpan.FromMilliseconds(portals).Seconds + "s");
+                realmInfo.Add($"Hadrian Available: {FrontierPortalService.AlbPrimaryActive} Pennine Available: {FrontierPortalService.AlbSecondaryActive} \n" +
+                              $"Odins Available: {FrontierPortalService.MidPrimaryActive} Jamtland Available: {FrontierPortalService.MidSecondaryActive} \n" +
+                              $"Emain Available: {FrontierPortalService.HibPrimaryActive} Crauchon Available: {FrontierPortalService.HibSecondaryActive}");
+            }
 			
 			realmInfo.Add(" ");
 			realmInfo.Add(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Realm.UseRelicCommand"));
