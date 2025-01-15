@@ -33,7 +33,6 @@ namespace DOL.GS
             
             if (lastAwardTick + AWARD_INTERVAL <= GameLoop.GameLoopTime)
             {
-                Debug($"ParticipationService trying to reward");
                 //Console.WriteLine($"PROCESSING PARTICIPATION AWARDS");
                 // List<Participant> list = EntityManager.UpdateAndGetAll<Participant>(EntityManager.EntityType.Participant, out int lastValidIndex);
                 
@@ -42,7 +41,6 @@ namespace DOL.GS
                 .Select(a => a as BTPlayer)
                 .ToList();
                 
-                Debug($"There are {list.Count} participators");
                 // Remove objects from one sub zone, and add them to another.
                 Parallel.For(0, list.Count, i =>
                 {
@@ -50,8 +48,7 @@ namespace DOL.GS
                     BTPlayer player = list[i];
                     if(player is null) return;
                     FrontierParticipant participant = player.FrontierParticipant;
-
-                    Debug($"rewarding {participant.Participator.Name}");
+                    
                     try
                     {
                         bool rewarded = ProcessAward(participant);
@@ -83,7 +80,7 @@ namespace DOL.GS
         
         public static void Debug(string msg)
         {
-            
+            /*
             log.Info(msg);
             foreach (GamePlayer player in ClientService.GetPlayers())
             {
@@ -92,7 +89,7 @@ namespace DOL.GS
                     player.Out.SendMessage(msg, eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
                 }
             }
-            
+            */
         }
 
         private static bool ProcessAward(FrontierParticipant part)
@@ -152,7 +149,6 @@ namespace DOL.GS
             awardGold = (int)Math.Round(awardGold * awardScalar);
             awardBPs = (int)Math.Round(awardBPs * awardScalar);
             
-            log.Info($"Awards for {participant.Name} | XP: {awardXP} | RP: {awardRP} | Gold: {awardGold} | BPs: {awardBPs} | awardScalar: {awardScalar} | TotalEffort: {part.TotalEffort} | base RP {awardRP/awardScalar}");
             if(awardXP > 0) participant.GainExperience(eXPSource.Task, awardXP, false);
             if(awardRP > 0) participant.GainRealmPoints(awardRP, false);
             if(awardGold > 0) participant.AddMoney(EMoneySource.Participation, Money.GetMoney(0,0,awardGold,Util.Random(99),Util.Random(99)));
