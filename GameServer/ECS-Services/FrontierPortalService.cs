@@ -163,73 +163,45 @@ namespace DOL.GS
                 MidSecondaryActive = false;
             else
                 MidSecondaryActive = true;
+            
+            AlbSecondaryActive = albEnemies <= secondaryThreshold || albPrimaryCache || AlbPrimaryActive;
+            HibSecondaryActive = hibEnemies <= secondaryThreshold || hibPrimaryCache || HibPrimaryActive;
+            MidSecondaryActive = midEnemies <= secondaryThreshold || midPrimaryCache || MidPrimaryActive;
 
             //clear the counts to begin the next tracking cycle
             foreach (var zone in list)
             {
                 if (zone is null) continue;
-                if (PortalPlayerCounts.ContainsKey(zone.ID)) PortalPlayerCounts[zone.ID].Clear();
+                PortalPlayerCounts[zone.ID]?.Clear();
             }
 
             //broadcast any relevant changes
-            if (albPrimaryCache != AlbPrimaryActive)
-            {
-                //broadcast some kind of change message here
-                BroadcastPortalChange(AlbPrimaryActive ? "Albion has reactivated the portal to Hadrian's Wall!" : "Albion has lost access to Hadrian's Wall!", eRealm.Albion);
-            }
-            if(albSecondaryCache != AlbSecondaryActive)
-            {
-                //broadcast some kind of change message here
-                BroadcastPortalChange(AlbSecondaryActive ? "Albion has reactivated the portal to Pennine Mountains!" : "Albion has lost access to Pennine Mountains!", eRealm.Albion);
-            }
-            if(hibPrimaryCache != HibPrimaryActive)
-            {
-                //broadcast some kind of change message here
-                BroadcastPortalChange(HibPrimaryActive ? "Hibernia has reactivated the portal to Emain Macha!" : "Hibernia has lost access to Emain Macha!", eRealm.Hibernia);
-            }
-            if(hibSecondaryCache != HibSecondaryActive)
-            {
-                //broadcast some kind of change message here
-                BroadcastPortalChange(HibSecondaryActive ? "Hibernia has reactivated the portal to Breifine!" : "Hibernia has lost access to Breifine!", eRealm.Hibernia);
-            }
-            if(midPrimaryCache != MidPrimaryActive)
-            {
-                //broadcast some kind of change message here
-                BroadcastPortalChange(MidPrimaryActive ? "Midgard has reactivated the portal to Odin's Gate!" : "Midgard has lost access to Odin's Gate!", eRealm.Midgard);
-            }
-            if(midSecondaryCache != MidSecondaryActive)
-            {
-                //broadcast some kind of change message here
-                BroadcastPortalChange(MidSecondaryActive ? "Midgard has reactivated the portal to Jamtland Mountains!" : "Midgard has lost access to Jamtland Mountains!", eRealm.Midgard);
-            }
+            BroadcastPortalChange(albPrimaryCache, AlbPrimaryActive, "Albion has reactivated the portal to Hadrian's Wall!", "Albion has lost access to Hadrian's Wall!", eRealm.Albion);
+            BroadcastPortalChange(albSecondaryCache, AlbSecondaryActive, "Albion has reactivated the portal to Pennine Mountains!", "Albion has lost access to Pennine Mountains!", eRealm.Albion);
+            BroadcastPortalChange(hibPrimaryCache, HibPrimaryActive, "Hibernia has reactivated the portal to Emain Macha!", "Hibernia has lost access to Emain Macha!", eRealm.Hibernia);
+            BroadcastPortalChange(hibSecondaryCache, HibSecondaryActive, "Hibernia has reactivated the portal to Breifine!", "Hibernia has lost access to Breifine!", eRealm.Hibernia);
+            BroadcastPortalChange(midPrimaryCache, MidPrimaryActive, "Midgard has reactivated the portal to Odin's Gate!", "Midgard has lost access to Odin's Gate!", eRealm.Midgard);
+            BroadcastPortalChange(midSecondaryCache, MidSecondaryActive, "Midgard has reactivated the portal to Jamtland Mountains!", "Midgard has lost access to Jamtland Mountains!", eRealm.Midgard);
         }
 
-        private static void BroadcastPortalChange(string message, eRealm realm)
+        private static void BroadcastPortalChange(bool oldStatus, bool newStatus, string activatedMessage, string deactivatedMessage, eRealm realm)
         {
-            foreach (var gamePlayer in ClientService.GetPlayers()
-                         .Where(a => a.Realm == realm))
-                gamePlayer.Out.SendMessage(message, eChatType.CT_ScreenCenterSmaller_And_CT_System, eChatLoc.CL_SystemWindow);
-            
-        }
+            if (oldStatus == newStatus) return;
 
+            var message = newStatus ? activatedMessage : deactivatedMessage;
+            foreach (var player in ClientService.GetPlayers().Where(p => p.Realm == realm))
+            {
+                player.Out.SendMessage(message, eChatType.CT_ScreenCenterSmaller_And_CT_System, eChatLoc.CL_SystemWindow);
+            }
+        }
+        
         private static int GetAverageEnemyCount(int zoneId, eRealm realm)
         {
-            if (!PortalPlayerCounts.ContainsKey(zoneId))
+            if (!PortalPlayerCounts.TryGetValue(zoneId, out var counts) || !counts.Any())
                 return 0;
 
-            if (!PortalPlayerCounts[zoneId].Any())
-                return 0;
-
-            var total = 0.0;
-            var count = 0;
-            foreach (var countPairing in PortalPlayerCounts[zoneId])
-            {
-                if (!countPairing.Value.TryGetValue(realm, out var value)) continue;
-                total += value;
-                count++;
-            }
-
-            return (int) Math.Round(total / count);
+            var total = counts.Values.Sum(realmCounts => realmCounts.TryGetValue(realm, out var count) ? count : 0);
+            return (int)Math.Round(total / (double)counts.Count);
         }
     }
 }

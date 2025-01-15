@@ -18,11 +18,7 @@ namespace DOL.GS
 
         private const int PLAYER_KILL_CONTRIBUTION = 25;
         private const int LORD_KILL_CONTRIBUTION = 50;
-        //private const int GUARD_KILL_CONTRIBUTION = 5;
-        //private const int MOB_KILL_CONTRIBUTION = 2;
-
         private const int DIE_TO_PLAYER_CONTRIBUTION = 15;
-        //private const int DIE_TO_GUARD_CONTRIBUTION = 3;
 
         private static long AWARD_INTERVAL = Properties.FRONTIER_PARTICIPATION_AWARD_INTERVAL * 60000;
         
@@ -33,36 +29,31 @@ namespace DOL.GS
             
             if (lastAwardTick + AWARD_INTERVAL <= GameLoop.GameLoopTime)
             {
-                //Console.WriteLine($"PROCESSING PARTICIPATION AWARDS");
-                // List<Participant> list = EntityManager.UpdateAndGetAll<Participant>(EntityManager.EntityType.Participant, out int lastValidIndex);
-                
                 List<BTPlayer> list = ClientService.GetPlayers()
                 .Where(a => a is BTPlayer {FrontierParticipant.TotalEffort: > 0})
                 .Select(a => a as BTPlayer)
                 .ToList();
                 
-                // Remove objects from one sub zone, and add them to another.
-                Parallel.For(0, list.Count, i =>
+                
+                Parallel.ForEach(list, player =>
                 {
-                    if(list[i] == null || list[i] is not BTPlayer) return;
-                    BTPlayer player = list[i];
-                    if(player is null) return;
+                    if (player == null) return;
                     FrontierParticipant participant = player.FrontierParticipant;
-                    
+
                     try
                     {
                         bool rewarded = ProcessAward(participant);
-                        
-
                         DecayParticipation(participant);
                         if (rewarded)
                         {
-                            participant.Participator.Out.SendMessage($"Your war efforts have been rewarded with experience and realm points!\nYou now have a total of {participant.TotalEffort} contribution points.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                            participant.Participator.Out.SendMessage(
+                                $"Your war efforts have been rewarded with experience and realm points!\nYou now have a total of {participant.TotalEffort} contribution points.",
+                                eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                         }
                     }
                     catch (Exception e)
                     {
-                        log.Error($"Something went wrong with ParticipationService", e);
+                        log.Error("Something went wrong with ParticipationService", e);
                     }
                 });
 
@@ -77,20 +68,6 @@ namespace DOL.GS
 
             Diagnostics.StopPerfCounter(SERVICE_NAME);
         }
-        
-        public static void Debug(string msg)
-        {
-            /*
-            log.Info(msg);
-            foreach (GamePlayer player in ClientService.GetPlayers())
-            {
-                if ( player.Client.Account.PrivLevel >= (uint)ePrivLevel.Admin)
-                {
-                    player.Out.SendMessage(msg, eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
-                }
-            }
-            */
-        }
 
         private static bool ProcessAward(FrontierParticipant part)
         {
@@ -102,47 +79,24 @@ namespace DOL.GS
             var awardRP = Properties.FRONTIER_PARTICIPATION_RP_REWARD;
             var awardGold = Properties.FRONTIER_PARTICIPATION_GOLD_REWARD;
             var awardBPs = Properties.FRONTIER_PARTICIPATION_BP_REWARD;
-            var awardScalar = 1.0;
-
-            switch (part.TotalEffort)
+            var awardScalar = part.TotalEffort switch
             {
-                case >=90:
-                    //full award, no modification
-                    break;
-                case >=75:
-                   awardScalar = 0.8;
-                    break;
-                case >=50:
-                    awardScalar = 0.65;
-                    break;
-                case >=35:
-                    awardScalar = 0.4;
-                    break;
-                case >=10:
-                    awardScalar = 0.2;
-                    break;
-                case >0:
-                    awardScalar = 0.1;
-                    break;
-            }
+                >= 90 => 1.0,
+                >= 75 => 0.8,
+                >= 50 => 0.65,
+                >= 35 => 0.4,
+                >= 10 => 0.2,
+                _ => 0.1
+            };
 
-            switch (participant.Level)
+            awardRP = participant.Level switch
             {
-                case >= 70:
-                    awardRP = 1;
-                    break;
-                case >= 60:
-                    awardRP = (int)(awardRP * 0.05); //5% of normal
-                    break;
-                case >= 50:
-                    awardRP = (int)(awardRP * 0.25); //25% of normal
-                    break;
-                case >= 40:
-                    awardRP = (int)(awardRP * 0.7); //70% of normal
-                    break;
-                case < 40:
-                    break; //full value
-            }
+                >= 70 => 1,
+                >= 60 => (int)(awardRP * 0.05),
+                >= 50 => (int)(awardRP * 0.25),
+                >= 40 => (int)(awardRP * 0.7),
+                _ => awardRP
+            };
             
             awardXP = (int)Math.Round(awardXP * awardScalar);
             awardRP = (int)Math.Round(awardRP * awardScalar);
@@ -155,16 +109,13 @@ namespace DOL.GS
             if(awardBPs > 0) participant.GainBountyPoints(awardBPs, false);
 
 
-            if (awardXP > 0 || awardRP > 0 || awardGold > 0 || awardBPs > 0) return true;
-            
-            return false;
+            return awardXP > 0 || awardRP > 0 || awardGold > 0 || awardBPs > 0;
         }
         
         private static void DecayParticipation(FrontierParticipant part)
         {
             if (part.TotalEffort == 100) part.TotalEffort += 50; //add bonus award for being max participation
             part.TotalEffort /= 2;
-            
             part.ResetKills();
         }
 
@@ -320,6 +271,7 @@ namespace DOL.GS
         public int GuardKills = 0;
         public int MobKills = 0;
         public int TotalEffort = 0;
+        public int BountyPool = 0;
 
 
         public FrontierParticipant(GamePlayer participant)
@@ -336,6 +288,7 @@ namespace DOL.GS
             LordKills = 0;
             GuardKills = 0;
             MobKills = 0;
+            BountyPool = 0;
         }
 
         public void ResetParticipation()
@@ -353,6 +306,11 @@ namespace DOL.GS
             LordKills = 0;
             GuardKills = 0;
             MobKills = 0;
+        }
+        
+        public void ResetBountyPool()
+        {
+            BountyPool = 0;
         }
     }
 }
