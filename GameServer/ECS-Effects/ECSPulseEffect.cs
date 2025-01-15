@@ -38,6 +38,12 @@ namespace DOL.GS
                 charmSpellHandler.DisableSpellAndSpellsOfSameGroup();
 
             Owner.ActivePulseSpells.TryRemove(SpellHandler.Spell.SpellType, out _);
+
+            foreach (ECSGameEffect petEffect in SpellHandler.Target.effectListComponent.GetSpellEffects(eEffect.FocusShield))
+            {
+                if (petEffect.SpellHandler.Spell.IsFocus)
+                    EffectService.RequestImmediateCancelEffect(petEffect);
+            }
         }
     }
 }
