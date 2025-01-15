@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
 using DOL.GS.PacketHandler;
+using DOL.GS.ServerProperties;
 using ECS.Debug;
 using log4net;
 
@@ -23,27 +24,31 @@ namespace DOL.GS
         private const int DIE_TO_PLAYER_CONTRIBUTION = 15;
         //private const int DIE_TO_GUARD_CONTRIBUTION = 3;
 
-        // private const long TICK_INTERVAL = 300000; // 5 minutes = 300000 ms
-        private static readonly long TICK_INTERVAL = ServerProperties.Properties.FRONTIER_PARTICIPATION_AWARD_INTERVAL * 60000; //60000 = number of milliseconds in a minute
+        private static long AWARD_INTERVAL = Properties.FRONTIER_PARTICIPATION_AWARD_INTERVAL * 60000;
         
-        public static void Tick(bool isDebugging = true)
+        public static void Tick(bool isDebugging = false)
         {
             GameLoop.CurrentServiceTick = SERVICE_NAME;
             Diagnostics.StartPerfCounter(SERVICE_NAME);
-
-            if (lastAwardTick + TICK_INTERVAL <= GameLoop.GameLoopTime)
+            
+            if (lastAwardTick + AWARD_INTERVAL <= GameLoop.GameLoopTime)
             {
                 Debug($"ParticipationService trying to reward");
                 //Console.WriteLine($"PROCESSING PARTICIPATION AWARDS");
                 // List<Participant> list = EntityManager.UpdateAndGetAll<Participant>(EntityManager.EntityType.Participant, out int lastValidIndex);
                 
-                List<BTPlayer> list = ClientService.GetPlayers().Where(a => a.CurrentZone is {IsRvR: true, IsBG: false}).Select(a => a as BTPlayer).ToList();
+                List<BTPlayer> list = ClientService.GetPlayers()
+                .Where(a => a is BTPlayer {FrontierParticipant.TotalEffort: > 0})
+                .Select(a => a as BTPlayer)
+                .ToList();
                 
                 Debug($"There are {list.Count} participators");
                 // Remove objects from one sub zone, and add them to another.
                 Parallel.For(0, list.Count, i =>
                 {
+                    if(list[i] == null || list[i] is not BTPlayer) return;
                     BTPlayer player = list[i];
+                    if(player is null) return;
                     FrontierParticipant participant = player.FrontierParticipant;
 
                     Debug($"rewarding {participant.Participator.Name}");
@@ -60,7 +65,7 @@ namespace DOL.GS
                     }
                     catch (Exception e)
                     {
-                        log.Error($"Something went wrong with ParticipationService");
+                        log.Error($"Something went wrong with ParticipationService", e);
                     }
                 });
 
@@ -69,7 +74,7 @@ namespace DOL.GS
             {
                 if (isDebugging)
                 {
-                    //log.Info($"Not enough time has passed since last award tick. Last award tick was at {lastAwardTick} and current time is {GameLoop.GameLoopTime}");
+                    log.Info($"Not enough time has passed since last award tick. Last award tick was at {lastAwardTick} and current time is {GameLoop.GameLoopTime}");
                 }
             }
 
@@ -97,9 +102,10 @@ namespace DOL.GS
             
             //recalculate XP to be equal to 5 yellow mob kills
             var awardXP = (int)Math.Round((participant.ExperienceForNextLevel - participant.ExperienceForCurrentLevel) * 0.05 * (1 - participant.Level/100.0));
-            var awardRP = ServerProperties.Properties.FRONTIER_PARTICIPATION_RP_REWARD;
-            var awardGold = ServerProperties.Properties.FRONTIER_PARTICIPATION_GOLD_REWARD;
-            var awardBPs = ServerProperties.Properties.FRONTIER_PARTICIPATION_BP_REWARD;
+            var awardRP = Properties.FRONTIER_PARTICIPATION_RP_REWARD;
+            var awardGold = Properties.FRONTIER_PARTICIPATION_GOLD_REWARD;
+            var awardBPs = Properties.FRONTIER_PARTICIPATION_BP_REWARD;
+            var awardScalar = 1.0;
 
             switch (part.TotalEffort)
             {
@@ -107,38 +113,46 @@ namespace DOL.GS
                     //full award, no modification
                     break;
                 case >=75:
-                    awardXP = (int)Math.Round(awardXP * .8);
-                    awardRP = (int)Math.Round(awardRP * .8);
-                    awardGold = (int)Math.Round(awardGold * .8);
-                    awardBPs = (int)Math.Round(awardBPs * .8);
+                   awardScalar = 0.8;
                     break;
                 case >=50:
-                    awardXP = (int)Math.Round(awardXP * .65);
-                    awardRP = (int)Math.Round(awardRP * .65);
-                    awardGold = (int)Math.Round(awardGold * .65);
-                    awardBPs = (int)Math.Round(awardBPs * .65);
+                    awardScalar = 0.65;
                     break;
                 case >=35:
-                    awardXP = (int)Math.Round(awardXP * .4);
-                    awardRP = (int)Math.Round(awardRP * .4);
-                    awardGold = (int)Math.Round(awardGold * .4);
-                    awardBPs = (int)Math.Round(awardBPs * .4);
+                    awardScalar = 0.4;
                     break;
                 case >=10:
-                    awardXP = (int)Math.Round(awardXP * .2);
-                    awardRP = (int)Math.Round(awardRP * .2);
-                    awardGold = (int)Math.Round(awardGold * .2);
-                    awardBPs = (int)Math.Round(awardBPs * .2);
+                    awardScalar = 0.2;
                     break;
                 case >0:
-                    awardXP = (int)Math.Round(awardXP * .1);
-                    awardRP = (int)Math.Round(awardRP * .1);
-                    awardGold = (int)Math.Round(awardGold * .1);
-                    awardBPs = (int)Math.Round(awardBPs * .1);
+                    awardScalar = 0.1;
                     break;
             }
 
-            Debug($"ParticipationService rewarded {participant.Name} with {awardXP} XP, {awardRP} RP, and {awardGold} gold.");
+            switch (participant.Level)
+            {
+                case >= 70:
+                    awardRP = 1;
+                    break;
+                case >= 60:
+                    awardRP = (int)(awardRP * 0.05); //5% of normal
+                    break;
+                case >= 50:
+                    awardRP = (int)(awardRP * 0.25); //25% of normal
+                    break;
+                case >= 40:
+                    awardRP = (int)(awardRP * 0.7); //70% of normal
+                    break;
+                case < 40:
+                    break; //full value
+            }
+            
+            awardXP = (int)Math.Round(awardXP * awardScalar);
+            awardRP = (int)Math.Round(awardRP * awardScalar);
+            awardGold = (int)Math.Round(awardGold * awardScalar);
+            awardBPs = (int)Math.Round(awardBPs * awardScalar);
+            
+            log.Info($"Awards for {participant.Name} | XP: {awardXP} | RP: {awardRP} | Gold: {awardGold} | BPs: {awardBPs} | awardScalar: {awardScalar} | TotalEffort: {part.TotalEffort} | base RP {awardRP/awardScalar}");
             if(awardXP > 0) participant.GainExperience(eXPSource.Task, awardXP, false);
             if(awardRP > 0) participant.GainRealmPoints(awardRP, false);
             if(awardGold > 0) participant.AddMoney(EMoneySource.Participation, Money.GetMoney(0,0,awardGold,Util.Random(99),Util.Random(99)));
@@ -218,31 +232,55 @@ namespace DOL.GS
 
         private static int CalculateAwardFromParticipation(FrontierParticipant killer, eParticipationType type, FrontierParticipant victim = null)
         {
+            //Doubling and halving happens first, then we calculate levelBonus and groupBonus off of the scaled value and add them all together for the final reward
             int value = 0;
             double valueScalar = 1.0;
-            if(killer.Participator.Level < 35) valueScalar = 0.5;
+            var groupDifference = null as int?;
+            var levelBonus = 0;
+            var groupBonus = 0;
+            
             switch (type)
             {
                 case eParticipationType.Player:
-                    if(killer.Participator.Level < victim?.Participator.Level) valueScalar = 2;
-                    value = PLAYER_KILL_CONTRIBUTION;
+                    if(killer.Participator.Level < victim?.Participator.Level) valueScalar *= 2;
+                    if(killer.Participator.Level < 35) valueScalar *= 0.5;
+                    
+                    value = (int)Math.Round(PLAYER_KILL_CONTRIBUTION * valueScalar);
+                    
+                    if(killer.Participator.Level < 50) levelBonus = Math.Min((int)(value * (50 - killer.Participator.Level) * 0.1), value); //bonus awards cap at 100% of base value
+                    
+                    groupDifference = victim?.Participator.Group.MemberCount - (killer.Participator.Group?.MemberCount ?? 1);
+                    if(groupDifference is > 0) groupBonus = Math.Min((int)(value * (groupDifference * 0.2)), value);
+                    
+                    value += levelBonus + groupBonus;
                     break;
                 case eParticipationType.Lord:
-                    value = LORD_KILL_CONTRIBUTION;
+                    if(killer.Participator.Level < 35) valueScalar *= 0.5;
+                    value = (int)Math.Round(LORD_KILL_CONTRIBUTION * valueScalar);
                     break;
                 case eParticipationType.Guard:
                     break;
                 case eParticipationType.Mob:
                     break;
                 case eParticipationType.PlayerDeath:
-                    if(victim?.Participator.Level < killer.Participator.Level) valueScalar = 2;
-                    value = DIE_TO_PLAYER_CONTRIBUTION;
+                    if(victim == null) return 0;
+                    if(victim.Participator.Level < killer.Participator.Level) valueScalar *= 2;
+                    if(victim.Participator.Level < 35) valueScalar *= 0.5;
+                    
+                    value = (int)Math.Round(DIE_TO_PLAYER_CONTRIBUTION * valueScalar);
+                    
+                    if(victim.Participator.Level < 50) levelBonus = Math.Min((int)(value * (50 - killer.Participator.Level) * 0.1), value);
+                    
+                    groupDifference = killer.Participator.Group.MemberCount - (victim.Participator.Group?.MemberCount ?? 1);
+                    if(groupDifference is > 0) groupBonus = Math.Min((int)(value * (groupDifference * 0.2)), value);
+                    
+                    value += levelBonus + groupBonus;
                     break;
                 case eParticipationType.GuardDeath:
                     break;
             }
 
-            return Math.Max(0, (int)(value * valueScalar));
+            return Math.Max(0, value);
         }
         
         public static void PlayerKillsPlayer(BTPlayer killer, BTPlayer victim)
