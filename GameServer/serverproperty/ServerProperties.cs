@@ -2850,7 +2850,6 @@ namespace DOL.GS.ServerProperties
 							ServerPropertyAttribute att = (ServerPropertyAttribute)attribs[0];
                             
 							DbServerProperty serverProp = allProperties.Where(p => p.Key.Equals(att.Key, StringComparison.OrdinalIgnoreCase)).FirstOrDefault();
-                            Console.WriteLine($"Att Key: {att.Key} - Category: {att.Category} - Description: {att.Description} - DefaultValue: {att.DefaultValue} - ServerProp: {serverProp}");
 							
 							if (serverProp == null)
 							{
