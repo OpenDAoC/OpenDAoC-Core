@@ -4360,6 +4360,11 @@ namespace DOL.GS
             if (notify)
                 base.GainBountyPoints(amount);
 
+            if(this is BTPlayer {FrontierParticipant: not null} btPlayer)
+            {
+                btPlayer.FrontierParticipant.BountyPool += amount;
+            }
+
             BountyPoints += amount;
 
             if (m_guild != null && Client.Account.PrivLevel == 1)
@@ -4570,7 +4575,7 @@ namespace DOL.GS
         public override int BountyPointsValue
         {
             // TODO: correct formula!
-            get { return (int)(1 + Level * 0.6); }
+            get { return (int)(1 + Level * 0.6)*10; }
         }
 
         /// <summary>

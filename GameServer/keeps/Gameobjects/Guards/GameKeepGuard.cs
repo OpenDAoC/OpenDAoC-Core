@@ -8,6 +8,7 @@ using DOL.Events;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
 using DOL.Language;
+using Microsoft.AspNetCore.Http;
 
 namespace DOL.GS.Keeps
 {
@@ -363,7 +364,39 @@ namespace DOL.GS.Keeps
 			base.OnAttackedByEnemy(ad);
 		}
 
-		/// <summary>
+        public override bool WhisperReceive(GameLiving source, string text)
+        {
+            if(source is BTPlayer btPlayer)
+            {
+                if (text == "cash in bounty")
+                {
+                    CashInBountyForPlayer(btPlayer);
+                    return true;
+                }
+            }
+            return base.WhisperReceive(source, text);
+        }
+
+        public override bool Interact(GamePlayer player)
+        {
+            if (player is BTPlayer btplayer && Brain is not PortalGuardBrain && player.Realm == Realm)
+                SayTo(player, $"You currently have {btplayer.FrontierParticipant.BountyPool} bounty points. To cash in your bounty, whisper me [cash in bounty].");
+            
+            return base.Interact(player);
+        }
+
+        private void CashInBountyForPlayer(BTPlayer player)
+        {
+            if (player.FrontierParticipant.BountyPool > 0)
+            {
+                var bountyToAward = (int)Math.Round(player.FrontierParticipant.BountyPool * 0.25);
+                player.Out.SendMessage("You have cashed in your bounty for " + bountyToAward + " bounty points.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.GainBountyPoints(bountyToAward, false);
+                player.FrontierParticipant.ResetBountyPool();
+            }
+        }
+
+        /// <summary>
 		/// When guards Die and it isnt a keep reset (this killer) we call GuardSpam function
 		/// </summary>
 		/// <param name="killer"></param>

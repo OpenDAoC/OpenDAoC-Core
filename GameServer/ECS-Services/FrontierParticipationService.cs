@@ -196,7 +196,7 @@ namespace DOL.GS
                     
                     if(killer.Participator.Level < 50) levelBonus = Math.Min((int)(value * (50 - killer.Participator.Level) * 0.1), value); //bonus awards cap at 100% of base value
                     
-                    groupDifference = victim?.Participator.Group.MemberCount - (killer.Participator.Group?.MemberCount ?? 1);
+                    groupDifference = victim?.Participator.Group?.MemberCount ?? 1 - (killer.Participator.Group?.MemberCount ?? 1);
                     if(groupDifference is > 0) groupBonus = Math.Min((int)(value * (groupDifference * 0.2)), value);
                     
                     value += levelBonus + groupBonus;
@@ -218,7 +218,7 @@ namespace DOL.GS
                     
                     if(victim.Participator.Level < 50) levelBonus = Math.Min((int)(value * (50 - killer.Participator.Level) * 0.1), value);
                     
-                    groupDifference = killer.Participator.Group.MemberCount - (victim.Participator.Group?.MemberCount ?? 1);
+                    groupDifference = killer.Participator.Group?.MemberCount ?? 1 - (victim.Participator.Group?.MemberCount ?? 1);
                     if(groupDifference is > 0) groupBonus = Math.Min((int)(value * (groupDifference * 0.2)), value);
                     
                     value += levelBonus + groupBonus;
@@ -271,7 +271,7 @@ namespace DOL.GS
         public int GuardKills = 0;
         public int MobKills = 0;
         public int TotalEffort = 0;
-        public int BountyPool = 0;
+        public long BountyPool = 0;
 
 
         public FrontierParticipant(GamePlayer participant)
