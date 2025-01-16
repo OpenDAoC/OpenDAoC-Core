@@ -4362,7 +4362,7 @@ namespace DOL.GS
 
             if(this is BTPlayer {FrontierParticipant: not null} btPlayer)
             {
-                btPlayer.FrontierParticipant.BountyPool += amount;
+                btPlayer.FrontierParticipant.BountyPool += (long)Math.Round(amount * 0.25);
             }
 
             BountyPoints += amount;

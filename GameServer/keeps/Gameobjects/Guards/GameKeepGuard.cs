@@ -389,7 +389,7 @@ namespace DOL.GS.Keeps
         {
             if (player.FrontierParticipant.BountyPool > 0)
             {
-                var bountyToAward = (int)Math.Round(player.FrontierParticipant.BountyPool * 0.25);
+                var bountyToAward = player.FrontierParticipant.BountyPool;
                 player.Out.SendMessage("You have cashed in your bounty for " + bountyToAward + " bounty points.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 player.GainBountyPoints(bountyToAward, false);
                 player.FrontierParticipant.ResetBountyPool();
