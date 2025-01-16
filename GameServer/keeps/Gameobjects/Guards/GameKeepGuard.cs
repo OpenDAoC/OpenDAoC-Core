@@ -379,7 +379,7 @@ namespace DOL.GS.Keeps
 
         public override bool Interact(GamePlayer player)
         {
-            if (player is BTPlayer btplayer && Brain is not PortalGuardBrain && player.Realm == Realm)
+            if (player is BTPlayer btplayer && Brain is not PortalGuardBrain && player.Realm == Realm && Component.Keep.Realm == player.Realm)
                 SayTo(player, $"You currently have {btplayer.FrontierParticipant.BountyPool} bounty points. To cash in your bounty, whisper me [cash in bounty].");
             
             return base.Interact(player);
