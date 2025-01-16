@@ -54,9 +54,9 @@ namespace Blackthorn.GS
             player.GainRealmPoints(514000 - player.RealmPoints, false);
             foreach (var ee in Enum.GetValues(typeof(eCraftingSkill)).Cast<eCraftingSkill>())
             {
-                if (player.GetCraftingSkillValue(ee) < 1200)
+                if (player.GetCraftingSkillValue(ee) < 3000)
                 {
-                    player.GainCraftingSkill(ee, 1200 - player.GetCraftingSkillValue(ee));
+                    player.GainCraftingSkill(ee, 3000 - player.GetCraftingSkillValue(ee));
                 }
             }
 
