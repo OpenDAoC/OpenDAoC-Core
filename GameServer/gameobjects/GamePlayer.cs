@@ -10016,8 +10016,8 @@ namespace DOL.GS
             _statsSenderOnEquipmentChange ??= new(this, OnStatsSendCompletionAfterEquipmentChange);
         }
 
-        public int ActiveMainBuffCharges => effectListComponent.Effects.Values.SelectMany(e => e).Count(e => StatBuffChargeIDs.Contains(((ECSGameSpellEffect)e).SpellHandler.Spell.ID));
-        public int ActiveSecondaryBuffCharges => effectListComponent.Effects.Values.SelectMany(e => e).Count(e => SecondaryBuffChargeIDs.Contains(((ECSGameSpellEffect)e).SpellHandler.Spell.ID));
+        public int ActiveMainBuffCharges => effectListComponent.Effects.Values.SelectMany(e => e).OfType<ECSGameSpellEffect>().Count(e => StatBuffChargeIDs.Contains(e.SpellHandler.Spell.ID));
+        public int ActiveSecondaryBuffCharges => effectListComponent.Effects.Values.SelectMany(e => e).OfType<ECSGameSpellEffect>().Count(e => SecondaryBuffChargeIDs.Contains(((ECSGameSpellEffect)e).SpellHandler.Spell.ID));
 
         private List<int> m_selfBuffIds;
         public List<int> StatBuffChargeIDs {
