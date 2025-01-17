@@ -24,10 +24,14 @@ namespace DOL.GS
     /// </summary>
     public enum eItemFlags
 	{
-		CannotBeSoldToMerchants = 0x1,
-		CannotBeDestroyed = 0x2,
-		CannotBeTradedToOtherPlayers = 0x4,
-		CannotBeDropped = 0x8,
-		CanBeDroppedAsLoot = 0x10,
+        CannotBeSoldToMerchants = 1, // 1
+        CannotBeDestroyed = 1 << 1, // 2
+        CannotBeTradedToOtherPlayers = 1 << 2, // 4
+        CannotBeDropped = 1 << 3, // 8
+        CanBeDroppedAsLoot = 1 << 4, // 16
+        MinusTwoSpeedApplication = 1 << 5, // 32
+        MinusOneSpeedApplication = 1 << 6, // 64
+        PlusOneSpeedApplication = 1 << 7, // 128
+        PlusTwoSpeedApplication = 1 << 8 // 256
 	}
 }
