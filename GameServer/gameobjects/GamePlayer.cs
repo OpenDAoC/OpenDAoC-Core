@@ -7702,9 +7702,8 @@ namespace DOL.GS
                                             Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.CantUseState", useItem.GetName(0, false)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                         else if (spell.CastTime > 0 && IsCasting)
                                             Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.CantUseCast", useItem.GetName(0, false)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                                        else if ((StatBuffChargeIDs.Contains(spell.ID) || SecondaryBuffChargeIDs.Contains(spell.ID)) && effectListComponent.GetSpellEffects().FirstOrDefault(x => x.SpellHandler.Spell.ID == spell.ID) != null)
+                                        else if ((StatBuffChargeIDs.Contains(spell.ID) || SecondaryBuffChargeIDs.Contains(spell.ID) || ShardSkinIDArray.Contains(spell.ID) ) && effectListComponent.GetSpellEffects().FirstOrDefault(x => x.SpellHandler.Spell.ID == spell.ID) != null)
                                         {
-                                            
                                             var existingEffect = effectListComponent.GetSpellEffects().FirstOrDefault(x => x.SpellHandler.Spell.ID == spell.ID);
                                             existingEffect.Duration = Math.Min(spell.Duration + existingEffect.Duration, 1800000); //30 minute cap
                                             existingEffect.ExpireTick = existingEffect.Duration + GameLoop.GameLoopTime;
@@ -14952,6 +14951,8 @@ namespace DOL.GS
         public long MovementUpdates { get; internal set; }
         public ConcurrentDictionary<int, Spell> BolsterSpellMap { get; set; }
         public int ZonedCount { get; set; }
+
+        private static readonly int[] ShardSkinIDArray = new[] { 62069, 62070, 62071, 62072 };
 
         public virtual void OnProgressQuestStep(DQRewardQ quest, DQRQuestGoal step) {  }
     }
