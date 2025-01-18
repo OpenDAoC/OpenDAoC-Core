@@ -410,7 +410,7 @@ namespace DOL.GS.Keeps
                         if (FrontierPortalService.HibSecondaryActive && Realm is eRealm.Hibernia && Component.Keep.CurrentZone != null && Component.Keep.Region != FrontierPortalService.HibSecondaryLocation.RegionID)
                         {
                             player.Out.SendMessage("You cannot cash in your bounty here. You must go to the secondary Hibernia frontier portal location.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                            return false;5
+                            return false;
                         }
                         break;
                     case eRealm.Midgard:
