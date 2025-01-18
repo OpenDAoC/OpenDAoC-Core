@@ -9,6 +9,7 @@ using DOL.GS.Spells;
 using log4net;
 using System.Linq;
 using System.Threading;
+using DOL.AI.Brain;
 using DOL.Database.UniqueID;
 using DOL.GS.Keeps;
 
@@ -17,6 +18,8 @@ namespace DOL.GS
     public class BlackthornPattern : GameInventoryItem
     {
         private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
+        
+        private EffectNPC _activeEffectNPC;
 
         public BlackthornPattern() : base() { }
         public BlackthornPattern(DbItemTemplate template) : base(template) { }
@@ -493,30 +496,52 @@ namespace DOL.GS
                 return false;
             }
 
-            if (playerItem.Object_Type != this.Object_Type)
-            {
-                player.Out.SendMessage("This glow does not apply to this type of item.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                return false;
-            }
+            //newInventoryItem.Effect = SpellID;
+            SpawnInvisibleEffectNPC(player);
+            player.TargetObject = _activeEffectNPC;
+            player.Out.SendChangeTarget(_activeEffectNPC);
+            _activeEffectNPC.TurnTo(player);
+            _activeEffectNPC.ReceiveItem(player, playerItem);
+            _activeEffectNPC.WhisperReceive(player, "effect");
+            
 
-            DbInventoryItem newInventoryItem = Create(playerItem);
-            if (playerItem.IsCrafted)
-                newInventoryItem.IsCrafted = true;
-            if (playerItem.Creator != string.Empty)
-                newInventoryItem.Creator = playerItem.Creator;
-            newInventoryItem.Count = 1;
-
-            newInventoryItem.Effect = SpellID;
-
+            /*
             player.Inventory.RemoveItem(playerItem);
             player.Inventory.RemoveItem(this);
             player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, newInventoryItem);
 
             player.Out.SendMessage($"{newInventoryItem.Name} effect changed to {playerItem.Effect}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-
-            GameServer.Database.SaveObject(newInventoryItem);
+*/
             player.Inventory.SaveIntoDatabase(player.InternalID);
             return true;
+        }
+        
+        private void SpawnInvisibleEffectNPC(GamePlayer player)
+        {
+            if(_activeEffectNPC != null)
+                _activeEffectNPC.Delete();
+            
+            var playerLook = player.GetPointFromHeading(player.Heading, 50);
+            _activeEffectNPC = new EffectNPC
+            {
+                Name = "Skeleton of Enchantments",
+                GuildName = "Guardian of Spooky Treasures",
+                Model = 26, // Invisible model
+                X = playerLook.X,
+                Y = playerLook.Y,
+                Z = player.Z,
+                CurrentRegion = player.CurrentRegion,
+                Heading = player.Heading,
+                Realm = player.Realm,
+                Level = 1,
+                MaxSpeedBase = 0,
+                Flags = GameNPC.eFlags.PEACE | GameNPC.eFlags.TORCH,
+                
+            };
+            _activeEffectNPC.UsePatternOverride = true;
+
+            _activeEffectNPC.AddToWorld();
+            _activeEffectNPC.SetOwnBrain(new DespawnerBrain());
         }
 
         private bool HandleMasterpiecePattern(GamePlayer player, DbInventoryItem targetItem)
@@ -529,7 +554,7 @@ namespace DOL.GS
                 return false;
             }
 
-            var newInventoryItem = Create(playerItem);
+            var newInventoryItem = Create(targetItem);
             newInventoryItem.IsCrafted = playerItem.IsCrafted;
             newInventoryItem.Creator = playerItem.Creator;
             newInventoryItem.Count = 1;
@@ -542,9 +567,10 @@ namespace DOL.GS
 
             player.Out.SendInventoryItemsUpdate([newInventoryItem]);
             player.Out.SendMessage($"{newInventoryItem.Name} quality changed to {newInventoryItem.Quality}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-
-            GameServer.Database.SaveObject(newInventoryItem);
+            
             player.Inventory.SaveIntoDatabase(player.InternalID);
+            GameServer.Database.SaveObject(newInventoryItem);
+            
             return true;
         }
 

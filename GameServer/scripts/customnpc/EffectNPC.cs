@@ -27,6 +27,7 @@ namespace DOL.GS
         public string TempEffectId = "TempEffectID";
         public string TempColorId = "TempColorID";
         private string _currencyID = ServerProperties.Properties.ALT_CURRENCY_ID;
+        public bool UsePatternOverride = false;
 
         public override bool AddToWorld()
         {
@@ -1367,30 +1368,40 @@ namespace DOL.GS
                 return;
             }
 
-            int playerOrbs = player.Inventory.CountItemTemplate(_currencyID, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
-            log.Info("Player Orbs:" + playerOrbs);
-
-            if (playerOrbs < price)
+            if (!UsePatternOverride)
             {
-                SayTo(player, eChatLoc.CL_PopupWindow, "I need " + price + " " + currencyName + " to enchant that.");
-                return;
+                int playerOrbs = player.Inventory.CountItemTemplate(_currencyID, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+                log.Info("Player Orbs:" + playerOrbs);
+
+                if (playerOrbs < price)
+                {
+                    SayTo(player, eChatLoc.CL_PopupWindow, "I need " + price + " " + currencyName + " to enchant that.");
+                    return;
+                }
             }
+
+            
 
             m_timer.Enqueue(new ECSGameTimer(this, new ECSGameTimer.ECSTimerCallback(Effect), duration));
             castplayer.Enqueue(player);
 
 
             player.Inventory.RemoveItem(item);
-            DbItemUnique unique = new DbItemUnique(item.Template);
-            unique.Effect = effect;
-            unique.Id_nb = IdGenerator.GenerateID();
-            unique.ObjectId = "Unique" + System.Guid.NewGuid().ToString();
-
+            DbInventoryItem dbInventoryItem = new DbInventoryItem(item.Template);
+            dbInventoryItem.Effect = effect;
+            dbInventoryItem.Id_nb = IdGenerator.GenerateID();
+            dbInventoryItem.ObjectId = "Effect" + System.Guid.NewGuid().ToString();
+            player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, dbInventoryItem);
+            player.Inventory.SaveIntoDatabase(player.InternalID);
+            GameServer.Database.SaveObject(dbInventoryItem);
+            
             //player.RealmPoints -= price;
             //player.RespecRealm();
             //SetRealmLevel(player, (int)player.RealmPoints);
-            player.Inventory.RemoveTemplate(_currencyID, price, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+            if(!UsePatternOverride)
+                player.Inventory.RemoveTemplate(_currencyID, price, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
 
+            
             player.TempProperties.RemoveProperty(TempProperty);
             player.TempProperties.RemoveProperty(DisplayedItem);
             player.TempProperties.RemoveProperty(TempEffectId);
