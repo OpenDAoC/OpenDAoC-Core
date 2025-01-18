@@ -309,10 +309,10 @@ namespace DOL.GS
                                 skill = CraftingMgr.getSkillbyEnum(eCraftingSkill.SpellCrafting);
                                 break;
                             }
-                        } else if (i is BlackthornPattern_Amplification amp)
+                        } else if (i is BlackthornPattern blackthornPattern)
                         {
                             DbInventoryItem itemToCombine = PartnerTradeItems[0];
-                            var success = amp.ApplyPattern(m_owner, itemToCombine);
+                            var success = blackthornPattern.ApplyPattern(m_owner, itemToCombine);
                             if (!success) break;
                         }
                     }
