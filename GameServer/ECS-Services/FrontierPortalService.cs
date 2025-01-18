@@ -26,11 +26,11 @@ namespace DOL.GS
         public static bool HibPrimaryActive = true;
         public static bool HibSecondaryActive = true;
         
-        public static readonly GameLocation MidPrimaryLocation = new ("Midgard Primary Portal Area", 240, 654627, 623113, 7759, 1386);
+        public static readonly GameLocation MidPrimaryLocation = new ("Midgard Primary Portal Area", 240, 654504, 623124, 7764, 1529);
         public static readonly GameLocation AlbPrimaryLocation = new ("Albion Primary Portal Area", 239, 604013, 353126, 5040, 2746);
         public static readonly GameLocation HibPrimaryLocation =  new ("Hibernia Primary Portal Area", 241 ,426159, 341332, 2406, 2509);
         public static readonly GameLocation MidSecondaryLocation = new ("Midgard Secondary Portal Area", 240, 722015, 637425 , 6011 , 758);
-        public static readonly GameLocation AlbSecondaryLocation = new ("Albion Secondary Portal Area", 239, 601938, 418410, 5072, 2118);
+        public static readonly GameLocation AlbSecondaryLocation = new ("Albion Secondary Portal Area", 239, 600667, 417122, 5072, 2175); 
         public static readonly GameLocation HibSecondaryLocation = new ("Hibernia Secondary Portal Area", 241 ,385623 , 365220 , 3608, 3632);
         
         public static long NextTick => lastPortalCheckTick + Properties.FRONTIER_PORTAL_CHECK_INTERVAL * 60000;
