@@ -224,7 +224,7 @@ namespace DOL.GS
                             if (potentialStepNPCs == null)
                             {
                                 Debug($"noPotentialStepNPCs for {region.ID} , grabbing");
-                                potentialStepNPCs = GameServer.Database.SelectObjects<DbMob>(DB.Column("Region").IsEqualTo(region.ID).And(DB.Column("Realm").IsGreatherThan(0))).Where(a => IsQuestStepOk(a)).OrderBy(a => System.Guid.NewGuid().ToString()).ToList();
+                                potentialStepNPCs = GameServer.Database.SelectObjects<DbMob>(DB.Column("Region").IsEqualTo(region.ID).And(DB.Column("Realm").IsGreaterThan(0))).Where(a => IsQuestStepOk(a)).OrderBy(a => System.Guid.NewGuid().ToString()).ToList();
                                 potentialStepEnemies = GameServer.Database.SelectObjects<DbMob>(DB.Column("Region").IsEqualTo(region.ID).And(DB.Column("Realm").IsEqualTo(0))).Where(a => !currentKillTargets.Contains(a.Name) && IsQuestStepOk(a)).OrderBy(a => System.Guid.NewGuid().ToString()).ToList();
                             }
                             potentialStepEnemies = potentialStepEnemies.Where(a => !currentKillTargets.Contains(a.Name)).ToList();
@@ -276,7 +276,7 @@ namespace DOL.GS
                                     if (regionPotentialGiversNPCs == null)
                                     {
                                         Debug($"grabbing regionPotentialGiversNPCs for {region.ID}");
-                                        regionPotentialGiversNPCs = GameServer.Database.SelectObjects<DbMob>(DB.Column("Region").IsEqualTo(region.ID).And(DB.Column("Realm").IsGreatherThan(0))).Where(a => IsQuestGiverOk(a)).ToList();
+                                        regionPotentialGiversNPCs = GameServer.Database.SelectObjects<DbMob>(DB.Column("Region").IsEqualTo(region.ID).And(DB.Column("Realm").IsGreaterThan(0))).Where(a => IsQuestGiverOk(a)).ToList();
                                     }
                                     if (killTarget.Level >= 38 && Util.Chance(20))
                                     {
@@ -896,7 +896,7 @@ namespace DOL.GS
                 List<DbMob> potentialGivers = null;
                 if (!regionIdXGivers.ContainsKey(zonepoint.SourceRegion))
                 {
-                    potentialGivers = GameServer.Database.SelectObjects<DbMob>(DB.Column("Region").IsEqualTo(zonepoint.SourceRegion).And(DB.Column("Realm").IsGreatherThan(0))).Where(a => IsQuestGiverOk(a)).ToList();
+                    potentialGivers = GameServer.Database.SelectObjects<DbMob>(DB.Column("Region").IsEqualTo(zonepoint.SourceRegion).And(DB.Column("Realm").IsGreaterThan(0))).Where(a => IsQuestGiverOk(a)).ToList();
                     regionIdXGivers.Add(zonepoint.SourceRegion, potentialGivers);
                 }
                 else
