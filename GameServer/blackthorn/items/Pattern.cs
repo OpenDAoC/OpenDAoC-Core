@@ -8,6 +8,8 @@ using DOL.Database;
 using DOL.GS.Spells;
 using log4net;
 using System.Linq;
+using System.Threading;
+using DOL.Database.UniqueID;
 using DOL.GS.Keeps;
 
 namespace DOL.GS
@@ -16,23 +18,10 @@ namespace DOL.GS
     {
         private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
 
-        public BlackthornPattern()
-            : base()
-        {
-        }
-
-        public BlackthornPattern(DbItemTemplate template)
-            : base(template)
-        {
-        }
-
-        public BlackthornPattern(DbItemUnique template)
-            : base(template)
-        {
-        }
-
-        public BlackthornPattern(DbInventoryItem item)
-            : base(item)
+        public BlackthornPattern() : base() { }
+        public BlackthornPattern(DbItemTemplate template) : base(template) { }
+        public BlackthornPattern(DbItemUnique template) : base(template) { }
+        public BlackthornPattern(DbInventoryItem item) : base(item)
         {
             OwnerID = item.OwnerID;
             ObjectId = item.ObjectId;
@@ -40,72 +29,29 @@ namespace DOL.GS
 
         public override bool Combine(GamePlayer player, DbInventoryItem targetItem)
         {
-            // { } brackets indicate a non-null check
-            switch (this.Id_nb)
+            return Id_nb switch
             {
-                case { } id when id.Contains("ethereal"):
-                    return CombineEtherealItem(player, targetItem);
-                case { } id when id.Contains("pattern"):
-                    return ApplyPattern(player, targetItem);
-                default:
-                    return false;
-            }
-
-            return true;
+                var id when id.Contains("ethereal") => CombineEtherealItem(player, targetItem),
+                _ => false
+            };
         }
 
         private bool CombineEtherealItem(GamePlayer player, DbInventoryItem targetItem)
         {
-            GameNPC nearbyConjurer = null;
-            foreach (GameNPC npc in player.GetNPCsInRadius(500))
-            {
-                if (npc is EtherealOrbsHandInNPC)
-                {
-                    nearbyConjurer = npc;
-                }
-            }
-
+            var nearbyConjurer = player.GetNPCsInRadius(500).OfType<EtherealOrbsHandInNPC>().FirstOrDefault();
             if (nearbyConjurer == null)
             {
-                player.Out.SendMessage($"You need to be near a Orb Conjurer in order to create a new item!", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                player.Out.SendMessage("You need to be near a Orb Conjurer in order to create a new item!", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                 return false;
             }
 
-
-            bool wrongType = false;
-
-            switch (this.Id_nb)
+            bool wrongType = Id_nb switch
             {
-                case "ethereal_orb_jewelry":
-                case "rare_ethereal_orb_jewelry":
-                    if (targetItem.Object_Type != (int) eObjectType.Magical)
-                    {
-                        wrongType = true;
-                    }
-
-                    break;
-                case "ethereal_orb_armor":
-                case "rare_ethereal_orb_armor":
-                    if (targetItem.Object_Type < (int) eObjectType._FirstArmor || targetItem.Object_Type > (int) eObjectType._LastArmor)
-                    {
-                        wrongType = true;
-                    }
-
-                    break;
-                case "ethereal_orb_weaponry":
-                case "rare_ethereal_orb_weaponry":
-
-                    if (targetItem.Object_Type < (int) eObjectType._FirstWeapon || targetItem.Object_Type > (int) eObjectType._LastWeapon)
-                    {
-                        wrongType = true;
-                    }
-
-                    break;
-                default:
-                    player.Out.SendMessage("I don't know what that item is...", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                    return false;
-            }
-
+                "ethereal_orb_jewelry" or "rare_ethereal_orb_jewelry" when targetItem.Object_Type != (int)eObjectType.Magical => true,
+                "ethereal_orb_armor" or "rare_ethereal_orb_armor" when targetItem.Object_Type is < (int)eObjectType._FirstArmor or > (int)eObjectType._LastArmor => true,
+                "ethereal_orb_weaponry" or "rare_ethereal_orb_weaponry" when targetItem.Object_Type is < (int)eObjectType._FirstWeapon or > (int)eObjectType._LastWeapon => true,
+                _ => false
+            };
 
 
             if (wrongType)
@@ -114,23 +60,16 @@ namespace DOL.GS
                 return false;
             }
 
-
-            GeneratedUniqueItem rogItem = null;
-            rogItem = new GeneratedUniqueItem(player.Realm, (eCharacterClass) player.CharacterClass.ID, player.Level, (eObjectType) targetItem.Object_Type, (eInventorySlot) targetItem.Item_Type, targetItem.Type_Damage);
-            rogItem.AllowAdd = true;
-            rogItem.IsTradable = true;
-            rogItem.Price = 1;
-            if (this.Id_nb.StartsWith("rare_"))
+            var rogItem = new GeneratedUniqueItem(player.Realm, (eCharacterClass)player.CharacterClass.ID, player.Level, (eObjectType)targetItem.Object_Type, (eInventorySlot)targetItem.Item_Type, targetItem.Type_Damage)
             {
-                rogItem.Quality = Util.Random(94, 98);
-            }
-            else
-            {
-                rogItem.Quality = Util.Random(90, 93);
-            }
+                AllowAdd = true,
+                IsTradable = true,
+                Price = 1,
+                Quality = this.Id_nb.StartsWith("rare_") ? Util.Random(94, 98) : Util.Random(90, 93)
+            };
 
             GameServer.Database.AddObject(rogItem);
-            DbInventoryItem invitem = GameInventoryItem.Create<DbItemUnique>(rogItem);
+            DbInventoryItem invitem = Create(rogItem);
 
             player.Inventory.RemoveCountFromStack(this, 1);
 
@@ -141,73 +80,16 @@ namespace DOL.GS
 
         public bool ApplyPattern(GamePlayer player, DbInventoryItem targetItem)
         {
-            if (this is BlackthornPattern_Speed)
+            return this switch
             {
-                if (targetItem.Object_Type != this.Object_Type)
-                {
-                    player.Out.SendMessage("This pattern does not apply to this item.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    return false;
-                }
-
-                return HandleSpeedPattern(player, targetItem);
-            }
-
-            if (this is BlackthornPattern_Proc)
-            {
-                if (targetItem.ProcSpellID == 0)
-                {
-                    player.Out.SendMessage("There is no proc to upgrade.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    return false;
-                }
-                
-                if(targetItem.Object_Type < (int) eObjectType._FirstWeapon || targetItem.Object_Type > (int) eObjectType._LastArmor)
-                {
-                    player.Out.SendMessage("Procs may only be put on armor and weapons.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    return false;
-                }
-
-                return HandleProcOrChargeUpgrade(player, targetItem);
-
-            }
-
-            if (this is BlackthornPattern_Charge)
-            {
-                if (targetItem.SpellID == 0)
-                {
-                    player.Out.SendMessage("There is no charge to upgrade.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    return false;
-                }
-
-                if(this.SpellID == 0)             
-                {
-                    player.Out.SendMessage("This pattern has no valid charges.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    return false;
-                }
-
-                return HandleProcOrChargeUpgrade(player, targetItem);
-            }
-            
-            if(this is BlackthornPattern_Skin)
-            {
-                return HandleSkinPattern(player, targetItem);
-            }
-            
-            if(this is BlackthornPattern_Glow)
-            {
-                return HandleGlowPattern(player, targetItem);
-            }
-            
-            if(this is BlackthornPattern_Masterpiece)
-            {
-                return HandleMasterpiecePattern(player, targetItem);
-            }
-            
-            if(this is BlackthornPattern_Level51)
-            {
-                return HandleLevel51Pattern(player, targetItem);
-            }
-
-            return false;
+                BlackthornPattern_Speed => HandleSpeedPattern(player, targetItem),
+                BlackthornPattern_Amplification => HandleProcOrChargeUpgrade(player, targetItem),
+                BlackthornPattern_Skin => HandleSkinPattern(player, targetItem),
+                BlackthornPattern_Glow => HandleGlowPattern(player, targetItem),
+                BlackthornPattern_Masterpiece => HandleMasterpiecePattern(player, targetItem),
+                BlackthornPattern_Level51 => HandleLevel51Pattern(player, targetItem),
+                _ => false
+            };
         }
 
         private bool HandleSpeedPattern(GamePlayer player, DbInventoryItem targetItem)
@@ -217,7 +99,7 @@ namespace DOL.GS
 
             if (weapon.Object_Type is < (int) eObjectType._FirstWeapon or > (int) eObjectType._LastWeapon)
             {
-                player.Out.SendMessage("You can only apply speed patterns to weapons.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage("You can only apply speed patterns to weapons.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 return false;
             }
 
@@ -234,7 +116,7 @@ namespace DOL.GS
                     //check for existence of flag
                     if (hasMinusTwoSpeedApplication)
                     {
-                        player.Out.SendMessage("This item already has a -2 pattern applied.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        player.Out.SendMessage("This item already has a -2 pattern applied.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                         return false;
                     }
 
@@ -262,7 +144,7 @@ namespace DOL.GS
                 case -1:
                     if (hasMinusOneSpeedApplication)
                     {
-                        player.Out.SendMessage("This item already has a -1 pattern applied.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        player.Out.SendMessage("This item already has a -1 pattern applied.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                         return false;
                     }
 
@@ -285,7 +167,7 @@ namespace DOL.GS
                 case 1:
                     if (hasPlusOneSpeedApplication)
                     {
-                        player.Out.SendMessage("This item already has a +1 pattern applied.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        player.Out.SendMessage("This item already has a +1 pattern applied.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                         return false;
                     }
 
@@ -308,7 +190,7 @@ namespace DOL.GS
                 case 2:
                     if (hasPlusTwoSpeedApplication)
                     {
-                        player.Out.SendMessage("This item already has a +2 pattern applied.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        player.Out.SendMessage("This item already has a +2 pattern applied.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                         return false;
                     }
 
@@ -329,191 +211,277 @@ namespace DOL.GS
 
                     break;
             }
-            
-            player.Out.SendMessage($"Weapon speed adjusted by {Math.Round(amountToChange * 0.1, 1)}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+            DbInventoryItem newInventoryItem = Create(weapon);
+            if (weapon.IsCrafted)
+                newInventoryItem.IsCrafted = true;
+            if (weapon.Creator != string.Empty)
+                newInventoryItem.Creator = weapon.Creator;
+            newInventoryItem.Count = 1;
+
+            player.Inventory.RemoveItem(weapon);
+            player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, newInventoryItem);
+
+            player.Out.SendMessage($"Weapon speed adjusted by {Math.Round(amountToChange * 0.1, 1)}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 
             player.Inventory.RemoveItem(this);
-            GameServer.Database.SaveObject(weapon);
+            GameServer.Database.SaveObject(newInventoryItem);
             player.Inventory.SaveIntoDatabase(player.InternalID);
             return true;
         }
 
         private bool HandleProcOrChargeUpgrade(GamePlayer player, DbInventoryItem targetItem)
         {
-            var weaponOrArmor = targetItem as GameInventoryItem;
-            if (weaponOrArmor == null) return false;
-            
-            Spell existingProc = null;
-            if(weaponOrArmor.ProcSpellID != 0) 
-                existingProc = SkillBase.GetSpellByID(weaponOrArmor.ProcSpellID);
+            if (targetItem is not GameInventoryItem weaponOrArmor) return false;
 
-            if (existingProc == null)
+            //0x02 = fail, 0x03 = success, 0x04 = masterpiece
+            ushort SoundToPlay = 0x02;
+
+            var patternSpell = SkillBase.GetSpellByID(SpellID);
+            var existingSpell = weaponOrArmor.ProcSpellID != 0 ? SkillBase.GetSpellByID(weaponOrArmor.ProcSpellID) : weaponOrArmor.SpellID != 0 ? SkillBase.GetSpellByID(weaponOrArmor.SpellID) : null;
+            if (existingSpell == null)
             {
-                player.Out.SendMessage("Could not find a valid proc to upgrade.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage("Could not find a valid proc or charge to upgrade.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 return false;
             }
 
-            bool isRare = false;
-            bool isProc = this is BlackthornPattern_Proc;
-            bool isCharge = this is BlackthornPattern_Charge;
+            if (existingSpell.SpellType != patternSpell.SpellType || existingSpell.DamageType != patternSpell.DamageType)
+            {
+                player.Out.SendMessage("This pattern does not apply to this item.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                return false;
+            }
 
-            if (Name.Contains("rare", StringComparison.CurrentCultureIgnoreCase))
-                isRare = true;
+            bool isRare = Name.Contains("rare", StringComparison.CurrentCultureIgnoreCase);
+            bool isProc = targetItem.ProcSpellID != 0;
+            bool isCharge = targetItem.SpellID != 0;
 
             List<int> optionsToUpgrade = new List<int>();
             //1 = proc chance/max charge , 2 = damage, 3 = value
-            if (isProc)
-            {
-                if (weaponOrArmor.ProcChance < 12) optionsToUpgrade.Add(1);   
-            } 
-            if (isCharge)
-            {
-                if(weaponOrArmor.MaxCharges != 0 && weaponOrArmor.MaxCharges < 20) optionsToUpgrade.Add(1);
-            }
-            
-            if (existingProc.Damage != 0 && existingProc.Damage < BlackthornPatternHelper.GetMaxDamageForSpellType(existingProc.SpellType)) optionsToUpgrade.Add(2);
-            //use absolute value check for lifedrain since it uses negative value key
-            if (existingProc.Value != 0 && (existingProc.SpellType == eSpellType.Lifedrain ? Math.Abs(existingProc.Value) : existingProc.Value) < BlackthornPatternHelper.GetMaxValueForSpellType(existingProc.SpellType)) optionsToUpgrade.Add(3);
+            if (isProc && weaponOrArmor.ProcChance < 12) optionsToUpgrade.Add(1);
+            if (isCharge && weaponOrArmor.MaxCharges < 20) optionsToUpgrade.Add(1);
 
-            if (optionsToUpgrade.Count < 1)
+            if (existingSpell.Damage != 0 && existingSpell.Damage < BlackthornPatternHelper.GetMaxDamageForSpellType(existingSpell.SpellType)) optionsToUpgrade.Add(2);
+            //use absolute value check for lifedrain since it uses negative value key
+            if (existingSpell.Value != 0 && (existingSpell.SpellType == eSpellType.Lifedrain ? Math.Abs(existingSpell.Value) : existingSpell.Value) < BlackthornPatternHelper.GetMaxValueForSpellType(existingSpell.SpellType))
+                optionsToUpgrade.Add(3);
+
+            if (!optionsToUpgrade.Any())
             {
-                player.Out.SendMessage("This item is already at the maximum upgrade level.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage("This item is already at the maximum upgrade level.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 return false;
             }
-            
+
             int selectedOption = optionsToUpgrade[Util.Random(0, optionsToUpgrade.Count - 1)];
-            
-            player.Out.SendMessage($"Attempting to upgrade: {(selectedOption == 1 ? "Chance/Charge" : selectedOption == 2 ? "Damage" : "Value")}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+            List<string> UpgradeMessageToDisplay = new List<string>();
             
             Spell newSpell = null;
-            switch (selectedOption)
+            bool upgraded = false;
+            if (isRare)
             {
-                case 1:
-                    var lowUpgradeChance = 15;
-                    var highUpgradeChance = 1;
-                    if (isRare)
-                    {
-                        lowUpgradeChance = 50;
-                        highUpgradeChance = 10;
-                    }
-                    
-                    if (isProc)
-                    {
+                player.Out.SendMessage($"The potent energies of this pattern unlock greater possibilities and all aspects of {targetItem.Name} will attempt to be upgraded!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                upgraded |= HandleCountOrChanceUpgrade() 
+                            || (existingSpell.Damage != 0 && existingSpell.Damage < BlackthornPatternHelper.GetMaxDamageForSpellType(existingSpell.SpellType) && HandleDamageUpgrade()) 
+                            || (existingSpell.Value != 0 && (existingSpell.SpellType == eSpellType.Lifedrain ? Math.Abs(existingSpell.Value) : existingSpell.Value) < BlackthornPatternHelper.GetMaxValueForSpellType(existingSpell.SpellType) && HandleValueUpgrade());
+            }
+            else
+            {
+                player.Out.SendMessage($"The runes on the pattern form into the shape of: {(selectedOption == 1 ? (isProc ? "Proc Chance" : "Max Charges") : selectedOption == 2 ? "Damage" : "Value")}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                upgraded |= (selectedOption == 1 && HandleCountOrChanceUpgrade()) 
+                            || (selectedOption == 2 && HandleDamageUpgrade()) 
+                            || (selectedOption == 3 && HandleValueUpgrade());
+            }
 
-                        if (Util.Chance(highUpgradeChance))
-                        {
-                            weaponOrArmor.ProcChance = 12;
-                            player.Out.SendMessage("Proc chance upgraded to 12%.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                        }
-                            
-                        
-                        else if (Util.Chance(lowUpgradeChance) && weaponOrArmor.ProcChance < 11)
-                        {
-                            weaponOrArmor.ProcChance = 11;
-                            player.Out.SendMessage("Proc chance upgraded to 11%.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                        }
-                        else
-                        {
-                            player.Out.SendMessage("Tried to upgrade proc chance but found only weaker values.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                            ConsumePattern(player, weaponOrArmor);
-                            return true;
-                        }
-                        
-                        
-                    }
-                    
-                    if(isCharge)
-                    {
-                        if (Util.Chance(highUpgradeChance))
-                        {
-                            weaponOrArmor.MaxCharges = 20;
-                            player.Out.SendMessage("Max charges upgraded to 20.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                        }
-                        
-                        else if (Util.Chance(lowUpgradeChance))
-                        {
-                            weaponOrArmor.MaxCharges = 15;
-                            player.Out.SendMessage("Max charges upgraded to 15.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                        }
-                        else
-                        {
-                            player.Out.SendMessage("Tried to upgrade max charges but found only weaker values.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                            ConsumePattern(player, weaponOrArmor);
-                            return true;
-                        }
-                    }
-                    break;
-                case 2:
-                    var newDamage = BlackthornPatternHelper.GenerateUpgradeForSpellType(existingProc.SpellType, isRare, existingProc.Radius > 0);
-                    if (newDamage <= existingProc.Damage)
-                    {
-                        player.Out.SendMessage("Tried to upgrade damage but found only weaker values.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                        ConsumePattern(player, weaponOrArmor);
-                        return true;
-                    }
-                    newSpell = SkillBase.GetSpellByAttributes(existingProc.SpellType, newDamage, existingProc.Value);
-                    break;
-                case 3:
-                    var newValue = BlackthornPatternHelper.GenerateUpgradeForSpellType(existingProc.SpellType, isRare, existingProc.Radius > 0);
-                    if (newValue <= existingProc.Value)
-                    {
-                        player.Out.SendMessage("Tried to upgrade Value but found only weaker values.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                        ConsumePattern(player, weaponOrArmor);
-                        return true;
-                    }
-                    newSpell = SkillBase.GetSpellByAttributes(existingProc.SpellType, existingProc.Damage, newValue);
-                    break;
-            } 
+            ConsumePattern(player);
             
-            if(newSpell == null && selectedOption != 1)
+            if (!upgraded)
             {
-                player.Out.SendMessage("Could not find a valid spell to upgrade.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage($"However fortune was not on your side and no upgrade was applied to {weaponOrArmor.Name}. The energy binding the pattern together dissipates, and it crumbles into dust.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                SavePlayerInventory(player, weaponOrArmor);
                 return false;
             }
-            
-            if(newSpell != null)
+
+            DbInventoryItem newInventoryItem = Create(weaponOrArmor);
+            if (weaponOrArmor.IsCrafted)
+                newInventoryItem.IsCrafted = true;
+            if (weaponOrArmor.Creator != string.Empty)
+                newInventoryItem.Creator = weaponOrArmor.Creator;
+            newInventoryItem.Count = 1;
+
+            if (newSpell != null)
                 weaponOrArmor.ProcSpellID = newSpell.ID;
 
-            //make the final output better
-            player.Out.SendMessage($"{newSpell?.Name} applied to {weaponOrArmor?.Name}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            player.Inventory.RemoveItem(weaponOrArmor);
+            player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, newInventoryItem);
             
-            ConsumePattern(player, weaponOrArmor);
+
+            player.Out.SendPlaySound(eSoundType.Craft, SoundToPlay);
+            player.Out.SendMessage($"The arcane energy of the pattern surges through your {newInventoryItem?.Name}, enchanting it with new powers!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            if (UpgradeMessageToDisplay.Count > 0)
+            {
+                foreach (var message in UpgradeMessageToDisplay)
+                    player.Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                
+            }
+                
+            SavePlayerInventory(player, newInventoryItem);
+            
+            
             return true;
+
+            bool HandleCountOrChanceUpgrade()
+            {
+                int lowUpgradeChance = isRare ? 50 : 15;
+                int highUpgradeChance = isRare ? 10 : 1;
+
+                if (isProc)
+                {
+                    byte newProcChance = (byte) (Util.Chance(highUpgradeChance) ? 12 : Util.Chance(lowUpgradeChance) && weaponOrArmor.ProcChance < 11 ? 11 : 0);
+
+                    if (newProcChance > 0)
+                    {
+                        weaponOrArmor.ProcChance = newProcChance;
+                        if (newProcChance == 12)
+                        {
+                            SoundToPlay = 0x04;
+                            UpgradeMessageToDisplay.Add($"Lucky! Proc chance upgraded to the maximum value of {newProcChance}%.");
+                        }
+                        else
+                        {
+                            SoundToPlay = 0x03;
+                            UpgradeMessageToDisplay.Add($"Proc chance upgraded to {newProcChance}%.");    
+                        }
+                        
+                    }
+                    else
+                    {
+                        player.Out.SendPlaySound(eSoundType.Craft, 0x02);
+                        return false;
+                    }
+                }
+
+                if (isCharge)
+                {
+                    int newMaxCharges = Util.Chance(highUpgradeChance) ? 20 : Util.Chance(lowUpgradeChance) && MaxCharges < 15 ? 15 : 0;
+
+                    if (newMaxCharges > 0)
+                    {
+                        weaponOrArmor.MaxCharges = newMaxCharges;
+                        if (newMaxCharges == 20)
+                        {
+                            SoundToPlay = 0x04;
+                            UpgradeMessageToDisplay.Add($"Lucky! Charge count upgraded to the maximum value of {newMaxCharges}%.");
+                        }
+                        else
+                        {
+                            SoundToPlay = 0x03;
+                            UpgradeMessageToDisplay.Add($"Max charges upgraded to {newMaxCharges}.");    
+                        }
+                    }
+                    else
+                    {
+                        player.Out.SendPlaySound(eSoundType.Craft, 0x02);
+                        return false;
+                    }
+                }
+
+                return true;
+            }
+
+            bool HandleDamageUpgrade()
+            {
+                var newDamage = BlackthornPatternHelper.GenerateUpgradeForSpellType(existingSpell.SpellType, isRare, existingSpell.Radius > 0);
+                if (newDamage <= existingSpell.Damage)
+                {
+                    player.Out.SendPlaySound(eSoundType.Craft, 0x02);
+                    return false;
+                }
+
+                newSpell = SkillBase.GetSpellByAttributes(existingSpell.SpellType, newDamage, existingSpell.Value);
+
+                if (Math.Abs(newSpell.Damage - BlackthornPatternHelper.GetMaxDamageForSpellType(newSpell.SpellType)) < .05)
+                {
+                    SoundToPlay = 0x04;
+                    UpgradeMessageToDisplay.Add($"Lucky! Damage upgraded to the maximum value of {newSpell.Damage}.");
+                } else
+                {
+                    SoundToPlay = 0x03;
+                    UpgradeMessageToDisplay.Add($"Damage upgraded to {newSpell.Damage}.");
+                }
+                return true;
+            }
+
+            bool HandleValueUpgrade()
+            {
+                var newValue = BlackthornPatternHelper.GenerateUpgradeForSpellType(existingSpell.SpellType, isRare, existingSpell.Radius > 0);
+                if (newValue <= existingSpell.Value)
+                { 
+                    player.Out.SendPlaySound(eSoundType.Craft, 0x02);
+                    return false;
+                }
+
+                newSpell = SkillBase.GetSpellByAttributes(existingSpell.SpellType, existingSpell.Damage, newValue);
+                
+                if (Math.Abs(newSpell.Value - BlackthornPatternHelper.GetMaxValueForSpellType(newSpell.SpellType)) < .05)
+                {
+                    SoundToPlay = 0x04;
+                    UpgradeMessageToDisplay.Add($"Lucky! Value upgraded to the maximum value of {newSpell.Value}.");
+                } else
+                {
+                    SoundToPlay = 0x03;
+                    UpgradeMessageToDisplay.Add($"Value upgraded to {newSpell.Value}.");
+                }
+                return true;
+            }
         }
 
-        private void ConsumePattern(GamePlayer player, GameInventoryItem weaponOrArmor)
+        private void ConsumePattern(GamePlayer player)
         {
             player.Inventory.RemoveItem(this);
+        }
+        
+        private void SavePlayerInventory(GamePlayer player, DbInventoryItem weaponOrArmor)
+        {
             GameServer.Database.SaveObject(weaponOrArmor);
             player.Inventory.SaveIntoDatabase(player.InternalID);
         }
 
         private bool HandleSkinPattern(GamePlayer player, DbInventoryItem targetItem)
         {
-            var playerItem = targetItem as GameInventoryItem;
-            if (playerItem == null) return false;
+            if (targetItem is not GameInventoryItem playerItem) return false;
 
             if (playerItem.Model == this.SpellID)
             {
-                player.Out.SendMessage("This item already has that appearance.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                return false;
-            }
-            
-            if(playerItem.Object_Type != this.Object_Type)
-            {
-                player.Out.SendMessage("This skin does not apply to this type of item.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage("This item already has that appearance.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 return false;
             }
 
-            playerItem.Model = this.SpellID;
-            player.Out.SendMessage($"Item model changed to {playerItem.Model}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            
+            if (playerItem.Object_Type != this.Object_Type)
+            {
+                player.Out.SendMessage("This skin does not apply to this type of item.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+
+            DbInventoryItem newInventoryItem = Create(playerItem);
+            if (playerItem.IsCrafted)
+                newInventoryItem.IsCrafted = true;
+            if (playerItem.Creator != string.Empty)
+                newInventoryItem.Creator = playerItem.Creator;
+            newInventoryItem.Count = 1;
+
+            newInventoryItem.Model = SpellID;
+
+            player.Inventory.RemoveItem(playerItem);
             player.Inventory.RemoveItem(this);
-            GameServer.Database.SaveObject(playerItem);
+            player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, newInventoryItem);
+
+            player.Out.SendMessage($"{newInventoryItem.Name} model changed to {playerItem.Model}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+
+            GameServer.Database.SaveObject(newInventoryItem);
             player.Inventory.SaveIntoDatabase(player.InternalID);
             return true;
         }
-        
+
         private bool HandleGlowPattern(GamePlayer player, DbInventoryItem targetItem)
         {
             var playerItem = targetItem as GameInventoryItem;
@@ -521,68 +489,97 @@ namespace DOL.GS
 
             if (playerItem.Effect == this.SpellID)
             {
-                player.Out.SendMessage("This item already has that glow.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                return false;
-            }
-            
-            if(playerItem.Object_Type != this.Object_Type)
-            {
-                player.Out.SendMessage("This glow does not apply to this type of item.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage("This item already has that glow.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 return false;
             }
 
-            playerItem.Effect = this.SpellID;
-            player.Out.SendMessage($"Item glow changed to {playerItem.Effect}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            
+            if (playerItem.Object_Type != this.Object_Type)
+            {
+                player.Out.SendMessage("This glow does not apply to this type of item.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+
+            DbInventoryItem newInventoryItem = Create(playerItem);
+            if (playerItem.IsCrafted)
+                newInventoryItem.IsCrafted = true;
+            if (playerItem.Creator != string.Empty)
+                newInventoryItem.Creator = playerItem.Creator;
+            newInventoryItem.Count = 1;
+
+            newInventoryItem.Effect = SpellID;
+
+            player.Inventory.RemoveItem(playerItem);
             player.Inventory.RemoveItem(this);
-            GameServer.Database.SaveObject(playerItem);
+            player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, newInventoryItem);
+
+            player.Out.SendMessage($"{newInventoryItem.Name} effect changed to {playerItem.Effect}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+
+            GameServer.Database.SaveObject(newInventoryItem);
             player.Inventory.SaveIntoDatabase(player.InternalID);
             return true;
         }
-        
+
         private bool HandleMasterpiecePattern(GamePlayer player, DbInventoryItem targetItem)
         {
-            var playerItem = targetItem as GameInventoryItem;
-            if (playerItem == null) return false;
+            if (targetItem is not GameInventoryItem playerItem) return false;
 
             if (playerItem.Quality == 100)
             {
-                player.Out.SendMessage("This item is already a masterpiece.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage("This item is already a masterpiece.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 return false;
             }
 
-            playerItem.Quality = 100;
-            player.Out.SendMessage($"Item quality changed to {playerItem.Quality}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            
+            var newInventoryItem = Create(playerItem);
+            newInventoryItem.IsCrafted = playerItem.IsCrafted;
+            newInventoryItem.Creator = playerItem.Creator;
+            newInventoryItem.Count = 1;
+
+            newInventoryItem.Quality = 100;
+
+            player.Inventory.RemoveItem(playerItem);
             player.Inventory.RemoveItem(this);
-            GameServer.Database.SaveObject(playerItem);
+            player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, newInventoryItem);
+
+            player.Out.SendInventoryItemsUpdate([newInventoryItem]);
+            player.Out.SendMessage($"{newInventoryItem.Name} quality changed to {newInventoryItem.Quality}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+
+            GameServer.Database.SaveObject(newInventoryItem);
             player.Inventory.SaveIntoDatabase(player.InternalID);
             return true;
         }
-        
+
         private bool HandleLevel51Pattern(GamePlayer player, DbInventoryItem targetItem)
         {
-            var playerItem = targetItem as GameInventoryItem;
-            if (playerItem == null) return false;
+            if (targetItem is not GameInventoryItem playerItem) return false;
 
             if (playerItem.Level == 51)
             {
-                player.Out.SendMessage("This item is already level 51.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage("This item is already level 51.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 return false;
             }
-            
-            if(playerItem.Level < 50)
+
+            if (playerItem.Level < 50)
             {
-                player.Out.SendMessage("This pattern only applies to level 50 items.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage("This pattern only applies to level 50 items.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 return false;
             }
 
             var before = playerItem.DPS_AF;
-            playerItem.Level = 51;            
-            player.Out.SendMessage($"Item level changed to {playerItem.Level}. DPS/AF changed from {before} to {playerItem.DPS_AF}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            
+            playerItem.Level = 51;
+
+            var newInventoryItem = Create(playerItem);
+            newInventoryItem.IsCrafted = playerItem.IsCrafted;
+            newInventoryItem.Creator = playerItem.Creator;
+            newInventoryItem.Count = 1;
+
+            player.Inventory.RemoveItem(playerItem);
             player.Inventory.RemoveItem(this);
-            GameServer.Database.SaveObject(playerItem);
+            player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, newInventoryItem);
+
+            player.Out.SendInventoryItemsUpdate([newInventoryItem]);
+            player.Out.SendMessage($"Item level changed to {newInventoryItem.Level}. DPS/AF changed from {before} to {newInventoryItem.DPS_AF}", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+
+            GameServer.Database.SaveObject(newInventoryItem);
             player.Inventory.SaveIntoDatabase(player.InternalID);
             return true;
         }
@@ -590,251 +587,85 @@ namespace DOL.GS
 
     public class BlackthornPattern_Speed : BlackthornPattern
     {
-
-
-        public BlackthornPattern_Speed() : base()
-        {
-        }
-
-        public BlackthornPattern_Speed(DbItemTemplate template) : base(template)
-        {
-        }
-
-        public BlackthornPattern_Speed(DbItemUnique template) : base(template)
-        {
-        }
-
-        public BlackthornPattern_Speed(DbInventoryItem item) : base(item)
-        {
-        }
+        public BlackthornPattern_Speed() { }
+        public BlackthornPattern_Speed(DbItemTemplate template) : base(template) { }
+        public BlackthornPattern_Speed(DbItemUnique template) : base(template) { }
+        public BlackthornPattern_Speed(DbInventoryItem item) : base(item) { }
     }
 
-    public class BlackthornPattern_Proc : BlackthornPattern
+    public class BlackthornPattern_Amplification : BlackthornPattern
     {
-        public BlackthornPattern_Proc() : base()
-        {
-        }
-
-        public BlackthornPattern_Proc(DbItemTemplate template) : base(template)
-        {
-        }
-
-        public BlackthornPattern_Proc(DbItemUnique template) : base(template)
-        {
-        }
-
-        public BlackthornPattern_Proc(DbInventoryItem item) : base(item)
-        {
-        }
+        public BlackthornPattern_Amplification() { }
+        public BlackthornPattern_Amplification(DbItemTemplate template) : base(template) { }
+        public BlackthornPattern_Amplification(DbItemUnique template) : base(template) { }
+        public BlackthornPattern_Amplification(DbInventoryItem item) : base(item) { }
     }
 
-    public class BlackthornPattern_Charge : BlackthornPattern
-    {
-        public BlackthornPattern_Charge() : base()
-        { 
-        }
-
-        public BlackthornPattern_Charge(DbItemTemplate template) : base(template)
-        {
-        }
-
-        public BlackthornPattern_Charge(DbItemUnique template) : base(template)
-        {
-        }
-
-        public BlackthornPattern_Charge(DbInventoryItem item) : base(item)
-        {
-        }
-    }
-    
     public class BlackthornPattern_Skin : BlackthornPattern
     {
-        public BlackthornPattern_Skin() : base()
-        {
-        }
-
-        public BlackthornPattern_Skin(DbItemTemplate template) : base(template)
-        {
-        }
-
-        public BlackthornPattern_Skin(DbItemUnique template) : base(template)
-        {
-        }
-
-        public BlackthornPattern_Skin(DbInventoryItem item) : base(item)
-        {
-        }
+        public BlackthornPattern_Skin() { }
+        public BlackthornPattern_Skin(DbItemTemplate template) : base(template) { }
+        public BlackthornPattern_Skin(DbItemUnique template) : base(template) { }
+        public BlackthornPattern_Skin(DbInventoryItem item) : base(item) { }
     }
-    
+
     public class BlackthornPattern_Glow : BlackthornPattern
     {
-        public BlackthornPattern_Glow() : base()
-        {
-        }
-
-        public BlackthornPattern_Glow(DbItemTemplate template) : base(template)
-        {
-        }
-
-        public BlackthornPattern_Glow(DbItemUnique template) : base(template)
-        {
-        }
-
-        public BlackthornPattern_Glow(DbInventoryItem item) : base(item)
-        {
-        }
+        public BlackthornPattern_Glow() { }
+        public BlackthornPattern_Glow(DbItemTemplate template) : base(template) { }
+        public BlackthornPattern_Glow(DbItemUnique template) : base(template) { }
+        public BlackthornPattern_Glow(DbInventoryItem item) : base(item) { }
     }
-    
+
     public class BlackthornPattern_Masterpiece : BlackthornPattern
     {
-        public BlackthornPattern_Masterpiece() : base()
-        {
-        }
-
-        public BlackthornPattern_Masterpiece(DbItemTemplate template) : base(template)
-        {
-        }
-
-        public BlackthornPattern_Masterpiece(DbItemUnique template) : base(template)
-        {
-        }
-
-        public BlackthornPattern_Masterpiece(DbInventoryItem item) : base(item)
-        {
-        }
+        public BlackthornPattern_Masterpiece() { }
+        public BlackthornPattern_Masterpiece(DbItemTemplate template) : base(template) { }
+        public BlackthornPattern_Masterpiece(DbItemUnique template) : base(template) { }
+        public BlackthornPattern_Masterpiece(DbInventoryItem item) : base(item) { }
     }
-    
+
     public class BlackthornPattern_Level51 : BlackthornPattern
     {
-        public BlackthornPattern_Level51() : base()
-        {
-        }
-
-        public BlackthornPattern_Level51(DbItemTemplate template) : base(template)
-        {
-        }
-
-        public BlackthornPattern_Level51(DbItemUnique template) : base(template)
-        {
-        }
-
-        public BlackthornPattern_Level51(DbInventoryItem item) : base(item)
-        {
-        }
-    }
-    
-    public class BlackthornPattern_OffensiveProc : BlackthornPattern_Proc
-    {
-        public BlackthornPattern_OffensiveProc() : base()
-        {
-        }
-
-        public BlackthornPattern_OffensiveProc(DbItemTemplate template) : base(template)
-        {
-        }
-
-        public BlackthornPattern_OffensiveProc(DbItemUnique template) : base(template)
-        {
-        }
-
-        public BlackthornPattern_OffensiveProc(DbInventoryItem item) : base(item)
-        {
-        }
-    }
-    
-    public class BlackthornPattern_DefensiveProc : BlackthornPattern_Proc
-    {
-        public BlackthornPattern_DefensiveProc() : base()
-        {
-        }
-
-        public BlackthornPattern_DefensiveProc(DbItemTemplate template) : base(template)
-        {
-        }
-
-        public BlackthornPattern_DefensiveProc(DbItemUnique template) : base(template)
-        {
-        }
-
-        public BlackthornPattern_DefensiveProc(DbInventoryItem item) : base(item)
-        {
-        }
+        public BlackthornPattern_Level51() { }
+        public BlackthornPattern_Level51(DbItemTemplate template) : base(template) { }
+        public BlackthornPattern_Level51(DbItemUnique template) : base(template) { }
+        public BlackthornPattern_Level51(DbInventoryItem item) : base(item) { }
     }
 
     public static class BlackthornPatternHelper
     {
         public static double GetMaxDamageForSpellType(eSpellType spellType, bool AoE = false)
         {
-            switch (spellType)
+            return spellType switch
             {
-                case eSpellType.DirectDamage:
-                    if (AoE)
-                        return 91;
-                    return 101;
-                case eSpellType.Lifedrain:
-                    return 71;
-                case eSpellType.DamageOverTime:
-                    return 70;
-                case eSpellType.DamageShield:
-                    return 8.9;
-                case eSpellType.DamageAdd:
-                    return 11.9;
-                case eSpellType.AblativeArmor:
-                    return 50;
-                case eSpellType.Heal:
-                    return 0;
-                case eSpellType.EnduranceHeal:
-                    return 0;
-                case eSpellType.PowerHeal:
-                    return 0;
-                case eSpellType.CombatSpeedBuff:
-                    return 0;
-                case eSpellType.HealthRegenBuff:
-                    return 0;
-                case eSpellType.DexterityQuicknessDebuff:
-                    return 0;
-                case eSpellType.StrengthConstitutionDebuff:
-                    return 0;
-                default:
-                    return 0;
-            }
+                eSpellType.DirectDamage => AoE ? 91 : 101,
+                eSpellType.Lifedrain => 71,
+                eSpellType.DamageOverTime => 70,
+                eSpellType.DamageShield => 8.9,
+                eSpellType.DamageAdd => 11.9,
+                eSpellType.AblativeArmor => 0,
+                _ => 0
+            };
         }
-        
+
         public static double GetMaxValueForSpellType(eSpellType spellType)
         {
-            switch (spellType)
+            return spellType switch
             {
-                case eSpellType.DirectDamage:
-                    return 0;
-                case eSpellType.Lifedrain:
-                    return 100;
-                case eSpellType.DamageOverTime:
-                    return 0;
-                case eSpellType.DamageShield:
-                    return 0;
-                case eSpellType.DamageAdd:
-                    return 0;
-                case eSpellType.AblativeArmor:
-                    return 115;
-                case eSpellType.Heal:
-                    return 91;
-                case eSpellType.EnduranceHeal:
-                    return 80;
-                case eSpellType.PowerHeal:
-                    return 95;
-                case eSpellType.CombatSpeedBuff:
-                    return 23;
-                case eSpellType.HealthRegenBuff:
-                    return 57;
-                case eSpellType.DexterityQuicknessDebuff:
-                    return 61;
-                case eSpellType.StrengthConstitutionDebuff:
-                    return 61;
-                default:
-                    return 0;
-            }
+                eSpellType.Lifedrain => 100,
+                eSpellType.AblativeArmor => 115,
+                eSpellType.Heal => 91,
+                eSpellType.EnduranceHeal => 80,
+                eSpellType.PowerHeal => 95,
+                eSpellType.CombatSpeedBuff => 23,
+                eSpellType.HealthRegenBuff => 57,
+                eSpellType.DexterityQuicknessDebuff => 61,
+                eSpellType.StrengthConstitutionDebuff => 61,
+                _ => 0
+            };
         }
-        
+
         public static double GenerateWeightedRandom(double lowerBound, double upperBound, double[] probabilities)
         {
             Random rand = new Random();
@@ -858,80 +689,24 @@ namespace DOL.GS
 
         public static double GenerateUpgradeForSpellType(eSpellType spellType, bool isRare, bool AoE = false)
         {
-            var lowerbound = 0.0;
-            var upperbound = 0.0;
-            var arrayToUse = isRare ? RareUpgradeArray : CommonUpgradeArray;
-            
-            switch (spellType)
+            var (lowerbound, upperbound, arrayToUse) = spellType switch
             {
-                case eSpellType.DirectDamage:
-                    if (AoE)
-                    {
-                        lowerbound = 86;
-                        upperbound = 91;
-                    }
-                    else
-                    {
-                        lowerbound = 96;
-                        upperbound = 101;
-                    }
-                    break;
-                case eSpellType.Lifedrain:
-                    lowerbound = 66;
-                    upperbound  = 71;
-                    break;
-                case eSpellType.DamageOverTime:
-                    lowerbound = 65;
-                    upperbound = 70;
-                    break;
-                case eSpellType.DamageShield:
-                    arrayToUse = isRare ? [0.05, 0.08, 0.10, 0.18, 0.24, 0.15, 0.10, 0.07, 0.03] : [0.27, 0.22, 0.18, 0.15, 0.07, 0.05, 0.03, 0.02, 0.01];
-                    lowerbound = 8.1;
-                    upperbound = 8.9;
-                    break;
-                case eSpellType.DamageAdd:
-                    lowerbound = 11.4;
-                    upperbound = 11.9;
-                    break;
-                case eSpellType.AblativeArmor:
-                    lowerbound = 101;
-                    upperbound = 115;
-                    arrayToUse = isRare ? [0.01, 0.03, 0.04, 0.05, 0.06, 0.08, 0.10, 0.12, 0.12, 0.11, 0.10, 0.07, 0.05, 0.04, 0.02] : [0.05, 0.07, 0.09, 0.11, 0.12, 0.11, 0.10, 0.09, 0.08, 0.07, 0.04, 0.03, 0.02, 0.01, 0.01];
-                    break;
-                case eSpellType.Heal:
-                    lowerbound = 86;
-                    upperbound = 91;
-                    break;
-                case eSpellType.EnduranceHeal:
-                    lowerbound = 71;
-                    upperbound = 80;
-                    arrayToUse = isRare ? [.22,.21,.18,.15,.09,.05,.04,.03,.02,.01] : [.05,.08,.1,.16,.18,.15,.12,.09,.04,.03];
-                    break;
-                case eSpellType.PowerHeal:
-                    lowerbound = 86;
-                    upperbound = 95;
-                    arrayToUse = isRare ? [.22,.21,.18,.15,.09,.05,.04,.03,.02,.01] : [.05,.08,.1,.16,.18,.15,.12,.09,.04,.03];
-                    break;
-                case eSpellType.CombatSpeedBuff:
-                    lowerbound = 21;
-                    upperbound = 23;
-                    arrayToUse = isRare ? [.1,.75,.15] : [.82,.15,.03];
-                    break;
-                case eSpellType.HealthRegenBuff:
-                    lowerbound = 52;
-                    upperbound = 57;
-                    break;
-                case eSpellType.DexterityQuicknessDebuff:
-                    lowerbound = 57;
-                    upperbound = 61;
-                    arrayToUse = isRare ? [.05, .17, .5, .2, .08] : [.4, .33, .19, .06, .02];
-                    break;
-                case eSpellType.StrengthConstitutionDebuff:
-                    lowerbound = 57;
-                    upperbound = 61;
-                    arrayToUse = isRare ? [.05, .17, .5, .2, .08] : [.4, .33, .19, .06, .02];
-                    break;
-            }
+                eSpellType.DirectDamage => AoE ? (86, 91, isRare ? RareUpgradeArray : CommonUpgradeArray) : (96, 101, isRare ? RareUpgradeArray : CommonUpgradeArray),
+                eSpellType.Lifedrain => (66, 71, isRare ? RareUpgradeArray : CommonUpgradeArray),
+                eSpellType.DamageOverTime => (66, 70, isRare ? RareUpgradeArray : CommonUpgradeArray),
+                eSpellType.DamageShield => (8.1, 8.9, isRare ? [0.05, 0.08, 0.10, 0.18, 0.24, 0.15, 0.10, 0.07, 0.03] : [0.27, 0.22, 0.18, 0.15, 0.07, 0.05, 0.03, 0.02, 0.01]),
+                eSpellType.DamageAdd => (11.4, 11.9, isRare ? RareUpgradeArray : CommonUpgradeArray),
+                eSpellType.AblativeArmor => (101, 115, isRare ? [0.01, 0.03, 0.04, 0.05, 0.06, 0.08, 0.10, 0.12, 0.12, 0.11, 0.10, 0.07, 0.05, 0.04, 0.02] : [0.05, 0.07, 0.09, 0.11, 0.12, 0.11, 0.10, 0.09, 0.08, 0.07, 0.04, 0.03, 0.02, 0.01, 0.01
+                ]),
+                eSpellType.Heal => (86, 91, isRare ? RareUpgradeArray : CommonUpgradeArray),
+                eSpellType.EnduranceHeal => (71, 80, isRare ? [.22, .21, .18, .15, .09, .05, .04, .03, .02, .01] : [.05, .08, .1, .16, .18, .15, .12, .09, .04, .03]),
+                eSpellType.PowerHeal => (86, 95, isRare ? [.22, .21, .18, .15, .09, .05, .04, .03, .02, .01] : [.05, .08, .1, .16, .18, .15, .12, .09, .04, .03]),
+                eSpellType.CombatSpeedBuff => (21, 23, isRare ? [.1, .75, .15] : [.82, .15, .03]),
+                eSpellType.HealthRegenBuff => (52, 57, isRare ? RareUpgradeArray : CommonUpgradeArray),
+                eSpellType.DexterityQuicknessDebuff => (57, 61, isRare ? [.05, .17, .5, .2, .08] : [.4, .33, .19, .06, .02]),
+                eSpellType.StrengthConstitutionDebuff => (57, 61, isRare ? [.05, .17, .5, .2, .08] : [.4, .33, .19, .06, .02]),
+                _ => (0.0, 0.0, isRare ? RareUpgradeArray : CommonUpgradeArray)
+            };
 
             return GenerateWeightedRandom(lowerbound, upperbound, arrayToUse);
         }
