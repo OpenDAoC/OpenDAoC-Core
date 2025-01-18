@@ -498,6 +498,7 @@ namespace DOL.GS
 
             //newInventoryItem.Effect = SpellID;
             SpawnInvisibleEffectNPC(player);
+            player.TempProperties.SetProperty(_activeEffectNPC.PatternToUseForGlows, this);
             player.TargetObject = _activeEffectNPC;
             player.Out.SendChangeTarget(_activeEffectNPC);
             _activeEffectNPC.TurnTo(player);
