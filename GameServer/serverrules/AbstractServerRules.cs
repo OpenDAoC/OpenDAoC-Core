@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Collections.Specialized;
+using System.Linq;
 using System.Reflection;
 using System.Text.RegularExpressions;
 using Blackthorn.GS;
@@ -1287,11 +1288,56 @@ namespace DOL.GS.ServerRules
 					playerToAward.GainRealmPoints(realmPoints);
 			}
 
-			void RewardBountyPoints()
+            int CalculateFrontierMobBPValue(GameNPC killedNpc)
+            {
+                int bpValue = killedNpc.BountyPointsValue;
+                if (bpValue == 0)
+                {
+                    if (killedNpc.Level < 35)
+                        bpValue = killedNpc.Level;
+                    else
+                    {
+                        var playerToUseForCalc = playerToAward;
+                        if(playerToAward.Group != null)
+                            playerToUseForCalc = playerToAward.Group.GetPlayersInTheGroup().OrderByDescending(p => p.Level).FirstOrDefault(); //get highest level member in group
+                        if (playerToUseForCalc == null) return bpValue;
+
+                        switch (ConLevels.GetConColor(playerToAward.GetConLevel(killedNpc)))
+                        {
+                            case ConColor.GREEN:
+                                bpValue = 10;
+                                break;
+                            case ConColor.BLUE:
+                                bpValue = 25;
+                                break;
+                            case ConColor.YELLOW:
+                                bpValue = 40;
+                                break;
+                            case ConColor.ORANGE:
+                                bpValue = 50;
+                                break;
+                            case ConColor.RED:
+                                bpValue = 60;
+                                break;
+                            case ConColor.PURPLE:
+                                bpValue = 75;
+                                break;
+                        }
+                    }
+                }
+
+                return bpValue;
+            }
+
+            void RewardBountyPoints()
 			{
 				int npcBpValue = killedNpc.BountyPointsValue;
+                if( npcBpValue == 0 && (killedNpc.CurrentZone.IsRvR || killedNpc.CurrentZone.ID == 249)) npcBpValue = CalculateFrontierMobBPValue(killedNpc);
 				int bpCap = playerToAward.BountyPointsValue * 2;
 				int bountyPoints;
+                
+                if(killedNpc is GuardLord) npcBpValue *= 10;
+                else if (killedNpc is GameKeepGuard) npcBpValue *= 2;
 
 				// Keep and Tower captures reward full RP and BP value to each player.
 				if (killedNpc is GuardLord)
@@ -1852,16 +1898,9 @@ namespace DOL.GS.ServerRules
 
 			bool BG = false;
 			if (!ServerProperties.Properties.ALLOW_BPS_IN_BGS)
-			{
-				foreach (AbstractGameKeep keep in GameServer.KeepManager.GetKeepsOfRegion(killedPlayer.CurrentRegionID))
-				{
-					if (keep.DBKeep.BaseLevel < 50)
-					{
-						BG = true;
-						break;
-					}
-				}
-			}
+            {
+                if (killedPlayer.CurrentZone.IsBG) BG = true;
+            }
 			if (!BG)
 				playerBPValue = killedPlayer.BountyPointsValue;
 			long playerMoneyValue = killedPlayer.MoneyValue;
@@ -1901,7 +1940,10 @@ namespace DOL.GS.ServerRules
 
                 if (expGainPlayer is BTPlayer b)
 				{
-					ParticipationService.PlayerKillsPlayer(b); //register rvr participation
+                    if(b.CurrentZone.ID == 299)
+					    ThidrankiParticipationService.PlayerKillsPlayer(b); //register rvr participation
+                    else if (b.CurrentZone.IsRvR && !b.CurrentZone.IsBG)
+                        FrontierParticipationService.PlayerKillsPlayer(b, killedPlayer as BTPlayer); //register rvr participation
 				}
 
 				double damagePercent = (double) de.Value / totalDamage;
@@ -1959,6 +2001,7 @@ namespace DOL.GS.ServerRules
 
 				// bounty points
 				int bpCap = living.BountyPointsValue * 2;
+                if (bpCap == 0) bpCap = playerBPValue * 2;
 				int bountyPoints = (int)(playerBPValue * damagePercent);
 
 				if (bountyPoints > bpCap)

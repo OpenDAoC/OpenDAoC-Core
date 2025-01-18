@@ -2724,6 +2724,30 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("blackthorn", "discord_blackthorn_errors_webhook", "errors webook hurl", "")]
         public static string DISCORD_BLACKTHORN_ERRORS_WEBHOOK;
 
+        [ServerProperty("blackthorn", "frontier_participation_rp_reward", "How many RPs per tick for Frontier participation", 300)]
+        public static int FRONTIER_PARTICIPATION_RP_REWARD;
+
+        [ServerProperty("blackthorn", "frontier_participation_bp_reward", "How many BPs per tick for Frontier participation", 500)]
+        public static int FRONTIER_PARTICIPATION_BP_REWARD;
+
+        [ServerProperty("blackthorn", "frontier_participation_gold_reward", "How much gold per tick for Frontier participation", 25)]
+        public static int FRONTIER_PARTICIPATION_GOLD_REWARD;
+        
+        [ServerProperty("blackthorn", "frontier_primary_port_threshold", "Number of players required for Frontier to close the primary port", 40)]
+        public static int FRONTIER_PRIMARY_PORT_THRESHOLD;
+        
+        [ServerProperty("blackthorn", "frontier_secondary_port_threshold", "Number of players required for Frontier to close the secondary port", 80)]
+        public static int FRONTIER_SECONDARY_PORT_THRESHOLD;
+        
+        [ServerProperty("blackthorn", "frontier_rolling_average_window", "Interval (in minutes) to use for tracking average player counts in frontier", 1)]
+        public static int FRONTIER_ROLLING_AVERAGE_WINDOW;
+        
+        [ServerProperty("blackthorn", "frontier_portal_check_interval", "Interval (in minutes) to check if primary/secondary ports should be modified", 15)]
+        public static int FRONTIER_PORTAL_CHECK_INTERVAL;
+        
+        [ServerProperty("blackthorn", "frontier_participation_award_interval", "Interval (in minutes) for awarding active participants", 5)]
+        public static int FRONTIER_PARTICIPATION_AWARD_INTERVAL;
+        
         #region RANDOM OBJECT GENERATION
 
         [ServerProperty("atlas_rog", "rog_toa_item_chance", "chance of generating an object with TOA stats (in %)", 0)]
@@ -2824,7 +2848,7 @@ namespace DOL.GS.ServerProperties
 								continue;
 							
 							ServerPropertyAttribute att = (ServerPropertyAttribute)attribs[0];
-							
+                            
 							DbServerProperty serverProp = allProperties.Where(p => p.Key.Equals(att.Key, StringComparison.OrdinalIgnoreCase)).FirstOrDefault();
 							
 							if (serverProp == null)

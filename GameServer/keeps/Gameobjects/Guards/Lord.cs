@@ -201,7 +201,12 @@ namespace DOL.GS.Keeps
             if(CurrentZone is {ID: 299})
                 foreach (var player in XPGainers.Keys.OfType<BTPlayer>().ToList())
                 {
-                    ParticipationService.PlayerKillsLord(player); //register participation
+                    ThidrankiParticipationService.PlayerKillsLord(player); //register participation
+                }
+            else if (CurrentZone.IsRvR && !CurrentZone.IsBG)
+                foreach (var player in XPGainers.Keys.OfType<BTPlayer>().ToList())
+                {
+                    FrontierParticipationService.PlayerKillsLord(player); //register participation
                 }
 
             if (CurrentRegion.IsFrontier || CurrentRegion.IsRvR)

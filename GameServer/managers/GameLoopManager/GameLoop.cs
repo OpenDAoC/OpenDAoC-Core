@@ -115,7 +115,9 @@ namespace DOL.GS
                 ZoneService.Tick();
                 CraftingService.Tick();
                 ReaperService.Tick();
-                ParticipationService.Tick();
+                ThidrankiParticipationService.Tick();
+                FrontierParticipationService.Tick();
+                FrontierPortalService.Tick();
                 DynamicQuestGenService.Tick();
                 FakePlayerService.Tick();
                 ClientService.EndTick();

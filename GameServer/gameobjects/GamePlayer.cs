@@ -4360,6 +4360,11 @@ namespace DOL.GS
             if (notify)
                 base.GainBountyPoints(amount);
 
+            if(this is BTPlayer {FrontierParticipant: not null} btPlayer)
+            {
+                btPlayer.FrontierParticipant.BountyPool += (long)Math.Round(amount * 0.25);
+            }
+
             BountyPoints += amount;
 
             if (m_guild != null && Client.Account.PrivLevel == 1)
@@ -4570,7 +4575,7 @@ namespace DOL.GS
         public override int BountyPointsValue
         {
             // TODO: correct formula!
-            get { return (int)(1 + Level * 0.6); }
+            get { return (int)(1 + Level * 0.6)*10; }
         }
 
         /// <summary>
@@ -6647,11 +6652,20 @@ namespace DOL.GS
             {
                 ((GamePlayer)killer).Out.SendMessage(LanguageMgr.GetTranslation(((GamePlayer)killer).Client.Account.Language, "GamePlayer.Die.YouKilled", GetName(0, false)), eChatType.CT_PlayerDied, eChatLoc.CL_SystemWindow);
                 ((GamePlayer)killer).Out.SendMessage(playerMessage, messageType, eChatLoc.CL_SystemWindow);
-                ParticipationService.DiesToPlayer(this as BTPlayer);
+                if(killer.CurrentZone.ID == 299)
+                    ThidrankiParticipationService.DiesToPlayer(this as BTPlayer);
+                else if (killer.CurrentZone.IsRvR && !killer.CurrentZone.IsBG)
+                    FrontierParticipationService.DiesToPlayer(killer as BTPlayer, this as BTPlayer);
             }
-            
-            if(killer is GameKeepGuard && killer.CurrentZone is {ID: 299})
-                ParticipationService.DiesToGuard(this as BTPlayer);
+
+            if (killer is GameKeepGuard)
+            {
+                if(killer.CurrentZone is {ID: 299})
+                    ThidrankiParticipationService.DiesToGuard(this as BTPlayer);
+                else if (CurrentZone.IsRvR && !CurrentZone.IsBG) 
+                    FrontierParticipationService.DiesToGuard(this as BTPlayer); //register participation
+                    
+            } 
 
             List<GamePlayer> players;
 
@@ -7688,9 +7702,8 @@ namespace DOL.GS
                                             Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.CantUseState", useItem.GetName(0, false)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                         else if (spell.CastTime > 0 && IsCasting)
                                             Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.CantUseCast", useItem.GetName(0, false)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                                        else if ((StatBuffChargeIDs.Contains(spell.ID) || SecondaryBuffChargeIDs.Contains(spell.ID)) && effectListComponent.GetSpellEffects().FirstOrDefault(x => x.SpellHandler.Spell.ID == spell.ID) != null)
+                                        else if ((StatBuffChargeIDs.Contains(spell.ID) || SecondaryBuffChargeIDs.Contains(spell.ID) || ShardSkinIDArray.Contains(spell.ID) ) && effectListComponent.GetSpellEffects().FirstOrDefault(x => x.SpellHandler.Spell.ID == spell.ID) != null)
                                         {
-                                            
                                             var existingEffect = effectListComponent.GetSpellEffects().FirstOrDefault(x => x.SpellHandler.Spell.ID == spell.ID);
                                             existingEffect.Duration = Math.Min(spell.Duration + existingEffect.Duration, 1800000); //30 minute cap
                                             existingEffect.ExpireTick = existingEffect.Duration + GameLoop.GameLoopTime;
@@ -10016,8 +10029,8 @@ namespace DOL.GS
             _statsSenderOnEquipmentChange ??= new(this, OnStatsSendCompletionAfterEquipmentChange);
         }
 
-        public int ActiveMainBuffCharges => effectListComponent.Effects.Values.SelectMany(e => e).Count(e => StatBuffChargeIDs.Contains(((ECSGameSpellEffect)e).SpellHandler.Spell.ID));
-        public int ActiveSecondaryBuffCharges => effectListComponent.Effects.Values.SelectMany(e => e).Count(e => SecondaryBuffChargeIDs.Contains(((ECSGameSpellEffect)e).SpellHandler.Spell.ID));
+        public int ActiveMainBuffCharges => effectListComponent.Effects.Values.SelectMany(e => e).OfType<ECSGameSpellEffect>().Count(e => StatBuffChargeIDs.Contains(e.SpellHandler.Spell.ID));
+        public int ActiveSecondaryBuffCharges => effectListComponent.Effects.Values.SelectMany(e => e).OfType<ECSGameSpellEffect>().Count(e => SecondaryBuffChargeIDs.Contains(((ECSGameSpellEffect)e).SpellHandler.Spell.ID));
 
         private List<int> m_selfBuffIds;
         public List<int> StatBuffChargeIDs {
@@ -14938,6 +14951,8 @@ namespace DOL.GS
         public long MovementUpdates { get; internal set; }
         public ConcurrentDictionary<int, Spell> BolsterSpellMap { get; set; }
         public int ZonedCount { get; set; }
+
+        private static readonly int[] ShardSkinIDArray = new[] { 62069, 62070, 62071, 62072 };
 
         public virtual void OnProgressQuestStep(DQRewardQ quest, DQRQuestGoal step) {  }
     }

@@ -902,6 +902,11 @@ namespace DOL.GS
 			return true;
 		}
 
+        public virtual double CalculateRealProcChanceForWeapon(DbInventoryItem weapon)
+        {
+            return (weapon.ProcChance > 0 ? weapon.ProcChance : 10) * (weapon.SPD_ABS / 35.0) * 0.01;
+        }
+
 		/// <summary>
 		/// Check if we can make a proc on a weapon go off.  Weapon Procs
 		/// </summary>
@@ -914,7 +919,7 @@ namespace DOL.GS
 
 			// Proc chance is 2.5% per SPD, i.e. 10% for a 3.5 SPD weapon. - Tolakram, changed average speed to 3.5
 
-            double procChance = (weapon.ProcChance > 0 ? weapon.ProcChance : 10) * (weapon.SPD_ABS / 35.0) * 0.01;
+            double procChance = CalculateRealProcChanceForWeapon(weapon);
 
             //Error protection and log for Item Proc's
             Spell procSpell = null;

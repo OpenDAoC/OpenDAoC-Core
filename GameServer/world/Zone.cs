@@ -768,5 +768,11 @@ namespace DOL.GS
             }
         }
 
+        public int GetMaxLevelEnemyCount(eRealm homeRealm)
+        {
+            //this does not work when trying to use BTCache.GetOrUpdate
+            return GetPlayersOfZone().Count(p => p.Realm != homeRealm && p.Level == 50);
+        }
+
     }
 }
