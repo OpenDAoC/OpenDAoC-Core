@@ -318,8 +318,8 @@ namespace DOL.GS.Commands
 					info.Add("  - BPs : " + target.BountyPoints);
                     if (target is BTPlayer bt)
                     {
-                        info.Add("- Personal Bounty Points: " + bt.FrontierParticipant.PersonalBountyPool);
-                        info.Add("- Stealable Bounty Points: " + bt.FrontierParticipant.StealableBountyPool);
+                        info.Add("  - Personal Bounty Points: " + bt.FrontierParticipant.PersonalBountyPool);
+                        info.Add("  - Stealable Bounty Points: " + bt.FrontierParticipant.StealableBountyPool);
                     }
 					info.Add(" ");
 					info.Add("--CUSTOM PARAMS-- ");

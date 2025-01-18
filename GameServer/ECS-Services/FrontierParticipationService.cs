@@ -271,7 +271,8 @@ namespace DOL.GS
         public int GuardKills = 0;
         public int MobKills = 0;
         public int TotalEffort = 0;
-        public long BountyPool = 0;
+        public long PersonalBountyPool = 0;
+        public long StealableBountyPool = 0;
 
 
         public FrontierParticipant(GamePlayer participant)
@@ -288,7 +289,8 @@ namespace DOL.GS
             LordKills = 0;
             GuardKills = 0;
             MobKills = 0;
-            BountyPool = 0;
+            PersonalBountyPool = 0;
+            StealableBountyPool = 0;
         }
 
         public void ResetParticipation()
@@ -310,7 +312,8 @@ namespace DOL.GS
         
         public void ResetBountyPool()
         {
-            BountyPool = 0;
+            PersonalBountyPool = 0;
+            StealableBountyPool = 0;
         }
     }
 }
