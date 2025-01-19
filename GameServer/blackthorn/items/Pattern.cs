@@ -250,7 +250,7 @@ namespace DOL.GS
                 return false;
             }
 
-            if (existingSpell.SpellType != patternSpell.SpellType || existingSpell.DamageType != patternSpell.DamageType)
+            if (existingSpell.SpellType != patternSpell.SpellType)
             {
                 player.Out.SendMessage("This pattern does not apply to this item.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 return false;
@@ -402,7 +402,7 @@ namespace DOL.GS
                     return false;
                 }
 
-                newSpell = SkillBase.GetSpellByAttributes(existingSpell.SpellType, newDamage, existingSpell.Value);
+                newSpell = SkillBase.GetSpellByAttributes(existingSpell.SpellType, newDamage, existingSpell.Value, existingSpell.DamageType);
 
                 if (Math.Abs(newSpell.Damage - BlackthornPatternHelper.GetMaxDamageForSpellType(newSpell.SpellType)) < .05)
                 {
@@ -425,7 +425,7 @@ namespace DOL.GS
                     return false;
                 }
 
-                newSpell = SkillBase.GetSpellByAttributes(existingSpell.SpellType, existingSpell.Damage, newValue);
+                newSpell = SkillBase.GetSpellByAttributes(existingSpell.SpellType, existingSpell.Damage, newValue, existingSpell.DamageType);
                 
                 if (Math.Abs(newSpell.Value - BlackthornPatternHelper.GetMaxValueForSpellType(newSpell.SpellType)) < .05)
                 {

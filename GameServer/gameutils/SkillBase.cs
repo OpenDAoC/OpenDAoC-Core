@@ -2896,13 +2896,13 @@ namespace DOL.GS
 			return null;
 		}
 
-        public static Spell GetSpellByAttributes(eSpellType spellType, double damage, double value)
+        public static Spell GetSpellByAttributes(eSpellType spellType, double damage, double value, eDamageType damageType)
         {
             Spell spell;
             m_syncLockUpdates.EnterReadLock();
             try
             {
-                spell = m_spellIndex.Values.FirstOrDefault(s => s.SpellType == spellType && Math.Abs(s.Damage - damage) < .01 && Math.Abs(s.Value - value) < .01);
+                spell = m_spellIndex.Values.FirstOrDefault(s => s.SpellType == spellType && Math.Abs(s.Damage - damage) < .01 && Math.Abs(s.Value - value) < .01 && s.DamageType == damageType);
             }
             finally
             {
