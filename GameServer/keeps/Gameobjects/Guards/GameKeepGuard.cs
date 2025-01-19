@@ -392,16 +392,16 @@ namespace DOL.GS.Keeps
 
             return base.Interact(player);
         }
+        
+        Dictionary<eRealm, List<string>> KeepNames = new Dictionary<eRealm, List<string>>
+        {
+            { eRealm.Albion, new List<string> { "Caer Benowyc","Caer Erasleigh", "Caer Renaris", "Caer Hurbury" } },
+            { eRealm.Hibernia, new List<string> {"Dun Crauchon", "Dun Crimthain",  "Dun Ailline", "Dun Scathaig" } },
+            { eRealm.Midgard, new List<string> { "Bledmeer Faste", "Nottmoor Faste", "Fensalir Faste", "Arvakr Faste" } }
+        };
 
         private bool IsValidCashInGuard(GamePlayer player)
         {
-            var keepNames = new Dictionary<eRealm, List<string>>
-            {
-                { eRealm.Albion, new List<string> { "Caer Benowyc","Caer Erasleigh", "Caer Renaris", "Caer Hurbury" } },
-                { eRealm.Hibernia, new List<string> {"Dun Crauchon", "Dun Crimthain",  "Dun Ailline", "Dun Scathaig" } },
-                { eRealm.Midgard, new List<string> { "Bledmeer Faste", "Nottmoor Faste", "Fensalir Faste", "Arvakr Faste" } }
-            };
-
             var primaryActive = new Dictionary<eRealm, bool>
             {
                 { eRealm.Albion, FrontierPortalService.AlbPrimaryActive },
@@ -416,16 +416,16 @@ namespace DOL.GS.Keeps
                 { eRealm.Midgard, FrontierPortalService.MidSecondaryActive }
             };
 
-            if (primaryActive[Realm] && !keepNames[Realm].Take(2).Contains(Component.Keep.Name))
+            if (primaryActive[Realm] && !KeepNames[Realm].Take(2).Contains(Component.Keep.Name))
             {
-                string keepToSay = IsKeepOwnedByRealm(GameServer.KeepManager.GetKeepByShortName(keepNames[Realm][0]).KeepID, Realm) 
-                    ? keepNames[Realm][0] 
-                    : keepNames[Realm][1];
+                string keepToSay = IsKeepOwnedByRealm(GameServer.KeepManager.GetKeepByShortName(KeepNames[Realm][0]).KeepID, Realm) 
+                    ? KeepNames[Realm][0] 
+                    : KeepNames[Realm][1];
                 SayTo(player, $"You cannot cash in your bounty here. You must find a friendly guard of {keepToSay}, or reclaim the keep if none exist.");
                 return false;
             }
 
-            if (secondaryActive[Realm] && !primaryActive[Realm] && keepNames[Realm].Skip(2).Contains(Component.Keep.Name))
+            if (secondaryActive[Realm] && !primaryActive[Realm] && KeepNames[Realm].Skip(2).Contains(Component.Keep.Name))
             {
                 SayTo(player, "You cannot cash in your bounty here. You must venture further into the realm and find a friendly guard, or reclaim keeps if none exist.");
                 return false;
