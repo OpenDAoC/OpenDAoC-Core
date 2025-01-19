@@ -631,7 +631,7 @@ namespace DOL.GS
             }
 
             if (playerItem.Id_nb.Contains("recharge_stone"))
-               {
+            {
                 player.Out.SendMessage("This item cannot be recharged.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return false;
             }
@@ -641,7 +641,7 @@ namespace DOL.GS
 
             this.Charges--;
             if (this.Charges == 0)
-            player.Inventory.RemoveItem(this);
+                player.Inventory.RemoveItem(this);
             
             GameServer.Database.SaveObject(playerItem);
             player.Inventory.SaveIntoDatabase(player.InternalID);
