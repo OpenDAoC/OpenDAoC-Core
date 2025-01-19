@@ -52,6 +52,8 @@ namespace Blackthorn.GS
 
             player.Level = 50;
             player.GainRealmPoints(514000 - player.RealmPoints, false);
+            player.GainBountyPoints(10000, false);
+            player.AddMoney(EMoneySource.Unknown, Money.GetMoney(0, 10, 0, 0, 0));
             foreach (var ee in Enum.GetValues(typeof(eCraftingSkill)).Cast<eCraftingSkill>())
             {
                 if (player.GetCraftingSkillValue(ee) < 3000)
