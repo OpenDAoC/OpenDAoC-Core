@@ -196,10 +196,20 @@ namespace DOL.GS
             if (oldStatus == newStatus) return;
 
             var message = newStatus ? activatedMessage : deactivatedMessage;
-            foreach (var player in ClientService.GetPlayers().Where(p => p.Realm == realm))
-            {
+            foreach (var player in ClientService.GetPlayers().Where(p => p.Realm == realm || (p.CurrentZone.IsRvR && !p.CurrentZone.IsBG && p.CurrentRegion.ID == GetPrimaryLocation(realm).RegionID)))
                 player.Out.SendMessage(message, eChatType.CT_ScreenCenterSmaller_And_CT_System, eChatLoc.CL_SystemWindow);
-            }
+            
+        }
+        
+        private static GameLocation GetPrimaryLocation(eRealm realm)
+        {
+            return realm switch
+            {
+                eRealm.Albion => AlbPrimaryLocation,
+                eRealm.Hibernia => HibPrimaryLocation,
+                eRealm.Midgard => MidPrimaryLocation,
+                _ => null
+            };
         }
         
         private static int GetAverageEnemyCount(int zoneId, eRealm realm)
