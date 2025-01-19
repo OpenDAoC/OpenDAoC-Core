@@ -183,12 +183,12 @@ namespace DOL.GS
             }
 
             //broadcast any relevant changes
-            BroadcastPortalChange(albPrimaryCache, AlbPrimaryActive, "Albion has reactivated the portal to Hadrian's Wall!", "Albion has lost access to Hadrian's Wall!", eRealm.Albion);
-            BroadcastPortalChange(albSecondaryCache, AlbSecondaryActive, "Albion has reactivated the portal to Pennine Mountains!", "Albion has lost access to Pennine Mountains!", eRealm.Albion);
-            BroadcastPortalChange(hibPrimaryCache, HibPrimaryActive, "Hibernia has reactivated the portal to Emain Macha!", "Hibernia has lost access to Emain Macha!", eRealm.Hibernia);
-            BroadcastPortalChange(hibSecondaryCache, HibSecondaryActive, "Hibernia has reactivated the portal to Breifine!", "Hibernia has lost access to Breifine!", eRealm.Hibernia);
-            BroadcastPortalChange(midPrimaryCache, MidPrimaryActive, "Midgard has reactivated the portal to Odin's Gate!", "Midgard has lost access to Odin's Gate!", eRealm.Midgard);
-            BroadcastPortalChange(midSecondaryCache, MidSecondaryActive, "Midgard has reactivated the portal to Jamtland Mountains!", "Midgard has lost access to Jamtland Mountains!", eRealm.Midgard);
+            BroadcastPortalChange(albPrimaryCache, AlbPrimaryActive, "Albion has reactivated the portal to Hadrian's Wall!", "Albion has lost portal access to Hadrian's Wall!", eRealm.Albion);
+            BroadcastPortalChange(albSecondaryCache, AlbSecondaryActive, "Albion has reactivated the portal to Pennine Mountains!", "Albion has lost portal access to Pennine Mountains!", eRealm.Albion);
+            BroadcastPortalChange(hibPrimaryCache, HibPrimaryActive, "Hibernia has reactivated the portal to Emain Macha!", "Hibernia has lost portal access to Emain Macha!", eRealm.Hibernia);
+            BroadcastPortalChange(hibSecondaryCache, HibSecondaryActive, "Hibernia has reactivated the portal to Breifine!", "Hibernia has lost portal access to Breifine!", eRealm.Hibernia);
+            BroadcastPortalChange(midPrimaryCache, MidPrimaryActive, "Midgard has reactivated the portal to Odin's Gate!", "Midgard has lost portal access to Odin's Gate!", eRealm.Midgard);
+            BroadcastPortalChange(midSecondaryCache, MidSecondaryActive, "Midgard has reactivated the portal to Jamtland Mountains!", "Midgard has lost portal access to Jamtland Mountains!", eRealm.Midgard);
         }
 
         private static void BroadcastPortalChange(bool oldStatus, bool newStatus, string activatedMessage, string deactivatedMessage, eRealm realm)
