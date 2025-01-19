@@ -397,8 +397,8 @@ namespace DOL.GS.Keeps
         {
             var keepNames = new Dictionary<eRealm, List<string>>
             {
-                { eRealm.Albion, new List<string> { "Caer Erasleigh", "Caer Benowyc", "Caer Renaris", "Caer Hurbury" } },
-                { eRealm.Hibernia, new List<string> { "Dun Crimthain", "Dun Crauchon", "Dun Ailline", "Dun Scathaig" } },
+                { eRealm.Albion, new List<string> { "Caer Benowyc","Caer Erasleigh", "Caer Renaris", "Caer Hurbury" } },
+                { eRealm.Hibernia, new List<string> {"Dun Crauchon", "Dun Crimthain",  "Dun Ailline", "Dun Scathaig" } },
                 { eRealm.Midgard, new List<string> { "Bledmeer Faste", "Nottmoor Faste", "Fensalir Faste", "Arvakr Faste" } }
             };
 
