@@ -316,6 +316,11 @@ namespace DOL.GS.Commands
 					info.Add("  - XPs : " + target.Experience);
 					info.Add("  - RPs : " + target.RealmPoints);
 					info.Add("  - BPs : " + target.BountyPoints);
+                    if (target is BTPlayer bt)
+                    {
+                        info.Add("  - Personal Bounty Points: " + bt.FrontierParticipant.PersonalBountyPool);
+                        info.Add("  - Stealable Bounty Points: " + bt.FrontierParticipant.StealableBountyPool);
+                    }
 					info.Add(" ");
 					info.Add("--CUSTOM PARAMS-- ");
 					var customParams = target.Client.Account.CustomParams;
@@ -350,7 +355,7 @@ namespace DOL.GS.Commands
 					info.Add(" ");
 					info.Add(" ");
 					info.Add("  --------------------------------------");
-					info.Add("  -----  Inventory Equiped -----");
+					info.Add("  -----  Inventory Equipped -----");
 					info.Add("  --------------------------------------");
 					////////////// Inventaire /////////////
 					info.Add("  ----- Money:");

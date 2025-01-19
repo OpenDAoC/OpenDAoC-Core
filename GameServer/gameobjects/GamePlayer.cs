@@ -4355,7 +4355,9 @@ namespace DOL.GS
 
             if(this is BTPlayer {FrontierParticipant: not null} btPlayer)
             {
-                btPlayer.FrontierParticipant.BountyPool += (long)Math.Round(amount * 0.25);
+                var BPAmount = (long)Math.Round(amount * 0.25);
+                btPlayer.FrontierParticipant.PersonalBountyPool += BPAmount;
+                btPlayer.FrontierParticipant.StealableBountyPool += BPAmount;
             }
 
             BountyPoints += amount;
