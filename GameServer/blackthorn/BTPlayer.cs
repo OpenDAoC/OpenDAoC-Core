@@ -540,6 +540,21 @@ namespace DOL.GS
                 m_settings = value;
             }
         }
+
+        private DBBTDualSpec _dualSpec;
+        public DBBTDualSpec DualSpec {
+            get
+            {
+                if (_dualSpec == null)
+                {
+                    _dualSpec = GameServer.Database.SelectObject<DBBTDualSpec>(DB.Column("DOLCharacters_ID").IsEqualTo(this.DBCharacter.ObjectId));
+                }
+
+                return _dualSpec;
+            }
+            set { _dualSpec = value; }
+        }
+
         public void GainRealmHonorPoints(int pts)
         {
             //Out.SendMessage($"You have gained {pts} realm honor points!", eChatType.CT_SpellExpires, eChatLoc.CL_ChatWindow);
@@ -569,7 +584,26 @@ namespace DOL.GS
         {
             base.SaveIntoDatabase();
             GameServer.Database.SaveObject(this.Settings);
-            
+
+            // Save dual spec
+            if (this.DualSpec != null)
+            {
+                switch (this.DualSpec.ActiveSpec)
+                {
+                    case 1:
+                        this.DualSpec.Spec1 = this.DBCharacter.SerializedSpecs;
+                        this.DualSpec.Dirty = true;
+                        break;
+                    case 2:
+                        this.DualSpec.Spec2 = this.DBCharacter.SerializedSpecs;
+                        this.DualSpec.Dirty = true;
+                        break;
+                    default:
+                        throw new Exception("Invalid active spec");
+                }
+
+                GameServer.Database.SaveObject(this.DualSpec);
+            }
         }
         //yesss lets write some lazy code
         bool receivedEntryMessage = false;
