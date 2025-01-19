@@ -368,7 +368,7 @@ namespace DOL.GS.Keeps
         {
             if(source is BTPlayer btPlayer)
             {
-                if (text == "cash in bounty")
+                if (text == "cash in bounty" && IsValidCashInGuard(btPlayer))
                 {
                     CashInBountyForPlayer(btPlayer);
                     return true;
@@ -385,56 +385,55 @@ namespace DOL.GS.Keeps
                 && Component.Keep.Realm == player.Realm
                 && Component.Keep.Name != null)
             {
-                switch (Realm)
-                {
-                    case eRealm.Albion:
-                        if (FrontierPortalService.AlbPrimaryActive && Realm is eRealm.Albion)
-                        {
-                            player.Out.SendMessage("You cannot cash in your bounty here. You must go to the primary Albion frontier portal location.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                            return false;
-                        }
-                
-                        if (FrontierPortalService.AlbSecondaryActive && Realm is eRealm.Albion && Component.Keep.CurrentZone != null && Component.Keep.Region != FrontierPortalService.AlbSecondaryLocation.RegionID)
-                        {
-                            player.Out.SendMessage("You cannot cash in your bounty here. You must go to the secondary Albion frontier portal location.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                            return false;
-                        }
-                        
-                        break;
-                    case eRealm.Hibernia:
-                        if (FrontierPortalService.HibPrimaryActive && Realm is eRealm.Hibernia && Component.Keep.CurrentZone != null && Component.Keep.Region != FrontierPortalService.HibPrimaryLocation.RegionID)
-                        {
-                            player.Out.SendMessage("You cannot cash in your bounty here. You must go to the primary Hibernia frontier portal location.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                            return false;
-                        }
-                        if (FrontierPortalService.HibSecondaryActive && Realm is eRealm.Hibernia && Component.Keep.CurrentZone != null && Component.Keep.Region != FrontierPortalService.HibSecondaryLocation.RegionID)
-                        {
-                            player.Out.SendMessage("You cannot cash in your bounty here. You must go to the secondary Hibernia frontier portal location.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                            return false;
-                        }
-                        break;
-                    case eRealm.Midgard:
-                        if (FrontierPortalService.MidPrimaryActive && Realm is eRealm.Midgard  && !new List<string> { "Bledmeer Faste", "Nottmoor Faste" }.Contains(Component.Keep.Name))
-                        {
-                            player.Out.SendMessage("You cannot cash in your bounty here. You must find a friendly guard of Bledmeer or Nottmoor Faste, or reclaim the keeps if none exist.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                            return false;
-                        }
-                        if (FrontierPortalService.MidSecondaryActive && Realm is eRealm.Midgard && new List<string> { "Fensalir Faste", "Arvakr Faste" }.Contains(Component.Keep.Name))
-                        {
-                    
-                            player.Out.SendMessage("You cannot cash in your bounty here. You must venture further into the realm and find a friendly guard, or reclaim keeps if none exist.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                            return false;
-                        }
-                        break;
-                }
+                if (!IsValidCashInGuard(player)) return false;
                 
                 SayTo(player, $"You currently have {btplayer.FrontierParticipant.PersonalBountyPool} bounty points. To cash in your bounty, whisper me [cash in bounty].");
             }
-                
-            
+
             return base.Interact(player);
         }
-        
+
+        private bool IsValidCashInGuard(GamePlayer player)
+        {
+            var keepNames = new Dictionary<eRealm, List<string>>
+            {
+                { eRealm.Albion, new List<string> { "Caer Erasleigh", "Caer Benowyc", "Caer Renaris", "Caer Hurbury" } },
+                { eRealm.Hibernia, new List<string> { "Dun Crimthain", "Dun Crauchon", "Dun Ailline", "Dun Scathaig" } },
+                { eRealm.Midgard, new List<string> { "Bledmeer Faste", "Nottmoor Faste", "Fensalir Faste", "Arvakr Faste" } }
+            };
+
+            var primaryActive = new Dictionary<eRealm, bool>
+            {
+                { eRealm.Albion, FrontierPortalService.AlbPrimaryActive },
+                { eRealm.Hibernia, FrontierPortalService.HibPrimaryActive },
+                { eRealm.Midgard, FrontierPortalService.MidPrimaryActive }
+            };
+
+            var secondaryActive = new Dictionary<eRealm, bool>
+            {
+                { eRealm.Albion, FrontierPortalService.AlbSecondaryActive },
+                { eRealm.Hibernia, FrontierPortalService.HibSecondaryActive },
+                { eRealm.Midgard, FrontierPortalService.MidSecondaryActive }
+            };
+
+            if (primaryActive[Realm] && !keepNames[Realm].Take(2).Contains(Component.Keep.Name))
+            {
+                string keepToSay = IsKeepOwnedByRealm(GameServer.KeepManager.GetKeepByShortName(keepNames[Realm][0]).KeepID, Realm) 
+                    ? keepNames[Realm][0] 
+                    : keepNames[Realm][1];
+                SayTo(player, $"You cannot cash in your bounty here. You must find a friendly guard of {keepToSay}, or reclaim the keep if none exist.");
+                return false;
+            }
+
+            if (secondaryActive[Realm] && !primaryActive[Realm] && keepNames[Realm].Skip(2).Contains(Component.Keep.Name))
+            {
+                SayTo(player, "You cannot cash in your bounty here. You must venture further into the realm and find a friendly guard, or reclaim keeps if none exist.");
+                return false;
+            }
+
+            return true;
+        }
+
         public bool IsKeepOwnedByRealm(int keepID, eRealm realm)
         {
             var keep = GameServer.KeepManager.GetKeepByID(keepID);
@@ -446,7 +445,7 @@ namespace DOL.GS.Keeps
             if (player.FrontierParticipant.PersonalBountyPool > 0)
             {
                 var bountyToAward = player.FrontierParticipant.PersonalBountyPool;
-                player.Out.SendMessage("You have cashed in your bounty for " + bountyToAward + " bounty points.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                SayTo(player, $"You have cashed in your bounty for {bountyToAward} bounty points.");
                 player.GainBountyPoints(bountyToAward, false);
                 player.FrontierParticipant.ResetBountyPool();
             }
