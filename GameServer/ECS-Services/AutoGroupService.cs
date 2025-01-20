@@ -93,7 +93,7 @@ namespace DOL.GS
                         if (autogroup.NeedsSpeed() ^ autogroup.NeedsSupport() && autogroup.MemberCount >= autogroup.DesiredGroupSize - 1) //if we need just one, try to leave one slot open
                             continue;
 
-                        var player = PlayerQueue.FirstOrDefault(x => x.Key.Realm == autogroup.Leader.Realm && ((autogroup.WantsStealthers && autogroup.NeedsStealth()) || !StealthClassIDs.Contains(x.Key.CharacterClass.ID)));
+                        var player = PlayerQueue.FirstOrDefault(x => x.Key.Realm == autogroup.Leader.Realm && ((autogroup.WantsStealthers && autogroup.NeedsStealth()) || !StealthClassIDs.Contains(x.Key.CharacterClass.ID)) && (autogroup.WantsLowbies ? x.Key.Level >= 35 && x.Key.Level <= 50 : x.Key.Level == 50));
                             
                         if (player.Key != null)
                         {
