@@ -155,7 +155,7 @@ namespace DOL.GS.Commands
             if (args.Length < 3)
             {
                 client.Out.SendMessage($"Type '/autogroup leader on' to opt in to autogrouping as a leader, or '/autogroup leader off' to opt out.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                client.Out.SendMessage($"Your current setting is: {leaderChoice?.Value}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                client.Out.SendMessage($"Your current setting is: {(leaderChoice?.Value == "1" ? "true" : "false")}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return;
             }
 
