@@ -21,6 +21,12 @@ namespace DOL.GS.Commands
                 return;
             }
 
+            if (client.Player.Level < 35)
+            {
+                client.Out.SendMessage("You must be level 35 or higher to use the autogroup system.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
             switch (args[1].ToLower())
             {
                 case "queue":
