@@ -34,7 +34,8 @@ namespace DOL.GS
 
             if (LastGroupTick + (ServerProperties.Properties.AUTOGROUP_FORMATION_INTERVAL * 1000) <= GameLoop.GameLoopTime)
             {
-                Console.WriteLine($"Starting autogroup formation at {GameLoop.GameLoopTime}. PlayerQueue count: {PlayerQueue.Count} | GroupMgr.GetAutoGroupsWithOpenSlots().Count: {GroupMgr.GetAutoGroupsWithOpenSlots().Count}");
+                Console.WriteLine($"Starting autogroup formation at {GameLoop.GameLoopTime}. PlayerQueue count: {PlayerQueue.Count} | GroupMgr.GetAutoGroupsWithOpenSlots().Count: {GroupMgr.GetAutoGroupsWithOpenSlots().Count} | LastGroupTick: {LastGroupTick}");
+                LastGroupTick = GameLoop.GameLoopTime;
                 //don't parallelize this service to make sure we don't double dip from the player queue
                 foreach (var autogroup in GroupMgr.GetAutoGroupsWithOpenSlots())           
                 {
@@ -52,7 +53,7 @@ namespace DOL.GS
                     //try to populate a support class if needed
                     if (autogroup.NeedsSupport())
                     {
-                        var supportPlayer = PlayerQueue.FirstOrDefault(x => x.Key.Realm == autogroup.Leader.Realm && SupportClassIDs.Contains(x.Key.CharacterClass.ID));
+                        var supportPlayer = PlayerQueue.FirstOrDefault(x => x.Key.Realm == autogroup.Leader.Realm && SupportClassIDs.Contains(x.Key.CharacterClass.ID) && (autogroup.WantsLowbies ? x.Key.Level >= 35 && x.Key.Level <= 50 : x.Key.Level == 50));
                         if (supportPlayer.Key != null)
                         {
                             autogroup.AddMember(supportPlayer.Key);
@@ -64,7 +65,7 @@ namespace DOL.GS
                     //try to populate a primary speed class if needed
                     if (!addedSomeone &&  autogroup.NeedsSpeed())
                     {
-                        var speedPlayer = PlayerQueue.FirstOrDefault(x => x.Key.Realm == autogroup.Leader.Realm && PrimarySpeedClassIDs.Contains(x.Key.CharacterClass.ID));
+                        var speedPlayer = PlayerQueue.FirstOrDefault(x => x.Key.Realm == autogroup.Leader.Realm && PrimarySpeedClassIDs.Contains(x.Key.CharacterClass.ID) && (autogroup.WantsLowbies ? x.Key.Level >= 35 && x.Key.Level <= 50 : x.Key.Level == 50));
                         if (speedPlayer.Key != null)
                         {
                             autogroup.AddMember(speedPlayer.Key);
@@ -76,7 +77,7 @@ namespace DOL.GS
                     //if we still need speed and we have a secondary speed class, add them
                     if(!addedSomeone && autogroup.NeedsSpeed() && !autogroup.GetPlayersInTheGroup().Any(x=> SecondarySpeedClassIDs.Contains(x.CharacterClass.ID)))
                     {
-                        var speedPlayer = PlayerQueue.FirstOrDefault(x => x.Key.Realm == autogroup.Leader.Realm && SecondarySpeedClassIDs.Contains(x.Key.CharacterClass.ID));
+                        var speedPlayer = PlayerQueue.FirstOrDefault(x => x.Key.Realm == autogroup.Leader.Realm && SecondarySpeedClassIDs.Contains(x.Key.CharacterClass.ID) && (autogroup.WantsLowbies ? x.Key.Level >= 35 && x.Key.Level <= 50 : x.Key.Level == 50));
                         if (speedPlayer.Key != null)
                         {
                             autogroup.AddMember(speedPlayer.Key);
@@ -86,22 +87,27 @@ namespace DOL.GS
                     }
                         
                     //add anyone else
-                    if(!addedSomeone)
+                    if (!addedSomeone)
                     {
-                        if (autogroup.NeedsSpeed() && autogroup.NeedsSupport() && autogroup.MemberCount >= autogroup.DesiredGroupSize - 2) //try to leave at least one slot for a support and a speed
-                            continue;
-                        if (autogroup.NeedsSpeed() ^ autogroup.NeedsSupport() && autogroup.MemberCount >= autogroup.DesiredGroupSize - 1) //if we need just one, try to leave one slot open
-                            continue;
+                        bool needsBoth = autogroup.NeedsSpeed() && autogroup.NeedsSupport();
+                        bool needsOne = autogroup.NeedsSpeed() ^ autogroup.NeedsSupport();
+                        bool groupAlmostFull = autogroup.MemberCount >= autogroup.DesiredGroupSize - (needsBoth ? 2 : 1);
 
-                        var player = PlayerQueue.FirstOrDefault(x => x.Key.Realm == autogroup.Leader.Realm && ((autogroup.WantsStealthers && autogroup.NeedsStealth()) || !StealthClassIDs.Contains(x.Key.CharacterClass.ID)) && (autogroup.WantsLowbies ? x.Key.Level >= 35 && x.Key.Level <= 50 : x.Key.Level == 50));
-                            
-                        if (player.Key != null)
+                        if (!groupAlmostFull)
                         {
-                            autogroup.AddMember(player.Key);
-                            PlayerQueue.Remove(player.Key);
+                            var player = PlayerQueue.FirstOrDefault(x => 
+                                x.Key.Realm == autogroup.Leader.Realm && 
+                                ((autogroup.WantsStealthers && autogroup.NeedsStealth()) || !StealthClassIDs.Contains(x.Key.CharacterClass.ID)) && 
+                                (autogroup.WantsLowbies ? x.Key.Level >= 35 && x.Key.Level <= 50 : x.Key.Level == 50)
+                            );
+
+                            if (player.Key != null)
+                            {
+                                autogroup.AddMember(player.Key);
+                                PlayerQueue.Remove(player.Key);
+                            }
                         }
                     }
-                    
                 }
 
                 //requery GetAutoGroupsWithOpenSlots() to get updated values after adding players above
@@ -140,8 +146,6 @@ namespace DOL.GS
                         }
                     }
                 }
-                
-                LastGroupTick = GameLoop.GameLoopTime;
             }
 
             Diagnostics.StopPerfCounter(SERVICE_NAME);

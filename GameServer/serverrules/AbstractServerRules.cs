@@ -1963,7 +1963,7 @@ namespace DOL.GS.ServerRules
                 //rp bonuses from RR and Group
                 //20% if R1L0 char kills RR10,if RR10 char kills R1L0 he will get -20% bonus
                 //100% if full group,scales down according to player count in group and their range to target
-                if (living is GamePlayer)
+                if (living is GamePlayer gpl)
                 {
                     GamePlayer killerPlayer = living as GamePlayer;
                     //only gain rps in a battleground if you are under the cap
@@ -1990,6 +1990,13 @@ namespace DOL.GS.ServerRules
                             playersToAward.Add(killerPlayer);
                         }
                     }
+                    
+                    if (gpl.Group is AutoGroup ag && gpl.RealmLevel < 80)
+                    {
+                        realmPoints = (int) (realmPoints * (1 + ag.GetRPBonus() / 100.0));
+                        gpl.Out.SendMessage($"You get an additional {ag.GetRPBonus()}% bonus realm points for following your autogroup leader.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    } 
+                    
                     if (realmPoints > rpCap)
                         realmPoints = rpCap;
                     if (realmPoints > 0)
@@ -2034,6 +2041,12 @@ namespace DOL.GS.ServerRules
                         livingPlayer.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     }
                 }
+                
+                if (living.Group is AutoGroup ag2 && living is GamePlayer gpl2)
+                {
+                    bountyPoints = (int) (bountyPoints * (1 + ag2.GetBPBonus() / 100.0));
+                    gpl2.Out.SendMessage($"You get an additional {ag2.GetBPBonus()}% bonus realm points for following your autogroup leader.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                } 
 
                 if (bountyPoints > 0)
                 {

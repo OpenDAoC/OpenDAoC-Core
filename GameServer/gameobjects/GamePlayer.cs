@@ -5140,7 +5140,12 @@ namespace DOL.GS
             if (Boosted)
                 isBoosted = 1;
 
-                switch (Realm)
+            if (this is BTPlayer btPlayer && btPlayer.FrontierParticipant != null)
+            {
+                btPlayer.FrontierParticipant.StealableBountyPool = 0;
+            }
+            
+            switch (Realm)
             {
                 case eRealm._FirstPlayerRealm:
                     realm = 1;
