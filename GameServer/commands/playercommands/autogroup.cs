@@ -58,7 +58,7 @@ namespace DOL.GS.Commands
                     break;
 
                 case "help":
-                    HandleHelpCommand(client);
+                    DisplaySyntax(client);
                     break;
                 
                 case "stealth":
@@ -205,24 +205,6 @@ namespace DOL.GS.Commands
                     }
                     break;
             }
-        }
-        
-        
-        private void HandleHelpCommand(GameClient client)
-        {
-            client.Out.SendMessage("Usage: /autogroup <command>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            client.Out.SendMessage("Commands:", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            client.Out.SendMessage("/autogroup queue - Join the autogroup queue.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            client.Out.SendMessage("/autogroup leave - Leave the autogroup queue.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            client.Out.SendMessage("/autogroup help - Show this help message.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            client.Out.SendMessage("Autogroup Leader Only:", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            client.Out.SendMessage("/autogroup leader [on|off] - Opt in or out of being an autogroup leader.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            client.Out.SendMessage("/autogroup stealth [on|off] - Toggle whether the autogroup should fill with stealth classes.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            client.Out.SendMessage("/autogroup lowerlevel [on|off] - Toggle whether the autogroup should allow players between level 35 and 49.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            client.Out.SendMessage("/autogroup size [small|full] - Set the maximum size of the autogroup to 4 (small) or 8 (full).", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            client.Out.SendMessage("An autogroup accrues bonuses to RP and BP over time, up to a maximum of 10%.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            client.Out.SendMessage("The group leader is considered the cornerstone of the group. The leader will have control over some group formation parameters.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            client.Out.SendMessage("Changing the group leader will halve the group's RP and BP bonuses, which will continue accruing from the new midpoint.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
         
         private void HandleLowbieCommand(GameClient client, string[] args)
