@@ -32,8 +32,23 @@ namespace DOL.GS.Commands
                 case "queue":
                     if(client.Player.Group != null)
                     {
-                        client.Out.SendMessage("You are already in a group.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                        return;
+                        if (client.Player.Group is AutoGroup)
+                        {
+                            client.Out.SendMessage("You are already in an autogroup.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            return;    
+                        }
+                        else
+                        {
+                            if(client.Player.Group.Leader == client.Player)
+                            {
+                                client.Out.SendMessage("Queueing group as looking for more members.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                AutoGroupService.QueueGroup(client.Player.Group);
+                            }else
+                            {
+                                client.Out.SendMessage("You must be the group leader to enroll your group in the autogroup queue.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                return;
+                            }
+                        }
                     }
                     AutoGroupService.QueuePlayer(client.Player);
                     break;
@@ -59,7 +74,10 @@ namespace DOL.GS.Commands
                     break;
                 
                 case "leave":
-                    AutoGroupService.DequeuePlayer(client.Player);
+                    if(client.Player.Group is AutoGroup ag && client.Player.Group.Leader == client.Player)
+                        AutoGroupService.DequeueGroup(ag);
+                    else if(client.Player.Group == null)
+                        AutoGroupService.DequeuePlayer(client.Player);
                     break;
 
                 default:

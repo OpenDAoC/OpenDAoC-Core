@@ -190,5 +190,19 @@ namespace DOL.GS
             PlayerQueue[player] = isLeader;
             player.Out.SendMessage($"You have updated your autogroup leader candidacy to {isLeader}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
+
+        public static void QueueGroup(Group group)
+        {
+            if(group is not AutoGroup)
+                GroupMgr.ConvertToAutoGroup(group);
+            ((AutoGroup) group).WantsAutofill = true;
+            group.Leader.Out.SendMessage($"You have added your group to the autogroup queue.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+        }
+        
+        public static void DequeueGroup(AutoGroup group)
+        {
+            group.WantsAutofill = false;
+            group.Leader.Out.SendMessage($"You have removed your group from the autogroup queue.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+        }
     }
 }

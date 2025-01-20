@@ -11,8 +11,7 @@ namespace DOL.GS
         public bool WantsStealthers = false;
         public bool WantsLowbies = false;
         public int DesiredGroupSize = 8;
-        
-        public long LeaderBonusTick = 0;
+        public bool WantsAutofill = false;
 
         public AutoGroup(GamePlayer leader) : base(leader)
         {
@@ -20,7 +19,7 @@ namespace DOL.GS
                 WantsLowbies = true;
             if(AutoGroupService.StealthClassIDs.Contains(leader.CharacterClass.ID))
                 WantsStealthers = true;
-            LeaderBonusTick = GameLoop.GameLoopTime;
+            WantsAutofill = true;
         }
 
         public AutoGroup(GameLiving leader) : base(leader)
@@ -29,7 +28,7 @@ namespace DOL.GS
                 WantsLowbies = true;
             if(leader is GamePlayer p && AutoGroupService.StealthClassIDs.Contains(p.CharacterClass.ID))
                 WantsStealthers = true;
-            LeaderBonusTick = GameLoop.GameLoopTime;
+            WantsAutofill = true;
         }
 
         public bool NeedsSupport()
@@ -47,14 +46,6 @@ namespace DOL.GS
         public bool NeedsStealth()
         {
             return WantsStealthers && GetPlayersInTheGroup().Count(member => AutoGroupService.StealthClassIDs.Contains(member.CharacterClass.ID)) < 2;
-        }
-        
-        public new bool MakeLeader(GameLiving living)
-        {
-            var worked = base.MakeLeader(living);
-            if(worked)
-                LeaderBonusTick = (LeaderBonusTick + GameLoop.GameLoopTime) / 2;
-            return worked;
         }
     }
 }
