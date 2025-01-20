@@ -183,7 +183,7 @@ namespace DOL.GS
                             }
                             catch (Exception e)
                             {
-                                WebhookMessage.LogDebug($"Something went wrong giving quest {trigger.DBTrigger.ResultData}");
+                                WebhookMessage.LogError($"Something went wrong giving quest {trigger.DBTrigger.ResultData}");
                             }
                             break;
                     }

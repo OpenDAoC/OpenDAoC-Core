@@ -17,6 +17,7 @@ using ECS.Debug;
 using log4net;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.Extensions.Caching.Memory;
+using Newtonsoft.Json;
 
 namespace DOL.GS
 {
@@ -27,7 +28,7 @@ namespace DOL.GS
         private static long lastTick = 0;
 
 
-        private const long TICK_INTERVAL = 10000; // 1m
+        private const long TICK_INTERVAL = 30000; // 1m
 
 
         static bool running = false;
@@ -114,10 +115,12 @@ namespace DOL.GS
             new LevelRange(5, 6),
             new LevelRange(7, 8),
             new LevelRange(9, 10),
-            new LevelRange(11, 13),
-            new LevelRange(14, 17),
-            new LevelRange(18, 21),
-            new LevelRange(22, 25),
+            new LevelRange(11, 12),
+            new LevelRange(13, 15),
+            new LevelRange(16, 18),
+            new LevelRange(19, 21),
+            new LevelRange(22, 24),
+            new LevelRange(25, 26),
             new LevelRange(26, 29),
             new LevelRange(30, 33),
             new LevelRange(34, 37),
@@ -199,6 +202,8 @@ namespace DOL.GS
             };
             List<DbItemTemplate> alchemyIngredients = alchemyIngredientsIds.Select(a => GameServer.Database.FindObjectByKey<DbItemTemplate>(a)).ToList();
 
+            const int maxQuestsPerRange = 2;
+            int questsPerZone = LEVEL_RANGES.Count * maxQuestsPerRange;
             foreach (var region in WorldMgr.GetAllRegions())
             {
                 if (region.IsHousing) continue;
@@ -212,8 +217,33 @@ namespace DOL.GS
 
                 foreach (var zone in region.Zones.OrderBy(a => System.Guid.NewGuid().ToString()))
                 {
+                    int zoneCurrentCount = 0;
+                    foreach (var quest in allDbQuests)
+                    {
+                        if (quest.Metadata == null) continue;
+                    //    string json = Newtonsoft.Json.JsonConvert.SerializeObject(quest.Metadata);
+                        try
+                        {
+                            QuestMetadata eemetadata = JsonConvert.DeserializeObject<QuestMetadata>(quest.Metadata.ToString());
+                            if (eemetadata != null && eemetadata.ZoneID == zone.ID)
+                            {
+                                zoneCurrentCount += 1;
+                            }
+
+                        }
+                        catch (Exception e)
+                        {
+                           // Console.WriteLine($"Exxception {e.Message} {quest.ID}");
+                        }
+                    }
+                    //Console.WriteLine($"{zone.Description} has {zoneCurrentCount} needs {questsPerZone}");
+                    if (zoneCurrentCount > questsPerZone)
+                    {
+                        Console.WriteLine($"{zone.Description} already has enough quests ({questsPerZone})");
+                        continue;
+                    }
                     // if (zone.ID > 203) continue;
-                   // Debug($"Trying to add quests to {zone.Description}");
+                    // Debug($"Trying to add quests to {zone.Description}");
                     if (zoneIgnoreList.Contains(zone.ID)) continue;
                    // Debug($"Trying to add quests to {zone.Description} 2");
 
@@ -239,6 +269,10 @@ namespace DOL.GS
                     //List<DbMob> potentialStepEnemies = GameServer.Database.SelectObjects<DbMob>(DB.Column("Region").IsEqualTo(region.ID).And(DB.Column("Realm").IsEqualTo(0))).Where(a => IsQuestStepOk(a)).ToList();
                     List<DbMob> potentialStepEnemies = GameServer.Database.SelectObjects<DbMob>(DB.Column("Region").IsEqualTo(region.ID).And(DB.Column("Realm").IsEqualTo(0).And(DB.Column("X").IsGreaterOrEqualTo(minX).And(DB.Column("X").IsLessOrEqualTo(maxX).And(DB.Column("Y").IsGreaterOrEqualTo(minY).And(DB.Column("Y").IsLessOrEqualTo(maxY))))))).Where(a => IsQuestStepOk(a)).ToList();
                     potentialStepEnemiesWatch.Stop();
+                    if (potentialStepEnemies.Count == 0)
+                    {
+                        Console.WriteLine($"Nothing in ");
+                    }
                     if (potentialStepEnemiesWatch.ElapsedMilliseconds > 1000)
                     {
                         Console.WriteLine(" ");
@@ -269,7 +303,6 @@ namespace DOL.GS
                         int currentZoneQuestCount = allDbQuests.Where(a => questIdXMetadata.ContainsKey(a.ID) && questIdXMetadata[a.ID].ZoneID == zone.ID && a.MinLevel == levelrange.Min && a.MaxLevel == levelrange.Max).ToList().Count;
                         Debug($"Zone {zone.Description} currently has {currentZoneQuestCount} ");
 
-                        int maxQuestsPerRange = 2; 
                         for (int questPerZone = currentZoneQuestCount; questPerZone < maxQuestsPerRange; questPerZone++)
                         {
                             if (addedQuests >= 5) { Debug($"Generated max, break"); finish = true; break; }
@@ -662,7 +695,7 @@ namespace DOL.GS
                             if (questInfo == null)
                             {
                                 Console.WriteLine($"noooo :(");
-                                WebhookMessage.LogDebug($"Questinfo null:(");
+                                WebhookMessage.LogError($"Questinfo null:(");
                             }
                             else
                             {
@@ -872,7 +905,7 @@ namespace DOL.GS
             Console.WriteLine("Result is" + result);
             if (result.Contains("quests"))
             {
-                WebhookMessage.LogDebug($"Quest gen api returned quests? weird");
+                WebhookMessage.LogError($"Quest gen api returned quests? weird");
                 Console.WriteLine("Quests is weird");
                 return null;
             }
@@ -957,7 +990,8 @@ namespace DOL.GS
             Point3D killTargetPoint = new Point3D(killTarget.X, killTarget.Y, killTarget.Z);
             potentialGivers.Shuffle();
             questGiver = potentialGivers.FirstOrDefault(a => new Point3D(a.X, a.Y, a.Z).GetDistanceTo(killTargetPoint) < maxDistance &&
-                    allDbQuests.Where(q => q.StartObjectID == a.ObjectId && RangesOverlap(q.MinLevel, q.MaxLevel, minLevel, maxLevel)).ToList().Count < 2);
+                    allDbQuests.Where(q => q.StartObjectID == a.ObjectId && RangesOverlap(q.MinLevel, q.MaxLevel, minLevel, maxLevel)).ToList().Count < 2 &&
+                    potentialGivers.Where(f => f.Name == a.Name).ToList().Count < 5);
             return questGiver;
         }
 
@@ -991,7 +1025,8 @@ namespace DOL.GS
        // !all/DbQuests.Exists(q => q.StartObjectID == a.ObjectId && RangesOverlap(q.MinLevel, q.MaxLevel, minLevel, maxLevel))).FirstOrDefault();
 
                 questGiver = potentialGivers.Where(a => IsQuestGiverOk(a) && new Point3D(zonepoint.SourceX, zonepoint.SourceY, zonepoint.SourceZ).GetDistanceTo(new Point3D(a.X, a.Y, a.Z)) < maxDistance &&
-         allDbQuests.Where(q => q.StartObjectID == a.ObjectId && RangesOverlap(q.MinLevel, q.MaxLevel, minLevel, maxLevel)).ToList().Count < 2).FirstOrDefault();
+         allDbQuests.Where(q => q.StartObjectID == a.ObjectId && RangesOverlap(q.MinLevel, q.MaxLevel, minLevel, maxLevel)).ToList().Count < 2 &&
+         potentialGivers.Where(f => f.Name == a.Name).ToList().Count < 5).FirstOrDefault();
 
                 if (questGiver != null)
                 {

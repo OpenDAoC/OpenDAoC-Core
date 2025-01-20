@@ -56,9 +56,9 @@ namespace Blackthorn.GS
             player.AddMoney(EMoneySource.Unknown, Money.GetMoney(0, 10, 0, 0, 0));
             foreach (var ee in Enum.GetValues(typeof(eCraftingSkill)).Cast<eCraftingSkill>())
             {
-                if (player.GetCraftingSkillValue(ee) < 3000)
+                if (player.GetCraftingSkillValue(ee) < 1500)
                 {
-                    player.GainCraftingSkill(ee, 3000 - player.GetCraftingSkillValue(ee));
+                    player.GainCraftingSkill(ee, 1500 - player.GetCraftingSkillValue(ee));
                 }
             }
 

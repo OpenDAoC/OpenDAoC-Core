@@ -650,7 +650,7 @@ namespace DOL.GS.ServerRules
 			{
 				if ((item.SPD_ABS <= 20 || item.SPD_ABS >= 62) && item.Object_Type >= (int)eObjectType._FirstWeapon && item.Object_Type <= (int)eObjectType._LastWeapon)
 				{
-					WebhookMessage.LogDebug($"{living.Name} trying to equip broken item {item.Name}");
+					WebhookMessage.LogError($"{living.Name} trying to equip broken item {item.Name}");
 					if (player !=null)
 					{
 						player.Out.SendMessage($"${item.Name} is broken and not equipable!", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);

@@ -41,25 +41,32 @@ namespace DOL.GS
 
                 if (FakeClientsToAddToWorld.Count > 0)
                 {
-                    foreach (GameClient client in FakeClientsToAddToWorld.ToList())
+                    if (GameServer.Instance.ServerStatus != EGameServerStatus.GSS_Open)
                     {
-                        if (client.Player == null)
+                        Console.WriteLine($"Gameserver isnt open yet, can't create fakeplayers");
+                    }
+                    else
+                    {
+                        foreach (GameClient client in FakeClientsToAddToWorld.ToList())
                         {
-                            log.Error($"FakeClient player is null, skipping");
-                            continue;
+                            if (client.Player == null)
+                            {
+                                log.Error($"FakeClient player is null, skipping");
+                                continue;
+                            }
+                            if (!client.EntityManagerId.IsSet)
+                            {
+                                log.Error($"FakeClient does not have a sessionId yet");
+                                continue;
+                            }
+                            client.Player.AddToWorld();
+                            client.Player.LastPositionUpdatePoint = new(client.Player.X, client.Player.Y, client.Player.Z);
+                            client.Player.LastPositionUpdateZone = client.Player.CurrentZone;
+                            client.Player.LastPositionUpdatePacketReceivedTime = GameLoop.GameLoopTime;
+                            FakePlayerService.FakePlayers.Add(client.Player);
+                            log.Info($"Spawned fake client");
+                            FakeClientsToAddToWorld.Remove(client);
                         }
-                        if (!client.EntityManagerId.IsSet)
-                        {
-                            log.Error($"FakeClient does not have a sessionId yet");
-                            continue;
-                        }
-                        client.Player.AddToWorld();
-                        client.Player.LastPositionUpdatePoint = new(client.Player.X, client.Player.Y, client.Player.Z);
-                        client.Player.LastPositionUpdateZone = client.Player.CurrentZone;
-                        client.Player.LastPositionUpdatePacketReceivedTime = GameLoop.GameLoopTime;
-                        FakePlayerService.FakePlayers.Add(client.Player);
-                        log.Info($"Spawned fake client");
-                        FakeClientsToAddToWorld.Remove(client);
                     }
                 }
             }
