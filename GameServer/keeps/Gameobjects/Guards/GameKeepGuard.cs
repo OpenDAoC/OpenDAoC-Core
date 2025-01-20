@@ -385,9 +385,8 @@ namespace DOL.GS.Keeps
                 && Component.Keep.Realm == player.Realm
                 && Component.Keep.Name != null)
             {
-                if (!IsValidCashInGuard(player)) return false;
-                
-                SayTo(player, $"You currently have {btplayer.FrontierParticipant.PersonalBountyPool} bounty points. To cash in your bounty, whisper me [cash in bounty].");
+                if (IsValidCashInGuard(player))
+                    SayTo(player, $"You currently have {btplayer.FrontierParticipant.PersonalBountyPool} bounty points. To cash in your bounty, whisper me [cash in bounty].");
             }
 
             return base.Interact(player);
