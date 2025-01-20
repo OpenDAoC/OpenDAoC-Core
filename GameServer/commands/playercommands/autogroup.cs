@@ -7,8 +7,8 @@ namespace DOL.GS.Commands
     [CmdAttribute(
         "&autogroup",
         ePrivLevel.Player,
-        "automatically pick up any loot that drops in your area",
-        "/autogroup queue | leader | help")]
+        "Manage your autogroup settings and queue",
+        "/autogroup queue | leave | help | leader [on|off] | stealth [on|off] | lowerlevel [on|off] | size [small|full]")]
     public class AutogroupCommandHandler : AbstractCommandHandler, ICommandHandler
     {
         const string customKey = "autogroup_leader";
