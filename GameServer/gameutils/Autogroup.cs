@@ -10,7 +10,6 @@ namespace DOL.GS
     {
         public bool WantsStealthers = false;
         public bool WantsLowbies = false;
-        public bool HasLowbies => GetPlayersInTheGroup().Any(member => member.Level < 50);
         public int DesiredGroupSize = 8;
         
         public long LeaderBonusTick = 0;
@@ -18,11 +17,19 @@ namespace DOL.GS
 
         public AutoGroup(GamePlayer leader) : base(leader)
         {
+            if(leader.Level < 50)
+                WantsLowbies = true;
+            if(AutoGroupService.StealthClassIDs.Contains(leader.CharacterClass.ID))
+                WantsStealthers = true;
             LeaderBonusTick = GameLoop.GameLoopTime;
         }
 
         public AutoGroup(GameLiving leader) : base(leader)
         {
+            if(leader.Level < 50)
+                WantsLowbies = true;
+            if(leader is GamePlayer p && AutoGroupService.StealthClassIDs.Contains(p.CharacterClass.ID))
+                WantsStealthers = true;
             LeaderBonusTick = GameLoop.GameLoopTime;
         }
 
