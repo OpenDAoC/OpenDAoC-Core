@@ -25,6 +25,8 @@ namespace DOL.GS
         private static Dictionary<GamePlayer, bool> PlayerQueue = new(); //bool represents if player is willing to lead or not
         private static Dictionary<GamePlayer, long> PlayerMessagingCooldown = new();
         
+        private static string LeadershipEncouragementMessage = "You are currently in the autogroup queue. Please wait for a group to form or type /leavequeue to leave the queue.";
+        
         public static void Tick(bool isDebugging = false)
         {
             GameLoop.CurrentServiceTick = SERVICE_NAME;
@@ -131,13 +133,14 @@ namespace DOL.GS
                         foreach (var pair in PlayerQueue)
                         {
                             var player = pair.Key;
+                            
                             if (!PlayerMessagingCooldown.ContainsKey(player))
                             {
-                                player.Client.Out.SendMessage("There are currently no willing group leaders in the queue and formation times may take longer. Please stand by.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                player.Client.Out.SendMessage(LeadershipEncouragementMessage, eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                 PlayerMessagingCooldown.Add(player, GameLoop.GameLoopTime);
                             } else if (PlayerMessagingCooldown[player] + (ServerProperties.Properties.AUTOGROUP_FORMATION_INTERVAL * 1000) <= GameLoop.GameLoopTime)
                             {
-                                player.Client.Out.SendMessage("There are currently no willing group leaders in the queue and formation times may take longer. Please stand by.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                player.Client.Out.SendMessage(LeadershipEncouragementMessage, eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                 PlayerMessagingCooldown[player] = GameLoop.GameLoopTime;
                             }
                         }
@@ -154,7 +157,10 @@ namespace DOL.GS
         {
             if(player == null) return;
             if (PlayerQueue.ContainsKey(player))
+            {
                 player.Client.Out.SendMessage("You are already in the autogroup queue!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+            }
             
             var leaderChoice = DOLDB<DbCoreCharacterXCustomParam>.SelectObject(DB.Column("DOLCharactersObjectId").IsEqualTo(player.ObjectId).And(DB.Column("KeyName").IsEqualTo("autogroup_leader")));
             if (leaderChoice == null)
