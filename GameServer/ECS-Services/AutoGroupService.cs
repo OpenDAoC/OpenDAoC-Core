@@ -25,7 +25,7 @@ namespace DOL.GS
         private static Dictionary<GamePlayer, bool> PlayerQueue = new(); //bool represents if player is willing to lead or not
         private static Dictionary<GamePlayer, long> PlayerMessagingCooldown = new();
         
-        private static string LeadershipEncouragementMessage = "You are currently in the autogroup queue. Please wait for a group to form or type /leavequeue to leave the queue.";
+        private static string LeadershipEncouragementMessage = "There are currently no open groups and no willing group leaders in the autogroup queue. Please wait for a group to form or type `/autogroup leader on` to have a group form around you.";
         
         public static void Tick(bool isDebugging = false)
         {
@@ -47,67 +47,61 @@ namespace DOL.GS
                         if (leader != null) autogroup.MakeLeader(leader);
                         else autogroup.DisbandGroup();
                     }
-
-                    //populate stealth groups with stealthers and only stealthers
-                    if (autogroup.WantsStealthers)
-                    {
-                        var stealthPlayer = PlayerQueue.FirstOrDefault(x => x.Key.Realm == autogroup.Leader.Realm && StealthClassIDs.Contains(x.Key.CharacterClass.ID));
-                        if (stealthPlayer.Key != null)
-                        {
-                            autogroup.AddMember(stealthPlayer.Key);
-                            PlayerQueue.Remove(stealthPlayer.Key);
-                        }
-                    }
-                    else
-                    {
-                        bool addedSomeone = false;
-                        //try to populate a support class if needed
-                        if (autogroup.NeedsSupport())
-                        {
-                            var supportPlayer = PlayerQueue.FirstOrDefault(x => x.Key.Realm == autogroup.Leader.Realm && SupportClassIDs.Contains(x.Key.CharacterClass.ID));
-                            if (supportPlayer.Key != null)
-                            {
-                                autogroup.AddMember(supportPlayer.Key);
-                                addedSomeone = true;
-                                PlayerQueue.Remove(supportPlayer.Key);
-                            }
-                        }
-
-                        //try to populate a primary speed class if needed
-                        if (!addedSomeone &&  autogroup.NeedsSpeed())
-                        {
-                            var speedPlayer = PlayerQueue.FirstOrDefault(x => x.Key.Realm == autogroup.Leader.Realm && PrimarySpeedClassIDs.Contains(x.Key.CharacterClass.ID));
-                            if (speedPlayer.Key != null)
-                            {
-                                autogroup.AddMember(speedPlayer.Key);
-                                addedSomeone = true;
-                                PlayerQueue.Remove(speedPlayer.Key);
-                            }
-                        }
                     
-                        //if we still need speed and we have a secondary speed class, add them
-                        if(!addedSomeone && autogroup.NeedsSpeed() && !autogroup.GetPlayersInTheGroup().Any(x=> SecondarySpeedClassIDs.Contains(x.CharacterClass.ID)))
+                    bool addedSomeone = false;
+                    //try to populate a support class if needed
+                    if (autogroup.NeedsSupport())
+                    {
+                        var supportPlayer = PlayerQueue.FirstOrDefault(x => x.Key.Realm == autogroup.Leader.Realm && SupportClassIDs.Contains(x.Key.CharacterClass.ID));
+                        if (supportPlayer.Key != null)
                         {
-                            var speedPlayer = PlayerQueue.FirstOrDefault(x => x.Key.Realm == autogroup.Leader.Realm && SecondarySpeedClassIDs.Contains(x.Key.CharacterClass.ID));
-                            if (speedPlayer.Key != null)
-                            {
-                                autogroup.AddMember(speedPlayer.Key);
-                                addedSomeone = true;
-                                PlayerQueue.Remove(speedPlayer.Key);
-                            }
-                        }
-                        
-                        //add anyone else
-                        if(!addedSomeone)
-                        {
-                            var player = PlayerQueue.FirstOrDefault(x => x.Key.Realm == autogroup.Leader.Realm);
-                            if (player.Key != null)
-                            {
-                                autogroup.AddMember(player.Key);
-                                PlayerQueue.Remove(player.Key);
-                            }
+                            autogroup.AddMember(supportPlayer.Key);
+                            addedSomeone = true;
+                            PlayerQueue.Remove(supportPlayer.Key);
                         }
                     }
+
+                    //try to populate a primary speed class if needed
+                    if (!addedSomeone &&  autogroup.NeedsSpeed())
+                    {
+                        var speedPlayer = PlayerQueue.FirstOrDefault(x => x.Key.Realm == autogroup.Leader.Realm && PrimarySpeedClassIDs.Contains(x.Key.CharacterClass.ID));
+                        if (speedPlayer.Key != null)
+                        {
+                            autogroup.AddMember(speedPlayer.Key);
+                            addedSomeone = true;
+                            PlayerQueue.Remove(speedPlayer.Key);
+                        }
+                    }
+                    
+                    //if we still need speed and we have a secondary speed class, add them
+                    if(!addedSomeone && autogroup.NeedsSpeed() && !autogroup.GetPlayersInTheGroup().Any(x=> SecondarySpeedClassIDs.Contains(x.CharacterClass.ID)))
+                    {
+                        var speedPlayer = PlayerQueue.FirstOrDefault(x => x.Key.Realm == autogroup.Leader.Realm && SecondarySpeedClassIDs.Contains(x.Key.CharacterClass.ID));
+                        if (speedPlayer.Key != null)
+                        {
+                            autogroup.AddMember(speedPlayer.Key);
+                            addedSomeone = true;
+                            PlayerQueue.Remove(speedPlayer.Key);
+                        }
+                    }
+                        
+                    //add anyone else
+                    if(!addedSomeone)
+                    {
+                        if (autogroup.NeedsSpeed() && autogroup.NeedsSupport() && autogroup.MemberCount >= autogroup.DesiredGroupSize - 2) //try to leave at least one slot for a support and a speed
+                            continue;
+                        if (autogroup.NeedsSpeed() ^ autogroup.NeedsSupport() && autogroup.MemberCount >= autogroup.DesiredGroupSize - 1) //if we need just one, try to leave one slot open
+                            continue;
+
+                        var player = PlayerQueue.FirstOrDefault(x => x.Key.Realm == autogroup.Leader.Realm && ((autogroup.WantsStealthers && autogroup.NeedsStealth()) || !StealthClassIDs.Contains(x.Key.CharacterClass.ID)));
+                            
+                        if (player.Key != null)
+                        {
+                            autogroup.AddMember(player.Key);
+                            PlayerQueue.Remove(player.Key);
+                        }
+                    }
+                    
                 }
 
                 //requery GetAutoGroupsWithOpenSlots() to get updated values after adding players above
