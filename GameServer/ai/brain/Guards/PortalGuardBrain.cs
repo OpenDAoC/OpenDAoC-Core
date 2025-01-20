@@ -39,15 +39,15 @@ namespace DOL.AI.Brain
             {
                 case eRealm.Hibernia:
                     IsActivePortalGuard = (HibPrimaryZones.Contains(zoneId) && FrontierPortalService.HibPrimaryActive) ||
-                                          (HibSecondaryZones.Contains(zoneId) && FrontierPortalService.HibSecondaryActive);
+                                          (HibSecondaryZones.Contains(zoneId) && FrontierPortalService.HibSecondaryActive && !FrontierPortalService.HibPrimaryActive);
                     break;
                 case eRealm.Midgard:
                     IsActivePortalGuard = (MidPrimaryZones.Contains(zoneId) && FrontierPortalService.MidPrimaryActive) ||
-                                          (MidSecondaryZones.Contains(zoneId) && FrontierPortalService.MidSecondaryActive);
+                                          (MidSecondaryZones.Contains(zoneId) && FrontierPortalService.MidSecondaryActive && !FrontierPortalService.MidPrimaryActive);
                     break;
                 case eRealm.Albion:
                     IsActivePortalGuard = (AlbPrimaryZones.Contains(zoneId) && FrontierPortalService.AlbPrimaryActive) ||
-                                          (AlbSecondaryZones.Contains(zoneId) && FrontierPortalService.AlbSecondaryActive);
+                                          (AlbSecondaryZones.Contains(zoneId) && FrontierPortalService.AlbSecondaryActive && !FrontierPortalService.AlbPrimaryActive);
                     break;
             }
 

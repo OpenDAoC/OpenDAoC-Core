@@ -35,6 +35,7 @@ namespace DOL.GS
             return Id_nb switch
             {
                 var id when id.Contains("ethereal") => CombineEtherealItem(player, targetItem),
+                var id when id.Contains("recharge_stone") => ApplyPattern(player, targetItem),
                 _ => false
             };
         }
@@ -91,6 +92,7 @@ namespace DOL.GS
                 BlackthornPattern_Glow => HandleGlowPattern(player, targetItem),
                 BlackthornPattern_Masterpiece => HandleMasterpiecePattern(player, targetItem),
                 BlackthornPattern_Level51 => HandleLevel51Pattern(player, targetItem),
+                BlackthornRecharge =>  HandleRecharge(player, targetItem),
                 _ => false
             };
         }
@@ -248,7 +250,7 @@ namespace DOL.GS
                 return false;
             }
 
-            if (existingSpell.SpellType != patternSpell.SpellType || existingSpell.DamageType != patternSpell.DamageType)
+            if (existingSpell.SpellType != patternSpell.SpellType)
             {
                 player.Out.SendMessage("This pattern does not apply to this item.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 return false;
@@ -400,7 +402,7 @@ namespace DOL.GS
                     return false;
                 }
 
-                newSpell = SkillBase.GetSpellByAttributes(existingSpell.SpellType, newDamage, existingSpell.Value);
+                newSpell = SkillBase.GetSpellByAttributes(existingSpell.SpellType, newDamage, existingSpell.Value, existingSpell.DamageType);
 
                 if (Math.Abs(newSpell.Damage - BlackthornPatternHelper.GetMaxDamageForSpellType(newSpell.SpellType)) < .05)
                 {
@@ -423,7 +425,7 @@ namespace DOL.GS
                     return false;
                 }
 
-                newSpell = SkillBase.GetSpellByAttributes(existingSpell.SpellType, existingSpell.Damage, newValue);
+                newSpell = SkillBase.GetSpellByAttributes(existingSpell.SpellType, existingSpell.Damage, newValue, existingSpell.DamageType);
                 
                 if (Math.Abs(newSpell.Value - BlackthornPatternHelper.GetMaxValueForSpellType(newSpell.SpellType)) < .05)
                 {
@@ -610,6 +612,41 @@ namespace DOL.GS
             player.Inventory.SaveIntoDatabase(player.InternalID);
             return true;
         }
+
+        private bool HandleRecharge(GamePlayer player, DbInventoryItem targetItem)
+        {
+            var playerItem = targetItem as GameInventoryItem;
+            if (playerItem == null) return false;
+
+            if (playerItem.MaxCharges == 0)
+            {
+                player.Out.SendMessage("This item does not contain charges.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+
+            if (playerItem.Charges==playerItem.MaxCharges)
+            {
+                player.Out.SendMessage("This item already has max charges.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+
+            if (playerItem.Id_nb.Contains("recharge_stone"))
+            {
+                player.Out.SendMessage("This item cannot be recharged.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+
+            playerItem.Charges = playerItem.MaxCharges;
+            player.Out.SendMessage($"Item successfully recharged to {playerItem.Charges} charges.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+            this.Charges--;
+            if (this.Charges == 0)
+                player.Inventory.RemoveItem(this);
+            
+            GameServer.Database.SaveObject(playerItem);
+            player.Inventory.SaveIntoDatabase(player.InternalID);
+            return true;
+        }
     }
 
     public class BlackthornPattern_Speed : BlackthornPattern
@@ -618,6 +655,14 @@ namespace DOL.GS
         public BlackthornPattern_Speed(DbItemTemplate template) : base(template) { }
         public BlackthornPattern_Speed(DbItemUnique template) : base(template) { }
         public BlackthornPattern_Speed(DbInventoryItem item) : base(item) { }
+    }
+    
+    public class BlackthornRecharge : BlackthornPattern
+    {
+        public BlackthornRecharge() { }
+        public BlackthornRecharge(DbItemTemplate template) : base(template){}
+        public BlackthornRecharge(DbItemUnique template) : base(template){}
+        public BlackthornRecharge(DbInventoryItem item) : base(item){ }
     }
 
     public class BlackthornPattern_Amplification : BlackthornPattern
