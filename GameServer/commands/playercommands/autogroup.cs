@@ -74,7 +74,6 @@ namespace DOL.GS.Commands
             client.Out.SendMessage("/autogroup stealth [on|off] - Toggle whether the autogroup should fill with stealth classes.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             client.Out.SendMessage("/autogroup lowerlevel [on|off] - Toggle whether the autogroup should allow players between level 35 and 49.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             client.Out.SendMessage("/autogroup size [small|full] - Set the maximum size of the autogroup to 4 (small) or 8 (full).", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            
         }
         
         private void HandleGroupSizeCommand(GameClient client, string[] args)
