@@ -1281,7 +1281,7 @@ namespace DOL.GS.ServerRules
                 else
                     realmPoints = (int) (npcRpValue * damagePercent);
                 
-                if (playerToAward.Group is AutoGroup ag)
+                if (playerToAward.Group is AutoGroup ag && playerToAward.RealmLevel < 80)
                 {
                     realmPoints = (int) (realmPoints * (1 + ag.GetRPBonus() / 100.0));
                     playerToAward.Out.SendMessage($"You get an additional {ag.GetRPBonus()}% bonus realm points for following your autogroup leader.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
