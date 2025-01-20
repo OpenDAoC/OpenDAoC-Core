@@ -13,7 +13,6 @@ namespace DOL.GS
         public int DesiredGroupSize = 8;
         
         public long LeaderBonusTick = 0;
-        public int bonusCalculationTime = Properties.BONUS_CALCULATION_TIME * 60000; 
 
         public AutoGroup(GamePlayer leader) : base(leader)
         {
@@ -48,48 +47,6 @@ namespace DOL.GS
         public bool NeedsStealth()
         {
             return WantsStealthers && GetPlayersInTheGroup().Count(member => AutoGroupService.StealthClassIDs.Contains(member.CharacterClass.ID)) < 2;
-        }
-        
-       
-        public int GetRPBonus()
-        {
-            var timeDifference = GameLoop.GameLoopTime - LeaderBonusTick;
-            int bonusPercentage = 2 + (int)(timeDifference / (bonusCalculationTime)) * 2;
-            bonusPercentage = Math.Min(bonusPercentage, 10);
-
-            // Apply additional bonus for non-50 players
-            foreach (var member in GetPlayersInTheGroup())
-            {
-                if (member.Level < 50)
-                {
-                    bonusPercentage += 2;
-                    if (member.Level < 46)
-                        bonusPercentage += 2;
-                }
-            }
-
-            return bonusPercentage;
-        }
-        
-        public int GetBPBonus()
-        {
-            var timeDifference = GameLoop.GameLoopTime - LeaderBonusTick;
-            int bonusPercentage = 2 + (int)(timeDifference / (bonusCalculationTime)) * 2;
-            bonusPercentage = Math.Min(bonusPercentage, 10);
-
-            // Apply additional bonus for non-50 players
-            foreach (var member in GetPlayersInTheGroup())
-            {
-                if (member.Level < 50)
-                {
-                    bonusPercentage += 2;
-                    if (member.Level < 46)
-                    {
-                        bonusPercentage += 2;
-                    }
-                }
-            }
-            return bonusPercentage;
         }
         
         public new bool MakeLeader(GameLiving living)

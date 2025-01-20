@@ -2754,9 +2754,6 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "autogroup_messaging_cooldown", "How long (in seconds) between messages to players waiting for an automatic group", 10)]
         public static int AUTOGROUP_MESSAGING_COOLDOWN;
         
-        [ServerProperty("blackthorn", "autogroup_bonus_calculation_time", "The time (in minutes) for an autogroup's bonus RP/BP value to increase", 30)]
-        public static int BONUS_CALCULATION_TIME;
-        
         #region RANDOM OBJECT GENERATION
 
         [ServerProperty("atlas_rog", "rog_toa_item_chance", "chance of generating an object with TOA stats (in %)", 0)]
