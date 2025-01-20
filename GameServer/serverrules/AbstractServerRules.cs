@@ -1280,6 +1280,12 @@ namespace DOL.GS.ServerRules
                     realmPoints = npcRpValue;
                 else
                     realmPoints = (int) (npcRpValue * damagePercent);
+                
+                if (playerToAward.Group is AutoGroup ag)
+                {
+                    realmPoints = (int) (realmPoints * (1 + ag.GetRPBonus() / 100.0));
+                    playerToAward.Out.SendMessage($"You get an additional {ag.GetRPBonus()}% bonus realm points for following your autogroup leader.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                }
 
                 if (realmPoints > rpCap && killedNpc is not Doppelganger)
                     realmPoints = rpCap;
@@ -1324,6 +1330,12 @@ namespace DOL.GS.ServerRules
                     bountyPoints = npcBpValue;
                 else
                     bountyPoints = (int) (npcBpValue * damagePercent);
+                
+                if (playerToAward.Group is AutoGroup ag)
+                {
+                    bountyPoints = (int) (bountyPoints * (1 + ag.GetBPBonus() / 100.0));
+                    playerToAward.Out.SendMessage($"You get an additional {ag.GetBPBonus()}% bonus bounty points for following your autogroup leader.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                }
 
                 if (bountyPoints > bpCap && killedNpc is not Doppelganger)
                     bountyPoints = bpCap;
