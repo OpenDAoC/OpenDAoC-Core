@@ -2009,7 +2009,7 @@ namespace DOL.GS.ServerRules
                 var stolenBounty = (int)(stolenBountyDividend /XPGainerList.Count * damagePercent );
                 if (stolenBounty > 0)
                 {
-                    string message = stolenBounty > 2500 
+                    string message = stolenBountyDividend > 2500 
                         ? $"You get an additional {stolenBounty} bounty points for killing notorious realm enemy {killedPlayer.Name}!" 
                         : $"You get an additional {stolenBounty} bounty points for killing realm enemy {killedPlayer.Name}!";
                     (living as GamePlayer)?.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
