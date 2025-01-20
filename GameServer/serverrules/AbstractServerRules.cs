@@ -1280,12 +1280,6 @@ namespace DOL.GS.ServerRules
                     realmPoints = npcRpValue;
                 else
                     realmPoints = (int) (npcRpValue * damagePercent);
-                
-                if (playerToAward.Group is AutoGroup ag && playerToAward.RealmLevel < 80)
-                {
-                    realmPoints = (int) (realmPoints * (1 + ag.GetRPBonus() / 100.0));
-                    playerToAward.Out.SendMessage($"You get an additional {ag.GetRPBonus()}% bonus realm points for following your autogroup leader.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                }
 
                 if (realmPoints > rpCap && killedNpc is not Doppelganger)
                     realmPoints = rpCap;
@@ -1330,12 +1324,6 @@ namespace DOL.GS.ServerRules
                     bountyPoints = npcBpValue;
                 else
                     bountyPoints = (int) (npcBpValue * damagePercent);
-                
-                if (playerToAward.Group is AutoGroup ag)
-                {
-                    bountyPoints = (int) (bountyPoints * (1 + ag.GetBPBonus() / 100.0));
-                    playerToAward.Out.SendMessage($"You get an additional {ag.GetBPBonus()}% bonus bounty points for following your autogroup leader.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                }
 
                 if (bountyPoints > bpCap && killedNpc is not Doppelganger)
                     bountyPoints = bpCap;
@@ -1913,6 +1901,16 @@ namespace DOL.GS.ServerRules
             List<KeyValuePair<GamePlayer, int>> playerKillers = new List<KeyValuePair<GamePlayer, int>>();
             List<Group> groupsToAward = new List<Group>();
             List<GamePlayer> playersToAward = new List<GamePlayer>();
+            
+            
+            
+            long stolenBountyDividend = 0;
+            
+            if (killedPlayer is BTPlayer {FrontierParticipant.StealableBountyPool: > 0} deadguy)
+            {
+                stolenBountyDividend = deadguy.FrontierParticipant.StealableBountyPool/2;
+                deadguy.FrontierParticipant.StealableBountyPool -= stolenBountyDividend;
+            }
 
             //Now deal the XP and RPs to all livings
             foreach (DictionaryEntry de in XPGainerList)
@@ -1991,12 +1989,6 @@ namespace DOL.GS.ServerRules
                         }
                     }
                     
-                    if (gpl.Group is AutoGroup ag && gpl.RealmLevel < 80)
-                    {
-                        realmPoints = (int) (realmPoints * (1 + ag.GetRPBonus() / 100.0));
-                        gpl.Out.SendMessage($"You get an additional {ag.GetRPBonus()}% bonus realm points for following your autogroup leader.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    } 
-                    
                     if (realmPoints > rpCap)
                         realmPoints = rpCap;
                     if (realmPoints > 0)
@@ -2014,7 +2006,16 @@ namespace DOL.GS.ServerRules
                 int bpCap = living.BountyPointsValue * 2;
                 if (bpCap == 0) bpCap = playerBPValue * 2;
                 int bountyPoints = (int)(playerBPValue * damagePercent);
-
+                var stolenBounty = (int)(stolenBountyDividend /XPGainerList.Count * damagePercent );
+                if (stolenBounty > 0)
+                {
+                    string message = stolenBounty > 2500 
+                        ? $"You get an additional {stolenBounty} bounty points for killing notorious realm enemy {killedPlayer.Name}!" 
+                        : $"You get an additional {stolenBounty} bounty points for killing realm enemy {killedPlayer.Name}!";
+                    (living as GamePlayer)?.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    bountyPoints += stolenBounty;
+                }
+                
                 if (bountyPoints > bpCap)
                     bountyPoints = bpCap;
 
@@ -2027,26 +2028,6 @@ namespace DOL.GS.ServerRules
                     else if (Keeps.KeepBonusMgr.RealmHasBonus(eKeepBonusType.Bounty_Points_3, (eRealm)killer.Realm))
                         bountyPoints += (bountyPoints / 100) * 3;
                 }
-
-                if (living is BTPlayer livingPlayer && killedPlayer is BTPlayer deadguy)
-                {
-                    if (deadguy.FrontierParticipant.StealableBountyPool > 0)
-                    {
-                        var stolenBounty = deadguy.FrontierParticipant.StealableBountyPool/2;
-                        bountyPoints += (int)stolenBounty;
-                        deadguy.FrontierParticipant.StealableBountyPool -= stolenBounty;
-                        string message = stolenBounty > 2500 
-                            ? $"You get an additional {stolenBounty} bounty points for killing notorious realm enemy {deadguy.Name}!" 
-                            : $"You get an additional {stolenBounty} bounty points for killing realm enemy {deadguy.Name}!";
-                        livingPlayer.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    }
-                }
-                
-                if (living.Group is AutoGroup ag2 && living is GamePlayer gpl2)
-                {
-                    bountyPoints = (int) (bountyPoints * (1 + ag2.GetBPBonus() / 100.0));
-                    gpl2.Out.SendMessage($"You get an additional {ag2.GetBPBonus()}% bonus realm points for following your autogroup leader.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                } 
 
                 if (bountyPoints > 0)
                 {
