@@ -9,8 +9,8 @@ namespace DOL.GS.Commands
         ePrivLevel.Player, 
         "Dualspec command", 
         "/dualspec current",
-        "/dualspec activate (1|2)",
-        "/dualspec show (1|2)"
+        "/dualspec activate [1|2]",
+        "/dualspec show [1|2]"
     )]
     public class dualspec : ICommandHandler
     {
@@ -24,7 +24,7 @@ namespace DOL.GS.Commands
 
             if (args.Length < 2)
             {
-                SendMessage("Usage: \n/dualspec current\n/dualspec activate (1|2)\n/dualspec show (1|2)");
+                SendMessage("Usage: \n/dualspec current\n/dualspec activate [1|2]\n/dualspec show [1|2]");
                 return;
             }
             
@@ -64,7 +64,7 @@ namespace DOL.GS.Commands
         {
             if (args.Length < 3 || (args[2] != "1" && args[2] != "2"))
             {
-                SendMessage("Usage: /dualspec show (1|2)");
+                SendMessage("Usage: /dualspec show [1|2]");
                 return;
             }
 
@@ -82,9 +82,21 @@ namespace DOL.GS.Commands
                 
         private void ActivateSpec(string[] args)
         {
-            throw new NotImplementedException();
-        }
+            if (args.Length < 3 || (args[2] != "1" && args[2] != "2")) {
+                SendMessage("Usage: /dualspec activate [1|2]");
+                return;
+            }
 
+            if (_btPlayer.DualSpec == null)
+            {
+                SendMessage("You don't have any dual spec saved.");
+                return;
+            }
+            
+            int newSpecId = int.Parse(args[2]);
+
+            _btPlayer.ChangeSpecialization(newSpecId);
+        }
 
         private void SendMessage(string message)
         {

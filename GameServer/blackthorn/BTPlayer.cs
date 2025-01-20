@@ -584,27 +584,8 @@ namespace DOL.GS
         {
             base.SaveIntoDatabase();
             GameServer.Database.SaveObject(this.Settings);
-
-            // Save dual spec
-            if (this.DualSpec != null)
-            {
-                switch (this.DualSpec.ActiveSpec)
-                {
-                    case 1:
-                        this.DualSpec.Spec1 = this.DBCharacter.SerializedSpecs;
-                        this.DualSpec.Dirty = true;
-                        break;
-                    case 2:
-                        this.DualSpec.Spec2 = this.DBCharacter.SerializedSpecs;
-                        this.DualSpec.Dirty = true;
-                        break;
-                    default:
-                        throw new Exception("Invalid active spec");
-                }
-
-                GameServer.Database.SaveObject(this.DualSpec);
-            }
         }
+
         //yesss lets write some lazy code
         bool receivedEntryMessage = false;
         public override bool AddToWorld()
@@ -892,6 +873,33 @@ namespace DOL.GS
                 Console.WriteLine($"Sending quest websocket update");
                 WebSocket.SendUpdateQuestProgress(quest);
             }
+        }
+
+
+        public void ChangeSpecialization(int newSpecId)
+        {
+            if (DualSpec.ActiveSpec == newSpecId)
+            {
+                Out.SendMessage("Spec is already active.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
+            // Disconnect the player immediately
+            Out.SendPlayerQuit(false);
+            
+            // Change the active spec
+            DualSpec.ActiveSpec = newSpecId;
+            DualSpec.Dirty = true;
+
+            string activeSecString = DualSpec.ActiveSpec == 1 ? DualSpec.Spec1 : DualSpec.Spec2;
+            LoadClassSpecFromString(activeSecString);
+
+            // Save the changes
+            GameServer.Database.SaveObject(DualSpec);
+            SaveIntoDatabase();
+
+            // Remove the client from server
+            Quit(true);
         }
     }
     public sealed class MaxStatsIndexer : IPropertyIndexer
