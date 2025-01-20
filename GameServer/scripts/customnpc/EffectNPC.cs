@@ -34,7 +34,7 @@ namespace DOL.GS
 
         public override bool AddToWorld()
         {
-            GuildName = "Effect Master";
+            //GuildName = "Effect Master";
             Level = 50;
             base.AddToWorld();
             return true;
