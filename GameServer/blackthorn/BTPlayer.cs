@@ -584,8 +584,8 @@ namespace DOL.GS
         {
             base.SaveIntoDatabase();
             GameServer.Database.SaveObject(this.Settings);
+            
         }
-
         //yesss lets write some lazy code
         bool receivedEntryMessage = false;
         public override bool AddToWorld()
@@ -873,33 +873,6 @@ namespace DOL.GS
                 Console.WriteLine($"Sending quest websocket update");
                 WebSocket.SendUpdateQuestProgress(quest);
             }
-        }
-
-
-        public void ChangeSpecialization(int newSpecId)
-        {
-            if (DualSpec.ActiveSpec == newSpecId)
-            {
-                Out.SendMessage("Spec is already active.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                return;
-            }
-
-            // Disconnect the player immediately
-            Out.SendPlayerQuit(false);
-            
-            // Change the active spec
-            DualSpec.ActiveSpec = newSpecId;
-            DualSpec.Dirty = true;
-
-            string activeSecString = DualSpec.ActiveSpec == 1 ? DualSpec.Spec1 : DualSpec.Spec2;
-            LoadClassSpecFromString(activeSecString);
-
-            // Save the changes
-            GameServer.Database.SaveObject(DualSpec);
-            SaveIntoDatabase();
-
-            // Remove the client from server
-            Quit(true);
         }
     }
     public sealed class MaxStatsIndexer : IPropertyIndexer
