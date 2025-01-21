@@ -520,14 +520,16 @@ namespace DOL.GS.Scripts
                                     break;
                                 if (btPlayer.Level is >= 10 and <= 35 || btPlayer.Client.Account.PrivLevel > 1)
                                 {
-                                    DbTeleport teleport = new DbTeleport();
-                                    teleport.TeleportID = "Thidranki";
-                                    teleport.Realm = (int)eRealm.Albion;
-                                    teleport.RegionID = 238;
-                                    teleport.X = 554222;
-                                    teleport.Y = 635086;
-                                    teleport.Z = 5466;
-                                    teleport.Heading = 2069;
+                                    DbTeleport teleport = new DbTeleport()
+                                    {
+                                        TeleportID = "Thidranki",
+                                        Realm = (int)eRealm.Albion,
+                                        RegionID = 238,
+                                        X = 554222,
+                                        Y = 635086,
+                                        Z = 5466,
+                                        Heading = 2069
+                                    };
                                     OnDestinationPicked(btPlayer, teleport);
                                 }
                                 else if (btPlayer.Level < 10)
@@ -559,14 +561,16 @@ namespace DOL.GS.Scripts
                                 else
                                 {
                                     IGameLocation location = houseP.OutdoorJumpPoint;
-                                    DbTeleport teleport = new DbTeleport();
-                                    teleport.TeleportID = "your house";
-                                    teleport.Realm = (int)DestinationRealm;
-                                    teleport.RegionID = location.RegionID;
-                                    teleport.X = location.X;
-                                    teleport.Y = location.Y;
-                                    teleport.Z = location.Z;
-                                    teleport.Heading = location.Heading;
+                                    DbTeleport teleport = new DbTeleport()
+                                    {
+                                        TeleportID = "personal",
+                                        Realm = (int)DestinationRealm,
+                                        RegionID = location.RegionID,
+                                        X = location.X,
+                                        Y = location.Y,
+                                        Z = location.Z,
+                                        Heading = location.Heading
+                                    };
                                     IsTeleporterUnlocked(teleport, btPlayer);
                                     return true;
                                 }
@@ -583,14 +587,16 @@ namespace DOL.GS.Scripts
                                 else
                                 {
                                     IGameLocation location = houseG.OutdoorJumpPoint;
-                                    DbTeleport teleport = new DbTeleport();
-                                    teleport.TeleportID = "guild house";
-                                    teleport.Realm = (int)DestinationRealm;
-                                    teleport.RegionID = location.RegionID;
-                                    teleport.X = location.X;
-                                    teleport.Y = location.Y;
-                                    teleport.Z = location.Z;
-                                    teleport.Heading = location.Heading;
+                                    DbTeleport teleport = new DbTeleport()
+                                    {
+                                        TeleportID = "guild",
+                                        Realm = (int)DestinationRealm,
+                                        RegionID = location.RegionID,
+                                        X = location.X,
+                                        Y = location.Y,
+                                        Z = location.Z,
+                                        Heading = location.Heading
+                                    };
                                     IsTeleporterUnlocked(teleport, btPlayer);
                                 }
 
@@ -651,14 +657,16 @@ namespace DOL.GS.Scripts
                                     return false;
                                 }
 
-                                DbTeleport teleportH = new DbTeleport();
-                                teleportH.TeleportID = "hearth";
-                                teleportH.Realm = (int)DestinationRealm;
-                                teleportH.RegionID = btPlayer.BindHouseRegion;
-                                teleportH.X = btPlayer.BindHouseXpos;
-                                teleportH.Y = btPlayer.BindHouseYpos;
-                                teleportH.Z = btPlayer.BindHouseZpos;
-                                teleportH.Heading = btPlayer.BindHouseHeading;
+                                DbTeleport teleportH = new DbTeleport()
+                                {
+                                    TeleportID = "hearth",
+                                    Realm = (int)DestinationRealm,
+                                    RegionID = btPlayer.BindHouseRegion,
+                                    X = btPlayer.BindHouseXpos,
+                                    Y = btPlayer.BindHouseYpos,
+                                    Z = btPlayer.BindHouseZpos,
+                                    Heading = btPlayer.BindHouseHeading
+                                };
                                 IsTeleporterUnlocked(teleportH, btPlayer);
                                 break;
                         }
@@ -673,14 +681,16 @@ namespace DOL.GS.Scripts
                                     break;
                                 if (btPlayer.Level is >= 10 and <= 35 || btPlayer.Client.Account.PrivLevel > 1)
                                 {
-                                    DbTeleport teleport = new DbTeleport();
-                                    teleport.TeleportID = "Thidranki";
-                                    teleport.Realm = (int)eRealm.Midgard;
-                                    teleport.RegionID = 238;
-                                    teleport.X = 570761;
-                                    teleport.Y = 605899;
-                                    teleport.Z = 5760;
-                                    teleport.Heading = 649;
+                                    DbTeleport teleport = new DbTeleport()
+                                    {
+                                        TeleportID = "Thidranki",
+                                        Realm = (int)eRealm.Midgard,
+                                        RegionID = 238,
+                                        X = 570761,
+                                        Y = 605899,
+                                        Z = 5760,
+                                        Heading = 649
+                                    };
                                     OnDestinationPicked(btPlayer, teleport);
                                 }
                                 else if (btPlayer.Level < 10)
@@ -712,18 +722,19 @@ namespace DOL.GS.Scripts
                                 else
                                 {
                                     IGameLocation location = houseP.OutdoorJumpPoint;
-                                    DbTeleport teleport = new DbTeleport();
-                                    teleport.TeleportID = "your house";
-                                    teleport.Realm = (int)DestinationRealm;
-                                    teleport.RegionID = location.RegionID;
-                                    teleport.X = location.X;
-                                    teleport.Y = location.Y;
-                                    teleport.Z = location.Z;
-                                    teleport.Heading = location.Heading;
+                                    DbTeleport teleport = new DbTeleport()
+                                    {
+                                        TeleportID = "personal",
+                                        Realm = (int)DestinationRealm,
+                                        RegionID = location.RegionID,
+                                        X = location.X,
+                                        Y = location.Y,
+                                        Z = location.Z,
+                                        Heading = location.Heading
+                                    };
                                     IsTeleporterUnlocked(teleport, btPlayer);
                                     return true;
                                 }
-
                                 break;
                             case "Guild House":
                                 House house = HouseMgr.GetGuildHouseByPlayer(btPlayer);
@@ -736,14 +747,16 @@ namespace DOL.GS.Scripts
                                 else
                                 {
                                     IGameLocation location = house.OutdoorJumpPoint;
-                                    DbTeleport teleport = new DbTeleport();
-                                    teleport.TeleportID = "guild house";
-                                    teleport.Realm = (int)DestinationRealm;
-                                    teleport.RegionID = location.RegionID;
-                                    teleport.X = location.X;
-                                    teleport.Y = location.Y;
-                                    teleport.Z = location.Z;
-                                    teleport.Heading = location.Heading;
+                                    DbTeleport teleport = new DbTeleport()
+                                    {
+                                        TeleportID = "guild",
+                                        Realm = (int)DestinationRealm,
+                                        RegionID = location.RegionID,
+                                        X = location.X,
+                                        Y = location.Y,
+                                        Z = location.Z,
+                                        Heading = location.Heading
+                                    };
                                     IsTeleporterUnlocked(teleport, btPlayer);
                                 }
 
@@ -804,14 +817,16 @@ namespace DOL.GS.Scripts
                                     return false;
                                 }
 
-                                DbTeleport teleportH = new DbTeleport();
-                                teleportH.TeleportID = "hearth";
-                                teleportH.Realm = (int)DestinationRealm;
-                                teleportH.RegionID = btPlayer.BindHouseRegion;
-                                teleportH.X = btPlayer.BindHouseXpos;
-                                teleportH.Y = btPlayer.BindHouseYpos;
-                                teleportH.Z = btPlayer.BindHouseZpos;
-                                teleportH.Heading = btPlayer.BindHouseHeading;
+                                DbTeleport teleportH = new DbTeleport()
+                                {
+                                    TeleportID = "hearth",
+                                    Realm = (int)DestinationRealm,
+                                    RegionID = btPlayer.BindHouseRegion,
+                                    X = btPlayer.BindHouseXpos,
+                                    Y = btPlayer.BindHouseYpos,
+                                    Z = btPlayer.BindHouseZpos,
+                                    Heading = btPlayer.BindHouseHeading
+                                };
                                 IsTeleporterUnlocked(teleportH, btPlayer);
                                 break;
                         }
@@ -824,14 +839,16 @@ namespace DOL.GS.Scripts
                                     break;
                                 if (btPlayer.Level is >= 10 and <= 35 || btPlayer.Client.Account.PrivLevel > 1)
                                 {
-                                    DbTeleport teleport = new DbTeleport();
-                                    teleport.TeleportID = "Thidranki";
-                                    teleport.Realm = (int)eRealm.Hibernia;
-                                    teleport.RegionID = 238;
-                                    teleport.X = 533604;
-                                    teleport.Y = 599349;
-                                    teleport.Z = 5808;
-                                    teleport.Heading = 3530;
+                                    DbTeleport teleport = new DbTeleport()
+                                    {
+                                        TeleportID = "Thidranki",
+                                        Realm = (int)eRealm.Hibernia,
+                                        RegionID = 238,
+                                        X = 533604,
+                                        Y = 599349,
+                                        Z = 5808,
+                                        Heading = 3530
+                                    };
                                     OnDestinationPicked(btPlayer, teleport);
                                 }
                                 else if (btPlayer.Level < 10)
@@ -855,22 +872,25 @@ namespace DOL.GS.Scripts
                                 break;
                             case "Personal House":
                                 House houseP = HouseMgr.GetHouseByPlayer(btPlayer);
-
+                                
                                 if (houseP == null)
                                 {
+                                    
                                     text = "entrance"; // Fall through, port to housing entrance.
                                 }
                                 else
                                 {
                                     IGameLocation location = houseP.OutdoorJumpPoint;
-                                    DbTeleport teleport = new DbTeleport();
-                                    teleport.TeleportID = "your house";
-                                    teleport.Realm = (int)DestinationRealm;
-                                    teleport.RegionID = location.RegionID;
-                                    teleport.X = location.X;
-                                    teleport.Y = location.Y;
-                                    teleport.Z = location.Z;
-                                    teleport.Heading = location.Heading;
+                                    DbTeleport teleport = new DbTeleport()
+                                    {
+                                        TeleportID = "personal",
+                                        Realm = (int)DestinationRealm,
+                                        RegionID = location.RegionID,
+                                        X = location.X,
+                                        Y = location.Y,
+                                        Z = location.Z,
+                                        Heading = location.Heading
+                                    };
                                     IsTeleporterUnlocked(teleport, btPlayer);
                                 }
                                 break;
@@ -885,14 +905,16 @@ namespace DOL.GS.Scripts
                                 else
                                 {
                                     IGameLocation location = house.OutdoorJumpPoint;
-                                    DbTeleport teleport = new DbTeleport();
-                                    teleport.TeleportID = "guild house";
-                                    teleport.Realm = (int)DestinationRealm;
-                                    teleport.RegionID = location.RegionID;
-                                    teleport.X = location.X;
-                                    teleport.Y = location.Y;
-                                    teleport.Z = location.Z;
-                                    teleport.Heading = location.Heading;
+                                    DbTeleport teleport = new DbTeleport()
+                                    {
+                                        TeleportID = "guild",
+                                        Realm = (int)DestinationRealm,
+                                        RegionID = location.RegionID,
+                                        X = location.X,
+                                        Y = location.Y,
+                                        Z = location.Z,
+                                        Heading = location.Heading
+                                    };
                                     IsTeleporterUnlocked(teleport, btPlayer);
                                 }
 
@@ -953,14 +975,16 @@ namespace DOL.GS.Scripts
                                     return false;
                                 }
 
-                                DbTeleport teleportH = new DbTeleport();
-                                teleportH.TeleportID = "hearth";
-                                teleportH.Realm = (int)DestinationRealm;
-                                teleportH.RegionID = btPlayer.BindHouseRegion;
-                                teleportH.X = btPlayer.BindHouseXpos;
-                                teleportH.Y = btPlayer.BindHouseYpos;
-                                teleportH.Z = btPlayer.BindHouseZpos;
-                                teleportH.Heading = btPlayer.BindHouseHeading;
+                                DbTeleport teleportH = new DbTeleport()
+                                {
+                                    TeleportID = "hearth",
+                                    Realm = (int)DestinationRealm,
+                                    RegionID = btPlayer.BindHouseRegion,
+                                    X = btPlayer.BindHouseXpos,
+                                    Y = btPlayer.BindHouseYpos,
+                                    Z = btPlayer.BindHouseZpos,
+                                    Heading = btPlayer.BindHouseHeading
+                                };
                                 IsTeleporterUnlocked(teleportH, btPlayer);
                                 break;
                         }
@@ -992,9 +1016,34 @@ namespace DOL.GS.Scripts
         {
             if (!ServerProperties.Properties.ENABLE_UNLOCK_TELEPORTER)
             {
-                return true;
+                switch (port.TeleportID.Trim().ToLower())
+                {
+                    case "thidranki":
+                        if (!(player.Level is >= 10 and <= 35 && player.Client.Account.PrivLevel > 1))
+                        {
+                            SayTo(player, "You are not allowed to teleport to Thidranki.");
+                            return false;
+                        }
+
+                        OnDestinationPicked(player, port);
+                        return true;
+                    case "entrance":
+                        OnDestinationPicked(player, port);
+                        return true;
+                    case "guild":
+                        OnDestinationPicked(player, port);
+                        return true;
+                    case "personal":
+                        OnDestinationPicked(player, port);
+                        return true;
+                    case "hearth":
+                        OnDestinationPicked(player, port);
+                        return true;
+                    default:
+                        break;
+                }
             }
-            
+
             var housingUnlocked = unLock.TryGetValue("Housing", out var housingTeleporter)
                                   && housingTeleporter.Any(npc => player.ExploreList.Contains(npc.InternalID));
             var tnnUnlocked = unLock.TryGetValue("Tir na Nog", out var tnnTeleporter)
@@ -1004,11 +1053,10 @@ namespace DOL.GS.Scripts
             var jordUnlocked = unLock.TryGetValue("Jordheim", out var jordTeleporter)
                                && jordTeleporter.Any(npc => player.ExploreList.Contains(npc.InternalID));
             var coreLocationsUnlocked = tnnUnlocked || camelotUnlocked || jordUnlocked;
-
             
-            switch (port.TeleportID)
+            switch (port.TeleportID.Trim().ToLower())
             {
-                case "Thidranki":
+                case "thidranki":
                     if (!(player.Level is >= 10 and <= 35 && player.Client.Account.PrivLevel > 1))
                     {
                         SayTo(player, "You are not allowed to teleport to Thidranki.");
@@ -1019,7 +1067,6 @@ namespace DOL.GS.Scripts
                     return true;
                 case "entrance":
                     if (!coreLocationsUnlocked && !housingUnlocked) return false;
-                    
                     OnDestinationPicked(player, port);
                     return true;
                 case "guild":
@@ -1028,7 +1075,7 @@ namespace DOL.GS.Scripts
                         SayTo(player, "You are not allowed to teleport to your guild house. You have to unlock your housing and capital city teleport locations.");
                         return false;
                     }
-                        
+                    
                     OnDestinationPicked(player, port);
                     return true;
                 case "personal":
@@ -1048,6 +1095,7 @@ namespace DOL.GS.Scripts
                     
                     OnDestinationPicked(player, port);
                     return true;
+                
                 default:
                     break;
             }
