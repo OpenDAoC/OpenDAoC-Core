@@ -58,7 +58,7 @@ namespace DOL.GS.Scripts
             switch (Realm)
             {
                 case eRealm.Albion:
-                    Name = "Master Visur";
+                    Name = "Visur Acolyte";
                     Model = 61;
 
                     GameNpcInventoryTemplate templateAlb = new GameNpcInventoryTemplate();
@@ -72,7 +72,7 @@ namespace DOL.GS.Scripts
                     Inventory = templateAlb.CloseTemplate();
                     break;
                 case eRealm.Midgard:
-                    Name = "Stor Gothi Annark";
+                    Name = "Nyr Gothi";
                     Model = 215;
 
                     GameNpcInventoryTemplate templateMid = new GameNpcInventoryTemplate();
@@ -84,7 +84,7 @@ namespace DOL.GS.Scripts
                     Inventory = templateMid.CloseTemplate();
                     break;
                 case eRealm.Hibernia:
-                    Name = "Channeler Glasny";
+                    Name = "Channeler Apprentice";
                     Model = 342;
 
                     GameNpcInventoryTemplate templateHib = new GameNpcInventoryTemplate();
