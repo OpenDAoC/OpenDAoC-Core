@@ -847,6 +847,7 @@ namespace DOL.Database
             var affected = new List<int>();
             bool repeat;
             var current = 0;
+
             do
             {
                 repeat = false;
@@ -859,6 +860,7 @@ namespace DOL.Database
                 try
                 {
                     conn = CreateConnection(ConnectionString);
+
                     using (var cmd = conn.CreateCommand())
                     {
                         try
