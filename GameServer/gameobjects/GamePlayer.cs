@@ -27,6 +27,8 @@ using DOL.GS.Spells;
 using DOL.GS.Styles;
 using DOL.GS.Utils;
 using DOL.Language;
+using GameServer.playertitles.titles.level;
+using GameServer.playertitles.titles.rank;
 using JNogueira.Discord.Webhook.Client;
 using log4net;
 using static DOL.GS.IGameStaticItemOwner;

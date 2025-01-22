@@ -23,11 +23,14 @@
  *   - Sorted
  *   - Added missing (+language support)
  */
-using System;
-using DOL.Language;
-using DOL.Events;
 
-namespace DOL.GS.PlayerTitles
+using System;
+using DOL.Events;
+using DOL.GS;
+using DOL.GS.PlayerTitles;
+using DOL.Language;
+
+namespace GameServer.playertitles.titles.level
 {
   	/// <summary>
 	/// Example...

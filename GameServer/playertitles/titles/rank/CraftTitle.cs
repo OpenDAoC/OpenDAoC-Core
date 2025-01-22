@@ -1,6 +1,8 @@
+using DOL.GS;
+using DOL.GS.PlayerTitles;
 using DOL.Language;
 
-namespace DOL.GS.PlayerTitles
+namespace GameServer.playertitles.titles.rank
 {
 	/// <summary>
 	/// Craft Title Handler
