@@ -30,7 +30,7 @@ using DOL.GS;
 using DOL.GS.PlayerTitles;
 using DOL.Language;
 
-namespace GameServer.playertitles.titles.level
+namespace DOL.GS.PlayerTitles
 {
   	/// <summary>
 	/// Example...

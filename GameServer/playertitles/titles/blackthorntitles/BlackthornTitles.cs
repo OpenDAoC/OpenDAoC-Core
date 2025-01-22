@@ -3,7 +3,7 @@ using System.Linq;
 using DOL.GS;
 using DOL.GS.PlayerTitles;
 
-namespace GameServer.playertitles.titles.BlackthornTitles
+namespace DOL.GS.PlayerTitles
 {
     public class AlphaReward : SimplePlayerTitle
     {
