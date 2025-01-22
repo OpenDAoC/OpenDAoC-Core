@@ -2,12 +2,10 @@
 using DOL.Database;
 using DOL.Database.UniqueID;
 using DOL.GS.PacketHandler;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
 using System.Collections;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace DOL.GS
 {
@@ -117,7 +115,7 @@ namespace DOL.GS
 
                     switch (weaponType, slot, damageType)
                     {
-                        case ((int)eObjectType.TwoHandedWeapon, _, (int)eDamageType.Slash) when model != 847:
+                        case ((int)eObjectType.TwoHandedWeapon, _, (int)eDamageType.Slash) when model != 847 && model != 9 && model != 72 && model != 73 && model != 845 && model != 2110 && model != 645:
                         case ((int)eObjectType.LargeWeapons, _, (int)eDamageType.Slash):
                         case ((int)eObjectType.Sword, _, _):
                         case ((int)eObjectType.ThrustWeapon, (int)eInventorySlot.RightHandWeapon, _):
@@ -143,7 +141,8 @@ namespace DOL.GS
                         case ((int)eObjectType.HandToHand, _, _):
                         case ((int)eObjectType.Longbow, _, _):
                         case ((int)eObjectType.TwoHandedWeapon, _, (int)eDamageType.Thrust):
-                        case (_, _, _) when model == 845 || model == 874 || model == 2:
+                        case ((int)eObjectType.TwoHandedWeapon, _, (int)eDamageType.Slash) when model is 845 or 9 or 72 or 73 or 2110: 
+                        case (_, _, _) when model == 2 :
 
                             SendReply(player,
                                 "Choose a weapon effect: \n" +
@@ -304,7 +303,8 @@ namespace DOL.GS
                         case ((int)eObjectType.ThrustWeapon, (int)eInventorySlot.LeftHandWeapon, _):
                         case ((int)eObjectType.Blades, (int)eInventorySlot.LeftHandWeapon, _):
                         case ((int)eObjectType.SlashingWeapon, (int)eInventorySlot.LeftHandWeapon, _):
-
+                        case (_, _, _) when model is 847 or 645:
+                            
                             SendReply(player,
                                 "Choose a weapon effect:  \n" +
                                 "[hammer - arcs from head to handle] \n" +
@@ -344,21 +344,11 @@ namespace DOL.GS
                                 "[lugged spear - hot purple flame] \n" +
                                 "[lugged spear - silvery glow] \n");
                             break;
-
-                        case (_, _, _) when model == 847:
-
+                        
+                            case (_, _, _) when model is 847 or 645 or 639:
+                            
                             SendReply(player,
-                                "Choose a weapon effect: \n" +
-                                "[hammer - red aura] \n" +
-                                "[hammer - fiery glow] \n" +
-                                "[hammer - more intense fiery glow] \n" +
-                                "[hammer - flaming] \n" +
-                                "[hammer - torchlike flaming] \n" +
-                                "[hammer - silvery glow] \n" +
-                                "[hammer - purple glow] \n" +
-                                "[hammer - blue aura] \n" +
-                                "[hammer - blue glow] \n" +
-                                "[hammer - arcs from head to handle] \n" +
+                                "Choose a weapon effect:  \n" +
                                 "[crush - arcing halo] \n" +
                                 "[crush - center arcing] \n" +
                                 "[crush - smaller arcing halo] \n" +
@@ -371,8 +361,6 @@ namespace DOL.GS
                                 "[crush - hot red glow] \n" +
                                 "[crush - hot purple glow] \n" +
                                 "[crush - cold vapor] \n" +
-                                "[axe - slow orange flame with sparks] \n" +
-                                "[axe - fiery/trailing flame] \n" +
                                 "[shortsword - propane flame] \n" +
                                 "[shortsword - orange flame with sparks] \n" +
                                 "[shortsword - blue aura with twinkles] \n" +
@@ -391,8 +379,8 @@ namespace DOL.GS
                                 "[lugged spear - silvery glow] \n");
                             break;
 
-                        case ((int)eObjectType.Spear, _, _) when model != 3659 || model != 3819 || model != 657 || model != 332:
-                        case ((int)eObjectType.CelticSpear, _, _) when model != 3659 || model != 3819 || model != 934 || model != 936 || model != 937:
+                        case ((int)eObjectType.Spear, _, _) when model != 3659 && model != 3819 && model != 657 && model != 332:
+                        case ((int)eObjectType.CelticSpear, _, _) when model != 3659 && model != 3819 && model != 934 && model != 936 && model != 937:
                         case ((int)eObjectType.PolearmWeapon, _, _) when model != 874:
 
                             SendReply(player,
@@ -1295,14 +1283,14 @@ namespace DOL.GS
                 return;
             }
 
-            m_timer.Enqueue(new ECSGameTimer(this, new ECSGameTimer.ECSTimerCallback(Effect), duration));
+            m_timer.Enqueue(new ECSGameTimer(this, Effect, duration));
             castplayer.Enqueue(player);
 
             player.Inventory.RemoveItem(item);
             DbItemUnique unique = new DbItemUnique(item.Template);
             unique.Color = color;
-            unique.ObjectId = "Unique" + System.Guid.NewGuid().ToString();
-            unique.Id_nb = "Unique" + System.Guid.NewGuid().ToString();
+            unique.ObjectId = "Unique" + Guid.NewGuid().ToString();
+            unique.Id_nb = "Unique" + Guid.NewGuid().ToString();
 
             //player.RealmPoints -= price;
             //player.RespecRealm();
@@ -1316,7 +1304,7 @@ namespace DOL.GS
 
             SendReply(player, "Thanks for your donation. The color has come out beautifully, wear it with pride.");
 
-            foreach (GamePlayer visplayer in this.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+            foreach (GamePlayer visplayer in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
             {
                 visplayer.Out.SendSpellCastAnimation(this, spell, 30);
             }
@@ -1364,7 +1352,7 @@ namespace DOL.GS
                 return;
             }
 
-            if (item == null || item.SlotPosition == (int)eInventorySlot.Ground
+            if (item.SlotPosition == (int)eInventorySlot.Ground
                              || item.OwnerID == null || item.OwnerID != player.InternalID)
             {
                 player.Out.SendMessage("Invalid item.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
@@ -1391,7 +1379,7 @@ namespace DOL.GS
                 }
             }
 
-            m_timer.Enqueue(new ECSGameTimer(this, new ECSGameTimer.ECSTimerCallback(Effect), duration));
+            m_timer.Enqueue(new ECSGameTimer(this, Effect, duration));
             castplayer.Enqueue(player);
 
             player.Inventory.RemoveItem(item);
@@ -1400,7 +1388,7 @@ namespace DOL.GS
             itemUnique.Id_nb = IdGenerator.GenerateID();
             itemUnique.ObjectId = "Unique" + System.Guid.NewGuid().ToString();
             
-            DbInventoryItem newInventoryItem = GameInventoryItem.Create(itemUnique as DbItemTemplate);
+            DbInventoryItem newInventoryItem = GameInventoryItem.Create((DbItemTemplate)itemUnique);
             if (item.IsCrafted)
                 newInventoryItem.IsCrafted = true;
             if (item.Creator != string.Empty)
