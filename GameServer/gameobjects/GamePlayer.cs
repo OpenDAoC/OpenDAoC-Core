@@ -922,6 +922,7 @@ namespace DOL.GS
         private int OnQuitTimerEnd()
         {
             _quitTimer = null;
+            OnGamePlayerQuit();
             return 0;
         }
 

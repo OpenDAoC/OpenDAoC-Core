@@ -603,10 +603,14 @@ namespace DOL.GS
             GameServer.Database.SaveObject(this.Settings);
 
             // Make sure spec stays in sync with current spec
-            DBSpec currentSpec = Specs.Where(s => s.Active).FirstOrDefault();
-            currentSpec.SerializedSpecs = this.DBCharacter.SerializedSpecs;
-            currentSpec.Dirty = true;
-            GameServer.Database.SaveObject(this.Specs);
+            DBSpec currentSpec = this.Specs.Where(s => s.Active).FirstOrDefault();
+            
+            if (currentSpec != null)
+            {
+                currentSpec.SerializedSpecs = this.DBCharacter.SerializedSpecs;
+                currentSpec.Dirty = true;
+                GameServer.Database.SaveObject(this.Specs);
+            }
         }
 
         //yesss lets write some lazy code

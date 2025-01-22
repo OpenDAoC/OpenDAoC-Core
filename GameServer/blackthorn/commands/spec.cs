@@ -10,9 +10,9 @@ using log4net;
 namespace DOL.GS.Commands
 {
     [Cmd(
-        "&spec", 
-        ePrivLevel.Player, 
-        "Spec command", 
+        "&spec",
+        ePrivLevel.Player,
+        "Spec command",
         "/spec current",
         "/spec activate #",
         "/spec show #"
@@ -20,11 +20,6 @@ namespace DOL.GS.Commands
     public class spec : ICommandHandler
     {
         private static ILog LOG = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
-
-        public spec()
-        {
-            int i = 0;
-        }
 
         public void OnCommand(GameClient client, string[] args)
         {
@@ -110,7 +105,7 @@ namespace DOL.GS.Commands
                 return;
             }
 
-            SendMessage(player, $"Spec #{specId}: {FormatSerializedSpec(player, spec.SerializedSpecs)}");
+            SendMessage(player, $"Spec #{specId}:\n{FormatSerializedSpec(player, spec.SerializedSpecs)}");
         }
 
         /// <summary>
@@ -123,7 +118,7 @@ namespace DOL.GS.Commands
             // Check if the spec exists
             DBSpec newSpec = player.Specs.Where(s => s.SpecNumber == newSpecId).FirstOrDefault();
 
-            if (newSpec == null) 
+            if (newSpec == null)
             {
                 SendMessage(player, "Spec not found.");
                 return;
@@ -137,55 +132,17 @@ namespace DOL.GS.Commands
                 return;
             }
 
-            player.Client.Out.SendCustomDialog("WARNING: This will bring you back to Character Screen. Are you sure you want to change your specialization?", new CustomDialogResponse(OnActivateSpec));
+            Wrapper wrapper = new(player, newSpecId);
+            player.Client.Out.SendCustomDialog("WARNING: This will bring you back to Character Screen. Are you sure you want to change your specialization?", new CustomDialogResponse(wrapper.OnActivateSpec));
         }
 
-        private void OnActivateSpec(GamePlayer player, byte response)
-        {
-            if (response == 0x00)
-            {
-                return;
-            }
-
-            _btPlayer.GamePlayerQuitEventHandler += OnPlayerQuit;
-            _btPlayer.Quit(false);
-
-            // Disconnect the player immediately
-            _btPlayer.Out.SendPlayerQuit(false);
-            
-        }
-
-        private void OnPlayerQuit(object sender, GamePlayerEvent e)
-        {
-            if (e != GamePlayerEvent.Quit)
-            {
-                return;
-            }
-
-            if (sender != _btPlayer)
-            {
-                return;
-            }
-
-            _btPlayer.GamePlayerQuitEventHandler -= OnPlayerQuit;
-
-            // Disable the current active spec
-            DBSpec currentActiveSpec = _btPlayer.Specs.Where(s => s.Active).FirstOrDefault();
-            currentActiveSpec.Active = false;
-            currentActiveSpec.Dirty = true;
-
-            // Activate the new spec
-            DBSpec newSpec = _btPlayer.Specs.Where(s => s.SpecNumber == _newSpecId).FirstOrDefault();
-            newSpec.Active = true;
-            newSpec.Dirty = true;
-
-            _btPlayer.LoadClassSpecFromString(newSpec.SerializedSpecs);
-
-            // Save the changes
-            GameServer.Database.SaveObject(_btPlayer.Specs);
-            _btPlayer.SaveIntoDatabase();
-        }
-
+        /// <summary>
+        /// Format the serialized spec to a human readable format
+        /// </summary>
+        /// <param name="player">The BTPlayer who sent the command</param>
+        /// <param name="serializedSpec">The ID of the spec</param>
+        /// <returns></returns>
+        /// <exception cref="Exception"></exception>
         private string FormatSerializedSpec(BTPlayer player, string serializedSpec)
         {
             StringBuilder builder = new();
@@ -213,6 +170,67 @@ namespace DOL.GS.Commands
         private void SendMessage(BTPlayer player, string message)
         {
             player.Client.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+        }
+
+        /// <summary>
+        /// Wrapper class to pass the player and the new spec ID after the dialog
+        /// </summary>
+        private class Wrapper
+        {
+            private BTPlayer _player;
+            private int _newSpecId;
+
+            public Wrapper(BTPlayer player, int newSpecId)
+            {
+                _player = player;
+                _newSpecId = newSpecId;
+            }
+
+            /// <summary>
+            /// Response handler for the dialog
+            /// </summary>
+            /// <param name="player">The BTPlayer who wants to change his spec</param>
+            /// <param name="response">Dialog response</param>
+            public void OnActivateSpec(GamePlayer player, byte response)
+            {
+                if (response == 0x00)
+                {
+                    return;
+                }
+
+                _player.GamePlayerQuitEventHandler += OnPlayerQuit;
+                _player.Quit(player.CurrentRegion.IsCapitalCity);
+            }
+
+            /// <summary>
+            /// Event handler for the player quit event
+            /// </summary>
+            /// <param name="sender"></param>
+            /// <param name="e"></param>
+            private void OnPlayerQuit(object sender, GamePlayerEvent e)
+            {
+                if (e != GamePlayerEvent.Quit)
+                {
+                    return;
+                }
+
+                _player.GamePlayerQuitEventHandler -= OnPlayerQuit;
+
+                // Disable the current active spec
+                DBSpec currentActiveSpec = _player.Specs.Where(s => s.Active).FirstOrDefault();
+                currentActiveSpec.Active = false;
+                currentActiveSpec.Dirty = true;
+
+                // Activate the new spec
+                DBSpec newSpec = _player.Specs.Where(s => s.SpecNumber == _newSpecId).FirstOrDefault();
+                newSpec.Active = true;
+                newSpec.Dirty = true;
+
+                _player.LoadClassSpecFromString(newSpec.SerializedSpecs);
+
+                // Save the changes
+                GameServer.Database.SaveObject(_player.Specs);
+            }
         }
     }
 }
