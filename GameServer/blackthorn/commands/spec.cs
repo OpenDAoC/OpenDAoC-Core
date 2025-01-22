@@ -20,9 +20,6 @@ namespace DOL.GS.Commands
     public class spec : ICommandHandler
     {
         private static ILog LOG = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
-        private GameClient _client;
-        private BTPlayer _btPlayer;
-        private int _newSpecId;
 
         public spec()
         {
@@ -31,113 +28,116 @@ namespace DOL.GS.Commands
 
         public void OnCommand(GameClient client, string[] args)
         {
-            _client = client;
-            _btPlayer = client.Player as BTPlayer;
-
-            if (args.Length < 2)
+            if (client.Player is not BTPlayer player)
             {
-                SendMessage("Usage: \n/spec current\n/spec activate #\n/spec show #");
                 return;
             }
-            
-            switch (args[1].ToLower())
+
+            // Ensure the player has at least one spec
+            if (player.Specs == null)
+            {
+                SendMessage(player, "You don't have any spec saved.");
+                return;
+            }
+
+            // Player only sent /spec -> show how to use the command
+            if (args.Length < 2)
+            {
+                SendMessage(player, "Usage: \n/spec current\n/spec activate #\n/spec show #");
+                return;
+            }
+
+            var command = args[1].ToLower();
+            switch (command)
             {
                 case "current":
-                    ShowCurrentSpec();
+                    ShowCurrentSpec(player);
                     break;
                 case "show":
-                    ShowSpecs(args);
+                    if (args.Length < 3 || !int.TryParse(args[2], out int specId))
+                    {
+                        SendMessage(player, "Usage: /spec show #");
+                        return;
+                    }
+
+                    ShowSpec(player, specId);
                     break;
                 case "activate":
-                    ActivateSpec(args);
+                    if (args.Length < 3 || !int.TryParse(args[2], out int newSpecId))
+                    {
+                        SendMessage(player, "Usage: /spec activate #");
+                        return;
+                    }
+
+                    ActivateSpec(player, newSpecId);
                     break;
                 default:
-                    SendMessage("Usage: /spec current");
+                    SendMessage(player, "Usage: /spec current");
                     break;
             }
         }
 
-        private void ShowCurrentSpec()
+        /// <summary>
+        /// Show the current active spec
+        /// </summary>
+        /// <param name="player">The BTPlayer who sent the command</param>
+        private void ShowCurrentSpec(BTPlayer player)
         {
-            IList<DBSpec> spec = _btPlayer.Specs;
-
-            if (spec == null)
-            {
-                SendMessage("You don't have any spec saved.");
-                return;
-            }
-
-            DBSpec activeSpec = spec.Where(s => s.Active).FirstOrDefault();
+            DBSpec activeSpec = player.Specs.Where(s => s.Active).FirstOrDefault();
 
             if (activeSpec == null)
             {
-                SendMessage("You don't have any active spec.");
+                SendMessage(player, "You don't have any active spec.");
                 return;
             }
 
-            SendMessage($"Your active spec is #{activeSpec.SpecNumber}:\n{FormatSerializedSpec(activeSpec.SerializedSpecs)}");
+            SendMessage(player, $"Your active spec is #{activeSpec.SpecNumber}:\n{FormatSerializedSpec(player, activeSpec.SerializedSpecs)}");
         }
 
-        private void ShowSpecs(string[] args)
+        /// <summary>
+        /// Show the spec with the given specId
+        /// </summary>
+        /// <param name="player">The BTPlayer who sent the command</param>
+        /// <param name="specId">The ID of the spec</param>
+        private void ShowSpec(BTPlayer player, int specId)
         {
-            if (args.Length < 3)
-            {
-                SendMessage("Usage: /spec show #");
-                return;
-            }
 
-            if (_btPlayer.Specs == null)
-            {
-                SendMessage("You don't have any spec saved.");
-                return;
-            }
-
-            int specNumber = int.Parse(args[2]);
-            DBSpec spec = _btPlayer.Specs.Where(s => s.SpecNumber == specNumber).FirstOrDefault();
+            DBSpec spec = player.Specs.Where(s => s.SpecNumber == specId).FirstOrDefault();
 
             if (spec == null)
             {
-                SendMessage("Spec not found.");
+                SendMessage(player, "Spec not found.");
                 return;
             }
 
-            SendMessage($"Spec #{specNumber}: {FormatSerializedSpec(spec.SerializedSpecs)}");
+            SendMessage(player, $"Spec #{specId}: {FormatSerializedSpec(player, spec.SerializedSpecs)}");
         }
-                
-        private void ActivateSpec(string[] args)
+
+        /// <summary>
+        /// Activate the spec with the given specId
+        /// </summary>
+        /// <param name="player">The BTPlayer who sent the command</param>
+        /// <param name="newSpecId">The ID of the spec to activatge</param>
+        private void ActivateSpec(BTPlayer player, int newSpecId)
         {
-            if (args.Length < 3) {
-                SendMessage("Usage: /spec activate #");
-                return;
-            }
-
-            if (_btPlayer.Specs == null)
-            {
-                SendMessage("You don't have any spec saved.");
-                return;
-            }
-
-            _newSpecId = int.Parse(args[2]);
-
             // Check if the spec exists
-            DBSpec newSpec = _btPlayer.Specs.Where(s => s.SpecNumber == _newSpecId).FirstOrDefault();
+            DBSpec newSpec = player.Specs.Where(s => s.SpecNumber == newSpecId).FirstOrDefault();
 
             if (newSpec == null) 
             {
-                SendMessage("Spec not found.");
+                SendMessage(player, "Spec not found.");
                 return;
             }
 
-            _newSpecId = int.Parse(args[2]);
-            DBSpec currentAcctiveSpec = _btPlayer.Specs.Where(s => s.Active).FirstOrDefault();
+            bool isSpecAlreadyActive = player.Specs.Any(s => s.Active && s.SpecNumber == newSpecId);
 
-            if (currentAcctiveSpec.SpecNumber == _newSpecId)
+            if (isSpecAlreadyActive)
             {
-                SendMessage("Spec is already active.");
+                SendMessage(player, "Spec is already active.");
                 return;
             }
 
-            _client.Out.SendCustomDialog("WARNING: This will bring you back to Character Screen. Are you sure you want to change your specialization?", new CustomDialogResponse(OnActivateSpec));
+            player.Client.Out.SendCustomDialog("WARNING: This will bring you back to Character Screen. Are you sure you want to change your specialization?", new CustomDialogResponse(OnActivateSpec));
         }
 
         private void OnActivateSpec(GamePlayer player, byte response)
@@ -186,7 +186,7 @@ namespace DOL.GS.Commands
             _btPlayer.SaveIntoDatabase();
         }
 
-        private string FormatSerializedSpec(string serializedSpec)
+        private string FormatSerializedSpec(BTPlayer player, string serializedSpec)
         {
             StringBuilder builder = new();
             List<string> specLines = Util.SplitCSV(serializedSpec);
@@ -197,7 +197,7 @@ namespace DOL.GS.Commands
 
                 if (spec.Length != 2)
                 {
-                    LOG.Error($"Invalid spec configuration for character {_btPlayer.DBCharacter.ObjectId} -> {serializedSpec}");
+                    LOG.Error($"Invalid spec configuration for character {player.DBCharacter.ObjectId} -> {serializedSpec}");
                     throw new Exception("Invalid spec configuration. For details see logs");
                 }
 
@@ -210,9 +210,9 @@ namespace DOL.GS.Commands
             return builder.ToString();
         }
 
-        private void SendMessage(string message)
+        private void SendMessage(BTPlayer player, string message)
         {
-            _client.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            player.Client.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
     }
 }
