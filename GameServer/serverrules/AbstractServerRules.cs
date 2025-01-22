@@ -1901,6 +1901,16 @@ namespace DOL.GS.ServerRules
             List<KeyValuePair<GamePlayer, int>> playerKillers = new List<KeyValuePair<GamePlayer, int>>();
             List<Group> groupsToAward = new List<Group>();
             List<GamePlayer> playersToAward = new List<GamePlayer>();
+            
+            
+            
+            long stolenBountyDividend = 0;
+            
+            if (killedPlayer is BTPlayer {FrontierParticipant.StealableBountyPool: > 0} deadguy)
+            {
+                stolenBountyDividend = deadguy.FrontierParticipant.StealableBountyPool/2;
+                deadguy.FrontierParticipant.StealableBountyPool -= stolenBountyDividend;
+            }
 
             //Now deal the XP and RPs to all livings
             foreach (DictionaryEntry de in XPGainerList)
@@ -1951,7 +1961,7 @@ namespace DOL.GS.ServerRules
                 //rp bonuses from RR and Group
                 //20% if R1L0 char kills RR10,if RR10 char kills R1L0 he will get -20% bonus
                 //100% if full group,scales down according to player count in group and their range to target
-                if (living is GamePlayer)
+                if (living is GamePlayer gpl)
                 {
                     GamePlayer killerPlayer = living as GamePlayer;
                     //only gain rps in a battleground if you are under the cap
@@ -1978,6 +1988,7 @@ namespace DOL.GS.ServerRules
                             playersToAward.Add(killerPlayer);
                         }
                     }
+                    
                     if (realmPoints > rpCap)
                         realmPoints = rpCap;
                     if (realmPoints > 0)
@@ -1995,7 +2006,16 @@ namespace DOL.GS.ServerRules
                 int bpCap = living.BountyPointsValue * 2;
                 if (bpCap == 0) bpCap = playerBPValue * 2;
                 int bountyPoints = (int)(playerBPValue * damagePercent);
-
+                var stolenBounty = (int)(stolenBountyDividend /XPGainerList.Count * damagePercent );
+                if (stolenBounty > 0)
+                {
+                    string message = stolenBountyDividend > 2500 
+                        ? $"You get an additional {stolenBounty} bounty points for killing notorious realm enemy {killedPlayer.Name}!" 
+                        : $"You get an additional {stolenBounty} bounty points for killing realm enemy {killedPlayer.Name}!";
+                    (living as GamePlayer)?.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    bountyPoints += stolenBounty;
+                }
+                
                 if (bountyPoints > bpCap)
                     bountyPoints = bpCap;
 
@@ -2007,20 +2027,6 @@ namespace DOL.GS.ServerRules
                         bountyPoints += (bountyPoints / 100) * 5;
                     else if (Keeps.KeepBonusMgr.RealmHasBonus(eKeepBonusType.Bounty_Points_3, (eRealm)killer.Realm))
                         bountyPoints += (bountyPoints / 100) * 3;
-                }
-
-                if (living is BTPlayer livingPlayer && killedPlayer is BTPlayer deadguy)
-                {
-                    if (deadguy.FrontierParticipant.StealableBountyPool > 0)
-                    {
-                        var stolenBounty = deadguy.FrontierParticipant.StealableBountyPool/2;
-                        bountyPoints += (int)stolenBounty;
-                        deadguy.FrontierParticipant.StealableBountyPool -= stolenBounty;
-                        string message = stolenBounty > 2500 
-                            ? $"You get an additional {stolenBounty} bounty points for killing notorious realm enemy {deadguy.Name}!" 
-                            : $"You get an additional {stolenBounty} bounty points for killing realm enemy {deadguy.Name}!";
-                        livingPlayer.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    }
                 }
 
                 if (bountyPoints > 0)

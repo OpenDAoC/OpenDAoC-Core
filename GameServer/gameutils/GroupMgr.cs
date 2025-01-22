@@ -91,5 +91,36 @@ namespace DOL.GS
 		{
 			return m_lfgPlayers.Keys.Where(p => p.Group == null).ToArray();
 		}
-	}
+        
+        public static ICollection<Group> GetGroups()
+        {
+            return m_groups.Keys;
+        }
+        
+        public static void ConvertToAutoGroup(Group group)
+        {
+            if (group is AutoGroup)
+                return;
+            
+            AutoGroup autoGroup = new AutoGroup(group.LivingLeader);
+            foreach (GamePlayer member in group.GetPlayersInTheGroup())
+            {
+                if(member.Level < 50)
+                    autoGroup.WantsLowbies = true;
+                if(AutoGroupService.StealthClassIDs.Contains(member.CharacterClass.ID))
+                    autoGroup.WantsStealthers = true;
+                autoGroup.AddMember(member);
+            }
+                
+            
+            m_groups.TryRemove(group, out _);
+            m_groups.TryAdd(autoGroup, true);
+        }
+
+        public static ICollection<AutoGroup> GetAutoGroups() => m_groups.Keys.OfType<AutoGroup>().ToArray();
+        
+        public static ICollection<AutoGroup> GetAutoGroupsWithOpenSlots() => m_groups.Keys.OfType<AutoGroup>().Where(g => g.MemberCount < g.DesiredGroupSize && g.WantsAutofill).ToArray();
+
+
+    }
 }

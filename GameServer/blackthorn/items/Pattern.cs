@@ -541,15 +541,15 @@ namespace DOL.GS
             var playerLook = player.GetPointFromHeading(player.Heading, 50);
             _activeEffectNPC = new EffectNPC
             {
-                Name = "Skeleton of Enchantments",
-                GuildName = "Guardian of Spooky Treasures",
-                Model = 26, 
+                Name = "Fairy of Glowing Dreams",
+                //GuildName = "Guardian of Spooky Treasures",
+                Model = 631, 
                 X = playerLook.X,
                 Y = playerLook.Y,
                 Z = player.Z,
                 CurrentRegion = player.CurrentRegion,
                 Heading = player.Heading,
-                Realm = player.Realm,
+                Realm = player.Realm, 
                 Level = 1,
                 MaxSpeedBase = 0,
                 Flags = GameNPC.eFlags.PEACE | GameNPC.eFlags.TORCH,
