@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using DOL.Database;
 using DOL.GS.PacketHandler;
+using GamePlayer = DOL.GS.GamePlayer;
 
 namespace DOL.GS;
 
@@ -13,7 +14,19 @@ public class AchievementReskinVendor : GameNPC
     public string DisplayedItem = "ItemDisplay";
     public string TempModelID = "TempModelID";
     public string TempModelPrice = "TempModelPrice";
-    public string currencyName = "Orbs";
+    public string currencyName = "Pattern";
+    public string PatternToUseForSkins = "PatternToUseForSkins";
+    public bool UsePatternOverride = false;
+    
+    
+    private static int common = 1;
+    private static int rare = 2;
+    private static int festive = 3;
+    private static int exceptional = 4;
+    private static int legendary = 5;
+    private static int epic = 6; // for pattern purposes epic is considered equal exceptional, but has not been replaced in the vendor code lines so that 'epic' can remain a unique tag
+    private static int armorpads = 7;
+    
     
     private string _currencyID = ServerProperties.Properties.ALT_CURRENCY_ID;
 
@@ -113,7 +126,7 @@ public class AchievementReskinVendor : GameNPC
 
         foreach (var sItem in foundItems)
         {
-            sb.Append($"[{sItem.Name}] ({sItem.Price} {currencyName})\n");
+            sb.Append($"[{sItem.Name}] ({GetPriceText(sItem.Price)} {currencyName})\n");
         }
 
 
@@ -139,8 +152,21 @@ public class AchievementReskinVendor : GameNPC
 
         return false;
     }
-
-
+    
+    private static string GetPriceText(int price)
+    {
+        return price switch
+        {
+            1 => "Common",
+            2 => "Rare",
+            3 => "Festive",
+            4 => "Exceptional",
+            5 => "Legendary",
+            6 => "Epic",
+            7 => "Armorpads",
+            _ => "unknown"
+        };
+    }
 
     private List<DbSkinVendorItem> FindAllAvailableOptionsInstruments(DbInventoryItem item, int playerRealm, int noneRealm, int damageType, int characterClassUnknown, int playerClass, int playerRealmRank, int accountRealmRank, int playerDragonKills, int playerOrbs, int epicBossPlayerKills, int masteredCrafts, bool isGm)
     {
@@ -238,14 +264,26 @@ public class AchievementReskinVendor : GameNPC
     {
         if (price > 0)
         {
-            int playerOrbs = player.Inventory.CountItemTemplate(_currencyID, eInventorySlot.FirstBackpack,
-                eInventorySlot.LastBackpack);
-            log.Info("Player Orbs:" + playerOrbs);
-
-            if (playerOrbs < price)
+            
+            if (!UsePatternOverride)
             {
-                SendReply(player, "I'm sorry, but you cannot afford my services currently.");
-                return false;
+                int playerOrbs = player.Inventory.CountItemTemplate(_currencyID, eInventorySlot.FirstBackpack,
+                    eInventorySlot.LastBackpack);
+                log.Info("Player Orbs:" + playerOrbs);
+
+                if (playerOrbs < price)
+                {
+                    SayTo(player, eChatLoc.CL_PopupWindow, "I need " + price + " " + currencyName + " to enchant that.");
+                    return false;
+                }
+            }
+            else
+            {
+                if (!CheckValidSkinPattern(player, number))
+                {
+                    SendReply(player, "You don't have a valid pattern for that option.");
+                    return false;
+                }
             }
 
             eInventorySlot slot = player.Inventory.FindFirstEmptySlot(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
@@ -269,6 +307,8 @@ public class AchievementReskinVendor : GameNPC
 
             if (item == null || item.OwnerID != player.InternalID || item.OwnerID == null)
                 return false;
+            
+            
 
             SendReply(player, "Thanks for your donation. " +
                           "I have changed your item's model, you can now use it. \n\n" +
@@ -310,8 +350,15 @@ public class AchievementReskinVendor : GameNPC
             //player.RealmPoints -= price;
             //player.RespecRealm();
             //SetRealmLevel(player, (int)player.RealmPoints);
-            player.Inventory.RemoveTemplate(_currencyID, price, eInventorySlot.FirstBackpack,
+            if(!UsePatternOverride)
+                player.Inventory.RemoveTemplate(_currencyID, price, eInventorySlot.FirstBackpack,
                 eInventorySlot.LastBackpack);
+            else
+            {
+                var pattern = player.TempProperties.GetProperty<BlackthornPattern>(PatternToUseForSkins);
+                player.TempProperties.RemoveProperty(PatternToUseForSkins);
+                player.Inventory.RemoveItem(pattern);
+            }
 
             player.SaveIntoDatabase();
             return true;
@@ -487,6 +534,37 @@ public class AchievementReskinVendor : GameNPC
     {
         SendReply(player, "You don't have the achievement required for that item. Please try a different combo.");
     }
+    
+    private bool CheckValidSkinPattern(GamePlayer player, int skinID)
+    {
+        var pattern = player.TempProperties.GetProperty<BlackthornPattern>(PatternToUseForSkins);
+        if (pattern == null)
+        {
+            return false;
+        }
+
+        if (pattern.Name.ToLower().Contains("common"))
+        {
+            Console.WriteLine($"Common Pattern Name: {pattern.Name} Skin ID: {skinID} Contains ?  ");
+            return VendorItemList.Find(x => x.ModelID == skinID && x.Price == common) != null;
+        }
+         if (pattern.Name.ToLower().Contains("rare"))
+        {
+            Console.WriteLine($"Rare Pattern Name: {pattern.Name} Skin ID: {skinID} Contains ?");
+            return VendorItemList.Find(x => x.ModelID == skinID && x.Price == rare) != null;
+        }
+         if (pattern.Name.ToLower().Contains("exceptional"))
+        {
+            Console.WriteLine($"Exceptional Pattern Name: {pattern.Name} Skin ID: {skinID} Contains ? ");
+            return VendorItemList.Find(x => x.ModelID == skinID && x.Price == exceptional) != null;
+        }
+         if (pattern.Name.ToLower().Contains("legendary"))
+        {
+            Console.WriteLine($"Legendary Pattern Name: {pattern.Name} Skin ID: {skinID} Contains ? ");
+            return VendorItemList.Find(x => x.ModelID == skinID && x.Price == legendary) != null;
+        }
+        return false;
+    }
 
 
     public override bool WhisperReceive(GameLiving source, string str)
@@ -566,8 +644,7 @@ public class AchievementReskinVendor : GameNPC
         switch (str.ToLower())
         {
             case "confirm model":
-
-
+                Console.WriteLine($"model time {cachedModelID}");
                 if (item.Item_Type == Slot.RIGHTHAND || item.Item_Type == Slot.LEFTHAND)
                 {
                     foundItem = FindConfirmedOneHanded(item, cachedModelID, playerRealm, noneRealm, damageType, characterClassUnknown, playerClass, playerRealmRank, accountRealmRank, playerDragonKills, playerOrbs, epicBossPlayerKills, masteredCrafts, isGM);
@@ -841,13 +918,7 @@ public class AchievementReskinVendor : GameNPC
 
     public class VendorItemService
     {
-        private int common = 1;
-        private int rare = 2;
-        private int festive = 3;
-        private int exceptional = 4;
-        private int legendary = 5;
-        private int epic = 6; // for pattern purposes epic is considered equal exceptional, but has not been replaced in the vendor code lines so that 'epic' can remain a unique tag
-        private int armorpads = 7;
+        
         
         // cloak rarity has been adjusted to follow the common - rare - exceptional structure
         
