@@ -137,6 +137,8 @@ namespace DOL.GS
 
             var primaryThreshold = Properties.FRONTIER_PRIMARY_PORT_THRESHOLD;
             var secondaryThreshold = Properties.FRONTIER_SECONDARY_PORT_THRESHOLD;
+            var BPBonus = Properties.FRONTIER_DYNAMIC_ZONE_BPBONUS;
+            var XPBonus = Properties.FRONTIER_DYNAMIC_ZONE_XPMODIFIER;
 
             //get the average enemy counts for each realm
             var albEnemies = GetWeightedEnemyCount(eRealm.Albion);
@@ -180,6 +182,7 @@ namespace DOL.GS
             {
                 if (zone is null) continue;
                 PortalPlayerCounts[zone.ID]?.Clear();
+                
             }
 
             //broadcast any relevant changes
@@ -210,6 +213,16 @@ namespace DOL.GS
                 eRealm.Midgard => MidPrimaryLocation,
                 _ => null
             };
+        }
+
+        public static bool IsPrimaryZone(Zone zone)
+        {
+            return (zone.ID == 15 && AlbPrimaryActive) || (zone.ID == 171 && HibPrimaryActive) || (zone.ID == 115 && MidPrimaryActive);
+        }
+
+        public static bool IsSecondaryZone(Zone zone)
+        {
+            return (zone.ID is 15 or 14 && AlbSecondaryActive) || (zone.ID is 171 or 172 && HibSecondaryActive) || (zone.ID is 113 or 115 && MidSecondaryActive);
         }
         
         private static int GetAverageEnemyCount(int zoneId, eRealm realm)
