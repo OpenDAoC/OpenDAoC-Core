@@ -537,32 +537,13 @@ public class AchievementReskinVendor : GameNPC
     private bool CheckValidSkinPattern(GamePlayer player, int skinID)
     {
         var pattern = player.TempProperties.GetProperty<BlackthornPattern>(PatternToUseForSkins);
-        if (pattern == null)
-        {
-            return false;
-        }
+        if (pattern == null) return false;
 
-        if (pattern.Name.ToLower().Contains("common"))
-        {
-            Console.WriteLine($"Common Pattern Name: {pattern.Name} Skin ID: {skinID} Contains ?  ");
-            return VendorItemList.Find(x => x.ModelID == skinID && x.Price == common) != null;
-        }
-         if (pattern.Name.ToLower().Contains("rare"))
-        {
-            Console.WriteLine($"Rare Pattern Name: {pattern.Name} Skin ID: {skinID} Contains ?");
-            return VendorItemList.Find(x => x.ModelID == skinID && x.Price == rare) != null;
-        }
-         if (pattern.Name.ToLower().Contains("exceptional"))
-        {
-            Console.WriteLine($"Exceptional Pattern Name: {pattern.Name} Skin ID: {skinID} Contains ? ");
-            return VendorItemList.Find(x => x.ModelID == skinID && x.Price == exceptional) != null;
-        }
-         if (pattern.Name.ToLower().Contains("legendary"))
-        {
-            Console.WriteLine($"Legendary Pattern Name: {pattern.Name} Skin ID: {skinID} Contains ? ");
-            return VendorItemList.Find(x => x.ModelID == skinID && x.Price == legendary) != null;
-        }
-        return false;
+        string patternName = pattern.Name.ToLower();
+        return patternName.Contains("common") && VendorItemList.Any(x => x.ModelID == skinID && x.Price == common) ||
+               patternName.Contains("rare") && VendorItemList.Any(x => x.ModelID == skinID && (x.Price == rare || x.Price == common)) ||
+               patternName.Contains("exceptional") && VendorItemList.Any(x => x.ModelID == skinID && (x.Price == exceptional || x.Price == rare || x.Price == common)) ||
+               patternName.Contains("legendary") && VendorItemList.Any(x => x.ModelID == skinID && (x.Price == legendary || x.Price == exceptional || x.Price == rare || x.Price == common));
     }
 
 
