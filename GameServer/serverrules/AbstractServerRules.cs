@@ -1937,13 +1937,13 @@ namespace DOL.GS.ServerRules
                 }
                 
                 if (Util.Chance(10))
-                    loot.Add(PatternLootGen.GetRandomRareSkinPattern());
+                    loot.Add(PatternLootGen.GetRandomPattern(PatternLootGen.RarePatterns, "skin"));
                 if (Util.Chance(3))
-                    loot.Add(PatternLootGen.GetRandomExceptionalSkinPattern());
+                    loot.Add(PatternLootGen.GetRandomPattern(PatternLootGen.ExceptionalPatterns, "skin"));
                 if (Util.Chance(2))
-                    loot.Add(PatternLootGen.GetRandomCommonGlowPattern());
+                    loot.Add(PatternLootGen.GetRandomPattern(PatternLootGen.CommonPatterns, "glow"));
                 if (Util.Chance(1))
-                    loot.Add(PatternLootGen.GetRandomLegendarySkinPattern());
+                    loot.Add(PatternLootGen.GetRandomPattern(PatternLootGen.LegendaryPatterns, "skin"));
             }
             
             // Assign loot to players based on their contribution

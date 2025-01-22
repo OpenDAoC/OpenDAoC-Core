@@ -27,7 +27,7 @@ namespace DOL.GS
             LegendaryPatterns = patterns.Where(A => A.Id_nb.ToLower().StartsWith("legendary_")).ToList();
         }
 
-        private static DbItemTemplate GetRandomPattern(List<DbItemTemplate> patterns, string keyword)
+        public static DbItemTemplate GetRandomPattern(List<DbItemTemplate> patterns, string keyword)
         {
             return patterns.Where(x => x.Name.Contains(keyword, StringComparison.CurrentCultureIgnoreCase)).ToList()[Util.Random(0, patterns.Count)];
         }
