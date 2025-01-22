@@ -1014,6 +1014,16 @@ namespace DOL.GS.Scripts
 
         private bool IsTeleporterUnlocked(DbTeleport port, BTPlayer player)
         {
+            var housingUnlocked = unLock.TryGetValue("Housing", out var housingTeleporter)
+                                  && housingTeleporter.Any(npc => player.ExploreList.Contains(npc.InternalID));
+            var tnnUnlocked = unLock.TryGetValue("Tir na Nog", out var tnnTeleporter)
+                              && tnnTeleporter.Any(npc => player.ExploreList.Contains(npc.InternalID));
+            var camelotUnlocked = unLock.TryGetValue("Camelot", out var camelotTeleporter)
+                                  && camelotTeleporter.Any(npc => player.ExploreList.Contains(npc.InternalID));
+            var jordUnlocked = unLock.TryGetValue("Jordheim", out var jordTeleporter)
+                               && jordTeleporter.Any(npc => player.ExploreList.Contains(npc.InternalID));
+            var coreLocationsUnlocked = tnnUnlocked || camelotUnlocked || jordUnlocked;
+            
             if (!ServerProperties.Properties.ENABLE_UNLOCK_TELEPORTER)
             {
                 switch (port.TeleportID.Trim().ToLower())
@@ -1026,33 +1036,27 @@ namespace DOL.GS.Scripts
                         }
 
                         OnDestinationPicked(player, port);
-                        return true;
+                        break;
                     case "entrance":
                         OnDestinationPicked(player, port);
-                        return true;
+                        break;
                     case "guild":
                         OnDestinationPicked(player, port);
-                        return true;
+                        break;
                     case "personal":
                         OnDestinationPicked(player, port);
-                        return true;
+                        break;
                     case "hearth":
                         OnDestinationPicked(player, port);
-                        return true;
+                        break;
                     default:
                         break;
+                        
                 }
+                
+                return unLock.TryGetValue(port.TeleportID, out var uTeleport)
+                       && uTeleport.Any(npc => player.ExploreList.Contains(npc.InternalID));
             }
-
-            var housingUnlocked = unLock.TryGetValue("Housing", out var housingTeleporter)
-                                  && housingTeleporter.Any(npc => player.ExploreList.Contains(npc.InternalID));
-            var tnnUnlocked = unLock.TryGetValue("Tir na Nog", out var tnnTeleporter)
-                              && tnnTeleporter.Any(npc => player.ExploreList.Contains(npc.InternalID));
-            var camelotUnlocked = unLock.TryGetValue("Camelot", out var camelotTeleporter)
-                                  && camelotTeleporter.Any(npc => player.ExploreList.Contains(npc.InternalID));
-            var jordUnlocked = unLock.TryGetValue("Jordheim", out var jordTeleporter)
-                               && jordTeleporter.Any(npc => player.ExploreList.Contains(npc.InternalID));
-            var coreLocationsUnlocked = tnnUnlocked || camelotUnlocked || jordUnlocked;
             
             switch (port.TeleportID.Trim().ToLower())
             {
