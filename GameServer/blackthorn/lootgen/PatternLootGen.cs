@@ -70,14 +70,14 @@ namespace DOL.GS
             
             try
             {
-                if (!mob.Name.Any(char.IsUpper) || !mob.CurrentZone.IsRvR)
+                if (!mob.Name.Any(char.IsUpper))
                     return loot;
                 
                 int mobLevel = mob.Level;
 
                 if (mobLevel is >= 50 and <= 54)
                 {
-                    if (Util.Chance(100))
+                    if ((!mob.CurrentZone.IsRvR && Util.Chance(2)) || (mob.CurrentZone.IsRvR && Util.Chance(10)))
                     {
                         var item = CommonPatterns[Util.Random(0, CommonPatterns.Count)];
                         loot.AddFixed(item, 1);
@@ -85,7 +85,7 @@ namespace DOL.GS
                 }
                 else if (mobLevel is >= 55 and <= 59)
                 {
-                    if (Util.Chance(200))
+                    if ((!mob.CurrentZone.IsRvR && Util.Chance(5)) || (mob.CurrentZone.IsRvR && Util.Chance(20)))
                     {
                         var item = CommonPatterns[Util.Random(0, CommonPatterns.Count)];
                         loot.AddFixed(item, 1);
@@ -93,7 +93,7 @@ namespace DOL.GS
                 }
                 else if (mobLevel is >= 60 and <= 64)
                 {
-                    if (Util.Chance(300))
+                    if ((!mob.CurrentZone.IsRvR && Util.Chance(10)) || (mob.CurrentZone.IsRvR && Util.Chance(30)))
                     {
                         var item = CommonPatterns[Util.Random(0, CommonPatterns.Count)];
                         loot.AddFixed(item, 1);
@@ -101,7 +101,7 @@ namespace DOL.GS
                 }
                 else if (mobLevel is >= 65 and <= 69)
                 {
-                    if (Util.Chance(400))
+                    if ((!mob.CurrentZone.IsRvR && Util.Chance(15)) || (mob.CurrentZone.IsRvR && Util.Chance(40)))
                     {
                         var item = CommonPatterns[Util.Random(0, CommonPatterns.Count)];
                         loot.AddFixed(item, 1);
@@ -109,24 +109,41 @@ namespace DOL.GS
                 }
                 else if (mobLevel >= 70)
                 {
-                    var item2 = RarePatterns[Util.Random(0, RarePatterns.Count)];
-                    loot.AddFixed(item2, 1);
+                    if (mob.CurrentZone.IsRvR)
+                    {
+                        var item2 = RarePatterns[Util.Random(0, RarePatterns.Count)];
+                        loot.AddFixed(item2, 1);
                 
-                    if (Util.Chance(35))
-                    {
-                        var item3 = RarePatterns[Util.Random(0, RarePatterns.Count)];
-                        loot.AddFixed(item3, 1);
-                    }
-                    if (Util.Chance(10))
-                    {
-                        var item4 = RarePatterns[Util.Random(0, RarePatterns.Count)];
-                        loot.AddFixed(item4, 1);
-                    }
+                        if (Util.Chance(35))
+                        {
+                            var item3 = RarePatterns[Util.Random(0, RarePatterns.Count)];
+                            loot.AddFixed(item3, 1);
+                        }
+                        if (Util.Chance(10))
+                        {
+                            var item4 = RarePatterns[Util.Random(0, RarePatterns.Count)];
+                            loot.AddFixed(item4, 1);
+                        }
 
-                    if (Util.Chance(2))
+                        if (Util.Chance(2))
+                        {
+                            var glow = CommonPatterns.Where(x => x.Name.Contains("glow", StringComparison.CurrentCultureIgnoreCase)).ToList();
+                            loot.AddFixed(glow[Util.Random(0, glow.Count)], 1);    
+                        }    
+                    }
+                    else
                     {
-                        var glow = CommonPatterns.Where(x => x.Name.Contains("glow", StringComparison.CurrentCultureIgnoreCase)).ToList();
-                        loot.AddFixed(glow[Util.Random(0, glow.Count)], 1);    
+                        if (Util.Chance(25))
+                        {
+                            var item = CommonPatterns[Util.Random(0, CommonPatterns.Count)];
+                            loot.AddFixed(item, 1);    
+                        }
+
+                        if (Util.Chance(5))
+                        {
+                            var item2 = RarePatterns[Util.Random(0, RarePatterns.Count)];
+                            loot.AddFixed(item2, 1);
+                        }
                     }
                 }
             } catch (Exception e)
