@@ -582,6 +582,7 @@ namespace DOL.GS
                 
             };
             _activeReskinNPC.UsePatternOverride = true;
+            _activeReskinNPC.SummonedFromPattern = true;
             _activeReskinNPC.AddToWorld();
             _activeReskinNPC.SetOwnBrain(new DespawnerBrain());
         }

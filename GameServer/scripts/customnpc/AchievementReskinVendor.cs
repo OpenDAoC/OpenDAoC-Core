@@ -17,6 +17,7 @@ public class AchievementReskinVendor : GameNPC
     public string currencyName = "Pattern";
     public string PatternToUseForSkins = "PatternToUseForSkins";
     public bool UsePatternOverride = false;
+    public bool SummonedFromPattern = false;
     
     
     private static int common = 1;
@@ -126,23 +127,25 @@ public class AchievementReskinVendor : GameNPC
 
         foreach (var sItem in foundItems)
         {
+            if(sItem.Price == armorpads) continue;
             sb.Append($"[{sItem.Name}] ({GetPriceText(sItem.Price)} {currencyName})\n");
         }
 
-
-        if (item.Item_Type == Slot.FEET || item.Item_Type == Slot.TORSO || item.Item_Type == Slot.HANDS)
+        if (!SummonedFromPattern && (item.Item_Type == Slot.TORSO || item.Item_Type == Slot.HANDS || item.Item_Type == Slot.FEET))
         {
-            SendReply(t, sb.ToString() + "\n\n" + "I can offer the following pad types: \n\n" +
-                               "[Type 1] (2500 Orbs)  \n" +
-                               "[Type 2] (2500 Orbs) \n" +
-                               "[Type 3] (2500 Orbs) \n" +
-                               "[Type 4] (2500 Orbs) \n" +
-                               "[Type 5] (2500 Orbs)");
+            SendReply(t, sb.ToString() + "\n\n" + "I can also offer the following armor pad types: \n\n" +
+                         "[Type 1] \n" +
+                         "[Type 2] \n" +
+                         "[Type 3] \n" +
+                         "[Type 4] \n" +
+                         "[Type 5] \n");
         }
         else
         {
-            SendReply(t, sb.ToString());
+            SendReply(t, sb.ToString());    
         }
+        
+        
 
         SendReply(t, "When you are finished browsing, let me know and I will [confirm model]."
         );
@@ -373,13 +376,9 @@ public class AchievementReskinVendor : GameNPC
     {
         if (price > 0)
         {
-            int playerOrbs = player.Inventory.CountItemTemplate(_currencyID, eInventorySlot.FirstBackpack,
-                eInventorySlot.LastBackpack);
-            //log.Info("Player Orbs:" + playerOrbs);
-
-            if (playerOrbs < price)
+            if (SummonedFromPattern)
             {
-                SendReply(player, "I'm sorry, but you cannot afford my services currently.");
+                SendReply(player, "I'm sorry, but I am but a ghost of the real thing and don't have this power. Come visit me in the main city if you want to modify your extensions.");
                 return;
             }
 
@@ -644,7 +643,6 @@ public class AchievementReskinVendor : GameNPC
         switch (str.ToLower())
         {
             case "confirm model":
-                Console.WriteLine($"model time {cachedModelID}");
                 if (item.Item_Type == Slot.RIGHTHAND || item.Item_Type == Slot.LEFTHAND)
                 {
                     foundItem = FindConfirmedOneHanded(item, cachedModelID, playerRealm, noneRealm, damageType, characterClassUnknown, playerClass, playerRealmRank, accountRealmRank, playerDragonKills, playerOrbs, epicBossPlayerKills, masteredCrafts, isGM);
@@ -656,6 +654,8 @@ public class AchievementReskinVendor : GameNPC
                 {
                     foundItem = FindConfirmedOtherItems(item, cachedModelID, playerRealm, noneRealm, damageType, characterClassUnknown, playerClass, playerRealmRank, accountRealmRank, playerDragonKills, playerOrbs, epicBossPlayerKills, masteredCrafts, isGM);
                 }
+                
+                Console.WriteLine($"Cached: {cachedModelID} | Cached model price {cachedModelPrice}");
 
 
                 //Console.WriteLine($"Cached: {cachedModelID}");
@@ -693,6 +693,42 @@ public class AchievementReskinVendor : GameNPC
                     SendReply(player,
                         "I'm sorry, I seem to have lost track of the model you wanted. Please start over.");
                 }
+                break;
+            
+            case "type 1":
+                var ext1Item = (DbInventoryItem)displayItem.Clone();
+                ext1Item.Extension = 1;
+                DisplayReskinPreviewTo(player, ext1Item);
+                player.TempProperties.SetProperty(TempModelPrice, 2500);
+                player.TempProperties.SetProperty(TempModelID, 1);
+                break;
+            case "type 2":
+                var ext2Item = (DbInventoryItem)displayItem.Clone();
+                ext2Item.Extension = 2;
+                DisplayReskinPreviewTo(player, ext2Item);
+                player.TempProperties.SetProperty(TempModelPrice, 2500);
+                player.TempProperties.SetProperty(TempModelID, 2);
+                break;
+            case "type 3":
+                var ext3Item = (DbInventoryItem)displayItem.Clone();
+                ext3Item.Extension = 3;
+                DisplayReskinPreviewTo(player, ext3Item);
+                player.TempProperties.SetProperty(TempModelPrice, 2500);
+                player.TempProperties.SetProperty(TempModelID, 3);
+                break;
+            case "type 4":
+                var ext4Item = (DbInventoryItem)displayItem.Clone();
+                ext4Item.Extension = 4;
+                DisplayReskinPreviewTo(player, ext4Item);
+                player.TempProperties.SetProperty(TempModelPrice, 2500);
+                player.TempProperties.SetProperty(TempModelID, 4);
+                break;
+            case "type 5":
+                var ext5Item = (DbInventoryItem)displayItem.Clone();
+                ext5Item.Extension = 5;
+                DisplayReskinPreviewTo(player, ext5Item);
+                player.TempProperties.SetProperty(TempModelPrice, 2500);
+                player.TempProperties.SetProperty(TempModelID, 5);
                 break;
             default:
                 if (foundItem != null)
