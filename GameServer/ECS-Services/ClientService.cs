@@ -108,7 +108,8 @@ namespace DOL.GS
 
                         CheckInGameTimeout(client);
 
-                        if (player.ObjectState is not GameObject.eObjectState.Active)
+                        // The client state might have been modified by an inbound packet.
+                        if (client.ClientState is not GameClient.eClientState.Playing || player.ObjectState is not GameObject.eObjectState.Active)
                             break;
 
                         if (ServiceUtils.ShouldTick(player.LastWorldUpdate + Properties.WORLD_PLAYER_UPDATE_INTERVAL))

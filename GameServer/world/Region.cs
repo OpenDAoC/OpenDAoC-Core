@@ -804,11 +804,11 @@ namespace DOL.GS
 
                             if (myMob is GameMerchant)
                             {
-                                myMerchantCount++;
+                                Interlocked.Increment(ref myMerchantCount);
                             }
                             else
                             {
-                                myMobCount++;
+                                Interlocked.Increment(ref myMobCount);
                             }
                         }
                         catch (Exception e)
@@ -857,12 +857,8 @@ namespace DOL.GS
                 });
             }
 
-            Parallel.ForEach(bindPoints, (point) =>
-            {
-                log.Info($"Adding bindpoint {point.ObjectId}");
-                AddArea(new Area.BindArea("bind point", point));
-            });
-            log.Info($"Added bindpoints");
+            foreach (DbBindPoint bindPoint in bindPoints)
+                AddArea(new Area.BindArea("bind point", bindPoint));
 
 
             if (myMobCount + myItemCount + myMerchantCount + myBindCount > 0)
