@@ -4575,13 +4575,7 @@ namespace DOL.GS
         /// <summary>
         /// Returns the amount of experience this player is worth
         /// </summary>
-        public override long ExperienceValue
-        {
-            get
-            {
-                return base.ExperienceValue * 4;
-            }
-        }
+        public override long ExperienceValue => base.ExperienceValue * Properties.PLAYER_XP_VALUE_MULTIPLIER;
 
         public static readonly int[] prcRestore =
         {
