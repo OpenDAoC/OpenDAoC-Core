@@ -1201,11 +1201,19 @@ namespace DOL.GS
             else
             {
                 Notify(GamePlayerEvent.Quit, this);
+                OnGamePlayerQuit();
                 AuditMgr.AddAuditEntry(Client, AuditType.Character, AuditSubtype.CharacterLogout, "", Name);
                 Delete();
             }
 
             return true;
+        }
+
+        public event EventHandler<GamePlayerEvent> GamePlayerQuitEventHandler;
+
+        private void OnGamePlayerQuit()
+        {
+            this.GamePlayerQuitEventHandler?.Invoke(this, GamePlayerEvent.Quit);
         }
 
         public class LinkDeathTimer : ECSGameTimerWrapperBase

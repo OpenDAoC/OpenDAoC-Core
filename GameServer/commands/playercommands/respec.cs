@@ -254,12 +254,7 @@ namespace DOL.GS.Commands
 			player.SendTrainerWindow();
 
 			// Save player
-			var btPlayer = player as BTPlayer;
-
-			if (btPlayer != null)
-				btPlayer.SaveIntoDatabase();
-			else
-				player.SaveIntoDatabase();
+			player.SaveIntoDatabase();
 
 			// Remove all self-cast buffs when respeccing to avoid exploits.
             DisplayMessage(player, "All self-cast buffs have been removed due to a respec.");

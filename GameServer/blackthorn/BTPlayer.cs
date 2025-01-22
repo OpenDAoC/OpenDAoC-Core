@@ -541,18 +541,34 @@ namespace DOL.GS
             }
         }
 
-        private DBBTDualSpec _dualSpec;
-        public DBBTDualSpec DualSpec {
+        private IList<DBSpec> _specs;
+        public IList<DBSpec> Specs {
             get
             {
-                if (_dualSpec == null)
+                if (_specs == null)
                 {
-                    _dualSpec = GameServer.Database.SelectObject<DBBTDualSpec>(DB.Column("DOLCharacters_ID").IsEqualTo(this.DBCharacter.ObjectId));
+                    _specs = GameServer.Database.SelectObjects<DBSpec>(DB.Column("DOLCharacters_ID").IsEqualTo(this.DBCharacter.ObjectId)).ToList() ?? [];
+
+                    // Check if it's still null, then it's null in database.
+                    // Then we have to create an initial spec
+                    if (_specs.Count == 0)
+                    {
+                        var spec = new DBSpec 
+                        {
+                            DOLCharacters_ID = this.DBCharacter.ObjectId,
+                            SerializedSpecs = this.DBCharacter.SerializedSpecs,
+                            Active = true,
+                            SpecNumber = 1,
+                        };
+
+                        _specs.Add(spec);
+                        GameServer.Database.AddObject(_specs);
+                    }
                 }
 
-                return _dualSpec;
+                return _specs;
             }
-            set { _dualSpec = value; }
+            set { _specs = value; }
         }
 
         public void GainRealmHonorPoints(int pts)
@@ -580,12 +596,19 @@ namespace DOL.GS
                 GameServer.Database.SaveObject(existing);
             }
         }
+
         public override void SaveIntoDatabase()
         {
             base.SaveIntoDatabase();
             GameServer.Database.SaveObject(this.Settings);
-            
+
+            // Make sure spec stays in sync with current spec
+            DBSpec currentSpec = Specs.Where(s => s.Active).FirstOrDefault();
+            currentSpec.SerializedSpecs = this.DBCharacter.SerializedSpecs;
+            currentSpec.Dirty = true;
+            GameServer.Database.SaveObject(this.Specs);
         }
+
         //yesss lets write some lazy code
         bool receivedEntryMessage = false;
         public override bool AddToWorld()
