@@ -403,6 +403,30 @@ namespace DOL.Database
             return dataObjects.ToArray();
         }
 
+        protected override List<DataObject> SelectObjectsRawImpl(DataTableHandler tableHandler, string whereExpression)
+        {
+            var columns = tableHandler.FieldElementBindings.ToArray();
+
+            string command = null;
+            command = $"SELECT {string.Join(", ", columns.Select(col => string.Format("`{0}`", col.ColumnName)))} FROM `{tableHandler.TableName}` WHERE {whereExpression}";
+            /*
+            if (!string.IsNullOrEmpty(whereExpression))
+                command = string.Format("SELECT {0} FROM `{1}` WHERE {2}",
+                                        string.Join(", ", columns.Select(col => string.Format("`{0}`", col.ColumnName))),
+                                        tableHandler.TableName,
+                                        whereExpression);
+            else
+                command = string.Format("SELECT {0} FROM `{1}`",
+                                        string.Join(", ", columns.Select(col => string.Format("`{0}`", col.ColumnName))),
+                                        tableHandler.TableName);*/
+
+            var primary = columns.FirstOrDefault(col => col.PrimaryKey != null);
+            var dataObjects = new List<IList<DataObject>>();
+            ExecuteSelectImpl(command, reader => FillQueryResultList(reader, tableHandler, columns, primary, dataObjects));
+
+            return dataObjects.FirstOrDefault().ToList();
+        }
+
         protected override IList<IList<DataObject>> MultipleSelectObjectsImpl(DataTableHandler tableHandler, IEnumerable<WhereClause> whereClauseBatch)
         {
             var columns = tableHandler.FieldElementBindings.ToArray();
@@ -417,6 +441,146 @@ namespace DOL.Database
             ExecuteSelectImpl(selectFromExpression, whereClauseBatch, reader => FillQueryResultList(reader, tableHandler, columns, primary, dataObjects));
 
             return dataObjects.ToArray();
+        }
+
+        protected virtual void ExecuteSelectImpl(string selectFromExpression, IEnumerable<WhereClause> whereClauseBatch, Action<IDataReader> Reader)
+        {
+            if (!whereClauseBatch.Any()) throw new ArgumentException("No parameter list was given.");
+
+            if (log.IsDebugEnabled)
+                log.DebugFormat("ExecuteSelectImpl: {0}", selectFromExpression);
+
+            bool repeat;
+            var current = 0;
+            do
+            {
+                repeat = false;
+                DbConnection conn = null;
+
+                try
+                {
+                    conn = CreateConnection(ConnectionString);
+
+                    using (var cmd = conn.CreateCommand())
+                    {
+                        try
+                        {
+                            conn.Open();
+                            long start = (DateTime.UtcNow.Ticks / 10000);
+
+                            foreach (var whereClause in whereClauseBatch.Skip(current))
+                            {
+                                cmd.CommandText = selectFromExpression + whereClause.ParameterizedText;
+                                FillSQLParameter(whereClause.Parameters, cmd.Parameters);
+                                cmd.Prepare();
+
+                                using (var reader = cmd.ExecuteReader())
+                                {
+                                    try
+                                    {
+                                        Reader(reader);
+                                    }
+                                    catch (Exception es)
+                                    {
+                                        if (log.IsWarnEnabled)
+                                            log.WarnFormat("ExecuteSelectImpl: Exception in Select Callback : {2}{0}{2}{1}", es, Environment.StackTrace, Environment.NewLine);
+                                    }
+                                    finally
+                                    {
+                                        reader.Close();
+                                    }
+                                }
+                                current++;
+                            }
+
+                            if (log.IsDebugEnabled)
+                                log.DebugFormat("ExecuteSelectImpl: SQL Select exec time {0}ms", ((DateTime.UtcNow.Ticks / 10000) - start));
+                            else if (log.IsWarnEnabled && (DateTime.UtcNow.Ticks / 10000) - start > 500)
+                                log.WarnFormat("ExecuteSelectImpl: SQL Select took {0}ms!\n{1}", ((DateTime.UtcNow.Ticks / 10000) - start), selectFromExpression);
+
+                        }
+                        catch (Exception e)
+                        {
+                            if (!HandleException(e))
+                            {
+                                if (log.IsErrorEnabled)
+                                    log.ErrorFormat("ExecuteSelectImpl: UnHandled Exception in Select Query \"{0}\"\n{1}", selectFromExpression, e);
+
+                                throw;
+                            }
+                            repeat = true;
+                        }
+                    }
+                }
+                finally
+                {
+                    if (conn != null)
+                        CloseConnection(conn);
+                }
+            }
+            while (repeat);
+        }
+
+        protected virtual void ExecuteSelectImpl(string query, Action<IDataReader> Reader)
+        {
+            if (log.IsDebugEnabled)
+                log.DebugFormat("ExecuteSelectImpl: {0}", query);
+
+            DbConnection conn = null;
+
+            try
+            {
+                conn = CreateConnection(ConnectionString);
+
+                using (var cmd = conn.CreateCommand())
+                {
+                    try
+                    {
+                        conn.Open();
+                        long start = (DateTime.UtcNow.Ticks / 10000);
+
+                        cmd.CommandText = query;
+                        cmd.Prepare();
+
+                        using (var reader = cmd.ExecuteReader())
+                        {
+                            try
+                            {
+                                Reader(reader);
+                            }
+                            catch (Exception es)
+                            {
+                                if (log.IsWarnEnabled)
+                                    log.WarnFormat("ExecuteSelectImpl: Exception in Select Callback : {2}{0}{2}{1}", es, Environment.StackTrace, Environment.NewLine);
+                            }
+                            finally
+                            {
+                                reader.Close();
+                            }
+                        }
+                        if (log.IsDebugEnabled)
+                            log.DebugFormat("ExecuteSelectImpl: SQL Select exec time {0}ms", ((DateTime.UtcNow.Ticks / 10000) - start));
+                        else if (log.IsWarnEnabled && (DateTime.UtcNow.Ticks / 10000) - start > 500)
+                            log.WarnFormat("ExecuteSelectImpl: SQL Select took {0}ms!\n{1}", ((DateTime.UtcNow.Ticks / 10000) - start), query);
+
+                    }
+                    catch (Exception e)
+                    {
+                        if (!HandleException(e))
+                        {
+                            if (log.IsErrorEnabled)
+                                log.ErrorFormat("ExecuteSelectImpl: UnHandled Exception in Select Query \"{0}\"\n{1}", query, e);
+
+                            throw;
+                        }
+                    }
+                }
+            }
+            finally
+            {
+                if (conn != null)
+                    CloseConnection(conn);
+            }
         }
 
         private void FillQueryResultList(IDataReader reader, DataTableHandler tableHandler, ElementBinding[] columns, ElementBinding primary, List<IList<DataObject>> resultList)
@@ -690,66 +854,71 @@ namespace DOL.Database
                 if (!parameters.Any())
                     throw new ArgumentException("No parameter list was given.");
 
-                var conn = CreateConnection(ConnectionString);
+                DbConnection conn = null;
 
-                using (var cmd = conn.CreateCommand())
+                try
                 {
-                    try
+                    conn = CreateConnection(ConnectionString);
+                    using (var cmd = conn.CreateCommand())
                     {
-                        cmd.CommandText = SQLCommand;
-                        OpenConnection(conn);
-                        long start = (DateTime.UtcNow.Ticks / 10000);
-
-                        foreach (var parameter in parameters.Skip(current))
+                        try
                         {
-                            FillSQLParameter(parameter, cmd.Parameters);
-                            cmd.Prepare();
+                            cmd.CommandText = SQLCommand;
+                            OpenConnection(conn);
+                            long start = (DateTime.UtcNow.Ticks / 10000);
 
-                            var result = -1;
-                            try
+                            foreach (var parameter in parameters.Skip(current))
                             {
-                                result = cmd.ExecuteNonQuery();
-                                affected.Add(result);
-                            }
-                            catch (Exception ex)
-                            {
-                                if (HandleSQLException(ex))
+                                FillSQLParameter(parameter, cmd.Parameters);
+                                cmd.Prepare();
+
+                                var result = -1;
+                                try
                                 {
+                                    result = cmd.ExecuteNonQuery();
                                     affected.Add(result);
-                                    if (log.IsErrorEnabled)
-                                        log.ErrorFormat("ExecuteNonQueryImpl: Constraint Violation for raw query \"{0}\"\n{1}\n{2}", SQLCommand, ex, Environment.StackTrace);
                                 }
-                                else
+                                catch (Exception ex)
                                 {
-                                    throw;
+                                    if (HandleSQLException(ex))
+                                    {
+                                        affected.Add(result);
+                                        if (log.IsErrorEnabled)
+                                            log.ErrorFormat("ExecuteNonQueryImpl: Constraint Violation for raw query \"{0}\"\n{1}\n{2}", SQLCommand, ex, Environment.StackTrace);
+                                    }
+                                    else
+                                    {
+                                        throw;
+                                    }
                                 }
+                                current++;
+
+                                if (log.IsDebugEnabled && result < 1)
+                                    log.DebugFormat("ExecuteNonQueryImpl: No Change for raw query \"{0}\"", SQLCommand);
                             }
-                            current++;
 
-                            if (log.IsDebugEnabled && result < 1)
-                                log.DebugFormat("ExecuteNonQueryImpl: No Change for raw query \"{0}\"", SQLCommand);
+                            if (log.IsDebugEnabled)
+                                log.DebugFormat("ExecuteNonQueryImpl: SQL NonQuery exec time {0}ms", ((DateTime.UtcNow.Ticks / 10000) - start));
+                            else if (log.IsWarnEnabled && (DateTime.UtcNow.Ticks / 10000) - start > 500)
+                                log.WarnFormat("ExecuteNonQueryImpl: SQL NonQuery took {0}ms!\n{1}", ((DateTime.UtcNow.Ticks / 10000) - start), SQLCommand);
                         }
-
-                        if (log.IsDebugEnabled)
-                            log.DebugFormat("ExecuteNonQueryImpl: SQL NonQuery exec time {0}ms", ((DateTime.UtcNow.Ticks / 10000) - start));
-                        else if (log.IsWarnEnabled && (DateTime.UtcNow.Ticks / 10000) - start > 500)
-                            log.WarnFormat("ExecuteNonQueryImpl: SQL NonQuery took {0}ms!\n{1}", ((DateTime.UtcNow.Ticks / 10000) - start), SQLCommand);
-                    }
-                    catch (Exception e)
-                    {
-                        if (!HandleException(e))
+                        catch (Exception e)
                         {
-                            if (log.IsErrorEnabled)
-                                log.ErrorFormat("ExecuteNonQueryImpl: UnHandled Exception for raw query \"{0}\"\n{1}", SQLCommand, e);
+                            if (!HandleException(e))
+                            {
+                                if (log.IsErrorEnabled)
+                                    log.ErrorFormat("ExecuteNonQueryImpl: UnHandled Exception for raw query \"{0}\"\n{1}", SQLCommand, e);
 
-                            throw;
+                                throw;
+                            }
+                            repeat = true;
                         }
-                        repeat = true;
                     }
-                    finally
-                    {
+                }
+                finally
+                {
+                    if (conn != null)
                         CloseConnection(conn);
-                    }
                 }
             }
             while (repeat);
