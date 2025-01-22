@@ -465,7 +465,7 @@ namespace DOL.Database
                     {
                         try
                         {
-                            conn.Open();
+                            OpenConnection(conn);
                             long start = (DateTime.UtcNow.Ticks / 10000);
 
                             foreach (var whereClause in whereClauseBatch.Skip(current))
@@ -536,7 +536,7 @@ namespace DOL.Database
                 {
                     try
                     {
-                        conn.Open();
+                        OpenConnection(conn);
                         long start = (DateTime.UtcNow.Ticks / 10000);
 
                         cmd.CommandText = query;
