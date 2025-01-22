@@ -11,9 +11,7 @@ namespace DOL.GS
 {
     public class PatternLootGen : LootGeneratorBase
     {
-        private static readonly ILog log = LogManager.GetLogger(
-            MethodBase.GetCurrentMethod().DeclaringType
-        );
+        private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
         public static List<DbItemTemplate> CommonPatterns = new List<DbItemTemplate>();
         public static List<DbItemTemplate> RarePatterns = new List<DbItemTemplate>();
         public static List<DbItemTemplate> ExceptionalPatterns = new List<DbItemTemplate>();
@@ -22,131 +20,62 @@ namespace DOL.GS
         [ScriptLoadedEvent]
         public static async void OnScriptLoaded(DOLEvent e, object sender, EventArgs args)
         {
-            CommonPatterns = GameServer.Database
-                .SelectObjects<DbItemTemplate>(DB.Column("PackageID").IsEqualTo("BTPatterns"))
-                .ToList().Where(A => A.Id_nb.ToLower().StartsWith("common_")).ToList();
-            RarePatterns = GameServer.Database.SelectObjects<DbItemTemplate>(DB.Column("PackageID").IsEqualTo("BTPatterns"))
-                .ToList().Where(A => A.Id_nb.ToLower().StartsWith("rare_")).ToList();
-            ExceptionalPatterns = GameServer.Database.SelectObjects<DbItemTemplate>(DB.Column("PackageID").IsEqualTo("BTPatterns")) 
-                .ToList().Where(A => A.Id_nb.ToLower().StartsWith("exceptional_")).ToList();
-            LegendaryPatterns = GameServer.Database.SelectObjects<DbItemTemplate>(DB.Column("PackageID").IsEqualTo("BTPatterns")) 
-                .ToList().Where(A => A.Id_nb.ToLower().StartsWith("legendary_")).ToList();
+            var patterns = GameServer.Database.SelectObjects<DbItemTemplate>(DB.Column("PackageID").IsEqualTo("BTPatterns")).ToList();
+            CommonPatterns = patterns.Where(A => A.Id_nb.ToLower().StartsWith("common_")).ToList();
+            RarePatterns = patterns.Where(A => A.Id_nb.ToLower().StartsWith("rare_")).ToList();
+            ExceptionalPatterns = patterns.Where(A => A.Id_nb.ToLower().StartsWith("exceptional_")).ToList();
+            LegendaryPatterns = patterns.Where(A => A.Id_nb.ToLower().StartsWith("legendary_")).ToList();
         }
 
-        public static DbItemTemplate GetRandomCommonSkinPattern()
+        private static DbItemTemplate GetRandomPattern(List<DbItemTemplate> patterns, string keyword)
         {
-            return CommonPatterns.Where(x=>x.Name.Contains("skin", StringComparison.CurrentCultureIgnoreCase)).ToList()[Util.Random(0, CommonPatterns.Count)];
-        }
-        
-        public static DbItemTemplate GetRandomRareSkinPattern()
-        {
-            return RarePatterns.Where(x=>x.Name.Contains("skin", StringComparison.CurrentCultureIgnoreCase)).ToList()[Util.Random(0, RarePatterns.Count)];
-        }
-        
-        public static DbItemTemplate GetRandomExceptionalSkinPattern()
-        {
-            return ExceptionalPatterns.Where(x=>x.Name.Contains("skin", StringComparison.CurrentCultureIgnoreCase)).ToList()[Util.Random(0, ExceptionalPatterns.Count)];
-        }
-        
-        public static DbItemTemplate GetRandomLegendarySkinPattern()
-        {
-            return LegendaryPatterns.Where(x=>x.Name.Contains("skin", StringComparison.CurrentCultureIgnoreCase)).ToList()[Util.Random(0, LegendaryPatterns.Count)];
-        }
-        
-        public static DbItemTemplate GetRandomCommonGlowPattern()
-        {
-            return CommonPatterns.Where(x=>x.Name.Contains("glow", StringComparison.CurrentCultureIgnoreCase)).ToList()[Util.Random(0, CommonPatterns.Count)];
+            return patterns.Where(x => x.Name.Contains(keyword, StringComparison.CurrentCultureIgnoreCase)).ToList()[Util.Random(0, patterns.Count)];
         }
 
-        /// <summary>
-        /// Generate loot for given mob
-        /// </summary>
-        /// <param name="mob"></param>
-        /// <param name="killer"></param>
-        /// <returns></returns>
         public override LootList GenerateLoot(GameNPC mob, GameObject killer)
         {
             LootList loot = base.GenerateLoot(mob, killer);
-            
+
             try
             {
-                if (!mob.Name.Any(char.IsUpper))
-                    return loot;
-                
-                int mobLevel = mob.Level;
+                if (!mob.Name.Any(char.IsUpper)) return loot;
 
-                if (mobLevel is >= 50 and <= 54)
+                int mobLevel = mob.Level;
+                bool isRvR = mob.CurrentZone.IsRvR;
+
+                if (mobLevel is >= 50 and <= 54 && Util.Chance(isRvR ? 10 : 2))
                 {
-                    if ((!mob.CurrentZone.IsRvR && Util.Chance(2)) || (mob.CurrentZone.IsRvR && Util.Chance(10)))
-                    {
-                        var item = CommonPatterns[Util.Random(0, CommonPatterns.Count)];
-                        loot.AddFixed(item, 1);
-                    }
+                    loot.AddFixed(CommonPatterns[Util.Random(0, CommonPatterns.Count)], 1);
                 }
-                else if (mobLevel is >= 55 and <= 59)
+                else if (mobLevel is >= 55 and <= 59 && Util.Chance(isRvR ? 20 : 5))
                 {
-                    if ((!mob.CurrentZone.IsRvR && Util.Chance(5)) || (mob.CurrentZone.IsRvR && Util.Chance(20)))
-                    {
-                        var item = CommonPatterns[Util.Random(0, CommonPatterns.Count)];
-                        loot.AddFixed(item, 1);
-                    }
+                    loot.AddFixed(CommonPatterns[Util.Random(0, CommonPatterns.Count)], 1);
                 }
-                else if (mobLevel is >= 60 and <= 64)
+                else if (mobLevel is >= 60 and <= 64 && Util.Chance(isRvR ? 30 : 10))
                 {
-                    if ((!mob.CurrentZone.IsRvR && Util.Chance(10)) || (mob.CurrentZone.IsRvR && Util.Chance(30)))
-                    {
-                        var item = CommonPatterns[Util.Random(0, CommonPatterns.Count)];
-                        loot.AddFixed(item, 1);
-                    }
+                    loot.AddFixed(CommonPatterns[Util.Random(0, CommonPatterns.Count)], 1);
                 }
-                else if (mobLevel is >= 65 and <= 69)
+                else if (mobLevel is >= 65 and <= 69 && Util.Chance(isRvR ? 40 : 15))
                 {
-                    if ((!mob.CurrentZone.IsRvR && Util.Chance(15)) || (mob.CurrentZone.IsRvR && Util.Chance(40)))
-                    {
-                        var item = CommonPatterns[Util.Random(0, CommonPatterns.Count)];
-                        loot.AddFixed(item, 1);
-                    }
+                    loot.AddFixed(CommonPatterns[Util.Random(0, CommonPatterns.Count)], 1);
                 }
                 else if (mobLevel >= 70)
                 {
-                    if (mob.CurrentZone.IsRvR)
+                    if (isRvR)
                     {
-                        var item2 = RarePatterns[Util.Random(0, RarePatterns.Count)];
-                        loot.AddFixed(item2, 1);
-                
-                        if (Util.Chance(35))
-                        {
-                            var item3 = RarePatterns[Util.Random(0, RarePatterns.Count)];
-                            loot.AddFixed(item3, 1);
-                        }
-                        if (Util.Chance(10))
-                        {
-                            var item4 = RarePatterns[Util.Random(0, RarePatterns.Count)];
-                            loot.AddFixed(item4, 1);
-                        }
-
-                        if (Util.Chance(2))
-                        {
-                            var glow = CommonPatterns.Where(x => x.Name.Contains("glow", StringComparison.CurrentCultureIgnoreCase)).ToList();
-                            loot.AddFixed(glow[Util.Random(0, glow.Count)], 1);    
-                        }    
+                        loot.AddFixed(RarePatterns[Util.Random(0, RarePatterns.Count)], 1);
+                        if (Util.Chance(35)) loot.AddFixed(RarePatterns[Util.Random(0, RarePatterns.Count)], 1);
+                        if (Util.Chance(10)) loot.AddFixed(RarePatterns[Util.Random(0, RarePatterns.Count)], 1);
+                        if (Util.Chance(2)) loot.AddFixed(GetRandomPattern(CommonPatterns, "glow"), 1);
                     }
                     else
                     {
-                        if (Util.Chance(25))
-                        {
-                            var item = CommonPatterns[Util.Random(0, CommonPatterns.Count)];
-                            loot.AddFixed(item, 1);    
-                        }
-
-                        if (Util.Chance(5))
-                        {
-                            var item2 = RarePatterns[Util.Random(0, RarePatterns.Count)];
-                            loot.AddFixed(item2, 1);
-                        }
+                        if (Util.Chance(25)) loot.AddFixed(CommonPatterns[Util.Random(0, CommonPatterns.Count)], 1);
+                        if (Util.Chance(5)) loot.AddFixed(RarePatterns[Util.Random(0, RarePatterns.Count)], 1);
                     }
                 }
-            } catch (Exception e)
+            }
+            catch (Exception e)
             {
                 log.Error("Error generating pattern loot", e);
             }
