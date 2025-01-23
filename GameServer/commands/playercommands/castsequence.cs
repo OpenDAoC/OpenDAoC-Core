@@ -73,15 +73,13 @@ namespace DOL.GS.Commands
                             client.Out.SendMessage("You cannot use spell sequences while casting.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
                             return;
                         }
-                        Console.WriteLine($"Cast sequences: {sequenceNumber} | client: {client.Player.castingComponent.CastSequences.ContainsKey(sequenceNumber)}");
-                        foreach (var seq in client.Player.castingComponent.CastSequences)  
+
+                        if (!client.Player.castingComponent.CastSequences.ContainsKey(sequenceNumber))
                         {
-                            Console.WriteLine($"Key: {seq.Key}");
-                            foreach (var tuple in seq.Value)
-                            {
-                                Console.WriteLine($"Spell: {tuple.Item1} | Line: {tuple.Item2}");
-                            }
+                            client.Out.SendMessage("No sequence is bound to that number.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                            return;
                         }
+                        
                         client.Player.castingComponent.CastSequence(sequenceNumber);   
                     }
                     catch (Exception e)
