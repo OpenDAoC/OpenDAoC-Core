@@ -1186,6 +1186,12 @@ namespace DOL.GS.Spells
 					else
 						CastState = eCastState.Cleanup;
 
+                    if (Caster is GamePlayer pl)
+                    {
+                        if (pl.castingComponent.IsUsingSequence && m_spell?.CastTime > 0)
+                            pl.castingComponent.SuccessfullyHardcastedSequenceSpell = true;
+                    }
+
 					break;
 				}
 			}
@@ -1385,7 +1391,7 @@ namespace DOL.GS.Spells
 
 				if (UnstealthCasterOnFinish)
 					playerCaster.Stealth(false);
-			}
+            }
 
 			// Messages
 			if (Spell.InstrumentRequirement == 0 && Spell.ClientEffect != 0)

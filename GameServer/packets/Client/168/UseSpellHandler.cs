@@ -122,6 +122,13 @@ namespace DOL.GS.PacketHandler.Client.v168
                         client.Out.SendMessage("You have already added this spell to the sequence.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                         return;
                     }
+                    
+                    if(sequences[bindingNumber].Any(seq => spell.CastTime > 0 && seq.Item1.CastTime > 0 && (seq.Item1.IsHelpful == spell.IsHelpful || seq.Item1.IsHarmful == spell.IsHarmful)))
+                    {
+                        client.Out.SendMessage("A spell sequence can contain at most 1 harmful and 1 helpful spell with cast times.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        return;
+                    }
+                    
                     sequences[bindingNumber].Add(Tuple.Create(spell, sl));
 
                     client.Out.SendMessage($"You will now use {spell.Name} in your sequence.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
