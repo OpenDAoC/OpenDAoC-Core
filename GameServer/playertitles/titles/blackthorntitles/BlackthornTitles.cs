@@ -10,7 +10,7 @@ namespace DOL.GS.PlayerTitles
 
         public override string GetDescription(GamePlayer player)
         {
-            return "Alpha Tester Reward";
+            return "Dawnbringer (Alpha Tester)";
         }
         
         public override string GetValue(GamePlayer source, GamePlayer player)
