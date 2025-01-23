@@ -547,6 +547,8 @@ namespace DOL.Database
         public abstract EConnectionType ConnectionType {	get; }
         #endregion
 
+
+        public static bool DISABLE_PREPARED_STATEMENTS = true;
         #region Table Implementation
         /// <summary>
         /// Check for Table Existence, Create or Alter accordingly
@@ -575,7 +577,10 @@ namespace DOL.Database
                         long start = (DateTime.UtcNow.Ticks / 10000);
 
                         cmd.CommandText = query;
-                        cmd.Prepare();
+                        if (!DISABLE_PREPARED_STATEMENTS)
+                        {
+                            cmd.Prepare();
+                        }
 
                         using (var reader = cmd.ExecuteReader())
                         {
@@ -649,7 +654,10 @@ namespace DOL.Database
                             {
                                 cmd.CommandText = SQLCommand;
                                 FillSQLParameter(parameter, cmd.Parameters);
-                                cmd.Prepare();
+                                if (!DISABLE_PREPARED_STATEMENTS)
+                                {
+                                    cmd.Prepare();
+                                }
 
                                 using (var reader = cmd.ExecuteReader())
                                 {
@@ -723,7 +731,10 @@ namespace DOL.Database
                         {
                             cmd.CommandText = selectFromExpression + whereClause.ParameterizedText;
                             FillSQLParameter(whereClause.Parameters, cmd.Parameters);
-                            cmd.Prepare();
+                            if (!DISABLE_PREPARED_STATEMENTS)
+                            {
+                                cmd.Prepare();
+                            }
 
                             using (var reader = cmd.ExecuteReader())
                             {
@@ -866,7 +877,10 @@ namespace DOL.Database
                             foreach (var parameter in parameters.Skip(current))
                             {
                                 FillSQLParameter(parameter, cmd.Parameters);
-                                cmd.Prepare();
+                                if (!DISABLE_PREPARED_STATEMENTS)
+                                {
+                                    cmd.Prepare();
+                                }
 
                                 var result = -1;
                                 try
