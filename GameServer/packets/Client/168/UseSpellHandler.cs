@@ -1,8 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using DOL.Events;
 using DOL.GS.Commands;
+using DOL.GS.ServerProperties;
+using DOL.GS.SkillHandler;
+using DOL.GS.Spells;
 using log4net;
 
 namespace DOL.GS.PacketHandler.Client.v168
@@ -96,7 +100,43 @@ namespace DOL.GS.PacketHandler.Client.v168
             }
 
             if (sk is Spell spell && sl != null)
+            {
+                Console.WriteLine($"Awaiting sequence? {player.castingComponent.AwaitingSequenceInput} | Allow sequences? {Properties.ALLOW_SPELL_SEQUENCES} | Sequence binding number: {player.castingComponent.SequenceBindingNumber}");
+            
+                if(player.castingComponent.AwaitingSequenceInput && Properties.ALLOW_SPELL_SEQUENCES)
+                {
+                    var bindingNumber = player.castingComponent.SequenceBindingNumber;
+                    if(bindingNumber == 0)
+                    {
+                        client.Out.SendMessage("You must first bind a sequence to a key.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        player.castingComponent.AwaitingSequenceInput = false;
+                        return;
+                    }
+                    
+                    var sequences = player.castingComponent.CastSequences;
+                    if(sequences[bindingNumber] == null)
+                        sequences[bindingNumber] = new List<Tuple<Spell, SpellLine>>();
+                    
+                    if(sequences[bindingNumber].Any(seq => seq.Item1 == spell && seq.Item2 == sl))
+                    {
+                        client.Out.SendMessage("You have already added this spell to the sequence.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        return;
+                    }
+                    sequences[bindingNumber].Add(Tuple.Create(spell, sl));
+
+                    client.Out.SendMessage($"You will now use {spell.Name} in your sequence.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+                    if (sequences[bindingNumber]?.Count >= 3)
+                    {
+                        player.castingComponent.FinishSequenceBinding();
+                    }
+                    
+                    return;
+                }
+                
                 player.CastSpell(spell, sl);
+            }
+                
             else if (sk is Styles.Style style)
                 player.styleComponent.ExecuteWeaponStyle(style);
             else if (sk is Ability ability)
