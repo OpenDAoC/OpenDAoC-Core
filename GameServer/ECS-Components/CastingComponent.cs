@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using DOL.AI.Brain;
 using DOL.Events;
@@ -18,8 +20,17 @@ namespace DOL.GS
         public GameLiving Owner { get; }
         public SpellHandler SpellHandler { get; protected set; }
         public SpellHandler QueuedSpellHandler { get; private set; }
+        
+        public SpellHandler DoubleQueuedSpellHandler { get; private set; }
         public EntityManagerId EntityManagerId { get; set; } = new(EntityManager.EntityType.CastingComponent, false);
         public bool IsCasting => SpellHandler != null; // May not be actually casting yet.
+        public bool IsUsingSequence => _currentSequence.Count > 0;
+        public bool SuccessfullyHardcastedSequenceSpell = false;
+
+        public bool AwaitingSequenceInput = false;
+        public int SequenceBindingNumber = 0;
+        public Dictionary<int, List<Tuple<Spell, SpellLine>>> CastSequences = new();
+        private List<Tuple<Spell,SpellLine>> _currentSequence = new();
 
         protected CastingComponent(GameLiving owner)
         {
@@ -95,6 +106,13 @@ namespace DOL.GS
             return true;
         }
 
+        public void FinishSequenceBinding()
+        {
+            AwaitingSequenceInput = false;
+            SequenceBindingNumber = 0;
+            (Owner as GamePlayer)?.Out.SendMessage("Sequence binding complete.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+        }
+
         public virtual void RequestStartUseAbility(Ability ability)
         {
             // Always allowed. The handler will check if the ability can be used or not.
@@ -131,20 +149,55 @@ namespace DOL.GS
 
         public virtual void ClearUpSpellHandlers()
         {
+            DoubleQueuedSpellHandler = null;
             QueuedSpellHandler = null;
             SpellHandler = null;
+            SuccessfullyHardcastedSequenceSpell = false;
+            _currentSequence.Clear();
         }
 
         public void ClearUpQueuedSpellHandler()
         {
             QueuedSpellHandler = null;
+            DoubleQueuedSpellHandler = null;
+        }
+
+        public void CastSequence( int sequenceNumber)
+        {
+            if(CastSequences.Count == 0 || !CastSequences.ContainsKey(sequenceNumber))
+                return;
+            
+            if(IsCasting) InterruptCasting(false);
+            SuccessfullyHardcastedSequenceSpell = false;
+            
+            _currentSequence = CastSequences[sequenceNumber].OrderBy(seq => seq.Item1.CastTime).ToList();
+            RequestStartCastSpell(_currentSequence[0].Item1, _currentSequence[0].Item2);
         }
 
         public void OnSpellHandlerCleanUp(Spell currentSpell)
         {
             if (Owner is GamePlayer player)
             {
-                if (currentSpell.CastTime > 0)
+                if (IsUsingSequence)
+                {
+                    _currentSequence.RemoveAt(0);
+
+                    if (_currentSequence.Count > 0)
+                    {
+                        if (SuccessfullyHardcastedSequenceSpell && _currentSequence[0].Item1.CastTime > 0)
+                            _currentSequence.RemoveAt(0);
+                        
+                        if (_currentSequence.Count > 0)
+                            RequestStartCastSpell(_currentSequence[0].Item1, _currentSequence[0].Item2);
+                        
+                        else
+                            _currentSequence.Clear();
+                    }
+                    else
+                        _currentSequence.Clear();
+                    
+                }
+                else if (currentSpell.CastTime > 0)
                 {
                     if (QueuedSpellHandler != null && player.SpellQueue)
                     {
@@ -248,9 +301,10 @@ namespace DOL.GS
                             return;
                         }
 
-                        if (player.SpellQueue)
+                        if (player.SpellQueue )
                         {
-                            player.Out.SendMessage($"{message} You prepare this spell as a follow up!", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                            if (!player.castingComponent.IsUsingSequence)
+                                player.Out.SendMessage($"{message} You prepare this spell as a follow up!", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
                             CastingComponent.QueuedSpellHandler = newSpellHandler;
                         }
                         else
