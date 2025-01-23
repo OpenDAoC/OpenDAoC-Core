@@ -20,6 +20,7 @@ namespace DOL.GS
         private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
         
         private EffectNPC _activeEffectNPC;
+        private AchievementReskinVendor _activeReskinNPC;
 
         public BlackthornPattern() : base() { }
         public BlackthornPattern(DbItemTemplate template) : base(template) { }
@@ -454,14 +455,25 @@ namespace DOL.GS
         private bool HandleSkinPattern(GamePlayer player, DbInventoryItem targetItem)
         {
             if (targetItem is not GameInventoryItem playerItem) return false;
+            
+            var isArmor = playerItem.Object_Type is >= (int)eObjectType._FirstArmor and <= (int)eObjectType._LastArmor;
+            var isWeapon = playerItem.Object_Type is >= (int)eObjectType._FirstWeapon and <= (int)eObjectType._LastWeapon;
+            var isCloak = playerItem.Object_Type == (int)eObjectType.Magical && playerItem.Item_Type == (int)eInventorySlot.Cloak;
+            var isRanged = playerItem.Item_Type == (int)eInventorySlot.DistanceWeapon;
+            var isTwoHanded = playerItem.Item_Type == (int)eInventorySlot.TwoHandWeapon && playerItem.Object_Type != (int)eObjectType.Staff;
+            var isShield = playerItem.Object_Type == (int)eObjectType.Shield;
+            var isStaff = playerItem.Object_Type == (int)eObjectType.Staff;
 
-            if (playerItem.Model == this.SpellID)
-            {
-                player.Out.SendMessage("This item already has that appearance.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                return false;
-            }
-
-            if (playerItem.Object_Type != this.Object_Type)
+            bool rejected = (isArmor && this.Object_Type is not (>= (int)eObjectType._FirstArmor and <= (int)eObjectType._LastArmor))
+                            || isCloak && this.Object_Type != (int)eObjectType.Magical
+                            || isWeapon && !isTwoHanded && !isRanged && !isShield && !isStaff && (this.Item_Type != (int)eInventorySlot.RightHandWeapon || playerItem.Type_Damage != this.Type_Damage)
+                            || isTwoHanded && this.Item_Type != (int)eInventorySlot.TwoHandWeapon
+                            || isRanged && this.Item_Type != (int)eInventorySlot.DistanceWeapon
+                            || isShield && this.Item_Type != 11
+                            || isStaff && this.Object_Type != (int)eObjectType.Staff
+                            || !isArmor && !isCloak && !isWeapon && !isTwoHanded && !isRanged && !isShield && !isStaff;
+            
+            if (rejected)
             {
                 player.Out.SendMessage("This skin does not apply to this type of item.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 return false;
@@ -474,6 +486,15 @@ namespace DOL.GS
                 newInventoryItem.Creator = playerItem.Creator;
             newInventoryItem.Count = 1;
 
+            //newInventoryItem.Effect = SpellID;
+            SpawnReskinNPC(player);
+            player.TempProperties.SetProperty(_activeReskinNPC.PatternToUseForSkins, this);
+            player.TargetObject = _activeReskinNPC;
+            player.Out.SendChangeTarget(_activeReskinNPC);
+            _activeReskinNPC.TurnTo(player);
+            _activeReskinNPC.ReceiveItem(player, playerItem);
+            //_activeReskinNPC.WhisperReceive(player, "effect");
+            /*
             newInventoryItem.Model = SpellID;
 
             player.Inventory.RemoveItem(playerItem);
@@ -482,6 +503,7 @@ namespace DOL.GS
 
             player.Out.SendMessage($"{newInventoryItem.Name} model changed to {playerItem.Model}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 
+*/
             GameServer.Database.SaveObject(newInventoryItem);
             player.Inventory.SaveIntoDatabase(player.InternalID);
             return true;
@@ -499,27 +521,19 @@ namespace DOL.GS
             }
 
             //newInventoryItem.Effect = SpellID;
-            SpawnInvisibleEffectNPC(player);
+            SpawnEffectNPC(player);
             player.TempProperties.SetProperty(_activeEffectNPC.PatternToUseForGlows, this);
             player.TargetObject = _activeEffectNPC;
             player.Out.SendChangeTarget(_activeEffectNPC);
             _activeEffectNPC.TurnTo(player);
             _activeEffectNPC.ReceiveItem(player, playerItem);
             _activeEffectNPC.WhisperReceive(player, "effect");
-            
 
-            /*
-            player.Inventory.RemoveItem(playerItem);
-            player.Inventory.RemoveItem(this);
-            player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, newInventoryItem);
-
-            player.Out.SendMessage($"{newInventoryItem.Name} effect changed to {playerItem.Effect}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-*/
             player.Inventory.SaveIntoDatabase(player.InternalID);
             return true;
         }
         
-        private void SpawnInvisibleEffectNPC(GamePlayer player)
+        private void SpawnEffectNPC(GamePlayer player)
         {
             if(_activeEffectNPC != null)
                 _activeEffectNPC.Delete();
@@ -527,9 +541,35 @@ namespace DOL.GS
             var playerLook = player.GetPointFromHeading(player.Heading, 50);
             _activeEffectNPC = new EffectNPC
             {
-                Name = "Skeleton of Enchantments",
-                GuildName = "Guardian of Spooky Treasures",
-                Model = 26, // Invisible model
+                Name = "Fairy of Glowing Dreams",
+                //GuildName = "Guardian of Spooky Treasures",
+                Model = 631, 
+                X = playerLook.X,
+                Y = playerLook.Y,
+                Z = player.Z,
+                CurrentRegion = player.CurrentRegion,
+                Heading = player.Heading,
+                Realm = player.Realm, 
+                Level = 1,
+                MaxSpeedBase = 0,
+                Flags = GameNPC.eFlags.PEACE | GameNPC.eFlags.TORCH,
+                
+            };
+            _activeEffectNPC.UsePatternOverride = true;
+            _activeEffectNPC.AddToWorld();
+            _activeEffectNPC.SetOwnBrain(new DespawnerBrain());
+        }
+
+        private void SpawnReskinNPC(GamePlayer player)
+        {
+            if(_activeReskinNPC != null)
+                _activeReskinNPC.Delete();
+            var playerLook = player.GetPointFromHeading(player.Heading, 50);
+            _activeReskinNPC = new AchievementReskinVendor
+            {
+                Name = "Skeleton of Illusions",
+                GuildName = "Guardian of Hidden Forms",
+                Model = 26, 
                 X = playerLook.X,
                 Y = playerLook.Y,
                 Z = player.Z,
@@ -541,10 +581,10 @@ namespace DOL.GS
                 Flags = GameNPC.eFlags.PEACE | GameNPC.eFlags.TORCH,
                 
             };
-            _activeEffectNPC.UsePatternOverride = true;
-
-            _activeEffectNPC.AddToWorld();
-            _activeEffectNPC.SetOwnBrain(new DespawnerBrain());
+            _activeReskinNPC.UsePatternOverride = true;
+            _activeReskinNPC.SummonedFromPattern = true;
+            _activeReskinNPC.AddToWorld();
+            _activeReskinNPC.SetOwnBrain(new DespawnerBrain());
         }
 
         private bool HandleMasterpiecePattern(GamePlayer player, DbInventoryItem targetItem)

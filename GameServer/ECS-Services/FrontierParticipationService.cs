@@ -89,7 +89,7 @@ namespace DOL.GS
                 _ => 0.1
             };
 
-            awardRP = participant.Level switch
+            awardRP = participant.RealmLevel switch
             {
                 >= 70 => 1,
                 >= 60 => (int)(awardRP * 0.05),

@@ -23,6 +23,7 @@ using DOL.Database;
 using DOL.GS.PacketHandler;
 using log4net;
 using System.Reflection;
+using DOL.GS.ServerProperties;
 using DOL.Language;
 
 namespace DOL.GS
@@ -43,6 +44,9 @@ namespace DOL.GS
         #region Get Bonuses Methods
         public static int GetXPBonus(GamePlayer player)
         {
+            if (FrontierPortalService.IsPrimaryZone(player.CurrentZone) || FrontierPortalService.IsSecondaryZone(player.CurrentZone))
+                return (int)(player.CurrentZone.BonusExperience * Properties.FRONTIER_DYNAMIC_ZONE_XPMODIFIER);
+            
             return player.CurrentZone.BonusExperience;
         }
         public static int GetRPBonus(GamePlayer player)
@@ -51,6 +55,9 @@ namespace DOL.GS
         }
         public static int GetBPBonus(GamePlayer player)
         {
+            if (FrontierPortalService.IsPrimaryZone(player.CurrentZone) || FrontierPortalService.IsSecondaryZone(player.CurrentZone))
+                return player.CurrentZone.BonusBountypoints + Properties.FRONTIER_DYNAMIC_ZONE_BPBONUS;
+            
             return player.CurrentZone.BonusBountypoints;
         }
         public static int GetCoinBonus(GamePlayer player)

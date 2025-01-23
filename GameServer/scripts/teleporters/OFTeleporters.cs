@@ -847,6 +847,26 @@ namespace DOL.GS.Scripts
 
             return allowed;
         }
+
+        public override bool Interact(GamePlayer player)
+        {
+            if (!base.Interact(player) || GameRelic.IsPlayerCarryingRelic(player)) return false;
+            if (player == null)
+                return false;
+            if (player.Realm != this.Realm && player.Client.Account.PrivLevel == 1) return false;
+
+            TurnTo(player, 600);
+
+            long time = ((ReportInterval*1000) - (GameLoop.GameLoopTime - castTimer.NextTick)) / 1000;
+            long minutes = time / 60;
+            long seconds = time % 60;
+
+            SayTo(player,
+                time >= 60
+                    ? $"Hello Adventurer, our next portal ceremony starts in {minutes} min {seconds} sec."
+                    : $"Hello Adventurer, our next portal ceremony starts in {seconds} sec.");
+            return true;
+        }
     }
 
     public class MainTeleporterBrain : StandardMobBrain

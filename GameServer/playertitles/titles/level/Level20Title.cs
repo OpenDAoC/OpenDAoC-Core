@@ -23,9 +23,12 @@
  *   - Sorted
  *   - Added missing (+language support)
  */
+
 using System;
-using DOL.Language;
 using DOL.Events;
+using DOL.GS;
+using DOL.GS.PlayerTitles;
+using DOL.Language;
 
 namespace DOL.GS.PlayerTitles
 {

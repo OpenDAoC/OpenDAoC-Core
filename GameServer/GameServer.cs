@@ -293,6 +293,8 @@ namespace DOL.GS
         /// <returns>True if the server was successfully started</returns>
         public override bool Start()
 		{
+			Stopwatch stopwatch = Stopwatch.StartNew();
+
 			try
 			{
 				//Manually set ThreadPool min thread count.
@@ -549,9 +551,6 @@ namespace DOL.GS
                 WebSocketServer.Start();*/
                 log.Info($"WebSocketServer created");
 
-				if (log.IsInfoEnabled)
-					log.Info("GameServer is now open for connections!");
-
                 System.Diagnostics.Debug.WriteLine($"Auto start path {ServerProperties.Properties.AUTO_START_GAME_PATH}");
 
                 if (!string.IsNullOrEmpty(ServerProperties.Properties.AUTO_START_GAME_PATH))
@@ -576,6 +575,10 @@ namespace DOL.GS
 				}
 
 				GetPatchNotes();
+
+				if (log.IsInfoEnabled)
+					log.Info($"GameServer startup completed in {stopwatch.Elapsed.TotalSeconds:F3} seconds");
+
 				return true;
 			}
 			catch (Exception e)

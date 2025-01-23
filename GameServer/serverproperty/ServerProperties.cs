@@ -2753,6 +2753,15 @@ namespace DOL.GS.ServerProperties
 
         [ServerProperty("blackthorn", "autogroup_messaging_cooldown", "How long (in seconds) between messages to players waiting for an automatic group", 10)]
         public static int AUTOGROUP_MESSAGING_COOLDOWN;
+
+        [ServerProperty("blackthorn", "player_xp_value_multiplier", "Value multiplied against base experience value for player kills", 5.0)]
+        public static int PLAYER_XP_VALUE_MULTIPLIER;
+        
+        [ServerProperty("blackthorn", "frontier_dynamic_zone_XPmodifier", "XP modifier applied the active Frontier zones (multiplies the existing zone bonus)", 2.0)]
+        public static double FRONTIER_DYNAMIC_ZONE_XPMODIFIER;
+                
+        [ServerProperty("blackthorn", "frontier_dynamic_zone_BPbonus", "BP bonus applied the active Frontier zones (adds to the existing zone bonus)", 20)]
+        public static int FRONTIER_DYNAMIC_ZONE_BPBONUS;
         
         #region RANDOM OBJECT GENERATION
 

@@ -1823,6 +1823,30 @@ namespace DOL.GS.ServerRules
 
             }
         }
+        
+        private void AssignLootToPlayers(List<DbItemTemplate> loot, HybridDictionary XPGainerList, double totalDamage)
+        {
+            Random random = new Random();
+            foreach (var item in loot)
+            {
+                double cumulativeWeight = 0.0;
+                double randomValue = random.NextDouble() * totalDamage;
+
+                foreach (DictionaryEntry de in XPGainerList)
+                {
+                    GamePlayer player = de.Key as GamePlayer;
+                    if (player == null) continue;
+
+                    cumulativeWeight += (double)de.Value;
+                    if (randomValue <= cumulativeWeight)
+                    {
+                        player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, GameInventoryItem.Create(item));
+                        player.Out.SendMessage($"You find a {item.Name} amidst the loot!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        break;
+                    }
+                }
+            }
+        }
 
         /// <summary>
         /// Invoked on Player death and deals out
@@ -1902,15 +1926,28 @@ namespace DOL.GS.ServerRules
             List<Group> groupsToAward = new List<Group>();
             List<GamePlayer> playersToAward = new List<GamePlayer>();
             
-            
-            
             long stolenBountyDividend = 0;
-            
-            if (killedPlayer is BTPlayer {FrontierParticipant.StealableBountyPool: > 0} deadguy)
+            List<DbItemTemplate> loot = new List<DbItemTemplate>();
+            if (killedPlayer is BTPlayer deadguy)
             {
-                stolenBountyDividend = deadguy.FrontierParticipant.StealableBountyPool/2;
-                deadguy.FrontierParticipant.StealableBountyPool -= stolenBountyDividend;
+                if (deadguy?.FrontierParticipant?.StealableBountyPool > 0)
+                {
+                    stolenBountyDividend = deadguy.FrontierParticipant.StealableBountyPool/2;
+                    deadguy.FrontierParticipant.StealableBountyPool -= stolenBountyDividend;    
+                }
+                
+                if (Util.Chance(10))
+                    loot.Add(PatternLootGen.GetRandomPattern(PatternLootGen.RarePatterns, "skin"));
+                if (Util.Chance(3))
+                    loot.Add(PatternLootGen.GetRandomPattern(PatternLootGen.ExceptionalPatterns, "skin"));
+                if (Util.Chance(2))
+                    loot.Add(PatternLootGen.GetRandomPattern(PatternLootGen.CommonPatterns, "glow"));
+                if (Util.Chance(1))
+                    loot.Add(PatternLootGen.GetRandomPattern(PatternLootGen.LegendaryPatterns, "skin"));
             }
+            
+            // Assign loot to players based on their contribution
+            AssignLootToPlayers(loot, XPGainerList, totalDamage);
 
             //Now deal the XP and RPs to all livings
             foreach (DictionaryEntry de in XPGainerList)
