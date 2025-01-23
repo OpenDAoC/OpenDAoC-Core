@@ -125,15 +125,28 @@ namespace DOL.GS
             }
         }
 
-/*
-        public override long GetCurrentMoney()
+        public void Advise(string msg)
         {
-            if (BlackthornUtils.IsTest && this.Level == 50)
+            Out.SendMessage(msg, eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+        }
+
+        public override bool IsWithinRadius(GameObject obj, int radius)
+        {
+            if (this.TempProperties.GetProperty<bool>("IGNORE_IS_WITHIN_RADIUS"))
             {
-                return 100000000;
+                return true;
             }
-            return base.GetCurrentMoney();
-        }*/
+            return base.IsWithinRadius(obj, radius);
+        }
+        /*
+                public override long GetCurrentMoney()
+                {
+                    if (BlackthornUtils.IsTest && this.Level == 50)
+                    {
+                        return 100000000;
+                    }
+                    return base.GetCurrentMoney();
+                }*/
         public override void Debug(string msg)
         {
             if (!IsTesting && Client.Account.Name != "gesh") return;
@@ -183,7 +196,7 @@ namespace DOL.GS
                             }
                             catch (Exception e)
                             {
-                                WebhookMessage.LogDebug($"Something went wrong giving quest {trigger.DBTrigger.ResultData}");
+                                WebhookMessage.LogError($"Something went wrong giving quest {trigger.DBTrigger.ResultData}");
                             }
                             break;
                     }

@@ -148,7 +148,7 @@ namespace DOL.GS
 		/// <param name="radius">Radius</param>
 		/// <param name="ignoreZ">Ignore Z values</param>
 		/// <returns>False if the object is null, in a different region, or outside the radius; otherwise true</returns>
-		public bool IsWithinRadius(GameObject obj, int radius)
+		public virtual bool IsWithinRadius(GameObject obj, int radius)
 		{
 			if (obj == null)
 				return false;

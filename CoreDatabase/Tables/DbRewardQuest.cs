@@ -377,7 +377,7 @@ namespace DOL.Database
     }
     public class QuestMetadata
     {
-        public byte Realm
+        public int Realm
         {
             get;
             set;

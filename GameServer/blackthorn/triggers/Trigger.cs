@@ -44,7 +44,7 @@ namespace DOL.GS
             }
             catch (Exception ex)
             {
-                WebhookMessage.LogDebug($"Failed to load PlayerPredicate for dbtrigger {DBTrigger.ObjectId}");
+                WebhookMessage.LogError($"Failed to load PlayerPredicate for dbtrigger {DBTrigger.ObjectId}");
             }
 
 
@@ -54,7 +54,7 @@ namespace DOL.GS
             }
             catch (Exception ex)
             {
-                WebhookMessage.LogDebug($"Failed to load ActionPredicate for dbtrigger {DBTrigger.ObjectId}");
+                WebhookMessage.LogError($"Failed to load ActionPredicate for dbtrigger {DBTrigger.ObjectId}");
             }
         }
     }

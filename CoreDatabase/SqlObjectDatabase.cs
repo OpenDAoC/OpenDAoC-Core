@@ -443,146 +443,6 @@ namespace DOL.Database
             return dataObjects.ToArray();
         }
 
-        protected virtual void ExecuteSelectImpl(string selectFromExpression, IEnumerable<WhereClause> whereClauseBatch, Action<IDataReader> Reader)
-        {
-            if (!whereClauseBatch.Any()) throw new ArgumentException("No parameter list was given.");
-
-            if (log.IsDebugEnabled)
-                log.DebugFormat("ExecuteSelectImpl: {0}", selectFromExpression);
-
-            bool repeat;
-            var current = 0;
-            do
-            {
-                repeat = false;
-                DbConnection conn = null;
-
-                try
-                {
-                    conn = CreateConnection(ConnectionString);
-
-                    using (var cmd = conn.CreateCommand())
-                    {
-                        try
-                        {
-                            OpenConnection(conn);
-                            long start = (DateTime.UtcNow.Ticks / 10000);
-
-                            foreach (var whereClause in whereClauseBatch.Skip(current))
-                            {
-                                cmd.CommandText = selectFromExpression + whereClause.ParameterizedText;
-                                FillSQLParameter(whereClause.Parameters, cmd.Parameters);
-                                cmd.Prepare();
-
-                                using (var reader = cmd.ExecuteReader())
-                                {
-                                    try
-                                    {
-                                        Reader(reader);
-                                    }
-                                    catch (Exception es)
-                                    {
-                                        if (log.IsWarnEnabled)
-                                            log.WarnFormat("ExecuteSelectImpl: Exception in Select Callback : {2}{0}{2}{1}", es, Environment.StackTrace, Environment.NewLine);
-                                    }
-                                    finally
-                                    {
-                                        reader.Close();
-                                    }
-                                }
-                                current++;
-                            }
-
-                            if (log.IsDebugEnabled)
-                                log.DebugFormat("ExecuteSelectImpl: SQL Select exec time {0}ms", ((DateTime.UtcNow.Ticks / 10000) - start));
-                            else if (log.IsWarnEnabled && (DateTime.UtcNow.Ticks / 10000) - start > 500)
-                                log.WarnFormat("ExecuteSelectImpl: SQL Select took {0}ms!\n{1}", ((DateTime.UtcNow.Ticks / 10000) - start), selectFromExpression);
-
-                        }
-                        catch (Exception e)
-                        {
-                            if (!HandleException(e))
-                            {
-                                if (log.IsErrorEnabled)
-                                    log.ErrorFormat("ExecuteSelectImpl: UnHandled Exception in Select Query \"{0}\"\n{1}", selectFromExpression, e);
-
-                                throw;
-                            }
-                            repeat = true;
-                        }
-                    }
-                }
-                finally
-                {
-                    if (conn != null)
-                        CloseConnection(conn);
-                }
-            }
-            while (repeat);
-        }
-
-        protected virtual void ExecuteSelectImpl(string query, Action<IDataReader> Reader)
-        {
-            if (log.IsDebugEnabled)
-                log.DebugFormat("ExecuteSelectImpl: {0}", query);
-
-            DbConnection conn = null;
-
-            try
-            {
-                conn = CreateConnection(ConnectionString);
-
-                using (var cmd = conn.CreateCommand())
-                {
-                    try
-                    {
-                        OpenConnection(conn);
-                        long start = (DateTime.UtcNow.Ticks / 10000);
-
-                        cmd.CommandText = query;
-                        cmd.Prepare();
-
-                        using (var reader = cmd.ExecuteReader())
-                        {
-                            try
-                            {
-                                Reader(reader);
-                            }
-                            catch (Exception es)
-                            {
-                                if (log.IsWarnEnabled)
-                                    log.WarnFormat("ExecuteSelectImpl: Exception in Select Callback : {2}{0}{2}{1}", es, Environment.StackTrace, Environment.NewLine);
-                            }
-                            finally
-                            {
-                                reader.Close();
-                            }
-                        }
-                        if (log.IsDebugEnabled)
-                            log.DebugFormat("ExecuteSelectImpl: SQL Select exec time {0}ms", ((DateTime.UtcNow.Ticks / 10000) - start));
-                        else if (log.IsWarnEnabled && (DateTime.UtcNow.Ticks / 10000) - start > 500)
-                            log.WarnFormat("ExecuteSelectImpl: SQL Select took {0}ms!\n{1}", ((DateTime.UtcNow.Ticks / 10000) - start), query);
-
-                    }
-                    catch (Exception e)
-                    {
-                        if (!HandleException(e))
-                        {
-                            if (log.IsErrorEnabled)
-                                log.ErrorFormat("ExecuteSelectImpl: UnHandled Exception in Select Query \"{0}\"\n{1}", query, e);
-
-                            throw;
-                        }
-                    }
-                }
-            }
-            finally
-            {
-                if (conn != null)
-                    CloseConnection(conn);
-            }
-        }
-
         private void FillQueryResultList(IDataReader reader, DataTableHandler tableHandler, ElementBinding[] columns, ElementBinding primary, List<IList<DataObject>> resultList)
         {
             var list = new List<DataObject>();
@@ -687,6 +547,8 @@ namespace DOL.Database
         public abstract EConnectionType ConnectionType {	get; }
         #endregion
 
+
+        public static bool DISABLE_PREPARED_STATEMENTS = true;
         #region Table Implementation
         /// <summary>
         /// Check for Table Existence, Create or Alter accordingly
@@ -696,6 +558,71 @@ namespace DOL.Database
         #endregion
 
         #region Select Implementation
+        protected virtual void ExecuteSelectImpl(string query, Action<IDataReader> Reader)
+        {
+            if (log.IsDebugEnabled)
+                log.DebugFormat("ExecuteSelectImpl: {0}", query);
+
+            DbConnection conn = null;
+
+            try
+            {
+                conn = CreateConnection(ConnectionString);
+
+                using (var cmd = conn.CreateCommand())
+                {
+                    try
+                    {
+                        OpenConnection(conn);
+                        long start = (DateTime.UtcNow.Ticks / 10000);
+
+                        cmd.CommandText = query;
+                        if (!DISABLE_PREPARED_STATEMENTS)
+                        {
+                            cmd.Prepare();
+                        }
+
+                        using (var reader = cmd.ExecuteReader())
+                        {
+                            try
+                            {
+                                Reader(reader);
+                            }
+                            catch (Exception es)
+                            {
+                                if (log.IsWarnEnabled)
+                                    log.WarnFormat("ExecuteSelectImpl: Exception in Select Callback : {2}{0}{2}{1}", es, Environment.StackTrace, Environment.NewLine);
+                            }
+                            finally
+                            {
+                                reader.Close();
+                            }
+                        }
+                        if (log.IsDebugEnabled)
+                            log.DebugFormat("ExecuteSelectImpl: SQL Select exec time {0}ms", ((DateTime.UtcNow.Ticks / 10000) - start));
+                        else if (log.IsWarnEnabled && (DateTime.UtcNow.Ticks / 10000) - start > 500)
+                            log.WarnFormat("ExecuteSelectImpl: SQL Select took {0}ms!\n{1}", ((DateTime.UtcNow.Ticks / 10000) - start), query);
+
+                    }
+                    catch (Exception e)
+                    {
+                        if (!HandleException(e))
+                        {
+                            if (log.IsErrorEnabled)
+                                log.ErrorFormat("ExecuteSelectImpl: UnHandled Exception in Select Query \"{0}\"\n{1}", query, e);
+
+                            throw;
+                        }
+                    }
+                }
+            }
+            finally
+            {
+                if (conn != null)
+                    CloseConnection(conn);
+            }
+        }
+        
         protected virtual void ExecuteSelectImpl(string SQLCommand, IEnumerable<IEnumerable<QueryParameter>> parameters, Action<IDataReader> Reader)
         {
             if (log.IsDebugEnabled)
@@ -727,7 +654,10 @@ namespace DOL.Database
                             {
                                 cmd.CommandText = SQLCommand;
                                 FillSQLParameter(parameter, cmd.Parameters);
-                                cmd.Prepare();
+                                if (!DISABLE_PREPARED_STATEMENTS)
+                                {
+                                    cmd.Prepare();
+                                }
 
                                 using (var reader = cmd.ExecuteReader())
                                 {
@@ -771,6 +701,81 @@ namespace DOL.Database
                 {
                     if (conn != null)
                         CloseConnection(conn);
+                }
+            }
+            while (repeat);
+        }
+
+        protected virtual void ExecuteSelectImpl(string selectFromExpression, IEnumerable<WhereClause> whereClauseBatch, Action<IDataReader> Reader)
+        {
+            if (!whereClauseBatch.Any()) throw new ArgumentException("No parameter list was given.");
+
+            if (log.IsDebugEnabled)
+                log.DebugFormat("ExecuteSelectImpl: {0}", selectFromExpression);
+
+            bool repeat;
+            var current = 0;
+            do
+            {
+                repeat = false;
+                var conn = CreateConnection(ConnectionString);
+
+                using (var cmd = conn.CreateCommand())
+                {
+                    try
+                    {
+                        OpenConnection(conn);
+                        long start = (DateTime.UtcNow.Ticks / 10000);
+
+                        foreach (var whereClause in whereClauseBatch.Skip(current))
+                        {
+                            cmd.CommandText = selectFromExpression + whereClause.ParameterizedText;
+                            FillSQLParameter(whereClause.Parameters, cmd.Parameters);
+                            if (!DISABLE_PREPARED_STATEMENTS)
+                            {
+                                cmd.Prepare();
+                            }
+
+                            using (var reader = cmd.ExecuteReader())
+                            {
+                                try
+                                {
+                                    Reader(reader);
+                                }
+                                catch (Exception es)
+                                {
+                                    if (log.IsWarnEnabled)
+                                        log.WarnFormat("ExecuteSelectImpl: Exception in Select Callback : {2}{0}{2}{1}", es, Environment.StackTrace, Environment.NewLine);
+                                }
+                                finally
+                                {
+                                    reader.Close();
+                                }
+                            }
+                            current++;
+                        }
+
+                        if (log.IsDebugEnabled)
+                            log.DebugFormat("ExecuteSelectImpl: SQL Select exec time {0}ms", ((DateTime.UtcNow.Ticks / 10000) - start));
+                        else if (log.IsWarnEnabled && (DateTime.UtcNow.Ticks / 10000) - start > 500)
+                            log.WarnFormat("ExecuteSelectImpl: SQL Select took {0}ms!\n{1}", ((DateTime.UtcNow.Ticks / 10000) - start), selectFromExpression);
+
+                    }
+                    catch (Exception e)
+                    {
+                        if (!HandleException(e))
+                        {
+                            if (log.IsErrorEnabled)
+                                log.ErrorFormat("ExecuteSelectImpl: UnHandled Exception in Select Query \"{0}\"\n{1}", selectFromExpression, e);
+
+                            throw;
+                        }
+                        repeat = true;
+                    }
+                    finally
+                    {
+                        CloseConnection(conn);
+                    }
                 }
             }
             while (repeat);
@@ -872,7 +877,10 @@ namespace DOL.Database
                             foreach (var parameter in parameters.Skip(current))
                             {
                                 FillSQLParameter(parameter, cmd.Parameters);
-                                cmd.Prepare();
+                                if (!DISABLE_PREPARED_STATEMENTS)
+                                {
+                                    cmd.Prepare();
+                                }
 
                                 var result = -1;
                                 try
