@@ -198,8 +198,16 @@ namespace DOL.GS.Commands
                     return;
                 }
 
-                _player.GamePlayerQuitEventHandler += OnPlayerQuit;
-                _player.Quit(player.CurrentRegion.IsCapitalCity);
+                _player.GamePlayerQuit += OnPlayerQuit;
+                _player.GamePlayerQuitCancelled += OnPlayerQuitCancelled;
+
+                if (player.CurrentRegion.IsCapitalCity)
+                {
+                    ServiceUtils.KickPlayerToCharScreen(_player);
+                    return;
+                }
+
+                _player.Quit(false);
             }
 
             /// <summary>
@@ -214,7 +222,7 @@ namespace DOL.GS.Commands
                     return;
                 }
 
-                _player.GamePlayerQuitEventHandler -= OnPlayerQuit;
+                _player.GamePlayerQuit -= OnPlayerQuit;
 
                 // Disable the current active spec
                 DBSpec currentActiveSpec = _player.Specs.Where(s => s.Active).FirstOrDefault();
@@ -230,6 +238,17 @@ namespace DOL.GS.Commands
 
                 // Save the changes
                 GameServer.Database.SaveObject(_player.Specs);
+            }
+
+            /// <summary>
+            /// Remove the GamePlayerQuitEventHandler if the player aborts quitting
+            /// </summary>
+            /// <param name="sender">The player which wanted to quit</param>
+            /// <param name="e"></param>
+            /// <exception cref="NotImplementedException"></exception>
+            private void OnPlayerQuitCancelled(object sender, EventArgs e)
+            {
+                _player.GamePlayerQuit -= OnPlayerQuit;
             }
         }
     }

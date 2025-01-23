@@ -919,6 +919,10 @@ namespace DOL.GS
             }
         }
 
+        protected QuitTimer _quitTimer;
+        public event EventHandler<GamePlayerEvent> GamePlayerQuit;
+        public event EventHandler<EventArgs> GamePlayerQuitCancelled;
+
         private int OnQuitTimerEnd()
         {
             _quitTimer = null;
@@ -926,7 +930,15 @@ namespace DOL.GS
             return 0;
         }
 
-        protected QuitTimer _quitTimer;
+        private void OnGamePlayerQuit()
+        {
+            this.GamePlayerQuit?.Invoke(this, GamePlayerEvent.Quit);
+        }
+
+        private void OnGamePlayerQuitCancelled()
+        {
+            this.GamePlayerQuitCancelled?.Invoke(this, EventArgs.Empty);
+        }
 
         #endregion
 
@@ -1208,13 +1220,6 @@ namespace DOL.GS
             }
 
             return true;
-        }
-
-        public event EventHandler<GamePlayerEvent> GamePlayerQuitEventHandler;
-
-        private void OnGamePlayerQuit()
-        {
-            this.GamePlayerQuitEventHandler?.Invoke(this, GamePlayerEvent.Quit);
         }
 
         public class LinkDeathTimer : ECSGameTimerWrapperBase
