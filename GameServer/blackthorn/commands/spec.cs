@@ -86,7 +86,7 @@ namespace DOL.GS.Commands
                 return;
             }
 
-            SendMessage(player, $"Your active spec is #{activeSpec.SpecNumber}:\n{FormatSerializedSpec(player, activeSpec.SerializedSpecs)}");
+            SendMessage(player, $"Your active spec is #{activeSpec.SpecId}:\n{FormatSerializedSpec(player, activeSpec.SerializedSpecs)}");
         }
 
         /// <summary>
@@ -97,7 +97,7 @@ namespace DOL.GS.Commands
         private void ShowSpec(BTPlayer player, int specId)
         {
 
-            DBSpec spec = player.Specs.Where(s => s.SpecNumber == specId).FirstOrDefault();
+            DBSpec spec = player.Specs.Where(s => s.SpecId == specId).FirstOrDefault();
 
             if (spec == null)
             {
@@ -116,7 +116,7 @@ namespace DOL.GS.Commands
         private void ActivateSpec(BTPlayer player, int newSpecId)
         {
             // Check if the spec exists
-            DBSpec newSpec = player.Specs.Where(s => s.SpecNumber == newSpecId).FirstOrDefault();
+            DBSpec newSpec = player.Specs.Where(s => s.SpecId == newSpecId).FirstOrDefault();
 
             if (newSpec == null)
             {
@@ -124,7 +124,7 @@ namespace DOL.GS.Commands
                 return;
             }
 
-            bool isSpecAlreadyActive = player.Specs.Any(s => s.Active && s.SpecNumber == newSpecId);
+            bool isSpecAlreadyActive = player.Specs.Any(s => s.Active && s.SpecId == newSpecId);
 
             if (isSpecAlreadyActive)
             {
@@ -230,7 +230,7 @@ namespace DOL.GS.Commands
                 currentActiveSpec.Dirty = true;
 
                 // Activate the new spec
-                DBSpec newSpec = _player.Specs.Where(s => s.SpecNumber == _newSpecId).FirstOrDefault();
+                DBSpec newSpec = _player.Specs.Where(s => s.SpecId == _newSpecId).FirstOrDefault();
                 newSpec.Active = true;
                 newSpec.Dirty = true;
 

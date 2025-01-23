@@ -571,7 +571,7 @@ namespace DOL.GS
                             DOLCharacters_ID = this.DBCharacter.ObjectId,
                             SerializedSpecs = this.DBCharacter.SerializedSpecs,
                             Active = true,
-                            SpecNumber = 1,
+                            SpecId = 1,
                         };
 
                         _specs.Add(spec);
