@@ -70,7 +70,7 @@ namespace DOL.GS
 
         public static void Debug(string msg)
         {
-            Console.WriteLine(msg);
+            //Console.WriteLine(msg);
         }
 
         public static void Error(string msg)
