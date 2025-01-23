@@ -140,23 +140,23 @@ namespace DOL.GS
 			}
 		}
 
-		public virtual void OnPlayerBuy(GamePlayer player, int item_slot, int pagenumber, int number, bool ignoreRangeRequirement = false)
+		public virtual bool OnPlayerBuy(GamePlayer player, int item_slot, int pagenumber, int number, bool ignoreRangeRequirement = false)
 		{
 			//Get the template
 			int slotnumber = item_slot % MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS;
 
 			DbItemTemplate template = this.TradeItems.GetItem(pagenumber, (eMerchantWindowSlot)slotnumber);
-			if (template == null) return;
+			if (template == null) return false;
 
 			//Calculate the amout of items
 			int amountToBuy = number;
 			if (template.PackSize > 0)
 				amountToBuy *= template.PackSize;
 
-			if (amountToBuy <= 0) return;
+			if (amountToBuy <= 0) return false;
 
-			//Calculate the value of items
-			long totalValue = number * template.Price;
+            //Calculate the value of items
+            long totalValue = number * template.Price;
 
 			lock (player.Inventory.Lock)
 			{
@@ -164,19 +164,19 @@ namespace DOL.GS
 				if (player.GetCurrentMoney() < totalValue)
 				{
 					player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameMerchant.OnPlayerBuy.YouNeed", Money.GetString(totalValue)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-					return;
+                    return false;
 				}
 
 				if (!ignoreRangeRequirement && !this.IsWithinRadius(player, GS.ServerProperties.Properties.WORLD_PICKUP_DISTANCE)) // tested
 				{
 					player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameMerchant.OnPlayerSell.TooFarAway", GetName(0, true)), eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
-					return;
+                    return false;
 				}
 
 				if (!player.Inventory.AddTemplate(GameInventoryItem.Create(template), amountToBuy, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
 				{
 					player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameMerchant.OnPlayerBuy.NotInventorySpace"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-					return;
+                    return false;
 				}
 				InventoryLogging.LogInventoryAction(this, player, eInventoryActionType.Merchant, template, amountToBuy);
 				//Generate the buy message
@@ -193,6 +193,7 @@ namespace DOL.GS
 				}
 				InventoryLogging.LogInventoryAction(player, this, eInventoryActionType.Merchant, totalValue);
 			}
+			return true;
 		}
 
 

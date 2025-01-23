@@ -107,9 +107,11 @@ namespace DOL.GS
                                         });
                                         return;
                                     }
-                                    merchant.OnPlayerBuy(player, i, page, ingredient.count, true);
-                                    Console.WriteLine($"Bought!");
-                                    ingredient.count = 0;
+                                    if (merchant.OnPlayerBuy(player, i, page, ingredient.count, true))
+                                    {
+                                        Console.WriteLine($"Bought!");
+                                        ingredient.count = 0;
+                                    }
                                 }
                             }
                         }
