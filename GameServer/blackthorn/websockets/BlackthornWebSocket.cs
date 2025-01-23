@@ -28,6 +28,9 @@ namespace BlackthornLauncher
         {
             };
 
+        public static ConcurrentDictionary<string, BTPlayer> TokenXPlayer = new ConcurrentDictionary<string, BTPlayer>()
+        {
+        };
         public static string GetAccountToken(string accountName)
         {
             Console.WriteLine($"AccountTokens {AccountTokens.Count}");
@@ -46,10 +49,27 @@ namespace BlackthornLauncher
         }
         public static BTPlayer GetPlayerFromToken(string token)
         {
+            BTPlayer tokenPlayer;
+            TokenXPlayer.TryGetValue(token, out tokenPlayer);
+            if (tokenPlayer != null)
+            {
+                if (tokenPlayer.Client == null || tokenPlayer.Client.ClientState != GameClient.eClientState.Playing)
+                {
+                    TokenXPlayer.TryRemove(token, out tokenPlayer);
+                } else
+                {
+                    Console.WriteLine($"Returning player from cache");
+                    return tokenPlayer;
+                }
+            }
             foreach (var player in ClientService.GetPlayers())
             {
                 string playerToken = GetPlayerToken(player);
-                if (playerToken != null && playerToken == token) return player as BTPlayer;
+                if (playerToken != null && playerToken == token)
+                {
+                    TokenXPlayer.TryAdd(token, player as BTPlayer);
+                    return player as BTPlayer;
+                }
             }
             return null;
         }

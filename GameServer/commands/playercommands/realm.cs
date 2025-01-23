@@ -167,23 +167,17 @@ namespace DOL.GS.Commands
             {
                 var portals = FrontierPortalService.NextTick - GameLoop.GameLoopTime;
                 realmInfo.Add($"\nNext frontier check in {TimeSpan.FromMilliseconds(portals).Minutes}m {TimeSpan.FromMilliseconds(portals).Seconds}s");
-                realmInfo.Add("\nCurrently available reinforcement location:");
-
-                string message = client.Player.Realm switch
-                {
-                    eRealm.Albion => FrontierPortalService.AlbPrimaryActive ? "Primary Frontier - Hadrian's Wall" :
-                        FrontierPortalService.AlbSecondaryActive ? "Secondary Frontier - Pennine Mountains" :
-                        "The forces of Hibernia and Midgard have overrun the frontiers of Albion and no reinforcement is available.",
-                    eRealm.Midgard => FrontierPortalService.MidPrimaryActive ? "Primary Frontier - Odin's Gate" :
-                        FrontierPortalService.MidSecondaryActive ? "Secondary Frontier - Jamtland Mountains" :
-                        "The forces of Albion and Hibernia have overrun the frontiers of Midgard and no reinforcement is available.",
-                    eRealm.Hibernia => FrontierPortalService.HibPrimaryActive ? "Primary Frontier - Emain Macha" :
-                        FrontierPortalService.HibSecondaryActive ? "Secondary Frontier - Breifine" :
-                        "The forces of Albion and Midgard have overrun the frontiers of Hibernia and no reinforcement is available.",
-                    _ => "None. How did you even get here?"
-                };
-
-                realmInfo.Add(message);
+                realmInfo.Add("\nCurrently available reinforcement location:\n");
+                
+                realmInfo.Add("Albion: " + (FrontierPortalService.AlbPrimaryActive ? "Hadrian's Wall (Primary)" :
+                    FrontierPortalService.AlbSecondaryActive ? "Pennine Mountains (Secondary)" :
+                    "The forces of Hibernia and Midgard have overrun the frontiers of Albion and no reinforcement is available."));
+                realmInfo.Add("Midgard: " + (FrontierPortalService.MidPrimaryActive ? "Odin's Gate (Primary)" :
+                        FrontierPortalService.MidSecondaryActive ? "Jamtland Mountains (Secondary)" :
+                        "The forces of Albion and Hibernia have overrun the frontiers of Midgard and no reinforcement is available."));
+                realmInfo.Add("Hibernia: " + (FrontierPortalService.HibPrimaryActive ? "Emain Macha (Primary)" :
+                        FrontierPortalService.HibSecondaryActive ? "Breifine (Secondary)" :
+                        "The forces of Albion and Midgard have overrun the frontiers of Hibernia and no reinforcement is available."));
             }
 
             realmInfo.Add(" ");

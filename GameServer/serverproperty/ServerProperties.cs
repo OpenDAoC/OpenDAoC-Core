@@ -2748,6 +2748,12 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "frontier_participation_award_interval", "Interval (in minutes) for awarding active participants", 5)]
         public static int FRONTIER_PARTICIPATION_AWARD_INTERVAL;
         
+        [ServerProperty("blackthorn", "autogroup_formation_interval", "How long (in seconds) between attempts to place players waiting for an automatic group", 10)]
+        public static int AUTOGROUP_FORMATION_INTERVAL;
+
+        [ServerProperty("blackthorn", "autogroup_messaging_cooldown", "How long (in seconds) between messages to players waiting for an automatic group", 10)]
+        public static int AUTOGROUP_MESSAGING_COOLDOWN;
+        
         #region RANDOM OBJECT GENERATION
 
         [ServerProperty("atlas_rog", "rog_toa_item_chance", "chance of generating an object with TOA stats (in %)", 0)]

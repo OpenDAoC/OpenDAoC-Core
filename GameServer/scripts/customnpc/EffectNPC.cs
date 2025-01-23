@@ -5,6 +5,8 @@ using DOL.GS.PacketHandler;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using System.Collections;
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace DOL.GS
@@ -26,7 +28,9 @@ namespace DOL.GS
         public string DisplayedItem = "EffectDisplay";
         public string TempEffectId = "TempEffectID";
         public string TempColorId = "TempColorID";
+        public string PatternToUseForGlows = "PatternToUseForGlows";
         private string _currencyID = ServerProperties.Properties.ALT_CURRENCY_ID;
+        public bool UsePatternOverride = false;
 
         public override bool AddToWorld()
         {
@@ -109,7 +113,7 @@ namespace DOL.GS
                     int slot = item.Item_Type;
                     int model = item.Model;
                     int damageType = item.Type_Damage;
-                    int[] specialSpearModels = { 332, 657, 934, 936, 937, 3819 };
+                    int[] specialSpearModels = [332, 657, 934, 936, 937, 3819];
 
                     switch (weaponType, slot, damageType)
                     {
@@ -122,10 +126,10 @@ namespace DOL.GS
                         case ((int)eObjectType.SlashingWeapon, (int)eInventorySlot.RightHandWeapon, _) when model != 2:
 
                             SendReply(player,
-                            "Choose a glow effect type: \n" +
-                            "[linear glow effects] \n" +
-                            "[compact glow effects] \n" +
-                            "[short glow effects] \n");
+                                "Choose a glow effect type: \n" +
+                                "[linear glow effects] \n" +
+                                "[compact glow effects] \n" +
+                                "[short glow effects] \n");
 
                             break;
 
@@ -249,19 +253,19 @@ namespace DOL.GS
 
                         case ((int)eObjectType.Shield, _, _):
                             SendReply(player,
-                               "Choose a weapon effect: \n" +
-                               "[crush - arcing halo] \n" +
-                               "[crush - center arcing] \n" +
-                               "[crush - smaller arcing halo] \n" +
-                               "[crush - hot orange core glow] \n" +
-                               "[crush - orange aura] \n" +
-                               "[crush - subtle aura with sparks] \n" +
-                               "[crush - yellow flame] \n" +
-                               "[crush - mana flame] \n" +
-                               "[crush - hot green glow] \n" +
-                               "[crush - hot red glow] \n" +
-                               "[crush - hot purple glow] \n" +
-                               "[crush - cold vapor] \n");
+                                "Choose a weapon effect: \n" +
+                                "[crush - arcing halo] \n" +
+                                "[crush - center arcing] \n" +
+                                "[crush - smaller arcing halo] \n" +
+                                "[crush - hot orange core glow] \n" +
+                                "[crush - orange aura] \n" +
+                                "[crush - subtle aura with sparks] \n" +
+                                "[crush - yellow flame] \n" +
+                                "[crush - mana flame] \n" +
+                                "[crush - hot green glow] \n" +
+                                "[crush - hot red glow] \n" +
+                                "[crush - hot purple glow] \n" +
+                                "[crush - cold vapor] \n");
                             break;
 
 
@@ -344,47 +348,47 @@ namespace DOL.GS
                         case (_, _, _) when model == 847:
 
                             SendReply(player,
-                               "Choose a weapon effect: \n" +
-                               "[hammer - red aura] \n" +
-                               "[hammer - fiery glow] \n" +
-                               "[hammer - more intense fiery glow] \n" +
-                               "[hammer - flaming] \n" +
-                               "[hammer - torchlike flaming] \n" +
-                               "[hammer - silvery glow] \n" +
-                               "[hammer - purple glow] \n" +
-                               "[hammer - blue aura] \n" +
-                               "[hammer - blue glow] \n" +
-                               "[hammer - arcs from head to handle] \n" +
-                               "[crush - arcing halo] \n" +
-                               "[crush - center arcing] \n" +
-                               "[crush - smaller arcing halo] \n" +
-                               "[crush - hot orange core glow] \n" +
-                               "[crush - orange aura] \n" +
-                               "[crush - subtle aura with sparks] \n" +
-                               "[crush - yellow flame] \n" +
-                               "[crush - mana flame] \n" +
-                               "[crush - hot green glow] \n" +
-                               "[crush - hot red glow] \n" +
-                               "[crush - hot purple glow] \n" +
-                               "[crush - cold vapor] \n" +
-                               "[axe - slow orange flame with sparks] \n" +
-                               "[axe - fiery/trailing flame] \n" +
-                               "[shortsword - propane flame] \n" +
-                               "[shortsword - orange flame with sparks] \n" +
-                               "[shortsword - blue aura with twinkles] \n" +
-                               "[shortsword - green cloud with bubbles] \n" +
-                               "[shortsword - red aura with blood bubbles] \n" +
-                               "[shortsword - evil green glow] \n" +
-                               "[shortsword - black glow] \n" +
-                               "[lugged spear - blue glow] \n" +
-                               "[lugged spear - hot blue glow] \n" +
-                               "[lugged spear - cold with twinkles] \n" +
-                               "[lugged spear - electric arcing] \n" +
-                               "[lugged spear - hot yellow flame] \n" +
-                               "[lugged spear - orange flame with sparks] \n" +
-                               "[lugged spear - orange to purple flame] \n" +
-                               "[lugged spear - hot purple flame] \n" +
-                               "[lugged spear - silvery glow] \n");
+                                "Choose a weapon effect: \n" +
+                                "[hammer - red aura] \n" +
+                                "[hammer - fiery glow] \n" +
+                                "[hammer - more intense fiery glow] \n" +
+                                "[hammer - flaming] \n" +
+                                "[hammer - torchlike flaming] \n" +
+                                "[hammer - silvery glow] \n" +
+                                "[hammer - purple glow] \n" +
+                                "[hammer - blue aura] \n" +
+                                "[hammer - blue glow] \n" +
+                                "[hammer - arcs from head to handle] \n" +
+                                "[crush - arcing halo] \n" +
+                                "[crush - center arcing] \n" +
+                                "[crush - smaller arcing halo] \n" +
+                                "[crush - hot orange core glow] \n" +
+                                "[crush - orange aura] \n" +
+                                "[crush - subtle aura with sparks] \n" +
+                                "[crush - yellow flame] \n" +
+                                "[crush - mana flame] \n" +
+                                "[crush - hot green glow] \n" +
+                                "[crush - hot red glow] \n" +
+                                "[crush - hot purple glow] \n" +
+                                "[crush - cold vapor] \n" +
+                                "[axe - slow orange flame with sparks] \n" +
+                                "[axe - fiery/trailing flame] \n" +
+                                "[shortsword - propane flame] \n" +
+                                "[shortsword - orange flame with sparks] \n" +
+                                "[shortsword - blue aura with twinkles] \n" +
+                                "[shortsword - green cloud with bubbles] \n" +
+                                "[shortsword - red aura with blood bubbles] \n" +
+                                "[shortsword - evil green glow] \n" +
+                                "[shortsword - black glow] \n" +
+                                "[lugged spear - blue glow] \n" +
+                                "[lugged spear - hot blue glow] \n" +
+                                "[lugged spear - cold with twinkles] \n" +
+                                "[lugged spear - electric arcing] \n" +
+                                "[lugged spear - hot yellow flame] \n" +
+                                "[lugged spear - orange flame with sparks] \n" +
+                                "[lugged spear - orange to purple flame] \n" +
+                                "[lugged spear - hot purple flame] \n" +
+                                "[lugged spear - silvery glow] \n");
                             break;
 
                         case ((int)eObjectType.Spear, _, _) when model != 3659 || model != 3819 || model != 657 || model != 332:
@@ -401,21 +405,21 @@ namespace DOL.GS
                         case (_, _, _) when model == 3659:
 
                             SendReply(player,
-                               "Choose a weapon effect:  \n" +
-                               "[linear spear glow effects] \n" +
-                               "[compact spear glow effects] \n" +
-                               "[short glow effects] \n" +
-                               "[staff glow effects] \n");
+                                "Choose a weapon effect:  \n" +
+                                "[linear spear glow effects] \n" +
+                                "[compact spear glow effects] \n" +
+                                "[short glow effects] \n" +
+                                "[staff glow effects] \n");
                             break;
 
                         case (_, _, _) when Array.Exists(specialSpearModels, element => element == model):
 
                             SendReply(player,
-                               "Choose a weapon effect:  \n" +
-                               "[linear glow effects] \n" +
-                               "[compact spear glow effects] \n" +
-                               "[short glow effects] \n" +
-                               "[staff glow effects] \n");
+                                "Choose a weapon effect:  \n" +
+                                "[linear glow effects] \n" +
+                                "[compact spear glow effects] \n" +
+                                "[short glow effects] \n" +
+                                "[staff glow effects] \n");
                             break;
 
                         default:
@@ -431,148 +435,148 @@ namespace DOL.GS
                 // linear longsword and greatsword glows
                 case "linear glow effects":
                     SendReply(player,
-                                "[longsword - propane-style flame] \n" +
-                                "[longsword - regular flame] \n" +
-                                "[longsword - orange flame] \n" +
-                                "[longsword - rising flame] \n" +
-                                "[longsword - flame with smoke] \n" +
-                                "[longsword - flame with sparks] \n" +
-                                "[longsword - hot glow] \n" +
-                                "[longsword - hot aura] \n" +
-                                "[longsword - blue aura] \n" +
-                                "[longsword - hot blue glow] \n" +
-                                "[longsword - hot gold glow] \n" +
-                                "[longsword - hot red glow] \n" +
-                                "[longsword - red aura] \n" +
-                                "[longsword - cold aura with sparkles] \n" +
-                                "[longsword - cold aura with vapor] \n" +
-                                "[longsword - hilt wavering blue beam] \n" +
-                                "[longsword - hilt wavering green beam] \n" +
-                                "[longsword - hilt wavering red beam] \n" +
-                                "[longsword - hilt red/blue beam] \n" +
-                                "[longsword - hilt purple beam] \n" +
-                                "[gr sword - yellow flames] \n" +
-                                "[gr sword - orange flames] \n" +
-                                "[gr sword - fire with smoke] \n" +
-                                "[gr sword - fire with sparks] \n" +
-                                "[gr - blue glow with sparkles] \n" +
-                                "[gr - blue aura with cold vapor] \n" +
-                                "[gr - icy blue glow] \n" +
-                                "[gr - red aura] \n" +
-                                "[gr - strong crimson glow] \n" +
-                                "[gr - white core red glow] \n" +
-                                "[gr - silvery/white glow] \n" +
-                                "[gr - gold/yellow glow] \n" +
-                                "[gr - hot green glow] \n");
+                        "[longsword - propane-style flame] \n" +
+                        "[longsword - regular flame] \n" +
+                        "[longsword - orange flame] \n" +
+                        "[longsword - rising flame] \n" +
+                        "[longsword - flame with smoke] \n" +
+                        "[longsword - flame with sparks] \n" +
+                        "[longsword - hot glow] \n" +
+                        "[longsword - hot aura] \n" +
+                        "[longsword - blue aura] \n" +
+                        "[longsword - hot blue glow] \n" +
+                        "[longsword - hot gold glow] \n" +
+                        "[longsword - hot red glow] \n" +
+                        "[longsword - red aura] \n" +
+                        "[longsword - cold aura with sparkles] \n" +
+                        "[longsword - cold aura with vapor] \n" +
+                        "[longsword - hilt wavering blue beam] \n" +
+                        "[longsword - hilt wavering green beam] \n" +
+                        "[longsword - hilt wavering red beam] \n" +
+                        "[longsword - hilt red/blue beam] \n" +
+                        "[longsword - hilt purple beam] \n" +
+                        "[gr sword - yellow flames] \n" +
+                        "[gr sword - orange flames] \n" +
+                        "[gr sword - fire with smoke] \n" +
+                        "[gr sword - fire with sparks] \n" +
+                        "[gr - blue glow with sparkles] \n" +
+                        "[gr - blue aura with cold vapor] \n" +
+                        "[gr - icy blue glow] \n" +
+                        "[gr - red aura] \n" +
+                        "[gr - strong crimson glow] \n" +
+                        "[gr - white core red glow] \n" +
+                        "[gr - silvery/white glow] \n" +
+                        "[gr - gold/yellow glow] \n" +
+                        "[gr - hot green glow] \n");
                     break;
 
                 // linear sword glows without beam glow effects
                 case "linear spear glow effects":
                     SendReply(player,
-                                "[longsword - propane-style flame] \n" +
-                                "[longsword - regular flame] \n" +
-                                "[longsword - orange flame] \n" +
-                                "[longsword - rising flame] \n" +
-                                "[longsword - flame with smoke] \n" +
-                                "[longsword - flame with sparks] \n" +
-                                "[longsword - hot glow] \n" +
-                                "[longsword - hot aura] \n" +
-                                "[longsword - blue aura] \n" +
-                                "[longsword - hot blue glow] \n" +
-                                "[longsword - hot gold glow] \n" +
-                                "[longsword - hot red glow] \n" +
-                                "[longsword - red aura] \n" +
-                                "[longsword - cold aura with sparkles] \n" +
-                                "[longsword - cold aura with vapor] \n" +
-                                "[gr sword - yellow flames] \n" +
-                                "[gr sword - orange flames] \n" +
-                                "[gr sword - fire with smoke] \n" +
-                                "[gr sword - fire with sparks] \n" +
-                                "[gr - blue glow with sparkles] \n" +
-                                "[gr - blue aura with cold vapor] \n" +
-                                "[gr - icy blue glow] \n" +
-                                "[gr - red aura] \n" +
-                                "[gr - strong crimson glow] \n" +
-                                "[gr - white core red glow] \n" +
-                                "[gr - silvery/white glow] \n" +
-                                "[gr - gold/yellow glow] \n" +
-                                "[gr - hot green glow] \n");
+                        "[longsword - propane-style flame] \n" +
+                        "[longsword - regular flame] \n" +
+                        "[longsword - orange flame] \n" +
+                        "[longsword - rising flame] \n" +
+                        "[longsword - flame with smoke] \n" +
+                        "[longsword - flame with sparks] \n" +
+                        "[longsword - hot glow] \n" +
+                        "[longsword - hot aura] \n" +
+                        "[longsword - blue aura] \n" +
+                        "[longsword - hot blue glow] \n" +
+                        "[longsword - hot gold glow] \n" +
+                        "[longsword - hot red glow] \n" +
+                        "[longsword - red aura] \n" +
+                        "[longsword - cold aura with sparkles] \n" +
+                        "[longsword - cold aura with vapor] \n" +
+                        "[gr sword - yellow flames] \n" +
+                        "[gr sword - orange flames] \n" +
+                        "[gr sword - fire with smoke] \n" +
+                        "[gr sword - fire with sparks] \n" +
+                        "[gr - blue glow with sparkles] \n" +
+                        "[gr - blue aura with cold vapor] \n" +
+                        "[gr - icy blue glow] \n" +
+                        "[gr - red aura] \n" +
+                        "[gr - strong crimson glow] \n" +
+                        "[gr - white core red glow] \n" +
+                        "[gr - silvery/white glow] \n" +
+                        "[gr - gold/yellow glow] \n" +
+                        "[gr - hot green glow] \n");
                     break;
 
                 // mace glows + electric arcs
                 case "compact glow effects":
                     SendReply(player,
-                                "[hammer - arcs from head to handle] \n" +
-                                "[crush - arcing halo] \n" +
-                                "[crush - center arcing] \n" +
-                                "[crush - smaller arcing halo] \n" +
-                                "[crush - hot orange core glow] \n" +
-                                "[crush - orange aura] \n" +
-                                "[crush - subtle aura with sparks] \n" +
-                                "[crush - yellow flame] \n" +
-                                "[crush - mana flame] \n" +
-                                "[crush - hot green glow] \n" +
-                                "[crush - hot red glow] \n" +
-                                "[crush - hot purple glow] \n" +
-                                "[crush - cold vapor] \n");
+                        "[hammer - arcs from head to handle] \n" +
+                        "[crush - arcing halo] \n" +
+                        "[crush - center arcing] \n" +
+                        "[crush - smaller arcing halo] \n" +
+                        "[crush - hot orange core glow] \n" +
+                        "[crush - orange aura] \n" +
+                        "[crush - subtle aura with sparks] \n" +
+                        "[crush - yellow flame] \n" +
+                        "[crush - mana flame] \n" +
+                        "[crush - hot green glow] \n" +
+                        "[crush - hot red glow] \n" +
+                        "[crush - hot purple glow] \n" +
+                        "[crush - cold vapor] \n");
                     break;
 
                 // mace glows + arcs + limited axe glows
                 case "compact spear glow effects":
                     SendReply(player,
-                                "[hammer - arcs from head to handle] \n" +
-                                "[crush - arcing halo] \n" +
-                                "[crush - center arcing] \n" +
-                                "[crush - smaller arcing halo] \n" +
-                                "[crush - hot orange core glow] \n" +
-                                "[crush - orange aura] \n" +
-                                "[crush - subtle aura with sparks] \n" +
-                                "[crush - yellow flame] \n" +
-                                "[crush - mana flame] \n" +
-                                "[crush - hot green glow] \n" +
-                                "[crush - hot red glow] \n" +
-                                "[crush - hot purple glow] \n" +
-                                "[crush - cold vapor] \n" +
-                                "[axe - slow orange flame with sparks] \n" +
-                                "[axe - fiery/trailing flame] \n");
+                        "[hammer - arcs from head to handle] \n" +
+                        "[crush - arcing halo] \n" +
+                        "[crush - center arcing] \n" +
+                        "[crush - smaller arcing halo] \n" +
+                        "[crush - hot orange core glow] \n" +
+                        "[crush - orange aura] \n" +
+                        "[crush - subtle aura with sparks] \n" +
+                        "[crush - yellow flame] \n" +
+                        "[crush - mana flame] \n" +
+                        "[crush - hot green glow] \n" +
+                        "[crush - hot red glow] \n" +
+                        "[crush - hot purple glow] \n" +
+                        "[crush - cold vapor] \n" +
+                        "[axe - slow orange flame with sparks] \n" +
+                        "[axe - fiery/trailing flame] \n");
                     break;
 
                 // shortsword + spearhead glows
                 case "short glow effects":
                     SendReply(player,
-                                "[shortsword - propane flame] \n" +
-                                "[shortsword - orange flame with sparks] \n" +
-                                "[shortsword - blue aura with twinkles] \n" +
-                                "[shortsword - green cloud with bubbles] \n" +
-                                "[shortsword - red aura with blood bubbles] \n" +
-                                "[shortsword - evil green glow] \n" +
-                                "[shortsword - black glow] \n" +
-                                "[battlespear - cold with twinkles] \n" +
-                                "[battlespear - evil green aura] \n" +
-                                "[battlespear - evil red aura] \n" +
-                                "[battlespear - flaming] \n" +
-                                "[battlespear - hot gold glow] \n" +
-                                "[battlespear - hot fire glow] \n" +
-                                "[battlespear - red aura] \n" +
-                                "[lugged spear - blue glow] \n" +
-                                "[lugged spear - hot blue glow] \n" +
-                                "[lugged spear - cold with twinkles] \n" +
-                                "[lugged spear - electric arcing] \n" +
-                                "[lugged spear - hot yellow flame] \n" +
-                                "[lugged spear - orange flame with sparks] \n" +
-                                "[lugged spear - orange to purple flame] \n" +
-                                "[lugged spear - hot purple flame] \n" +
-                                "[lugged spear - silvery glow] \n");
+                        "[shortsword - propane flame] \n" +
+                        "[shortsword - orange flame with sparks] \n" +
+                        "[shortsword - blue aura with twinkles] \n" +
+                        "[shortsword - green cloud with bubbles] \n" +
+                        "[shortsword - red aura with blood bubbles] \n" +
+                        "[shortsword - evil green glow] \n" +
+                        "[shortsword - black glow] \n" +
+                        "[battlespear - cold with twinkles] \n" +
+                        "[battlespear - evil green aura] \n" +
+                        "[battlespear - evil red aura] \n" +
+                        "[battlespear - flaming] \n" +
+                        "[battlespear - hot gold glow] \n" +
+                        "[battlespear - hot fire glow] \n" +
+                        "[battlespear - red aura] \n" +
+                        "[lugged spear - blue glow] \n" +
+                        "[lugged spear - hot blue glow] \n" +
+                        "[lugged spear - cold with twinkles] \n" +
+                        "[lugged spear - electric arcing] \n" +
+                        "[lugged spear - hot yellow flame] \n" +
+                        "[lugged spear - orange flame with sparks] \n" +
+                        "[lugged spear - orange to purple flame] \n" +
+                        "[lugged spear - hot purple flame] \n" +
+                        "[lugged spear - silvery glow] \n");
                     break;
 
                 // staff glows
                 case "staff glow effects":
                     SendReply(player,
-                            "[staff - blue glow] \n" +
-                            "[staff - blue glow with twinkles] \n" +
-                            "[staff - gold glow] \n" +
-                            "[staff - gold glow with twinkles] \n" +
-                            "[staff - faint red glow] \n");
+                        "[staff - blue glow] \n" +
+                        "[staff - blue glow with twinkles] \n" +
+                        "[staff - gold glow] \n" +
+                        "[staff - gold glow with twinkles] \n" +
+                        "[staff - faint red glow] \n");
                     break;
 
                 //remove all effect
@@ -671,7 +675,7 @@ namespace DOL.GS
                 case "lugged spear - hot yellow flame": PreviewEffect(player, 85); break;
                 case "lugged spear - orange flame with sparks": PreviewEffect(player, 86); break;
                 case "lugged spear - orange to " +
-                "purple flame":
+                     "purple flame":
                     PreviewEffect(player, 87); break;
                 case "lugged spear - hot purple flame": PreviewEffect(player, 88); break;
                 case "lugged spear - silvery glow": PreviewEffect(player, 89); break;
@@ -686,29 +690,29 @@ namespace DOL.GS
 
                 case "dye":
                     SendReply(player, "Please Choose Your Type Of Color" +
-                        "[Blues], [Greens], [Reds], [Yellows], [Purples], [Violets], [Oranges], [Blacks], or [Other]");
+                                      "[Blues], [Greens], [Reds], [Yellows], [Purples], [Violets], [Oranges], [Blacks], or [Other]");
                     break;
 
                 case "Blues":
                     SendReply(player,
-                            "[Old Turquoise]\n" +
-                            "[Leather Blue] \n" +
-                            "[Blue-Green Cloth] \n" +
-                            "[Turquoise Cloth] \n" +
-                            "[Light Blue Cloth] \n" +
-                            "[Blue Cloth] \n" +
-                            "[Blue-Violet Cloth] \n" +
-                            "[Blue Metal] \n" +
-                            "[Blue 1] \n" +
-                            "[Blue 2] \n" +
-                            "[Blue 3] \n" +
-                            "[Blue 4] \n" +
-                            "[Turquoise 1] \n" +
-                            "[Turquoise 2] \n" +
-                            "[Turquoise 3] \n" +
-                            "[Teal 1] \n" +
-                            "[Teal 2] \n" +
-                            "[Teal 3] \n");
+                        "[Old Turquoise]\n" +
+                        "[Leather Blue] \n" +
+                        "[Blue-Green Cloth] \n" +
+                        "[Turquoise Cloth] \n" +
+                        "[Light Blue Cloth] \n" +
+                        "[Blue Cloth] \n" +
+                        "[Blue-Violet Cloth] \n" +
+                        "[Blue Metal] \n" +
+                        "[Blue 1] \n" +
+                        "[Blue 2] \n" +
+                        "[Blue 3] \n" +
+                        "[Blue 4] \n" +
+                        "[Turquoise 1] \n" +
+                        "[Turquoise 2] \n" +
+                        "[Turquoise 3] \n" +
+                        "[Teal 1] \n" +
+                        "[Teal 2] \n" +
+                        "[Teal 3] \n");
                     break;
                 case "Greens":
                     SendReply(player,
@@ -1269,14 +1273,14 @@ namespace DOL.GS
             player.TempProperties.RemoveProperty(EFFECTNPC_ITEM_WEAK);
 
             if (item == null || item.SlotPosition == (int)eInventorySlot.Ground
-                || item.OwnerID == null || item.OwnerID != player.InternalID)
+                             || item.OwnerID == null || item.OwnerID != player.InternalID)
             {
                 player.Out.SendMessage("Invalid item.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 return;
             }
 
             if (item.Object_Type == 41 || item.Object_Type == 43 || item.Object_Type == 44 ||
-               item.Object_Type == 46)
+                item.Object_Type == 46)
             {
                 SendReply(player, "You can't dye that.");
                 return;
@@ -1361,40 +1365,72 @@ namespace DOL.GS
             }
 
             if (item == null || item.SlotPosition == (int)eInventorySlot.Ground
-                || item.OwnerID == null || item.OwnerID != player.InternalID)
+                             || item.OwnerID == null || item.OwnerID != player.InternalID)
             {
                 player.Out.SendMessage("Invalid item.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 return;
             }
 
-            int playerOrbs = player.Inventory.CountItemTemplate(_currencyID, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
-            log.Info("Player Orbs:" + playerOrbs);
-
-            if (playerOrbs < price)
+            if (!UsePatternOverride)
             {
-                SayTo(player, eChatLoc.CL_PopupWindow, "I need " + price + " " + currencyName + " to enchant that.");
-                return;
+                int playerOrbs = player.Inventory.CountItemTemplate(_currencyID, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+                log.Info("Player Orbs:" + playerOrbs);
+
+                if (playerOrbs < price)
+                {
+                    SayTo(player, eChatLoc.CL_PopupWindow, "I need " + price + " " + currencyName + " to enchant that.");
+                    return;
+                }
+            }
+            else
+            {
+                if(!CheckValidGlowPattern(player, effect))
+                {
+                    SendReply(player, "You don't have a valid pattern for that option.");
+                    return;
+                }
             }
 
             m_timer.Enqueue(new ECSGameTimer(this, new ECSGameTimer.ECSTimerCallback(Effect), duration));
             castplayer.Enqueue(player);
 
-
             player.Inventory.RemoveItem(item);
-            DbItemUnique unique = new DbItemUnique(item.Template);
-            unique.Effect = effect;
-            unique.Id_nb = IdGenerator.GenerateID();
-            unique.ObjectId = "Unique" + System.Guid.NewGuid().ToString();
-
+            DbItemUnique itemUnique = new DbItemUnique(item.Template);
+            itemUnique.Effect = effect;
+            itemUnique.Id_nb = IdGenerator.GenerateID();
+            itemUnique.ObjectId = "Unique" + System.Guid.NewGuid().ToString();
+            
+            DbInventoryItem newInventoryItem = GameInventoryItem.Create(itemUnique as DbItemTemplate);
+            if (item.IsCrafted)
+                newInventoryItem.IsCrafted = true;
+            if (item.Creator != string.Empty)
+                newInventoryItem.Creator = item.Creator;
+            newInventoryItem.Count = 1;
+            
+            player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, newInventoryItem);
+            
             //player.RealmPoints -= price;
             //player.RespecRealm();
             //SetRealmLevel(player, (int)player.RealmPoints);
-            player.Inventory.RemoveTemplate(_currencyID, price, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
-
+            if(!UsePatternOverride)
+                player.Inventory.RemoveTemplate(_currencyID, price, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+            else
+            {
+                var pattern = player.TempProperties.GetProperty<BlackthornPattern>(PatternToUseForGlows);
+                Console.WriteLine($"removing pattern: {pattern?.Name}");
+                if (pattern != null)
+                {
+                    player.Inventory.RemoveItem(pattern);
+                    player.TempProperties.RemoveProperty(PatternToUseForGlows);
+                }
+            }
+            
             player.TempProperties.RemoveProperty(TempProperty);
             player.TempProperties.RemoveProperty(DisplayedItem);
             player.TempProperties.RemoveProperty(TempEffectId);
             player.TempProperties.RemoveProperty(TempColorId);
+            
+            player.SaveIntoDatabase();
 
             SendReply(player, "Thanks for your donation. May the " + item.Name + " lead you to a bright future.");
             foreach (GamePlayer visplayer in this.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
@@ -1413,6 +1449,39 @@ namespace DOL.GS
                 visplayer.Out.SendSpellEffectAnimation(this, player, spell, 0, false, 1);
             }
             return 0;
+        }
+        
+        public Dictionary<string, int[]> PatternDictionary = new Dictionary<string, int[]>
+        {
+            { "hot red glow pattern", [12, 18, 30, 53]},
+            { "beaming glow pattern", [16, 17, 18, 19, 20]},
+            { "golden glow pattern", [11, 32, 37, 47, 56, 78, 85, 92, 93]},
+            { "propane glow pattern", [1, 67]},
+            { "fiery glow pattern", [2, 3, 4, 5, 6, 7, 8, 21, 22, 23, 24, 35, 36, 37, 38, 48, 49, 50, 56, 57, 58, 59, 68, 77, 79, 85, 86]},
+            { "flaming glow pattern", [37, 38, 59]},
+            { "hot blue glow pattern", [10, 63, 64, 82]},
+            { "blue aura glow pattern", [14, 25, 26, 41, 43, 44, 45, 46, 61, 69, 74, 83, 84]},
+            { "red aura glow pattern", [13, 28, 34, 71, 80]},
+            { "purple glow pattern", [19, 20, 40, 51, 54, 65, 88]},
+            { "hot green glow pattern", [17, 33, 52, 62]},
+            { "deep red glow pattern", [29, 76, 94]},
+            { "evil green glow pattern", [70, 72, 75]},
+            { "shading glow pattern", [66, 81, 87]},
+            { "cold glow pattern", [15, 31, 39, 55, 60, 89]},
+            { "deep blue glow pattern", [25, 42, 90, 91]},
+            { "icy blue glow pattern", [9, 27]},
+            { "black glow pattern", [73]}
+        };
+
+        private bool CheckValidGlowPattern(GamePlayer player, int glowID)
+        {
+            var pattern = player.TempProperties.GetProperty<BlackthornPattern>(PatternToUseForGlows);
+            Console.WriteLine($"attempting to check against pattern: {pattern?.Name} with glowID: {glowID}");
+            if(pattern == null)
+            {
+                return false;
+            }
+            return PatternDictionary.TryGetValue(pattern.Name.ToLower(), out int[] values) && values.Contains(glowID);
         }
 
         private void DisplayReskinPreviewTo(GamePlayer player, DbInventoryItem item)

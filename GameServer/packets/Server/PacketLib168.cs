@@ -598,6 +598,7 @@ namespace DOL.GS.PacketHandler
 			if (m_gameClient.ClientState == GameClient.eClientState.CharScreen)
 				return;
 
+
 			// types not supported by 1.68+ clients
 			switch (type)
 			{
