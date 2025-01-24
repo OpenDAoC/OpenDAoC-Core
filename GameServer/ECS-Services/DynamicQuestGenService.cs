@@ -327,10 +327,17 @@ namespace DOL.GS
                 List<DbMob> regionPotentialGiversNPCs = new();
                 foreach (var levelrange in LEVEL_RANGES.Where(A => A.Min >= questGenZone.MinLevel && A.Min <= questGenZone.MaxLevel))
                 {
-                    List<DBRewardQuest> levelRangeQuests = zoneQuests.Where(a => a.MinLevel >= levelrange.Min && a.MinLevel <= levelrange.Min).ToList();
+                    string cacheKey = $"questgen:{questGenZone.ZoneID},{levelrange.Min}-{levelrange.Max}";
+                    if (BTCache.Get<bool>(cacheKey))
+                    {
+                        continue;
+                    }
+                    List <DBRewardQuest> levelRangeQuests = zoneQuests.Where(a => a.MinLevel >= levelrange.Min && a.MinLevel <= levelrange.Min).ToList();
                     Debug($"{zone.Name} has {levelRangeQuests.Count} in levelRange {levelrange.Min} - {levelrange.Max}");
 
                     if (levelRangeQuests.Count >= maxQuestsPerRange) continue;
+
+                    BTCache.Set(cacheKey, () => true, 300);
 
                     if (potentialStepEnemies.Count == 0)
                     {
