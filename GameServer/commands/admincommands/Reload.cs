@@ -241,6 +241,8 @@ namespace DOL.GS.Commands
 
 			foreach (GameNPC mob in WorldMgr.GetNPCsFromRegion(region))
 			{
+				if (mob.CurrentZone.ID != player.CurrentZone.ID) continue;
+
 				if (!mob.LoadedFromScript)
 				{
 					if (arg1 == "all")

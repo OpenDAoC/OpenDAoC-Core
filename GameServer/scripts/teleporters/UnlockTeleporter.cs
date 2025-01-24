@@ -1026,36 +1026,8 @@ namespace DOL.GS.Scripts
             
             if (!ServerProperties.Properties.ENABLE_UNLOCK_TELEPORTER)
             {
-                switch (port.TeleportID.Trim().ToLower())
-                {
-                    case "thidranki":
-                        if (!(player.Level is >= 10 and <= 35 && player.Client.Account.PrivLevel > 1))
-                        {
-                            SayTo(player, "You are not allowed to teleport to Thidranki.");
-                            return false;
-                        }
-
-                        OnDestinationPicked(player, port);
-                        break;
-                    case "entrance":
-                        OnDestinationPicked(player, port);
-                        break;
-                    case "guild":
-                        OnDestinationPicked(player, port);
-                        break;
-                    case "personal":
-                        OnDestinationPicked(player, port);
-                        break;
-                    case "hearth":
-                        OnDestinationPicked(player, port);
-                        break;
-                    default:
-                        break;
-                        
-                }
-                
-                return unLock.TryGetValue(port.TeleportID, out var uTeleport)
-                       && uTeleport.Any(npc => player.ExploreList.Contains(npc.InternalID));
+                OnDestinationPicked(player, port);
+                return true;
             }
             
             switch (port.TeleportID.Trim().ToLower())

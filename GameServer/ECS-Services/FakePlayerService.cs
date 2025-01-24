@@ -77,7 +77,6 @@ namespace DOL.GS
                         foreach (GamePlayer player in fakePlayer.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
                         {
                             if (player.Client is FakeClient) continue;
-                            Console.WriteLine($"sending position to {player.Name}");
                             GSUDPPacketOut outpak1124 = new(player.Client.Out.GetPacketCode(eServerPackets.PlayerPosition));
                             //patch 0069 test to fix player swim out byte flag
                             byte playerOutAction = 0x00;

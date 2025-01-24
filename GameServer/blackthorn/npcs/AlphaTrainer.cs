@@ -56,9 +56,9 @@ namespace Blackthorn.GS
             player.AddMoney(EMoneySource.Unknown, Money.GetMoney(0, 10, 0, 0, 0));
             foreach (var ee in Enum.GetValues(typeof(eCraftingSkill)).Cast<eCraftingSkill>())
             {
-                if (player.GetCraftingSkillValue(ee) < 3000)
+                if (player.GetCraftingSkillValue(ee) < 1500)
                 {
-                    player.GainCraftingSkill(ee, 3000 - player.GetCraftingSkillValue(ee));
+                    player.GainCraftingSkill(ee, 1500 - player.GetCraftingSkillValue(ee));
                 }
             }
 
@@ -290,7 +290,6 @@ namespace Blackthorn.GS
                 case eRealm.Hibernia:
                     Name = "Hibernia Trainer";
                     Model = 302;
-                    Size = 55;
                     template.AddNPCEquipment(eInventorySlot.HeadArmor, 1292);
                     template.AddNPCEquipment(eInventorySlot.TorsoArmor, 739);
                     template.AddNPCEquipment(eInventorySlot.ArmsArmor, 741);
@@ -311,7 +310,7 @@ namespace Blackthorn.GS
 
         public override eQuestIndicator GetQuestIndicator(GamePlayer player)
 	    {
-		    return eQuestIndicator.Lore;
+		    return eQuestIndicator.Available;
 	    }
     }
 

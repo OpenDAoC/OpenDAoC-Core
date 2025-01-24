@@ -1,4 +1,5 @@
 using System;
+using System.Threading.Tasks;
 using DOL.GS.PacketHandler;
 using DOL.GS.PacketHandler.Client.v168;
 using DOL.GS.ServerProperties;
@@ -84,10 +85,37 @@ namespace DOL.GS.Scripts.discord
             }
 
         }
-        public static void LogDebug(string message)
+        public static async Task LogDebug(string message)
         {
             string avatar = string.Empty;
-            SendMessage(Properties.DISCORD_BLACKTHORN_ERRORS_WEBHOOK, message, avatar); 
+            var discordWebhook = new DiscordWebhook(Properties.DISCORD_BLACKTHORN_ERRORS_WEBHOOK);
+
+            var embeds = new[]
+            {
+                new Embed
+                {
+                    title = "Debug",
+                    description = message
+                }
+             };
+
+            await discordWebhook.SendMessageAsync("", embeds);
+        }
+        public static async Task LogError(string message)
+        {
+            string avatar = string.Empty;
+            var discordWebhook = new DiscordWebhook(Properties.DISCORD_BLACKTHORN_ERRORS_WEBHOOK);
+
+            var embeds = new[]
+            {
+                new Embed
+                {
+                    title = "Error",
+                    description = message
+                }
+             };
+
+            await discordWebhook.SendMessageAsync("", embeds);
         }
     }
 }
