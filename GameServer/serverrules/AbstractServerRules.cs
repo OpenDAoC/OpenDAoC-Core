@@ -1829,6 +1829,7 @@ namespace DOL.GS.ServerRules
             Random random = new Random();
             foreach (var item in loot)
             {
+                if(item is null) continue;
                 double cumulativeWeight = 0.0;
                 double randomValue = random.NextDouble() * totalDamage;
 
@@ -1937,13 +1938,13 @@ namespace DOL.GS.ServerRules
                 }
                 
                 if (Util.Chance(10))
-                    loot.Add(PatternLootGen.GetRandomPattern(PatternLootGen.RarePatterns, "skin"));
+                    loot.Add(PatternLootGen.GetRandomPattern(ePatternLootRarity.Rare, "skin"));
                 if (Util.Chance(3))
-                    loot.Add(PatternLootGen.GetRandomPattern(PatternLootGen.ExceptionalPatterns, "skin"));
+                    loot.Add(PatternLootGen.GetRandomPattern(ePatternLootRarity.Exceptional, "skin"));
                 if (Util.Chance(2))
-                    loot.Add(PatternLootGen.GetRandomPattern(PatternLootGen.CommonPatterns, "glow"));
+                    loot.Add(PatternLootGen.GetRandomPattern(ePatternLootRarity.Common, "glow"));
                 if (Util.Chance(1))
-                    loot.Add(PatternLootGen.GetRandomPattern(PatternLootGen.LegendaryPatterns, "skin"));
+                    loot.Add(PatternLootGen.GetRandomPattern(ePatternLootRarity.Legendary, "skin"));
             }
             
             // Assign loot to players based on their contribution
