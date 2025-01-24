@@ -7,6 +7,7 @@ using DOL.AI.Brain;
 using DOL.Events;
 using DOL.GS.Commands;
 using DOL.GS.PacketHandler;
+using DOL.GS.ServerProperties;
 using DOL.GS.Spells;
 using DOL.Language;
 using log4net;
@@ -54,6 +55,45 @@ namespace DOL.GS
 
             if (SpellHandler == null && QueuedSpellHandler == null && _startSkillRequests.IsEmpty)
                 EntityManager.Remove(this);
+        }
+
+        public void HandleBinding(Spell spell, SpellLine line)
+        {
+            if(Owner is GamePlayer player && AwaitingSequenceInput && Properties.ALLOW_SPELL_SEQUENCES)
+            {
+                var bindingNumber = player.castingComponent.SequenceBindingNumber;
+                if(bindingNumber == 0)
+                {
+                    player.Out.SendMessage("You must first bind a sequence to a key.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    player.castingComponent.AwaitingSequenceInput = false;
+                    return;
+                }
+                    
+                var sequences = player.castingComponent.CastSequences;
+                if(sequences[bindingNumber] == null)
+                    sequences[bindingNumber] = new List<Tuple<Spell, SpellLine>>();
+                    
+                if(sequences[bindingNumber].Any(seq => seq.Item1 == spell && seq.Item2 == line))
+                {
+                    player.Out.SendMessage("You have already added this spell to the sequence.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return;
+                }
+                    
+                if(sequences[bindingNumber].Any(seq => spell.CastTime > 0 && seq.Item1.CastTime > 0 && (seq.Item1.IsHelpful == spell.IsHelpful || seq.Item1.IsHarmful == spell.IsHarmful)))
+                {
+                    player.Out.SendMessage("A spell sequence can contain at most 1 harmful and 1 helpful spell with cast times.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return;
+                }
+                    
+                sequences[bindingNumber].Add(Tuple.Create(spell, line));
+
+                player.Out.SendMessage($"You will now use {spell.Name} in your sequence.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+                if (sequences[bindingNumber]?.Count >= 3)
+                {
+                    player.castingComponent.FinishSequenceBinding();
+                }
+            } 
         }
 
         public virtual bool RequestStartCastSpell(Spell spell, SpellLine spellLine, ISpellCastingAbilityHandler spellCastingAbilityHandler = null, GameLiving target = null)

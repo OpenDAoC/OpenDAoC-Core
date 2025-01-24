@@ -101,43 +101,9 @@ namespace DOL.GS.PacketHandler.Client.v168
 
             if (sk is Spell spell && sl != null)
             {
-                Console.WriteLine($"Awaiting sequence? {player.castingComponent.AwaitingSequenceInput} | Allow sequences? {Properties.ALLOW_SPELL_SEQUENCES} | Sequence binding number: {player.castingComponent.SequenceBindingNumber}");
-            
                 if(player.castingComponent.AwaitingSequenceInput && Properties.ALLOW_SPELL_SEQUENCES)
                 {
-                    var bindingNumber = player.castingComponent.SequenceBindingNumber;
-                    if(bindingNumber == 0)
-                    {
-                        client.Out.SendMessage("You must first bind a sequence to a key.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                        player.castingComponent.AwaitingSequenceInput = false;
-                        return;
-                    }
-                    
-                    var sequences = player.castingComponent.CastSequences;
-                    if(sequences[bindingNumber] == null)
-                        sequences[bindingNumber] = new List<Tuple<Spell, SpellLine>>();
-                    
-                    if(sequences[bindingNumber].Any(seq => seq.Item1 == spell && seq.Item2 == sl))
-                    {
-                        client.Out.SendMessage("You have already added this spell to the sequence.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                        return;
-                    }
-                    
-                    if(sequences[bindingNumber].Any(seq => spell.CastTime > 0 && seq.Item1.CastTime > 0 && (seq.Item1.IsHelpful == spell.IsHelpful || seq.Item1.IsHarmful == spell.IsHarmful)))
-                    {
-                        client.Out.SendMessage("A spell sequence can contain at most 1 harmful and 1 helpful spell with cast times.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                        return;
-                    }
-                    
-                    sequences[bindingNumber].Add(Tuple.Create(spell, sl));
-
-                    client.Out.SendMessage($"You will now use {spell.Name} in your sequence.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-
-                    if (sequences[bindingNumber]?.Count >= 3)
-                    {
-                        player.castingComponent.FinishSequenceBinding();
-                    }
-                    
+                    player.castingComponent.HandleBinding(spell, sl);
                     return;
                 }
                 
