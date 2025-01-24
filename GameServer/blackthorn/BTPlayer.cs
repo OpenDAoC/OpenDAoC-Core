@@ -389,7 +389,20 @@ namespace DOL.GS
             // Replace all skill levels with 1
             return Regex.Replace(serializedSpec, pattern, "1");
         }
-        
+
+        protected override bool RespecAllLines()
+        {
+            bool ok = base.RespecAllLines();
+
+            foreach (DBSpec spec in Specs)
+            {
+                spec.SerializedSpecs = DBCharacter.SerializedSpecs;
+                spec.Dirty = true;
+            }
+
+            return ok;
+        }
+
         public override void OnSkillTrained(Specialization skill)
         {
             base.OnSkillTrained(skill);

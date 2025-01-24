@@ -13,11 +13,11 @@ namespace DOL.GS.Commands
         "&spec",
         ePrivLevel.Player,
         "Spec command",
-        "/spec current",
+        "/spec active",
         "/spec activate #",
         "/spec show #"
     )]
-    public class spec : ICommandHandler
+    public class spec : AbstractCommandHandler, ICommandHandler
     {
         private static ILog LOG = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
@@ -31,27 +31,27 @@ namespace DOL.GS.Commands
             // Ensure the player has at least one spec
             if (player.Specs == null)
             {
-                SendMessage(player, "You don't have any spec saved.");
+                DisplayMessage(player, "You don't have any spec saved.");
                 return;
             }
 
             // Player only sent /spec -> show how to use the command
             if (args.Length < 2)
             {
-                SendMessage(player, "Usage: \n/spec current\n/spec activate #\n/spec show #");
+                DisplaySyntax(client);
                 return;
             }
 
             var command = args[1].ToLower();
             switch (command)
             {
-                case "current":
-                    ShowCurrentSpec(player);
+                case "active":
+                    ShowActiveSpec(player);
                     break;
                 case "show":
                     if (args.Length < 3 || !int.TryParse(args[2], out int specId))
                     {
-                        SendMessage(player, "Usage: /spec show #");
+                        DisplaySyntax(client, "show");
                         return;
                     }
 
@@ -60,14 +60,14 @@ namespace DOL.GS.Commands
                 case "activate":
                     if (args.Length < 3 || !int.TryParse(args[2], out int newSpecId))
                     {
-                        SendMessage(player, "Usage: /spec activate #");
+                        DisplaySyntax(client, "activate");
                         return;
                     }
 
                     ActivateSpec(player, newSpecId);
                     break;
                 default:
-                    SendMessage(player, "Usage: /spec current");
+                    DisplaySyntax(client);
                     break;
             }
         }
@@ -76,17 +76,17 @@ namespace DOL.GS.Commands
         /// Show the current active spec
         /// </summary>
         /// <param name="player">The BTPlayer who sent the command</param>
-        private void ShowCurrentSpec(BTPlayer player)
+        private void ShowActiveSpec(BTPlayer player)
         {
             DBSpec activeSpec = player.Specs.Where(s => s.Active).FirstOrDefault();
 
             if (activeSpec == null)
             {
-                SendMessage(player, "You don't have any active spec.");
+                DisplayMessage(player, "You don't have any active spec.");
                 return;
             }
 
-            SendMessage(player, $"Your active spec is #{activeSpec.SpecId}:\n{FormatSerializedSpec(player, activeSpec.SerializedSpecs)}");
+            DisplayMessage(player, $"Your active spec is #{activeSpec.SpecId}:\n{FormatSerializedSpec(player, activeSpec.SerializedSpecs)}");
         }
 
         /// <summary>
@@ -101,11 +101,11 @@ namespace DOL.GS.Commands
 
             if (spec == null)
             {
-                SendMessage(player, "Spec not found.");
+                DisplayMessage(player, "Spec not found.");
                 return;
             }
 
-            SendMessage(player, $"Spec #{specId}:\n{FormatSerializedSpec(player, spec.SerializedSpecs)}");
+            DisplayMessage(player, $"Spec #{specId}:\n{FormatSerializedSpec(player, spec.SerializedSpecs)}");
         }
 
         /// <summary>
@@ -120,7 +120,7 @@ namespace DOL.GS.Commands
 
             if (newSpec == null)
             {
-                SendMessage(player, "Spec not found.");
+                DisplayMessage(player, "Spec not found.");
                 return;
             }
 
@@ -128,7 +128,7 @@ namespace DOL.GS.Commands
 
             if (isSpecAlreadyActive)
             {
-                SendMessage(player, "Spec is already active.");
+                DisplayMessage(player, "Spec is already active.");
                 return;
             }
 
@@ -155,21 +155,15 @@ namespace DOL.GS.Commands
                 if (spec.Length != 2)
                 {
                     LOG.Error($"Invalid spec configuration for character {player.DBCharacter.ObjectId} -> {serializedSpec}");
-                    throw new Exception("Invalid spec configuration. For details see logs");
                 }
 
                 string line = spec[0];
                 string value = spec[1];
 
-                builder.AppendLine($"{line}: {value}");
+                builder.Append($"{line}: {value}\n");
             }
 
             return builder.ToString();
-        }
-
-        private void SendMessage(BTPlayer player, string message)
-        {
-            player.Client.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
 
         /// <summary>

@@ -932,12 +932,12 @@ namespace DOL.GS
 
         private void OnGamePlayerQuit()
         {
-            this.GamePlayerQuit?.Invoke(this, GamePlayerEvent.Quit);
+            GamePlayerQuit?.Invoke(this, GamePlayerEvent.Quit);
         }
 
         private void OnGamePlayerQuitCancelled()
         {
-            this.GamePlayerQuitCancelled?.Invoke(this, EventArgs.Empty);
+            GamePlayerQuitCancelled?.Invoke(this, EventArgs.Empty);
         }
 
         #endregion
@@ -3359,6 +3359,7 @@ namespace DOL.GS
                 RespecSingleLine(cspec);
                 ok = true;
             }
+
             return ok;
         }
 
@@ -9709,6 +9710,7 @@ namespace DOL.GS
                     _quitTimer.Stop();
                     _quitTimer = null;
                     Stuck = false;
+                    OnGamePlayerQuitCancelled();
                     Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Sit.NoLongerWaitingQuit"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 }
 
