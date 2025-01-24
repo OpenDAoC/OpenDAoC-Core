@@ -252,8 +252,6 @@ namespace DOL.GS.Commands
 			player.Out.SendUpdatePoints();
 			player.Out.SendUpdatePlayer();
 			player.SendTrainerWindow();
-
-			// Save player
 			player.SaveIntoDatabase();
 
 			// Remove all self-cast buffs when respeccing to avoid exploits.

@@ -24,6 +24,7 @@ using System.Collections.Concurrent;
 using DOL.GS.Commands;
 using DOL.GS.Blackhtorn;
 using DOL.GS.Scripts.discord;
+using System.Text.RegularExpressions;
 
 namespace DOL.GS
 {
@@ -374,6 +375,20 @@ namespace DOL.GS
             }
         }
 
+        /// <summary>
+        /// Reset the serialized spec to the default skill levels
+        /// </summary>
+        /// <param name="serializedSpec">The serializedSpec to set to default</param>
+        /// <returns></returns>
+        private string ResetSerializedSpec(string serializedSpec)
+        {
+            // Regex pattern to match the skill levels
+            // Pattern machted sample: Light|<number>;Mana|<number>;Void|<number>
+            string pattern = @"(?<=[|])\d+";
+
+            // Replace all skill levels with 1
+            return Regex.Replace(serializedSpec, pattern, "1");
+        }
         
         public override void OnSkillTrained(Specialization skill)
         {
@@ -563,10 +578,11 @@ namespace DOL.GS
                     _specs = GameServer.Database.SelectObjects<DBSpec>(DB.Column("DOLCharacters_ID").IsEqualTo(this.DBCharacter.ObjectId)).ToList() ?? [];
 
                     // Check if it's still null, then it's null in database.
-                    // Then we have to create an initial spec
+                    // Then we have to create 2 initial specs
                     if (_specs.Count == 0)
                     {
-                        var spec = new DBSpec 
+                        // One with the current spec
+                        var spec1 = new DBSpec
                         {
                             DOLCharacters_ID = this.DBCharacter.ObjectId,
                             SerializedSpecs = this.DBCharacter.SerializedSpecs,
@@ -574,7 +590,18 @@ namespace DOL.GS
                             SpecId = 1,
                         };
 
-                        _specs.Add(spec);
+                        // And one without any points spent
+                        string resetSerializedSpec = this.ResetSerializedSpec(this.DBCharacter.SerializedSpecs);
+                        var spec2 = new DBSpec
+                        {
+                            DOLCharacters_ID = this.DBCharacter.ObjectId,
+                            SerializedSpecs = resetSerializedSpec,
+                            Active = false,
+                            SpecId = 2,
+                        };
+
+                        _specs.Add(spec1);
+                        _specs.Add(spec2);
                         GameServer.Database.AddObject(_specs);
                     }
                 }
