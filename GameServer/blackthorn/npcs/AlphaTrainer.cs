@@ -290,7 +290,6 @@ namespace Blackthorn.GS
                 case eRealm.Hibernia:
                     Name = "Hibernia Trainer";
                     Model = 302;
-                    Size = 55;
                     template.AddNPCEquipment(eInventorySlot.HeadArmor, 1292);
                     template.AddNPCEquipment(eInventorySlot.TorsoArmor, 739);
                     template.AddNPCEquipment(eInventorySlot.ArmsArmor, 741);
@@ -311,7 +310,7 @@ namespace Blackthorn.GS
 
         public override eQuestIndicator GetQuestIndicator(GamePlayer player)
 	    {
-		    return eQuestIndicator.Lore;
+		    return eQuestIndicator.Available;
 	    }
     }
 
