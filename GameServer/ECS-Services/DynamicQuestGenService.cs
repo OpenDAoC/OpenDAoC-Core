@@ -337,7 +337,7 @@ namespace DOL.GS
 
                     if (levelRangeQuests.Count >= maxQuestsPerRange) continue;
 
-                    BTCache.Set(cacheKey, () => true, 300);
+                    BTCache.Set(cacheKey, () => true, 600);
 
                     if (potentialStepEnemies.Count == 0)
                     {
