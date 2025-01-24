@@ -28,7 +28,7 @@ namespace DOL.GS.Scripts
                 case eRealm.Albion:
                     Name = "Master Elementalist";
                     Model = 61;
-                    LoadEquipmentTemplateFromDatabase("master_elementalist");
+                    LoadEquipmentTemplateFromDatabase("MasterElementalist");
                     break;
                 case eRealm.Hibernia:
                     Name = "Seoltoir";
@@ -137,17 +137,19 @@ namespace DOL.GS.Scripts
                 if (followupTimer == null)
                     followupTimer = new(this, CastTimerCallback);
 
-                // Start the synchronized effect for PORT_SPELL 6 seconds before it starts
-                new ECSGameTimer(this, SynchronizedEffectCallback, 1000);
+                int delay = 30000; // 30 seconds delay so players can still grab the first port if they enter the area and start off the porting sequence
+                
+                // Start the synchronized effect for PORT_SPELL 30 seconds from interval start
+                new ECSGameTimer(this, SynchronizedEffectCallback, + delay);
 
-                // Start castTimer for PORT_SPELL 7 seconds from now (6 for sync effect + 1 delay)
-                castTimer.Start(7000);
+                // Start castTimer for PORT_SPELL 35.5 seconds from start of interval
+                castTimer.Start(5500+ delay);
 
-                // Start the synchronized effect for SECOND_PORT_SPELL
-                new ECSGameTimer(this, SynchronizedEffectCallback, 41000);
+                // Start the synchronized effect for SECOND_PORT_SPELL from interval start
+                new ECSGameTimer(this, SynchronizedEffectCallback, 400000+ delay);
 
-                // Start followupTimer for SECOND_PORT_SPELL 26 seconds from now
-                followupTimer.Start(47000); // 6000 (start of PORT_SPELL) + 20000
+                // Start followupTimer for SECOND_PORT_SPELL 75.5 seconds from start of interval
+                followupTimer.Start(45500 + delay); // 6000 (start of PORT_SPELL) + 20000
             }
         }
         
@@ -183,13 +185,13 @@ namespace DOL.GS.Scripts
                         Console.WriteLine("Exception in PORT_SPELL NecklaceTeleport: " + ex.Message);
                     }
                     return 0;
-                }, 5200); // 5500 milliseconds = 5.5 seconds
+                }, 5200); // 5200 milliseconds = 5.2 seconds
 
                 // Reset the castTimer for the next loop cycle
                 castTimer.Start(ReportInterval * 1000); // Adjust for the delay already served
 
                 // Reset followupTimer to start 20 seconds after PORT_SPELL
-                followupTimer.Start(41000); // PORT_SPELL already started, so 20 more seconds
+                followupTimer.Start(40000); // PORT_SPELL already started, so 20 more seconds
             }
             else if (selfRegenerationTimer == followupTimer)
             {
@@ -208,7 +210,7 @@ namespace DOL.GS.Scripts
                         Console.WriteLine("Exception in SECOND_PORT_SPELL NecklaceTeleport: " + ex.Message);
                     }
                     return 0;
-                }, 5200); // 5500 milliseconds = 5.5 seconds
+                }, 5200); // 5200 milliseconds = 5.2 seconds
 
                 // Reset for the next loop cycle. PORT_SPELL will start after ReportInterval, 
                 // so we set followupTimer to start 20 seconds after that
@@ -233,7 +235,7 @@ namespace DOL.GS.Scripts
                     return new GameLocation("City Alb", 10, 36226, 29820, 7971);
                 case KeepID when player.Realm == eRealm.Albion && IsAllowedToKeepJump(player):
                     return new GameLocation("Caer Berkstead", (int)ERegion.AlbionMainland, 584271, 390681, 5848, 2160);
-                case BattlegroundsID when player.Level is >= 10 and <= 35 || player.Client.Account.PrivLevel > 1:
+                case BattlegroundsID when (player.Realm == eRealm.Albion && player.Level is >= 10 and <= 35) || (player.Realm == eRealm.Albion && player.Client.Account.PrivLevel > 1):
                     return new GameLocation("Old Thidranki Alb", 238, 554222, 635086, 5466, 2069);
                 case DarknessFallsID when player.Realm == eRealm.Albion:
                     return new GameLocation("DF Alb", 249, 31670, 27908, 22893);
@@ -253,7 +255,7 @@ namespace DOL.GS.Scripts
                     return new GameLocation("City Mid", 101, 31746, 27429, 8792);
                 case KeepID when player.Realm == eRealm.Midgard && IsAllowedToKeepJump(player):
                     return new GameLocation("Glenlock Faste", (int)ERegion.MidgardMainland, 707024, 657565, 5184, 2050);
-                case BattlegroundsID when player.Level is >= 10 and <= 35 || player.Client.Account.PrivLevel > 1:
+                case BattlegroundsID when player.Realm == eRealm.Midgard && player.Level is >= 10 and <= 35 || player.Realm == eRealm.Midgard && player.Client.Account.PrivLevel > 1:
                     return new GameLocation("Old Thidranki Mid", 238, 570761, 605899, 5760, 649);
                 case DarknessFallsID when player.Realm == eRealm.Midgard:
                     return new GameLocation("DF Mid", 249, 18584, 18887, 22892);
@@ -273,7 +275,7 @@ namespace DOL.GS.Scripts
                     return new GameLocation("City Hib", 201, 34140, 32058, 8047);
                 case KeepID when player.Realm == eRealm.Hibernia && IsAllowedToKeepJump(player):
                     return new GameLocation("Dun nGed", (int)ERegion.HiberniaMainland, 397316, 399496, 4328, 3030);
-                case BattlegroundsID when player.Level is >= 10 and <= 35 || player.Client.Account.PrivLevel > 1:
+                case BattlegroundsID when (player.Realm == eRealm.Hibernia && player.Level is >= 10 and <= 35) || (player.Realm == eRealm.Hibernia && player.Client.Account.PrivLevel > 1):
                     return new GameLocation("Old Thidranki Hib", 238, 533604, 599349, 5808, 3530);
                 case DarknessFallsID when player.Realm == eRealm.Hibernia:
                     return new GameLocation("DF Hib", 249, 46385, 40298, 21357);
@@ -445,7 +447,7 @@ namespace DOL.GS.Scripts
                 case eRealm.Albion:
                     Name = "Master Visur";
                     Model = 63;
-                    SetEquipmentTemplateForAlbion();
+                    LoadEquipmentTemplateFromDatabase("visur");
                     break;
                 case eRealm.Hibernia:
                     Name = "Glasny";
@@ -542,8 +544,8 @@ namespace DOL.GS.Scripts
             long timeToSecondPortSpell = followupTimer.NextTick - currentTime;
             
             // Adjust the window for PORT_SPELL
-            const long beforeWindow = 9500; // 9.5 seconds before in milliseconds
-            const long afterWindow = 7500;  // 7.5 seconds after in milliseconds
+            const long beforeWindow = 11000; // 11 seconds before in milliseconds
+            const long afterWindow = 9000;  // 9 seconds after in milliseconds
 
             // Check if we're within the window for PORT_SPELL
             if ((timeToPortSpell <= afterWindow && timeToPortSpell >= -beforeWindow))
