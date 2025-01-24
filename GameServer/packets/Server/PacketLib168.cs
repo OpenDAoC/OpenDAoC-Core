@@ -880,7 +880,7 @@ namespace DOL.GS.PacketHandler
 			else if (obj is GameNPC npc)
 				oType = npc.Health > 0 ? 1 : 0;
 
-			if (m_gameClient.Player.IsSimulatedPlayer) return;
+			if (m_gameClient.Player != null && m_gameClient.Player.IsSimulatedPlayer) return;
 			
 			using (var pak = new GSTCPPacketOut(GetPacketCode(eServerPackets.RemoveObject)))
 			{
