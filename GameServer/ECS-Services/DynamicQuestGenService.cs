@@ -63,7 +63,7 @@ namespace DOL.GS
         private static long lastTick = 0;
 
 
-        private const long TICK_INTERVAL = 5000; // 1m
+        private const long TICK_INTERVAL = 15000; // 1m
 
 
         static bool running = false;
@@ -337,14 +337,17 @@ namespace DOL.GS
                         Stopwatch potentialStepEnemiesWatch = new Stopwatch();
                         potentialStepEnemiesWatch.Start();
                         //List<DbMob> potentialStepEnemies = GameServer.Database.SelectObjects<DbMob>(DB.Column("Region").IsEqualTo(region.ID).And(DB.Column("Realm").IsEqualTo(0))).Where(a => IsQuestStepOk(a)).ToList();
-                        potentialStepEnemies = GameServer.Database.SelectObjects<DbMob>(DB.Column("Region").IsEqualTo(zone.RegionID).And(DB.Column("Realm").IsEqualTo(0).And(DB.Column("X").IsGreaterOrEqualTo(minX).And(DB.Column("X").IsLessOrEqualTo(maxX).And(DB.Column("Y").IsGreaterOrEqualTo(minY).And(DB.Column("Y").IsLessOrEqualTo(maxY))))))).Where(a => IsQuestStepOk(a)).ToList();
+                        // potentialStepEnemies = GameServer.Database.SelectObjects<DbMob>(DB.Column("Region").IsEqualTo(zone.RegionID).And(DB.Column("Realm").IsEqualTo(0).And(DB.Column("X").IsGreaterOrEqualTo(minX).And(DB.Column("X").IsLessOrEqualTo(maxX).And(DB.Column("Y").IsGreaterOrEqualTo(minY).And(DB.Column("Y").IsLessOrEqualTo(maxY))))))).Where(a => IsQuestStepOk(a)).ToList();
+                        potentialStepEnemies = GameServer.Database.SelectObjectsRaw<DbMob>($"Region = {zone.RegionID} and Realm = 0 and X >= {minX} and X <= {maxX} and Y >= {minY} and Y <= {maxY}  ORDER BY RAND() LIMIT 200").Where(a => IsQuestStepOk(a)).ToList();
                         potentialStepEnemiesWatch.Stop();
+
                     }
                     potentialStepEnemies = potentialStepEnemies.Where(a => !currentKillTargets.Contains(a.Name)).ToList();
                     potentialStepEnemies.Shuffle();
                     if (regionPotentialGiversNPCs.Count == 0)
                     {
-                        regionPotentialGiversNPCs = GameServer.Database.SelectObjects<DbMob>(DB.Column("Region").IsEqualTo(region.ID).And(DB.Column("Realm").IsGreaterThan(0))).Where(a => IsQuestGiverOk(a)).ToList();
+                        //regionPotentialGiversNPCs = GameServer.Database.SelectObjects<DbMob>(DB.Column("Region").IsEqualTo(region.ID).And(DB.Column("Realm").IsGreaterThan(0))).Where(a => IsQuestGiverOk(a)).ToList();
+                        regionPotentialGiversNPCs = GameServer.Database.SelectObjectsRaw<DbMob>($"Region = {zone.RegionID} and Realm > 0 ORDER BY RAND() LIMIT 100").Where(a => IsQuestGiverOk(a)).ToList();
                     }
 
                     DbMob killTarget = null;
