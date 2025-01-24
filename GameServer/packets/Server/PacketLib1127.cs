@@ -32,7 +32,7 @@ namespace DOL.GS.PacketHandler
             if (m_gameClient.ClientState == GameClient.eClientState.CharScreen)
                 return;
 
-            if (m_gameClient.Player.TempProperties.GetProperty<bool>("IGNORE_SENDMESSAGE") && msg.Contains("imp") == false) return;
+            if (m_gameClient.Player != null && m_gameClient.Player.TempProperties.GetProperty<bool>("IGNORE_SENDMESSAGE") && msg.Contains("imp") == false) return;
             GSTCPPacketOut pak = new GSTCPPacketOut(GetPacketCode(eServerPackets.Message));
             pak.WriteByte((byte) type);
 
