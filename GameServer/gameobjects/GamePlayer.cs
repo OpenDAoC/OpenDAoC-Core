@@ -919,13 +919,26 @@ namespace DOL.GS
             }
         }
 
+        protected QuitTimer _quitTimer;
+        public event EventHandler<GamePlayerEvent> GamePlayerQuit;
+        public event EventHandler<EventArgs> GamePlayerQuitCancelled;
+
         private int OnQuitTimerEnd()
         {
             _quitTimer = null;
+            OnGamePlayerQuit();
             return 0;
         }
 
-        protected QuitTimer _quitTimer;
+        private void OnGamePlayerQuit()
+        {
+            GamePlayerQuit?.Invoke(this, GamePlayerEvent.Quit);
+        }
+
+        private void OnGamePlayerQuitCancelled()
+        {
+            GamePlayerQuitCancelled?.Invoke(this, EventArgs.Empty);
+        }
 
         #endregion
 
@@ -1201,6 +1214,7 @@ namespace DOL.GS
             else
             {
                 Notify(GamePlayerEvent.Quit, this);
+                OnGamePlayerQuit();
                 AuditMgr.AddAuditEntry(Client, AuditType.Character, AuditSubtype.CharacterLogout, "", Name);
                 Delete();
             }
@@ -3345,6 +3359,7 @@ namespace DOL.GS
                 RespecSingleLine(cspec);
                 ok = true;
             }
+
             return ok;
         }
 
@@ -9695,6 +9710,7 @@ namespace DOL.GS
                     _quitTimer.Stop();
                     _quitTimer = null;
                     Stuck = false;
+                    OnGamePlayerQuitCancelled();
                     Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Sit.NoLongerWaitingQuit"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 }
 
@@ -11054,50 +11070,11 @@ namespace DOL.GS
             LoadClassSpecializations(false);
 
             //Load Remaining spec and levels from Database (custom spec can still be added here...)
-            string tmpStr = character.SerializedSpecs;
-            if (tmpStr != null && tmpStr.Length > 0)
-            {
-                foreach (string spec in Util.SplitCSV(tmpStr))
-                {
-                    string[] values = spec.Split('|');
-                    if (values.Length >= 2)
-                    {
-                        Specialization tempSpec = SkillBase.GetSpecialization(values[0], false);
-
-                        if (tempSpec != null)
-                        {
-                            if (tempSpec.AllowSave)
-                            {
-                                int level;
-                                if (int.TryParse(values[1], out level))
-                                {
-                                    if (HasSpecialization(tempSpec.KeyName))
-                                    {
-                                        GetSpecializationByName(tempSpec.KeyName).Level = level;
-                                    }
-                                    else
-                                    {
-                                        tempSpec.Level = level;
-                                        AddSpecialization(tempSpec, false);
-                                    }
-                                }
-                                else if (log.IsErrorEnabled)
-                                {
-                                    log.ErrorFormat("{0} : error in loading specs => '{1}'", Name, tmpStr);
-                                }
-                            }
-                        }
-                        else if (log.IsErrorEnabled)
-                        {
-                            log.ErrorFormat("{0}: can't find spec '{1}'", Name, values[0]);
-                        }
-                    }
-                }
-            }
+            LoadClassSpecFromString(character.SerializedSpecs);
 
             // Add Serialized Abilities to keep Database Order
             // Custom Ability will be disabled as soon as they are not in any specs...
-            tmpStr = character.SerializedAbilities;
+            string tmpStr = character.SerializedAbilities;
             if (tmpStr != null && tmpStr.Length > 0 && m_usableSkills.Count == 0)
             {
                 foreach (string abilities in Util.SplitCSV(tmpStr))
@@ -11254,6 +11231,52 @@ namespace DOL.GS
             }
         }
 
+        /// <summary>
+        /// Takes a string in the format of "spec1|level1;spec2|level2;spec3|level3" and loads the Specializations
+        /// </summary>
+        /// <param name="serializedSpecs">The spec string</param>
+        public virtual void LoadClassSpecFromString(string serializedSpecs)
+        {
+            if (serializedSpecs != null && serializedSpecs.Length > 0)
+            {
+                foreach (string spec in Util.SplitCSV(serializedSpecs))
+                {
+                    string[] values = spec.Split('|');
+                    if (values.Length >= 2)
+                    {
+                        Specialization tempSpec = SkillBase.GetSpecialization(values[0], false);
+
+                        if (tempSpec != null)
+                        {
+                            if (tempSpec.AllowSave)
+                            {
+                                int level;
+                                if (int.TryParse(values[1], out level))
+                                {
+                                    if (HasSpecialization(tempSpec.KeyName))
+                                    {
+                                        GetSpecializationByName(tempSpec.KeyName).Level = level;
+                                    }
+                                    else
+                                    {
+                                        tempSpec.Level = level;
+                                        AddSpecialization(tempSpec, false);
+                                    }
+                                }
+                                else if (log.IsErrorEnabled)
+                                {
+                                    log.ErrorFormat("{0} : error in loading specs => '{1}'", Name, serializedSpecs);
+                                }
+                            }
+                        }
+                        else if (log.IsErrorEnabled)
+                        {
+                            log.ErrorFormat("{0}: can't find spec '{1}'", Name, values[0]);
+                        }
+                    }
+                }
+            }
+        }
         /// <summary>
         /// Verify this player has the correct number of spec points for the players level
         /// </summary>

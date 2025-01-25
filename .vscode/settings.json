@@ -1,3 +1,12 @@
 {
-  "dotnet-test-explorer.testProjectPath": "Net5/Tests/Tests.csproj"
+  "omnisharp.useModernNet": true,
+  "omnisharp.path": "latest",
+  "omnisharp.enableRoslynAnalyzers": true,
+  "omnisharp.enableEditorConfigSupport": true,
+  "omnisharp.enableMsBuildLoadProjectsOnDemand": true,
+  "omnisharp.loggingLevel": "information",
+  "omnisharp.waitForDebugger": false,
+  "omnisharp.projectLoadTimeout": 60,
+  "omnisharp.maxProjectResults": 250,
+  "omnisharp.useGlobalMono": "always"
 }
