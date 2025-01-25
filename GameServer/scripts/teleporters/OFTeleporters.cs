@@ -49,10 +49,19 @@ namespace DOL.GS.Scripts
         }
 
         public void CastEffect()
-        {
+        { 
+            Spell spell = SkillBase.GetSpellByID(4310);
+            // Send the casting animation to all players within visibility range
             foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
             {
                 player.Out.SendSpellCastAnimation(this, 4310, 40);
+                
+                new ECSGameTimer(this, (timer) =>
+                {
+                    player.Out.SendSpellEffectAnimation(this, this, spell.ClientEffect, 0, false, 1);
+                    return 0;
+                }, 4000);
+               
             }
         }
     }
@@ -117,9 +126,16 @@ namespace DOL.GS.Scripts
 
         public void CastEffect()
         {
+            Spell spell = SkillBase.GetSpellByID(4310);
             foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
             {
-                player.Out.SendSpellCastAnimation(this, 4310, 40); // Use the same effect ID as OFAssistant or adjust as needed
+                player.Out.SendSpellCastAnimation(this, 4310, 40);
+                
+                new ECSGameTimer(this, (timer) =>
+                {
+                    player.Out.SendSpellEffectAnimation(this, this, spell.ClientEffect, 0, false, 1);
+                    return 0;
+                }, 4000);
             }
         }
         public void StartTeleporting()
@@ -137,24 +153,82 @@ namespace DOL.GS.Scripts
                 if (followupTimer == null)
                     followupTimer = new(this, CastTimerCallback);
 
-                int delay = 30000; // 30 seconds delay so players can still grab the first port if they enter the area and start off the porting sequence
+                int delay = 20000; // 20 seconds delay so players can still grab the first port if they enter the area and start off the porting sequence
                 
-                // Start the synchronized effect for PORT_SPELL 30 seconds from interval start
+                // Start the synchronized effect for PORT_SPELL 20 seconds from interval start
                 new ECSGameTimer(this, SynchronizedEffectCallback, + delay);
 
-                // Start castTimer for PORT_SPELL 35.5 seconds from start of interval
-                castTimer.Start(5500+ delay);
+                // Start castTimer for PORT_SPELL 26 seconds from start of interval
+                castTimer.Start(6000+ delay);
 
                 // Start the synchronized effect for SECOND_PORT_SPELL from interval start
-                new ECSGameTimer(this, SynchronizedEffectCallback, 400000+ delay);
+                new ECSGameTimer(this, SynchronizedEffectCallback, 40000+ delay);
 
-                // Start followupTimer for SECOND_PORT_SPELL 75.5 seconds from start of interval
-                followupTimer.Start(45500 + delay); // 6000 (start of PORT_SPELL) + 20000
+                // Start followupTimer for SECOND_PORT_SPELL
+                followupTimer.Start(46000 + delay); 
             }
         }
         
-// New method for the synchronized effect
-        private int SynchronizedEffectCallback(ECSGameTimer timer)
+        private int CastTimerCallback(ECSGameTimer selfRegenerationTimer)
+        {
+            OFTeleporter ofTel = this as OFTeleporter;
+            if (selfRegenerationTimer == castTimer)
+            {
+                // Cast PORT_SPELL 1 second after the synchronized effect would have occurred
+                ofTel.CastSpell(PORT_SPELL, SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells), false);
+                Spell spell = PORT_SPELL;
+                
+                foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+                {
+                    new ECSGameTimer(this, (timer) => 
+                    {
+                        player.Out.SendSpellEffectAnimation(this, this, spell.ClientEffect, 0, false, 1);
+                        return 0;
+                    }, 5000); 
+                }
+
+                // Schedule NecklaceTeleport to happen 5 seconds after PORT_SPELL starts casting
+                new ECSGameTimer(this, (timer) => 
+                {
+                    NecklaceTeleport(); 
+                    return 0;
+                }, 5250); 
+
+                // Reset the castTimer for the next loop cycle using ReportInterval
+                castTimer.Start(ReportInterval * 1000);
+                
+
+            }
+            else if (selfRegenerationTimer == followupTimer)
+            {
+                // Cast SECOND_PORT_SPELL 1 second after the synchronized effect would have occurred
+                ofTel.CastSpell(SECOND_PORT_SPELL, SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells), false);
+                Spell spell = SECOND_PORT_SPELL; // Corrected from PORT_SPELL
+                
+                foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+                {
+                    new ECSGameTimer(this, (timer) => 
+                    {
+                        player.Out.SendSpellEffectAnimation(this, this, spell.ClientEffect, 0, false, 1);
+                        return 0;
+                    }, 5000); 
+                }
+
+                // Schedule NecklaceTeleport
+                new ECSGameTimer(this, (timer) => 
+                {
+                    NecklaceTeleport(); 
+                    return 0;
+                }, 5250); 
+
+                // Reset for the next loop cycle. PORT_SPELL will start after ReportInterval, 
+                // so we set followupTimer to start 20 seconds after that
+                followupTimer.Start(ReportInterval * 1000);
+            }
+            return 0;
+        }
+
+         private int SynchronizedEffectCallback(ECSGameTimer timer)
         {
             // Both teleporter and assistants cast the synchronized effect
             foreach (OFAssistant assi in Assistants)
@@ -163,60 +237,6 @@ namespace DOL.GS.Scripts
             }
             this.CastEffect(); // Assuming you add this method to OFTeleporter
             return 0; 
-        }
-
-        private int CastTimerCallback(ECSGameTimer selfRegenerationTimer)
-        {
-            OFTeleporter ofTel = this as OFTeleporter;
-            if (selfRegenerationTimer == castTimer)
-            {
-                // Cast PORT_SPELL 1 second after the synchronized effect would have occurred
-                ofTel.CastSpell(PORT_SPELL, SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells), false);
-                
-                // Schedule NecklaceTeleport to happen 5 seconds after PORT_SPELL starts casting
-                new ECSGameTimer(this, (timer) => 
-                {
-                    try
-                    {
-                        NecklaceTeleport(); // Teleportation logic
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine("Exception in PORT_SPELL NecklaceTeleport: " + ex.Message);
-                    }
-                    return 0;
-                }, 5200); // 5200 milliseconds = 5.2 seconds
-
-                // Reset the castTimer for the next loop cycle
-                castTimer.Start(ReportInterval * 1000); // Adjust for the delay already served
-
-                // Reset followupTimer to start 20 seconds after PORT_SPELL
-                followupTimer.Start(40000); // PORT_SPELL already started, so 20 more seconds
-            }
-            else if (selfRegenerationTimer == followupTimer)
-            {
-                // Cast SECOND_PORT_SPELL 1 second after the synchronized effect would have occurred
-                ofTel.CastSpell(SECOND_PORT_SPELL, SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells), false);
-                
-                // Schedule NecklaceTeleport to happen 5 seconds after SECOND_PORT_SPELL starts casting
-                new ECSGameTimer(this, (timer) => 
-                {
-                    try
-                    {
-                        NecklaceTeleport(); // Teleportation logic
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine("Exception in SECOND_PORT_SPELL NecklaceTeleport: " + ex.Message);
-                    }
-                    return 0;
-                }, 5200); // 5200 milliseconds = 5.2 seconds
-
-                // Reset for the next loop cycle. PORT_SPELL will start after ReportInterval, 
-                // so we set followupTimer to start 20 seconds after that
-                followupTimer.Start(ReportInterval * 1000); // PORT_SPELL starts 6 seconds into the next cycle
-            }
-            return 0;
         }
 
         private GameLocation GetPortLocation(GamePlayer player, string medallionID)
@@ -255,7 +275,7 @@ namespace DOL.GS.Scripts
                     return new GameLocation("City Mid", 101, 31746, 27429, 8792);
                 case KeepID when player.Realm == eRealm.Midgard && IsAllowedToKeepJump(player):
                     return new GameLocation("Glenlock Faste", (int)ERegion.MidgardMainland, 707024, 657565, 5184, 2050);
-                case BattlegroundsID when player.Realm == eRealm.Midgard && player.Level is >= 10 and <= 35 || player.Realm == eRealm.Midgard && player.Client.Account.PrivLevel > 1:
+                case BattlegroundsID when (player.Realm == eRealm.Midgard && player.Level is >= 10 and <= 35) || (player.Realm == eRealm.Midgard && player.Client.Account.PrivLevel > 1):
                     return new GameLocation("Old Thidranki Mid", 238, 570761, 605899, 5760, 649);
                 case DarknessFallsID when player.Realm == eRealm.Midgard:
                     return new GameLocation("DF Mid", 249, 18584, 18887, 22892);
@@ -544,7 +564,7 @@ namespace DOL.GS.Scripts
             long timeToSecondPortSpell = followupTimer.NextTick - currentTime;
             
             // Adjust the window for PORT_SPELL
-            const long beforeWindow = 11000; // 11 seconds before in milliseconds
+            const long beforeWindow = 12000; // 11 seconds before in milliseconds
             const long afterWindow = 9000;  // 9 seconds after in milliseconds
 
             // Check if we're within the window for PORT_SPELL
