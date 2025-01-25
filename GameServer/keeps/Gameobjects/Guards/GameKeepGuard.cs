@@ -232,97 +232,34 @@ namespace DOL.GS.Keeps
                     return;
                 if (!target.IsAlive) return;
 
-                HealTarget = target;
-                LOSChecker.Out.SendCheckLos(this, target, new CheckLosResponse(GuardStartSpellHealCheckLos));
-            }
-        }
+				HealTarget = target;
+				LOSChecker.Out.SendCheckLos(this, target, new CheckLosResponse(GuardStartSpellHealCheckLos));
+			}
+		}
 
-        public void CheckForNuke()
-        {
-            GameLiving target = TargetObject as GameLiving;
-            if (target == null) return;
-            if (!target.IsAlive) return;
-            if (target is GamePlayer && !GameServer.KeepManager.IsEnemy(this, target as GamePlayer, true)) return;
-            if (!IsWithinRadius(target, WorldMgr.VISIBILITY_DISTANCE)) { TargetObject = null; return; }
-            GamePlayer LOSChecker = null;
-            if (target is GamePlayer) LOSChecker = target as GamePlayer;
-            else
-            {
-                foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
-                {
-                    LOSChecker = player;
-                    break;
-                }
-            }
-            if (LOSChecker == null) return;
-            LOSChecker.Out.SendCheckLos(this, target, new CheckLosResponse(GuardStartSpellNukeCheckLos));
-        }
-
-        public void GuardStartSpellNukeCheckLos(GamePlayer player, eLosCheckResponse response, ushort sourceOID, ushort targetOID)
-        {
-            if (response is eLosCheckResponse.TRUE)
-            {
-                switch (Realm)
-                {
-                    case eRealm.None:
-                    case eRealm.Albion: LaunchSpell(47, "Pyromancy"); break;
-                    case eRealm.Midgard: LaunchSpell(48, "Runecarving"); break;
-                    case eRealm.Hibernia: LaunchSpell(47, "Way of the Eclipse"); break;
-                }
-            }
-        }
-
-        private void LaunchSpell(int spellLevel, string spellLineName)
-        {
-            if (TargetObject == null)
-                return;
-
-            Spell castSpell = null;
-            SpellLine castLine = SkillBase.GetSpellLine(spellLineName);
-            List<Spell> spells = SkillBase.GetSpellList(castLine.KeyName);
-
-            foreach (Spell spell in spells)
-            {
-                if (spell.Level == spellLevel)
-                {
-                    castSpell = spell;
-                    break;
-                }
-            }
-
-            if (attackComponent.AttackState)
-                attackComponent.StopAttack();
-
-            if (IsMoving)
-                StopFollowing();
-
-            TurnTo(TargetObject);
-            CastSpell(castSpell, castLine);
-        }
-
-        /// <summary>
-        /// Method to see if the Guard has been left alone long enough to use Ranged attacks
-        /// </summary>
-        /// <returns></returns>
-        public bool CanUseRanged
-        {
-            get
-            {
-                if (ObjectState != eObjectState.Active) return false;
-                if (this is GuardFighter) return false;
-                if (this is GuardArcher || this is GuardLord)
-                {
-                    if (Inventory == null) return false;
-                    if (Inventory.GetItem(eInventorySlot.DistanceWeapon) == null) return false;
-                    if (ActiveWeaponSlot == eActiveWeaponSlot.Distance) return false;
-                }
-                if (this is GuardCaster || this is GuardHealer)
-                {
-                    if (CurrentSpellHandler != null) return false;
-                }
-                return !BeenAttackedRecently;
-            }
-        }
+		/// <summary>
+		/// Method to see if the Guard has been left alone long enough to use Ranged attacks
+		/// </summary>
+		/// <returns></returns>
+		public bool CanUseRanged
+		{
+			get
+			{
+				if (ObjectState != eObjectState.Active) return false;
+				if (this is GuardFighter) return false;
+				if (this is GuardArcher || this is GuardLord)
+				{
+					if (Inventory == null) return false;
+					if (Inventory.GetItem(eInventorySlot.DistanceWeapon) == null) return false;
+					if (ActiveWeaponSlot == eActiveWeaponSlot.Distance) return false;
+				}
+				if (this is GuardCaster || this is GuardHealer)
+				{
+					if (CurrentSpellHandler != null) return false;
+				}
+				return !BeenAttackedRecently;
+			}
+		}
 
         /// <summary>
         /// Because of Spell issues, we will always return this true
@@ -868,24 +805,25 @@ namespace DOL.GS.Keeps
             base.ReturnToSpawnPoint(MaxSpeed);
         }
 
-        public void RefreshTemplate()
-        {
-            SetRealm();
-            SetGuild();
-            SetRespawnTime();
-            SetGender();
-            SetModel();
-            SetName();
-            SetBlockEvadeParryChance();
-            SetBrain();
-            SetSpeed();
-            SetLevel();
-            SetResists();
-            AutoSetStats();
-            SetAggression();
-            ClothingMgr.EquipGuard(this);
-            ClothingMgr.SetEmblem(this);
-        }
+		public void RefreshTemplate()
+		{
+			SetRealm();
+			SetGuild();
+			SetRespawnTime();
+			SetGender();
+			SetModel();
+			SetName();
+			SetBlockEvadeParryChance();
+			SetBrain();
+			SetSpeed();
+			SetLevel();
+			SetSpells();
+			SetResists();
+			AutoSetStats();
+			SetAggression();
+			ClothingMgr.EquipGuard(this);
+			ClothingMgr.SetEmblem(this);
+		}
 
         protected virtual void SetName()
         {
@@ -941,24 +879,26 @@ namespace DOL.GS.Keeps
             }
         }
 
-        private void SetResists()
-        {
-            for (int i = (int)eProperty.Resist_First; i <= (int)eProperty.Resist_Last; i++)
-            {
-                if (this is GuardLord)
-                {
-                    BaseBuffBonusCategory[i] = 40;
-                }
-                else if (Level < 50)
-                {
-                    BaseBuffBonusCategory[i] = Level / 2 + 1;
-                }
-                else
-                {
-                    BaseBuffBonusCategory[i] = 26;
-                }
-            }
-        }
+		public virtual void SetSpells() { }
+
+		private void SetResists()
+		{
+			for (int i = (int)eProperty.Resist_First; i <= (int)eProperty.Resist_Last; i++)
+			{
+				if (this is GuardLord)
+				{
+					BaseBuffBonusCategory[i] = 40;
+				}
+				else if (Level < 50)
+				{
+					BaseBuffBonusCategory[i] = Level / 2 + 1;
+				}
+				else
+				{
+					BaseBuffBonusCategory[i] = 26;
+				}
+			}
+		}
 
         public override void AutoSetStats(DbMob dbMob = null)
         {
