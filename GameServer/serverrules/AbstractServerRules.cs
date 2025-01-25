@@ -1496,13 +1496,27 @@ namespace DOL.GS.ServerRules
 
             long CalculateGroupBonus()
             {
-                // Maybe this could be disabled in a battlegroup?
-                if (playerToAward.Group == null || !groupCountAndDamage.TryGetValue(playerToAward.Group, out EntityCountTotalDamagePair value))
-                    return 0;
+                if (playerToAward.Group == null  )
+                    return (long)(baseXpReward * .5);
 
-                // Group size is reduced by 1 to prevent the bonus from doing more than simply working against the base experience reduction done in `CalculateNpcExperienceValueModifiedByGroup`.
-                // For example, a bonus of 100% should nullify that reduction. If the group size wasn't reduced by 1, duos would actually gain more experience than solo players (ignoring other bonuses).
-                return (long) (baseXpReward * (value.Count - 1) * 0.125);
+                if (!groupCountAndDamage.TryGetValue(playerToAward.Group, out EntityCountTotalDamagePair value)) return 0;
+
+                var uniqueClassCount = playerToAward.Group.GetPlayersInTheGroup().Select(p => p.CharacterClass.ID).Distinct().Count();
+                var groupBase = playerToAward.Group.MemberCount switch
+                {
+                    2 => 0.35,
+                    3 => 0.20,
+                    4 => 0.10,
+                    5 => 0.05,
+                    6 => 0.025,
+                    7 => 0.01,
+                    8 => 0.01,
+                    _ => 0.0
+                };
+
+                var uniqueBonus = uniqueClassCount * 0.05 * baseXpReward;
+                var countBonus = groupBase * baseXpReward;
+                return (long) (uniqueBonus + countBonus);
             }
 
             long CalculateGuildBonus()
