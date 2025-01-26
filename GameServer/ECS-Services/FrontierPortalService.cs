@@ -39,16 +39,23 @@ namespace DOL.GS
         {
             GameLoop.CurrentServiceTick = SERVICE_NAME;
             Diagnostics.StartPerfCounter(SERVICE_NAME);
-            if (lastPlayerCountTick + Properties.FRONTIER_ROLLING_AVERAGE_WINDOW * 60000 < GameLoop.GameLoopTime)
+            try
             {
-                UpdateEnemyCounts();
-                lastPlayerCountTick = GameLoop.GameLoopTime;
-            }
+                if (lastPlayerCountTick + Properties.FRONTIER_ROLLING_AVERAGE_WINDOW * 60000 < GameLoop.GameLoopTime)
+                {
+                    UpdateEnemyCounts();
+                    lastPlayerCountTick = GameLoop.GameLoopTime;
+                }
 
-            if (lastPortalCheckTick + Properties.FRONTIER_PORTAL_CHECK_INTERVAL * 60000 < GameLoop.GameLoopTime)
+                if (lastPortalCheckTick + Properties.FRONTIER_PORTAL_CHECK_INTERVAL * 60000 < GameLoop.GameLoopTime)
+                {
+                    CheckPortals();
+                    lastPortalCheckTick = GameLoop.GameLoopTime;
+                }
+            }
+            catch (Exception e)
             {
-                CheckPortals();
-                lastPortalCheckTick = GameLoop.GameLoopTime;
+                log.Error($"Error in {SERVICE_NAME}", e);
             }
 
             Diagnostics.StopPerfCounter(SERVICE_NAME);
