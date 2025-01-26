@@ -1,3 +1,4 @@
+using System;
 using DOL.GS;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
@@ -93,12 +94,12 @@ public class TurretMainPetBrain : TurretBrain
     public override void Goto(GameObject target)
     {
         if(!Awakened) Awaken();
-        m_tempX = target.X;
-        m_tempY = target.Y;
-        m_tempZ = target.Z;
+        m_tempX = Owner.GroundTarget?.X ?? target?.X ?? Body.X;
+        m_tempY = Owner.GroundTarget?.Y ?? target?.Y ?? Body.Y;
+        m_tempZ = Owner.GroundTarget?.Z ?? target?.Z ?? Body.Z;
         WalkState = eWalkState.GoTarget;
         Body.StopFollowing();
-        Body.PathTo(target, Body.MaxSpeed);
+        Body.PathTo(new Point3D(m_tempX,m_tempY, m_tempZ), Body.MaxSpeed);
     }
 
     public override void ComeHere()

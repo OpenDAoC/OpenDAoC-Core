@@ -13281,7 +13281,15 @@ namespace DOL.GS
                 return;
             }
 
+            
+
             GameObject target = TargetObject;
+            if (ControlledBrain is TurretMainPetBrain)
+            {
+                npc.Goto(target);
+                return;
+            }
+            
             if (target == null)
             {
                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.CommandNpcGoTarget.MustSelectDestination"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
