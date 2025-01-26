@@ -380,6 +380,26 @@ namespace DOL.GS
             if (player == null)
                 return;
 
+            //Show Item Realm Information
+            if (Realm != 0)
+            {
+                switch (Realm)
+                {
+                   case 1:
+                       delve.Add("Realm: Albion");
+                       break;
+                   case 2:
+                       delve.Add("Realm: Midgard");
+                       break;
+                   case 3:
+                       delve.Add("Realm: Hibernia");
+                       break;
+                   default:
+                       break;
+                }
+                
+                delve.Add(" ");
+            }
             //**********************************
             //show crafter name
             //**********************************

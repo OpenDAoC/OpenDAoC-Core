@@ -252,6 +252,8 @@ namespace DOL.GS
             
         }
 
+        public virtual void OnSpellCast(Spell spell) { }
+
         public void OnSpellHandlerCleanUp(Spell currentSpell)
         {
             if (Owner is GamePlayer player)

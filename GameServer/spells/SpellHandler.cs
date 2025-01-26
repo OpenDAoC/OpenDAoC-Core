@@ -1014,6 +1014,7 @@ namespace DOL.GS.Spells
 				}
 			}
 
+			Caster.castingComponent.OnSpellCast(Spell);
 			return true;
 
 			bool CheckVerbosity()
@@ -1991,7 +1992,7 @@ namespace DOL.GS.Spells
 				{
 					// We have to scale pet subspells when cast
 					if (Caster is GameSummonedPet pet && !(Caster is NecromancerPet))
-						pet.ScalePetSpell(spell);
+						pet.ScaleSpell(spell, pet.Level, Properties.PET_SCALE_SPELL_MAX_LEVEL);
 
 					ISpellHandler spellhandler = ScriptMgr.CreateSpellHandler(m_caster, spell, SkillBase.GetSpellLine(GlobalSpellsLines.Reserved_Spells));
 					spellhandler.StartSpell(target);
@@ -2934,8 +2935,8 @@ namespace DOL.GS.Spells
 		{
 			// Was previously 2% per level difference, but this didn't match live results at lower level.
 			// Assuming 2% was correct at level 50, it means it should be dynamic, either based on the caster's level of the target's.
-			// This new formula increases the modifier the lower the level of the caster is: 10% at level 0, 2% at level 50.
-			return (caster.LevelToUse - target.LevelToUse) * (10 - caster.LevelToUse * 0.16) * 0.01;
+			// This new formula increases the modifier the lower the level of the caster is: 10% at level 0, 2% at level 50 and above.
+			return (caster.LevelToUse - target.LevelToUse) * Math.Max(2, 10 - caster.LevelToUse * 0.16) * 0.01;
 		}
 
 		/// <summary>
