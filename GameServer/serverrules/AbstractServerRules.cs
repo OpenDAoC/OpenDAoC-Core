@@ -1514,7 +1514,7 @@ namespace DOL.GS.ServerRules
                     _ => 0.0
                 };
 
-                var uniqueBonus = uniqueClassCount * 0.05 * baseXpReward;
+                var uniqueBonus = uniqueClassCount * Properties.UNIQUE_CLASS_XP_BONUS * baseXpReward;
                 var countBonus = groupBase * baseXpReward;
                 return (long) (uniqueBonus + countBonus);
             }

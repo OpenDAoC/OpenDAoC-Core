@@ -2762,6 +2762,9 @@ namespace DOL.GS.ServerProperties
                 
         [ServerProperty("blackthorn", "frontier_dynamic_zone_BPbonus", "BP bonus applied the active Frontier zones (adds to the existing zone bonus)", 20)]
         public static int FRONTIER_DYNAMIC_ZONE_BPBONUS;
+
+        [ServerProperty("blackthorn", "unique_class_xp_bonus", "XP bonus for each unique class in the group", 0.05)]
+        public static double UNIQUE_CLASS_XP_BONUS;
         
         #region RANDOM OBJECT GENERATION
 
