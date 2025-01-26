@@ -31,153 +31,150 @@ namespace DOL.GS
         {
             GameLoop.CurrentServiceTick = SERVICE_NAME;
             Diagnostics.StartPerfCounter(SERVICE_NAME);
-
             
-                if (LastGroupTick + (ServerProperties.Properties.AUTOGROUP_FORMATION_INTERVAL * 1000) <= GameLoop.GameLoopTime)
+            if (LastGroupTick + (ServerProperties.Properties.AUTOGROUP_FORMATION_INTERVAL * 1000) <= GameLoop.GameLoopTime)
+            {
+                Console.WriteLine(
+                    $"Starting autogroup formation at {GameLoop.GameLoopTime}. PlayerQueue count: {PlayerQueue.Count} | GroupMgr.GetAutoGroupsWithOpenSlots().Count: {GroupMgr.GetAutoGroupsWithOpenSlots().Count} | LastGroupTick: {LastGroupTick}");
+                LastGroupTick = GameLoop.GameLoopTime;
+                //don't parallelize this service to make sure we don't double dip from the player queue
+                foreach (var autogroup in GroupMgr.GetAutoGroupsWithOpenSlots())
                 {
-                    Console.WriteLine(
-                        $"Starting autogroup formation at {GameLoop.GameLoopTime}. PlayerQueue count: {PlayerQueue.Count} | GroupMgr.GetAutoGroupsWithOpenSlots().Count: {GroupMgr.GetAutoGroupsWithOpenSlots().Count} | LastGroupTick: {LastGroupTick}");
-                    LastGroupTick = GameLoop.GameLoopTime;
-                    //don't parallelize this service to make sure we don't double dip from the player queue
-                    foreach (var autogroup in GroupMgr.GetAutoGroupsWithOpenSlots())
+                    try
                     {
-                        try
+                        if (PlayerQueue.Count == 0) break;
+
+                        //try to grab a random leader, or disband if no players
+                        if (autogroup.Leader == null)
                         {
-                            if (PlayerQueue.Count == 0) break;
+                            var leader = autogroup.GetPlayersInTheGroup().FirstOrDefault();
+                            if (leader != null) autogroup.MakeLeader(leader);
+                            else autogroup.DisbandGroup();
+                        }
 
-                            //try to grab a random leader, or disband if no players
-                            if (autogroup.Leader == null)
-                            {
-                                var leader = autogroup.GetPlayersInTheGroup().FirstOrDefault();
-                                if (leader != null) autogroup.MakeLeader(leader);
-                                else autogroup.DisbandGroup();
-                            }
-
-                            bool addedSomeone = false;
-                            //try to populate a support class if needed
-                            if (autogroup.NeedsSupport())
-                            {
-                                var supportPlayer = PlayerQueue.FirstOrDefault(x =>
-                                    x.Key.Realm == autogroup.Leader.Realm && SupportClassIDs.Contains(x.Key.CharacterClass.ID) && (autogroup.WantsLowbies ? x.Key.Level >= 35 && x.Key.Level <= 50 : x.Key.Level == 50));
-                                if (supportPlayer.Key != null)
-                                {
-                                    autogroup.AddMember(supportPlayer.Key);
-                                    addedSomeone = true;
-                                    PlayerQueue.Remove(supportPlayer.Key);
-                                }
-                            }
-
-                            //try to populate a primary speed class if needed
-                            if (!addedSomeone && autogroup.NeedsSpeed())
-                            {
-                                var speedPlayer = PlayerQueue.FirstOrDefault(x =>
-                                    x.Key.Realm == autogroup.Leader.Realm && PrimarySpeedClassIDs.Contains(x.Key.CharacterClass.ID) && (autogroup.WantsLowbies ? x.Key.Level >= 35 && x.Key.Level <= 50 : x.Key.Level == 50));
-                                if (speedPlayer.Key != null)
-                                {
-                                    autogroup.AddMember(speedPlayer.Key);
-                                    addedSomeone = true;
-                                    PlayerQueue.Remove(speedPlayer.Key);
-                                }
-                            }
-
-                            //if we still need speed and we have a secondary speed class, add them
-                            if (!addedSomeone && autogroup.NeedsSpeed() && !autogroup.GetPlayersInTheGroup().Any(x => SecondarySpeedClassIDs.Contains(x.CharacterClass.ID)))
-                            {
-                                var speedPlayer = PlayerQueue.FirstOrDefault(x =>
-                                    x.Key.Realm == autogroup.Leader.Realm && SecondarySpeedClassIDs.Contains(x.Key.CharacterClass.ID) && (autogroup.WantsLowbies ? x.Key.Level >= 35 && x.Key.Level <= 50 : x.Key.Level == 50));
-                                if (speedPlayer.Key != null)
-                                {
-                                    autogroup.AddMember(speedPlayer.Key);
-                                    addedSomeone = true;
-                                    PlayerQueue.Remove(speedPlayer.Key);
-                                }
-                            }
-
-                            //add anyone else
-                            if (!addedSomeone)
-                            {
-                                bool needsBoth = autogroup.NeedsSpeed() && autogroup.NeedsSupport();
-                                bool needsOne = autogroup.NeedsSpeed() ^ autogroup.NeedsSupport();
-                                bool groupAlmostFull = autogroup.MemberCount >= autogroup.DesiredGroupSize - (needsBoth ? 2 : 1);
-
-                                if (!groupAlmostFull)
-                                {
-                                    var player = PlayerQueue.FirstOrDefault(x =>
-                                        x.Key.Realm == autogroup.Leader.Realm &&
-                                        ((autogroup.WantsStealthers && autogroup.NeedsStealth()) || !StealthClassIDs.Contains(x.Key.CharacterClass.ID)) &&
-                                        (autogroup.WantsLowbies ? x.Key.Level >= 35 && x.Key.Level <= 50 : x.Key.Level == 50)
-                                    );
-
-                                    if (player.Key != null)
-                                    {
-                                        autogroup.AddMember(player.Key);
-                                        PlayerQueue.Remove(player.Key);
-                                    }
-                                }
-                            }
-                        } catch (Exception e)
+                        bool addedSomeone = false;
+                        //try to populate a support class if needed
+                        if (autogroup.NeedsSupport())
                         {
-                            log.Error($"Error during autogroup formation. {e}");
-                            foreach (var player in autogroup.GetPlayersInTheGroup())
+                            var supportPlayer = PlayerQueue.FirstOrDefault(x =>
+                                x.Key.Realm == autogroup.Leader.Realm && SupportClassIDs.Contains(x.Key.CharacterClass.ID) && (autogroup.WantsLowbies ? x.Key.Level >= 35 && x.Key.Level <= 50 : x.Key.Level == 50));
+                            if (supportPlayer.Key != null)
                             {
-                                autogroup.RemoveMember(player);
-                                if (!PlayerQueue.ContainsKey(player))
-                                   PlayerQueue.Add(player, false);
-
-                                GroupMgr.RemoveGroup(autogroup);
-                                player.Out.SendMessage($"There was an error during autogroup formation. You have been removed from the group and readded to the queue. Please file a bug report in discord with details on what happened.", eChatType.CT_YouDied, eChatLoc.CL_SystemWindow);
+                                autogroup.AddMember(supportPlayer.Key);
+                                addedSomeone = true;
+                                PlayerQueue.Remove(supportPlayer.Key);
                             }
+                        }
+
+                        //try to populate a primary speed class if needed
+                        if (!addedSomeone && autogroup.NeedsSpeed())
+                        {
+                            var speedPlayer = PlayerQueue.FirstOrDefault(x =>
+                                x.Key.Realm == autogroup.Leader.Realm && PrimarySpeedClassIDs.Contains(x.Key.CharacterClass.ID) && (autogroup.WantsLowbies ? x.Key.Level >= 35 && x.Key.Level <= 50 : x.Key.Level == 50));
+                            if (speedPlayer.Key != null)
+                            {
+                                autogroup.AddMember(speedPlayer.Key);
+                                addedSomeone = true;
+                                PlayerQueue.Remove(speedPlayer.Key);
+                            }
+                        }
+
+                        //if we still need speed and we have a secondary speed class, add them
+                        if (!addedSomeone && autogroup.NeedsSpeed() && !autogroup.GetPlayersInTheGroup().Any(x => SecondarySpeedClassIDs.Contains(x.CharacterClass.ID)))
+                        {
+                            var speedPlayer = PlayerQueue.FirstOrDefault(x =>
+                                x.Key.Realm == autogroup.Leader.Realm && SecondarySpeedClassIDs.Contains(x.Key.CharacterClass.ID) && (autogroup.WantsLowbies ? x.Key.Level >= 35 && x.Key.Level <= 50 : x.Key.Level == 50));
+                            if (speedPlayer.Key != null)
+                            {
+                                autogroup.AddMember(speedPlayer.Key);
+                                addedSomeone = true;
+                                PlayerQueue.Remove(speedPlayer.Key);
+                            }
+                        }
+
+                        //add anyone else
+                        if (!addedSomeone)
+                        {
+                            bool needsBoth = autogroup.NeedsSpeed() && autogroup.NeedsSupport();
+                            bool needsOne = autogroup.NeedsSpeed() ^ autogroup.NeedsSupport();
+                            bool groupAlmostFull = autogroup.MemberCount >= autogroup.DesiredGroupSize - (needsBoth ? 2 : 1);
+
+                            if (!groupAlmostFull)
+                            {
+                                var player = PlayerQueue.FirstOrDefault(x =>
+                                    x.Key.Realm == autogroup.Leader.Realm &&
+                                    ((autogroup.WantsStealthers && autogroup.NeedsStealth()) || !StealthClassIDs.Contains(x.Key.CharacterClass.ID)) &&
+                                    (autogroup.WantsLowbies ? x.Key.Level >= 35 && x.Key.Level <= 50 : x.Key.Level == 50)
+                                );
+
+                                if (player.Key != null)
+                                {
+                                    autogroup.AddMember(player.Key);
+                                    PlayerQueue.Remove(player.Key);
+                                }
+                            }
+                        }
+                    } catch (Exception e)
+                    {
+                        log.Error($"Error during autogroup formation. {e}");
+                        foreach (var player in autogroup.GetPlayersInTheGroup())
+                        {
+                            autogroup.RemoveMember(player);
+                            if (!PlayerQueue.ContainsKey(player))
+                                PlayerQueue.Add(player, false);
+
+                            GroupMgr.RemoveGroup(autogroup);
+                            player.Out.SendMessage($"There was an error during autogroup formation. You have been removed from the group and readded to the queue. Please file a bug report in discord with details on what happened.", eChatType.CT_YouDied, eChatLoc.CL_SystemWindow);
                         }
                     }
+                }
 
-                    //requery GetAutoGroupsWithOpenSlots() to get updated values after adding players above
-                    var autoGroups = GroupMgr.GetAutoGroupsWithOpenSlots();
+                //requery GetAutoGroupsWithOpenSlots() to get updated values after adding players above
+                var autoGroups = GroupMgr.GetAutoGroupsWithOpenSlots();
 
-                    if (autoGroups.All(group => group.GetPlayersInTheGroup().Count >= group.DesiredGroupSize - 2) || autoGroups.Count == 0)
+                if (autoGroups.All(group => group.GetPlayersInTheGroup().Count >= group.DesiredGroupSize - 2) || autoGroups.Count == 0)
+                {
+                    //find someone willing to be a leader
+                    if (PlayerQueue.ContainsValue(true))
                     {
-                        //find someone willing to be a leader
-                        if (PlayerQueue.ContainsValue(true))
+                        var leader = PlayerQueue.FirstOrDefault(x => x.Value);
+                        var secondMember = PlayerQueue.FirstOrDefault(x => x.Key.Realm == leader.Key.Realm && !x.Value);
+                        if (leader.Key == null || secondMember.Key == null) return;
+                        var group = new AutoGroup(leader.Key);
+                        group.AddMember(leader.Key);
+                        group.AddMember(secondMember.Key);
+                        GroupMgr.AddGroup(group);
+                        PlayerQueue.Remove(leader.Key);
+                        PlayerQueue.Remove(secondMember.Key);
+                    }
+                    else
+                    {
+                        foreach (var pair in PlayerQueue)
                         {
-                            var leader = PlayerQueue.FirstOrDefault(x => x.Value);
-                            var secondMember = PlayerQueue.FirstOrDefault(x => x.Key.Realm == leader.Key.Realm && !x.Value);
-                            if (leader.Key == null || secondMember.Key == null) return;
-                            var group = new AutoGroup(leader.Key);
-                            group.AddMember(leader.Key);
-                            group.AddMember(secondMember.Key);
-                            GroupMgr.AddGroup(group);
-                            PlayerQueue.Remove(leader.Key);
-                            PlayerQueue.Remove(secondMember.Key);
-                        }
-                        else
-                        {
-                            foreach (var pair in PlayerQueue)
+                            try
                             {
-                                try
-                                {
-                                    var player = pair.Key;
+                                var player = pair.Key;
 
-                                    if (!PlayerMessagingCooldown.ContainsKey(player))
-                                    {
-                                        player.Client.Out.SendMessage(LeadershipEncouragementMessage, eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                                        PlayerMessagingCooldown.Add(player, GameLoop.GameLoopTime);
-                                    }
-                                    else if (PlayerMessagingCooldown[player] + (ServerProperties.Properties.AUTOGROUP_FORMATION_INTERVAL * 1000) <= GameLoop.GameLoopTime)
-                                    {
-                                        player.Client.Out.SendMessage(LeadershipEncouragementMessage, eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                                        PlayerMessagingCooldown[player] = GameLoop.GameLoopTime;
-                                    }
-                                }
-                                catch (Exception e)
+                                if (!PlayerMessagingCooldown.ContainsKey(player))
                                 {
-                                    log.Error($"Error while messaging players in the autogroup queue. {e}");
-                                    ServiceUtils.HandleServiceException(e, SERVICE_NAME, pair.Key.Client, pair.Key);
+                                    player.Client.Out.SendMessage(LeadershipEncouragementMessage, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                    PlayerMessagingCooldown.Add(player, GameLoop.GameLoopTime);
                                 }
+                                else if (PlayerMessagingCooldown[player] + (ServerProperties.Properties.AUTOGROUP_FORMATION_INTERVAL * 1000) <= GameLoop.GameLoopTime)
+                                {
+                                    player.Client.Out.SendMessage(LeadershipEncouragementMessage, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                    PlayerMessagingCooldown[player] = GameLoop.GameLoopTime;
+                                }
+                            }
+                            catch (Exception e)
+                            {
+                                log.Error($"Error while messaging players in the autogroup queue. {e}");
+                                ServiceUtils.HandleServiceException(e, SERVICE_NAME, pair.Key.Client, pair.Key);
                             }
                         }
                     }
                 }
-            
-            
+            }
 
             Diagnostics.StopPerfCounter(SERVICE_NAME);
         }
