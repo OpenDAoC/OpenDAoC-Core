@@ -39,9 +39,9 @@ public class TurretMainPetBrain : TurretBrain
         }
 
         // Handle state changes.
-        if (brain.AggressionState == eAggressionState.Aggressive)
+        if (brain.AggressionState == eAggressionState.Aggressive && brain.FSM.GetCurrentState().StateType != eFSMStateType.AGGRO)
             brain.FSM.SetCurrentState(eFSMStateType.AGGRO);
-        else if (brain.AggressionState == eAggressionState.Passive)
+        else if (brain.AggressionState == eAggressionState.Passive && brain.FSM.GetCurrentState().StateType != eFSMStateType.PASSIVE)
             brain.FSM.SetCurrentState(eFSMStateType.PASSIVE);
 
         // Handle pet movement.
@@ -56,6 +56,8 @@ public class TurretMainPetBrain : TurretBrain
             LastFnFCheck = GameLoop.GameLoopTime;
             AbsorbNearbyFnFs();
         }
+        
+        FSM.Think();
     }
 
     public override void FollowOwner()
