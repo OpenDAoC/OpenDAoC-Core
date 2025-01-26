@@ -54,6 +54,7 @@ namespace DOL.GS
                     catch (Exception e)
                     {
                         log.Error("Something went wrong with ParticipationService", e);
+                        ServiceUtils.HandleServiceException(e, SERVICE_NAME, player.Client, player);
                     }
                 });
 
