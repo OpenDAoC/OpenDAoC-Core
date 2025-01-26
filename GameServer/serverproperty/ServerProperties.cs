@@ -2766,6 +2766,9 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "unique_class_xp_bonus", "XP bonus for each unique class in the group", 0.05)]
         public static double UNIQUE_CLASS_XP_BONUS;
         
+        [ServerProperty("blackthorn", "group_size_xp_bonus", "Group bonus values for different member counts (1,2,3,4,5,6,7,8)", "0.5,0.35,0.20,0.10,0.05,0.025,0.01,0.01")]
+        public static string GROUP_SIZE_XP_BONUS;
+        
         #region RANDOM OBJECT GENERATION
 
         [ServerProperty("atlas_rog", "rog_toa_item_chance", "chance of generating an object with TOA stats (in %)", 0)]

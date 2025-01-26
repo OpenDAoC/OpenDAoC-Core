@@ -1299,7 +1299,7 @@ namespace DOL.GS.ServerRules
                     if (playerToUseForCalc == null) return bpValue;
                     
                     if (playerToUseForCalc.Level < 35)
-                       bpValue = 25 + (killedNpc.Level - playerToUseForCalc.Level);
+                        bpValue = 25 + (killedNpc.Level - playerToUseForCalc.Level);
                     else if (playerToUseForCalc.Level is >= 35 and < 50)
                         bpValue = 55 + (killedNpc.Level > playerToUseForCalc.Level ? 2 * (killedNpc.Level - playerToUseForCalc.Level) : (killedNpc.Level - playerToUseForCalc.Level));
                     else
@@ -1496,21 +1496,23 @@ namespace DOL.GS.ServerRules
 
             long CalculateGroupBonus()
             {
+                var groupBonusValues = Properties.GROUP_SIZE_XP_BONUS.Split(',').Select(double.Parse).ToArray();
                 if (playerToAward.Group == null  )
-                    return (long)(baseXpReward * .5);
+                    return (long)(baseXpReward * groupBonusValues[0]);
 
                 if (!groupCountAndDamage.TryGetValue(playerToAward.Group, out EntityCountTotalDamagePair value)) return 0;
 
                 var uniqueClassCount = playerToAward.Group.GetPlayersInTheGroup().Select(p => p.CharacterClass.ID).Distinct().Count();
+                
                 var groupBase = playerToAward.Group.MemberCount switch
                 {
-                    2 => 0.35,
-                    3 => 0.20,
-                    4 => 0.10,
-                    5 => 0.05,
-                    6 => 0.025,
-                    7 => 0.01,
-                    8 => 0.01,
+                    2 => groupBonusValues[1],
+                    3 => groupBonusValues[2],
+                    4 => groupBonusValues[3],
+                    5 => groupBonusValues[4],
+                    6 => groupBonusValues[5],
+                    7 => groupBonusValues[6],
+                    8 => groupBonusValues[7],
                     _ => 0.0
                 };
 
