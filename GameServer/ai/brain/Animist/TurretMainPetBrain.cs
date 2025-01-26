@@ -1,3 +1,4 @@
+using System;
 using DOL.GS;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
@@ -38,9 +39,9 @@ public class TurretMainPetBrain : TurretBrain
         }
 
         // Handle state changes.
-        if (brain.AggressionState == eAggressionState.Aggressive)
+        if (brain.AggressionState == eAggressionState.Aggressive && brain.FSM.GetCurrentState().StateType != eFSMStateType.AGGRO)
             brain.FSM.SetCurrentState(eFSMStateType.AGGRO);
-        else if (brain.AggressionState == eAggressionState.Passive)
+        else if (brain.AggressionState == eAggressionState.Passive && brain.FSM.GetCurrentState().StateType != eFSMStateType.PASSIVE)
             brain.FSM.SetCurrentState(eFSMStateType.PASSIVE);
 
         // Handle pet movement.
@@ -55,6 +56,8 @@ public class TurretMainPetBrain : TurretBrain
             LastFnFCheck = GameLoop.GameLoopTime;
             AbsorbNearbyFnFs();
         }
+        
+        FSM.Think();
     }
 
     public override void FollowOwner()
@@ -92,13 +95,16 @@ public class TurretMainPetBrain : TurretBrain
 
     public override void Goto(GameObject target)
     {
-        if(!Awakened) Awaken();
-        m_tempX = target.X;
-        m_tempY = target.Y;
-        m_tempZ = target.Z;
+        if (!Awakened) Awaken();
+        
+        var targetPosition = target ?? Owner.GroundTarget;
+        m_tempX = targetPosition.X;
+        m_tempY = targetPosition.Y;
+        m_tempZ = targetPosition.Z;
+        
         WalkState = eWalkState.GoTarget;
         Body.StopFollowing();
-        Body.PathTo(target, Body.MaxSpeed);
+        Body.PathTo(new Point3D(m_tempX,m_tempY, m_tempZ), Body.MaxSpeed);
     }
 
     public override void ComeHere()

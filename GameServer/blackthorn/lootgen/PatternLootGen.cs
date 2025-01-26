@@ -20,16 +20,37 @@ namespace DOL.GS
         [ScriptLoadedEvent]
         public static async void OnScriptLoaded(DOLEvent e, object sender, EventArgs args)
         {
+            FillPatternCache();
+        }
+
+        public static DbItemTemplate GetRandomPattern(ePatternLootRarity rarity, string keyword)
+        {
+            List<DbItemTemplate> patterns = rarity switch
+            {
+                ePatternLootRarity.Common => CommonPatterns,
+                ePatternLootRarity.Rare => RarePatterns,
+                ePatternLootRarity.Exceptional => ExceptionalPatterns,
+                ePatternLootRarity.Legendary => LegendaryPatterns,
+                _ => throw new ArgumentOutOfRangeException(nameof(rarity), rarity, null)
+            };
+
+            if (patterns == null || patterns.Count == 0)
+                FillPatternCache();
+    
+            var filteredPatterns = patterns?.Where(x => x.Name.Contains(keyword, StringComparison.CurrentCultureIgnoreCase)).ToList();
+            if (filteredPatterns?.Count == 0)
+                return null;
+    
+            return filteredPatterns?[Util.Random(0, filteredPatterns.Count)];
+        }
+
+        private static void FillPatternCache()
+        {
             var patterns = GameServer.Database.SelectObjects<DbItemTemplate>(DB.Column("PackageID").IsEqualTo("BTPatterns")).ToList();
             CommonPatterns = patterns.Where(A => A.Id_nb.ToLower().StartsWith("common_")).ToList();
             RarePatterns = patterns.Where(A => A.Id_nb.ToLower().StartsWith("rare_")).ToList();
             ExceptionalPatterns = patterns.Where(A => A.Id_nb.ToLower().StartsWith("exceptional_")).ToList();
             LegendaryPatterns = patterns.Where(A => A.Id_nb.ToLower().StartsWith("legendary_")).ToList();
-        }
-
-        public static DbItemTemplate GetRandomPattern(List<DbItemTemplate> patterns, string keyword)
-        {
-            return patterns.Where(x => x.Name.Contains(keyword, StringComparison.CurrentCultureIgnoreCase)).ToList()[Util.Random(0, patterns.Count)];
         }
 
         public override LootList GenerateLoot(GameNPC mob, GameObject killer)
@@ -66,7 +87,7 @@ namespace DOL.GS
                         loot.AddFixed(RarePatterns[Util.Random(0, RarePatterns.Count)], 1);
                         if (Util.Chance(35)) loot.AddFixed(RarePatterns[Util.Random(0, RarePatterns.Count)], 1);
                         if (Util.Chance(10)) loot.AddFixed(RarePatterns[Util.Random(0, RarePatterns.Count)], 1);
-                        if (Util.Chance(2)) loot.AddFixed(GetRandomPattern(CommonPatterns, "glow"), 1);
+                        if (Util.Chance(2)) loot.AddFixed(GetRandomPattern(ePatternLootRarity.Common, "glow"), 1);
                     }
                     else
                     {
@@ -82,5 +103,13 @@ namespace DOL.GS
 
             return loot;
         }
+    }
+    
+    public enum ePatternLootRarity
+    {
+        Common,
+        Rare,
+        Exceptional,
+        Legendary
     }
 }

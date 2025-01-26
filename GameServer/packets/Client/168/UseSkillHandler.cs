@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using DOL.Events;
 using DOL.GS.ServerProperties;
@@ -109,6 +110,13 @@ namespace DOL.GS.PacketHandler.Client.v168
                 if (player.Client.Account.PrivLevel < 2)
                     return;
             }
+            
+            if (sk is not Style && player.castingComponent.AwaitingSequenceInput && Properties.ALLOW_SPELL_SEQUENCES)
+            {
+                player.castingComponent.HandleBinding(sk, sksib);
+                // player.castingComponent.HandleBinding(ability, spellLine);
+                return;
+            }
 
             // See what we should do depending on skill type !
             if (sk is Specialization specialization)
@@ -117,11 +125,18 @@ namespace DOL.GS.PacketHandler.Client.v168
                 handler?.Execute(specialization, player);
             }
             else if (sk is Ability ability)
-                player.castingComponent.RequestStartUseAbility(ability);
-            else if (sk is Spell spell)
             {
-                if (sksib is SpellLine spellLine)
-                    player.CastSpell(spell, spellLine);
+                player.castingComponent.RequestStartUseAbility(ability);
+            }
+            else if (sk is Spell spell && sksib is SpellLine spellLine)
+            {
+                if (player.castingComponent.AwaitingSequenceInput && Properties.ALLOW_SPELL_SEQUENCES)
+                {
+                    player.castingComponent.HandleBinding(spell, spellLine);
+                    return;
+                }
+
+                player.CastSpell(spell, spellLine);
             }
             else if (sk is Style style)
             {

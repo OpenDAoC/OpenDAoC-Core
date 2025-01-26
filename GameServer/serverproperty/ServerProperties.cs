@@ -2762,6 +2762,12 @@ namespace DOL.GS.ServerProperties
                 
         [ServerProperty("blackthorn", "frontier_dynamic_zone_BPbonus", "BP bonus applied the active Frontier zones (adds to the existing zone bonus)", 20)]
         public static int FRONTIER_DYNAMIC_ZONE_BPBONUS;
+
+        [ServerProperty("blackthorn", "unique_class_xp_bonus", "XP bonus for each unique class in the group", 0.05)]
+        public static double UNIQUE_CLASS_XP_BONUS;
+        
+        [ServerProperty("blackthorn", "group_size_xp_bonus", "Group bonus values for different member counts (1,2,3,4,5,6,7,8)", "0.5,0.35,0.20,0.10,0.05,0.025,0.01,0.01")]
+        public static string GROUP_SIZE_XP_BONUS;
         
         #region RANDOM OBJECT GENERATION
 
@@ -2820,6 +2826,9 @@ namespace DOL.GS.ServerProperties
 
 		[ServerProperty("controls_automation", "allow_chained_actions", "Allow players to chain actions with /chainactions. They will be executed consecutively.", false)] 
 		public static bool ALLOW_CHAINED_ACTIONS;
+
+        [ServerProperty("controls_automation", "allow_spell_sequences", "Allow players to chain spells with /castsequence.", false)]
+        public static bool ALLOW_SPELL_SEQUENCES;
 
         #endregion
 

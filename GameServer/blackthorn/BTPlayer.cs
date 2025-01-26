@@ -24,6 +24,7 @@ using System.Collections.Concurrent;
 using DOL.GS.Commands;
 using DOL.GS.Blackhtorn;
 using DOL.GS.Scripts.discord;
+using System.Text.RegularExpressions;
 
 namespace DOL.GS
 {
@@ -374,7 +375,34 @@ namespace DOL.GS
             }
         }
 
-        
+        /// <summary>
+        /// Reset the serialized spec to the default skill levels
+        /// </summary>
+        /// <param name="serializedSpec">The serializedSpec to set to default</param>
+        /// <returns></returns>
+        private string ResetSerializedSpec(string serializedSpec)
+        {
+            // Regex pattern to match the skill levels
+            // Pattern machted sample: Light|<number>;Mana|<number>;Void|<number>
+            string pattern = @"(?<=[|])\d+";
+
+            // Replace all skill levels with 1
+            return Regex.Replace(serializedSpec, pattern, "1");
+        }
+
+        protected override bool RespecAllLines()
+        {
+            bool ok = base.RespecAllLines();
+
+            foreach (DBSpec spec in Specs)
+            {
+                spec.SerializedSpecs = DBCharacter.SerializedSpecs;
+                spec.Dirty = true;
+            }
+
+            return ok;
+        }
+
         public override void OnSkillTrained(Specialization skill)
         {
             base.OnSkillTrained(skill);
@@ -553,6 +581,49 @@ namespace DOL.GS
                 m_settings = value;
             }
         }
+
+        private IList<DBSpec> _specs;
+        public IList<DBSpec> Specs {
+            get
+            {
+                if (_specs == null)
+                {
+                    _specs = GameServer.Database.SelectObjects<DBSpec>(DB.Column("DOLCharacters_ID").IsEqualTo(this.DBCharacter.ObjectId)).ToList() ?? [];
+
+                    // Check if it's still null, then it's null in database.
+                    // Then we have to create 2 initial specs
+                    if (_specs.Count == 0)
+                    {
+                        // One with the current spec
+                        var spec1 = new DBSpec
+                        {
+                            DOLCharacters_ID = this.DBCharacter.ObjectId,
+                            SerializedSpecs = this.DBCharacter.SerializedSpecs,
+                            Active = true,
+                            SpecId = 1,
+                        };
+
+                        // And one without any points spent
+                        string resetSerializedSpec = this.ResetSerializedSpec(this.DBCharacter.SerializedSpecs);
+                        var spec2 = new DBSpec
+                        {
+                            DOLCharacters_ID = this.DBCharacter.ObjectId,
+                            SerializedSpecs = resetSerializedSpec,
+                            Active = false,
+                            SpecId = 2,
+                        };
+
+                        _specs.Add(spec1);
+                        _specs.Add(spec2);
+                        GameServer.Database.AddObject(_specs);
+                    }
+                }
+
+                return _specs;
+            }
+            set { _specs = value; }
+        }
+
         public void GainRealmHonorPoints(int pts)
         {
             //Out.SendMessage($"You have gained {pts} realm honor points!", eChatType.CT_SpellExpires, eChatLoc.CL_ChatWindow);
@@ -578,12 +649,23 @@ namespace DOL.GS
                 GameServer.Database.SaveObject(existing);
             }
         }
+
         public override void SaveIntoDatabase()
         {
             base.SaveIntoDatabase();
             GameServer.Database.SaveObject(this.Settings);
+
+            // Make sure spec stays in sync with current spec
+            DBSpec currentSpec = this.Specs.Where(s => s.Active).FirstOrDefault();
             
+            if (currentSpec != null)
+            {
+                currentSpec.SerializedSpecs = this.DBCharacter.SerializedSpecs;
+                currentSpec.Dirty = true;
+                GameServer.Database.SaveObject(this.Specs);
+            }
         }
+
         //yesss lets write some lazy code
         bool receivedEntryMessage = false;
         public override bool AddToWorld()

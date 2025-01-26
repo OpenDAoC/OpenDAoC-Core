@@ -19,11 +19,11 @@ using DOL.Language;
 
 namespace DOL.GS
 {
-    /// <summary>
-    /// This class is the baseclass for all Non Player Characters like
-    /// Monsters, Merchants, Guards, Steeds ...
-    /// </summary>
-    public class GameNPC : GameLiving, ITranslatableObject
+	/// <summary>
+	/// This class is the baseclass for all Non Player Characters like
+	/// Monsters, Merchants, Guards, Steeds ...
+	/// </summary>
+	public class GameNPC : GameLiving, ITranslatableObject
 	{
 		public static readonly log4net.ILog log = log4net.LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
@@ -3559,82 +3559,28 @@ namespace DOL.GS
 			}
 		}
 
-		/// <summary>
-		/// Harmful spell list and accessor
-		/// </summary>
 		public List<Spell> HarmfulSpells { get; set; } = null;
-
-		/// <summary>
-		/// Whether or not the NPC can cast harmful spells with a cast time.
-		/// </summary>
-		public bool CanCastHarmfulSpells
-		{
-			get { return (HarmfulSpells != null && HarmfulSpells.Count > 0); }
-		}
-
-		/// <summary>
-		/// Instant harmful spell list and accessor
-		/// </summary>
 		public List<Spell> InstantHarmfulSpells { get; set; } = null;
-
-		/// <summary>
-		/// Whether or not the NPC can cast harmful instant spells.
-		/// </summary>
-		public bool CanCastInstantHarmfulSpells
-		{
-			get { return (InstantHarmfulSpells != null && InstantHarmfulSpells.Count > 0); }
-		}
-
-		/// <summary>
-		/// Healing spell list and accessor
-		/// </summary>
 		public List<Spell> HealSpells { get; set; } = null;
-
-		/// <summary>
-		/// Whether or not the NPC can cast heal spells with a cast time.
-		/// </summary>
-		public bool CanCastHealSpells
-		{
-			get { return (HealSpells != null && HealSpells.Count > 0); }
-		}
-
-		/// <summary>
-		/// Instant healing spell list and accessor
-		/// </summary>
 		public List<Spell> InstantHealSpells { get; set; } = null;
-
-		/// <summary>
-		/// Whether or not the NPC can cast instant healing spells.
-		/// </summary>
-		public bool CanCastInstantHealSpells
-		{
-			get { return (InstantHealSpells != null && InstantHealSpells.Count > 0); }
-		}
-
-		/// <summary>
-		/// Miscellaneous spell list and accessor
-		/// </summary>
 		public List<Spell> MiscSpells { get; set; } = null;
-
-		/// <summary>
-		/// Whether or not the NPC can cast miscellaneous spells with a cast time.
-		/// </summary>
-		public bool CanCastMiscSpells
-		{
-			get { return (MiscSpells != null && MiscSpells.Count > 0); }
-		}
-
-		/// <summary>
-		/// Instant miscellaneous spell list and accessor
-		/// </summary>
 		public List<Spell> InstantMiscSpells { get; set; } = null;
 
-		/// <summary>
-		/// Whether or not the NPC can cast miscellaneous instant spells.
-		/// </summary>
-		public bool CanCastInstantMiscSpells
+		// These should only be used to check if the lists have something in them.
+		public bool CanCastHarmfulSpells => HarmfulSpells != null && HarmfulSpells.Count > 0;
+		public bool CanCastInstantHarmfulSpells => InstantHarmfulSpells != null && InstantHarmfulSpells.Count > 0;
+		public bool CanCastHealSpells => HealSpells != null && HealSpells.Count > 0;
+		public bool CanCastInstantHealSpells => InstantHealSpells != null && InstantHealSpells.Count > 0;
+		public bool CanCastMiscSpells => MiscSpells != null && MiscSpells.Count > 0;
+		public bool CanCastInstantMiscSpells => InstantMiscSpells != null && InstantMiscSpells.Count > 0;
+
+		private long _nextInstantHarmfulSpell;
+		public virtual bool IsInstantHarmfulSpellCastingLocked => !ServiceUtils.ShouldTickAdjust(ref _nextInstantHarmfulSpell);
+
+		public virtual void ApplyInstantHarmfulSpellDelay()
 		{
-			get { return (InstantMiscSpells != null && InstantMiscSpells.Count > 0); }
+			// Delay the next spell by 1~6 seconds (triangular distribution).
+			_nextInstantHarmfulSpell += 1000 + Util.Random(2500) + Util.Random(2500);;
 		}
 
 		/// <summary>
@@ -3712,9 +3658,106 @@ namespace DOL.GS
 						MiscSpells.Add(spell);
 					}
 				}
-			} // foreach
+			}
+		}
 
-			//SortedSpells = true;
+		public virtual void ScaleSpell(Spell spell, int casterLevel, double baseLineLevel)
+		{
+			if (spell == null || Level < 1 || spell.ScaledToNpcLevel)
+				return;
+
+			if (casterLevel < 1)
+				casterLevel = Level;
+
+			double scalingFactor = casterLevel / baseLineLevel;
+
+			switch (spell.SpellType)
+			{
+				// Scale Damage.
+				case eSpellType.DamageOverTime:
+				case eSpellType.DamageShield:
+				case eSpellType.DamageAdd:
+				case eSpellType.DirectDamage:
+				case eSpellType.Lifedrain:
+				case eSpellType.DamageSpeedDecrease:
+				case eSpellType.StyleBleeding:
+				{
+					spell.Damage *= scalingFactor;
+					spell.ScaledToNpcLevel = true;
+					break;
+				}
+				// Scale Value.
+				case eSpellType.EnduranceRegenBuff:
+				case eSpellType.Heal:
+				case eSpellType.StormEnduDrain:
+				case eSpellType.PowerRegenBuff:
+				case eSpellType.PowerHealthEnduranceRegenBuff:
+				case eSpellType.CombatSpeedBuff:
+				case eSpellType.HasteBuff:
+				case eSpellType.CelerityBuff:
+				case eSpellType.CombatSpeedDebuff:
+				case eSpellType.StyleCombatSpeedDebuff:
+				case eSpellType.CombatHeal:
+				case eSpellType.HealthRegenBuff:
+				case eSpellType.HealOverTime:
+				case eSpellType.ConstitutionBuff:
+				case eSpellType.DexterityBuff:
+				case eSpellType.StrengthBuff:
+				case eSpellType.ConstitutionDebuff:
+				case eSpellType.DexterityDebuff:
+				case eSpellType.StrengthDebuff:
+				case eSpellType.ArmorFactorDebuff:
+				case eSpellType.BaseArmorFactorBuff:
+				case eSpellType.SpecArmorFactorBuff:
+				case eSpellType.PaladinArmorFactorBuff:
+				case eSpellType.ArmorAbsorptionBuff:
+				case eSpellType.ArmorAbsorptionDebuff:
+				case eSpellType.DexterityQuicknessBuff:
+				case eSpellType.StrengthConstitutionBuff:
+				case eSpellType.DexterityQuicknessDebuff:
+				case eSpellType.StrengthConstitutionDebuff:
+				case eSpellType.Taunt:
+				case eSpellType.SpeedDecrease:
+				case eSpellType.SavageCombatSpeedBuff:
+				case eSpellType.OffensiveProc:
+				{
+					spell.Value *= scalingFactor;
+					spell.ScaledToNpcLevel = true;
+					break;
+				}
+				// Scale Duration.
+				case eSpellType.Disease:
+				case eSpellType.Stun:
+				case eSpellType.UnrresistableNonImunityStun:
+				case eSpellType.Mesmerize:
+				case eSpellType.StyleStun:
+				case eSpellType.StyleSpeedDecrease:
+				{
+					spell.Duration = (int) Math.Ceiling(spell.Duration * scalingFactor);
+					spell.ScaledToNpcLevel = true;
+					break;
+				}
+				// Scale Damage and Value.
+				case eSpellType.DirectDamageWithDebuff:
+				{
+					// Patch 1.123: For Cabalist, Enchanter, and Spiritmaster pets
+					// The debuff component of its nuke has been as follows:
+					// For pet level 1-23, the debuff is now 10%.
+					// For pet level 24-43, the debuff is now 20%.
+					// For pet level 44-50, the debuff is now 30%.
+					spell.Value *= scalingFactor;
+					spell.Damage *= scalingFactor;
+					spell.Duration = (int) Math.Ceiling(spell.Duration * scalingFactor);
+					spell.ScaledToNpcLevel = true;
+					break;
+				}
+				case eSpellType.StyleTaunt:
+				case eSpellType.CurePoison:
+				case eSpellType.CureDisease:
+					break;
+				default:
+					break;
+			}
 		}
 
 		/// <summary>
@@ -4361,6 +4404,7 @@ namespace DOL.GS
 
 		public override eGender Gender { get; set; }
 
+		public new NpcCastingComponent castingComponent;
 		public new NpcMovementComponent movementComponent;
 
 		public GameNPC Copy()
@@ -4483,8 +4527,8 @@ namespace DOL.GS
 
 		public GameNPC(ABrain defaultBrain) : base()
 		{
+			castingComponent ??= base.castingComponent as NpcCastingComponent;
 			movementComponent ??= base.movementComponent as NpcMovementComponent;
-			styleComponent ??= base.styleComponent as NpcStyleComponent;
 
 			Level = 1;
 			m_health = MaxHealth;

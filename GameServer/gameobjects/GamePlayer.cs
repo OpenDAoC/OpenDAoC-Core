@@ -196,17 +196,7 @@ namespace DOL.GS
 
         public override int TargetInViewAlwaysTrueMinRange => (TargetObject is GamePlayer targetPlayer && targetPlayer.IsMoving) ? 100 : 64;
 
-        public PlayerDeck RandomNumberDeck
-        {
-            get
-            {
-                if (_randomNumberDeck == null)
-                    _randomNumberDeck = new PlayerDeck();
-
-                return _randomNumberDeck;
-            }
-            set { _randomNumberDeck = value; }
-        }
+        public PlayerDeck RandomNumberDeck { get; set; }
 
         /// <summary>
         /// Holds the ground target visibility flag
@@ -919,13 +909,26 @@ namespace DOL.GS
             }
         }
 
+        protected QuitTimer _quitTimer;
+        public event EventHandler<GamePlayerEvent> GamePlayerQuit;
+        public event EventHandler<EventArgs> GamePlayerQuitCancelled;
+
         private int OnQuitTimerEnd()
         {
             _quitTimer = null;
+            OnGamePlayerQuit();
             return 0;
         }
 
-        protected QuitTimer _quitTimer;
+        private void OnGamePlayerQuit()
+        {
+            GamePlayerQuit?.Invoke(this, GamePlayerEvent.Quit);
+        }
+
+        private void OnGamePlayerQuitCancelled()
+        {
+            GamePlayerQuitCancelled?.Invoke(this, EventArgs.Empty);
+        }
 
         #endregion
 
@@ -1201,6 +1204,7 @@ namespace DOL.GS
             else
             {
                 Notify(GamePlayerEvent.Quit, this);
+                OnGamePlayerQuit();
                 AuditMgr.AddAuditEntry(Client, AuditType.Character, AuditSubtype.CharacterLogout, "", Name);
                 Delete();
             }
@@ -3345,6 +3349,7 @@ namespace DOL.GS
                 RespecSingleLine(cspec);
                 ok = true;
             }
+
             return ok;
         }
 
@@ -5015,7 +5020,7 @@ namespace DOL.GS
                     expCampBonusStr = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainExperience.CampBonus", arguments.ExpCampBonus.ToString("N0", format)) + " ";
 
                 if (arguments.ExpGroupBonus > 0)
-                    expGroupBonusStr = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainExperience.GroupBonus", arguments.ExpGroupBonus.ToString("N0", format)) + " ";
+                    expGroupBonusStr = "("+ arguments.ExpGroupBonus.ToString("N0", format) + " blackthorn bonus) ";
 
                 if (arguments.ExpGuildBonus > 0)
                     expGuildBonusStr = "("+ arguments.ExpGuildBonus.ToString("N0", format) + " guild bonus) ";
@@ -8665,6 +8670,8 @@ namespace DOL.GS
         /// <returns>true if created, false if creation failed</returns>
         public override bool AddToWorld()
         {
+            RandomNumberDeck = new PlayerDeck(this);
+
             if (!base.AddToWorld())
             {
                 log.Error("Failed to add player to world: " + Name);
@@ -8696,14 +8703,6 @@ namespace DOL.GS
             //Dinberg, instance change.
             (CurrentRegion as BaseInstance)?.OnPlayerEnterInstance(this);
             RefreshItemBonuses();
-
-            DbCoreCharacterXDeck playerDeck = DOLDB<DbCoreCharacterXDeck>.SelectObject(DB.Column("DOLCharactersObjectId").IsEqualTo(ObjectId));
-
-            if (playerDeck != null)
-                RandomNumberDeck.LoadDeckFromJSON(playerDeck.Deck);
-            else
-                RandomNumberDeck = new PlayerDeck();
-
             LastPositionUpdatePacketReceivedTime = GameLoop.GameLoopTime;
             LastPlayerActivityTime = GameLoop.GameLoopTime;
             return true;
@@ -9695,6 +9694,7 @@ namespace DOL.GS
                     _quitTimer.Stop();
                     _quitTimer = null;
                     Stuck = false;
+                    OnGamePlayerQuitCancelled();
                     Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Sit.NoLongerWaitingQuit"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 }
 
@@ -9871,16 +9871,6 @@ namespace DOL.GS
 
             if (item is IGameInventoryItem inventoryItem)
                 inventoryItem.OnEquipped(this);
-
-            // Update the emblem of shields and cloaks if needed.
-            // This requires the inventory to be loaded before the guild is set.
-            if ((eObjectType) item.Object_Type is eObjectType.Shield || item.Item_Type is Slot.CLOAK)
-            {
-                int newEmblem = Guild != null ? Guild.Emblem : 0;
-
-                if (item.Emblem != newEmblem)
-                    item.Emblem = newEmblem;
-            }
 
             if (item.Item_Type is >= Slot.RIGHTHAND and <= Slot.RANGED)
             {
@@ -10830,6 +10820,8 @@ namespace DOL.GS
             return;
         }
 
+        public object GameStaticItemOwnerComparand => AccountName;
+
         public bool TryAutoPickUpMoney(GameMoney money)
         {
             return Autoloot && TryPickUpMoney(this, money) is TryPickUpResult.SUCCESS;
@@ -11064,50 +11056,11 @@ namespace DOL.GS
             LoadClassSpecializations(false);
 
             //Load Remaining spec and levels from Database (custom spec can still be added here...)
-            string tmpStr = character.SerializedSpecs;
-            if (tmpStr != null && tmpStr.Length > 0)
-            {
-                foreach (string spec in Util.SplitCSV(tmpStr))
-                {
-                    string[] values = spec.Split('|');
-                    if (values.Length >= 2)
-                    {
-                        Specialization tempSpec = SkillBase.GetSpecialization(values[0], false);
-
-                        if (tempSpec != null)
-                        {
-                            if (tempSpec.AllowSave)
-                            {
-                                int level;
-                                if (int.TryParse(values[1], out level))
-                                {
-                                    if (HasSpecialization(tempSpec.KeyName))
-                                    {
-                                        GetSpecializationByName(tempSpec.KeyName).Level = level;
-                                    }
-                                    else
-                                    {
-                                        tempSpec.Level = level;
-                                        AddSpecialization(tempSpec, false);
-                                    }
-                                }
-                                else if (log.IsErrorEnabled)
-                                {
-                                    log.ErrorFormat("{0} : error in loading specs => '{1}'", Name, tmpStr);
-                                }
-                            }
-                        }
-                        else if (log.IsErrorEnabled)
-                        {
-                            log.ErrorFormat("{0}: can't find spec '{1}'", Name, values[0]);
-                        }
-                    }
-                }
-            }
+            LoadClassSpecFromString(character.SerializedSpecs);
 
             // Add Serialized Abilities to keep Database Order
             // Custom Ability will be disabled as soon as they are not in any specs...
-            tmpStr = character.SerializedAbilities;
+            string tmpStr = character.SerializedAbilities;
             if (tmpStr != null && tmpStr.Length > 0 && m_usableSkills.Count == 0)
             {
                 foreach (string abilities in Util.SplitCSV(tmpStr))
@@ -11264,6 +11217,52 @@ namespace DOL.GS
             }
         }
 
+        /// <summary>
+        /// Takes a string in the format of "spec1|level1;spec2|level2;spec3|level3" and loads the Specializations
+        /// </summary>
+        /// <param name="serializedSpecs">The spec string</param>
+        public virtual void LoadClassSpecFromString(string serializedSpecs)
+        {
+            if (serializedSpecs != null && serializedSpecs.Length > 0)
+            {
+                foreach (string spec in Util.SplitCSV(serializedSpecs))
+                {
+                    string[] values = spec.Split('|');
+                    if (values.Length >= 2)
+                    {
+                        Specialization tempSpec = SkillBase.GetSpecialization(values[0], false);
+
+                        if (tempSpec != null)
+                        {
+                            if (tempSpec.AllowSave)
+                            {
+                                int level;
+                                if (int.TryParse(values[1], out level))
+                                {
+                                    if (HasSpecialization(tempSpec.KeyName))
+                                    {
+                                        GetSpecializationByName(tempSpec.KeyName).Level = level;
+                                    }
+                                    else
+                                    {
+                                        tempSpec.Level = level;
+                                        AddSpecialization(tempSpec, false);
+                                    }
+                                }
+                                else if (log.IsErrorEnabled)
+                                {
+                                    log.ErrorFormat("{0} : error in loading specs => '{1}'", Name, serializedSpecs);
+                                }
+                            }
+                        }
+                        else if (log.IsErrorEnabled)
+                        {
+                            log.ErrorFormat("{0}: can't find spec '{1}'", Name, values[0]);
+                        }
+                    }
+                }
+            }
+        }
         /// <summary>
         /// Verify this player has the correct number of spec points for the players level
         /// </summary>
@@ -11552,6 +11551,7 @@ namespace DOL.GS
                 IsMuted = true;
 
             styleComponent.OnPlayerLoadFromDatabase();
+            castingComponent.OnPlayerLoadFromDatabase();
         }
 
         /// <summary>
@@ -11561,7 +11561,9 @@ namespace DOL.GS
         {
             try
             {
+                RandomNumberDeck.SaveDeck();
 
+                // [BT] GoldEvents
                 if (GoldEvents != null)
                 {
                     long tenMinsAgo = DateTimeOffset.UtcNow.ToUnixTimeSeconds() - (60 * 10);
@@ -11573,20 +11575,6 @@ namespace DOL.GS
                     {
                         Console.WriteLine($"Over threshold, marking player as dodgy");
                     }
-                }
-
-                var existingDeck = DOLDB<DbCoreCharacterXDeck>.SelectObject(DB.Column("DOLCharactersObjectId").IsEqualTo(this.ObjectId));
-                if (existingDeck != null)
-                {
-                    existingDeck.Deck = RandomNumberDeck.SaveDeckToJSON();
-                    GameServer.Database.SaveObject(existingDeck);
-                }
-                else
-                {
-                    DbCoreCharacterXDeck playerDeck = new DbCoreCharacterXDeck();
-                    playerDeck.DOLCharactersObjectId = this.ObjectId;
-                    playerDeck.Deck = RandomNumberDeck.SaveDeckToJSON();
-                    GameServer.Database.AddObject(playerDeck);
                 }
 
                 DbAccountXMoney MoneyForRealm = DOLDB<DbAccountXMoney>.SelectObject(DB.Column("AccountID").IsEqualTo(this.Client.Account.ObjectId).And(DB.Column("Realm").IsEqualTo(this.Realm)));
@@ -11643,6 +11631,7 @@ namespace DOL.GS
                     }
                 }
                 styleComponent.OnPlayerSaveIntoDatabase();
+                castingComponent.OnPlayerSaveIntoDatabase();
 
                 SaveCraftingSkills();
                 GameServer.Database.SaveObject(DBCharacter);
@@ -13294,7 +13283,15 @@ namespace DOL.GS
                 return;
             }
 
+            
+
             GameObject target = TargetObject;
+            if (ControlledBrain is TurretMainPetBrain)
+            {
+                npc.Goto(target);
+                return;
+            }
+            
             if (target == null)
             {
                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.CommandNpcGoTarget.MustSelectDestination"), eChatType.CT_System, eChatLoc.CL_SystemWindow);

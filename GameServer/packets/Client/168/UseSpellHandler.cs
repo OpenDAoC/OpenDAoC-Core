@@ -1,8 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using DOL.Events;
 using DOL.GS.Commands;
+using DOL.GS.ServerProperties;
+using DOL.GS.SkillHandler;
+using DOL.GS.Spells;
 using log4net;
 
 namespace DOL.GS.PacketHandler.Client.v168
@@ -96,7 +100,16 @@ namespace DOL.GS.PacketHandler.Client.v168
             }
 
             if (sk is Spell spell && sl != null)
+            {
+                if(player.castingComponent.AwaitingSequenceInput && Properties.ALLOW_SPELL_SEQUENCES)
+                {
+                    player.castingComponent.HandleBinding(spell, sl);
+                    return;
+                }
+                
                 player.CastSpell(spell, sl);
+            }
+                
             else if (sk is Styles.Style style)
                 player.styleComponent.ExecuteWeaponStyle(style);
             else if (sk is Ability ability)

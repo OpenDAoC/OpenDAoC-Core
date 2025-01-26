@@ -192,9 +192,10 @@ namespace DOL.GS.Commands
                     {
                         try
                         {
-                            var player = client.Player.TargetObject as GamePlayer;
-                            if (player == null)
-                                player = client.Player;
+                            GamePlayer player = client.Player.TargetObject as BTPlayer ??   // Try to cast TargetObject to BTPlayer
+                                                client.Player.TargetObject as GamePlayer ?? // If that fails, try to cast TargetObject to GamePlayer
+                                                client.Player as BTPlayer ??                // If that fails, try to cast client.Player to BTPlayer
+                                                client.Player;                              // If all else fails, use client.Player
 
                             byte newLevel = player.Level;
 
@@ -2476,6 +2477,16 @@ namespace DOL.GS.Commands
             target.Out.SendUpdatePlayer();
             target.Out.SendUpdatePlayerSkills(true);
             target.Out.SendUpdatePoints();
+
+            // Reset multi spec settings
+            if (target is BTPlayer btTarget)
+            {
+                foreach (DBSpec spec in btTarget.Specs)
+                {
+                    spec.SerializedSpecs = btTarget.DBCharacter.SerializedSpecs;
+                    spec.Dirty = true;
+                }
+            }
         }
 	}
 }

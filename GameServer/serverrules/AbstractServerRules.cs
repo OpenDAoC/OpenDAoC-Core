@@ -1299,7 +1299,7 @@ namespace DOL.GS.ServerRules
                     if (playerToUseForCalc == null) return bpValue;
                     
                     if (playerToUseForCalc.Level < 35)
-                       bpValue = 25 + (killedNpc.Level - playerToUseForCalc.Level);
+                        bpValue = 25 + (killedNpc.Level - playerToUseForCalc.Level);
                     else if (playerToUseForCalc.Level is >= 35 and < 50)
                         bpValue = 55 + (killedNpc.Level > playerToUseForCalc.Level ? 2 * (killedNpc.Level - playerToUseForCalc.Level) : (killedNpc.Level - playerToUseForCalc.Level));
                     else
@@ -1496,13 +1496,29 @@ namespace DOL.GS.ServerRules
 
             long CalculateGroupBonus()
             {
-                // Maybe this could be disabled in a battlegroup?
-                if (playerToAward.Group == null || !groupCountAndDamage.TryGetValue(playerToAward.Group, out EntityCountTotalDamagePair value))
-                    return 0;
+                var groupBonusValues = Properties.GROUP_SIZE_XP_BONUS.Split(',').Select(double.Parse).ToArray();
+                if (playerToAward.Group == null  )
+                    return (long)(baseXpReward * groupBonusValues[0]);
 
-                // Group size is reduced by 1 to prevent the bonus from doing more than simply working against the base experience reduction done in `CalculateNpcExperienceValueModifiedByGroup`.
-                // For example, a bonus of 100% should nullify that reduction. If the group size wasn't reduced by 1, duos would actually gain more experience than solo players (ignoring other bonuses).
-                return (long) (baseXpReward * (value.Count - 1) * 0.125);
+                if (!groupCountAndDamage.TryGetValue(playerToAward.Group, out EntityCountTotalDamagePair value)) return 0;
+
+                var uniqueClassCount = playerToAward.Group.GetPlayersInTheGroup().Select(p => p.CharacterClass.ID).Distinct().Count();
+                
+                var groupBase = playerToAward.Group.MemberCount switch
+                {
+                    2 => groupBonusValues[1],
+                    3 => groupBonusValues[2],
+                    4 => groupBonusValues[3],
+                    5 => groupBonusValues[4],
+                    6 => groupBonusValues[5],
+                    7 => groupBonusValues[6],
+                    8 => groupBonusValues[7],
+                    _ => 0.0
+                };
+
+                var uniqueBonus = uniqueClassCount * Properties.UNIQUE_CLASS_XP_BONUS * baseXpReward;
+                var countBonus = groupBase * baseXpReward;
+                return (long) (uniqueBonus + countBonus);
             }
 
             long CalculateGuildBonus()
@@ -1829,6 +1845,7 @@ namespace DOL.GS.ServerRules
             Random random = new Random();
             foreach (var item in loot)
             {
+                if(item is null) continue;
                 double cumulativeWeight = 0.0;
                 double randomValue = random.NextDouble() * totalDamage;
 
@@ -1937,13 +1954,13 @@ namespace DOL.GS.ServerRules
                 }
                 
                 if (Util.Chance(10))
-                    loot.Add(PatternLootGen.GetRandomPattern(PatternLootGen.RarePatterns, "skin"));
+                    loot.Add(PatternLootGen.GetRandomPattern(ePatternLootRarity.Rare, "skin"));
                 if (Util.Chance(3))
-                    loot.Add(PatternLootGen.GetRandomPattern(PatternLootGen.ExceptionalPatterns, "skin"));
+                    loot.Add(PatternLootGen.GetRandomPattern(ePatternLootRarity.Exceptional, "skin"));
                 if (Util.Chance(2))
-                    loot.Add(PatternLootGen.GetRandomPattern(PatternLootGen.CommonPatterns, "glow"));
+                    loot.Add(PatternLootGen.GetRandomPattern(ePatternLootRarity.Common, "glow"));
                 if (Util.Chance(1))
-                    loot.Add(PatternLootGen.GetRandomPattern(PatternLootGen.LegendaryPatterns, "skin"));
+                    loot.Add(PatternLootGen.GetRandomPattern(ePatternLootRarity.Legendary, "skin"));
             }
             
             // Assign loot to players based on their contribution

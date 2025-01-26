@@ -1,4 +1,5 @@
-﻿using DOL.GS;
+﻿using DOL.Events;
+using DOL.GS;
 using DOL.GS.PlayerClass;
 namespace DOL.AI.Brain
 {
@@ -116,18 +117,15 @@ namespace DOL.AI.Brain
             if (brain.AggressionState is eAggressionState.Aggressive)
                 brain.CheckProximityAggro();
 
-            /* this was added in 1.88 : https://camelotherald.fandom.com/wiki/Patch_Notes:_Version_1.88
-             * removing to conform to 1.65
-            // Stop hunting player entering in steath
-            if (brain.Body.TargetObject != null && brain.Body.TargetObject is GamePlayer)
+            // this was added in 1.88 : https://camelotherald.fandom.com/wiki/Patch_Notes:_Version_1.88
+            
+            // Stop hunting player entering in stealth
+            //hunter pets are exempt from this and will continue chasing
+            if (brain.Body.TargetObject is GamePlayer p)
             {
-                GamePlayer player = brain.Body.TargetObject as GamePlayer;
-                if (brain.Body.IsAttacking && player.IsStealthed && !brain.previousIsStealthed)
-                {
+                if (brain.Body.IsAttacking && p.IsStealthed && (brain.Owner is not GamePlayer pl || pl.CharacterClass.ID != (int)eCharacterClass.Hunter))
                     brain.FSM.SetCurrentState(eFSMStateType.IDLE);
-                }
-                brain.previousIsStealthed = player.IsStealthed;
-            }*/
+            }
 
             bool hasTarget = brain.HasAggro || brain.OrderedAttackTarget != null;
 
