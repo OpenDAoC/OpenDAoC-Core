@@ -1083,10 +1083,10 @@ namespace DOL.GS
 
 			if (evadeChance > 0)
 			{
+				evadeChance *= 0.001;
+
 				if (attackerCount > 1)
 					evadeChance -= (attackerCount - 1) * 0.03;
-
-				evadeChance *= 0.001;
 
 				// Kelgor's Claw 15% evade.
 				if (lastAD != null && lastAD.Style != null && lastAD.Style.ID == 380)
@@ -1178,10 +1178,10 @@ namespace DOL.GS
 
 				if (parryChance > 0)
 				{
-					if (attackerCount > 1)
-						parryChance /= attackerCount / 2;
-
 					parryChance *= 0.001;
+
+					if (attackerCount > 0)
+						parryChance /= (attackerCount + 1) / 2.0;
 
 					// Tribal Wrath 25% evade.
 					if (lastAD != null && lastAD.Style != null && lastAD.Style.ID == 381)
@@ -1541,7 +1541,7 @@ namespace DOL.GS
 				if (this is GameNPC gameNpc && ActiveWeaponSlot is eActiveWeaponSlot.Distance && IsWithinRadius(ad.Attacker, 150))
 					gameNpc.StartAttackWithMeleeWeapon(ad.Attacker);
 
-				attackComponent.AddAttacker(ad);
+				attackComponent.AddAttacker(ad.Attacker, ad.Interval);
 
 				if (ad.SpellHandler == null || (ad.SpellHandler != null && ad.SpellHandler is not DoTSpellHandler))
 				{
