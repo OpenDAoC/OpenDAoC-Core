@@ -2821,6 +2821,9 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("controls_automation", "allow_chained_actions", "Allow players to chain actions with /chainactions. They will be executed consecutively.", false)] 
 		public static bool ALLOW_CHAINED_ACTIONS;
 
+        [ServerProperty("controls_automation", "allow_spell_sequences", "Allow players to chain spells with /castsequence.", false)]
+        public static bool ALLOW_SPELL_SEQUENCES;
+
         #endregion
 
         #region AUTOMATION

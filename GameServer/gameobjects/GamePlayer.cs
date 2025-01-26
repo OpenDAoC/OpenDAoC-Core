@@ -11551,6 +11551,7 @@ namespace DOL.GS
                 IsMuted = true;
 
             styleComponent.OnPlayerLoadFromDatabase();
+            castingComponent.OnPlayerLoadFromDatabase();
         }
 
         /// <summary>
@@ -11630,6 +11631,7 @@ namespace DOL.GS
                     }
                 }
                 styleComponent.OnPlayerSaveIntoDatabase();
+                castingComponent.OnPlayerSaveIntoDatabase();
 
                 SaveCraftingSkills();
                 GameServer.Database.SaveObject(DBCharacter);
