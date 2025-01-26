@@ -10,9 +10,6 @@ namespace DOL.GS.Commands
     {
         public void OnCommand(GameClient client, string[] args)
         {
-            if (IsSpammingCommand(client.Player, "backupstyle"))
-                return;
-
             if (!Properties.ALLOW_SPELL_SEQUENCES)
             {
                 client.Out.SendMessage("This command is not enabled on this server.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
@@ -37,7 +34,7 @@ namespace DOL.GS.Commands
                     client.Player.castingComponent.AwaitingSequenceInput = true;
                     client.Player.castingComponent.SequenceBindingNumber = bindingTarget;
                     
-                    client.Player.castingComponent.CastSequences[bindingTarget] = new List<Tuple<Spell, SpellLine>>();
+                    client.Player.castingComponent.CastSequences[bindingTarget] = new List<Tuple<Skill,Skill>>();
 
                     client.Out.SendMessage($"The next three spells you cast will be bound as a sequence. To finish binding a sequence early type '/castsequence finish'", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
 
@@ -67,6 +64,8 @@ namespace DOL.GS.Commands
                     try
                     {
                         int sequenceNumber = Convert.ToInt32(args[1]);
+                        if(IsSpammingCommand(client.Player, $"castsequence{sequenceNumber}", 200))
+                            return;
                     
                         if(client.Player.castingComponent.IsCasting)
                         {

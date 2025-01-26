@@ -4,9 +4,11 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using DOL.AI.Brain;
+using DOL.Database;
 using DOL.Events;
 using DOL.GS.Commands;
 using DOL.GS.PacketHandler;
+using DOL.GS.RealmAbilities;
 using DOL.GS.ServerProperties;
 using DOL.GS.Spells;
 using DOL.Language;
@@ -30,8 +32,8 @@ namespace DOL.GS
 
         public bool AwaitingSequenceInput = false;
         public int SequenceBindingNumber = 0;
-        public Dictionary<int, List<Tuple<Spell, SpellLine>>> CastSequences = new();
-        private List<Tuple<Spell,SpellLine>> _currentSequence = new();
+        public Dictionary<int, List<Tuple<Skill, Skill>>> CastSequences = new();
+        private List<Tuple<Skill,Skill>> _currentSequence = new();
 
         protected CastingComponent(GameLiving owner)
         {
@@ -57,43 +59,43 @@ namespace DOL.GS
                 EntityManager.Remove(this);
         }
 
-        public void HandleBinding(Spell spell, SpellLine line)
+        public void HandleBinding(Skill skill, Skill skillLine)
         {
-            if(Owner is GamePlayer player && AwaitingSequenceInput && Properties.ALLOW_SPELL_SEQUENCES)
+            if (Owner is GamePlayer player && AwaitingSequenceInput && Properties.ALLOW_SPELL_SEQUENCES)
             {
                 var bindingNumber = player.castingComponent.SequenceBindingNumber;
-                if(bindingNumber == 0)
+                if (bindingNumber == 0)
                 {
                     player.Out.SendMessage("You must first bind a sequence to a key.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     player.castingComponent.AwaitingSequenceInput = false;
                     return;
                 }
-                    
+
                 var sequences = player.castingComponent.CastSequences;
-                if(sequences[bindingNumber] == null)
-                    sequences[bindingNumber] = new List<Tuple<Spell, SpellLine>>();
-                    
-                if(sequences[bindingNumber].Any(seq => seq.Item1 == spell && seq.Item2 == line))
+                if (sequences[bindingNumber] == null)
+                    sequences[bindingNumber] = new List<Tuple<Skill, Skill>>();
+
+                if (sequences[bindingNumber].Any(seq => seq.Item1 == skill && seq.Item2 == skillLine))
                 {
-                    player.Out.SendMessage("You have already added this spell to the sequence.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    player.Out.SendMessage("You have already added this skill to the sequence.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     return;
                 }
-                    
-                if(sequences[bindingNumber].Any(seq => spell.CastTime > 0 && seq.Item1.CastTime > 0 && (seq.Item1.IsHelpful == spell.IsHelpful || seq.Item1.IsHarmful == spell.IsHarmful)))
+
+                if (skill is Spell spell && sequences[bindingNumber].Any(seq => spell.CastTime > 0 && seq.Item1 is Spell s && s.CastTime > 0 && (s.IsHelpful == spell.IsHelpful || s.IsHarmful == spell.IsHarmful)))
                 {
                     player.Out.SendMessage("A spell sequence can contain at most 1 harmful and 1 helpful spell with cast times.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     return;
                 }
-                    
-                sequences[bindingNumber].Add(Tuple.Create(spell, line));
 
-                player.Out.SendMessage($"You will now use {spell.Name} in your sequence.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                sequences[bindingNumber].Add(Tuple.Create(skill, skillLine));
+
+                player.Out.SendMessage($"You will now use {skill.Name} in your sequence.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
                 if (sequences[bindingNumber]?.Count >= 3)
                 {
                     player.castingComponent.FinishSequenceBinding();
                 }
-            } 
+            }
         }
 
         public virtual bool RequestStartCastSpell(Spell spell, SpellLine spellLine, ISpellCastingAbilityHandler spellCastingAbilityHandler = null, GameLiving target = null)
@@ -210,34 +212,52 @@ namespace DOL.GS
             if(IsCasting) InterruptCasting(false);
             SuccessfullyHardcastedSequenceSpell = false;
             
-            _currentSequence = CastSequences[sequenceNumber].OrderBy(seq => seq.Item1.CastTime).ToList();
-            RequestStartCastSpell(_currentSequence[0].Item1, _currentSequence[0].Item2);
+            // Items that are not spells are treated as having a cast time of 0 and are ordered before spells with a cast time.
+            // Among spells, harmful spells are ordered before helpful spells.
+            // Realm abilities always fire first
+            _currentSequence = CastSequences[sequenceNumber]
+                .OrderBy(seq => seq.Item1.SkillType is eSkillPage.RealmAbilities ? 0 : 1)
+                .ThenBy(seq => seq.Item1 is Spell spell && spell.CastTime == 0 ? 0 : 1)
+                .ThenBy(seq => seq.Item1 is Spell spell && spell.IsHarmful ? 0 : 1)
+                .ToList();
+            
+            HandleNextSequence();
+        }
+
+        private void HandleNextSequence()
+        {
+            if (_currentSequence[0].Item1 is Spell spell && _currentSequence[0].Item2 is SpellLine line)
+                RequestStartCastSpell(spell, line);
+            else if (_currentSequence[0].Item1 is Ability ability)
+                RequestStartUseAbility(ability);
+        }
+
+        public void FinishCurrentSequenceCast()
+        {
+            _currentSequence.RemoveAt(0);
+
+            if (_currentSequence.Count > 0)
+            {
+                if (SuccessfullyHardcastedSequenceSpell && _currentSequence[0].Item1 is Spell sp && sp.CastTime > 0)
+                    _currentSequence.RemoveAt(0);
+                
+                if (_currentSequence.Count > 0)
+                    HandleNextSequence();
+                        
+                else
+                    _currentSequence.Clear();
+            }
+            else
+                _currentSequence.Clear();
+            
         }
 
         public void OnSpellHandlerCleanUp(Spell currentSpell)
         {
             if (Owner is GamePlayer player)
             {
-                if (IsUsingSequence)
-                {
-                    _currentSequence.RemoveAt(0);
-
-                    if (_currentSequence.Count > 0)
-                    {
-                        if (SuccessfullyHardcastedSequenceSpell && _currentSequence[0].Item1.CastTime > 0)
-                            _currentSequence.RemoveAt(0);
-                        
-                        if (_currentSequence.Count > 0)
-                            RequestStartCastSpell(_currentSequence[0].Item1, _currentSequence[0].Item2);
-                        
-                        else
-                            _currentSequence.Clear();
-                    }
-                    else
-                        _currentSequence.Clear();
-                    
-                }
-                else if (currentSpell.CastTime > 0)
+                if(IsUsingSequence) FinishCurrentSequenceCast();
+                if (currentSpell.CastTime > 0)
                 {
                     if (QueuedSpellHandler != null && player.SpellQueue)
                     {
@@ -281,6 +301,91 @@ namespace DOL.GS
                     SpellHandler = null;
             }
         }
+
+        public void OnPlayerSaveIntoDatabase()
+        {
+            if (Owner is not GamePlayer player)
+                return;
+
+            var existingSequences = DOLDB<DBCharacterXSequenceBinding>.SelectObjects(DB.Column("DOLCharactersObjectId").IsEqualTo(player.ObjectId))
+                                    ?? new List<DBCharacterXSequenceBinding>();
+            
+            var newBindings = new List<DBCharacterXSequenceBinding>();
+
+            foreach (var sequence in player.castingComponent.CastSequences)
+            {
+                if (sequence.Value == null || sequence.Value.Count == 0)
+                    continue;
+
+                var currentSeq = existingSequences.FirstOrDefault(seq => seq.BindingSlot == sequence.Key)
+                                 ?? new DBCharacterXSequenceBinding
+                                 {
+                                     DOLCharactersObjectId = player.ObjectId,
+                                     BindingSlot = sequence.Key,
+                                     LastModifiedTime = DateTime.Now
+                                 };
+                
+                if(currentSeq.Bind1Skill == 0) newBindings.Add(currentSeq);
+                
+                currentSeq.Bind1Skill = sequence.Value[0]?.Item1?.ID ?? 0;
+                currentSeq.Bind1Line = sequence.Value[0]?.Item2?.Name;
+                currentSeq.Bind1SkillType = sequence.Value[0]?.Item1?.GetType().Name;
+                
+                currentSeq.Bind2Skill = sequence.Value[1]?.Item1?.ID ?? 0;
+                currentSeq.Bind2Line = sequence.Value[1]?.Item2?.Name;
+                currentSeq.Bind2SkillType = sequence.Value[1]?.Item1?.GetType().Name;
+                
+                currentSeq.Bind3Skill = sequence.Value[2]?.Item1?.ID ?? 0;
+                currentSeq.Bind3Line = sequence.Value[2]?.Item2?.Name;
+                currentSeq.Bind3SkillType = sequence.Value[2]?.Item1?.GetType().Name;
+                
+                currentSeq.LastModifiedTime = DateTime.Now;
+            }
+
+            foreach (var binding in existingSequences)
+                newBindings.Add(binding);
+            
+            GameServer.Database.DeleteObject(existingSequences);
+            GameServer.Database.AddObject(newBindings);
+        }
+
+        public void OnPlayerLoadFromDatabase()
+        {
+            if (Owner is not GamePlayer player)
+                return;
+
+            var sequences = DOLDB<DBCharacterXSequenceBinding>.SelectObjects(DB.Column("DOLCharactersObjectId").IsEqualTo(player.ObjectId))
+                            ?? new List<DBCharacterXSequenceBinding>();
+
+            foreach (var sequence in sequences)
+            {
+                Skill skill1 = GetSkillByTypeAndId(sequence.Bind1SkillType, sequence.Bind1Skill);
+                Skill skill2 = GetSkillByTypeAndId(sequence.Bind2SkillType, sequence.Bind2Skill);
+                Skill skill3 = GetSkillByTypeAndId(sequence.Bind3SkillType, sequence.Bind3Skill);
+
+                var line1 = SkillBase.GetSpellLine(sequence.Bind1Line);
+                var line2 = SkillBase.GetSpellLine(sequence.Bind2Line);
+                var line3 = SkillBase.GetSpellLine(sequence.Bind3Line);
+
+                player.castingComponent.CastSequences[sequence.BindingSlot] = new List<Tuple<Skill, Skill>>
+                {
+                    Tuple.Create<Skill, Skill>(skill1, line1),
+                    Tuple.Create<Skill, Skill>(skill2, line2),
+                    Tuple.Create<Skill, Skill>(skill3, line3)
+                };
+            }
+        }
+            
+        private Skill GetSkillByTypeAndId(string skillType, int skillId)
+        {
+            return skillType switch
+            {
+                nameof(Spell) => SkillBase.GetSpellByID(skillId),
+                nameof(Ability) => SkillBase.GetAbility(skillId),
+                _ => SkillBase.GetAbility(skillType)
+            };
+        } 
+        
 
         protected virtual bool CanCastSpell()
         {
@@ -435,6 +540,9 @@ namespace DOL.GS
                     handler.Execute(Ability, player);
                 else
                     Ability.Execute(player);
+                
+                if (player.castingComponent.IsUsingSequence)
+                    player.castingComponent.FinishCurrentSequenceCast();
             }
         }
 
