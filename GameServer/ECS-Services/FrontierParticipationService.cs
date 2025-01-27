@@ -169,8 +169,13 @@ namespace DOL.GS
             
             int gained = activeParticipant.TotalEffort - before;
             if (gained > 0)
-                activeParticipant.Participator.Out.SendMessage($"Your war efforts have been rewarded with {gained} contribution points.\nYou now have a total of {activeParticipant.TotalEffort} contribution points.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                SendContributionUpdateMessage(activeParticipant, gained);
 
+        }
+
+        private static void SendContributionUpdateMessage(FrontierParticipant frontierParticipant, int gained)
+        {
+            frontierParticipant.Participator.Out.SendMessage($"Your war efforts have been rewarded with {gained} contribution points.\nYou now have a total of {frontierParticipant.TotalEffort} contribution points.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
         }
         
         private static void AddPlayerParticipation(FrontierParticipant part, eParticipationType partType)
@@ -261,6 +266,14 @@ namespace DOL.GS
         public static void DiesToGuard(BTPlayer deadGuy)
         { 
             AddPlayerParticipation(deadGuy.FrontierParticipant, eParticipationType.GuardDeath);
+        }
+        
+        public static void PlayerBountyCashIn(BTPlayer player, long amount)
+        {
+            if (player == null || amount < 1) return;
+            var gained = (int)(amount * 0.1);
+            player.FrontierParticipant.TotalEffort += gained;
+            SendContributionUpdateMessage(player.FrontierParticipant, gained);
         }
     }
     

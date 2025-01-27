@@ -384,6 +384,7 @@ namespace DOL.GS.Keeps
                 SayTo(player, $"You have cashed in your bounty for {bountyToAward} bounty points.");
                 player.GainBountyPoints(bountyToAward, false);
                 player.FrontierParticipant.ResetBountyPool();
+                FrontierParticipationService.PlayerBountyCashIn(player, bountyToAward);
             }
         }
 
