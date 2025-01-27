@@ -200,7 +200,7 @@ namespace DOL.GS.Commands
                     {
                         client.Out.SendMessage("You will no longer be considered as a possible leader for autogroup formation.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                         leaderChoice.Value = "0";
-                        AutoGroupService.UpdateLeaderChoice(client.Player, true);
+                        AutoGroupService.UpdateLeaderChoice(client.Player, false);
                         GameServer.Database.SaveObject(leaderChoice);
                     }
                     break;
