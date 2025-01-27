@@ -142,33 +142,20 @@ namespace DOL.GS.RealmAbilities
 		public MasteryOfFocusAbility(DbAbility dba, int level) : base(dba, level, eProperty.SpellLevel) { }
 
 		public override int GetAmountForLevel(int level)
-		{
-			if (level < 1) return 0;
-			if (ServerProperties.Properties.USE_NEW_PASSIVES_RAS_SCALING)
-            {
-                return level switch
-                {
-                    1 => 5,
-                    2 => 9,
-                    3 => 13,
-                    4 => 17,
-                    5 => 21,
-                    6 => 25,
-                    7 => 29,
-                    8 => 33,
-                    9 => 37,
-                    _ => 37
-                };
-            }
-
+        {
+            if (level < 1) return 0;
             return level switch
             {
-                1 => 3,
+                1 => 5,
                 2 => 9,
-                3 => 17,
-                4 => 27,
-                5 => 39,
-                _ => 39
+                3 => 13,
+                4 => 17,
+                5 => 21,
+                6 => 25,
+                7 => 29,
+                8 => 33,
+                9 => 37,
+                _ => 37
             };
         }
 
