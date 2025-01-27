@@ -7,7 +7,8 @@ namespace DOL.GS
         Guard,
         Mob,
         PlayerDeath,
-        GuardDeath
+        GuardDeath,
+        Bounty
     }
     
 }
