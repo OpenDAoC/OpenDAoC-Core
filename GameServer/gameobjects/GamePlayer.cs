@@ -10027,9 +10027,33 @@ namespace DOL.GS
             _statsSenderOnEquipmentChange ??= new(this, OnStatsSendCompletionAfterEquipmentChange);
         }
 
-        public int ActiveMainBuffCharges => effectListComponent.Effects.Values.SelectMany(e => e).OfType<ECSGameSpellEffect>().Count(e => StatBuffChargeIDs.Contains(e.SpellHandler.Spell.ID));
+        public int ActiveMainBuffCharges => effectListComponent.Effects.Values.SelectMany(e => e).OfType<ECSGameSpellEffect>().Count(e => StatBuffChargeIDs.Contains(e.SpellHandler.Spell.ID)) 
+                                            + (effectListComponent.Effects.Values.SelectMany(e => e).OfType<ECSGameSpellEffect>().Any(e => SubsistenceSpellIds.Contains(e.SpellHandler.Spell.ID)) ? 1 : 0); // Subsistence spells count as 1 main buff if any are found
         public int ActiveSecondaryBuffCharges => effectListComponent.Effects.Values.SelectMany(e => e).OfType<ECSGameSpellEffect>().Count(e => SecondaryBuffChargeIDs.Contains(((ECSGameSpellEffect)e).SpellHandler.Spell.ID));
 
+        private List<int> m_subsistenceSpellIds;
+        
+        public List<int> SubsistenceSpellIds
+        {
+            get
+            {
+                if (m_subsistenceSpellIds == null)
+                {
+                    m_subsistenceSpellIds = new List<int>
+                    {
+                        62183, //strength
+                        62184, //con
+                        62186, //str/con
+                        62185, //dex
+                        62188, //dex/qui
+                        62187 //acuity
+                    };
+                }
+                
+                return m_subsistenceSpellIds;
+            }
+        }
+        
         private List<int> m_selfBuffIds;
         public List<int> StatBuffChargeIDs {
             get
@@ -10103,11 +10127,6 @@ namespace DOL.GS
                     m_selfBuffIds.Add(62018); //Strong barrel 45
                     m_selfBuffIds.Add(62015); //Strong draught 45
                     m_selfBuffIds.Add(62012); //Strong elixir 45
-                    
-                    //Subsistence 20/30
-                    m_selfBuffIds.Add(61051); //Barrel 
-                    m_selfBuffIds.Add(31051); //Draught 
-                    m_selfBuffIds.Add(31051); //Elixir 
                 }
 
                 return m_selfBuffIds;
