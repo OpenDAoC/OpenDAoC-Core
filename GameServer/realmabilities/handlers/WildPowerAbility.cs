@@ -141,6 +141,7 @@ namespace DOL.GS.RealmAbilities
 	{
 		public MasteryOfFocusAbility(DbAbility dba, int level) : base(dba, level, eProperty.SpellLevel) { }
 
+        public override int MaxLevel => 9;
 		public override int GetAmountForLevel(int level)
         {
             if (level < 1) return 0;
