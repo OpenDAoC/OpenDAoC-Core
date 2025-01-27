@@ -145,7 +145,6 @@ namespace DOL.GS
             var primaryThreshold = Properties.FRONTIER_PRIMARY_PORT_THRESHOLD;
             var secondaryThreshold = Properties.FRONTIER_SECONDARY_PORT_THRESHOLD;
             var BPBonus = Properties.FRONTIER_DYNAMIC_ZONE_BPBONUS;
-            var XPBonus = Properties.FRONTIER_DYNAMIC_ZONE_XPMODIFIER;
 
             //get the average enemy counts for each realm
             var albEnemies = GetWeightedEnemyCount(eRealm.Albion);
@@ -161,8 +160,6 @@ namespace DOL.GS
 
             if (MidSecondaryActive)
                 MidPrimaryActive = midEnemies <= primaryThreshold;
-            
-            
 
             //only disable the secondary ports if the primary is disabled and was already disabled before this pass
             if (albEnemies > secondaryThreshold && !albPrimaryCache && !AlbPrimaryActive)
@@ -190,8 +187,9 @@ namespace DOL.GS
                 if (zone is null) continue;
                 PortalPlayerCounts[zone.ID]?.Clear();
                 
+                zone.BonusBountypoints = IsPrimaryZone(zone) || IsSecondaryZone(zone) ? BPBonus : 0;
             }
-
+            
             //broadcast any relevant changes
             BroadcastPortalChange(albPrimaryCache, AlbPrimaryActive, "Albion has reactivated the portal to Hadrian's Wall!", "Albion has lost portal access to Hadrian's Wall!", eRealm.Albion);
             BroadcastPortalChange(albSecondaryCache, AlbSecondaryActive, "Albion has reactivated the portal to Pennine Mountains!", "Albion has lost portal access to Pennine Mountains!", eRealm.Albion);
