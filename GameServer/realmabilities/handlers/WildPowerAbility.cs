@@ -141,6 +141,7 @@ namespace DOL.GS.RealmAbilities
 	{
 		public MasteryOfFocusAbility(DbAbility dba, int level) : base(dba, level, eProperty.SpellLevel) { }
 
+        public override int MaxLevel => 9;
 		public override int GetAmountForLevel(int level)
         {
             if (level < 1) return 0;
@@ -157,6 +158,23 @@ namespace DOL.GS.RealmAbilities
                 9 => 37,
                 _ => 37
             };
+        }
+        
+        public override int CostForUpgrade(int level) 
+        { 
+            switch (level)
+            {
+                case 0: return 1;
+                case 1: return 1;
+                case 2: return 2;
+                case 3: return 3;
+                case 4: return 3;
+                case 5: return 5;
+                case 6: return 5;
+                case 7: return 7;
+                case 8: return 7;
+                default: return 1000;
+            }
         }
 
 		public override bool CheckRequirement(GamePlayer player)
