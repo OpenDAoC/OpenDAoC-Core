@@ -774,6 +774,12 @@ namespace DOL.GS
             if (item == null)
                 return true;
 
+            if (item is BlackthornPattern)
+            {
+                m_player.Out.SendMessage($"You cannot equip a pattern!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+
             switch (slot)
             {
                 case eInventorySlot.Mythical:

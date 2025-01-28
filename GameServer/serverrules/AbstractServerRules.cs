@@ -645,8 +645,8 @@ namespace DOL.GS.ServerRules
             // GMs can equip everything
             if (player != null && player.Client.Account.PrivLevel > (uint)ePrivLevel.Player)
                 return true;
-
-            if ((eObjectType)item.Object_Type != eObjectType.Thrown && (eObjectType)item.Object_Type != eObjectType.Arrow && !(item is BlackthornPattern))
+            
+            if ((eObjectType)item.Object_Type != eObjectType.Thrown && (eObjectType)item.Object_Type != eObjectType.Arrow)
             {
                 if ((item.SPD_ABS <= 20 || item.SPD_ABS >= 62) && item.Object_Type >= (int)eObjectType._FirstWeapon && item.Object_Type <= (int)eObjectType._LastWeapon)
                 {
