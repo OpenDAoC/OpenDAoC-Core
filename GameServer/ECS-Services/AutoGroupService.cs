@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Threading;
 using System.Threading.Tasks;
 using DOL.Database;
 using DOL.GS.API;
@@ -179,30 +180,36 @@ namespace DOL.GS
             Diagnostics.StopPerfCounter(SERVICE_NAME);
         }
 
+        private static readonly Lock QueueLock = new ();
+
         public static void QueuePlayer(GamePlayer player)
         {
-            if(player == null) return;
-            if (PlayerQueue.ContainsKey(player))
+            if (player == null) return;
+
+            lock (QueueLock)
             {
-                player.Client.Out.SendMessage("You are already in the autogroup queue!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                return;
-            }
-            
-            var leaderChoice = DOLDB<DbCoreCharacterXCustomParam>.SelectObject(DB.Column("DOLCharactersObjectId").IsEqualTo(player.ObjectId).And(DB.Column("KeyName").IsEqualTo("autogroup_leader")));
-            if (leaderChoice == null)
-            {
-                leaderChoice = new DbCoreCharacterXCustomParam
+                if (PlayerQueue.ContainsKey(player))
                 {
-                    DOLCharactersObjectId = player.ObjectId,
-                    KeyName = "autogroup_leader",
-                    Value = "0"
-                };
-                GameServer.Database.AddObject(leaderChoice);
+                    player.Client.Out.SendMessage("You are already in the autogroup queue!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return;
+                }
+
+                var leaderChoice = DOLDB<DbCoreCharacterXCustomParam>.SelectObject(DB.Column("DOLCharactersObjectId").IsEqualTo(player.ObjectId).And(DB.Column("KeyName").IsEqualTo("autogroup_leader")));
+                if (leaderChoice == null)
+                {
+                    leaderChoice = new DbCoreCharacterXCustomParam
+                    {
+                        DOLCharactersObjectId = player.ObjectId,
+                        KeyName = "autogroup_leader",
+                        Value = "0"
+                    };
+                    GameServer.Database.AddObject(leaderChoice);
+                }
+
+                PlayerQueue.Add(player, leaderChoice.Value == "1");
+                player.Out.SendMessage($"You have been added to the autogroup queue.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                if (leaderChoice.Value == "1") player.Out.SendMessage($"You are currently being considered for a group leader.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
-                
-            PlayerQueue.Add(player, leaderChoice.Value == "1");
-            player.Out.SendMessage($"You have been added to the autogroup queue.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            if(leaderChoice.Value == "1") player.Out.SendMessage($"You are currently being considered for a group leader.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
         
         public static void DequeuePlayer(GamePlayer player)
