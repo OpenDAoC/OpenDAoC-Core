@@ -17,7 +17,7 @@ namespace DOL.GS.RealmAbilities
         // MCL 2 pre-req.
         public override bool CheckRequirement(GamePlayer player)
         {
-            return player.Level >= 40 && player.GetAbility<AtlasOF_MysticCrystalLoreAbility>()?.Level >= 2;
+            return player.Level >= 40 && player.GetAbility<AtlasOF_MysticCrystalLoreAbility>()?.Level >= 1;
         }
         public override void AddEffectsInfo(IList<string> list)
         {
