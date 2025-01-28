@@ -213,12 +213,8 @@ namespace DOL.GS
             SuccessfullyHardcastedSequenceSpell = false;
             
             // Items that are not spells are treated as having a cast time of 0 and are ordered before spells with a cast time.
-            // Among spells, harmful spells are ordered before helpful spells.
-            // Realm abilities always fire first
             _currentSequence = CastSequences[sequenceNumber]
-                .OrderBy(seq => seq.Item1.SkillType is eSkillPage.RealmAbilities ? 0 : 1)
-                .ThenBy(seq => seq.Item1 is Spell spell && spell.CastTime == 0 ? 0 : 1)
-                .ThenBy(seq => seq.Item1 is Spell spell && spell.IsHarmful ? 0 : 1)
+                .OrderBy(seq => seq.Item1 is Spell spell && spell.CastTime > 0 ? 1 : 0)
                 .ToList();
             
             HandleNextSequence();
@@ -229,7 +225,17 @@ namespace DOL.GS
             if (_currentSequence[0].Item1 is Spell spell && _currentSequence[0].Item2 is SpellLine line)
                 RequestStartCastSpell(spell, line);
             else if (_currentSequence[0].Item1 is Ability ability)
+            {
+                if (Owner.GetSkillDisabledDuration(ability) > 0)
+                {
+                    if(Owner is GamePlayer player)
+                        player.Out.SendMessage($"You cannot re-use {ability.Name} yet.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                    FinishCurrentSequenceCast();
+                    return;
+                }
                 RequestStartUseAbility(ability);
+            }
+                
         }
 
         public void FinishCurrentSequenceCast()
