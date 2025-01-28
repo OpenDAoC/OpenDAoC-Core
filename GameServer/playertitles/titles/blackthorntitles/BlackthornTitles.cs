@@ -22,7 +22,7 @@ namespace DOL.GS.PlayerTitles
         {
             DateTime accountCreationDateThreshold = new DateTime(2024, 1, 1); // Replace with the desired date
             return player.Client.Account.CreationDate < accountCreationDateThreshold ||
-                   player.Client.Account.Characters.Any(character => character.BountyPoints > 15000 || character.Level is > 20 and < 50);
+                   player.Client.Account.Characters.Any(character => character.RealmPoints > 553500 || character.Level is > 20 and < 49);
         }
     
     }
