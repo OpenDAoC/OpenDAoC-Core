@@ -3295,6 +3295,7 @@ namespace DOL.GS
                 if (Level == 5)
                     IsLevelRespecUsed = true;
 
+                castingComponent.ClearSequences();
                 return true;
             }
 
@@ -3306,6 +3307,7 @@ namespace DOL.GS
             if(RespecAllLines()) // Wipe skills and styles.
             {
                 RespecAmountDOL--; // Decriment players respecs available.
+                castingComponent.ClearSequences();
                 return true;
             }
 
@@ -3321,6 +3323,7 @@ namespace DOL.GS
             {
                 IsLevelRespecUsed = true;
             }
+            castingComponent.ClearSequences();
             return specPoints;
         }
 
@@ -3334,6 +3337,8 @@ namespace DOL.GS
             m_realmAbilities.Clear();
             if (!ServerProperties.Properties.FREE_RESPEC && useRespecPoint)
                 RespecAmountRealmSkill--;
+            
+            castingComponent.ClearSequences();
             return any;
         }
 
@@ -3348,6 +3353,8 @@ namespace DOL.GS
                 RespecSingleLine(cspec);
                 ok = true;
             }
+            
+            castingComponent.ClearSequences();
 
             return ok;
         }
@@ -3381,6 +3388,7 @@ namespace DOL.GS
                     if (subBrain != null && subBrain.Body is BdSubPet subPet && subPet.PetSpecLine == specLine.KeyName)
                         subPet.SortSpells();
 
+            castingComponent.ClearSequences();
             return specPoints;
         }
 

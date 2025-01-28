@@ -154,6 +154,16 @@ namespace DOL.GS
             SequenceBindingNumber = 0;
             (Owner as GamePlayer)?.Out.SendMessage("Sequence binding complete.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
+        
+        public void ClearSequences()
+        {
+            CastSequences.Clear();
+            if (Owner is GamePlayer player)
+            {
+                var sequences = DOLDB<DBCharacterXSequenceBinding>.SelectObjects(DB.Column("DOLCharactersObjectId").IsEqualTo(player.ObjectId));
+                GameServer.Database.DeleteObject(sequences);
+            }
+        }
 
         public virtual void RequestStartUseAbility(Ability ability)
         {
