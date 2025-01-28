@@ -175,12 +175,12 @@ namespace DOL.GS.Scripts
             {
                 // Albion (Alb)
                 "Housing" when realm == eRealm.Albion => camelotUnlocked
-                    ? "\nHousing:\n\n[Entrance]\nThe welcoming entryway to the housing districts, connecting adventurers to their personal and guild spaces.\n[Personal House]\nA private retreat, customized to reflect your style and store personal belongings.\n[Guild House]\nA shared space for guild members to meet, strategize, and strengthen bonds.\n[Hearth]\nA sacred Bindstone, anchoring you to your chosen home."
+                    ? "\nHousing:\n"
                     : "\nThe Camelot teleport location is currently locked. Would you like to port to [Camelot] to activate this location?",
 
                 // Midgard (Mid)
                 "Housing" when realm == eRealm.Midgard => jordUnlocked
-                    ? "\nHousing:\n\n[Entrance]\nThe welcoming entryway to the housing districts in Midgard.\n[Personal House]\nA private retreat with the essence of Norse craftsmanship.\n[Guild House]\nA meeting place for the most honored guilds.\n[Hearth]\nA sacred Bindstone, anchoring you to your chosen home."
+                    ? "\nHousing:\n"
                     : "\nThe Jordheim teleport location is currently locked. Would you like to port to [Jordheim] to activate this location?",
 
                 // Hibernia (Hib)
@@ -190,11 +190,9 @@ namespace DOL.GS.Scripts
 
                 //alb
                 "Castle Sauvage" => "\n[Castle Sauvage] in Cammelot Hills",
-                "Snowdonia Fortress" => "[Snowdonia Fortress] in Black Mtns. North" +
-                                        "\n    - - - - - - - - - - - - - - - - - - -    \n",
+                "Snowdonia Fortress" => "[Snowdonia Fortress] in Black Mtns. North",
                 "Camelot" => housingUnlocked
-                    ? "\n[Camelot] our glorious capital" +
-                      "\n    - - - - - - - - - - - - - - - - - - -    \n"
+                    ? "\n[Camelot] our glorious capital"
                     : "\n[Camelot] our glorious capital,\nThe Housing teleport location is currently locked. Would you like to port to the [Entrance] of Housing to activate this location?",
                 "Cotswold Village" => "\n[Cotswold Village] in Camelot Hills",
                 "Prydwen Keep" => "[Prydwen Keep] in Camelot Hills",
@@ -216,7 +214,7 @@ namespace DOL.GS.Scripts
                 "Vindsaul Faste" => "[Vindsaul Faste] in West Svealand",
                 "Jordheim" => housingUnlocked
                     ? "\n[Jordheim] our glorious city"
-                    : "\n\n[Jordheim] our glorious city,\nThe Housing teleport location is currently locked. Would you like to port to the [Entrance] of Housing to activate this location?",
+                    : "\n[Jordheim] our glorious city,\nThe Housing teleport location is currently locked. Would you like to port to the [Entrance] of Housing to activate this location?",
                 "Mularn" => "\n[Mularn] in Vale of Mularn",
                 "Vasudheim" => "[Vasudheim] in East Svealand",
                 "Fort Atla" => "[Fort Atla] in Gotar",
