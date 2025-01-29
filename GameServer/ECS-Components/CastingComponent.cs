@@ -2,17 +2,14 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
 using DOL.GS.Commands;
 using DOL.GS.PacketHandler;
-using DOL.GS.RealmAbilities;
 using DOL.GS.ServerProperties;
 using DOL.GS.Spells;
 using DOL.Language;
-using log4net;
 
 namespace DOL.GS
 {
@@ -23,9 +20,8 @@ namespace DOL.GS
         public GameLiving Owner { get; }
         public SpellHandler SpellHandler { get; protected set; }
         public SpellHandler QueuedSpellHandler { get; private set; }
-        
         public SpellHandler DoubleQueuedSpellHandler { get; private set; }
-        public EntityManagerId EntityManagerId { get; set; } = new(EntityManager.EntityType.CastingComponent, false);
+        public EntityManagerId EntityManagerId { get; set; } = new(EntityManager.EntityType.CastingComponent);
         public bool IsCasting => SpellHandler != null; // May not be actually casting yet.
         public bool IsUsingSequence => _currentSequence.Count > 0;
         public bool SuccessfullyHardcastedSequenceSpell = false;

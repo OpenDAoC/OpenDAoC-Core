@@ -43,7 +43,7 @@ namespace DOL.GS
         public long NextTick;
         public int PreviousPosition = -1;
         public bool AllowWhileDead;
-        public EntityManagerId EntityManagerId { get; set; } = new(EntityManager.EntityType.Effect, false);
+        public EntityManagerId EntityManagerId { get; set; } = new(EntityManager.EntityType.Effect);
         public ISpellHandler SpellHandler { get; protected set; }
 
         /// <summary>
