@@ -33,7 +33,7 @@ namespace DOL.GS.RealmAbilities
 
         public override int GetReUseDelay(int level)
         {
-            return 600;
+            return 900;
         }
 
         protected virtual int GetDuration()
