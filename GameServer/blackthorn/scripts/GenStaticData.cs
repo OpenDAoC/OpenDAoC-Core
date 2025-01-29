@@ -61,7 +61,7 @@ namespace DOL.GS.GameEvents
                         Console.WriteLine($"Fixed {brokenItem.Id_nb} after {attempts} attempts");
                         brokenItem.SPD_ABS = gennedItem.SPD_ABS;
                         brokenItem.Dirty = true;
-                        GameServer.Database.ExecuteNonQuery($"update DbItemTemplate set SPD_ABS = {gennedItem.SPD_ABS} where Id_nb = '{GameServer.Database.Escape(brokenItem.Id_nb)}'");
+                        GameServer.Database.ExecuteNonQuery($"update ItemTemplate set SPD_ABS = {gennedItem.SPD_ABS} where Id_nb = '{GameServer.Database.Escape(brokenItem.Id_nb)}'");
                         //GameServer.Database.SaveObject(brokenItem);
                         fixeditems += 1;
                         break;

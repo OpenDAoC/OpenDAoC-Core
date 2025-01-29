@@ -1,128 +1,106 @@
 using System.Collections.Generic;
-using System.Reflection;
-using DOL.GS;
 using DOL.GS.PacketHandler;
-using DOL.GS.Effects;
 using DOL.Database;
 using DOL.GS.Spells;
-using static System.Net.Mime.MediaTypeNames;
 
 namespace DOL.GS.RealmAbilities
 {
-	public class ChargeAbility : TimedRealmAbility, ISpellCastingAbilityHandler
-	{
-		public const int DURATION = 15000;
-		public const int SPEED_DURATION = 7000;
+    public class ChargeAbility(DbAbility dba, int level) : TimedRealmAbility(dba, level), ISpellCastingAbilityHandler
+    {
+        public const int CHARGE_DURATION = 15000; // in milliseconds
+        private const int SPEED_DURATION = 7;     // in seconds
+        private const int UPGRADE_COSTS = 7;
+        private const int MAX_LEVEL = 1;
+        private const int REQUIRED_PLAYER_LEVEL = 40;
 
-		private DbSpell m_speed_dbspell;
-		private Spell m_speed_spell = null;
-		private SpellLine m_speed_spellline;
-		private GamePlayer m_player;
-		public ChargeAbility(DbAbility dba, int level) : base(dba, level) { }
+        private DbSpell _dbSpell;
+        public override string KeyName => dba.KeyName;
+        public override string Name => dba.Name;
+        public override ushort Icon => (ushort)dba.IconID;
+        public override int MaxLevel => MAX_LEVEL;
+        public Spell Spell { get; private set; }
+        public SpellLine SpellLine { get; private set; }
+        public Ability Ability => this;
 
-		public Spell Spell { get { return m_speed_spell; } }
-		public SpellLine SpellLine { get { return m_speed_spellline; } }
-		public Ability Ability { get { return this; } }
+        protected virtual void CreateSpell()
+        {
+            // Create spell on demand
+            _dbSpell = new DbSpell
+            {
+                Name = "Change Speed Boost",
+                Description = "Increases the player's movement rate.",
+                Duration = SPEED_DURATION,
+                Value = 135,
+                Icon = 932,
+                ClientEffect = 932,
+                Target = "Self",
+                RecastDelay = GetReUseDelay(0),
+                Type = eSpellType.SpeedEnhancement.ToString(),
+                EffectGroup = 10,
+                PackageID = "Change_Speed",
+                TooltipId = 932
+            };
 
-        // no charge when snared - not used for BT
-		/*  
-        public override bool CheckPreconditions(GameLiving living, long bitmask)
-		{
-        		lock (living.EffectList)
-        	{
-				var effect = EffectListService.GetSpellEffectOnTarget(living, eEffect.MovementSpeedDebuff);
-        		if (effect != null && effect.SpellHandler.Spell.Value != 99)
-        	{
-				GamePlayer player = living as GamePlayer;
-        			if (player != null) player.Out.SendMessage("You may not use this ability while snared!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-        			return true;
-			 }
+            Spell = new Spell(_dbSpell, REQUIRED_PLAYER_LEVEL);
+            SpellLine = GlobalSpellsLines.RealmSpellsSpellLine;
         }
-        	return base.CheckPreconditions(living, bitmask);
-        }
-        */ 
 
-        public virtual void CreateSpell()
-		{
-			m_speed_spell = SkillBase.GetSpellByID(30678);
-			m_speed_spellline = new SpellLine(GlobalSpellsLines.Realm_Spells, string.Empty, string.Empty, true);
-		}
-		public override void Execute(GameLiving living)
-		{
-			if (living == null) return;
-			if (CheckPreconditions(living, DEAD | SITTING | MEZZED | STUNNED)) return;
-            
+        public override void Execute(GameLiving living)
+        {
+            if (living is not GamePlayer player) return;
+            if (CheckPreconditions(living, DEAD | SITTING | MEZZED | STUNNED)) return;
+
             if (ServerProperties.Properties.ENABLE_CHARGE_TARGET && (living.TargetObject is not GamePlayer ||
-                                                                     (living.TargetObject is GamePlayer enemy && enemy.Realm == living.Realm)))
-			{
-				if(living is GamePlayer p)p.Out.SendMessage($"You can only charge enemy players.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-				return;
-			}
-			if (living is GamePlayer player)
-				m_player = player;
+                                                                     (living.TargetObject is GamePlayer enemy &&
+                                                                      enemy.Realm == living.Realm)))
+            {
+                player.Out.SendMessage($"You can only charge enemy players.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+            }
 
-			ChargeECSGameEffect charge = (ChargeECSGameEffect)EffectListService.GetEffectOnTarget(living, eEffect.Charge);
-			if (charge != null)
-				charge.Cancel(false);
+            CreateSpell();
+            ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(player, Spell, SpellLine);
+            new ChargeECSGameEffect(new ECSGameEffectInitParams(living, CHARGE_DURATION, 1, spellHandler));
+            player.CastSpell(this);
+            DisableSkill(player);
+        }
 
-			CreateSpell();
+        /// <summary>
+        /// Reuse delay in seconds
+        /// </summary>
+        /// <param name="level"></param>
+        /// <returns>Reuse delay in seconds</returns>
+        public override int GetReUseDelay(int level)
+        {
+            return 900; // = 15 Minutes
+        }
 
-			new ChargeECSGameEffect(new ECSGameEffectInitParams(living, DURATION, 1, null));
+        /// <summary>
+        /// Charge costs 7 points to upgrade
+        /// </summary>
+        /// <param name="level">can be ignored,  it's only 1 level</param>
+        /// <returns></returns>
+        public override int CostForUpgrade(int level)
+        {
+            return UPGRADE_COSTS;
+        }
 
-			if (m_speed_spell != null)
-				m_player.CastSpell(m_speed_spell, m_speed_spellline, this);
-		}
+        public override bool CheckRequirement(GamePlayer player)
+        {
+            return player.Level >= REQUIRED_PLAYER_LEVEL;
+        }
 
-		public override int GetReUseDelay(int level)
-		{
-			return 900;
-			/*
-			if(ServerProperties.Properties.USE_NEW_ACTIVES_RAS_SCALING)
-			{
-				switch (level)
-				{
-					case 1: return 900;
-					case 2: return 600;
-					case 3: return 300;
-					case 4: return 180;
-					case 5: return 90;
-					default: return 600;
-				}				
-			}
-			else
-			{
-				switch (level)
-				{
-						case 1: return 900;
-						case 2: return 300;
-						case 3: return 90;
-				}
-				return 600;
-			}*/
-		}
-		public override int MaxLevel { get { return 1; } }
+        public override void AddEffectsInfo(IList<string> list)
+        {
+            list.Add("Target: Self");
+            list.Add("Duration: 15 sec - Sprint cost");
+            list.Add("Duration: 7 sec - Speed Boost");
+            list.Add("Casting time: instant");
+        }
 
-		public override bool CheckRequirement(GamePlayer player)
-		{
-			return player.Level >= 40;
-		}
-
-		public override void AddDelve(ref MiniDelveWriter w)
-		{
-			w.AddKeyValuePair("Charge: ", "The user does not consume endurance while sprinting for 15 seconds and recieves a 135% speed boost for the first 7 seconds. This speed boost only breaks upon taking any offensive action or when its duration runs out. This ability does not grant CC immunity.");
-		}
-		
-		public override void AddEffectsInfo(IList<string> list)
-		{
-			list.Add("Target: Self");
-			list.Add("Duration: 15 sec - Sprint cost");
-			list.Add("Duration: 7 sec - Speed Boost");
-			list.Add("Casting time: instant");
-		}
-
-		public override void AddReUseDelayInfo(IList<string> list)
-		{
-			list.Add("Re-Use Time: 5 minutes");
-		}
-	}
+        public override void AddReUseDelayInfo(IList<string> list)
+        {
+            list.Add($"Re-Use Time: {GetReUseDelay(0) / 60} minutes");
+        }
+    }
 }

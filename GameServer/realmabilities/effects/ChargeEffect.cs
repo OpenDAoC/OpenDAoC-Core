@@ -96,7 +96,7 @@ namespace DOL.GS.Effects
 		protected virtual void StartTimers()
 		{
 			StopTimers();
-			m_expireTimer = new ECSGameTimer(m_living, new ECSGameTimer.ECSTimerCallback(ExpiredCallback), RealmAbilities.ChargeAbility.DURATION * 1000);
+			m_expireTimer = new ECSGameTimer(m_living, new ECSGameTimer.ECSTimerCallback(ExpiredCallback), RealmAbilities.ChargeAbility.CHARGE_DURATION * 1000);
 		}
 
 
