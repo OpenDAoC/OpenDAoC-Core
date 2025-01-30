@@ -341,17 +341,26 @@ namespace DOL.GS
                 
                 if(currentSeq.Bind1Skill == 0) newBindings.Add(currentSeq);
                 
-                currentSeq.Bind1Skill = sequence.Value[0]?.Item1?.ID ?? 0;
-                currentSeq.Bind1Line = sequence.Value[0]?.Item2?.Name;
-                currentSeq.Bind1SkillType = sequence.Value[0]?.Item1?.GetType().Name;
-                
-                currentSeq.Bind2Skill = sequence.Value[1]?.Item1?.ID ?? 0;
-                currentSeq.Bind2Line = sequence.Value[1]?.Item2?.Name;
-                currentSeq.Bind2SkillType = sequence.Value[1]?.Item1?.GetType().Name;
-                
-                currentSeq.Bind3Skill = sequence.Value[2]?.Item1?.ID ?? 0;
-                currentSeq.Bind3Line = sequence.Value[2]?.Item2?.Name;
-                currentSeq.Bind3SkillType = sequence.Value[2]?.Item1?.GetType().Name;
+                if (sequence.Value.Count > 0)
+                {
+                    currentSeq.Bind1Skill = sequence.Value[0]?.Item1?.ID ?? 0;
+                    currentSeq.Bind1Line = sequence.Value[0]?.Item2?.Name;
+                    currentSeq.Bind1SkillType = sequence.Value[0]?.Item1?.GetType().Name;
+                }
+
+                if (sequence.Value.Count > 1)
+                {
+                    currentSeq.Bind2Skill = sequence.Value[1]?.Item1?.ID ?? 0;
+                    currentSeq.Bind2Line = sequence.Value[1]?.Item2?.Name;
+                    currentSeq.Bind2SkillType = sequence.Value[1]?.Item1?.GetType().Name;
+                }
+
+                if (sequence.Value.Count > 2)
+                {
+                    currentSeq.Bind3Skill = sequence.Value[2]?.Item1?.ID ?? 0;
+                    currentSeq.Bind3Line = sequence.Value[2]?.Item2?.Name;
+                    currentSeq.Bind3SkillType = sequence.Value[2]?.Item1?.GetType().Name;
+                }
                 
                 currentSeq.LastModifiedTime = DateTime.Now;
             }
