@@ -12084,7 +12084,7 @@ namespace DOL.GS
                      */
 
                     int enemyStealthLevel = Math.Min(50, enemyPlayer.GetModifiedSpecLevel(Specs.Stealth));
-                    int levelDiff = Math.Max(0, Level - enemyStealthLevel);
+                    int levelDiff = Math.Max(0, LevelToUse - enemyStealthLevel);
                     int range = 0;
 
                     // Detect Hidden works only if the enemy doesn't have it or camouflage or vanish.
