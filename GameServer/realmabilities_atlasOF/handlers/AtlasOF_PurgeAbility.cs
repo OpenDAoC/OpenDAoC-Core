@@ -26,6 +26,10 @@ namespace DOL.GS.RealmAbilities
         public override int MaxLevel { get { return 1; } }
         public override int GetReUseDelay(int level) { return 1200; } // 20 min
         public override int CostForUpgrade(int level) { return 5; }
+        public override bool CheckRequirement(GamePlayer player)
+        {
+            return player.Level > 0;
+        }
     }
 
     /// <summary>
