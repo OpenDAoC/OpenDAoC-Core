@@ -51,6 +51,7 @@ namespace Blackthorn.GS
             }
 
             player.Level = 50;
+            player.CraftingPrimarySkill = eCraftingSkill.WeaponCrafting;
             player.GainRealmPoints(514000 - player.RealmPoints, false);
             player.GainBountyPoints(10000, false);
             player.AddMoney(EMoneySource.Unknown, Money.GetMoney(0, 10, 0, 0, 0));
@@ -134,6 +135,7 @@ namespace Blackthorn.GS
             player.Out.SendUpdatePlayer();
             player.Out.SendUpdatePoints();
             player.Out.SendCharStatsUpdate();
+            player.Out.SendUpdateCraftingSkills();
             player.Out.SendInventoryItemsUpdate(newItems);
             player.BroadcastLivingEquipmentUpdate();
             player.UpdatePlayerStatus();
