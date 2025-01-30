@@ -1,11 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
 
 namespace DOL.GS.Commands
 {
-    [CmdAttribute("&castsequence", ePrivLevel.Player, "Modify automatic spell sequences.", "`/castsequence <set | clear> #` where # is an integer above 0")]
+    [CmdAttribute("&castsequence", ePrivLevel.Player, "Modify automatic spell sequences.", "`/castsequence <set | list | clear> #` where # is an integer above 0")]
     public class CastSequenceCommandHandler : AbstractCommandHandler, ICommandHandler
     {
         public void OnCommand(GameClient client, string[] args)
@@ -51,6 +52,18 @@ namespace DOL.GS.Commands
                         client.Player.castingComponent.CastSequences[bindingTarget] = null;
                     
                     client.Out.SendMessage($"Spell binding {bindingTarget} has been cleared.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                    break;
+                }
+                case "list":
+                {
+                    foreach (var binding in client.Player.castingComponent.CastSequences)
+                    {
+                        if (binding.Value != null)
+                        {
+                            string spellNames = string.Join(", ", binding.Value.Select(tuple => tuple.Item1.Name));
+                            client.Out.SendMessage($"Binding {binding.Key}: {spellNames}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        }
+                    }
                     break;
                 }
                 case "finish":
