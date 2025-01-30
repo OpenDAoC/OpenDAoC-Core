@@ -97,7 +97,6 @@ namespace DOL.GS.Commands
                     catch (Exception e)
                     {
                         DisplaySyntax(client);
-                        Console.WriteLine(e);
                     }
                     
                     return;
