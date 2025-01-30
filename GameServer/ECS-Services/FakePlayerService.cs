@@ -32,6 +32,7 @@ namespace DOL.GS
 
             if (lastTick + TICK_INTERVAL <= GameLoop.GameLoopTime)
             {
+                /*
                 // Remove objects from one sub zone, and add them to another.
                 //Console.WriteLine($"Wooppp {FakePlayers.Count} fake players");
                 Parallel.ForEach(FakePlayers, fakePlayer =>
@@ -144,7 +145,7 @@ namespace DOL.GS
                         log.Error($"{SERVICE_NAME} something went wrong {e.Message}");
                     }
                 });
-
+                */
                 lastTick = GameLoop.GameLoopTime;
             }
 
