@@ -70,7 +70,7 @@ namespace DOL.GS.Commands
 
             if (!IsInAllowedArea())
             {
-                ChatUtil.SendSystemMessage(client.Player, $"This command cannot be used here. You must be within 2500 units of a friendly keep, or within a main city, border keep, or a housing area.");
+                ChatUtil.SendSystemMessage(client.Player, $"This command cannot be used here. You must be within a main city, border keep, or a housing area.");
                 return;
             }
 
@@ -193,7 +193,7 @@ namespace DOL.GS.Commands
             bool IsInAllowedArea()
             {
                 // Camelot, Tir na Nog, Jordheim.
-                if (client.Player.CurrentRegionID is 10 or 101 or 201)
+                if (client.Player.CurrentRegionID is 241 or 240 or 239)
                     return true;
 
                 if (client.Player.CurrentRegion.HousingEnabled)
@@ -217,7 +217,7 @@ namespace DOL.GS.Commands
                 AbstractGameKeep keep = GameServer.KeepManager.GetKeepCloseToSpot(client.Player.CurrentRegionID, client.Player, 2500);
 
                 if (keep != null && keep.IsPortalKeep)
-                    return true;
+                    return false;
 
                 return false;
             }
