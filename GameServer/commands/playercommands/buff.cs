@@ -193,7 +193,7 @@ namespace DOL.GS.Commands
             bool IsInAllowedArea()
             {
                 // Camelot, Tir na Nog, Jordheim.
-                if (client.Player.CurrentRegionID is 241 or 240 or 239)
+                if (client.Player.CurrentRegionID is 10 or 101 or 201)
                     return true;
 
                 if (client.Player.CurrentRegion.HousingEnabled)
@@ -217,7 +217,7 @@ namespace DOL.GS.Commands
                 AbstractGameKeep keep = GameServer.KeepManager.GetKeepCloseToSpot(client.Player.CurrentRegionID, client.Player, 2500);
 
                 if (keep != null && keep.IsPortalKeep)
-                    return false;
+                    return true;
 
                 return false;
             }
