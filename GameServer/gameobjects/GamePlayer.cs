@@ -6829,12 +6829,6 @@ namespace DOL.GS
                 PredatorManager.RemoveActivePlayer(this);
             }
 
-            if (this is BTPlayer btPlayer && killer is BTPlayer btKiller)
-            {
-                //btPlayer.HandleRvRPatternChance(btKiller);
-                // TODO: Add RvR pattern handling
-            }
-
             if (HCFlag)
             {
                 DbCoreCharacter cha = DOLDB<DbCoreCharacter>.SelectObject(DB.Column("Name").IsEqualTo(Name));
