@@ -161,6 +161,7 @@ namespace DOL.GS
         DownLevel,
         SeveringTheTether,
         SputinsLegacyRezz,
+        DashingDefense,
 
 
         HeatColdMatterDebuff,
