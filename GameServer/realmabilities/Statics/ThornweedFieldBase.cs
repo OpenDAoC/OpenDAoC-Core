@@ -6,8 +6,8 @@ namespace DOL.GS.RealmAbilities.Statics
     public class ThornweedFieldBase : GenericBase 
     {
 		protected override string GetStaticName() {return "Thornwood Field";}
-		protected override ushort GetStaticModel() {return 2653;}
-		protected override ushort GetStaticEffect() {return 7028;}
+		protected override ushort GetStaticModel() {return 2649;}
+		protected override ushort GetStaticEffect() {return 7146;}
 		private DbSpell dbs;
 		private Spell   s;
 		private SpellLine sl;

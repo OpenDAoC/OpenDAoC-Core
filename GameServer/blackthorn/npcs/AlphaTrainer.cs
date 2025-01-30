@@ -28,16 +28,58 @@ namespace Blackthorn.GS
 
         public override bool Interact(GamePlayer player)
         {
-            if (!base.Interact(player)) return false;
-            if (player.Level != 1)
+            if (!base.Interact(player) || !BlackthornUtils.IsTest)
             {
-                if (player.Level != 50)
-                {
-                    player.Out.SendMessage($"You need to be Level 1 before using this NPC", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                }
                 return false;
             }
-            if (!BlackthornUtils.IsTest) return false;
+
+            if (player.Level != 50)
+            {
+                SayTo(player, "Do you with to proceed to [level 50]?");
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// If "level 50" received, push to level 50
+        /// </summary>
+        /// <param name="source">The source which sent this whisper</param>
+        /// <param name="text">The text he sent</param>
+        /// <returns></returns>
+        public override bool WhisperReceive(GameLiving source, string text)
+        {
+            if (!base.WhisperReceive(source, text))
+            {
+                return false;
+            }
+
+            if (source is not BTPlayer player || player.Level == 50)
+            {
+                return false;
+            }
+
+            if (!text.Equals("level 50"))
+            {
+                return false;
+            }
+
+            player.Out.SendCustomDialog("WARNING: You won't be able to undo i50!", OnInstantLevel50Response);
+
+            return true;
+        }
+
+        /// <summary>
+        /// Check if the player chose to level to 50
+        /// </summary>
+        /// <param name="player">The player object</param>
+        /// <param name="response">The reponse chosen from the player</param>
+        private void OnInstantLevel50Response(GamePlayer player, byte response)
+        {
+            if (response == 0x00)
+            {
+                return;
+            }
 
             //clear all items in inventory/equipped to remove starter items.. uhh
             foreach (var item in player.Inventory.EquippedItems)
@@ -142,9 +184,6 @@ namespace Blackthorn.GS
             player.SaveIntoDatabase();
 
             player.Out.SendMessage($"You have been equipped with a starter suit of armor and given weapons!", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
-
-            return true;
-
         }
 
         #region GetExamineMessages

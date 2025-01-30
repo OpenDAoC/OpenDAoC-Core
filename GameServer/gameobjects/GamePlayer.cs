@@ -1018,6 +1018,7 @@ namespace DOL.GS
         /// </summary>
         protected virtual void CleanupOnDisconnect()
         {
+            ClearUpdateCaches();
             attackComponent.StopAttack();
             Stealth(false);
 
@@ -1149,6 +1150,15 @@ namespace DOL.GS
                     log.Debug("Error in TempProproperties Manager when saving TempProp: " + e.ToString());
                 }
             }
+
+            Group?.RemoveMember(this);
+            BattleGroup mybattlegroup = TempProperties.GetProperty<BattleGroup>(BattleGroup.BATTLEGROUP_PROPERTY);
+            mybattlegroup?.RemoveBattlePlayer(this);
+            m_guild?.RemoveOnlineMember(this);
+            GroupMgr.RemovePlayerLooking(this);
+
+            if (log.IsDebugEnabled)
+                log.DebugFormat("({0}) player.Delete()", Name);
         }
 
         /// <summary>
@@ -1894,32 +1904,6 @@ namespace DOL.GS
             LastDeathPvP = false;
 
             var maxChargeItems = ServerProperties.Properties.MAX_CHARGE_ITEMS;
-            /*
-            foreach (var item in this.Inventory.EquippedItems)
-            {
-                //max 2 charges
-                if (item.SpellID > 0 && SelfBuffChargeIDs.Contains(item.SpellID) && LoyaltyManager.GetPlayerRealmLoyalty(this).Days > 30)
-                {
-                    if(ActiveBuffCharges < maxChargeItems)
-                        UseItemCharge(item, (int)eUseType.use1);
-                    else
-                    {
-                        Out.SendMessage("You may only use two buff charge effects. This item fails to affect you.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    }
-                }
-
-                //max 2 charges
-                if (item.SpellID1 > 0 && SelfBuffChargeIDs.Contains(item.SpellID1) && LoyaltyManager.GetPlayerRealmLoyalty(this).Days > 30)
-                {
-                    if(ActiveBuffCharges < maxChargeItems)
-                        UseItemCharge(item, (int)eUseType.use2);
-                    else
-                    {
-                        Out.SendMessage("You may only use two buff charge effects. This item fails to affect you.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    }
-                }
-            }*/
-
             UpdatePlayerStatus();
 
             Region region = null;
@@ -2047,27 +2031,26 @@ namespace DOL.GS
 
             if (player.IsUnderwater && player.CanBreathUnderWater == false)
                 player.UpdateWaterBreathState(eWaterBreath.Holding);
-
             //We need two different sickness spells because RvR sickness is not curable by Healer NPC -Unty
             if (applyRezSick)
-            {
                 switch (DeathType)
                 {
                     case eDeathType.RvR:
-                    {
-                        Spell rvrIllness = SkillBase.GetSpellByID(8181);
-                        CastSpell(rvrIllness, SkillBase.GetSpellLine(GlobalSpellsLines.Realm_Spells));
+                        SpellLine rvrsick = SkillBase.GetSpellLine(GlobalSpellsLines.Realm_Spells);
+                        if (rvrsick == null) return;
+                        Spell rvrillness = SkillBase.FindSpell(8181, rvrsick);
+                        //player.CastSpell(rvrillness, rvrsick);
+                        CastSpell(rvrillness, rvrsick);
                         break;
-                    }
                     case eDeathType.PvP: //PvP sickness is the same as PvE sickness - Curable
                     case eDeathType.PvE:
-                    {
-                        Spell pveIllness = SkillBase.GetSpellByID(2435);
-                        CastSpell(pveIllness, SkillBase.GetSpellLine(GlobalSpellsLines.Realm_Spells));
+                        SpellLine pvesick = SkillBase.GetSpellLine(GlobalSpellsLines.Realm_Spells);
+                        if (pvesick == null) return;
+                        Spell pveillness = SkillBase.FindSpell(2435, pvesick);
+                        //player.CastSpell(pveillness, pvesick);
+                        CastSpell(pveillness, pvesick);
                         break;
-                    }
                 }
-            }
 
             GameEventMgr.RemoveHandler(this, GamePlayerEvent.Revive, new DOLEventHandler(OnRevive));
             m_deathtype = eDeathType.None;
@@ -3296,6 +3279,7 @@ namespace DOL.GS
                 if (Level == 5)
                     IsLevelRespecUsed = true;
 
+                castingComponent.ClearSequences();
                 return true;
             }
 
@@ -3307,6 +3291,7 @@ namespace DOL.GS
             if(RespecAllLines()) // Wipe skills and styles.
             {
                 RespecAmountDOL--; // Decriment players respecs available.
+                castingComponent.ClearSequences();
                 return true;
             }
 
@@ -3322,6 +3307,7 @@ namespace DOL.GS
             {
                 IsLevelRespecUsed = true;
             }
+            castingComponent.ClearSequences();
             return specPoints;
         }
 
@@ -3335,6 +3321,8 @@ namespace DOL.GS
             m_realmAbilities.Clear();
             if (!ServerProperties.Properties.FREE_RESPEC && useRespecPoint)
                 RespecAmountRealmSkill--;
+            
+            castingComponent.ClearSequences();
             return any;
         }
 
@@ -3349,6 +3337,8 @@ namespace DOL.GS
                 RespecSingleLine(cspec);
                 ok = true;
             }
+            
+            castingComponent.ClearSequences();
 
             return ok;
         }
@@ -3382,6 +3372,7 @@ namespace DOL.GS
                     if (subBrain != null && subBrain.Body is BdSubPet subPet && subPet.PetSpecLine == specLine.KeyName)
                         subPet.SortSpells();
 
+            castingComponent.ClearSequences();
             return specPoints;
         }
 
@@ -4958,7 +4949,6 @@ namespace DOL.GS
                     this.Out.SendMessage("This kill was not hardcore enough to gain experience.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
 
-
             long baseXp = arguments.ExpBase;
 
             if (arguments.AllowMultiply)
@@ -5553,27 +5543,6 @@ namespace DOL.GS
         }
         #endregion
 
-        public void RaiseRealmLoyaltyFloor(int amount)
-        {
-            DbAccountXRealmLoyalty realmLoyalty = DOLDB<DbAccountXRealmLoyalty>.SelectObject(DB.Column("AccountID").IsEqualTo(this.Client.Account.ObjectId).And(DB.Column("Realm").IsEqualTo(this.Realm)));
-
-            if (realmLoyalty != null)
-            {
-                realmLoyalty.MinimumLoyalDays += amount;
-                GameServer.Database.SaveObject(realmLoyalty);
-            }
-            else
-            {
-                DbAccountXRealmLoyalty newLoyalty = new DbAccountXRealmLoyalty();
-                newLoyalty.AccountId = this.Client.Account.ObjectId;
-                newLoyalty.Realm = (int)this.Realm;
-                newLoyalty.MinimumLoyalDays = amount;
-                newLoyalty.LoyalDays = newLoyalty.MinimumLoyalDays;
-                newLoyalty.LastLoyaltyUpdate = DateTime.Now;
-                GameServer.Database.AddObject(newLoyalty);
-            }
-        }
-
         #region Combat
 
         // [BT] Defense penetration for BM, Merc, Zerker is 50%. It's 25% for all other dual wield classes (still 0% for savages).
@@ -6010,41 +5979,44 @@ namespace DOL.GS
 
                 if (requiredLevel <= Level)
                 {
-                    SpellLine reactiveEffectLine = SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects); 
+                    SpellLine reactiveEffectLine = SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects);
 
-                    if (reactiveItem.ProcSpellID != 0)
+                    if (reactiveEffectLine != null)
                     {
-                        Spell spell = SkillBase.GetSpellByID(reactiveItem.ProcSpellID);
-
-                        if (spell != null)
+                        if (reactiveItem.ProcSpellID != 0)
                         {
-                            int chance = reactiveItem.ProcChance > 0 ? reactiveItem.ProcChance : 10;
+                            Spell spell = SkillBase.FindSpell(reactiveItem.ProcSpellID, reactiveEffectLine);
 
-                            if (Util.Chance(chance))
+                            if (spell != null)
                             {
-                                ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(this, spell, reactiveEffectLine);
-                                if (spellHandler != null)
+                                int chance = reactiveItem.ProcChance > 0 ? reactiveItem.ProcChance : 10;
+
+                                if (Util.Chance(chance))
                                 {
-                                    spellHandler.StartSpell(target, reactiveItem);
+                                    ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(this, spell, reactiveEffectLine);
+                                    if (spellHandler != null)
+                                    {
+                                        spellHandler.StartSpell(target, reactiveItem);
+                                    }
                                 }
                             }
                         }
-                    }
 
-                    if (reactiveItem.ProcSpellID1 != 0)
-                    {
-                        Spell spell = SkillBase.GetSpellByID(reactiveItem.ProcSpellID1);
-
-                        if (spell != null)
+                        if (reactiveItem.ProcSpellID1 != 0)
                         {
-                            int chance = reactiveItem.ProcChance > 0 ? reactiveItem.ProcChance : 10;
+                            Spell spell = SkillBase.FindSpell(reactiveItem.ProcSpellID1, reactiveEffectLine);
 
-                            if (Util.Chance(chance))
+                            if (spell != null)
                             {
-                                ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(this, spell, reactiveEffectLine);
-                                if (spellHandler != null)
+                                int chance = reactiveItem.ProcChance > 0 ? reactiveItem.ProcChance : 10;
+
+                                if (Util.Chance(chance))
                                 {
-                                    spellHandler.StartSpell(target, reactiveItem);
+                                    ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(this, spell, reactiveEffectLine);
+                                    if (spellHandler != null)
+                                    {
+                                        spellHandler.StartSpell(target, reactiveItem);
+                                    }
                                 }
                             }
                         }
@@ -7667,7 +7639,7 @@ namespace DOL.GS
                             if (useItem.Item_Type == 41)
                                 potionEffectLine = SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects);
 
-                            Spell spell = SkillBase.GetSpellByID(useItem.SpellID);
+                            Spell spell = SkillBase.FindSpell(useItem.SpellID, potionEffectLine);
 
                             if (spell != null)
                             {
@@ -7695,7 +7667,9 @@ namespace DOL.GS
                                     Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.MustWaitBeforeUse", (nextPotionAvailTime - CurrentRegion.Time) / 1000), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                 else
                                 {
-                                    int requiredLevel = useItem.Template.LevelRequirement > 0 ? useItem.Template.LevelRequirement : Math.Min(MaxLevel, useItem.Level);
+                                    if (potionEffectLine != null)
+                                    {
+                                        int requiredLevel = useItem.Template.LevelRequirement > 0 ? useItem.Template.LevelRequirement : Math.Min(MaxLevel, useItem.Level);
 
                                     if (requiredLevel <= Level)
                                     {
@@ -7726,15 +7700,15 @@ namespace DOL.GS
                                                     return;
                                                 }
 
-                                                Stealth(false);
+                                                    Stealth(false);
 
-                                                if (useItem.Item_Type == (int) eInventorySlot.FirstBackpack)
-                                                {
-                                                    Emote(eEmote.Drink);
+                                                    if (useItem.Item_Type == (int) eInventorySlot.FirstBackpack)
+                                                    {
+                                                        Emote(eEmote.Drink);
 
-                                                    if (spell.CastTime > 0)
-                                                        TempProperties.SetProperty(NEXT_SPELL_AVAIL_TIME_BECAUSE_USE_POTION, 6 * 1000 + CurrentRegion.Time);
-                                                }
+                                                        if (spell.CastTime > 0)
+                                                            TempProperties.SetProperty(NEXT_SPELL_AVAIL_TIME_BECAUSE_USE_POTION, 6 * 1000 + CurrentRegion.Time);
+                                                    }
 
                                                 if (spellHandler.StartSpell(this, useItem))
                                                 {
@@ -7747,23 +7721,26 @@ namespace DOL.GS
                                                     {
                                                         useItem.Charges--;
 
-                                                        if (useItem.Charges < 1)
-                                                        {
-                                                            Inventory.RemoveCountFromStack(useItem, 1);
-                                                            InventoryLogging.LogInventoryAction(this, "(potion)", eInventoryActionType.Other, useItem.Template);
+                                                            if (useItem.Charges < 1)
+                                                            {
+                                                                Inventory.RemoveCountFromStack(useItem, 1);
+                                                                InventoryLogging.LogInventoryAction(this, "(potion)", eInventoryActionType.Other, useItem.Template);
+                                                            }
                                                         }
-                                                    }
 
-                                                    Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.Used", useItem.GetName(0, false)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                                                    TempProperties.SetProperty($"{NEXT_POTION_AVAIL_TIME}_Type{spell.SharedTimerGroup}", useItem.CanUseEvery * 1000 + CurrentRegion.Time);
+                                                        Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.Used", useItem.GetName(0, false)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                                        TempProperties.SetProperty($"{NEXT_POTION_AVAIL_TIME}_Type{spell.SharedTimerGroup}", useItem.CanUseEvery * 1000 + CurrentRegion.Time);
+                                                    }
                                                 }
+                                                else
+                                                    Out.SendMessage($"Potion effect ID {spell.ID} is not implemented yet.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                             }
-                                            else
-                                                Out.SendMessage($"Potion effect ID {spell.ID} is not implemented yet.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                         }
+                                        else
+                                            Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.NotEnouthPower"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                     }
                                     else
-                                        Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.NotEnouthPower"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                        Out.SendMessage("Potion effect line not found", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                 }
                             }
                             else
@@ -7982,10 +7959,14 @@ namespace DOL.GS
             Spell spell = null;
 
             if (type == 1)
-                spell = SkillBase.GetSpellByID(useItem.SpellID);
+            {
+                spell = SkillBase.FindSpell(useItem.SpellID, chargeEffectLine);
+            }
             else
-                spell = SkillBase.GetSpellByID(useItem.SpellID1);
-            
+            {
+                spell = SkillBase.FindSpell(useItem.SpellID1, chargeEffectLine);
+            }
+
             if (spell != null)
             {
                 GameLiving target = TargetObject as GameLiving;
@@ -8088,13 +8069,17 @@ namespace DOL.GS
                 return false;
             }
 
+            SpellLine itemSpellLine = SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects);
+
+            if (itemSpellLine == null)
+                return false;
+
             if (type == 1 || type == 0)
             {
-                Spell spell = SkillBase.GetSpellByID(item.SpellID);
+                Spell spell = SkillBase.FindSpell(item.SpellID, itemSpellLine);
 
                 if (spell != null)
                 {
-                    SpellLine itemSpellLine = SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects);
                     int requiredLevel = item.Template.LevelRequirement > 0 ? item.Template.LevelRequirement : Math.Min(MaxLevel, item.Level);
 
                     if (requiredLevel > Level)
@@ -8125,7 +8110,6 @@ namespace DOL.GS
                     }
                 }
             }
-
             return false;
         }
 
@@ -8760,15 +8744,6 @@ namespace DOL.GS
         public override void Delete()
         {
             CleanupOnDisconnect();
-            Group?.RemoveMember(this);
-            BattleGroup mybattlegroup = TempProperties.GetProperty<BattleGroup>(BattleGroup.BATTLEGROUP_PROPERTY);
-            mybattlegroup?.RemoveBattlePlayer(this);
-            m_guild?.RemoveOnlineMember(this);
-            GroupMgr.RemovePlayerLooking(this);
-
-            if (log.IsDebugEnabled)
-                log.DebugFormat("({0}) player.Delete()", Name);
-
             base.Delete();
         }
 
@@ -10000,29 +9975,6 @@ namespace DOL.GS
                 if (item.SpellID > 0 || item.SpellID1 > 0)
                     TempProperties.SetProperty("ITEMREUSEDELAY" + item.Id_nb, CurrentRegion.Time);
             }
-
-            // This was used during Atlas to only allow two self buff charges.
-            /*// Max 2 charges.
-            if (item.SpellID > 0 && SelfBuffChargeIDs.Contains(item.SpellID) && LoyaltyManager.GetPlayerRealmLoyalty(this).Days > 30)
-            {
-                if (ActiveBuffCharges < 2)
-                    UseItemCharge(item, (int) eUseType.Use1);
-                else
-                {
-                    Out.SendMessage("You may only use two buff charge effects. This item fails to affect you.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                }
-            }
-
-            // Max 2 charges.
-            if (item.SpellID1 > 0 && SelfBuffChargeIDs.Contains(item.SpellID1) && LoyaltyManager.GetPlayerRealmLoyalty(this).Days > 30)
-            {
-                if (ActiveBuffCharges < 2)
-                    UseItemCharge(item, (int) eUseType.Use2);
-                else
-                {
-                    Out.SendMessage("You may only use two buff charge effects. This item fails to affect you.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                }
-            }*/
 
             _statsSenderOnEquipmentChange ??= new(this, OnStatsSendCompletionAfterEquipmentChange);
         }
@@ -11329,11 +11281,9 @@ namespace DOL.GS
         public override void LoadFromDatabase(DataObject obj)
         {
             base.LoadFromDatabase(obj);
-            if (!(obj is DbCoreCharacter))
-                return;
-            m_dbCharacter = (DbCoreCharacter)obj;
 
-            LoyaltyManager.CachePlayer(this);
+            if (obj is not DbCoreCharacter dbCoreCharacter)
+                return;
 
             DbAccountXMoney MoneyForRealm = DOLDB<DbAccountXMoney>.SelectObject(DB.Column("AccountID").IsEqualTo(this.Client.Account.ObjectId).And(DB.Column("Realm").IsEqualTo(this.Realm)));
 
@@ -12120,16 +12070,9 @@ namespace DOL.GS
                     if (enemyPlayer.EffectList.GetOfType<VanishEffect>() != null || enemyPlayer.Client.Account.PrivLevel > 1)
                         return false;
 
+                    // This ignores the hard cap.
                     if (effectListComponent.ContainsEffectForEffectType(eEffect.TrueSight))
                         return true;
-
-                    if (HasAbilityType(typeof(AtlasOF_SeeHidden)) &&
-                        (enemyPlayer.CharacterClass is ClassMinstrel or ClassRanger or ClassHunter or ClassScout) &&
-                        IsWithinRadius(enemy, 650) &&
-                        !enemyPlayer.effectListComponent.ContainsEffectForEffectType(eEffect.Camouflage))
-                    {
-                        return true;
-                    }
 
                     /*
                      * http://www.critshot.com/forums/showthread.php?threadid=3142
@@ -12141,10 +12084,10 @@ namespace DOL.GS
                      */
 
                     int enemyStealthLevel = Math.Min(50, enemyPlayer.GetModifiedSpecLevel(Specs.Stealth));
-                    int levelDiff = Math.Max(0, Level - enemyStealthLevel);
-                    int range;
+                    int levelDiff = Math.Max(0, LevelToUse - enemyStealthLevel);
+                    int range = 0;
 
-                    // Detect hidden works only if the enemy doesn't have it or camouflage or vanish.
+                    // Detect Hidden works only if the enemy doesn't have it or camouflage or vanish.
                     // According to https://disorder.dk/daoc/stealth/, it's possible that the range per level difference is supposed to be 50 even when Detect Hidden is cancelled out.
                     if (HasAbility(Abilities.DetectHidden) &&
                         !enemyPlayer.HasAbility(Abilities.DetectHidden) &&
@@ -12155,6 +12098,15 @@ namespace DOL.GS
                     }
                     else
                         range = levelDiff * 20 + 125;
+
+                    // See Hidden only works against non assassin classes, if they don't have Camouflage enabled.
+                    if (HasAbilityType(typeof(AtlasOF_SeeHidden)) &&
+                        !enemyPlayer.CharacterClass.IsAssassin &&
+                        !enemyPlayer.effectListComponent.ContainsEffectForEffectType(eEffect.Camouflage))
+                    {
+                        https://forums.freddyshouse.com/threads/scouts-and-stealth.139740/
+                        range = Math.Max(range, 2700 - 36 * enemyStealthLevel);
+                    }
 
                     // Mastery of Stealth
                     // Disabled. This is NF MoS. OF Version does not add range, only movement speed.

@@ -22,6 +22,12 @@ namespace DOL.GS.PacketHandler.Client.v168
 
             if (player == null)
                 return;
+            
+            // If the player is a BTPlayer, send the login granted packet again to change the server id depending on active spec
+            if (player is BTPlayer)
+            {   
+                client.Out.SendLoginGranted();
+            }
 
             if (client.ClientState is not GameClient.eClientState.CharScreen and not GameClient.eClientState.Playing)
                 return;

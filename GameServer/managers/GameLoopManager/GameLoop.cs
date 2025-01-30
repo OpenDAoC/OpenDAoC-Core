@@ -1,5 +1,8 @@
 using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using System.Reflection;
 using System.Threading;
 using DOL.GS.ServerProperties;
@@ -17,6 +20,7 @@ namespace DOL.GS
         private static Thread _busyWaitThresholdThread;
         private static int _busyWaitThreshold;
         private static long _stopwatchFrequencyMilliseconds = Stopwatch.Frequency / 1000;
+        private static GameLoopStats _gameLoopStats;
 
         public static long TickRate { get; private set; }
         public static long GameLoopTime { get; private set; }
@@ -34,6 +38,7 @@ namespace DOL.GS
                 return false;
 
             TickRate = Properties.GAME_LOOP_TICK_RATE;
+            _gameLoopStats = new([60000, 30000, 10000]);
 
             _gameLoopThread = new Thread(new ThreadStart(Run))
             {
@@ -73,9 +78,15 @@ namespace DOL.GS
             _busyWaitThresholdThread = null;
         }
 
+        public static List<(int, double)> GetAverageTps()
+        {
+            return _gameLoopStats.GetAverageTicks(GameLoopTime);
+        }
+
         private static void Run()
         {
             double gameLoopTime = 0;
+            double elapsedTime = 0;
             Stopwatch stopwatch = new();
             stopwatch.Start();
 
@@ -84,10 +95,10 @@ namespace DOL.GS
                 try
                 {
                     TickServices();
-                    Sleep(stopwatch);
-                    gameLoopTime += stopwatch.Elapsed.TotalMilliseconds;
-                    GameLoopTime = (long) Math.Round(gameLoopTime);
+                    Sleep();
+                    elapsedTime = stopwatch.Elapsed.TotalMilliseconds;
                     stopwatch.Restart();
+                    UpdateStatsAndTime(elapsedTime);
                 }
                 catch (ThreadInterruptedException)
                 {
@@ -130,7 +141,7 @@ namespace DOL.GS
                 ECS.Debug.Diagnostics.StopPerfCounter(THREAD_NAME);
             }
 
-            static void Sleep(Stopwatch stopwatch)
+            void Sleep()
             {
                 int sleepFor = (int) (TickRate - stopwatch.Elapsed.TotalMilliseconds);
                 int busyWaitThreshold = _busyWaitThreshold;
@@ -148,10 +159,20 @@ namespace DOL.GS
                         spinWait.SpinOnce(-1);
                 }
             }
+
+            void UpdateStatsAndTime(double elapsed)
+            {
+                gameLoopTime += elapsed;
+                GameLoopTime = (long) Math.Round(gameLoopTime);
+                _gameLoopStats.RecordTick(gameLoopTime);
+            }
         }
 
         private static void UpdateBusyWaitThreshold()
         {
+            int maxIteration = 20;
+            int sleepFor = 50;
+            int pauseFor = 20000;
             Stopwatch stopwatch = new();
             stopwatch.Start();
 
@@ -163,24 +184,84 @@ namespace DOL.GS
                     double overSleptFor;
                     double highest = 0;
 
-                    for (int i = 0; i < 20; i++)
+                    for (int i = 0; i < maxIteration; i++)
                     {
                         start = stopwatch.Elapsed.TotalMilliseconds;
-                        Thread.Sleep(1);
-                        overSleptFor = stopwatch.Elapsed.TotalMilliseconds - start - 1;
+                        Thread.Sleep(sleepFor);
+                        overSleptFor = stopwatch.Elapsed.TotalMilliseconds - start - sleepFor;
 
                         if (highest < overSleptFor)
                             highest = overSleptFor;
                     }
 
                     _busyWaitThreshold = Math.Max(0, (int) highest);
-                    Thread.Sleep(20000);
+                    Thread.Sleep(pauseFor);
                 }
             }
             catch (ThreadInterruptedException)
             {
                 log.Info($"Thread \"{_busyWaitThresholdThread.Name}\" was interrupted");
                 return;
+            }
+        }
+
+        private class GameLoopStats
+        {
+            private ConcurrentQueue<double> _tickTimestamps = new();
+            private List<int> _intervals;
+
+            public GameLoopStats(List<int> intervals)
+            {
+                // Intervals to use for average ticks per second. Must be in descending order.
+                _intervals = intervals.OrderByDescending(x => x).ToList();
+            }
+
+            public void RecordTick(double gameLoopTime)
+            {
+                double oldestAllowed = gameLoopTime - _intervals[0];
+
+                // Clean up outdated timestamps to prevent the queue from growing indefinitely.
+                while (_tickTimestamps.TryPeek(out double _oldestTickTimestamp) && _oldestTickTimestamp < oldestAllowed)
+                    _tickTimestamps.TryDequeue(out _);
+
+                _tickTimestamps.Enqueue(gameLoopTime);
+            }
+
+            public List<(int, double)> GetAverageTicks(long currentTime)
+            {
+                List<(int, double)> averages = new();
+                List<double> snapshot = _tickTimestamps.ToList(); // Copy for thread safety.
+                int startIndex = 0;
+
+                // Count ticks per interval and calculate averages.
+                foreach (int interval in _intervals)
+                {
+                    double intervalStart = currentTime - interval;
+                    int tickCount = 0;
+
+                    // Find the number of ticks within this interval.
+                    for (int i = startIndex; i < snapshot.Count; i++)
+                    {
+                        if (snapshot[i] >= intervalStart)
+                        {
+                            tickCount = snapshot.Count - i;
+                            startIndex = i;
+                            break;
+                        }
+                    }
+
+                    double actualInterval;
+
+                    if (tickCount > 0)
+                        actualInterval = snapshot[^1] - snapshot[startIndex];
+                    else
+                        actualInterval = interval;
+
+                    double average = (tickCount - 1) / (actualInterval / 1000.0);
+                    averages.Add((interval, average));
+                }
+
+                return averages;
             }
         }
     }

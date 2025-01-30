@@ -1,4 +1,5 @@
-﻿using DOL.GS.Spells;
+﻿using System;
+using DOL.GS.Spells;
 
 namespace DOL.GS
 {
@@ -37,15 +38,8 @@ namespace DOL.GS
                 // "{0} is wracked with pain!"
                 OnEffectStartsMsg(Owner, true, false, true);
             }
-
-            if (dotHandler.Caster.effectListComponent.ContainsEffectForEffectType(eEffect.Viper) && dotHandler.Spell.IsPoison)
-            {
-                Effectiveness *= 2;
-                dotHandler.OnDirectEffect(Owner);
-                Effectiveness /= 2;
-            }
-            else
-                dotHandler.OnDirectEffect(Owner);
+            
+            dotHandler.OnDirectEffect(Owner);
 
             FinalizeEffectPulse();
         }

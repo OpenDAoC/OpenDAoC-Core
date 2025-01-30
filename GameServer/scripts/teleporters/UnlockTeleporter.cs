@@ -15,8 +15,8 @@ namespace DOL.GS.Scripts
     {
         private List<string> hibLocationsToCheck = new List<string>
         {
-            "Druim Ligen", "Druim Cain", "Tir na Nog", "Shannon Estuary", "Mag Mell", "Connla", "Howth", "Ardee",
-            "Basar", "Tir na mBeo", "Mardagh", "Ardagh", "Brynach", "Innis Carthaig", "Culraid", "Tir Urphost",
+            "Druim Ligen", "Druim Cain", "Tir na Nog", "Mag Mell", "Connla", "Howth", "Ardee",
+            "Shannon Estuary", "Basar", "Tir na mBeo", "Mardagh", "Ardagh", "Brynach", "Innis Carthaig", "Culraid", "Tir Urphost",
             "Cursed Forest Encampment", "Siopa", "Housing"
         };
 
@@ -175,21 +175,21 @@ namespace DOL.GS.Scripts
             {
                 // Albion (Alb)
                 "Housing" when realm == eRealm.Albion => camelotUnlocked
-                    ? "\n\nHousing:\n\n[Entrance]\nThe welcoming entryway to the housing districts, connecting adventurers to their personal and guild spaces.\n[Personal House]\nA private retreat, customized to reflect your style and store personal belongings.\n[Guild House]\nA shared space for guild members to meet, strategize, and strengthen bonds.\n[Hearth]\nA sacred Bindstone, anchoring you to your chosen home."
+                    ? "\nHousing:\n"
                     : "\nThe Camelot teleport location is currently locked. Would you like to port to [Camelot] to activate this location?",
 
                 // Midgard (Mid)
                 "Housing" when realm == eRealm.Midgard => jordUnlocked
-                    ? "\n\nHousing:\n\n[Entrance]\nThe welcoming entryway to the housing districts in Midgard.\n[Personal House]\nA private retreat with the essence of Norse craftsmanship.\n[Guild House]\nA meeting place for the most honored guilds.\n[Hearth]\nA sacred Bindstone, anchoring you to your chosen home."
+                    ? "\nHousing:\n"
                     : "\nThe Jordheim teleport location is currently locked. Would you like to port to [Jordheim] to activate this location?",
 
                 // Hibernia (Hib)
                 "Housing" when realm == eRealm.Hibernia => tnnUnlocked
-                    ? "\n\nHousing:\n\n[Entrance]\nThe welcoming entryway to the housing districts, connecting adventurers to their personal and guild spaces.\n[Personal House]\nA retreat harmonized with nature's beauty.\n[Guild House]\nA meeting place for Hibernian guilds.\n[Hearth]\nA sacred Bindstone, anchoring you to your chosen home."
+                    ? "\n[Housing]\n"
                     : "\nThe Tir na Nog teleport location is currently locked. Would you like to port to [Tir na Nog] to activate this location?",
 
                 //alb
-                "Castle Sauvage" => "[Castle Sauvage] in Cammelot Hills",
+                "Castle Sauvage" => "\n[Castle Sauvage] in Cammelot Hills",
                 "Snowdonia Fortress" => "[Snowdonia Fortress] in Black Mtns. North",
                 "Camelot" => housingUnlocked
                     ? "\n[Camelot] our glorious capital"
@@ -210,11 +210,11 @@ namespace DOL.GS.Scripts
                 "Llyn Barfog Encampment" => "[Llyn Barfog Encampment] in Llyn Barfog",
                 
                 //mid
-                "Svasud Faste" => "[Svasud Faste] in Vale of Mularn",
+                "Svasud Faste" => "\n[Svasud Faste] in Vale of Mularn",
                 "Vindsaul Faste" => "[Vindsaul Faste] in West Svealand",
                 "Jordheim" => housingUnlocked
                     ? "\n[Jordheim] our glorious city"
-                    : "\n\n[Jordheim] our glorious city,\nThe Housing teleport location is currently locked. Would you like to port to the [Entrance] of Housing to activate this location?",
+                    : "\n[Jordheim] our glorious city,\nThe Housing teleport location is currently locked. Would you like to port to the [Entrance] of Housing to activate this location?",
                 "Mularn" => "\n[Mularn] in Vale of Mularn",
                 "Vasudheim" => "[Vasudheim] in East Svealand",
                 "Fort Atla" => "[Fort Atla] in Gotar",
@@ -230,7 +230,7 @@ namespace DOL.GS.Scripts
                 "Vanern Swamp Encampment" => "[Vanern Swamp Encampment] in Vanern Swamp",
                 
                 //hib
-                "Druim Ligen" => "[Druim Ligen] in Connacht",
+                "Druim Ligen" => "\n[Druim Ligen] in Connacht",
                 "Druim Cain" => "[Druim Cain] in Valley of Bri Leith",
                 "Tir na Nog" => housingUnlocked
                     ? "\n[Tir na Nog] our glorious capital"
@@ -239,8 +239,8 @@ namespace DOL.GS.Scripts
                 "Ardee" => "[Ardee] in Connacht",
                 "Howth" => "[Howth] in Silvermine Mountains",
                 "Connla" => "[Connla] in Shannon Estuary",
-                "Shannon Estuary" => "[Shannon Estuary] watchtower",
-                "Basar" => "\n[Basar] in Connacht",
+                "Shannon Estuary" => "\n[Shannon Estuary] watchtower",
+                "Basar" => "[Basar] in Connacht",
                 "Tir Urphost" => "[Tir Urphost] in Cliffs of Moher",
                 "Tir na mBeo" => "[Tir na mBeo] in Lough Derg",
                 "Mardagh" => "[Mardagh] in Lough Derg",
@@ -272,7 +272,7 @@ namespace DOL.GS.Scripts
             var unlockMessage = string.Empty;
             
             message = "Greetings, " + btplayer.Name +
-                      " I am able to channel energy to transport you to distant lands. \n\n";
+                      " I am able to channel energy to transport you to distant lands.";
             
             dbAddTeleportLocation(btplayer, this);
             
@@ -483,8 +483,9 @@ namespace DOL.GS.Scripts
                 mess += "\n\nLocked locations:\n" + string.Join(",\n", lockedLocations);
             }
             
-            finalMessage = message + mess + unlockMessage;
-            SayTo(player, finalMessage);
+            finalMessage = mess + unlockMessage;
+            SayTo(player, message);
+            btplayer.Out.SendMessage(finalMessage, eChatType.CT_System, eChatLoc.CL_PopupWindow);
 
             return true;
         }
@@ -508,6 +509,28 @@ namespace DOL.GS.Scripts
             if (btPlayer == null)
                 return false;
 
+            var housingUnlocked = false;
+            var tnnUnlocked = false;
+            var camelotUnlocked = false;
+            var jordUnlocked = false;
+
+            if (!ServerProperties.Properties.ENABLE_UNLOCK_TELEPORTER)
+            {
+                // Force all unlocks to true if the feature is disabled
+                housingUnlocked = tnnUnlocked = camelotUnlocked = jordUnlocked = true;
+            }
+            else
+            {
+                housingUnlocked = unLock.TryGetValue("Housing", out var housingTeleporter)
+                                  && housingTeleporter.Any(npc => btPlayer.ExploreList.Contains(npc.InternalID));
+                tnnUnlocked = unLock.TryGetValue("Tir na Nog", out var tnnTeleporter)
+                              && tnnTeleporter.Any(npc => btPlayer.ExploreList.Contains(npc.InternalID));
+                camelotUnlocked = unLock.TryGetValue("Camelot", out var camelotTeleporter)
+                                  && camelotTeleporter.Any(npc => btPlayer.ExploreList.Contains(npc.InternalID));
+                jordUnlocked = unLock.TryGetValue("Jordheim", out var jordTeleporter)
+                               && jordTeleporter.Any(npc => btPlayer.ExploreList.Contains(npc.InternalID));
+            }
+            
             switch (btPlayer.Realm)
             {
                 case eRealm._First:
@@ -515,6 +538,15 @@ namespace DOL.GS.Scripts
                 case eRealm.Albion:
                         switch (text)
                         {
+                            case "Housing":
+
+                                if (housingUnlocked)
+                                {
+                                    btPlayer.Out.SendMessage(camelotUnlocked
+                                        ? "[Entrance]\nThe welcoming entryway to the housing districts, connecting adventurers to their personal and guild spaces.\n[Personal House]\nA private retreat, customized to reflect your style and store personal belongings.\n[Guild House]\nA shared space for guild members to meet, strategize, and strengthen bonds.\n[Hearth]\nA sacred Bindstone, anchoring you to your chosen home."
+                                        : "The Camelot teleport location is currently locked. Would you like to port to [Camelot] to activate this location?", eChatType.CT_System, eChatLoc.CL_PopupWindow);
+                                }
+                                break;
                             case "battlegrounds":
                                 if (btPlayer.Client.Account.PrivLevel <= 1)
                                     break;
@@ -676,6 +708,17 @@ namespace DOL.GS.Scripts
                 case eRealm.Midgard:
                         switch (text)
                         {
+                            case "Housing":
+
+                                if (housingUnlocked)
+                                {
+                                    btPlayer.Out.SendMessage(jordUnlocked
+                                            ? "[Entrance]\nThe welcoming entryway to the housing districts in Midgard.\n[Personal House]\nA private retreat with the essence of Norse craftsmanship.\n[Guild House]\nA meeting place for the most honored guilds.\n[Hearth]\nA sacred Bindstone, anchoring you to your chosen home."
+                                            : "The Jordheim teleport location is currently locked. Would you like to port to [Jordheim] to activate this location?",
+                                        eChatType.CT_System, eChatLoc.CL_PopupWindow);
+                                }
+
+                                break;
                             case "battlegrounds":
                                 if (btPlayer.Client.Account.PrivLevel <= 1)
                                     break;
@@ -834,6 +877,18 @@ namespace DOL.GS.Scripts
                 case eRealm.Hibernia:
                         switch (text)
                         {
+                            case "Housing":
+
+                                if (housingUnlocked)
+                                {
+                                    btPlayer.Out.SendMessage(
+                                        tnnUnlocked
+                                            ? "[Entrance]\nThe welcoming entryway to the housing districts, connecting adventurers to their personal and guild spaces.\n[Personal House]\nA retreat harmonized with nature's beauty.\n[Guild House]\nA meeting place for Hibernian guilds.\n[Hearth]\nA sacred Bindstone, anchoring you to your chosen home."
+                                            : "The Tir na Nog teleport location is currently locked. Would you like to port to [Tir na Nog] to activate this location?",
+                                        eChatType.CT_System, eChatLoc.CL_PopupWindow);
+                                }
+
+                                break;
                             case "battlegrounds":
                                 if (btPlayer.Client.Account.PrivLevel <= 1)
                                     break;
