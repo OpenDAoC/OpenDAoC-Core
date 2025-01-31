@@ -6829,12 +6829,6 @@ namespace DOL.GS
                 PredatorManager.RemoveActivePlayer(this);
             }
 
-            if (this is BTPlayer btPlayer && killer is BTPlayer btKiller)
-            {
-                //btPlayer.HandleRvRPatternChance(btKiller);
-                // TODO: Add RvR pattern handling
-            }
-
             if (HCFlag)
             {
                 DbCoreCharacter cha = DOLDB<DbCoreCharacter>.SelectObject(DB.Column("Name").IsEqualTo(Name));
@@ -7648,7 +7642,7 @@ namespace DOL.GS
                                 long nextPotionAvailTime = TempProperties.GetProperty<long>($"{NEXT_POTION_AVAIL_TIME}_Type{spell.SharedTimerGroup}");
                                 
                                 if (ActiveMainBuffCharges >= 2
-                                    && StatBuffChargeIDs.Contains(spell.ID)
+                                    && (StatBuffChargeIDs.Contains(spell.ID) || SubsistenceSpellIds.Contains(spell.ID))
                                     && effectListComponent.GetSpellEffects().FirstOrDefault(x => x.SpellHandler.Spell.ID == spell.ID) == null)
                                 {
                                     Out.SendMessage("You have reached the maximum amount of stat potion buffs!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -9998,7 +9992,8 @@ namespace DOL.GS
                         62186, //str/con
                         62185, //dex
                         62188, //dex/qui
-                        62187 //acuity
+                        62187, //acuity
+                        31051, //all-cast buff
                     };
                 }
                 
@@ -11900,8 +11895,6 @@ namespace DOL.GS
             }
 
             EffectService.RequestImmediateCancelEffect(EffectListService.GetEffectOnTarget(this, eEffect.Stealth));
-            EffectService.RequestImmediateCancelEffect(EffectListService.GetEffectOnTarget(this, eEffect.Vanish));
-            EffectService.RequestImmediateCancelEffect(EffectListService.GetEffectOnTarget(this, eEffect.Camouflage));
         }
 
         public override void OnMaxSpeedChange()

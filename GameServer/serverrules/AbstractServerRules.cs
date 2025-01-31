@@ -681,6 +681,8 @@ namespace DOL.GS.ServerRules
                 if (!Util.SplitCSV(item.AllowedClasses, true).Contains(player.CharacterClass.ID.ToString()))
                     return false;
             }
+
+            if (item.PackageID.Equals("BTPatterns")) return true;
 			 
             //armor
             if (item.Object_Type >= (int)eObjectType._FirstArmor && item.Object_Type <= (int)eObjectType._LastArmor)
