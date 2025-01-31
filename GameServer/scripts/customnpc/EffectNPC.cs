@@ -1514,10 +1514,12 @@ namespace DOL.GS
             //for an NPC model. we do this to drop the first 5 bits and fill w/ 0s
             ushort tmpModel = (ushort)(player.Model << 5);
             tmpModel = (ushort)(tmpModel >> 5);
+            
+            var playerLook = player.GetPointFromHeading(player.Heading, 75);
 
             //Fill the object variables
-            mob.X = this.X + 50;
-            mob.Y = this.Y;
+            mob.X = playerLook.X;
+            mob.Y = playerLook.Y;
             mob.Z = this.Z;
             mob.CurrentRegion = this.CurrentRegion;
 
