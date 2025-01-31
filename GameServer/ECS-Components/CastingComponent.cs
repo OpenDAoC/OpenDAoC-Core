@@ -328,41 +328,49 @@ namespace DOL.GS
 
             foreach (var sequence in player.castingComponent.CastSequences)
             {
-                if (sequence.Value == null || sequence.Value.Count == 0)
-                    continue;
-
-                var currentSeq = existingSequences.FirstOrDefault(seq => seq.BindingSlot == sequence.Key)
-                                 ?? new DBCharacterXSequenceBinding
-                                 {
-                                     DOLCharactersObjectId = player.ObjectId,
-                                     BindingSlot = sequence.Key,
-                                     LastModifiedTime = DateTime.Now
-                                 };
-                
-                if(currentSeq.Bind1Skill == 0) newBindings.Add(currentSeq);
-                
-                if (sequence.Value.Count > 0)
+                try
                 {
-                    currentSeq.Bind1Skill = sequence.Value[0]?.Item1?.ID ?? 0;
-                    currentSeq.Bind1Line = sequence.Value[0]?.Item2?.Name;
-                    currentSeq.Bind1SkillType = sequence.Value[0]?.Item1?.GetType().Name;
-                }
+                    if (sequence.Value == null || sequence.Value.Count == 0)
+                        continue;
 
-                if (sequence.Value.Count > 1)
-                {
-                    currentSeq.Bind2Skill = sequence.Value[1]?.Item1?.ID ?? 0;
-                    currentSeq.Bind2Line = sequence.Value[1]?.Item2?.Name;
-                    currentSeq.Bind2SkillType = sequence.Value[1]?.Item1?.GetType().Name;
-                }
+                    var currentSeq = existingSequences.FirstOrDefault(seq => seq.BindingSlot == sequence.Key)
+                                     ?? new DBCharacterXSequenceBinding
+                                     {
+                                         DOLCharactersObjectId = player.ObjectId,
+                                         BindingSlot = sequence.Key,
+                                         LastModifiedTime = DateTime.Now
+                                     };
+                
+                    if(currentSeq.Bind1Skill == 0) newBindings.Add(currentSeq);
+                
+                    if (sequence.Value.Count > 0)
+                    {
+                        currentSeq.Bind1Skill = sequence.Value[0].Item1.ID;
+                        currentSeq.Bind1Line = sequence.Value[0].Item2.Name.TrimEnd('?');
+                        currentSeq.Bind1SkillType = sequence.Value[0].Item1.GetType().Name;
+                    }
 
-                if (sequence.Value.Count > 2)
+                    if (sequence.Value.Count > 1)
+                    {
+                        currentSeq.Bind2Skill = sequence.Value[1].Item1.ID;
+                        currentSeq.Bind2Line = sequence.Value[1].Item2.Name.TrimEnd('?');
+                        currentSeq.Bind2SkillType = sequence.Value[1].Item1.GetType().Name;
+                    }
+
+                    if (sequence.Value.Count > 2)
+                    {
+                        currentSeq.Bind3Skill = sequence.Value[2].Item1.ID;
+                        currentSeq.Bind3Line = sequence.Value[2].Item2.Name.TrimEnd('?');
+                        currentSeq.Bind3SkillType = sequence.Value[2].Item1.GetType().Name;
+                    }
+                
+                    currentSeq.LastModifiedTime = DateTime.Now;
+                } catch (Exception e)
                 {
-                    currentSeq.Bind3Skill = sequence.Value[2]?.Item1?.ID ?? 0;
-                    currentSeq.Bind3Line = sequence.Value[2]?.Item2?.Name;
-                    currentSeq.Bind3SkillType = sequence.Value[2]?.Item1?.GetType().Name;
+                    player.Out.SendMessage($"Error saving sequence binding {sequence.Key} and it has been deleted.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    GameServer.Database.DeleteObject(existingSequences.FirstOrDefault(seq => seq.BindingSlot == sequence.Key));
                 }
                 
-                currentSeq.LastModifiedTime = DateTime.Now;
             }
 
             foreach (var binding in existingSequences)
@@ -382,20 +390,28 @@ namespace DOL.GS
 
             foreach (var sequence in sequences)
             {
-                Skill skill1 = GetSkillByTypeAndId(sequence.Bind1SkillType, sequence.Bind1Skill);
-                Skill skill2 = GetSkillByTypeAndId(sequence.Bind2SkillType, sequence.Bind2Skill);
-                Skill skill3 = GetSkillByTypeAndId(sequence.Bind3SkillType, sequence.Bind3Skill);
-
-                var line1 = SkillBase.GetSpellLine(sequence.Bind1Line);
-                var line2 = SkillBase.GetSpellLine(sequence.Bind2Line);
-                var line3 = SkillBase.GetSpellLine(sequence.Bind3Line);
-
-                player.castingComponent.CastSequences[sequence.BindingSlot] = new List<Tuple<Skill, Skill>>
+                try
                 {
-                    Tuple.Create<Skill, Skill>(skill1, line1),
-                    Tuple.Create<Skill, Skill>(skill2, line2),
-                    Tuple.Create<Skill, Skill>(skill3, line3)
-                };
+                    Skill skill1 = GetSkillByTypeAndId(sequence.Bind1SkillType, sequence.Bind1Skill);
+                    Skill skill2 = GetSkillByTypeAndId(sequence.Bind2SkillType, sequence.Bind2Skill);
+                    Skill skill3 = GetSkillByTypeAndId(sequence.Bind3SkillType, sequence.Bind3Skill);
+
+                    var line1 = SkillBase.GetSpellLine(sequence.Bind1Line);
+                    var line2 = SkillBase.GetSpellLine(sequence.Bind2Line);
+                    var line3 = SkillBase.GetSpellLine(sequence.Bind3Line);
+
+                    player.castingComponent.CastSequences[sequence.BindingSlot] = new List<Tuple<Skill, Skill>>
+                    {
+                        Tuple.Create<Skill, Skill>(skill1, line1),
+                        Tuple.Create<Skill, Skill>(skill2, line2),
+                        Tuple.Create<Skill, Skill>(skill3, line3)
+                    };
+                } catch (Exception e)
+                {
+                    player.Out.SendMessage($"Error loading sequence binding {sequence.BindingSlot} and it has been deleted.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    GameServer.Database.DeleteObject(sequence);
+                }
+               
             }
         }
             
