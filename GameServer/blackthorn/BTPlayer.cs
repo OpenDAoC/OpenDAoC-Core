@@ -709,29 +709,20 @@ namespace DOL.GS
                 if (!receivedEntryMessage)
                 {
                     receivedEntryMessage = true;
-                    Out.SendMessage($"Welcome to Blackthorn's Alpha Play Test!", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                  /*  Out.SendMessage($"For this play test the whole Level 1 - 35 experience is available, however you will not gain experience past level 35.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                    Out.SendMessage($"We are mostly looking for feedback on our Battleground system", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                    Out.SendMessage($"You can talk to your class trainer to get Instant Level 10 and free gear to get you started, you will then be able to go directly to the Battleground!", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                    Out.SendMessage($"We are using a modified Old Thidranki which is level 10 - 35, once you enter the zone you will receive a Bolster Buff", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                    Out.SendMessage($"The Bolster Buff enhances your character - as a level 10 you will be almost as strong as a level 35, and everyone cons yellow to each other.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);*/
-                    Out.SendMessage($"If you have any feedback or bug reports please post them in our Discord", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                    Out.SendMessage($"Please try out our new Down Leveling feature, try it using /downlevel 10, this will temporarily make you level 10, you can cancel the effect at any time in order to go back to your original level.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                    Out.SendMessage($"Try out our custom crafting experience by using the /craft command!", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                    Out.SendMessage($"Try out our brand new Enhancing feature by using the /enhance command!", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                    Out.SendMessage($"Talk to a Market Explorer in housing to try out our brand new Market feature, you can buy and sell items from Level 1!", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                    Out.SendMessage($"--------", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    Out.SendMessage($"Welcome to the final Blackthorn Alpha Phase!!", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    Out.SendMessage($"Players who earn Realm Rank 5L1 during this test will be awarded a unique title on their account.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    Out.SendMessage($"How to start?", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    Out.SendMessage($"The Master Trainers in Costwold, Mularn & Mag Mell will boost your character to level 50 and RR5L0.\nYou will gain free RoG armor with procs, along with 10.000 BPs and 10 platinum.\nFree Barrels can be found on the Bounty Point Merchants.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
 
- 
-                    Out.SendMessage($"Update (8th October):", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                    Out.SendMessage($"Dynamic Quests are now available across the world, quests despawn after a while and new ones spawn!", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                    Out.SendMessage($"Fixed an issue with low melee damage in Thidranki", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                    Out.SendMessage($"Fixed an issue with high resist rates in Thidranki", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    Out.SendMessage($"What to test?\n1. Class mechanics and Realm Abilities\n2. Dynamic Styles and Castsequencing\n3. Active Frontiers System\n4. RvR Participation System\n5. Auto Grouping System\n6. Patterns, Procs, Charges, Buff Barrels & Crafting\n7. Frontiers Milegate and Terrain changes (Pennine & Jamtland)\n8. Keeps & Relics", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
 
+                    Out.SendMessage($"For more details , please visit https://www.blackthorn-daoc.com/wiki", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    Out.SendMessage($"We hope you enjoy your time on Blackthorn!", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                     string accountVersion = Launcher.GetAccountVersion(Client.Account.Name);
+
                     string latestLauncher = Launcher.GetLatestLauncherVersion().Result;
                     Console.WriteLine("latestLauncher" + latestLauncher);
-                    Out.SendMessage($"Latest launcher version: {latestLauncher}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                  //  Out.SendMessage($"Latest launcher version: {latestLauncher}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
 
                     if (latestLauncher != accountVersion)
                     {

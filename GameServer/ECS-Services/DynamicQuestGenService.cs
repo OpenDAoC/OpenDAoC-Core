@@ -63,14 +63,14 @@ namespace DOL.GS
         private static long lastTick = 0;
 
 
-        private const long TICK_INTERVAL = 15000; // 1m
+        private const long TICK_INTERVAL = 60000; // 1m
 
 
         static bool running = false;
 
         public static void Debug(string msg)
         {
-            //Console.WriteLine(msg);
+             //Console.WriteLine(msg);
         }
 
         public static void Error(string msg)
@@ -170,11 +170,13 @@ namespace DOL.GS
 
         static List<QuestGenZone> QuestGenZones = new List<QuestGenZone>() {
             new QuestGenZone(19, "Stonehenge Barrows", 36, 48),
+            
             new QuestGenZone(21, "Tomb of Mithra", 8, 14),
             new QuestGenZone(22, "Keltoi Fogou", 20, 25),
             new QuestGenZone(23, "Catacombs of Cardova", 29, 33),
             new QuestGenZone(24, "Tepok's Mine", 20, 33),
             new QuestGenZone(125, "Spindelhalla", 36, 50),
+            
             new QuestGenZone(126, "Vendo Caverns", 18, 30),
             new QuestGenZone(127, "Varulvhamn", 34, 45),
             new QuestGenZone(128, "Cursed Tomb", 19, 25),
@@ -298,7 +300,7 @@ namespace DOL.GS
                 List<DBRewardQuest> zoneQuests = questsByZone.ContainsKey(questGenZone.ZoneID) ? questsByZone[questGenZone.ZoneID] : new List<DBRewardQuest>();
                 int zoneQuestCount = zoneQuests.Count;
 
-               
+
 
                 DbZone zone = allDbZones.FirstOrDefault(a => a.ZoneID == questGenZone.ZoneID);
                 if (zone == null)
@@ -332,15 +334,26 @@ namespace DOL.GS
                     {
                         continue;
                     }
+                    string failsInARowCacheKey = cacheKey + "-failsInARow";
+                    
                     List <DBRewardQuest> levelRangeQuests = zoneQuests.Where(a => a.MinLevel >= levelrange.Min && a.MinLevel <= levelrange.Min).ToList();
                     Debug($"{zone.Name} has {levelRangeQuests.Count} in levelRange {levelrange.Min} - {levelrange.Max}");
 
                     if (levelRangeQuests.Count >= maxQuestsPerRange) continue;
 
+                    int failsInArow = BTCache.Update<int>(failsInARowCacheKey, (current) => current + 1, 99999999);
+                    Debug($"FAILED-IN-A-ROW {questGenZone.Name} {levelrange.Min}-{levelrange.Max} {failsInArow} times");
+                    if (failsInArow > 5)
+                    {
+                        log.Error($"{questGenZone.Name} - {questGenZone.MinLevel}>{questGenZone.MaxLevel} with range {levelrange.Min}>{levelrange.Max} has failed {failsInArow} times in a row");
+                    }
+
+
                     BTCache.Set(cacheKey, () => true, 600);
 
                     if (potentialStepEnemies.Count == 0)
                     {
+                        Debug($"Trying to get enemies for {questGenZone.Name} - {levelrange.Min}>{levelrange.Max}");
                         Stopwatch potentialStepEnemiesWatch = new Stopwatch();
                         potentialStepEnemiesWatch.Start();
                         //List<DbMob> potentialStepEnemies = GameServer.Database.SelectObjects<DbMob>(DB.Column("Region").IsEqualTo(region.ID).And(DB.Column("Realm").IsEqualTo(0))).Where(a => IsQuestStepOk(a)).ToList();
@@ -703,6 +716,7 @@ namespace DOL.GS
                         questSteps.Add(dbStep);
 
                     }
+                    BTCache.Update<int>(failsInARowCacheKey, (current) => 0, 99999999);
                     if (questSteps.Count <= 0)
                     {
                         //Debug($"Something went wrong with {npc.Name}");
