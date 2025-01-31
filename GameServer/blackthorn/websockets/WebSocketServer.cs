@@ -165,12 +165,12 @@ namespace DOL.GS
             if (webSocket == null)
             {
                 Console.WriteLine($"Can't find websocket for {jsonStr} there are {AllOpenSockets.Count} opensockets");
-                Console.WriteLine("Missing: " + token);
+                /*Console.WriteLine("Missing: " + token);
                 Console.WriteLine(" ");
                 foreach (var kvp in AllOpenSockets)
                 {
                     Console.WriteLine($"{kvp.Key} is there? {kvp.Value != null}");
-                }
+                }*/
                 return false;
             }
             byte[] buffer = Encoding.UTF8.GetBytes(jsonStr);

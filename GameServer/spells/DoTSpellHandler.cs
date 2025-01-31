@@ -57,24 +57,12 @@ namespace DOL.GS.Spells
 		public override AttackData CalculateDamageToTarget(GameLiving target)
 		{
 			AttackData ad = base.CalculateDamageToTarget(target);
-            if (this.SpellLine.KeyName == GlobalSpellsLines.Mundane_Poisons)
-            {
-                RealmAbilities.L3RAPropertyEnhancer ra = Caster.GetAbility<RealmAbilities.ViperAbility>();
-				if (ra != null)
-				{
-					int additional = (int)((float)ad.Damage * ((float)ra.Amount / 100));
-					ad.Damage += additional;
-				}
-            }
-
-            //dots can only crit through Wild Arcana RA, which is handled elsewhere
-            //if (ad.CriticalDamage > 0) ad.CriticalDamage = 0;
             
+            if (this.SpellLine.KeyName == GlobalSpellsLines.Mundane_Poisons &&
+                Caster.effectListComponent.ContainsEffectForEffectType(eEffect.Viper) &&
+                Spell.IsPoison)
+                ad.Damage *= 2;
             
-	            //GameSpellEffect iWarLordEffect = SpellHandler.FindEffectOnTarget(target, "CleansingAura");
-			//if (iWarLordEffect != null)
-			//	ad.Damage *= (int)(1.00 - (iWarLordEffect.Spell.Value * 0.01));
-			
 			return ad;
 		}
 

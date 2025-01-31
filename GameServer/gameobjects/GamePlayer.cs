@@ -1018,6 +1018,7 @@ namespace DOL.GS
         /// </summary>
         protected virtual void CleanupOnDisconnect()
         {
+            ClearUpdateCaches();
             attackComponent.StopAttack();
             Stealth(false);
 
@@ -1149,6 +1150,15 @@ namespace DOL.GS
                     log.Debug("Error in TempProproperties Manager when saving TempProp: " + e.ToString());
                 }
             }
+
+            Group?.RemoveMember(this);
+            BattleGroup mybattlegroup = TempProperties.GetProperty<BattleGroup>(BattleGroup.BATTLEGROUP_PROPERTY);
+            mybattlegroup?.RemoveBattlePlayer(this);
+            m_guild?.RemoveOnlineMember(this);
+            GroupMgr.RemovePlayerLooking(this);
+
+            if (log.IsDebugEnabled)
+                log.DebugFormat("({0}) player.Delete()", Name);
         }
 
         /// <summary>
@@ -1894,32 +1904,6 @@ namespace DOL.GS
             LastDeathPvP = false;
 
             var maxChargeItems = ServerProperties.Properties.MAX_CHARGE_ITEMS;
-            /*
-            foreach (var item in this.Inventory.EquippedItems)
-            {
-                //max 2 charges
-                if (item.SpellID > 0 && SelfBuffChargeIDs.Contains(item.SpellID) && LoyaltyManager.GetPlayerRealmLoyalty(this).Days > 30)
-                {
-                    if(ActiveBuffCharges < maxChargeItems)
-                        UseItemCharge(item, (int)eUseType.use1);
-                    else
-                    {
-                        Out.SendMessage("You may only use two buff charge effects. This item fails to affect you.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    }
-                }
-
-                //max 2 charges
-                if (item.SpellID1 > 0 && SelfBuffChargeIDs.Contains(item.SpellID1) && LoyaltyManager.GetPlayerRealmLoyalty(this).Days > 30)
-                {
-                    if(ActiveBuffCharges < maxChargeItems)
-                        UseItemCharge(item, (int)eUseType.use2);
-                    else
-                    {
-                        Out.SendMessage("You may only use two buff charge effects. This item fails to affect you.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    }
-                }
-            }*/
-
             UpdatePlayerStatus();
 
             Region region = null;
@@ -3295,6 +3279,7 @@ namespace DOL.GS
                 if (Level == 5)
                     IsLevelRespecUsed = true;
 
+                castingComponent.ClearSequences();
                 return true;
             }
 
@@ -3306,6 +3291,7 @@ namespace DOL.GS
             if(RespecAllLines()) // Wipe skills and styles.
             {
                 RespecAmountDOL--; // Decriment players respecs available.
+                castingComponent.ClearSequences();
                 return true;
             }
 
@@ -3321,6 +3307,7 @@ namespace DOL.GS
             {
                 IsLevelRespecUsed = true;
             }
+            castingComponent.ClearSequences();
             return specPoints;
         }
 
@@ -3334,6 +3321,8 @@ namespace DOL.GS
             m_realmAbilities.Clear();
             if (!ServerProperties.Properties.FREE_RESPEC && useRespecPoint)
                 RespecAmountRealmSkill--;
+            
+            castingComponent.ClearSequences();
             return any;
         }
 
@@ -3348,6 +3337,8 @@ namespace DOL.GS
                 RespecSingleLine(cspec);
                 ok = true;
             }
+            
+            castingComponent.ClearSequences();
 
             return ok;
         }
@@ -3381,6 +3372,7 @@ namespace DOL.GS
                     if (subBrain != null && subBrain.Body is BdSubPet subPet && subPet.PetSpecLine == specLine.KeyName)
                         subPet.SortSpells();
 
+            castingComponent.ClearSequences();
             return specPoints;
         }
 
@@ -4957,7 +4949,6 @@ namespace DOL.GS
                     this.Out.SendMessage("This kill was not hardcore enough to gain experience.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
 
-
             long baseXp = arguments.ExpBase;
 
             if (arguments.AllowMultiply)
@@ -5551,27 +5542,6 @@ namespace DOL.GS
             return 0;
         }
         #endregion
-
-        public void RaiseRealmLoyaltyFloor(int amount)
-        {
-            DbAccountXRealmLoyalty realmLoyalty = DOLDB<DbAccountXRealmLoyalty>.SelectObject(DB.Column("AccountID").IsEqualTo(this.Client.Account.ObjectId).And(DB.Column("Realm").IsEqualTo(this.Realm)));
-
-            if (realmLoyalty != null)
-            {
-                realmLoyalty.MinimumLoyalDays += amount;
-                GameServer.Database.SaveObject(realmLoyalty);
-            }
-            else
-            {
-                DbAccountXRealmLoyalty newLoyalty = new DbAccountXRealmLoyalty();
-                newLoyalty.AccountId = this.Client.Account.ObjectId;
-                newLoyalty.Realm = (int)this.Realm;
-                newLoyalty.MinimumLoyalDays = amount;
-                newLoyalty.LoyalDays = newLoyalty.MinimumLoyalDays;
-                newLoyalty.LastLoyaltyUpdate = DateTime.Now;
-                GameServer.Database.AddObject(newLoyalty);
-            }
-        }
 
         #region Combat
 
@@ -6859,12 +6829,6 @@ namespace DOL.GS
                 PredatorManager.RemoveActivePlayer(this);
             }
 
-            if (this is BTPlayer btPlayer && killer is BTPlayer btKiller)
-            {
-                //btPlayer.HandleRvRPatternChance(btKiller);
-                // TODO: Add RvR pattern handling
-            }
-
             if (HCFlag)
             {
                 DbCoreCharacter cha = DOLDB<DbCoreCharacter>.SelectObject(DB.Column("Name").IsEqualTo(Name));
@@ -7678,7 +7642,7 @@ namespace DOL.GS
                                 long nextPotionAvailTime = TempProperties.GetProperty<long>($"{NEXT_POTION_AVAIL_TIME}_Type{spell.SharedTimerGroup}");
                                 
                                 if (ActiveMainBuffCharges >= 2
-                                    && StatBuffChargeIDs.Contains(spell.ID)
+                                    && (StatBuffChargeIDs.Contains(spell.ID) || SubsistenceSpellIds.Contains(spell.ID))
                                     && effectListComponent.GetSpellEffects().FirstOrDefault(x => x.SpellHandler.Spell.ID == spell.ID) == null)
                                 {
                                     Out.SendMessage("You have reached the maximum amount of stat potion buffs!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -8774,15 +8738,6 @@ namespace DOL.GS
         public override void Delete()
         {
             CleanupOnDisconnect();
-            Group?.RemoveMember(this);
-            BattleGroup mybattlegroup = TempProperties.GetProperty<BattleGroup>(BattleGroup.BATTLEGROUP_PROPERTY);
-            mybattlegroup?.RemoveBattlePlayer(this);
-            m_guild?.RemoveOnlineMember(this);
-            GroupMgr.RemovePlayerLooking(this);
-
-            if (log.IsDebugEnabled)
-                log.DebugFormat("({0}) player.Delete()", Name);
-
             base.Delete();
         }
 
@@ -10015,29 +9970,6 @@ namespace DOL.GS
                     TempProperties.SetProperty("ITEMREUSEDELAY" + item.Id_nb, CurrentRegion.Time);
             }
 
-            // This was used during Atlas to only allow two self buff charges.
-            /*// Max 2 charges.
-            if (item.SpellID > 0 && SelfBuffChargeIDs.Contains(item.SpellID) && LoyaltyManager.GetPlayerRealmLoyalty(this).Days > 30)
-            {
-                if (ActiveBuffCharges < 2)
-                    UseItemCharge(item, (int) eUseType.Use1);
-                else
-                {
-                    Out.SendMessage("You may only use two buff charge effects. This item fails to affect you.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                }
-            }
-
-            // Max 2 charges.
-            if (item.SpellID1 > 0 && SelfBuffChargeIDs.Contains(item.SpellID1) && LoyaltyManager.GetPlayerRealmLoyalty(this).Days > 30)
-            {
-                if (ActiveBuffCharges < 2)
-                    UseItemCharge(item, (int) eUseType.Use2);
-                else
-                {
-                    Out.SendMessage("You may only use two buff charge effects. This item fails to affect you.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                }
-            }*/
-
             _statsSenderOnEquipmentChange ??= new(this, OnStatsSendCompletionAfterEquipmentChange);
         }
 
@@ -10060,7 +9992,8 @@ namespace DOL.GS
                         62186, //str/con
                         62185, //dex
                         62188, //dex/qui
-                        62187 //acuity
+                        62187, //acuity
+                        31051, //all-cast buff
                     };
                 }
                 
@@ -11343,11 +11276,9 @@ namespace DOL.GS
         public override void LoadFromDatabase(DataObject obj)
         {
             base.LoadFromDatabase(obj);
-            if (!(obj is DbCoreCharacter))
-                return;
-            m_dbCharacter = (DbCoreCharacter)obj;
 
-            LoyaltyManager.CachePlayer(this);
+            if (obj is not DbCoreCharacter dbCoreCharacter)
+                return;
 
             DbAccountXMoney MoneyForRealm = DOLDB<DbAccountXMoney>.SelectObject(DB.Column("AccountID").IsEqualTo(this.Client.Account.ObjectId).And(DB.Column("Realm").IsEqualTo(this.Realm)));
 
@@ -11964,8 +11895,6 @@ namespace DOL.GS
             }
 
             EffectService.RequestImmediateCancelEffect(EffectListService.GetEffectOnTarget(this, eEffect.Stealth));
-            EffectService.RequestImmediateCancelEffect(EffectListService.GetEffectOnTarget(this, eEffect.Vanish));
-            EffectService.RequestImmediateCancelEffect(EffectListService.GetEffectOnTarget(this, eEffect.Camouflage));
         }
 
         public override void OnMaxSpeedChange()
@@ -12134,16 +12063,9 @@ namespace DOL.GS
                     if (enemyPlayer.EffectList.GetOfType<VanishEffect>() != null || enemyPlayer.Client.Account.PrivLevel > 1)
                         return false;
 
+                    // This ignores the hard cap.
                     if (effectListComponent.ContainsEffectForEffectType(eEffect.TrueSight))
                         return true;
-
-                    if (HasAbilityType(typeof(AtlasOF_SeeHidden)) &&
-                        (enemyPlayer.CharacterClass is ClassMinstrel or ClassRanger or ClassHunter or ClassScout) &&
-                        IsWithinRadius(enemy, 650) &&
-                        !enemyPlayer.effectListComponent.ContainsEffectForEffectType(eEffect.Camouflage))
-                    {
-                        return true;
-                    }
 
                     /*
                      * http://www.critshot.com/forums/showthread.php?threadid=3142
@@ -12155,10 +12077,10 @@ namespace DOL.GS
                      */
 
                     int enemyStealthLevel = Math.Min(50, enemyPlayer.GetModifiedSpecLevel(Specs.Stealth));
-                    int levelDiff = Math.Max(0, Level - enemyStealthLevel);
-                    int range;
+                    int levelDiff = Math.Max(0, LevelToUse - enemyStealthLevel);
+                    int range = 0;
 
-                    // Detect hidden works only if the enemy doesn't have it or camouflage or vanish.
+                    // Detect Hidden works only if the enemy doesn't have it or camouflage or vanish.
                     // According to https://disorder.dk/daoc/stealth/, it's possible that the range per level difference is supposed to be 50 even when Detect Hidden is cancelled out.
                     if (HasAbility(Abilities.DetectHidden) &&
                         !enemyPlayer.HasAbility(Abilities.DetectHidden) &&
@@ -12169,6 +12091,15 @@ namespace DOL.GS
                     }
                     else
                         range = levelDiff * 20 + 125;
+
+                    // See Hidden only works against non assassin classes, if they don't have Camouflage enabled.
+                    if (HasAbilityType(typeof(AtlasOF_SeeHidden)) &&
+                        !enemyPlayer.CharacterClass.IsAssassin &&
+                        !enemyPlayer.effectListComponent.ContainsEffectForEffectType(eEffect.Camouflage))
+                    {
+                        https://forums.freddyshouse.com/threads/scouts-and-stealth.139740/
+                        range = Math.Max(range, 2700 - 36 * enemyStealthLevel);
+                    }
 
                     // Mastery of Stealth
                     // Disabled. This is NF MoS. OF Version does not add range, only movement speed.

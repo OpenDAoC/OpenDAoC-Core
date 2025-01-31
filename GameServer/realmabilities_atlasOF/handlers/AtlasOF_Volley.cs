@@ -55,7 +55,7 @@ namespace DOL.GS.RealmAbilities
             return 15;
         }
 
-        public override bool CheckRequirement(GamePlayer player) { return player.Level >= 40; }
+        public override bool CheckRequirement(GamePlayer player) { return player.Level >= 40 && player.GetAbility<AtlasOF_Longshot>()?.Level >= 1; }
 
         public override void Execute(GameLiving living)
         {
@@ -122,7 +122,7 @@ namespace DOL.GS.RealmAbilities
             AtlasOF_VolleyECSEffect Volley = (AtlasOF_VolleyECSEffect)_player.EffectList.GetOfType(typeof(AtlasOF_VolleyECSEffect));
 
             if (Volley != null)
-               return;
+                return;
 
             TrueshotEffect trueShot = (TrueshotEffect)_player.EffectList.GetOfType(typeof(TrueshotEffect));
 
@@ -234,6 +234,18 @@ namespace DOL.GS.RealmAbilities
             list.Add("Once you are ready to fire, you can fire up to 5 arrows by hitting your bow button in succession.");
             list.Add("\nTarget: Ground");
             list.Add("Range: Minimum 66% of player range.");
+        }
+
+        public override IList<string> DelveInfo {   get
+            {
+                var delveInfoList = new List<string>();
+                delveInfoList.Add("Ground-targetted archery attack that fires successive arrows at a random target in a given area. To use this ability, choose a ground target. This target must be at least 66% of your bow's normal max range away from you.");
+                delveInfoList.Add("Once you are ready to fire, you can fire up to 5 arrows by hitting your bow button in succession.");
+                delveInfoList.Add("\nTarget: Ground");
+                delveInfoList.Add("Range: Minimum 66% of player range.");
+
+                return delveInfoList;
+            } 
         }
 
         public AtlasOF_Volley(DbAbility ability, int level) : base(ability, level) { }

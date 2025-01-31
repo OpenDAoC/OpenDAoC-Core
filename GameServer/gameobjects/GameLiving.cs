@@ -1771,6 +1771,8 @@ namespace DOL.GS
 				}
             }
 
+            if (isAttacker && effectListComponent.Effects.ContainsKey(eEffect.SpeedOfSound)) EffectService.RequestImmediateCancelEffect(effectListComponent.GetAllEffects().FirstOrDefault(x => x.EffectType is eEffect.SpeedOfSound));
+
 			if (this is GameNPC npc && npc.Brain is ControlledMobBrain || this is GameSummonedPet)
             {
 				List<ECSGameSpellEffect> ownerEffects = new List<ECSGameSpellEffect>();

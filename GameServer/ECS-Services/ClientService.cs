@@ -39,6 +39,7 @@ namespace DOL.GS
                 _lock.EnterWriteLock();
                 _clients = EntityManager.UpdateAndGetAll<GameClient>(EntityManager.EntityType.Client, out _lastValidIndex);
 
+                /*
                 if (FakeClientsToAddToWorld.Count > 0)
                 {
                     if (GameServer.Instance.ServerStatus != EGameServerStatus.GSS_Open)
@@ -68,7 +69,7 @@ namespace DOL.GS
                             FakeClientsToAddToWorld.Remove(client);
                         }
                     }
-                }
+                }*/
             }
 
             Parallel.For(0, _lastValidIndex + 1, BeginTickInternal);

@@ -15,7 +15,7 @@ namespace DOL.GS
         private Dictionary<int, ECSGameEffect> _effectIdToEffect = [];
 
         public GameLiving Owner { get; }
-        public EntityManagerId EntityManagerId { get; set; } = new(EntityManager.EntityType.EffectListComponent, false);
+        public EntityManagerId EntityManagerId { get; set; } = new(EntityManager.EntityType.EffectListComponent);
         public Dictionary<eEffect, List<ECSGameEffect>> Effects { get; } = [];
         public readonly Lock EffectsLock = new();
         public List<ECSGameSpellEffect> ConcentrationEffects { get; } = new List<ECSGameSpellEffect>(20);
@@ -250,12 +250,29 @@ namespace DOL.GS
 
                     EntityManager.Add(this);
 
-                    if (effect is ECSGameAbilityEffect)
+                    if (effect is ECSGameAbilityEffect newAbilityEffect)
                     {
                         if (Effects.TryGetValue(effect.EffectType, out List<ECSGameEffect> existingEffects))
-                            existingEffects.Add(effect);
+                        {
+                            ECSGameAbilityEffect existingAbilityEffect = existingEffects
+                                .OfType<ECSGameAbilityEffect>()
+                                .FirstOrDefault(e => e.Name == effect.Name && e.EffectType == effect.EffectType);
+
+                            if (existingAbilityEffect != null)
+                            {
+                                // Re-enable the existing effect
+                                existingAbilityEffect.RenewEffect = true;
+                                existingAbilityEffect.ExpireTick = newAbilityEffect.ExpireTick;
+                                return true;
+                            }
+                            
+                            existingEffects.Add(newAbilityEffect);
+                            
+                        }
                         else
-                            Effects.Add(effect.EffectType, [effect]);
+                        {
+                            Effects.Add(effect.EffectType, new List<ECSGameEffect> { newAbilityEffect });
+                        }
 
                         _effectIdToEffect.TryAdd(effect.Icon, effect);
                         return true;

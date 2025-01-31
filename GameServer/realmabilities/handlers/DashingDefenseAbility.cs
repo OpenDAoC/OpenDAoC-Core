@@ -14,7 +14,7 @@ namespace DOL.GS.RealmAbilities
         public const string Dashing = "Dashing";
 
         //private RegionTimer m_expireTimer;
-        int m_duration = 60;
+        int m_duration = 60000;
         int m_range = 1000;
         //private GamePlayer m_player;
 
@@ -22,34 +22,20 @@ namespace DOL.GS.RealmAbilities
         {
             GamePlayer player = living as GamePlayer;
             if (CheckPreconditions(living, DEAD | SITTING | MEZZED | STUNNED)) return;
-            if (player.TempProperties.GetProperty<bool>(Dashing))
+            
+            if (player == null || player.Group == null)
             {
-				player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "DashingDefenseAbility.Execute.AlreadyEffect"), eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
-				return;
+                player?.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "DashingDefenseAbility.Execute.MustInGroup"), eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                return;
             }
-			
-            ArrayList targets = new ArrayList();
-            if (player.Group == null)
-                {
-					player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "DashingDefenseAbility.Execute.MustInGroup"), eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
-					return;
-                }
-            else foreach (GamePlayer grpMate in player.Group.GetPlayersInTheGroup())
-                    if (player.IsWithinRadius(grpMate, m_range) && grpMate.IsAlive)
-                        targets.Add(grpMate);
-
-            bool success;
-            foreach (GamePlayer target in targets)
+            
+            foreach (GamePlayer target in player.Group.GetPlayersInTheGroup())
             {
-                //send spelleffect
-                if (!target.IsAlive) continue;
-                success = !target.TempProperties.GetProperty<bool>(Dashing);
-                if (success)
-                    if (target != null && target != player)
-                    {
-	                    new GuardECSGameEffect(new ECSGameEffectInitParams(player, m_duration * 1000, 1, null), player, target);
-                    }
+                if (!target.IsAlive || !target.IsWithinRadius(player, WorldMgr.VISIBILITY_DISTANCE)) continue;
+                new DashingDefenseECSEffect(new ECSGameEffectInitParams(target, m_duration, 1), player);
+                
             }
+            player.Out.SendMessage($"You dash to the defense of your group members!", eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
             DisableSkill(living);
         }
 
@@ -60,28 +46,28 @@ namespace DOL.GS.RealmAbilities
 
         public override int CostForUpgrade(int level)
         {
-	        return 14;
+            return 14;
         }
 
         public override int MaxLevel => 1;
 
         public override void AddEffectsInfo(IList<string> list)
-		{
-			//TODO Translate
-			if(ServerProperties.Properties.USE_NEW_ACTIVES_RAS_SCALING)
-			{
-				list.Add(LanguageMgr.GetTranslation(ServerProperties.Properties.SERV_LANGUAGE, "DashingDefenseAbility.AddEffectsInfo.Info1"));
-				list.Add("");
-				list.Add(LanguageMgr.GetTranslation(ServerProperties.Properties.SERV_LANGUAGE, "DashingDefenseAbility.AddEffectsInfo.Info2"));
-				list.Add(LanguageMgr.GetTranslation(ServerProperties.Properties.SERV_LANGUAGE, "DashingDefenseAbility.AddEffectsInfo.Info3"));
-			}
-			else
-			{
-				list.Add(LanguageMgr.GetTranslation(ServerProperties.Properties.SERV_LANGUAGE, "DashingDefenseAbility.AddEffectsInfo.Info1"));
-				list.Add("");
-				list.Add(LanguageMgr.GetTranslation(ServerProperties.Properties.SERV_LANGUAGE, "DashingDefenseAbility.AddEffectsInfo.Info2"));
-				list.Add(LanguageMgr.GetTranslation(ServerProperties.Properties.SERV_LANGUAGE, "DashingDefenseAbility.AddEffectsInfo.Info3"));
-			}
-		}
+        {
+            //TODO Translate
+            if(ServerProperties.Properties.USE_NEW_ACTIVES_RAS_SCALING)
+            {
+                list.Add(LanguageMgr.GetTranslation(ServerProperties.Properties.SERV_LANGUAGE, "DashingDefenseAbility.AddEffectsInfo.Info1"));
+                list.Add("");
+                list.Add(LanguageMgr.GetTranslation(ServerProperties.Properties.SERV_LANGUAGE, "DashingDefenseAbility.AddEffectsInfo.Info2"));
+                list.Add(LanguageMgr.GetTranslation(ServerProperties.Properties.SERV_LANGUAGE, "DashingDefenseAbility.AddEffectsInfo.Info3"));
+            }
+            else
+            {
+                list.Add(LanguageMgr.GetTranslation(ServerProperties.Properties.SERV_LANGUAGE, "DashingDefenseAbility.AddEffectsInfo.Info1"));
+                list.Add("");
+                list.Add(LanguageMgr.GetTranslation(ServerProperties.Properties.SERV_LANGUAGE, "DashingDefenseAbility.AddEffectsInfo.Info2"));
+                list.Add(LanguageMgr.GetTranslation(ServerProperties.Properties.SERV_LANGUAGE, "DashingDefenseAbility.AddEffectsInfo.Info3"));
+            }
+        }
     }
 }

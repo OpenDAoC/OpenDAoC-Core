@@ -150,9 +150,6 @@ namespace DOL.GS
             Console.WriteLine($"Atlas generatereward isnt implemented");
         }
 
-
-
- 
         public static GeneratedUniqueItem GenerateMonsterLootROG(eRealm realm, eCharacterClass charClass, byte level, bool isFrontierKill)
         {
             GeneratedUniqueItem item = null;

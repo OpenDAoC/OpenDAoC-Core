@@ -30,7 +30,7 @@ namespace DOL.GS
         public GameLiving owner;
         public WeaponAction weaponAction;
         public AttackAction attackAction;
-        public EntityManagerId EntityManagerId { get; set; } = new(EntityManager.EntityType.AttackComponent, false);
+        public EntityManagerId EntityManagerId { get; set; } = new(EntityManager.EntityType.AttackComponent);
 
         /// <summary>
         /// Returns the list of attackers
@@ -1729,6 +1729,32 @@ namespace DOL.GS
             target.Endurance = Math.Min(target.MaxEndurance, target.Endurance + enduranceConversion);
         }
 
+        public virtual bool CheckParry(AttackData ad, AttackData lastAttackData)
+        {
+            double parryChance = owner.TryParry(ad, lastAttackData, Attackers.Count);
+            ad.ParryChance = parryChance * 100;
+            double parryRoll;
+
+            if (!Properties.OVERRIDE_DECK_RNG && owner is GamePlayer player)
+                parryRoll = player.RandomNumberDeck.GetPseudoDouble();
+            else
+                parryRoll = Util.CryptoNextDouble();
+
+            if (parryChance > 0)
+            {
+                if (ad.Attacker is GamePlayer parryAtk && parryAtk.UseDetailedCombatLog)
+                    parryAtk.Out.SendMessage($"target parry%: {parryChance * 100:0.##} rand: {parryRoll * 100:0.##}", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
+
+                if (ad.Target is GamePlayer parryTarg && parryTarg.UseDetailedCombatLog)
+                    parryTarg.Out.SendMessage($"your parry%: {parryChance * 100:0.##} rand: {parryRoll * 100:0.##}", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
+
+                if (parryChance > parryRoll)
+                    return true;
+            }
+
+            return false;
+        }
+
         public virtual bool CheckBlock(AttackData ad)
         {
             double blockChance = owner.TryBlock(ad, out int shieldSize);
@@ -2087,28 +2113,9 @@ namespace DOL.GS
                         return eAttackResult.Evaded;
                 }
 
-                if (ad.IsMeleeAttack)
+                if (ad.IsMeleeAttack && CheckParry(ad, lastAttackData))
                 {
-                    double parryChance = owner.TryParry(ad, lastAttackData, Attackers.Count);
-                    ad.ParryChance = parryChance * 100;
-                    double parryRoll;
-
-                    if (!Properties.OVERRIDE_DECK_RNG && playerOwner != null)
-                        parryRoll = playerOwner.RandomNumberDeck.GetPseudoDouble();
-                    else
-                        parryRoll = Util.CryptoNextDouble();
-
-                    if (parryChance > 0)
-                    {
-                        if (ad.Attacker is GamePlayer parryAtk && parryAtk.UseDetailedCombatLog)
-                            parryAtk.Out.SendMessage($"target parry%: {parryChance * 100:0.##} rand: {parryRoll * 100:0.##}", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
-
-                        if (ad.Target is GamePlayer parryTarg && parryTarg.UseDetailedCombatLog)
-                            parryTarg.Out.SendMessage($"your parry%: {parryChance * 100:0.##} rand: {parryRoll * 100:0.##}", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
-
-                        if (parryChance > parryRoll)
-                            return eAttackResult.Parried;
-                    }
+                    return eAttackResult.Parried;
                 }
 
                 if (CheckBlock(ad))
@@ -2118,9 +2125,34 @@ namespace DOL.GS
             if (CheckGuard(ad, stealthStyle))
                 return eAttackResult.Blocked;
 
-            // Not implemented.
-            // if (CheckDashingDefense(ad, stealthStyle, out eAttackResult result)
-            //     return result;
+            var dashingDefender = ad.Target.effectListComponent.GetAbilityEffects()
+                .OfType<DashingDefenseECSEffect>()
+                .FirstOrDefault(dashing => dashing.Source != dashing.OwnerPlayer && dashing.Source != ad.Target);
+
+            if (dashingDefender != null)
+            {
+                var blocked = dashingDefender.Source.attackComponent.CheckBlock(ad);
+                var parried = ad.IsMeleeAttack && dashingDefender.Source.attackComponent.CheckParry(ad, lastAttackData);
+
+                if (blocked || parried)
+                {
+                    (ad.Attacker as GamePlayer)?.Out.SendMessage($"{dashingDefender.Source.Name} dashes to {ad.Target.Name}'s defense!", eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
+                    (ad.Target as GamePlayer)?.Out.SendMessage($"{dashingDefender.Source.Name} dashes to your defense!", eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
+                    (dashingDefender.Source as GamePlayer)?.Out.SendMessage($"You dash to {ad.Target.Name}'s defense!", eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
+                }
+
+                if (blocked)
+                {
+                    ad.Target = dashingDefender.Source;
+                    return eAttackResult.Blocked;
+                }
+
+                if (parried)
+                {
+                    ad.Target = dashingDefender.Source;
+                    return eAttackResult.Parried;
+                }
+            }
 
             double missChance = Math.Min(1, GetMissChance(action, ad, lastAttackData, attackerWeapon) * 0.01);
             double fumbleChance = ad.IsMeleeAttack ? Math.Min(1, ad.Attacker.GetModified(eProperty.FumbleChance) * 0.001) : 0;
