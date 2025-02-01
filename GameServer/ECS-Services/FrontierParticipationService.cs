@@ -30,9 +30,9 @@ namespace DOL.GS
             if (lastAwardTick + AWARD_INTERVAL <= GameLoop.GameLoopTime)
             {
                 List<BTPlayer> list = ClientService.GetPlayers()
-                .Where(a => a is BTPlayer {FrontierParticipant.TotalEffort: > 0})
-                .Select(a => a as BTPlayer)
-                .ToList();
+                    .Where(a => a is BTPlayer {FrontierParticipant.TotalEffort: > 0})
+                    .Select(a => a as BTPlayer)
+                    .ToList();
                 
                 
                 Parallel.ForEach(list, player =>
@@ -80,23 +80,22 @@ namespace DOL.GS
             var awardRP = Properties.FRONTIER_PARTICIPATION_RP_REWARD;
             var awardGold = Properties.FRONTIER_PARTICIPATION_GOLD_REWARD;
             var awardBPs = Properties.FRONTIER_PARTICIPATION_BP_REWARD;
+            
             var awardScalar = part.TotalEffort switch
             {
                 >= 90 => 1.0,
-                >= 75 => 0.8,
-                >= 50 => 0.65,
-                >= 35 => 0.4,
-                >= 10 => 0.2,
-                _ => 0.1
+                >= 75 => 0.8 + 0.2 * (part.TotalEffort - 75) / 15,
+                >= 50 => 0.65 + 0.15 * (part.TotalEffort - 50) / 25,
+                >= 35 => 0.4 + 0.25 * (part.TotalEffort - 35) / 15,
+                >= 10 => 0.1 + 0.1 * (part.TotalEffort - 10) / 25,
+                _ => 0
             };
 
             awardRP = participant.RealmLevel switch
             {
                 >= 70 => 1,
-                >= 60 => (int)(awardRP * 0.05),
-                >= 50 => (int)(awardRP * 0.25),
-                >= 40 => (int)(awardRP * 0.7),
-                _ => awardRP
+                <= 35 => awardRP,
+                _ => (int)(awardRP * Math.Exp(-0.13 * (participant.RealmLevel - 35)))
             };
             
             awardXP = (int)Math.Round(awardXP * awardScalar);
