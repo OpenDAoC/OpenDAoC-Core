@@ -231,7 +231,7 @@ namespace DOL.GS
             player.Out.SendMessage($"Weapon speed adjusted by {Math.Round(amountToChange * 0.1, 1)}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 
             player.Inventory.RemoveItem(this);
-            GameServer.Database.SaveObject(newInventoryItem);
+            GameInventoryObjectExtensions.SaveItem(newInventoryItem);
             player.Inventory.SaveIntoDatabase(player.InternalID);
             return true;
         }
