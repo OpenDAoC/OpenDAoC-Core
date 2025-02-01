@@ -192,6 +192,9 @@ namespace DOL.GS.Commands
 
             bool IsInAllowedArea()
             {
+                if ((ePrivLevel) client.Account.PrivLevel > ePrivLevel.Player)
+                    return true;
+
                 // Camelot, Tir na Nog, Jordheim.
                 if (client.Player.CurrentRegionID is 10 or 101 or 201)
                     return true;
@@ -209,6 +212,12 @@ namespace DOL.GS.Commands
                         case "Vindsaul Faste":
                         case "Druim Ligen":
                         case "Druim Cain":
+                        case "Hibernia's Hadrian's Wall Outpost":
+                        case "Hibernia's Odin's Gate Outpost":
+                        case "Albion's Odin's Gate Outpost":
+                        case "Albion's Emain Macha Outpostn":
+                        case "Midgard's Emain Macha Outpostn":
+                        case "Midgard's Hadrian's Wall Outpost":
                             return true;
                     }
                 }

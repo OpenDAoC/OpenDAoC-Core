@@ -175,12 +175,12 @@ namespace DOL.GS.Scripts
             {
                 // Albion (Alb)
                 "Housing" when realm == eRealm.Albion => camelotUnlocked
-                    ? "\nHousing:\n"
+                    ? "\n[Housing]\n"
                     : "\nThe Camelot teleport location is currently locked. Would you like to port to [Camelot] to activate this location?",
 
                 // Midgard (Mid)
                 "Housing" when realm == eRealm.Midgard => jordUnlocked
-                    ? "\nHousing:\n"
+                    ? "\n[Housing]\n"
                     : "\nThe Jordheim teleport location is currently locked. Would you like to port to [Jordheim] to activate this location?",
 
                 // Hibernia (Hib)
