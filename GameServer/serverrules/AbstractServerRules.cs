@@ -1984,18 +1984,8 @@ namespace DOL.GS.ServerRules
                  */
                 //if (!living.Alive) continue;
                 if (!living.IsWithinRadius(killedPlayer, WorldMgr.MAX_EXPFORKILL_DISTANCE)) continue;
-				
-
-                if (PredatorManager.PlayerIsActive(killedPlayer))
-                {
-                    var reward = PredatorManager.CheckForPredatorEffort(killedPlayer, expGainPlayer);
-                    if (reward > 0)
-                    {
-                        killedPlayer.Out.SendMessage($"Your hunt fails, but your prey did not escape unharmed.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                        killedPlayer.GainRealmPoints(reward);
-                    }
-                }
-
+                
+                
                 if (expGainPlayer is BTPlayer b)
                 {
                     if(b.CurrentZone.ID == 299)
@@ -2005,6 +1995,17 @@ namespace DOL.GS.ServerRules
                 }
 
                 double damagePercent = (double) de.Value / totalDamage;
+                
+                if (PredatorManager.PlayerIsActive(killedPlayer))
+                {
+                    var reward = PredatorManager.CheckForPredatorEffort(killedPlayer, expGainPlayer);
+                    if (reward > 0)
+                    {
+                        var scaledReward = reward * damagePercent;
+                        killedPlayer.Out.SendMessage($"Your hunt fails, but your prey did not escape unharmed.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                        killedPlayer.GainRealmPoints((long) scaledReward);
+                    }
+                }
 
                 // realm points
                 int rpCap = living.RealmPointsValue * 2;
