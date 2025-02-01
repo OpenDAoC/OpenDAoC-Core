@@ -448,7 +448,7 @@ namespace DOL.GS
         
         private void SavePlayerInventory(GamePlayer player, DbInventoryItem weaponOrArmor)
         {
-            GameServer.Database.SaveObject(weaponOrArmor);
+            GameInventoryObjectExtensions.SaveItem(weaponOrArmor);
             player.Inventory.SaveIntoDatabase(player.InternalID);
         }
 
@@ -504,7 +504,7 @@ namespace DOL.GS
             player.Out.SendMessage($"{newInventoryItem.Name} model changed to {playerItem.Model}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 
 */
-            GameServer.Database.SaveObject(newInventoryItem);
+            GameInventoryObjectExtensions.SaveItem(newInventoryItem);
             player.Inventory.SaveIntoDatabase(player.InternalID);
             return true;
         }
@@ -612,7 +612,7 @@ namespace DOL.GS
             player.Out.SendMessage($"{newInventoryItem.Name} quality changed to {newInventoryItem.Quality}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
             
             player.Inventory.SaveIntoDatabase(player.InternalID);
-            GameServer.Database.SaveObject(newInventoryItem);
+            GameInventoryObjectExtensions.SaveItem(newInventoryItem);
             
             return true;
         }
@@ -648,7 +648,7 @@ namespace DOL.GS
             player.Out.SendInventoryItemsUpdate([newInventoryItem]);
             player.Out.SendMessage($"Item level changed to {newInventoryItem.Level}. DPS/AF changed from {before} to {newInventoryItem.DPS_AF}", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 
-            GameServer.Database.SaveObject(newInventoryItem);
+            GameInventoryObjectExtensions.SaveItem(newInventoryItem);
             player.Inventory.SaveIntoDatabase(player.InternalID);
             return true;
         }
@@ -682,8 +682,8 @@ namespace DOL.GS
             this.Charges--;
             if (this.Charges == 0)
                 player.Inventory.RemoveItem(this);
-            
-            GameServer.Database.SaveObject(playerItem);
+
+            GameInventoryObjectExtensions.SaveItem(playerItem);
             player.Inventory.SaveIntoDatabase(player.InternalID);
             return true;
         }
