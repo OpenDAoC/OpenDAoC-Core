@@ -7641,8 +7641,10 @@ namespace DOL.GS
                                 // So for the case of potions we will only restrict the level of usage if LevelRequirement is >0 for the item.
                                 long nextPotionAvailTime = TempProperties.GetProperty<long>($"{NEXT_POTION_AVAIL_TIME}_Type{spell.SharedTimerGroup}");
                                 
+                                Console.WriteLine($"spell id for item {spell.ID}");
+                                
                                 if (ActiveMainBuffCharges >= 2
-                                    && (StatBuffChargeIDs.Contains(spell.ID) || SubsistenceSpellIds.Contains(spell.ID))
+                                    && (StatBuffChargeIDs.Contains(spell.ID) || (SubsistenceSpellIds.Contains(spell.ID) && spell.ID != 31051))
                                     && effectListComponent.GetSpellEffects().FirstOrDefault(x => x.SpellHandler.Spell.ID == spell.ID) == null)
                                 {
                                     Out.SendMessage("You have reached the maximum amount of stat potion buffs!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -7673,7 +7675,7 @@ namespace DOL.GS
                                             Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.CantUseState", useItem.GetName(0, false)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                         else if (spell.CastTime > 0 && IsCasting)
                                             Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.CantUseCast", useItem.GetName(0, false)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                                        else if ((StatBuffChargeIDs.Contains(spell.ID) || SecondaryBuffChargeIDs.Contains(spell.ID) || ShardSkinIDArray.Contains(spell.ID) ) && effectListComponent.GetSpellEffects().FirstOrDefault(x => x.SpellHandler.Spell.ID == spell.ID) != null)
+                                        else if ((StatBuffChargeIDs.Contains(spell.ID) || SecondaryBuffChargeIDs.Contains(spell.ID) || ShardSkinIDArray.Contains(spell.ID)) && effectListComponent.GetSpellEffects().FirstOrDefault(x => x.SpellHandler.Spell.ID == spell.ID) != null)
                                         {
                                             var existingEffect = effectListComponent.GetSpellEffects().FirstOrDefault(x => x.SpellHandler.Spell.ID == spell.ID);
                                             existingEffect.Duration = Math.Min(spell.Duration + existingEffect.Duration, 1800000); //30 minute cap
@@ -7683,7 +7685,23 @@ namespace DOL.GS
                                             {
                                                 spellHandler.SendEffectAnimation(this, 0, false, 1);
                                             }
-                                        } 
+                                        } else if (spell.ID == 31051)// special handling for subsistence
+                                        {
+                                            foreach (var subsistencebuff in AllStatsBarrel.BuffList)
+                                            {
+                                                var existingEffect = effectListComponent.GetSpellEffects().FirstOrDefault(x => x.SpellHandler.Spell.ID == subsistencebuff);
+                                                if (existingEffect != null)
+                                                {
+                                                    existingEffect.Duration = Math.Min(1200000 + existingEffect.Duration, 1800000); // 30 minute cap
+                                                    existingEffect.ExpireTick = existingEffect.Duration + GameLoop.GameLoopTime;
+                                                    effectListComponent.RequestPlayerUpdate(EffectService.PlayerUpdate.ICONS);
+                                                    if (existingEffect.SpellHandler is SpellHandler spellHandler)
+                                                    {
+                                                        spellHandler.SendEffectAnimation(this, 0, false, 1);
+                                                    }
+                                                }
+                                            }
+                                        }
                                         else
                                         {
                                             if (ScriptMgr.CreateSpellHandler(this, spell, potionEffectLine) is SpellHandler spellHandler)
