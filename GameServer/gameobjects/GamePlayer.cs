@@ -103,7 +103,6 @@ namespace DOL.GS
         }
 
         protected ECSGameTimer m_predatortimer;
-        private PlayerDeck _randomNumberDeck;
 
         #region Client/Character/VariousFlags
 
@@ -7648,7 +7647,7 @@ namespace DOL.GS
                                     Out.SendMessage("You have reached the maximum amount of stat potion buffs!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                     return;
                                 }
-                                
+
                                 if (ActiveMainBuffCharges >= 2
                                     && StatBuffChargeIDs.Contains(spell.ID)
                                     && effectListComponent.GetSpellEffects().FirstOrDefault(x => x.SpellHandler.Spell.ID == spell.ID) == null)
@@ -7656,7 +7655,7 @@ namespace DOL.GS
                                     Out.SendMessage("You have reached the maximum amount of stat potion buffs!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                     return;
                                 }
-                
+
                                 if(ActiveSecondaryBuffCharges >= 2
                                    && SecondaryBuffChargeIDs.Contains(spell.ID)
                                    && effectListComponent.GetSpellEffects().FirstOrDefault(x => x.SpellHandler.Spell.ID == spell.ID) == null)
@@ -7673,50 +7672,50 @@ namespace DOL.GS
                                     {
                                         int requiredLevel = useItem.Template.LevelRequirement > 0 ? useItem.Template.LevelRequirement : Math.Min(MaxLevel, useItem.Level);
 
-                                    if (requiredLevel <= Level)
-                                    {
-                                        if (spell.CastTime > 0 && attackComponent.AttackState)
-                                            Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.CantUseInCombat"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                                        else if ((IsStunned && !(Steed != null && Steed.Name == "Forceful Zephyr")) || IsMezzed || !IsAlive)
-                                            Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.CantUseState", useItem.GetName(0, false)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                                        else if (spell.CastTime > 0 && IsCasting)
-                                            Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.CantUseCast", useItem.GetName(0, false)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                                        else if ((StatBuffChargeIDs.Contains(spell.ID) || SecondaryBuffChargeIDs.Contains(spell.ID) || ShardSkinIDArray.Contains(spell.ID)) && effectListComponent.GetSpellEffects().FirstOrDefault(x => x.SpellHandler.Spell.ID == spell.ID) != null)
+                                        if (requiredLevel <= Level)
                                         {
-                                            var existingEffect = effectListComponent.GetSpellEffects().FirstOrDefault(x => x.SpellHandler.Spell.ID == spell.ID);
-                                            existingEffect.Duration = Math.Min(spell.Duration + existingEffect.Duration, 1800000); //30 minute cap
-                                            existingEffect.ExpireTick = existingEffect.Duration + GameLoop.GameLoopTime;
-                                            effectListComponent.RequestPlayerUpdate(EffectService.PlayerUpdate.ICONS);
-                                            if (existingEffect.SpellHandler is SpellHandler spellHandler)
+                                            if (spell.CastTime > 0 && attackComponent.AttackState)
+                                                Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.CantUseInCombat"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                            else if ((IsStunned && !(Steed != null && Steed.Name == "Forceful Zephyr")) || IsMezzed || !IsAlive)
+                                                Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.CantUseState", useItem.GetName(0, false)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                            else if (spell.CastTime > 0 && IsCasting)
+                                                Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.CantUseCast", useItem.GetName(0, false)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                            else if ((StatBuffChargeIDs.Contains(spell.ID) || SecondaryBuffChargeIDs.Contains(spell.ID) || ShardSkinIDArray.Contains(spell.ID)) && effectListComponent.GetSpellEffects().FirstOrDefault(x => x.SpellHandler.Spell.ID == spell.ID) != null)
                                             {
-                                                spellHandler.SendEffectAnimation(this, 0, false, 1);
-                                            }
-                                        } else if (spell.ID == 31051 && HasSubsistenceActive)// special handling for subsistence
-                                        {
-                                            foreach (var subsistencebuff in AllStatsBarrel.BuffList)
-                                            {
-                                                var existingEffect = effectListComponent.GetSpellEffects().FirstOrDefault(x => x.SpellHandler.Spell.ID == subsistencebuff);
-                                                if (existingEffect != null)
+                                                var existingEffect = effectListComponent.GetSpellEffects().FirstOrDefault(x => x.SpellHandler.Spell.ID == spell.ID);
+                                                existingEffect.Duration = Math.Min(spell.Duration + existingEffect.Duration, 1800000); //30 minute cap
+                                                existingEffect.ExpireTick = existingEffect.Duration + GameLoop.GameLoopTime;
+                                                effectListComponent.RequestPlayerUpdate(EffectService.PlayerUpdate.ICONS);
+                                                if (existingEffect.SpellHandler is SpellHandler spellHandler)
                                                 {
-                                                    existingEffect.Duration = Math.Min(1200000 + existingEffect.Duration, 1800000); // 30 minute cap
-                                                    existingEffect.ExpireTick = existingEffect.Duration + GameLoop.GameLoopTime;
-                                                    effectListComponent.RequestPlayerUpdate(EffectService.PlayerUpdate.ICONS);
-                                                    if (existingEffect.SpellHandler is SpellHandler spellHandler)
+                                                    spellHandler.SendEffectAnimation(this, 0, false, 1);
+                                                }
+                                            } else if (spell.ID == 31051 && HasSubsistenceActive)// special handling for subsistence
+                                            {
+                                                foreach (var subsistencebuff in AllStatsBarrel.BuffList)
+                                                {
+                                                    var existingEffect = effectListComponent.GetSpellEffects().FirstOrDefault(x => x.SpellHandler.Spell.ID == subsistencebuff);
+                                                    if (existingEffect != null)
                                                     {
-                                                        spellHandler.SendEffectAnimation(this, 0, false, 1);
+                                                        existingEffect.Duration = Math.Min(1200000 + existingEffect.Duration, 1800000); // 30 minute cap
+                                                        existingEffect.ExpireTick = existingEffect.Duration + GameLoop.GameLoopTime;
+                                                        effectListComponent.RequestPlayerUpdate(EffectService.PlayerUpdate.ICONS);
+                                                        if (existingEffect.SpellHandler is SpellHandler spellHandler)
+                                                        {
+                                                            spellHandler.SendEffectAnimation(this, 0, false, 1);
+                                                        }
                                                     }
                                                 }
                                             }
-                                        }
-                                        else
-                                        {
-                                            if (ScriptMgr.CreateSpellHandler(this, spell, potionEffectLine) is SpellHandler spellHandler)
+                                            else
                                             {
-                                                if (spell.IsHealing && spell.CastTime == 0 && IsAttacking)
+                                                if (ScriptMgr.CreateSpellHandler(this, spell, potionEffectLine) is SpellHandler spellHandler)
                                                 {
-                                                    Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.CantUseAttacking", useItem.GetName(0, false)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                                                    return;
-                                                }
+                                                    if (spell.IsHealing && spell.CastTime == 0 && IsAttacking)
+                                                    {
+                                                        Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.CantUseAttacking", useItem.GetName(0, false)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                                        return;
+                                                    }
 
                                                     Stealth(false);
 
@@ -7728,16 +7727,16 @@ namespace DOL.GS
                                                             TempProperties.SetProperty(NEXT_SPELL_AVAIL_TIME_BECAUSE_USE_POTION, 6 * 1000 + CurrentRegion.Time);
                                                     }
 
-                                                if (spellHandler.StartSpell(this, useItem))
-                                                {
-                                                    if (useItem.Count > 1)
+                                                    if (spellHandler.StartSpell(this, useItem))
                                                     {
-                                                        Inventory.RemoveCountFromStack(useItem, 1);
-                                                        InventoryLogging.LogInventoryAction(this, "(potion)", eInventoryActionType.Other, useItem.Template);
-                                                    }
-                                                    else
-                                                    {
-                                                        useItem.Charges--;
+                                                        if (useItem.Count > 1)
+                                                        {
+                                                            Inventory.RemoveCountFromStack(useItem, 1);
+                                                            InventoryLogging.LogInventoryAction(this, "(potion)", eInventoryActionType.Other, useItem.Template);
+                                                        }
+                                                        else
+                                                        {
+                                                            useItem.Charges--;
 
                                                             if (useItem.Charges < 1)
                                                             {

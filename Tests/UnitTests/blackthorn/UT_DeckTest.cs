@@ -35,7 +35,7 @@ namespace Blackthorn.Unit
             {
                 //int deckNumber = deck._cards.ElementAt(i);
 
-                int deckNumber = (int)Math.Floor(Util.CryptoNextDouble() * 100);
+                int deckNumber = (int)Math.Floor(Util.RandomDouble() * 100);
                 if (missChance > deckNumber)
                 {
                     sequenceCount++;
