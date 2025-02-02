@@ -234,24 +234,29 @@ public class BountyManager
             var activeBounties = ActiveBounties.Values;
             foreach (List<BountyPoster> bPL in activeBounties)
             {
-                var bountyList = bPL.ToList();
-                foreach (BountyPoster bP in bountyList)
+                try
                 {
-                    if (bP == null) continue;
-                    if (bP.PostedTime + bountyDuration >= expireTime && expireTime != 0) continue;
-                    expireTime = bP.PostedTime + bountyDuration;
-                    m_nextPosterToExpire = bP;
-                    if (!ServiceUtils.ShouldTick(expireTime)) continue;
+                    var bountyList = bPL.ToList();
+                    foreach (BountyPoster bP in bountyList)
+                    {
+                        if (bP == null) continue;
+                        if (bP.PostedTime + bountyDuration >= expireTime && expireTime != 0) continue;
+                        expireTime = bP.PostedTime + bountyDuration;
+                        m_nextPosterToExpire = bP;
+                        if (!ServiceUtils.ShouldTick(expireTime)) continue;
 
-                    GamePlayer playerToReimburse = bP.Ganked;
-                    var reward = (long) (bP.Reward * 10000 * bountyRate); // *10000 to convert to gold
-                    playerToReimburse.AddMoney(EMoneySource.QuestReward, reward, "You have been reimbursed {0} for your expired bounty.");
+                        GamePlayer playerToReimburse = bP.Ganked;
+                        var reward = (long) (bP.Reward * 10000 * bountyRate); // *10000 to convert to gold
+                        playerToReimburse.AddMoney(EMoneySource.QuestReward, reward, "You have been reimbursed {0} for your expired bounty.");
 
-                    RemoveBounty(bP);
-                    BroadcastExpiration(bP);
-                    m_nextPosterToExpire = null;
+                        RemoveBounty(bP);
+                        BroadcastExpiration(bP);
+                        m_nextPosterToExpire = null;
+                    }    
+                } catch (Exception e)
+                {
+                    Console.WriteLine($"Error handling bounty expiration: {e}");
                 }
-                
             }
         }
         else
