@@ -1,5 +1,6 @@
 using System;
 using DOL.Database.Attributes;
+using DOL.GS;
 
 namespace DOL.Database
 {
@@ -82,6 +83,9 @@ namespace DOL.Database
                 m_bind1Skill = value;
             }
         }
+        
+        [DataElement(AllowDbNull = false)]
+        public int Bind1SkillType { get; set; }
 
         [DataElement(AllowDbNull = true, Index = false, Varchar = 0)]
         public string Bind1Line
@@ -104,6 +108,9 @@ namespace DOL.Database
                 m_bind2Skill = value;
             }
         }
+        
+        [DataElement(AllowDbNull = false)]
+        public int Bind2SkillType { get; set; }
 
         [DataElement(AllowDbNull = true, Index = false, Varchar = 0)]
         public string Bind2Line
@@ -126,6 +133,9 @@ namespace DOL.Database
                 m_bind3Skill = value;
             }
         }
+        
+        [DataElement(AllowDbNull = true)]
+        public int Bind3SkillType { get; set; }
 
         [DataElement(AllowDbNull = true, Index = false, Varchar = 0)]
         public string Bind3Line
@@ -137,15 +147,5 @@ namespace DOL.Database
                 m_bind3Line = value;
             }
         }
-        
-        
-        [DataElement(AllowDbNull = false)]
-        public string Bind1SkillType { get; set; }
-
-        [DataElement(AllowDbNull = false)]
-        public string Bind2SkillType { get; set; }
-
-        [DataElement(AllowDbNull = false)]
-        public string Bind3SkillType { get; set; }
     }
 }
