@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Linq.Expressions;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
@@ -146,17 +147,24 @@ namespace DOL.GS
                 if (autoGroups.All(group => group.GetPlayersInTheGroup().Count >= group.DesiredGroupSize - 2) || autoGroups.Count == 0)
                 {
                     //find someone willing to be a leader
-                    if (PlayerQueue.ContainsValue(true))
+                    if (PlayerQueue.ContainsValue(true) && PlayerQueue.Count > 1)
                     {
-                        var leader = PlayerQueue.FirstOrDefault(x => x.Value && x.Key.Group == null);
-                        var secondMember = PlayerQueue.FirstOrDefault(x => x.Key.Realm == leader.Key.Realm && !x.Value && x.Key.Group == null);
-                        if (leader.Key == null || secondMember.Key == null) return;
-                        var group = new AutoGroup(leader.Key);
-                        group.AddMember(leader.Key);
-                        group.AddMember(secondMember.Key);
-                        GroupMgr.AddGroup(group);
-                        PlayerQueue.Remove(leader.Key);
-                        PlayerQueue.Remove(secondMember.Key);
+                        try
+                        {
+                            var leader = PlayerQueue.FirstOrDefault(x => x.Value && x.Key.Group == null);
+                            var secondMember = PlayerQueue.FirstOrDefault(x => x.Key.Realm == leader.Key.Realm && !x.Value && x.Key.Group == null);
+                            if (leader.Key == null || secondMember.Key == null) return;
+                            var group = new AutoGroup(leader.Key);
+                            group.AddMember(leader.Key);
+                            group.AddMember(secondMember.Key);
+                            GroupMgr.AddGroup(group);
+                            PlayerQueue.Remove(leader.Key);
+                            PlayerQueue.Remove(secondMember.Key);
+                        }
+                        catch (Exception e)
+                        {
+                            log.Error($"Error during autogroup creation. {e}");
+                        }
                     }
                     else
                     {
