@@ -1964,11 +1964,18 @@ namespace DOL.GS.Spells
 
 			bool IsAllowedTarget(GameLiving target)
 			{
-				if (target is GameKeepDoor or GameKeepComponent && Spell.SpellType is not eSpellType.SiegeDirectDamage or eSpellType.SiegeArrow && !IsSummoningSpell)
-				{
-					MessageToCaster($"Your spell has no effect on the {target.Name}.", eChatType.CT_SpellResisted);
-					return false;
-				}
+                if ((target is GameKeepDoor or GameKeepComponent) 
+                    && (Spell.SpellType is not eSpellType.SiegeDirectDamage 
+                        && Spell.SpellType is not eSpellType.SiegeArrow 
+                        && Spell.SpellType is not eSpellType.DirectDamage
+                        && Spell.SpellType is not eSpellType.DirectDamageWithDebuff 
+                        && Spell.SpellType is not eSpellType.Bolt 
+                        && Spell.SpellType is not eSpellType.Lifedrain) 
+                    && !IsSummoningSpell)
+                {
+                    MessageToCaster($"Your spell has no effect on the {target.Name}.", eChatType.CT_SpellResisted);
+                    return false;
+                }
 
 				return true;
 			}
@@ -3040,6 +3047,8 @@ namespace DOL.GS.Spells
 			GameLiving modifiedCaster = Caster is NecromancerPet necromancerPet ? necromancerPet.Owner : Caster;
 			double acuity = 0.0;
 			double specBonus = 0.0;
+
+            if (target is GameKeepDoor) spellDamage *= .1;
 
 			if (modifiedCaster is GameNPC)
 				acuity = modifiedCaster.GetModified(eProperty.Intelligence);
