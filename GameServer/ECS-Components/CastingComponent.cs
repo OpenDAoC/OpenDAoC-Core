@@ -343,21 +343,21 @@ namespace DOL.GS
                 
                     if(currentSeq.Bind1Skill == 0) newBindings.Add(currentSeq);
                 
-                    if (sequence.Value.Count > 0)
+                    if (sequence.Value.Count > 0 && sequence.Value[0].Item1 != null)
                     {
                         currentSeq.Bind1Skill = sequence.Value[0].Item1.ID;
                         currentSeq.Bind1Line = sequence.Value[0].Item2.Name.TrimEnd('?');
                         currentSeq.Bind1SkillType = sequence.Value[0].Item1.GetType().Name;
                     }
 
-                    if (sequence.Value.Count > 1)
+                    if (sequence.Value.Count > 1 && sequence.Value[1].Item1 != null)
                     {
                         currentSeq.Bind2Skill = sequence.Value[1].Item1.ID;
                         currentSeq.Bind2Line = sequence.Value[1].Item2.Name.TrimEnd('?');
                         currentSeq.Bind2SkillType = sequence.Value[1].Item1.GetType().Name;
                     }
 
-                    if (sequence.Value.Count > 2)
+                    if (sequence.Value.Count > 2 && sequence.Value[2].Item1 != null)
                     {
                         currentSeq.Bind3Skill = sequence.Value[2].Item1.ID;
                         currentSeq.Bind3Line = sequence.Value[2].Item2.Name.TrimEnd('?');
@@ -392,26 +392,27 @@ namespace DOL.GS
             {
                 try
                 {
-                    Skill skill1 = GetSkillByTypeAndId(sequence.Bind1SkillType, sequence.Bind1Skill);
-                    Skill skill2 = GetSkillByTypeAndId(sequence.Bind2SkillType, sequence.Bind2Skill);
-                    Skill skill3 = GetSkillByTypeAndId(sequence.Bind3SkillType, sequence.Bind3Skill);
+                    Skill skill1 = sequence.Bind1Skill != 0 ? GetSkillByTypeAndId(sequence.Bind1SkillType, sequence.Bind1Skill) : null;
+                    Skill skill2 = sequence.Bind2Skill != 0 ? GetSkillByTypeAndId(sequence.Bind2SkillType, sequence.Bind2Skill) : null;
+                    Skill skill3 = sequence.Bind3Skill != 0 ? GetSkillByTypeAndId(sequence.Bind3SkillType, sequence.Bind3Skill) : null;
 
-                    var line1 = SkillBase.GetSpellLine(sequence.Bind1Line);
-                    var line2 = SkillBase.GetSpellLine(sequence.Bind2Line);
-                    var line3 = SkillBase.GetSpellLine(sequence.Bind3Line);
+                    var line1 = skill1 != null ? SkillBase.GetSpellLine(sequence.Bind1Line) : null;
+                    var line2 = skill2 != null ? SkillBase.GetSpellLine(sequence.Bind2Line) : null;
+                    var line3 = skill3 != null ? SkillBase.GetSpellLine(sequence.Bind3Line) : null;
 
-                    player.castingComponent.CastSequences[sequence.BindingSlot] = new List<Tuple<Skill, Skill>>
-                    {
-                        Tuple.Create<Skill, Skill>(skill1, line1),
-                        Tuple.Create<Skill, Skill>(skill2, line2),
-                        Tuple.Create<Skill, Skill>(skill3, line3)
-                    };
-                } catch (Exception e)
+                    var castSequence = new List<Tuple<Skill, Skill>>();
+                    if (skill1 != null && line1 != null) castSequence.Add(Tuple.Create<Skill, Skill>(skill1, line1));
+                    if (skill2 != null && line2 != null) castSequence.Add(Tuple.Create<Skill, Skill>(skill2, line2));
+                    if (skill3 != null && line3 != null) castSequence.Add(Tuple.Create<Skill, Skill>(skill3, line3));
+
+                    if (castSequence.Count > 0)
+                        player.castingComponent.CastSequences[sequence.BindingSlot] = castSequence;
+                }
+                catch (Exception e)
                 {
                     player.Out.SendMessage($"Error loading sequence binding {sequence.BindingSlot} and it has been deleted.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     GameServer.Database.DeleteObject(sequence);
                 }
-               
             }
         }
             
