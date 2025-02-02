@@ -347,21 +347,21 @@ namespace DOL.GS
                     {
                         currentSeq.Bind1Skill = sequence.Value[0].Item1.ID;
                         currentSeq.Bind1Line = sequence.Value[0].Item2.Name.TrimEnd('?');
-                        currentSeq.Bind1SkillType = sequence.Value[0].Item1.GetType().Name;
+                        currentSeq.Bind1SkillType = (int)sequence.Value[0].Item1.SkillType;
                     }
 
                     if (sequence.Value.Count > 1 && sequence.Value[1].Item1 != null)
                     {
                         currentSeq.Bind2Skill = sequence.Value[1].Item1.ID;
                         currentSeq.Bind2Line = sequence.Value[1].Item2.Name.TrimEnd('?');
-                        currentSeq.Bind2SkillType = sequence.Value[1].Item1.GetType().Name;
+                        currentSeq.Bind2SkillType = (int)sequence.Value[1].Item1.SkillType;
                     }
 
                     if (sequence.Value.Count > 2 && sequence.Value[2].Item1 != null)
                     {
                         currentSeq.Bind3Skill = sequence.Value[2].Item1.ID;
                         currentSeq.Bind3Line = sequence.Value[2].Item2.Name.TrimEnd('?');
-                        currentSeq.Bind3SkillType = sequence.Value[2].Item1.GetType().Name;
+                        currentSeq.Bind3SkillType = (int)sequence.Value[2].Item1.SkillType;
                     }
                 
                     currentSeq.LastModifiedTime = DateTime.Now;
@@ -392,9 +392,9 @@ namespace DOL.GS
             {
                 try
                 {
-                    Skill skill1 = sequence.Bind1Skill != 0 ? GetSkillByTypeAndId(sequence.Bind1SkillType, sequence.Bind1Skill) : null;
-                    Skill skill2 = sequence.Bind2Skill != 0 ? GetSkillByTypeAndId(sequence.Bind2SkillType, sequence.Bind2Skill) : null;
-                    Skill skill3 = sequence.Bind3Skill != 0 ? GetSkillByTypeAndId(sequence.Bind3SkillType, sequence.Bind3Skill) : null;
+                    Skill skill1 = sequence.Bind1Skill != 0 ? GetSkillByTypeAndId((eSkillPage)sequence.Bind1SkillType, sequence.Bind1Skill) : null;
+                    Skill skill2 = sequence.Bind2Skill != 0 ? GetSkillByTypeAndId((eSkillPage)sequence.Bind2SkillType, sequence.Bind2Skill) : null;
+                    Skill skill3 = sequence.Bind3Skill != 0 ? GetSkillByTypeAndId((eSkillPage)sequence.Bind3SkillType, sequence.Bind3Skill) : null;
 
                     var line1 = skill1 != null ? SkillBase.GetSpellLine(sequence.Bind1Line) : null;
                     var line2 = skill2 != null ? SkillBase.GetSpellLine(sequence.Bind2Line) : null;
@@ -416,13 +416,13 @@ namespace DOL.GS
             }
         }
             
-        private Skill GetSkillByTypeAndId(string skillType, int skillId)
+        private Skill GetSkillByTypeAndId(eSkillPage skillType, int skillId)
         {
             return skillType switch
             {
-                nameof(Spell) => SkillBase.GetSpellByID(skillId),
-                nameof(Ability) => SkillBase.GetAbility(skillId),
-                _ => SkillBase.GetAbility(skillType)
+                eSkillPage.Spells => SkillBase.GetSpellByID(skillId),
+                eSkillPage.Abilities => SkillBase.GetAbility(skillId),
+                eSkillPage.RealmAbilities => SkillBase.GetAbility(skillId),
             };
         } 
         
