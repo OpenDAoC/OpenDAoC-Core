@@ -1816,7 +1816,7 @@ namespace DOL.GS.ServerRules
             int realmPointsEarned = 0;
             long stolenBountyDividend = 0; // [BT]
 
-            if (!isWorthAnything)
+            if (isWorthAnything)
             {
                 SomeBlackthornStuff(out stolenBountyDividend);
 
