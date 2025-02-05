@@ -6491,7 +6491,6 @@ namespace DOL.GS
                         playerMessage = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Die.KilledBy", GetName(0, true), killer.GetName(1, false));
                         publicMessage = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Die.KilledBy", GetName(0, true), killer.GetName(1, false));
                     }
-
                 }
             }
 
@@ -6733,11 +6732,6 @@ namespace DOL.GS
 
             IsSwimming = false;
 
-            if (PredatorManager.PlayerIsActive(this))
-            {
-                PredatorManager.RemoveActivePlayer(this);
-            }
-
             if (HCFlag)
             {
                 DbCoreCharacter cha = DOLDB<DbCoreCharacter>.SelectObject(DB.Column("Name").IsEqualTo(Name));
@@ -6764,7 +6758,6 @@ namespace DOL.GS
                 }
             }
 
-          
             base.EnemyKilled(enemy);
         }
 
