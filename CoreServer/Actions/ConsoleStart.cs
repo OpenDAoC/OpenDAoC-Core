@@ -65,7 +65,10 @@ namespace DOL.DOLServer.Actions
 			else
 			{
 				currentAssembly = new FileInfo(Assembly.GetEntryAssembly().Location);
-				configFile = new FileInfo(currentAssembly.DirectoryName + Path.DirectorySeparatorChar + "config" + Path.DirectorySeparatorChar + "serverconfig.xml");
+				Console.WriteLine("Loading config file from path!");
+				string configPath = currentAssembly.DirectoryName + Path.DirectorySeparatorChar + "config" + Path.DirectorySeparatorChar + "serverconfig.xml";
+				Console.WriteLine($"ConfigPath is {configPath}");
+				configFile = new FileInfo(configPath);
 			}
 			if (parameters.ContainsKey("-crashonfail")) crashOnFail = true;
 
