@@ -3,14 +3,13 @@ using System.Reflection;
 using DOL.GS.PacketHandler;
 using DOL.GS.PlayerClass;
 using DOL.Language;
-using log4net;
 
 namespace DOL.GS.SkillHandler
 {
     [SkillHandlerAttribute(Abilities.Intercept)]
     public class InterceptAbilityHandler : IAbilityActionHandler
     {
-        private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
         public const int INTERCEPT_DISTANCE = 128;
         public const int REUSE_TIMER = 60 * 1000;

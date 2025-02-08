@@ -3,13 +3,12 @@ using System.Net;
 using System.Net.Sockets;
 using System.Reflection;
 using System.Threading;
-using log4net;
 
 namespace DOL.Network
 {
     public class BaseClient
     {
-        private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
         public const int TCP_SEND_BUFFER_SIZE = 8192;
         public const int UDP_SEND_BUFFER_SIZE = 1024;
@@ -73,6 +72,12 @@ namespace DOL.Network
 
         public virtual void Receive()
         {
+            if (Socket?.Connected != true)
+            {
+                Disconnect();
+                return;
+            }
+
             // If an async operation is running, wait for it to be completed.
             // We could work with a new `SocketAsyncEventArgs` instead, but the implementation is tricky and I don't think there would be any benefit.
             // We could also let the callback call `OnReceiveCompletion`, but the packet would be then processed outside of the game loop.
@@ -84,10 +89,6 @@ namespace DOL.Network
                 OnReceiveCompletion();
                 _isReceivingAsync = false;
             }
-
-            // Must be checked after calling `OnReceiveCompletion`.
-            if (Socket?.Connected != true)
-                return;
 
             int available = ReceiveBuffer.Length - ReceiveBufferOffset;
 

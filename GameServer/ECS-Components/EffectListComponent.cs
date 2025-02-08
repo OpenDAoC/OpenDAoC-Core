@@ -5,14 +5,13 @@ using System.Reflection;
 using System.Threading;
 using DOL.AI.Brain;
 using DOL.GS.Spells;
-using log4net;
 
 namespace DOL.GS
 {
     // Component for holding persistent effects on the player.
     public class EffectListComponent : IManagedEntity
     {
-        private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
         private int _lastUpdateEffectsCount;
         private int _usedConcentration;
@@ -122,15 +121,15 @@ namespace DOL.GS
                                         if (newSpell.IsPulsing)
                                             newSpellEffect.RenewEffect = true;
 
-                                        // If the effectiveness changed (for example after resurrection illness expired), we need to stop the effect.
-                                        // It will be restarted in 'EffectService.HandlePropertyModification()'.
-                                        // Also needed for movement speed debuffs' since their effect decrease over time.
-                                        if (existingEffect.Effectiveness != newSpellEffect.Effectiveness ||
-                                            existingSpell.SpellType is eSpellType.SpeedDecrease or eSpellType.UnbreakableSpeedDecrease)
-                                        {
-                                            existingEffect.OnStopEffect();
-                                        }
-
+                                        // Always stop the current effect and let the new one be started by 'EffectService.HandlePropertyModification()'.
+                                        // Not calling `OnStopEffect` on the current effect and `OnStartEffect` on the new effect means some initialization may not be performed.
+                                        // To give some examples:
+                                        // * Effectiveness changes from resurrection illness expiring.
+                                        // * Champion debuffs being forced to spec debuffs in `OnStartEffect`.
+                                        // * Movement speed debuffs effectiveness decreasing over time.
+                                        existingEffect.IsSilent = true;
+                                        existingEffect.OnStopEffect();
+                                        newSpellEffect.IsSilent = true;
                                         newSpellEffect.IsDisabled = existingEffect.IsDisabled;
                                         newSpellEffect.IsBuffActive = existingEffect.IsBuffActive;
                                         newSpellEffect.PreviousPosition = GetAllEffects().IndexOf(existingEffect);
@@ -609,13 +608,16 @@ namespace DOL.GS
 
         public void CancelAll()
         {
-            foreach (var effects in Effects.Values.ToList())
+            lock (EffectsLock)
             {
-                for (int j = 0; j < effects.Count; j++)
+                foreach (List<ECSGameEffect> list in Effects.Values.ToList())
                 {
-                    // [BT] Check AllowWhileDead.
-                    if (!effects[j].AllowWhileDead)
-                        EffectService.RequestImmediateCancelEffect(effects[j]);
+                    for (int i = list.Count - 1; i >= 0; i--)
+                    {
+                        // [BT] Check AllowWhileDead.
+                        if (!list[i].AllowWhileDead)
+                            EffectService.RequestImmediateCancelEffect(list[i]);
+                    }
                 }
             }
         }

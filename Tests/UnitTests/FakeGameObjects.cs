@@ -3,7 +3,6 @@ using DOL.AI.Brain;
 using DOL.Database;
 using DOL.GS;
 using DOL.GS.PacketHandler;
-using DOLGameServerConsole;
 using System.Collections.Generic;
 
 namespace DOL.Tests.Unit.Gameserver

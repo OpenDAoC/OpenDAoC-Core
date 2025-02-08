@@ -12,12 +12,12 @@ using Microsoft.AspNetCore.Http;
 
 namespace DOL.GS.Keeps
 {
-    /// <summary>
-    /// Keep guard is gamemob with just different brain and load from other DB table
-    /// </summary>
-    public class GameKeepGuard : GameNPC, IKeepItem
-    {
-        private static new readonly log4net.ILog log = log4net.LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+	/// <summary>
+	/// Keep guard is gamemob with just different brain and load from other DB table
+	/// </summary>
+	public class GameKeepGuard : GameNPC, IKeepItem
+	{
+		private static new readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         private Patrol m_Patrol = null;
         public Patrol PatrolGroup
