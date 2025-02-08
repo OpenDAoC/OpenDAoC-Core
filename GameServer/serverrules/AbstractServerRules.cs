@@ -1521,19 +1521,14 @@ namespace DOL.GS.ServerRules
 
                 if (!groupCountAndDamage.TryGetValue(playerToAward.Group, out EntityCountTotalDamagePair value)) return 0;
 
-                var uniqueClassCount = playerToAward.Group.GetPlayersInTheGroup().Select(p => p.CharacterClass.ID).Distinct().Count();
-                
-                var groupBase = playerToAward.Group.MemberCount switch
-                {
-                    2 => groupBonusValues[1],
-                    3 => groupBonusValues[2],
-                    4 => groupBonusValues[3],
-                    5 => groupBonusValues[4],
-                    6 => groupBonusValues[5],
-                    7 => groupBonusValues[6],
-                    8 => groupBonusValues[7],
-                    _ => 0.0
-                };
+                var uniqueClassCount = playerToAward.Group.GetPlayersInTheGroup()
+                    .Select(p => p.CharacterClass.ID)
+                    .Distinct()
+                    .Count();
+                    
+                var groupBase = playerToAward.Group.MemberCount > 1 && playerToAward.Group.MemberCount <= 8 
+                    ? groupBonusValues[playerToAward.Group.MemberCount - 1] 
+                    : 0.0;
 
                 var uniqueBonus = uniqueClassCount * Properties.UNIQUE_CLASS_XP_BONUS * baseXpReward;
                 var countBonus = groupBase * baseXpReward;
@@ -1710,8 +1705,6 @@ namespace DOL.GS.ServerRules
             foreach (var pair in playerCountAndDamage)
                 AwardPlayerOnPlayerKill(pair.Key, killer, totalDamage, killedPlayer, playerCountAndDamage, groupCountAndDamage, out isWorthAnything, stolenBountyDividend);
 
-            
-
             ProcessKilledPlayerStats();
 
             static void ProcessXpGainers(GamePlayer killedPlayer,
@@ -1785,7 +1778,7 @@ namespace DOL.GS.ServerRules
                 killedPlayer.DeathsPvP++;
                 killedPlayer.Statistics.AddToDeaths();
             }
-
+            
             void GroupBlackthornStuff(out long stolenBountyDividend)
             {
                 stolenBountyDividend = 0;
