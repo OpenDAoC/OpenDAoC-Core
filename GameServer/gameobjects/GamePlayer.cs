@@ -28,7 +28,6 @@ using DOL.GS.Styles;
 using DOL.GS.Utils;
 using DOL.Language;
 using JNogueira.Discord.Webhook.Client;
-using log4net;
 using static DOL.GS.IGameStaticItemOwner;
 
 namespace DOL.GS
@@ -38,8 +37,8 @@ namespace DOL.GS
     /// </summary>
     public class GamePlayer : GameLiving, IGameStaticItemOwner
     {
-        private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
-         
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
+
         private const int SECONDS_TO_QUIT_ON_LINKDEATH = 30; 
         public ePlayerSimType PlayerSimType
         {
@@ -6395,7 +6394,7 @@ namespace DOL.GS
             else
                 playerName = name;
 
-            var DiscordObituaryHook = string.Empty; // Make it a property later
+            var DiscordObituaryHook = Properties.DISCORD_WEBHOOK_ID; // Make it a property later
             var client = new DiscordWebhookClient(DiscordObituaryHook);
 
             // Create your DiscordMessage with all parameters of your message.
@@ -13425,7 +13424,7 @@ namespace DOL.GS
             /// <summary>
             /// Defines a logger for this class.
             /// </summary>
-            private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
+            private static readonly Logging.Logger log = Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
             /// <summary>
             /// Holds the callback
