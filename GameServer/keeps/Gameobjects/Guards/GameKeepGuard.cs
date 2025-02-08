@@ -318,6 +318,7 @@ namespace DOL.GS.Keeps
         {
             if (player is BTPlayer btplayer
                 && Brain is not PortalGuardBrain
+                && this is not FrontierHastener
                 && player.Realm == Realm
                 && Component.Keep.Realm == player.Realm
                 && Component.Keep.Name != null)
