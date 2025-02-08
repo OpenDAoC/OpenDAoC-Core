@@ -39,7 +39,7 @@ namespace DOL.GS.SkillHandler
 
             if (target == player)
             {
-                player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "Skill.Ability.Intercept.CannotUse.CantInterceptYourself"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage("You cannot intercept attacks on yourself!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return;
             }
 
