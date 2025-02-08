@@ -691,7 +691,7 @@ namespace DOL.GS
                 if (Client.Account.PrivLevel >= (uint)ePrivLevel.GM || Client.Account.Name == "geshi")
                 {
 
-                    this.TempProperties.SetProperty(GamePlayer.DEBUG_MODE_PROPERTY, true);
+                    //this.TempProperties.SetProperty(GamePlayer.DEBUG_MODE_PROPERTY, true); //remove this to fix the GM bars getting wiped
                     this.IsAllowedToFly = true;
                     this.Out.SendDebugMode(true);
                 }
