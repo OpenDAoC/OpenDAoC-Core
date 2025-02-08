@@ -182,7 +182,7 @@ namespace DOL.GS
                                     
                                     PlayerMessagingCooldown.Add(player, GameLoop.GameLoopTime);
                                 }
-                                else if (PlayerMessagingCooldown[player] + (ServerProperties.Properties.AUTOGROUP_FORMATION_INTERVAL * 1000) <= GameLoop.GameLoopTime)
+                                else if (PlayerMessagingCooldown[player] + (ServerProperties.Properties.AUTOGROUP_FORMATION_INTERVAL * 5000) <= GameLoop.GameLoopTime)
                                 {
                                     if(PlayerQueue[player]) player.Client.Out.SendMessage(LeaderWaitMessage, eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                     else player.Client.Out.SendMessage(LeadershipEncouragementMessage, eChatType.CT_System, eChatLoc.CL_SystemWindow);
