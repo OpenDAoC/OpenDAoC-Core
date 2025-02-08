@@ -29,6 +29,7 @@ namespace DOL.GS
         private static Dictionary<GamePlayer, bool> PlayerQueue = new(); //bool represents if player is willing to lead or not
         private static Dictionary<GamePlayer, long> PlayerMessagingCooldown = new();
         
+        private static string LeaderWaitMessage = "You are currently flagged as a willing group leader. Please wait for a group to form around you.";
         private static string LeadershipEncouragementMessage = "There are currently no open groups and no willing group leaders in the autogroup queue. Please wait for a group to form or type `/autogroup leader on` to have a group form around you.";
 
         public static void Tick(bool isDebugging = false)
@@ -176,12 +177,16 @@ namespace DOL.GS
 
                                 if (!PlayerMessagingCooldown.ContainsKey(player))
                                 {
-                                    player.Client.Out.SendMessage(LeadershipEncouragementMessage, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                    if(PlayerQueue[player]) player.Client.Out.SendMessage(LeaderWaitMessage, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                    else player.Client.Out.SendMessage(LeadershipEncouragementMessage, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                    
                                     PlayerMessagingCooldown.Add(player, GameLoop.GameLoopTime);
                                 }
                                 else if (PlayerMessagingCooldown[player] + (ServerProperties.Properties.AUTOGROUP_FORMATION_INTERVAL * 1000) <= GameLoop.GameLoopTime)
                                 {
-                                    player.Client.Out.SendMessage(LeadershipEncouragementMessage, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                    if(PlayerQueue[player]) player.Client.Out.SendMessage(LeaderWaitMessage, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                    else player.Client.Out.SendMessage(LeadershipEncouragementMessage, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                    
                                     PlayerMessagingCooldown[player] = GameLoop.GameLoopTime;
                                 }
                             }
