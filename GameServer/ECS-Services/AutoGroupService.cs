@@ -257,7 +257,7 @@ namespace DOL.GS
         public static void QueueGroup(Group group)
         {
             if(group is not AutoGroup)
-                GroupMgr.ConvertToAutoGroup(group);
+                group = GroupMgr.ConvertToAutoGroup(group);
             ((AutoGroup) group).WantsAutofill = true;
             group.Leader.Out.SendMessage($"You have added your group to the autogroup queue.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
