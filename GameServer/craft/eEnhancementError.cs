@@ -34,10 +34,10 @@ namespace DOL.GS
         [StringValue("Internal server error getting the proc spell")]
         ProcSpellMissing = 7,
 
-        [StringValue("Internal server error getting the proc spell")]
+        [StringValue("This item has already been enhanced to the maximum potential!")]
         AlreadyEnhanced = 8,
 
-        [StringValue("This item can not be enhanced")]
+        [StringValue("This item can not be enhanced!")]
         CanNotBeEnhanced = 9,
 
         [StringValue("Items over Level 45 can not be enhanced!")]
