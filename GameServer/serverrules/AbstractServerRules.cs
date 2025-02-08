@@ -1704,10 +1704,13 @@ namespace DOL.GS.ServerRules
                 return;
 
             bool isWorthAnything = false;
+            GroupBlackthornStuff(out long stolenBountyDividend);
 
             // Let `AwardExperience` fetch players that are in a group but didn't attack the target, and decide how things should be shared.
             foreach (var pair in playerCountAndDamage)
-                AwardPlayerOnPlayerKill(pair.Key, killer, totalDamage, killedPlayer, playerCountAndDamage, groupCountAndDamage, out isWorthAnything);
+                AwardPlayerOnPlayerKill(pair.Key, killer, totalDamage, killedPlayer, playerCountAndDamage, groupCountAndDamage, out isWorthAnything, stolenBountyDividend);
+
+            
 
             ProcessKilledPlayerStats();
 
@@ -1782,6 +1785,95 @@ namespace DOL.GS.ServerRules
                 killedPlayer.DeathsPvP++;
                 killedPlayer.Statistics.AddToDeaths();
             }
+
+            void GroupBlackthornStuff(out long stolenBountyDividend)
+            {
+                stolenBountyDividend = 0;
+                if (killedPlayer is BTPlayer {FrontierParticipant.StealableBountyPool: > 0} deadguy)
+                {
+                    stolenBountyDividend = deadguy.FrontierParticipant.StealableBountyPool / 2;
+                    deadguy.FrontierParticipant.StealableBountyPool -= stolenBountyDividend;
+                }
+
+                HandleSoloLoot();
+                HandleGroupLoot();
+
+                void HandleSoloLoot()
+                {
+                    foreach (var solo in playerCountAndDamage.Keys.Where(player => player.Group == null))
+                    {
+                        List<DbItemTemplate> loot = new List<DbItemTemplate>();
+                        if (killedPlayer is BTPlayer)
+                        {
+                            if (Util.Chance(10))
+                                loot.Add(PatternLootGen.GetRandomPattern(ePatternLootRarity.Rare, "skin"));
+                            if (Util.Chance(3))
+                                loot.Add(PatternLootGen.GetRandomPattern(ePatternLootRarity.Exceptional, "skin"));
+                            if (Util.Chance(2))
+                                loot.Add(PatternLootGen.GetRandomPattern(ePatternLootRarity.Common, "glow"));
+                        }
+                    
+                        foreach (var item in loot)
+                        {
+                            if (item is null)
+                                continue;
+
+                            solo.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, GameInventoryItem.Create(item));
+                            solo.Out.SendMessage($"You find a {item.Name} amidst the loot!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        }
+                    }
+                }
+
+                void HandleGroupLoot()
+                {
+                    foreach (var group in groupCountAndDamage.Keys)
+                    {
+                        List<DbItemTemplate> loot = new List<DbItemTemplate>();
+                        if (killedPlayer is BTPlayer)
+                        {
+                            if (Util.Chance(10))
+                                loot.Add(PatternLootGen.GetRandomPattern(ePatternLootRarity.Rare, "skin"));
+                            if (Util.Chance(3))
+                                loot.Add(PatternLootGen.GetRandomPattern(ePatternLootRarity.Exceptional, "skin"));
+                            if (Util.Chance(2))
+                                loot.Add(PatternLootGen.GetRandomPattern(ePatternLootRarity.Common, "glow"));
+                        }
+                    
+                        // Calculate total damage done by the group
+                        double totalGroupDamage = groupCountAndDamage[group].Damage;
+                        
+                        foreach (var item in loot)
+                        {
+                            if (item is null)
+                                continue;
+
+                            double totalWeight = group.MemberCount;
+                            double randomValue = Util.RandomDouble() * totalWeight;
+                            double cumulativeWeight = 0.0;
+
+                            //each member has a chance to get the pattern, but higher damage dealers get up to 5% better odds
+                            //we shuffle the list each time to reduce win preference for the first player in the group
+                            foreach (var member in group.GetPlayersInTheGroup().OrderBy(_ => Util.RandomDouble()).ToList())
+                            {
+                                double memberWeight = 1.0;
+                                if (playerCountAndDamage.TryGetValue(member, out var damagePair))
+                                {
+                                    double damageSplit = damagePair.Damage / totalGroupDamage;
+                                    memberWeight += Math.Min(0.1, damageSplit * 0.1);
+                                }
+
+                                cumulativeWeight += memberWeight;
+                                if (randomValue <= cumulativeWeight)
+                                {
+                                    member.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, GameInventoryItem.Create(item));
+                                    member.Out.SendMessage($"You find a {item.Name} amidst the loot!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
 
         private static void AwardPlayerOnPlayerKill(GamePlayer playerToAward,
@@ -1790,7 +1882,8 @@ namespace DOL.GS.ServerRules
             GamePlayer killedPlayer,
             Dictionary<GamePlayer, EntityCountTotalDamagePair> playerCountAndDamage,
             Dictionary<Group, EntityCountTotalDamagePair> groupCountAndDamage,
-            out bool isWorthAnything)
+            out bool isWorthAnything,
+            long stolenBountyDividend)
         {
             // Modify rewards (base XP, RP, BP) based on damage percent inflicted by the battlegroup, group, or player.
             EntityCountTotalDamagePair entityCountTotalDamagePair;
@@ -1814,11 +1907,10 @@ namespace DOL.GS.ServerRules
             long baseXpReward;
             long baseMoneyReward;
             int realmPointsEarned = 0;
-            long stolenBountyDividend = 0; // [BT]
 
             if (isWorthAnything)
             {
-                SomeBlackthornStuff(out stolenBountyDividend);
+                PlayerBlackthornStuff();
 
                 // Players don't drop bags of money, it's immediately split and awarded.
                 CalculateRewardsModifiedByGroup(entityCountTotalDamagePair, out baseRpReward, out baseBpReward, out baseXpReward, out baseMoneyReward);
@@ -1979,7 +2071,7 @@ namespace DOL.GS.ServerRules
             }
 
             // [BT] Stuff
-            void SomeBlackthornStuff(out long stolenBountyDividend)
+            void PlayerBlackthornStuff()
             {
                 if (playerToAward is BTPlayer b)
                 {
@@ -1987,49 +2079,6 @@ namespace DOL.GS.ServerRules
                         ThidrankiParticipationService.PlayerKillsPlayer(b); //register rvr participation
                     else if (b.CurrentZone.IsRvR && !b.CurrentZone.IsBG)
                         FrontierParticipationService.PlayerKillsPlayer(b, killedPlayer as BTPlayer); //register rvr participation
-                }
-
-                stolenBountyDividend = 0;
-                List<DbItemTemplate> loot = new List<DbItemTemplate>();
-                if (killedPlayer is BTPlayer deadguy)
-                {
-                    if (deadguy?.FrontierParticipant?.StealableBountyPool > 0)
-                    {
-                        stolenBountyDividend = deadguy.FrontierParticipant.StealableBountyPool/2;
-                        deadguy.FrontierParticipant.StealableBountyPool -= stolenBountyDividend;
-                    }
-                    if (Util.Chance(10))
-                        loot.Add(PatternLootGen.GetRandomPattern(ePatternLootRarity.Rare, "skin"));
-                    if (Util.Chance(3))
-                        loot.Add(PatternLootGen.GetRandomPattern(ePatternLootRarity.Exceptional, "skin"));
-                    if (Util.Chance(2))
-                        loot.Add(PatternLootGen.GetRandomPattern(ePatternLootRarity.Common, "glow"));
-                    if (Util.Chance(1))
-                        loot.Add(PatternLootGen.GetRandomPattern(ePatternLootRarity.Legendary, "skin"));
-                }
-
-                // Assign loot to players based on their contribution
-                AssignLootToPlayers(loot, playerToAward, damagePercent, playerTotalDamageReceived);
-
-                // [BT] Stuff
-                static void AssignLootToPlayers(List<DbItemTemplate> loot, GamePlayer playerToAward, double damagePercent, double playerTotalDamageReceived)
-                {
-                    foreach (var item in loot)
-                    {
-                        if (item is null)
-                            continue;
-
-                        double cumulativeWeight = 0.0;
-                        double randomValue = Util.RandomDouble() * playerTotalDamageReceived;
-                        cumulativeWeight += damagePercent;
-
-                        if (randomValue <= cumulativeWeight)
-                        {
-                            playerToAward.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, GameInventoryItem.Create(item));
-                            playerToAward.Out.SendMessage($"You find a {item.Name} amidst the loot!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                            break;
-                        }
-                    }
                 }
             }
         }
