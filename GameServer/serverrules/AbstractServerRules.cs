@@ -1801,11 +1801,11 @@ namespace DOL.GS.ServerRules
                         if (killedPlayer is BTPlayer)
                         {
                             if (Util.Chance(10))
-                                loot.Add(PatternLootGen.GetRandomPattern(ePatternLootRarity.Rare, "skin"));
+                                loot.Add(PatternLootGen.GetRandomPattern(ePatternLootRarity.Rare, "skin", solo.Realm));
                             if (Util.Chance(3))
-                                loot.Add(PatternLootGen.GetRandomPattern(ePatternLootRarity.Exceptional, "skin"));
+                                loot.Add(PatternLootGen.GetRandomPattern(ePatternLootRarity.Exceptional, "skin", solo.Realm));
                             if (Util.Chance(2))
-                                loot.Add(PatternLootGen.GetRandomPattern(ePatternLootRarity.Common, "glow"));
+                                loot.Add(PatternLootGen.GetRandomPattern(ePatternLootRarity.Common, "glow", solo.Realm));
                         }
                     
                         foreach (var item in loot)
@@ -1830,11 +1830,11 @@ namespace DOL.GS.ServerRules
                         if (killedPlayer is BTPlayer)
                         {
                             if (Util.Chance(10))
-                                loot.Add(PatternLootGen.GetRandomPattern(ePatternLootRarity.Rare, "skin"));
+                                loot.Add(PatternLootGen.GetRandomPattern(ePatternLootRarity.Rare, "skin", group.Leader.Realm));
                             if (Util.Chance(3))
-                                loot.Add(PatternLootGen.GetRandomPattern(ePatternLootRarity.Exceptional, "skin"));
+                                loot.Add(PatternLootGen.GetRandomPattern(ePatternLootRarity.Exceptional, "skin", group.Leader.Realm));
                             if (Util.Chance(2))
-                                loot.Add(PatternLootGen.GetRandomPattern(ePatternLootRarity.Common, "glow"));
+                                loot.Add(PatternLootGen.GetRandomPattern(ePatternLootRarity.Common, "glow", group.Leader.Realm));
                         }
                     
                         // Calculate total damage done by the group
