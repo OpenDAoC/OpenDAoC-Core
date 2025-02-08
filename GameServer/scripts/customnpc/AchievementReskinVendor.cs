@@ -345,6 +345,7 @@ public class AchievementReskinVendor : GameNPC
                 newInventoryItem.IsCrafted = true;
             if (item.Creator != string.Empty)
                 newInventoryItem.Creator = item.Creator;
+            newInventoryItem.Color = item.Color;
             newInventoryItem.Count = 1;
 
             player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, newInventoryItem);
@@ -424,6 +425,7 @@ public class AchievementReskinVendor : GameNPC
                 newInventoryItem.IsCrafted = true;
             if (item.Creator != string.Empty)
                 newInventoryItem.Creator = item.Creator;
+            newInventoryItem.Color = item.Color;
             newInventoryItem.Count = 1;
             player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, newInventoryItem);
             player.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { newInventoryItem });
