@@ -404,6 +404,11 @@ namespace DOL.GS
                 }
 
                 newSpell = SkillBase.GetSpellByAttributes(existingSpell.SpellType, newDamage, existingSpell.Value, existingSpell.DamageType);
+                if(newSpell == null)
+                {
+                    log.Error($"Error trying to upgrade spell {existingSpell.ID} querying for damage {newDamage} and value {existingSpell.Value} and DamageType {existingSpell.DamageType} for player {player.Name}.");
+                    return false;
+                }
 
                 if (Math.Abs(newSpell.Damage - BlackthornPatternHelper.GetMaxDamageForSpellType(newSpell.SpellType)) < .05)
                 {
@@ -427,6 +432,11 @@ namespace DOL.GS
                 }
 
                 newSpell = SkillBase.GetSpellByAttributes(existingSpell.SpellType, existingSpell.Damage, newValue, existingSpell.DamageType);
+                if(newSpell == null)
+                {
+                    log.Error($"Error trying to upgrade spell {existingSpell.ID} querying for damage {existingSpell.Damage} and value {newValue} and DamageType {existingSpell.DamageType} for player {player.Name}.");
+                    return false;
+                }
                 
                 if (Math.Abs(newSpell.Value - BlackthornPatternHelper.GetMaxValueForSpellType(newSpell.SpellType)) < .05)
                 {
