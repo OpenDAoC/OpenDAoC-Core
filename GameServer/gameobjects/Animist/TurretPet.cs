@@ -44,6 +44,24 @@ namespace DOL.GS
             if (Brain is TurretMainPetTankBrain)
                 attackComponent.RequestStartAttack();
         }
+        
+        public override bool MoveTo(GameLocation loc)
+        {
+            if (Brain is TurretMainPetBrain {Awakened: false}) return false;
+            return base.MoveTo(loc);
+        }
+
+        public override bool MoveTo(ushort regionID, int x, int y, int z, ushort heading)
+        {
+            if (Brain is TurretMainPetBrain {Awakened: false}) return false;
+            return base.MoveTo(regionID, x, y, z, heading);
+        }
+
+        public override void Follow(GameObject target, int minDistance, int maxDistance)
+        {
+            if (Brain is TurretMainPetBrain {Awakened: false}) return;
+            base.Follow(target, minDistance, maxDistance);
+        }
 
         public override void StartInterruptTimer(int duration, AttackData.eAttackType attackType, GameLiving attacker)
         {
