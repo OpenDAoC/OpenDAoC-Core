@@ -6215,6 +6215,9 @@ namespace DOL.GS
         /// <returns></returns>
         public override int GetWeaponStat(DbInventoryItem weapon)
         {
+            if (HasAbilityType(typeof(BlackthornOF_AgileStrikes)))
+                return (GetModified(eProperty.Strength) + GetModified(eProperty.Dexterity)) >> 1; // BT
+            
             if (weapon != null)
             {
                 switch ((eObjectType)weapon.Object_Type)
@@ -6222,7 +6225,7 @@ namespace DOL.GS
                     // DEX modifier
                     case eObjectType.Staff:
                     case eObjectType.Fired:
-                    case eObjectType.Longbow:
+                    case eObjectType.Longbow:             
                     case eObjectType.Crossbow:
                     case eObjectType.CompositeBow:
                     case eObjectType.RecurvedBow:
