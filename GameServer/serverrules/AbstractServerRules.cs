@@ -1792,6 +1792,9 @@ namespace DOL.GS.ServerRules
 
                 void HandleSoloLoot()
                 {
+                    if(playerCountAndDamage.Count == 0)
+                        return;
+                    
                     foreach (var solo in playerCountAndDamage.Keys.Where(player => player.Group == null))
                     {
                         List<DbItemTemplate> loot = new List<DbItemTemplate>();
@@ -1818,6 +1821,9 @@ namespace DOL.GS.ServerRules
 
                 void HandleGroupLoot()
                 {
+                    if(groupCountAndDamage == null || groupCountAndDamage.Count == 0)
+                        return;
+                    
                     foreach (var group in groupCountAndDamage.Keys)
                     {
                         List<DbItemTemplate> loot = new List<DbItemTemplate>();
