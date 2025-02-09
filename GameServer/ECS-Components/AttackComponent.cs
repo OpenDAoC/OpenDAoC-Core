@@ -2636,7 +2636,7 @@ namespace DOL.GS
             if (owner is not GamePlayer || ad.Attacker is not GamePlayer)
             {
                 // 1.33 per level difference.
-                missChance -= (ad.Attacker.LevelToUse - owner.LevelToUse) * (1 + 1 / 3.0);
+                missChance -= (ad.Attacker.EffectiveLevel - owner.EffectiveLevel) * (1 + 1 / 3.0);
                 missChance -= Math.Max(0, Attackers.Count - 1) * Properties.MISSRATE_REDUCTION_PER_ATTACKERS;
             }
 
