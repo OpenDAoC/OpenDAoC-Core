@@ -72,7 +72,7 @@ namespace DOL.GS.RealmAbilities
         /// <returns>Reuse delay in seconds</returns>
         public override int GetReUseDelay(int level)
         {
-            return 900; // = 15 Minutes
+            return 300; // = 5 Minutes
         }
 
         /// <summary>
