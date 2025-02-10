@@ -705,6 +705,12 @@ namespace DOL.GS
                         Dirty = true
                     });
                 }
+                
+                var participant = FrontierCashoutService.GetParticipant(this.Name);
+                if (participant != null)
+                {
+                    this.FrontierParticipant = participant;
+                }
 
                 if (!receivedEntryMessage)
                 {

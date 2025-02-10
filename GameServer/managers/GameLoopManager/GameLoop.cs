@@ -128,6 +128,7 @@ namespace DOL.GS
                 ThidrankiParticipationService.Tick();
                 FrontierParticipationService.Tick();
                 FrontierPortalService.Tick();
+                FrontierCashoutService.Tick();
                 AutoGroupService.Tick();
                 DynamicQuestGenService.Tick();
                 FakePlayerService.Tick();

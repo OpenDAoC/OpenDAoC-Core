@@ -2667,6 +2667,9 @@ namespace DOL.GS.ServerProperties
         
         [ServerProperty("blackthorn", "frontier_participation_award_interval", "Interval (in minutes) for awarding active participants", 5)]
         public static int FRONTIER_PARTICIPATION_AWARD_INTERVAL;
+
+        [ServerProperty("blackthorn", "frontier_participation_cleanup_interval", "Interval (in minutes) for cleaning up inactive participants", 5)]
+        public static int  FRONTIER_PARTICPANT_CLEANUP_INTERVAL;
         
         [ServerProperty("blackthorn", "autogroup_formation_interval", "How long (in seconds) between attempts to place players waiting for an automatic group", 10)]
         public static int AUTOGROUP_FORMATION_INTERVAL;

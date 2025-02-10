@@ -974,6 +974,9 @@ namespace DOL.GS
         {
             CurrentSpeed = 0; // Stop player if he's running.
             LeaveHouse();
+            
+            if(this is BTPlayer btp)
+                FrontierCashoutService.AddParticipant(this.Name, btp.FrontierParticipant);
 
             if (_quitTimer != null)
             {
@@ -1019,6 +1022,9 @@ namespace DOL.GS
             ClearUpdateCaches();
             attackComponent.StopAttack();
             Stealth(false);
+            
+            if(this is BTPlayer btp)
+                FrontierCashoutService.AddParticipant(this.Name, btp.FrontierParticipant);
 
             if (IsOnHorse)
                 IsOnHorse = false;
