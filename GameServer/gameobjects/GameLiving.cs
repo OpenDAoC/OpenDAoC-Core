@@ -1749,6 +1749,10 @@ namespace DOL.GS
 							or (>= 895 and <= 897)) // Tracker, Chaser, Pursuer Enhancement
 							continue;
 					}
+					// Check if speed is from Chargen, if so don't cancel
+
+					if (spellEffect.SpellHandler.Spell.ID == ChargeAbility.SPELL_ID)
+						continue;
 					
 					EffectService.RequestImmediateCancelEffect(effects[i]);
 				}
