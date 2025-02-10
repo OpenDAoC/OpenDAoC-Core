@@ -10,7 +10,7 @@ namespace DOL.GS.RealmAbilities
 {
     public class AtlasOF_Volley : TimedRealmAbility
     {
-        public const int DISABLE_DURATION = 15000;
+        public const int DISABLE_DURATION = 900000; // 15 minutes
 
         public override int MaxLevel => 1;
         public override ushort Icon => 4281;
