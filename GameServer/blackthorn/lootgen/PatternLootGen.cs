@@ -59,7 +59,7 @@ namespace DOL.GS
 
             try
             {
-                if (!mob.Name.Any(char.IsUpper)) return loot;
+                if (mob is not FrontierNamedMob) return loot;
 
                 int mobLevel = mob.Level;
                 bool isRvR = mob.CurrentZone.IsRvR;
