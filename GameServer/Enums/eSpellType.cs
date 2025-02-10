@@ -201,6 +201,7 @@ namespace DOL.GS
         FatigueConsumptionDebuff,
         NaturesShield,
         AllStatsBarrel,
+        AllStatsBarrelWeak,
         DexterityConstitutionDebuff,
         ComfortingFlames,
         AllRegenBuff,
