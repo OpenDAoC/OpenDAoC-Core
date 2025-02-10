@@ -1333,7 +1333,10 @@ namespace DOL.GS.ServerRules
 
                 // [BT]
                 if (killedNpc is GuardLord)
-                    npcBpValue *= 10;
+                {
+                    npcBpValue *= 25;
+                    bpCap *= 25;
+                }
                 else if (killedNpc is GameKeepGuard)
                     npcBpValue *= 2;
 
