@@ -1315,7 +1315,15 @@ namespace DOL.GS.ServerRules
                         bpValue = 55 + (killedNpc.Level > playerToUseForCalc.Level ? 2 * (killedNpc.Level - playerToUseForCalc.Level) : (killedNpc.Level - playerToUseForCalc.Level));
                     else
                         bpValue = 40 + (killedNpc.Level - playerToUseForCalc.Level);
+                    
+                    var conDifference = ConLevels.GetConColor(playerToAward.GetConLevel(killedNpc));
+                    if (conDifference == ConColor.BLUE)
+                        bpValue = (int)(bpValue * 0.6);
+                    else if (conDifference == ConColor.GREEN)
+                        bpValue = (int)(bpValue * 0.8);
                 }
+                
+                
 
                 return bpValue;
             }
@@ -1339,6 +1347,8 @@ namespace DOL.GS.ServerRules
                 }
                 else if (killedNpc is GameKeepGuard)
                     npcBpValue *= 2;
+                else if (killedNpc is FrontierNamedMob)
+                    npcBpValue = (int) (npcBpValue * 7.5);
 
                 // Keep and Tower captures reward full RP and BP value to each player.
                 if (killedNpc is GuardLord)
