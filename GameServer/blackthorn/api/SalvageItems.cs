@@ -15,7 +15,7 @@ namespace DOL.GS
 {
     public class SalvageItems
     {
-        private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         public static async Task Handle(HttpContext c)
         {
             using var reader = new StreamReader(c.Request.Body);

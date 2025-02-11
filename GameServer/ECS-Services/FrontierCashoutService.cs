@@ -9,7 +9,7 @@ namespace DOL.GS
 {
     public class FrontierCashoutService
     {
-        private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         private static readonly Dictionary<string, FrontierParticipantHolder> _participants = new();
         public static long lastCleanupTick = 0;
 

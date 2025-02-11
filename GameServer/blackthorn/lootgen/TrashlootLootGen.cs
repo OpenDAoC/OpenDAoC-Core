@@ -60,11 +60,7 @@ namespace DOL.GS
 
     public class TrashlootLootGen : LootGeneratorBase
     {
-        /// </summary>
-        private static readonly ILog log = LogManager.GetLogger(
-            MethodBase.GetCurrentMethod().DeclaringType
-        );
-
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
         public static Dictionary<string, int> TrashlootTier = new Dictionary<string, int>()
         {
             { "dbe_70333", 10 },

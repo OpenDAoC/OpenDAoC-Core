@@ -262,7 +262,7 @@ namespace DOL.GS.SalvageCalc
             return eCraftingSkill.BasicCrafting;*/
         }
 
-        private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         public SalvageReturn GetSalvage(GamePlayer Player, DbInventoryItem Item)
         {
             SalvageReturn Yield = new SalvageReturn();

@@ -13,7 +13,7 @@ namespace DOL.GS
     public class FrontierPortalService
     {
         private const string SERVICE_NAME = nameof(FrontierPortalService);
-        private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         private static long lastPlayerCountTick;
         private static long lastPortalCheckTick;
 

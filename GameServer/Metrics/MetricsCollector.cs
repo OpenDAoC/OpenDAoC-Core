@@ -8,7 +8,7 @@ namespace DOL.GS
 {
     public static class MetricsCollector
     {
-        private static readonly ILog LOG = LogManager.GetLogger(typeof(MetricsCollector));
+        private static readonly Logging.Logger LOG = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         public const string METER_NAME = "GameServer.ServerStats";
 
         public static void StartCollecting()

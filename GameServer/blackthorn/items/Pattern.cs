@@ -17,7 +17,7 @@ namespace DOL.GS
 {
     public class BlackthornPattern : GameInventoryItem
     {
-        private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         
         private EffectNPC _activeEffectNPC;
         private AchievementReskinVendor _activeReskinNPC;
