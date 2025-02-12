@@ -39,7 +39,7 @@ namespace DOL.GS
             {
                 try
                 {
-                    PredatorManager.FullReset();
+                    FullReset();
                 }
                 catch (Exception e)
                 {
