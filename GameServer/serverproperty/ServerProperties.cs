@@ -2691,6 +2691,12 @@ namespace DOL.GS.ServerProperties
         
         [ServerProperty("blackthorn", "group_size_xp_bonus", "Group bonus values for different member counts (1,2,3,4,5,6,7,8)", "0.5,0.35,0.20,0.10,0.05,0.025,0.01,0.01")]
         public static string GROUP_SIZE_XP_BONUS;
+
+        //TODO: come back here to fix these
+        public static int PREDATOR_ABUSE_TIMEOUT;
+        public static int OUT_OF_BOUNDS_TIMEOUT;
+        public static int PREDATOR_REWARD_MULTIPLIER;
+        public static int PREDATOR_RESET_INTERVAL;
         
         #region RANDOM OBJECT GENERATION
 
