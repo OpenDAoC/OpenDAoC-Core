@@ -2696,7 +2696,9 @@ namespace DOL.GS.ServerProperties
         public static int PREDATOR_ABUSE_TIMEOUT;
         public static int OUT_OF_BOUNDS_TIMEOUT;
         public static int PREDATOR_REWARD_MULTIPLIER;
-        public static int PREDATOR_RESET_INTERVAL;
+        public static int PREDATOR_RESET_INTERVAL = 3;
+        public static int PREDATOR_MATCH_INTERVAL = 1;
+        public static int PREDATOR_BASE_REWARD = 500;
         
         #region RANDOM OBJECT GENERATION
 

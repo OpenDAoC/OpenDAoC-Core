@@ -903,6 +903,8 @@ namespace DOL.GS
                 // [BT] Disabled I guess?
                 // CraftingProgressMgr.FlushAndSaveInstance(_owner);
                 _owner.SaveIntoDatabase();
+                if(PredatorService.PlayerIsActive(_owner) || PredatorService.IsPlayerQueued(_owner))
+                    PredatorService.RemovePlayer(_owner);
                 _onQuitTimerEnd();
             }
         }

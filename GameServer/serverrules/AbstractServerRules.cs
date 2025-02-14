@@ -1712,7 +1712,7 @@ namespace DOL.GS.ServerRules
 
             bool isWorthAnything = false;
             GroupBlackthornStuff(out long stolenBountyDividend);
-
+            
             // Let `AwardExperience` fetch players that are in a group but didn't attack the target, and decide how things should be shared.
             foreach (var pair in playerCountAndDamage)
                 AwardPlayerOnPlayerKill(pair.Key, killer, totalDamage, killedPlayer, playerCountAndDamage, groupCountAndDamage, out isWorthAnything, stolenBountyDividend);
@@ -2090,6 +2090,22 @@ namespace DOL.GS.ServerRules
                         ThidrankiParticipationService.PlayerKillsPlayer(b); //register rvr participation
                     else if (b.CurrentZone.IsRvR && !b.CurrentZone.IsBG)
                         FrontierParticipationService.PlayerKillsPlayer(b, killedPlayer as BTPlayer); //register rvr participation
+                }
+                
+                // Check if killer was the predator hunting this prey
+                if (killer is GamePlayer p)
+                {
+                    var bounty = PredatorService.GetBountyForPredator(p);
+                    if (bounty?.Prey == killedPlayer)
+                        PredatorService.OnPreyKilled(bounty, p);
+                }
+                
+                // Check if killer was being hunted by the player they killed
+                if (killer is GamePlayer p2)
+                {
+                    var hunterBounty = PredatorService.GetBountyForPredator(killedPlayer);
+                    if (hunterBounty?.Prey == p2)
+                        PredatorService.OnPreyKilled(hunterBounty, p2);
                 }
             }
         }

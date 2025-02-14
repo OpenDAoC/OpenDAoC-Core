@@ -71,12 +71,35 @@ namespace DOL.GS
             if (!_queuedPlayers.Contains(player))
             {
                 _queuedPlayers.Add(player);
+                player.Out.SendMessage("You tune your senses to the pulse of nature. New prey is sure to arrive soon.", eChatType.CT_ScreenCenterSmaller_And_CT_System,
+                    eChatLoc.CL_SystemWindow);
             }
         }
 
         public static void RemovePlayer(GamePlayer player)
         {
             _queuedPlayers.Remove(player);
+            
+            // Check if they're a predator in any bounty
+            var predatorBounty = GetBountyForPredator(player);
+            if (predatorBounty != null)
+            {
+                _bounties.Remove(predatorBounty);
+            }
+    
+            // Check if they're prey in any bounty
+            var preyBounties = _bounties.Where(b => b.Prey == player).ToList();
+            foreach (var bounty in preyBounties)
+            {
+                bounty.Prey = null; // Remove them as prey
+                // Try to find a new prey for this predator
+                var bestPrey = FindBestPreyMatch(bounty);
+                if (bestPrey != null)
+                {
+                    bounty.Prey = bestPrey;
+                    bounty.Predator.Out.SendMessage($"Your prey had fled the frontiers. Your sights turn instead to {bestPrey.Name} in {bestPrey.CurrentZone.Description}.", eChatType.CT_ScreenCenterSmaller_And_CT_System, eChatLoc.CL_SystemWindow);
+                }
+            }
         }
 
         public static List<GamePlayer> GetQueuedPlayers()
@@ -98,36 +121,135 @@ namespace DOL.GS
         {
             if (_queuedPlayers.Count < 1)
                 return;
+            
+            List<GamePlayer> playersToRemove = new List<GamePlayer>();
 
             foreach (var queuedPlayer in _queuedPlayers)
             {
                 if(GetBountyForPredator(queuedPlayer) == null)
                     _bounties.Add(new PredatorBounty(queuedPlayer, null));
+                playersToRemove.Add(queuedPlayer);
+            }
+            
+            foreach (var player in playersToRemove)
+            {
+                _queuedPlayers.Remove(player);
             }
         }
         
        public static void MatchPlayers()
        {
-              var bountiesNeedingPrey = GetBountiesNeedingPrey().ToList();
-              var unhunted = GetUnhunted();
-              if (bountiesNeedingPrey.Count < 1 || unhunted.Count < 1)
-                return;
-              
-              foreach (var bounty in bountiesNeedingPrey)
-              {
-                  //grab the first unhunted enemy player, or any random player if all are hunted already
-                  var prey = unhunted.OrderBy(_ => Guid.NewGuid()).FirstOrDefault(p => p.Realm != bounty.PrimaryRealm) ?? _bounties.Select(b => b.Predator).Where(p => p.Realm != bounty.PrimaryRealm).OrderBy(_ => Guid.NewGuid()).FirstOrDefault();
-                  if (prey != null)
-                  {
-                      bounty.Prey = prey;
-                      unhunted.Remove(prey);
-                  }
-              }
+           var bountiesNeedingPrey = GetBountiesNeedingPrey().ToList();
+           if (bountiesNeedingPrey.Count < 1)
+               return;
+
+           // Process each bounty that needs prey in a random order
+           foreach (var bounty in bountiesNeedingPrey.OrderBy(_ => Guid.NewGuid()))
+           {
+               var bestPrey = FindBestPreyMatch(bounty);
+               if (bestPrey != null)
+                   bounty.Prey = bestPrey;
+               bounty.Predator.Out.SendMessage($"You catch the scent of {bounty.Prey.Name} on the wind, guiding you to {bounty.Prey.CurrentZone.Description}. Let the hunt begin!", eChatType.CT_ScreenCenterSmaller_And_CT_System, eChatLoc.CL_SystemWindow);
+               
+               _bounties.Remove(bounty);
+               _bounties.Add(bounty);
+           }
+       }
+       
+       private static GamePlayer FindBestPreyMatch(PredatorBounty bounty)
+       {
+           var availablePlayers = _bounties
+               .Select(b => b.Predator)
+               .Where(p => p != bounty.Predator)
+               .Where(p => p.Realm != bounty.PrimaryRealm)
+               .ToList();
+
+           if (!availablePlayers.Any())
+               return null;
+
+           // Score each potential prey based on various factors
+           var scoredPrey = availablePlayers.Select(player => new
+           {
+               Player = player,
+               Score = CalculatePreyScore(bounty.Predator, player)
+           }).ToList();
+
+           // Sort by score (higher is better) and get the best match
+           return scoredPrey.OrderByDescending(x => x.Score).First().Player;
+       }
+       
+       private static double CalculatePreyScore(GamePlayer hunter, GamePlayer potentialPrey)
+       {
+           // Check if either player is offline or invalid
+           if (!IsPlayerValid(hunter))
+           {
+               RemovePlayer(hunter);
+               return -9999;
+           }
+
+           if (!IsPlayerValid(potentialPrey))
+           {
+               RemovePlayer(potentialPrey);
+               return -9999;
+           }
+           
+           double score = 0;
+
+           // Heavily penalize if the prey is already hunting the hunter
+           if (IsHunting(potentialPrey, hunter))
+               score -= 1000;
+           
+
+           // Penalize if the prey is already being hunted by someone
+           if (IsBeingHunted(potentialPrey))
+               score -= 500;
+           
+
+           // Bonus if the prey isn't hunting anyone yet
+           if (!HasActivePrey(potentialPrey))
+               score += 200;
+           
+
+           // Bonus if the prey isn't being hunted yet
+           if (!IsBeingHunted(potentialPrey))
+               score += 350;
+
+           // Add some randomness to prevent static patterns
+           score += new Random().NextDouble() * 50;
+
+           return score;
+       }
+
+       private static bool WouldCreateDirectLoop(GamePlayer hunter, GamePlayer prey)
+       {
+           return IsHunting(prey, hunter);
+       }
+
+       private static bool IsHunting(GamePlayer predator, GamePlayer prey)
+       {
+           var bounty = _bounties.FirstOrDefault(b => b.Predator == predator);
+           return bounty?.Prey == prey;
+       }
+
+       private static bool IsBeingHunted(GamePlayer player)
+       {
+           return _bounties.Any(b => b.Prey == player);
+       }
+
+       private static bool HasActivePrey(GamePlayer player)
+       {
+           var bounty = _bounties.FirstOrDefault(b => b.Predator == player);
+           return bounty?.Prey != null;
        }
         
         public static PredatorBounty GetBountyForPredator(GamePlayer predator)
         {
             return _bounties.FirstOrDefault(bounty => bounty.Predator == predator);
+        }
+
+        public static List<GamePlayer> GetHuntersFor(GamePlayer prey)
+        {
+            return _bounties.Where(bounty => bounty.Prey == prey).Select(bounty => bounty.Predator).ToList();
         }
 
         public static IEnumerable<PredatorBounty> GetBountiesNeedingPrey()
@@ -182,9 +304,86 @@ namespace DOL.GS
             MatchPlayers();
         }
 
-        public static void OnPreyKilled(PredatorBounty bounty)
+        public static void OnPreyKilled(PredatorBounty bounty, GamePlayer killer)
         {
-            
+            if (bounty?.Prey == null || bounty.Predator == null) return;
+
+            GamePlayer predator = bounty.Predator;
+            GamePlayer prey = bounty.Prey;
+    
+            // Calculate damage proportions using the same logic as AbstractServerRules
+            double predatorDamagePercent = prey.XPGainers.TryGetValue(predator, out double predatorDamage) 
+                ? predatorDamage / prey.XPGainers.Values.Sum()
+                : 0;
+    
+            double preyDamagePercent = predator.XPGainers.TryGetValue(prey, out double preyDamage)
+                ? preyDamage / predator.XPGainers.Values.Sum()
+                : 0;
+
+            string locationMessage = $"{prey.CurrentZone.Description}";
+    
+            // Case 1: Predator killed their prey
+            if (bounty.Predator == killer)
+            {
+                // Broadcast kill message to all active hunters
+                foreach (var activeBounty in _bounties)
+                {
+                    activeBounty.Predator.Out.SendMessage(
+                        $"Hunter {predator.Name} has slain their prey {prey.Name} in {locationMessage}!", 
+                        eChatType.CT_System, 
+                        eChatLoc.CL_SystemWindow);
+                }
+
+                // Award scaled reward to predator based on damage
+                int predatorReward = (int)(bounty.Reward * predatorDamagePercent);
+                if (predatorReward > 0)
+                {
+                    predator.GainRealmPoints(predatorReward, false, false);
+                    predator.Out.SendMessage(
+                        $"You receive {predatorReward} realm points for slaying your prey!", 
+                        eChatType.CT_Important, 
+                        eChatLoc.CL_SystemWindow);
+                }
+
+                // Award scaled reward to prey based on their damage to predator
+                int preyReward = (int)(bounty.Reward * 0.5 * preyDamagePercent); // Prey gets 50% of possible reward
+                if (preyReward > 0)
+                {
+                    prey.GainRealmPoints(preyReward, false, false);
+                    prey.Out.SendMessage(
+                        $"You receive {preyReward} realm points for your valiant defense!", 
+                        eChatType.CT_Important, 
+                        eChatLoc.CL_SystemWindow);
+                }
+
+                bounty.KillStreak++;
+            }
+            // Case 2: Prey killed their hunter
+            else
+            {
+                // Broadcast special success message to all active hunters
+                foreach (var activeBounty in _bounties)
+                {
+                    activeBounty.Predator.Out.SendMessage(
+                        $"The hunted becomes the hunter! {prey.Name} has defeated their pursuer {predator.Name} in {locationMessage}!", 
+                        eChatType.CT_System, 
+                        eChatLoc.CL_SystemWindow);
+                }
+
+                // Award full reward to prey for successful defense
+                int preyReward = bounty.Reward;
+                prey.GainRealmPoints(preyReward , false, false);
+                prey.Out.SendMessage(
+                    $"You receive {preyReward} realm points for defeating your hunter!", 
+                    eChatType.CT_Important, 
+                    eChatLoc.CL_SystemWindow);
+
+                bounty.KillStreak = 0;
+            }
+
+            // Reset or reassign the predator's prey
+            bounty.Prey = null;
+            MatchPlayers();
         }
         
         public static bool PlayerIsActive(GamePlayer player)
@@ -227,6 +426,18 @@ namespace DOL.GS
 
             return temp;
         }
+        
+        private static bool IsPlayerValid(GamePlayer player)
+        {
+            if (player == null) return false;
+            if (!player.IsAlive) return false;
+            if (player.Client?.Account == null) return false;
+            if (!player.Client.IsPlaying) return false;
+            if (player.IsInvulnerableToAttack) return false;
+            if (player.CurrentRegion?.IsRvR == false) return false;
+
+            return true;
+        }
     }
     
     public class PredatorBounty
@@ -241,6 +452,7 @@ namespace DOL.GS
         {
             Predator = predator;
             Prey = prey;
+            Reward = Properties.PREDATOR_BASE_REWARD;
         }
 
         public void AddReward(int contributionValue)

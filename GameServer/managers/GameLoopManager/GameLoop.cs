@@ -130,6 +130,7 @@ namespace DOL.GS
                 FrontierPortalService.Tick();
                 FrontierCashoutService.Tick();
                 AutoGroupService.Tick();
+                PredatorService.Tick();
                 DynamicQuestGenService.Tick();
                 FakePlayerService.Tick();
                 ClientService.EndTick();
