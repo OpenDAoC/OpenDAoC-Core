@@ -65,7 +65,7 @@ namespace DOL.GS.Commands
                     {
                         ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(player, eEffect.DownLevel);
                         if (bolsterEffect != null)
-                            EffectService.RequestImmediateCancelEffect(bolsterEffect);
+                            EffectService.RequestCancelEffect(bolsterEffect);
 
                         client.Player.Out.SendMessage($"Effect stopped", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                         break;
@@ -97,7 +97,7 @@ namespace DOL.GS.Commands
 
                         ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(player, eEffect.DownLevel);
                         if (bolsterEffect != null)
-                            EffectService.RequestImmediateCancelEffect(bolsterEffect);
+                            EffectService.RequestCancelEffect(bolsterEffect);
 
 
                         player.DownLevelTo = level;

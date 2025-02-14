@@ -10,6 +10,7 @@ using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
 using DOL.GS.Spells;
 using DOL.Language;
+using static DOL.GS.GameObject;
 
 namespace DOL.GS
 {
@@ -48,6 +49,12 @@ namespace DOL.GS
 
         public void Tick()
         {
+            if (Owner.ObjectState is not eObjectState.Active)
+            {
+                EntityManager.Remove(this);
+                return;
+            }
+
             SpellHandler?.Tick();
             ProcessStartSkillRequests();
 

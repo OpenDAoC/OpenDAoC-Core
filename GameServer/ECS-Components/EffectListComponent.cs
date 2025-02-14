@@ -198,7 +198,7 @@ namespace DOL.GS
                                             // Self cast Bladeturns should never be overwritten.
                                             if (existingSpell.Target is not eSpellTarget.SELF)
                                             {
-                                                EffectService.RequestImmediateCancelEffect(existingEffect);
+                                                EffectService.RequestCancelEffect(existingEffect);
                                                 addEffect = true;
                                             }
                                         }
@@ -218,7 +218,7 @@ namespace DOL.GS
                                             if (newSpell.Value * AblativeArmorSpellHandler.ValidateSpellDamage((int)newSpell.Damage) >
                                                 existingAblativeEffect.RemainingValue * AblativeArmorSpellHandler.ValidateSpellDamage((int) existingSpell.Damage))
                                             {
-                                                EffectService.RequestImmediateCancelEffect(existingEffect);
+                                                EffectService.RequestCancelEffect(existingEffect);
                                                 addEffect = true;
                                             }
 
@@ -233,7 +233,7 @@ namespace DOL.GS
                                                 || existingSpellHandler.SpellLine.KeyName is GlobalSpellsLines.Potions_Effects))
                                                 EffectService.RequestDisableEffect(existingEffect);
                                             else
-                                                EffectService.RequestImmediateCancelEffect(existingEffect);
+                                                EffectService.RequestCancelEffect(existingEffect);
 
                                             addEffect = true;
                                             break;
@@ -261,7 +261,7 @@ namespace DOL.GS
                             if (addEffect)
                             {
                                 existingGameEffects.Add(newSpellEffect);
-                                Effects.TryAdd(newSpellEffect.EffectType, existingGameEffects); // The effect type might have been removed by `RequestImmediateCancelEffect`.
+                                Effects.TryAdd(newSpellEffect.EffectType, existingGameEffects); // The effect type might have been removed by `RequestCancelEffect`.
 
                                 if (effect.EffectType is not eEffect.Pulse && effect.Icon != 0)
                                     _effectIdToEffect.TryAdd(newSpellEffect.Icon, newSpellEffect);
@@ -609,16 +609,13 @@ namespace DOL.GS
 
         public void CancelAll()
         {
-            lock (EffectsLock)
+            foreach (List<ECSGameEffect> list in Effects.Values.ToList())
             {
-                foreach (List<ECSGameEffect> list in Effects.Values.ToList())
+                for (int i = list.Count - 1; i >= 0; i--)
                 {
-                    for (int i = list.Count - 1; i >= 0; i--)
-                    {
-                        // [BT] Check AllowWhileDead.
-                        if (!list[i].AllowWhileDead)
-                            EffectService.RequestImmediateCancelEffect(list[i]);
-                    }
+                    // [BT] Check AllowWhileDead.
+                    if (!list[i].AllowWhileDead)
+                        EffectService.RequestCancelEffect(list[i]);
                 }
             }
         }

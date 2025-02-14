@@ -98,6 +98,13 @@ namespace DOL.GS
 
         public void Tick()
         {
+            if (owner.ObjectState is not eObjectState.Active)
+            {
+                attackAction.CleanUp();
+                EntityManager.Remove(this);
+                return;
+            }
+
             if (StartAttackRequested)
             {
                 StartAttackRequested = false;
@@ -2086,7 +2093,7 @@ namespace DOL.GS
 
             if (intercept != null && !stealthStyle)
             {
-                if (intercept.Source is not GamePlayer || EffectService.RequestImmediateCancelEffect(intercept))
+                if (intercept.Source is not GamePlayer || EffectService.RequestCancelEffect(intercept))
                 {
                     ad.Target = intercept.Source;
                     return eAttackResult.HitUnstyled;
@@ -2244,7 +2251,7 @@ namespace DOL.GS
                 else if (ad.IsMeleeAttack && !Util.ChanceDouble(bladeturn.SpellHandler.Caster.LevelToUse / (double) ad.Attacker.LevelToUse))
                     penetrate = true;
 
-                if (EffectService.RequestImmediateCancelEffect(bladeturn))
+                if (EffectService.RequestCancelEffect(bladeturn))
                 {
                     if (penetrate)
                         playerOwner?.Out.SendMessage(LanguageMgr.GetTranslation(playerOwner.Client.Account.Language, "GameLiving.CalculateEnemyAttackResult.BlowPenetrated"), eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);

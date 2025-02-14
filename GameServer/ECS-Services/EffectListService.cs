@@ -2,10 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Threading;
 using System.Threading.Tasks;
 using DOL.GS.PacketHandler;
 using DOL.GS.Spells;
 using ECS.Debug;
+using static DOL.GS.GameObject;
 
 namespace DOL.GS
 {
@@ -14,6 +16,7 @@ namespace DOL.GS
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
         private const string SERVICE_NAME = nameof(EffectListService);
         private static List<EffectListComponent> _list;
+        private static int _entityCount;
 
         public static void Tick()
         {
@@ -21,6 +24,10 @@ namespace DOL.GS
             Diagnostics.StartPerfCounter(SERVICE_NAME);
             _list = EntityManager.UpdateAndGetAll<EffectListComponent>(EntityManager.EntityType.EffectListComponent, out int lastValidIndex);
             Parallel.For(0, lastValidIndex + 1, TickInternal);
+
+            if (Diagnostics.CheckEntityCounts)
+                Diagnostics.PrintEntityCount(SERVICE_NAME, ref _entityCount, _list.Count);
+
             Diagnostics.StopPerfCounter(SERVICE_NAME);
         }
 
@@ -32,6 +39,9 @@ namespace DOL.GS
             {
                 if (effectListComponent?.EntityManagerId.IsSet != true)
                     return;
+
+                if (Diagnostics.CheckEntityCounts)
+                    Interlocked.Increment(ref _entityCount);
 
                 long startTick = GameLoop.GetCurrentTime();
                 HandleEffects(effectListComponent);
@@ -49,7 +59,7 @@ namespace DOL.GS
 
         private static void HandleEffects(EffectListComponent effectListComponent)
         {
-            if (effectListComponent.Effects.Count == 0)
+            if (effectListComponent.Effects.Count == 0 || effectListComponent.Owner.ObjectState is eObjectState.Deleted)
             {
                 EntityManager.Remove(effectListComponent);
                 return;
@@ -57,26 +67,26 @@ namespace DOL.GS
 
             // Pause if the owner is changing region.
             // Also includes respawning NPCs, so this relies on the reaper service ticking last, otherwise effects wouldn't be cancelled.
-            if (effectListComponent.Owner.ObjectState is GameObject.eObjectState.Inactive)
+            if (effectListComponent.Owner.ObjectState is eObjectState.Inactive)
                 return;
 
-            List<ECSGameEffect> effectsList = [];
-
-            lock (effectListComponent.EffectsLock)
+            if (!effectListComponent.Owner.IsAlive)
             {
-                foreach (var pair in effectListComponent.Effects)
-                    effectsList.AddRange(pair.Value);
+                effectListComponent.CancelAll();
+                return;
             }
 
-            foreach (ECSGameEffect effect in effectsList)
+            foreach (List<ECSGameEffect> list in effectListComponent.Effects.Values.ToList())
             {
-                // [BT] Check AllowWhileDead.
-                if (!effect.Owner.IsAlive && !effect.AllowWhileDead)
-                    EffectService.RequestCancelEffect(effect);
-                else if (effect is ECSGameAbilityEffect abilityEffect)
-                    HandleAbilityEffect(abilityEffect);
-                else if (effect is ECSGameSpellEffect spellEffect)
-                    HandleSpellEffect(spellEffect);
+                for (int i = list.Count - 1; i >= 0; i--)
+                {
+                    ECSGameEffect effect = list[i];
+
+                    if (effect is ECSGameAbilityEffect abilityEffect)
+                        HandleAbilityEffect(abilityEffect);
+                    else if (effect is ECSGameSpellEffect spellEffect)
+                        HandleSpellEffect(spellEffect);
+                }
             }
 
             static void HandleAbilityEffect(ECSGameAbilityEffect abilityEffect)
@@ -121,8 +131,12 @@ namespace DOL.GS
                     if (!ServiceUtils.ShouldTickAdjust(ref spellEffect.NextTick))
                         return;
 
-                    int radiusToCheck = spellEffect.SpellHandler.Spell.SpellType is not eSpellType.EnduranceRegenBuff ? ServerProperties.Properties.BUFF_RANGE > 0 ? ServerProperties.Properties.BUFF_RANGE : 5000 : 1500;
-                    bool isWithinRadius = spellEffect.SpellHandler.Caster.IsWithinRadius(spellEffect.Owner, radiusToCheck);
+                    ISpellHandler spellHandler = spellEffect.SpellHandler;
+                    GameLiving caster = spellHandler.Caster;
+                    GameLiving effectOwner = spellEffect.Owner;
+
+                    int radiusToCheck = spellHandler.Spell.SpellType is not eSpellType.EnduranceRegenBuff ? ServerProperties.Properties.BUFF_RANGE > 0 ? ServerProperties.Properties.BUFF_RANGE : 5000 : 1500;
+                    bool isWithinRadius = effectOwner == caster || caster.IsWithinRadius(effectOwner, radiusToCheck);
 
                     // Check if player is too far away from Caster for Concentration buff, or back in range.
                     if (!isWithinRadius)
@@ -130,8 +144,9 @@ namespace DOL.GS
                         if (!spellEffect.IsDisabled)
                         {
                             ECSGameSpellEffect disabled = null;
-                            if (spellEffect.Owner.effectListComponent.GetSpellEffects(spellEffect.EffectType).Count > 1)
-                                disabled = spellEffect.Owner.effectListComponent.GetBestDisabledSpellEffect(spellEffect.EffectType);
+
+                            if (effectOwner.effectListComponent.GetSpellEffects(spellEffect.EffectType).Count > 1)
+                                disabled = effectOwner.effectListComponent.GetBestDisabledSpellEffect(spellEffect.EffectType);
 
                             EffectService.RequestDisableEffect(spellEffect);
 
@@ -143,7 +158,7 @@ namespace DOL.GS
                     {
                         //Check if this effect is better than currently enabled effects. Enable this effect and disable other effect if true.
                         ECSGameSpellEffect enabled = null;
-                        spellEffect.Owner.effectListComponent.Effects.TryGetValue(spellEffect.EffectType, out List<ECSGameEffect> sameEffectTypeEffects);
+                        effectOwner.effectListComponent.Effects.TryGetValue(spellEffect.EffectType, out List<ECSGameEffect> sameEffectTypeEffects);
                         bool isBest = false;
 
                         if (sameEffectTypeEffects.Count == 1)
@@ -158,7 +173,7 @@ namespace DOL.GS
                                     if (!eff.IsDisabled)
                                     {
                                         enabled = eff;
-                                        isBest = spellEffect.SpellHandler.Spell.Value > eff.SpellHandler.Spell.Value;
+                                        isBest = spellHandler.Spell.Value > eff.SpellHandler.Spell.Value;
                                     }
                                 }
                             }
@@ -248,7 +263,7 @@ namespace DOL.GS
 
                         if (factor <= 0)
                         {
-                            EffectService.RequestImmediateCancelEffect(spellEffect);
+                            EffectService.RequestCancelEffect(spellEffect);
                             return;
                         }
                     }
@@ -346,7 +361,7 @@ namespace DOL.GS
                 if (effectToCancel == null)
                     return false;
 
-                EffectService.RequestImmediateCancelEffect(effectToCancel);
+                EffectService.RequestCancelEffect(effectToCancel);
                 return true;
             }
         }

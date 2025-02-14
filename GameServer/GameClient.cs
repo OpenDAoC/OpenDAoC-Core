@@ -75,7 +75,7 @@ namespace DOL.GS
                     {
                         ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(Player, eEffect.BGBolster);
                         if (bolsterEffect != null)
-                            EffectService.RequestImmediateCancelEffect(bolsterEffect);
+                            EffectService.RequestCancelEffect(bolsterEffect);
                     }
                 }
 
