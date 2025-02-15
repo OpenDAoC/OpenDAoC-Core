@@ -1,15 +1,12 @@
 ﻿using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Reflection;
 using DOL.AI.Brain;
 using DOL.Database;
-using DOL.GS;
 using DOL.GS.Housing;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using DOL.GS.Quests;
-using log4net;
 
 namespace DOL.GS
 {
@@ -24,10 +21,8 @@ namespace DOL.GS
 
         public void SendMessage(string msg, eChatType type, eChatLoc loc)
         {
-            if (log.IsDebugEnabled)
-            {
-                log.Debug(string.Format("({0}, {1}): {2}", type, loc, msg));
-            }
+            // if (log.IsDebugEnabled)
+            //     log.Debug(string.Format("({0}, {1}): {2}", type, loc, msg));
         }
 
         public void SendCustomDialog(string msg, CustomDialogResponse callback)
@@ -36,13 +31,13 @@ namespace DOL.GS
                 msg = "(null)";
             if (callback == null)
             {
-                if (log.IsDebugEnabled)
-                    log.Debug(string.Format("(info dialog): {0}", msg));
+                // if (log.IsDebugEnabled)
+                //     log.Debug(string.Format("(info dialog): {0}", msg));
             }
             else
             {
-                if (log.IsDebugEnabled)
-                    log.Debug(string.Format("Accepting dialog: {0} {1}\n\"{2}\"", callback.Target, callback.Method, msg));
+                // if (log.IsDebugEnabled)
+                //     log.Debug(string.Format("Accepting dialog: {0} {1}\n\"{2}\"", callback.Target, callback.Method, msg));
                 callback(null, 1);
             }
         }
