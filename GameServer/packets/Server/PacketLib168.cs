@@ -476,7 +476,6 @@ namespace DOL.GS.PacketHandler
 							if (ip == "any" || ip == "0.0.0.0" || ip == "127.0.0.1" || ip.StartsWith("10.13.") || ip.StartsWith("192.168."))
 								ip = ((IPEndPoint) m_gameClient.Socket.LocalEndPoint).Address.ToString();
 							pak.FillString(ip, 20);
-							//						DOLConsole.WriteLine(string.Format(" ip={3}; fromPort={1}; toPort={2}; num={4}; id={0}; region name={5}", (byte)entries[index].id, entries[index].fromPort, entries[index].toPort, entries[index].ip, num, entries[index].name));
 							index++;
 						}
 					}
@@ -667,7 +666,6 @@ namespace DOL.GS.PacketHandler
 				pak.WriteShort((ushort) playerToCreate.Z);
 				pak.WriteShort(playerToCreate.Heading);
 				pak.WriteShort(playerToCreate.Model);
-				//DOLConsole.WriteLine("send created player "+target.Player.Name+" to "+client.Player.Name+" alive="+target.Player.Alive);
 				pak.WriteByte((byte) (playerToCreate.IsAlive ? 0x1 : 0x0));
 				pak.WriteByte(0x00);
 				pak.WriteByte(GameServer.ServerRules.GetLivingRealm(m_gameClient.Player, playerToCreate));
@@ -948,7 +946,7 @@ namespace DOL.GS.PacketHandler
 				if (obj is GameDoorBase door)
 				{
 					pak.WriteByte(4);
-					pak.WriteInt((uint) door.DoorID);
+					pak.WriteInt((uint) door.DoorId);
 				}
 				else pak.WriteByte(0x00);
 				SendTCP(pak);
@@ -1271,7 +1269,6 @@ namespace DOL.GS.PacketHandler
 		public virtual void SendSpellEffectAnimation(GameObject spellCaster, GameObject spellTarget, ushort spellid,
 		                                             ushort boltTime, bool noSound, byte success)
 		{
-			//Console.WriteLine($"Spell Effect sent at {GameLoop.GameLoopTime}");
 			using (var pak = new GSTCPPacketOut(GetPacketCode(eServerPackets.SpellEffectAnimation)))
 			{
 				pak.WriteShort((ushort) spellCaster.ObjectID);
@@ -1489,7 +1486,7 @@ namespace DOL.GS.PacketHandler
 				pak.WriteShort(0x00); //data3
 				pak.WriteShort(0x00);
 				pak.WriteByte((byte) (callback == null ? 0x00 : 0x01)); //ok or yes/no response
-				pak.WriteByte(0x00); // autowrap text
+				pak.WriteByte((byte) (msg.Contains('\n') ? 0x00 : 0x01)); // autowrap text
 				if (msg.Length > 0)
 					pak.WriteString(msg, msg.Length);
 				pak.WriteByte(0x00);
@@ -1811,8 +1808,8 @@ namespace DOL.GS.PacketHandler
 		{
 			using (var pak = new GSTCPPacketOut(GetPacketCode(eServerPackets.DoorState)))
 			{
-				ushort zone = (ushort)(door.DoorID / 1000000);
-				int doorType = door.DoorID / 100000000;
+				ushort zone = (ushort)(door.DoorId / 1000000);
+				int doorType = door.DoorId / 100000000;
 				uint flag = door.Flag;
 
 				// by default give all unflagged above ground non keep doors a default sound (excluding TrialsOfAtlantis zones)
@@ -1821,7 +1818,7 @@ namespace DOL.GS.PacketHandler
 					flag = 1;
 				}
 
-				pak.WriteInt((uint)door.DoorID);
+				pak.WriteInt((uint)door.DoorId);
 				pak.WriteByte((byte)(door.State == eDoorState.Open ? 0x01 : 0x00));
 				pak.WriteByte((byte)flag);
 				pak.WriteByte(0xFF);
