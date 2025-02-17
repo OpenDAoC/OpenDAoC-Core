@@ -169,7 +169,7 @@ namespace DOL.GS.Spells
                         isCharmable = false;
                     if (charmMob is Recharger) // Item recharge NPCs
                         isCharmable = false;
-                    if (charmMob is GameEpicBoss or GameEpicNPC) // Any epic mobs or bosses
+                    if (charmMob is GameEpicBoss or GameEpicNPC or FrontierNamedMob) // Any epic mobs or bosses
                         isCharmable = false;
 
                     // If the mob's ClassType matches any of the above, it cannot be charmed
@@ -338,7 +338,7 @@ namespace DOL.GS.Spells
                 ECSPulseEffect song = EffectListService.GetPulseEffectOnTarget(Caster, Spell);
 
                 if (song != null)
-                    EffectService.RequestImmediateCancelConcEffect(song);
+                    EffectService.RequestCancelConcEffect(song);
 
                 return;
             }

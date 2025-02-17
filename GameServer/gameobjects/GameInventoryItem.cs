@@ -457,6 +457,10 @@ namespace DOL.GS
                         // buff barrel
                         WritePotionInfo(delve, AllStatsBarrel.BuffList, player.Client);
                         break;
+                    case 310510:
+                        //weak buff barrel
+                        WritePotionInfo(delve, AllStatsBarrelWeak.BuffList, player.Client);
+                        break;
                     case 31052:
                         // regen barrel
                         WritePotionInfo(delve, AllRegenBuff.RegenList, player.Client);

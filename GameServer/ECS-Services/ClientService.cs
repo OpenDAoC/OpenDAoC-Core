@@ -21,6 +21,7 @@ namespace DOL.GS
         private const int STATIC_OBJECT_UPDATE_MIN_DISTANCE = 4000;
 
         private static List<GameClient> _clients = new();
+        private static int _entityCount; // For diagnostics.
         private static SimpleDisposableLock _lock = new(LockRecursionPolicy.SupportsRecursion);
         private static int _lastValidIndex;
         private static int _clientCount;
@@ -80,6 +81,10 @@ namespace DOL.GS
             GameLoop.CurrentServiceTick = SERVICE_NAME;
             Diagnostics.StartPerfCounter(SERVICE_NAME);
             Parallel.For(0, _lastValidIndex + 1, EndTickInternal);
+
+            if (Diagnostics.CheckEntityCounts)
+                Diagnostics.PrintEntityCount(SERVICE_NAME, ref _entityCount, _clients.Count);
+
             Diagnostics.StopPerfCounter(SERVICE_NAME);
         }
 
@@ -95,7 +100,6 @@ namespace DOL.GS
                 switch (client.ClientState)
                 {
                     case GameClient.eClientState.NotConnected:
-                    case GameClient.eClientState.Linkdead:
                     case GameClient.eClientState.Connecting:
                     case GameClient.eClientState.CharScreen:
                     case GameClient.eClientState.WorldEnter:
@@ -121,15 +125,9 @@ namespace DOL.GS
                             break;
 
                         if (ServiceUtils.ShouldTick(player.LastWorldUpdate + Properties.WORLD_PLAYER_UPDATE_INTERVAL))
-                        {
-                            long startTick = GameLoop.GetCurrentTime();
                             UpdateWorld(player);
-                            long stopTick = GameLoop.GetCurrentTime();
 
-                            if (stopTick - startTick > 25)
-                                log.Warn($"Long {SERVICE_NAME}.{nameof(UpdateWorld)} for {player.Name}({player.ObjectID}) Time: {stopTick - startTick}ms");
-                        }
-
+                        player.effectListComponent.Tick();
                         player.movementComponent.Tick();
                         break;
                     }
@@ -149,6 +147,9 @@ namespace DOL.GS
 
             if (client?.EntityManagerId.IsSet != true)
                 return;
+
+            if (Diagnostics.CheckEntityCounts)
+                Interlocked.Increment(ref _entityCount);
 
             try
             {
@@ -178,7 +179,7 @@ namespace DOL.GS
             client.Receive();
             long stopTick = GameLoop.GetCurrentTime();
 
-            if (stopTick - startTick > 25)
+            if (stopTick - startTick > Diagnostics.LongTickThreshold)
                 log.Warn($"Long {SERVICE_NAME}.{nameof(Receive)} for {client.Account?.Name}({client.SessionID}) Time: {stopTick - startTick}ms");
         }
 
@@ -188,7 +189,7 @@ namespace DOL.GS
             client.PacketProcessor?.SendPendingPackets();
             long stopTick = GameLoop.GetCurrentTime();
 
-            if (stopTick - startTick > 25)
+            if (stopTick - startTick > Diagnostics.LongTickThreshold)
                 log.Warn($"Long {SERVICE_NAME}.{nameof(Send)} for {client.Account.Name}({client.SessionID}) Time: {stopTick - startTick}ms");
         }
 
@@ -690,7 +691,7 @@ namespace DOL.GS
                 if (log.IsInfoEnabled)
                     log.Info($"Ping timeout on client. Disconnecting. ({client})");
 
-                GameServer.Instance.Disconnect(client);
+                client.Disconnect();
             }
         }
 
@@ -701,7 +702,7 @@ namespace DOL.GS
                 if (log.IsWarnEnabled)
                     log.Warn($"Hard timeout on client. Disconnecting. ({client})");
 
-                GameServer.Instance.Disconnect(client);
+                client.Disconnect();
             }
         }
 
@@ -729,7 +730,7 @@ namespace DOL.GS
             player.LastWorldUpdate = GameLoop.GameLoopTime;
             long stopTick = GameLoop.GetCurrentTime();
 
-            if (stopTick - startTick > 25)
+            if (stopTick - startTick > Diagnostics.LongTickThreshold)
                 log.Warn($"Long {SERVICE_NAME}.{nameof(UpdateWorld)} for {player.Name}({player.ObjectID}) Time: {stopTick - startTick}ms");
         }
 

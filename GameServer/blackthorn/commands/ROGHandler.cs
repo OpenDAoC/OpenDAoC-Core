@@ -46,7 +46,7 @@ namespace DOL.GS.Commands
     public class GetRogCmd : AbstractCommandHandler, ICommandHandler
     {
 
-        private static ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         public void OnCommand(GameClient client, string[] args)
         {

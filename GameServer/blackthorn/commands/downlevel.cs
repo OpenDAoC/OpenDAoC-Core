@@ -43,7 +43,7 @@ namespace DOL.GS.Commands
         )]
     public class DownLevelCommandHandler : AbstractCommandHandler, ICommandHandler
     {
-        private static readonly log4net.ILog log = log4net.LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         public void OnCommand(GameClient client, string[] args)
         {
@@ -65,7 +65,7 @@ namespace DOL.GS.Commands
                     {
                         ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(player, eEffect.DownLevel);
                         if (bolsterEffect != null)
-                            EffectService.RequestImmediateCancelEffect(bolsterEffect);
+                            EffectService.RequestCancelEffect(bolsterEffect);
 
                         client.Player.Out.SendMessage($"Effect stopped", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                         break;
@@ -97,7 +97,7 @@ namespace DOL.GS.Commands
 
                         ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(player, eEffect.DownLevel);
                         if (bolsterEffect != null)
-                            EffectService.RequestImmediateCancelEffect(bolsterEffect);
+                            EffectService.RequestCancelEffect(bolsterEffect);
 
 
                         player.DownLevelTo = level;

@@ -5592,7 +5592,7 @@ namespace DOL.GS
                 if (spell.InstrumentRequirement != 0)
                 {
                     Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.SwitchWeapon.SpellCancelled"), eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
-                    EffectService.RequestImmediateCancelConcEffect(EffectListService.GetPulseEffectOnTarget(this, spell));
+                    EffectService.RequestCancelConcEffect(EffectListService.GetPulseEffectOnTarget(this, spell));
                 }
             }
 
@@ -7378,8 +7378,8 @@ namespace DOL.GS
                                 if (effects != null)
                                     effects.Cancel(false);
 
-                                if (effect != null)
-                                    EffectService.RequestImmediateCancelEffect(effect);
+                            if (effect != null)
+                                EffectService.RequestCancelEffect(effect);
 
                                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.WhistleMount"), eChatType.CT_Emote, eChatLoc.CL_SystemWindow);
                                 m_whistleMountTimer = new(this, new ECSGameTimer.ECSTimerCallback(WhistleMountTimerCallback), 5000);
@@ -7597,22 +7597,43 @@ namespace DOL.GS
                                                 {
                                                     spellHandler.SendEffectAnimation(this, 0, false, 1);
                                                 }
-                                            } else if (spell.ID == 31051 && HasSubsistenceActive)// special handling for subsistence
+                                            } else if ((spell.ID is 31051 or 310510) && HasSubsistenceActive)// special handling for subsistence
                                             {
-                                                foreach (var subsistencebuff in AllStatsBarrel.BuffList)
+                                                if (spell.ID == 31051)
                                                 {
-                                                    var existingEffect = effectListComponent.GetSpellEffects().FirstOrDefault(x => x.SpellHandler.Spell.ID == subsistencebuff);
-                                                    if (existingEffect != null)
+                                                    foreach (var subsistencebuff in AllStatsBarrel.BuffList)
                                                     {
-                                                        existingEffect.Duration = Math.Min(1200000 + existingEffect.Duration, 1800000); // 30 minute cap
-                                                        existingEffect.ExpireTick = existingEffect.Duration + GameLoop.GameLoopTime;
-                                                        effectListComponent.RequestPlayerUpdate(EffectService.PlayerUpdate.ICONS);
-                                                        if (existingEffect.SpellHandler is SpellHandler spellHandler)
+                                                        var existingEffect = effectListComponent.GetSpellEffects().FirstOrDefault(x => x.SpellHandler.Spell.ID == subsistencebuff);
+                                                        if (existingEffect != null)
                                                         {
-                                                            spellHandler.SendEffectAnimation(this, 0, false, 1);
+                                                            existingEffect.Duration = Math.Min(1200000 + existingEffect.Duration, 1800000); // 30 minute cap
+                                                            existingEffect.ExpireTick = existingEffect.Duration + GameLoop.GameLoopTime;
+                                                            effectListComponent.RequestPlayerUpdate(EffectService.PlayerUpdate.ICONS);
+                                                            if (existingEffect.SpellHandler is SpellHandler spellHandler)
+                                                            {
+                                                                spellHandler.SendEffectAnimation(this, 0, false, 1);
+                                                            }
                                                         }
                                                     }
                                                 }
+                                                else if (spell.ID == 310510)
+                                                {
+                                                    foreach (var subsistencebuff in AllStatsBarrelWeak.BuffList)
+                                                    {
+                                                        var existingEffect = effectListComponent.GetSpellEffects().FirstOrDefault(x => x.SpellHandler.Spell.ID == subsistencebuff);
+                                                        if (existingEffect != null)
+                                                        {
+                                                            existingEffect.Duration = Math.Min(1200000 + existingEffect.Duration, 1800000); // 30 minute cap
+                                                            existingEffect.ExpireTick = existingEffect.Duration + GameLoop.GameLoopTime;
+                                                            effectListComponent.RequestPlayerUpdate(EffectService.PlayerUpdate.ICONS);
+                                                            if (existingEffect.SpellHandler is SpellHandler spellHandler)
+                                                            {
+                                                                spellHandler.SendEffectAnimation(this, 0, false, 1);
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                                
                                             }
                                             else
                                             {
@@ -9450,7 +9471,7 @@ namespace DOL.GS
             else
             {
                 if (effectListComponent.ContainsEffectForEffectType(eEffect.Sprint))
-                    EffectService.RequestImmediateCancelEffect(EffectListService.GetEffectOnTarget(this, eEffect.Sprint), false);
+                    EffectService.RequestCancelEffect(EffectListService.GetEffectOnTarget(this, eEffect.Sprint), false);
                 return false;
             }
         }
@@ -9926,6 +9947,13 @@ namespace DOL.GS
                         62188, //dex/qui
                         62187, //acuity
                         31051, //all-cast buff
+                        621830, //weak strength
+                        621840, //weak con
+                        621850, //weak dex
+                        621860, //weak str/con
+                        621870, //weak acuity
+                        621880, //weak dex/qui
+                        310510, //weak all-cast buff
                     };
                 }
                 
@@ -11826,7 +11854,7 @@ namespace DOL.GS
                 return;
             }
 
-            EffectService.RequestImmediateCancelEffect(EffectListService.GetEffectOnTarget(this, eEffect.Stealth));
+            EffectService.RequestCancelEffect(EffectListService.GetEffectOnTarget(this, eEffect.Stealth));
         }
 
         public override void OnMaxSpeedChange()
@@ -13049,7 +13077,9 @@ namespace DOL.GS
             }
             catch (Exception e)
             {
-                Console.WriteLine($"Caught exception when trying to set controlled pet brain: {e}");
+                if (log.IsErrorEnabled)
+                    log.Error(e);
+
                 return false;
             }
         }

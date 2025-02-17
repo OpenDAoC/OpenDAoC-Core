@@ -1,7 +1,6 @@
 ﻿using System;
 using DOL.Database;
 using DOL.GS.Styles;
-using static DOL.GS.GameObject;
 
 namespace DOL.GS
 {
@@ -138,12 +137,6 @@ namespace DOL.GS
 
         private bool ShouldTick()
         {
-            if (_owner.ObjectState != eObjectState.Active)
-            {
-                CleanUp();
-                return false;
-            }
-
             return _owner.ActiveWeaponSlot != eActiveWeaponSlot.Distance
                 ? ServiceUtils.ShouldTickAdjust(ref _nextMeleeTick)
                 : ServiceUtils.ShouldTickAdjust(ref _nextRangedTick);
@@ -378,12 +371,10 @@ namespace DOL.GS
             if (CheckInterruptTimer())
                 return false;
 
-            // Need to find a way to not have to call 'AttackSpeed' again.
-            _interval = AttackComponent.AttackSpeed(_weapon);
             _owner.rangeAttackComponent.AttackStartTime = GameLoop.GameLoopTime;
             _owner.rangeAttackComponent.RangedAttackState = eRangedAttackState.Aim;
 
-            if (_owner.rangeAttackComponent.RangedAttackType != eRangedAttackType.Long)
+            if (_owner.rangeAttackComponent.RangedAttackType is not eRangedAttackType.Long)
             {
                 _owner.rangeAttackComponent.RangedAttackType = eRangedAttackType.Normal;
 
@@ -395,6 +386,9 @@ namespace DOL.GS
                     _owner.rangeAttackComponent.RangedAttackType = eRangedAttackType.Long;
             }
 
+            // Must be done after changing `RangedAttackType`.
+            _interval = AttackComponent.AttackSpeed(_weapon);
+
             // The 'stance' parameter appears to be used to tell whether or not the animation should be held, and doesn't seem to be related to the weapon speed.
             foreach (GamePlayer player in _owner.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
                 player.Out.SendCombatAnimation(_owner, null, (ushort) (_weapon != null ? _weapon.Model : 0), 0x00, player.Out.BowPrepare, 0x1A, 0x00, 0x00);
@@ -402,7 +396,7 @@ namespace DOL.GS
             return true;
         }
 
-        protected virtual void CleanUp()
+        public virtual void CleanUp()
         {
             LastAttackData = null;
             _target = null;

@@ -11,9 +11,6 @@ namespace DOL.GS
 {
 	public class WorldMarketExplorerBasic : GameNPC
 	{
-		private static new readonly log4net.ILog log = log4net.LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
-
-
         public override bool WhisperReceive(GameLiving source, string text)
         {
             if (base.WhisperReceive(source, text))

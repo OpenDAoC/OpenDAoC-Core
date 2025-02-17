@@ -11,7 +11,7 @@ namespace DOL.GS
 {
     public class PatternLootGen : LootGeneratorBase
     {
-        private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         public static List<DbItemTemplate> CommonPatterns = new List<DbItemTemplate>();
         public static List<DbItemTemplate> RarePatterns = new List<DbItemTemplate>();
         public static List<DbItemTemplate> ExceptionalPatterns = new List<DbItemTemplate>();

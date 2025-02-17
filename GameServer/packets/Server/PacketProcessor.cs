@@ -7,6 +7,7 @@ using System.Reflection;
 using System.Threading;
 using DOL.GS.ServerProperties;
 using DOL.Network;
+using ECS.Debug;
 using static DOL.GS.GameClient;
 
 namespace DOL.GS.PacketHandler
@@ -192,7 +193,12 @@ namespace DOL.GS.PacketHandler
 
             try
             {
+                long startTick = GameLoop.GetCurrentTime();
                 packetHandler.HandlePacket(_client, packet);
+                long stopTick = GameLoop.GetCurrentTime();
+
+                if (stopTick - startTick > Diagnostics.LongTickThreshold)
+                    log.Warn($"Long {nameof(PacketProcessor)}.{nameof(ProcessInboundPacket)} (code: 0x{packet.ID:X}) for {_client.Player?.Name}({_client.Player?.ObjectID}) Time: {stopTick - startTick}ms");
             }
             catch (Exception e)
             {
@@ -387,7 +393,7 @@ namespace DOL.GS.PacketHandler
                     {
                         _tcpSendArgs.SetBuffer(0, _tcpSendBufferPosition);
 
-                        if (_client.Socket.SendAsync(_tcpSendArgs))
+                        if (_client.SendAsync(_tcpSendArgs))
                             GetAvailableTcpSendArgs();
 
                         _tcpSendBufferPosition = 0;

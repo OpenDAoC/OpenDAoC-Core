@@ -33,7 +33,7 @@ namespace DOL.GS.SkillHandler
         /// <summary>
         /// Defines a logger for this class.
         /// </summary>
-        private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
 
 
@@ -68,7 +68,7 @@ namespace DOL.GS.SkillHandler
             //}
             ECSGameEffect bolster = EffectListService.GetEffectOnTarget(player, eEffect.BGBolster);
             if (bolster != null)
-                EffectService.RequestImmediateCancelEffect(bolster);
+                EffectService.RequestCancelEffect(bolster);
 
 
             //new BerserkEffect().Start(player);

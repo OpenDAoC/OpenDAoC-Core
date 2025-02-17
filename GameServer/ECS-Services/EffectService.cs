@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Threading;
 using System.Threading.Tasks;
 using DOL.Database;
 using DOL.GS.Effects;
@@ -17,6 +18,7 @@ namespace DOL.GS
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
         private const string SERVICE_NAME = nameof(EffectService);
         private static List<ECSGameEffect> _list;
+        private static int _entityCount;
 
         public static void Tick()
         {
@@ -24,6 +26,10 @@ namespace DOL.GS
             Diagnostics.StartPerfCounter(SERVICE_NAME);
             _list = EntityManager.UpdateAndGetAll<ECSGameEffect>(EntityManager.EntityType.Effect, out int lastValidIndex);
             Parallel.For(0, lastValidIndex + 1, TickInternal);
+
+            if (Diagnostics.CheckEntityCounts)
+                Diagnostics.PrintEntityCount(SERVICE_NAME, ref _entityCount, _list.Count);
+
             Diagnostics.StopPerfCounter(SERVICE_NAME);
         }
 
@@ -36,18 +42,21 @@ namespace DOL.GS
                 if (effect?.EntityManagerId.IsSet != true)
                     return;
 
+                if (Diagnostics.CheckEntityCounts)
+                    Interlocked.Increment(ref _entityCount);
+
                 long startTick = GameLoop.GetCurrentTime();
 
                 if (effect.CancelEffect || effect.IsDisabled)
                     HandleCancelEffect(effect);
                 else
-                    HandlePropertyModification(effect);
+                    HandleStartEffect(effect);
 
                 EntityManager.Remove(effect);
 
                 long stopTick = GameLoop.GetCurrentTime();
 
-                if (stopTick - startTick > 25)
+                if (stopTick - startTick > Diagnostics.LongTickThreshold)
                     log.Warn($"Long {SERVICE_NAME}.{nameof(Tick)} for Effect: {effect}  Owner: {effect.OwnerName} Time: {stopTick - startTick}ms");
             }
             catch (Exception e)
@@ -56,24 +65,29 @@ namespace DOL.GS
             }
         }
 
-        private static void HandlePropertyModification(ECSGameEffect e)
+        private static void HandleStartEffect(ECSGameEffect effect)
         {
-            if (e.Owner == null)
+            if (effect.Owner == null)
                 return;
 
-            EffectListComponent effectList = e.Owner.effectListComponent;
+            EffectListComponent effectListComponent = effect.Owner.effectListComponent;
 
-            if (effectList == null)
+            if (effectListComponent == null)
                 return;
 
-            // Early out if we're trying to add an effect that is already present.
-            if (!effectList.AddEffect(e))
-                return;
+            effectListComponent.AddEffect(effect);
         }
 
         private static bool HandleCancelEffect(ECSGameEffect effect)
         {
+            if (effect.Owner == null)
+                return false;
+
             EffectListComponent effectListComponent = effect.Owner.effectListComponent;
+
+            if (effectListComponent == null)
+                return false;
+
             return effectListComponent.RemoveEffect(effect);
         }
 
@@ -84,103 +98,69 @@ namespace DOL.GS
             player.Out.SendConcentrationList();
         }
 
-        /// <summary>
-        /// Immediately cancels an ECSGameEffect.
-        /// </summary>
-        public static void RequestCancelEffect(ECSGameEffect effect, bool playerCanceled = false)
+        public static bool RequestCancelEffect(ECSGameEffect effect, bool playerCanceled = false)
         {
-            if (effect is null)
-                return;
+            if (effect == null)
+                return false;
 
-            if (effect is QuickCastECSGameEffect quickCast)
+            if (effect.CancelEffect)
+                return false;
+
+            lock (effect.CancelLock)
             {
-                quickCast.Cancel(true);
-                return;
+                if (effect.CancelEffect)
+                    return false;
+
+                // Player can't remove negative effect or Effect in Immunity State
+                if (playerCanceled && ((!effect.HasPositiveEffect) || effect is ECSImmunityEffect))
+                {
+                    if (effect.Owner is GamePlayer player)
+                        player.Out.SendMessage(LanguageMgr.GetTranslation((effect.Owner as GamePlayer).Client, "Effects.GameSpellEffect.CantRemoveEffect"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+                    return false;
+                }
+
+                effect.CancelEffect = true;
+                effect.ExpireTick = GameLoop.GameLoopTime - 1;
+                EntityManager.Add(effect);
+                return true;
             }
+        }
 
-            // Player can't remove negative effect or Effect in Immunity State
-            if (playerCanceled && ((!effect.HasPositiveEffect) || effect is ECSImmunityEffect))
-            {
-                if (effect.Owner is GamePlayer player)
-                    player.Out.SendMessage(LanguageMgr.GetTranslation((effect.Owner as GamePlayer).Client, "Effects.GameSpellEffect.CantRemoveEffect"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+        public static bool RequestCancelConcEffect(IConcentrationEffect concEffect, bool playerCanceled = false)
+        {
+            return concEffect is ECSGameSpellEffect effect && RequestCancelEffect(effect, playerCanceled);
+        }
 
+        public static void RequestStartEffect(ECSGameEffect effect)
+        {
+            if (effect == null)
                 return;
-            }
 
-            effect.CancelEffect = true;
-            effect.ExpireTick = GameLoop.GameLoopTime - 1;
             EntityManager.Add(effect);
         }
 
-        /// <summary>
-        /// Immediately cancels an ECSGameSpellEffect (as a IConcentrationEffect).
-        /// </summary>
-        public static void RequestCancelConcEffect(IConcentrationEffect concEffect, bool playerCanceled = false)
-        {
-            if (concEffect is ECSGameSpellEffect effect)
-                RequestCancelEffect(effect, playerCanceled);
-        }
-
-        /// <summary>
-        /// Immediately removes an ECSGameEffect.
-        /// </summary>
-        public static bool RequestImmediateCancelEffect(ECSGameEffect effect, bool playerCanceled = false)
-        {
-            if (effect is null)
-                return false;
-
-            // Player can't remove negative effect or Effect in Immunity State
-            if (playerCanceled && ((!effect.HasPositiveEffect) || effect is ECSImmunityEffect))
-            {
-                if (effect.Owner is GamePlayer player)
-                    player.Out.SendMessage(LanguageMgr.GetTranslation((effect.Owner as GamePlayer).Client, "Effects.GameSpellEffect.CantRemoveEffect"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-
-                return false;
-            }
-
-            // playerCanceled param isn't used but it's there in case we eventually want to...
-            effect.CancelEffect = true;
-            effect.ExpireTick = GameLoop.GameLoopTime - 1;
-            return HandleCancelEffect(effect);
-        }
-
-        /// <summary>
-        /// Immediately removes an ECSGameEffect (as a IConcentrationEffect).
-        /// </summary>
-        public static bool RequestImmediateCancelConcEffect(IConcentrationEffect concEffect, bool playerCanceled = false)
-        {
-            return concEffect is ECSGameSpellEffect effect && RequestImmediateCancelEffect(effect, playerCanceled);
-        }
-
-        /// <summary>
-        /// Immediately starts an ECSGameEffect.
-        /// </summary>
-        public static void RequestStartEffect(ECSGameEffect effect)
-        {
-            HandlePropertyModification(effect);
-        }
-
-        /// <summary>
-        /// Immediately disables an ECSGameEffect.
-        /// </summary>
         public static void RequestDisableEffect(ECSGameEffect effect)
         {
+            if (effect == null)
+                return;
+
             effect.IsDisabled = true;
             effect.RenewEffect = false;
             HandleCancelEffect(effect);
         }
 
-        /// <summary>
-        /// Immediately enables a previously disabled ECSGameEffect.
-        /// </summary>
         public static void RequestEnableEffect(ECSGameEffect effect)
         {
+            if (effect == null)
+                return;
+
             if (!effect.IsDisabled)
                 return;
 
             effect.IsDisabled = false;
             effect.RenewEffect = true;
-            HandlePropertyModification(effect);
+            HandleStartEffect(effect);
         }
 
         public static void SendSpellAnimation(ECSGameSpellEffect e)
@@ -436,7 +416,6 @@ namespace DOL.GS
                     return eEffect.BodyEnergySpiritDebuff;
 
                 default:
-                    Console.WriteLine($"Unable to map effect for ECSGameEffect! {spell}");
                     return eEffect.Unknown;
             }
         }
@@ -633,7 +612,6 @@ namespace DOL.GS
                     return list;
 
                 default:
-                    //Console.WriteLine($"Unable to find property mapping for: {e}");
                     return list;
             }
         }

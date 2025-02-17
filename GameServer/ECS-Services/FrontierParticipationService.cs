@@ -12,7 +12,7 @@ namespace DOL.GS
 {
     public class FrontierParticipationService
     {
-        private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         private const string SERVICE_NAME = nameof(FrontierParticipationService);
         private static long lastAwardTick = 0;
 

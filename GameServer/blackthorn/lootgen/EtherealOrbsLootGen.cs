@@ -12,10 +12,6 @@ namespace DOL.GS
 {
     public class EtherealOrbsLootGen : LootGeneratorBase
     {
-        /// </summary>
-        private static readonly ILog log = LogManager.GetLogger(
-            MethodBase.GetCurrentMethod().DeclaringType
-        );
         public static List<DbItemTemplate> Orbs = new List<DbItemTemplate>();
 
         [ScriptLoadedEvent]

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <nlog xmlns="http://www.nlog-project.org/schemas/NLog.xsd" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" throwConfigExceptions="true" throwExceptions="true">
 	<variable name="logDirectory" value="./logs" />
-	
+
 	<targets>
 		<!-- Console -->
 		<target name="console" xsi:type="ColoredConsole"
@@ -51,7 +51,7 @@
 			maxArchiveDays="7" />
 		<target name="gmActionFile" xsi:type="File"
 			layout="${date:format=MM/dd HH\:mm\:ss} | ${message}}"
-			fileName="${logDirectory}/gm-action.log" 
+			fileName="${logDirectory}/gm-action.log"
 			keepFileOpen="true"
 			cleanupFileName="false"
 			archiveFileName="${logDirectory}/gm-action.{#}.log"
@@ -89,7 +89,19 @@
 			archiveDateFormat="yyyy-MM-dd"
 			archiveAboveSize="104857600"
 			archiveEvery="Day" />
-		
+
+		<target xsi:type="File"
+				name="structuredFile"
+				fileName="${logDirectory}/structured.json">
+			<layout xsi:type="JsonLayout">
+				<attribute name="timestamp" layout="${longdate:universalTime=true}" />
+				<attribute name="level" layout="${level:upperCase=true}"/>
+				<attribute name="logger" layout="${logger}" />
+				<attribute name="message" layout="${message}" />
+				<attribute name="exception" layout="${exception:format=tostring}" />
+			</layout>
+		</target>
+
 		<!-- Black Hole -->
 		<target name="blackHole"
 			xsi:type="Null" />
@@ -139,7 +151,7 @@
 			maxlevel="Debug"
 			writeTo="blackHole"
 			final="true" />
-		
+
 		<!-- Global Loggers -->
 		<logger name="*"
 			minLevel="Debug"
@@ -153,5 +165,8 @@
 		<logger name="*"
 			Level="Error"
 			writeTo="errorFile" />
+		<logger name="*"
+			minlevel="Debug"
+			writeTo="structuredFile" />
 	</rules>
 </nlog>

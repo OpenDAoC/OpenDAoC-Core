@@ -478,7 +478,7 @@ namespace DOL.GS.Spells
 			{
 				ECSPulseEffect effect = EffectListService.GetPulseEffectOnTarget(m_caster, m_spell);
 
-				if (EffectService.RequestImmediateCancelConcEffect(effect))
+				if (EffectService.RequestCancelConcEffect(effect))
 				{
 					if (m_spell.InstrumentRequirement == 0)
 						MessageToCaster("You cancel your effect.", eChatType.CT_Spell);
@@ -780,32 +780,8 @@ namespace DOL.GS.Spells
 				return false;
 			}
 
-			if (playerCaster != null && m_spell.Concentration > 0)
-			{
-				if (m_caster.Concentration < m_spell.Concentration)
-				{
-					if (!quiet)
-						MessageToCaster("This spell requires " + m_spell.Concentration + " concentration points to cast!", eChatType.CT_SpellResisted);
-
-					return false;
-				}
-
-				var maxConc = MAX_CONC_SPELLS;
-
-				//self buff charge IDs should not count against conc cap
-				maxConc += playerCaster.effectListComponent.ConcentrationEffects.Count(concentrationEffect =>
-				{
-					return concentrationEffect.SpellHandler?.Spell?.ID != null && playerCaster.StatBuffChargeIDs.Contains(concentrationEffect.SpellHandler.Spell.ID);
-				});
-
-				if (m_caster.effectListComponent.ConcentrationEffects.Count >= maxConc)
-				{
-					if (!quiet)
-						MessageToCaster($"You can only cast up to {MAX_CONC_SPELLS} simultaneous concentration spells!", eChatType.CT_SpellResisted);
-
-					return false;
-				}
-			}
+			if (!CheckConcentrationCost(quiet))
+				return false;
 
 			// Cancel engage if user starts attack
 			if (m_caster.IsEngaging)
@@ -821,6 +797,39 @@ namespace DOL.GS.Spells
 
 			if (Caster is NecromancerPet necromancerPet && necromancerPet.Brain is NecromancerPetBrain necromancerPetBrain)
 				necromancerPetBrain.OnPetBeginCast(Spell, SpellLine);
+
+			return true;
+		}
+
+		public bool CheckConcentrationCost(bool quiet)
+		{
+			if (m_spell.Concentration == 0 || Caster is not GamePlayer playerCaster)
+				return true;
+
+			if (m_caster.Concentration < m_spell.Concentration)
+			{
+				if (!quiet)
+					MessageToCaster($"This spell requires {m_spell.Concentration} concentration points to cast!", eChatType.CT_SpellResisted);
+
+				return false;
+			}
+
+			int maxConc = MAX_CONC_SPELLS;
+
+			// Self buff charge IDs should not count against conc cap
+			maxConc += playerCaster.effectListComponent.ConcentrationEffects.Count(concentrationEffect =>
+			{
+				// [BT] Changed to StatBuffChargeIDs
+				return concentrationEffect.SpellHandler?.Spell?.ID != null && playerCaster.StatBuffChargeIDs.Contains(concentrationEffect.SpellHandler.Spell.ID);
+			});
+
+			if (m_caster.effectListComponent.ConcentrationEffects.Count >= maxConc)
+			{
+				if (!quiet)
+					MessageToCaster($"You can only cast up to {MAX_CONC_SPELLS} simultaneous concentration spells!", eChatType.CT_SpellResisted);
+
+				return false;
+			}
 
 			return true;
 		}
@@ -993,25 +1002,6 @@ namespace DOL.GS.Spells
 					MessageToCaster("You don't have enough power to cast that!", eChatType.CT_SpellResisted);
 
 				return false;
-			}
-
-			if (m_caster is GamePlayer && m_spell.Concentration > 0)
-			{
-				if (m_caster.Concentration < m_spell.Concentration)
-				{
-					if (verbose)
-						MessageToCaster("This spell requires " + m_spell.Concentration + " concentration points to cast!", eChatType.CT_SpellResisted);
-
-					return false;
-				}
-
-				if (m_caster.effectListComponent.ConcentrationEffects.Count >= MAX_CONC_SPELLS)
-				{
-					if (verbose)
-						MessageToCaster($"You can only cast up to {MAX_CONC_SPELLS} simultaneous concentration spells!", eChatType.CT_SpellResisted);
-
-					return false;
-				}
 			}
 
 			Caster.castingComponent.OnSpellCast(Spell);
@@ -1434,7 +1424,7 @@ namespace DOL.GS.Spells
 					IEnumerable<ECSPulseEffect> effects = m_caster.effectListComponent.GetAllPulseEffects().Where(x => !PulseSpellGroupsIgnoringOtherPulseSpells.Contains(x.SpellHandler.Spell.Group));
 
 					foreach (ECSPulseEffect effect in effects)
-						EffectService.RequestImmediateCancelConcEffect(effect);
+						EffectService.RequestCancelConcEffect(effect);
 				}
 
 				// Prevent `EffectListService` from pulsing flute mez, since it won't handle it correctly.
@@ -2463,17 +2453,18 @@ namespace DOL.GS.Spells
 				hitChance += Math.Max(0, target.attackComponent.Attackers.Count - 1) * Properties.MISSRATE_REDUCTION_PER_ATTACKERS;
 			}
 
-			if (m_caster.effectListComponent.ContainsEffectForEffectType(eEffect.PiercingMagic))
-			{
-				ECSGameEffect effect = m_caster.effectListComponent.GetSpellEffects().FirstOrDefault(e => e.EffectType == eEffect.PiercingMagic);
+			GameLiving casterToUse = playerCaster ?? m_caster;
+			List<ECSGameEffect> effects = casterToUse.effectListComponent.GetAllEffects();
+			ECSGameEffect piercingMagic = effects.FirstOrDefault(e => e.EffectType is eEffect.PiercingMagic);
 
-				if (effect != null)
-					hitChance += effect.SpellHandler.Spell.Value;
-			}
+			if (piercingMagic != null)
+				hitChance += piercingMagic.SpellHandler.Spell.Value;
 
-			AtlasOF_MajesticWill raMagesticWill = m_caster.GetAbility<AtlasOF_MajesticWill>();
-			if (raMagesticWill != null)
-				hitChance += raMagesticWill.GetAmountForLevel(raMagesticWill.Level);
+			// [BT] Use RA directly instead of effect (passive).
+			AtlasOF_MajesticWill majesticWill = casterToUse.GetAbility<AtlasOF_MajesticWill>();
+
+			if (majesticWill != null)
+				hitChance += majesticWill.GetAmountForLevel(majesticWill.Level);
 
 			return hitChance;
 		}
@@ -2655,7 +2646,7 @@ namespace DOL.GS.Spells
 				if (!pulseSpell.SpellHandler.Spell.IsFocus)
 					continue;
 
-				if (EffectService.RequestImmediateCancelEffect(pulseSpell))
+				if (EffectService.RequestCancelEffect(pulseSpell))
 					cancelled = true;
 			}
 

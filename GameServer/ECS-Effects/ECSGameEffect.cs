@@ -1,5 +1,5 @@
-using System;
 using System.Collections.Generic;
+using System.Threading;
 using DOL.Database;
 using DOL.GS.Spells;
 
@@ -43,6 +43,7 @@ namespace DOL.GS
         public long NextTick;
         public int PreviousPosition = -1;
         public bool AllowWhileDead;
+        public readonly Lock CancelLock = new();
         public EntityManagerId EntityManagerId { get; set; } = new(EntityManager.EntityType.Effect);
         public ISpellHandler SpellHandler { get; protected set; }
 

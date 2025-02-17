@@ -24,7 +24,7 @@ namespace DOL.GS
 {
     public class DeprecDynamicQuestGenService
     {
-        private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         private const string SERVICE_NAME = nameof(DeprecDynamicQuestGenService);
         private static long lastTick = 0;
 

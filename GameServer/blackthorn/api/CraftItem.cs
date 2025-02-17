@@ -15,7 +15,7 @@ namespace DOL.GS
 {
     public class CraftItem
     {
-        private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         public static async Task Handle(HttpContext c)
         {
             using var reader = new StreamReader(c.Request.Body);
@@ -34,7 +34,7 @@ namespace DOL.GS
 
             CraftItemDto dto = JsonConvert.DeserializeObject<CraftItemDto>(body);
 
-            log.Info($"API CreateMacroDto CraftItem");
+            //log.Info($"API CreateMacroDto CraftItem");
             if (dto.count <= 0 || (dto.id == 0 && string.IsNullOrEmpty(dto.id_nb)))
             {
                 await c.Response.WriteAsJsonAsync(new

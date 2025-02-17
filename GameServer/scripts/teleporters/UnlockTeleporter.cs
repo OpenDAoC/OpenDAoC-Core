@@ -189,67 +189,67 @@ namespace DOL.GS.Scripts
                     : "\nThe Tir na Nog teleport location is currently locked. Would you like to port to [Tir na Nog] to activate this location?",
 
                 //alb
-                "Castle Sauvage" => $"\n[Castle Sauvage] in Cammelot Hills ({GetGoldCostForLocation(btplayer, location)}g)",
-                "Snowdonia Fortress" => $"[Snowdonia Fortress] in Black Mtns. North ({GetGoldCostForLocation(btplayer, location)}g)",
+                "Castle Sauvage" => $"\n[Castle Sauvage] in Cammelot Hills ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Snowdonia Fortress" => $"[Snowdonia Fortress] in Black Mtns. North ({GetSilverCostForLocation(btplayer, location)}s)",
                 "Camelot" => housingUnlocked
-                    ? $"\n[Camelot] our glorious capital ({GetGoldCostForLocation(btplayer, location)}g)"
-                    : $"\n[Camelot] our glorious capital ({GetGoldCostForLocation(btplayer, location)}g),\nThe Housing teleport location is currently locked. Would you like to port to the [Entrance] of Housing to activate this location?",
-                "Cotswold Village" => $"\n[Cotswold Village] in Camelot Hills ({GetGoldCostForLocation(btplayer, location)}g)",
-                "Prydwen Keep" => $"[Prydwen Keep] in Camelot Hills ({GetGoldCostForLocation(btplayer, location)}g)",
-                "Ludlow Village" => $"[Ludlow Village] in Black Mountains South ({GetGoldCostForLocation(btplayer, location)}g)",
-                "Humberton" => $"[Humberton] in Black Mountains South ({GetGoldCostForLocation(btplayer, location)}g)",
-                "Adribard's Retreat" => $"[Adribard's Retreat] in Avalon Marsh ({GetGoldCostForLocation(btplayer, location)}g)",
-                "Campacorentin Station" => $"[Campacorentin Station] in Campacorentin Forest ({GetGoldCostForLocation(btplayer, location)}g)",
-                "Swanton Keep" => $"\n[Swanton Keep] in Black Mountains North ({GetGoldCostForLocation(btplayer, location)}g)",
-                "West Downs" => $"[West Downs] in Salisbury Plains ({GetGoldCostForLocation(btplayer, location)}g)",
-                "Caer Ulfwych" => $"[Caer Ulfwych] in Campacorentin Forest ({GetGoldCostForLocation(btplayer, location)}g)",
-                "Avalon Marsh" => $"[Avalon Marsh] wharf ({GetGoldCostForLocation(btplayer, location)}g)",
-                "Caer Witrin" => $"[Caer Witrin] in Avalon Marsh ({GetGoldCostForLocation(btplayer, location)}g)",
-                "Cornwall Station" => $"[Cornwall Station] in Cornwall ({GetGoldCostForLocation(btplayer, location)}g)",
-                "Yarley's Farm" => $"[Yarley's Farm] in Cornwall ({GetGoldCostForLocation(btplayer, location)}g)",
-                "Llyn Barfog Encampment" => $"[Llyn Barfog Encampment] in Llyn Barfog ({GetGoldCostForLocation(btplayer, location)}g)",
+                    ? $"\n[Camelot] our glorious capital ({GetSilverCostForLocation(btplayer, location)}s)"
+                    : $"\n[Camelot] our glorious capital ({GetSilverCostForLocation(btplayer, location)}s),\nThe Housing teleport location is currently locked. Would you like to port to the [Entrance] of Housing to activate this location?",
+                "Cotswold Village" => $"\n[Cotswold Village] in Camelot Hills ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Prydwen Keep" => $"[Prydwen Keep] in Camelot Hills ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Ludlow Village" => $"[Ludlow Village] in Black Mountains South ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Humberton" => $"[Humberton] in Black Mountains South ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Adribard's Retreat" => $"[Adribard's Retreat] in Avalon Marsh ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Campacorentin Station" => $"[Campacorentin Station] in Campacorentin Forest ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Swanton Keep" => $"\n[Swanton Keep] in Black Mountains North ({GetSilverCostForLocation(btplayer, location)}s)",
+                "West Downs" => $"[West Downs] in Salisbury Plains ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Caer Ulfwych" => $"[Caer Ulfwych] in Campacorentin Forest ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Avalon Marsh" => $"[Avalon Marsh] wharf ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Caer Witrin" => $"[Caer Witrin] in Avalon Marsh ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Cornwall Station" => $"[Cornwall Station] in Cornwall ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Yarley's Farm" => $"[Yarley's Farm] in Cornwall ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Llyn Barfog Encampment" => $"[Llyn Barfog Encampment] in Llyn Barfog ({GetSilverCostForLocation(btplayer, location)}s)",
                 
                 //mid
-                "Svasud Faste" => $"\n[Svasud Faste] in Vale of Mularn ({GetGoldCostForLocation(btplayer, location)}g)",
-                "Vindsaul Faste" => $"[Vindsaul Faste] in West Svealand ({GetGoldCostForLocation(btplayer, location)}g)",
+                "Svasud Faste" => $"\n[Svasud Faste] in Vale of Mularn ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Vindsaul Faste" => $"[Vindsaul Faste] in West Svealand ({GetSilverCostForLocation(btplayer, location)}s)",
                 "Jordheim" => housingUnlocked
-                    ? $"\n[Jordheim] our glorious city ({GetGoldCostForLocation(btplayer, location)}g)"
-                    : $"\n[Jordheim] our glorious city ({GetGoldCostForLocation(btplayer, location)}g),\nThe Housing teleport location is currently locked. Would you like to port to the [Entrance] of Housing to activate this location?",
-                "Mularn" => $"\n[Mularn] in Vale of Mularn ({GetGoldCostForLocation(btplayer, location)}g)",
-                "Vasudheim" => $"[Vasudheim] in East Svealand ({GetGoldCostForLocation(btplayer, location)}g)",
-                "Fort Atla" => $"[Fort Atla] in Gotar ({GetGoldCostForLocation(btplayer, location)}g)",
-                "Galplen" => $"[Galplen] in Myrkwood Forest ({GetGoldCostForLocation(btplayer, location)}g)",
-                "Haggerfel" => $"\n[Haggerfel] in Vale of Mularn ({GetGoldCostForLocation(btplayer, location)}g)",
-                "Fort Veldon" => $"[Fort Veldon] in Vale of Mularn ({GetGoldCostForLocation(btplayer, location)}g)",
-                "Audliten" => $"[Audliten] in East Svealand ({GetGoldCostForLocation(btplayer, location)}g)",
-                "Raumarik Encampment" => $"[Raumarik Encampment] in West Svealand ({GetGoldCostForLocation(btplayer, location)}g)",
-                "Huginfell" => $"[Huginfell] in West Svealand ({GetGoldCostForLocation(btplayer, location)}g)",
-                "Nalliten" => $"[Nalliten] in Gotar ({GetGoldCostForLocation(btplayer, location)}g)",
-                "Gna Faste" => $"[Gna Faste] in Myrkwood Forest ({GetGoldCostForLocation(btplayer, location)}g)",
-                "West Skona" => $"[West Skona] in Skona Ravine ({GetGoldCostForLocation(btplayer, location)}g)",
-                "Vanern Swamp Encampment" => $"[Vanern Swamp Encampment] in Vanern Swamp ({GetGoldCostForLocation(btplayer, location)}g)",
+                    ? $"\n[Jordheim] our glorious city ({GetSilverCostForLocation(btplayer, location)}s)"
+                    : $"\n[Jordheim] our glorious city ({GetSilverCostForLocation(btplayer, location)}s),\nThe Housing teleport location is currently locked. Would you like to port to the [Entrance] of Housing to activate this location?",
+                "Mularn" => $"\n[Mularn] in Vale of Mularn ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Vasudheim" => $"[Vasudheim] in East Svealand ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Fort Atla" => $"[Fort Atla] in Gotar ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Galplen" => $"[Galplen] in Myrkwood Forest ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Haggerfel" => $"\n[Haggerfel] in Vale of Mularn ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Fort Veldon" => $"[Fort Veldon] in Vale of Mularn ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Audliten" => $"[Audliten] in East Svealand ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Raumarik Encampment" => $"[Raumarik Encampment] in West Svealand ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Huginfell" => $"[Huginfell] in West Svealand ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Nalliten" => $"[Nalliten] in Gotar ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Gna Faste" => $"[Gna Faste] in Myrkwood Forest ({GetSilverCostForLocation(btplayer, location)}s)",
+                "West Skona" => $"[West Skona] in Skona Ravine ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Vanern Swamp Encampment" => $"[Vanern Swamp Encampment] in Vanern Swamp ({GetSilverCostForLocation(btplayer, location)}s)",
                 
                 //hib
-                "Druim Ligen" => $"\n[Druim Ligen] in Connacht ({GetGoldCostForLocation(btplayer, location)}g)",
-                "Druim Cain" => $"[Druim Cain] in Valley of Bri Leith ({GetGoldCostForLocation(btplayer, location)}g)",
+                "Druim Ligen" => $"\n[Druim Ligen] in Connacht ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Druim Cain" => $"[Druim Cain] in Valley of Bri Leith ({GetSilverCostForLocation(btplayer, location)}s)",
                 "Tir na Nog" => housingUnlocked
-                    ? $"\n[Tir na Nog] our glorious capital ({GetGoldCostForLocation(btplayer, location)}g)"
-                    : $"\n[Tir na Nog] our glorious capital ({GetGoldCostForLocation(btplayer, location)}g),\nThe Housing teleport location is currently locked. Would you like to port to the [Entrance] of Housing to activate this location?",
-                "Mag Mell" => $"\n[Mag Mell] in Lough Derg ({GetGoldCostForLocation(btplayer, location)}g)",
-                "Ardee" => $"[Ardee] in Connacht ({GetGoldCostForLocation(btplayer, location)}g)",
-                "Howth" => $"[Howth] in Silvermine Mountains ({GetGoldCostForLocation(btplayer, location)}g)",
-                "Connla" => $"[Connla] in Shannon Estuary ({GetGoldCostForLocation(btplayer, location)}g)",
-                "Shannon Estuary" => $"\n[Shannon Estuary] watchtower ({GetGoldCostForLocation(btplayer, location)}g)",
-                "Basar" => $"[Basar] in Connacht ({GetGoldCostForLocation(btplayer, location)}g)",
-                "Tir Urphost" => $"[Tir Urphost] in Cliffs of Moher ({GetGoldCostForLocation(btplayer, location)}g)",
-                "Tir na mBeo" => $"[Tir na mBeo] in Lough Derg ({GetGoldCostForLocation(btplayer, location)}g)",
-                "Mardagh" => $"[Mardagh] in Lough Derg ({GetGoldCostForLocation(btplayer, location)}g)",
-                "Ardagh" => $"[Ardagh] in Silvermine Mountains ({GetGoldCostForLocation(btplayer, location)}g)",
-                "Brynach" => $"[Brynach] in Valley of Bri Leith ({GetGoldCostForLocation(btplayer, location)}g)",
-                "Cursed Forest Encampment" => $"[Cursed Forest Encampment] in Valley of Bri Leith ({GetGoldCostForLocation(btplayer, location)}g)",
-                "Innis Carthaig" => $"[Innis Carthaig] in Lough Gur ({GetGoldCostForLocation(btplayer, location)}g)",
-                "Culraid" => $"[Culraid] in Lough Gur ({GetGoldCostForLocation(btplayer, location)}g)",
-                "Siopa" => $"[Siopa] in Bog of Cullen ({GetGoldCostForLocation(btplayer, location)}g)",
+                    ? $"\n[Tir na Nog] our glorious capital ({GetSilverCostForLocation(btplayer, location)}s)"
+                    : $"\n[Tir na Nog] our glorious capital ({GetSilverCostForLocation(btplayer, location)}s),\nThe Housing teleport location is currently locked. Would you like to port to the [Entrance] of Housing to activate this location?",
+                "Mag Mell" => $"\n[Mag Mell] in Lough Derg ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Ardee" => $"[Ardee] in Connacht ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Howth" => $"[Howth] in Silvermine Mountains ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Connla" => $"[Connla] in Shannon Estuary ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Shannon Estuary" => $"\n[Shannon Estuary] watchtower ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Basar" => $"[Basar] in Connacht ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Tir Urphost" => $"[Tir Urphost] in Cliffs of Moher ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Tir na mBeo" => $"[Tir na mBeo] in Lough Derg ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Mardagh" => $"[Mardagh] in Lough Derg ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Ardagh" => $"[Ardagh] in Silvermine Mountains ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Brynach" => $"[Brynach] in Valley of Bri Leith ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Cursed Forest Encampment" => $"[Cursed Forest Encampment] in Valley of Bri Leith ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Innis Carthaig" => $"[Innis Carthaig] in Lough Gur ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Culraid" => $"[Culraid] in Lough Gur ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Siopa" => $"[Siopa] in Bog of Cullen ({GetSilverCostForLocation(btplayer, location)}s)",
                 
                 _ => location
             };
@@ -1146,7 +1146,6 @@ namespace DOL.GS.Scripts
                 return;
             }
             
-            Console.WriteLine($"Checking money for {destination.TeleportID}");
             if(!CheckMoney(btPlayer, destination))
                 return;
             
@@ -1161,10 +1160,10 @@ namespace DOL.GS.Scripts
         
         private bool CheckMoney(BTPlayer player, DbTeleport destination)
         {
-            var teleportPrice = GetGoldCostForLocation(player, destination.TeleportID);
+            var teleportPrice = GetSilverCostForLocation(player, destination.TeleportID);
             
-            Console.WriteLine($"Teleport price for {destination.TeleportID} is {teleportPrice*10000} | Player has {player.GetCurrentMoney()} gold.");
-            if (player.GetCurrentMoney() < teleportPrice*10000)
+            Console.WriteLine($"Teleport price for {destination.TeleportID} is {teleportPrice*100} | Player has {player.GetCurrentMoney()} gold.");
+            if (player.GetCurrentMoney() < teleportPrice*100)
             {
                 player.Out.SendMessage("You don't have enough money to teleport.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return false;
@@ -1173,7 +1172,7 @@ namespace DOL.GS.Scripts
             return true;
         }
         
-        public static int GetGoldCostForLocation(BTPlayer player, string location)
+        public static int GetSilverCostForLocation(BTPlayer player, string location)
         {
             if(IsMainCity(location) || IsPrimaryBorderKeep(location) || IsMainTown(location))
                 return player.Level;
@@ -1224,9 +1223,9 @@ namespace DOL.GS.Scripts
                 portalHandler.StartSpell(player);
                 if (player is BTPlayer btp)
                 {
-                    var teleportPrice = GetGoldCostForLocation(btp, destination.TeleportID);
-                    player.RemoveMoney(teleportPrice * 10000);
-                    player.Out.SendMessage($"You have been charged {teleportPrice} gold for the teleport.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    var teleportPrice = GetSilverCostForLocation(btp, destination.TeleportID);
+                    player.RemoveMoney(teleportPrice * 100);
+                    player.Out.SendMessage($"You have been charged {teleportPrice} silver for the teleport.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 }
                
                 return;

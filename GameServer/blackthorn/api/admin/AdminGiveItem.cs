@@ -15,7 +15,7 @@ namespace DOL.GS
 {
     public class AdminGiveItem
     {
-        private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         static Dictionary<string, object> cache = new();
         public static async Task Handle(HttpContext c)
