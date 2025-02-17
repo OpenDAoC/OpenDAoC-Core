@@ -456,11 +456,11 @@ namespace DOL.GS
     
             // Calculate damage proportions using the same logic as AbstractServerRules
             double predatorDamagePercent = prey.XPGainers.TryGetValue(predator, out double predatorDamage) 
-                ? predatorDamage / prey.XPGainers.Values.Sum()
+                ? predatorDamage / prey.XPGainers.Values.Sum() * (1 - (double)predator.Health / predator.MaxHealth)
                 : 0;
     
             double preyDamagePercent = predator.XPGainers.TryGetValue(prey, out double preyDamage)
-                ? preyDamage / predator.XPGainers.Values.Sum()
+                ? preyDamage / predator.XPGainers.Values.Sum() * (1 - (double)prey.Health / prey.MaxHealth)
                 : 0;
 
             string locationMessage = $"{prey.CurrentZone.Description}";
