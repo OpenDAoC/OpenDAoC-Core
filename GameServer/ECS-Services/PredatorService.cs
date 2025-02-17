@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
 using log4net;
@@ -15,16 +16,20 @@ namespace DOL.GS
         private static readonly List<PredatorBounty> _bounties = new();
         public static Dictionary<GamePlayer, long> PlayersOnCooldown = new();
         public static Dictionary<GamePlayer, long> HunterMessagingCooldowns = new();
+        public static Dictionary<GamePlayer, long> OutOfBoundsTracking = new();
+        public static Dictionary<GamePlayer, long> OutOfBoundsMessagingCooldowns = new();
         private static long lastMatchTick = 0;
         private static long lastResetTick = 0;
-        private static long messagingCooldown = 45;
-        
+        private static long lastBoundsCheck = 0;
+        private static long preyTrackMessageCooldown = 45;
+        private static long outofBoundsMessageCooldown = 10;
+        private static long boundsCheckInterval = 5;
 
         public static void Tick()
         {
             long currentTime = GameLoop.GameLoopTime;
 
-            if (lastMatchTick + 30000 <= currentTime) // 30 seconds
+            if (lastMatchTick + Properties.PREDATOR_MATCH_INTERVAL * 1000 <= currentTime) // seconds
             {
                 try
                 {
@@ -38,7 +43,7 @@ namespace DOL.GS
                 lastMatchTick = currentTime;
             }
 
-            if (lastResetTick + Properties.PREDATOR_RESET_INTERVAL * 60000 <= currentTime) // 30 minutes
+            if (lastResetTick + Properties.PREDATOR_RESET_INTERVAL * 60000 <= currentTime) // minutes
             {
                 try
                 {
@@ -51,18 +56,68 @@ namespace DOL.GS
                 lastResetTick = currentTime;
             }
 
+            var bountiesToRemove = new List<PredatorBounty>();
+
             foreach (var bounty in _bounties)
             {
-                if (!HunterMessagingCooldowns.ContainsKey(bounty.Predator))
+                try
                 {
-                    HunterMessagingCooldowns.Add(bounty.Predator, 0);
+                    if (!HunterMessagingCooldowns.ContainsKey(bounty.Predator))
+                        HunterMessagingCooldowns.Add(bounty.Predator, 0);
+
+                    if (HunterMessagingCooldowns[bounty.Predator] + preyTrackMessageCooldown * 1000 <= currentTime)
+                    {
+                        BroadcastPreyMessage(bounty.Predator);
+                        HunterMessagingCooldowns[bounty.Predator] = currentTime + (Util.Random(2000) - 1000);
+                    }
+
+                    if (lastBoundsCheck + boundsCheckInterval * 1000 <= currentTime)
+                    {
+                        if (!IsPlayerValid(bounty.Predator) || IsPlayerOutOfBounds(bounty.Predator))
+                        {
+                            TimeSpan timeLeft = TimeSpan.FromMilliseconds(
+                                Properties.PREDATOR_OUT_OF_BOUNDS_TIMEOUT * 1000 -
+                                (currentTime - OutOfBoundsTracking.GetValueOrDefault(bounty.Predator, currentTime))
+                            );
+
+                            if (timeLeft.TotalMilliseconds <= 0)
+                            {
+                                // Time has expired, remove player and add to cooldown
+                                bounty.Predator.Out.SendMessage(
+                                    "You have strayed from the hunting grounds for too long. Your connection to nature's primal forces fades.",
+                                    eChatType.CT_Important,
+                                    eChatLoc.CL_SystemWindow);
+
+                                PlayersOnCooldown[bounty.Predator] = currentTime;
+                                OutOfBoundsTracking.Remove(bounty.Predator);
+                                OutOfBoundsMessagingCooldowns.Remove(bounty.Predator);
+                                bountiesToRemove.Add(bounty);
+                            }
+                            else if (OutOfBoundsMessagingCooldowns.GetValueOrDefault(bounty.Predator, 0) + outofBoundsMessageCooldown * 1000 <= currentTime)
+                            {
+                                OutOfBoundsTracking[bounty.Predator] = OutOfBoundsTracking.GetValueOrDefault(bounty.Predator, currentTime);
+                                SendOutOfBoundsMessage(bounty.Predator, timeLeft);
+                                OutOfBoundsMessagingCooldowns[bounty.Predator] = currentTime;
+                            }
+                        }
+                    }
                 }
-                
-                if (HunterMessagingCooldowns[bounty.Predator] + messagingCooldown * 1000 <= currentTime)
+                catch (Exception e)
                 {
-                    BroadcastPreyMessage(bounty.Predator);
-                    HunterMessagingCooldowns[bounty.Predator] = currentTime + (Util.Random(2000) - 1000);
+                    log.Error($"Error when trying to message hunter: {e}");
                 }
+
+                // Helper method to format and send the message
+                static void SendOutOfBoundsMessage(GamePlayer player, TimeSpan timeLeft)
+                {
+                    string message = $"You are out of bounds. You have {timeLeft.Minutes}m {timeLeft.Seconds}s to return to the hunt.";
+                    player.Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                }
+            }
+
+            foreach (var bounty in bountiesToRemove)
+            {
+                RemovePlayer(bounty.Predator);
             }
         }
 
@@ -495,6 +550,27 @@ namespace DOL.GS
             if (!player.Client.IsPlaying) return false;
 
             return true;
+        }
+
+        private static bool IsPlayerOutOfBounds(GamePlayer player)
+        {
+            AbstractArea area = player.CurrentZone.GetAreasOfSpot(player.X, player.Y, player.Z)
+                .FirstOrDefault() as AbstractArea;
+
+            //if user is not in an RvR zone, or is in DF
+            if ((!player.CurrentZone.IsRvR
+                 && area is not {Description: "Druim Ligen"})
+                || player.CurrentZone.ID == 249)
+                return true;
+            
+            // Check if player is near a friendly keep
+            foreach (AbstractGameKeep keep in GameServer.KeepManager.GetKeepsOfRegion(player.CurrentRegionID))
+            {
+                if (keep.Realm == player.Realm && player.GetDistanceTo(new Point3D(keep.X, keep.Y, keep.Z))< 3000)
+                    return true;
+            }
+            
+            return false;
         }
         
         public static string GetCardinalDirection(ushort heading)
