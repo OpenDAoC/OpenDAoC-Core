@@ -4160,7 +4160,7 @@ namespace DOL.GS
         /// </summary>
         public void GainRealmPoints(long amount, bool modify, bool sendMessage)
         {
-            GainRealmPoints(amount, modify, true, true);
+            GainRealmPoints(amount, modify, sendMessage, true);
         }
 
         /// <summary>
