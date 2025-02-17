@@ -2453,17 +2453,18 @@ namespace DOL.GS.Spells
 				hitChance += Math.Max(0, target.attackComponent.Attackers.Count - 1) * Properties.MISSRATE_REDUCTION_PER_ATTACKERS;
 			}
 
-			if (m_caster.effectListComponent.ContainsEffectForEffectType(eEffect.PiercingMagic))
-			{
-				ECSGameEffect effect = m_caster.effectListComponent.GetSpellEffects().FirstOrDefault(e => e.EffectType == eEffect.PiercingMagic);
+			GameLiving casterToUse = playerCaster ?? m_caster;
+			List<ECSGameEffect> effects = casterToUse.effectListComponent.GetAllEffects();
+			ECSGameEffect piercingMagic = effects.FirstOrDefault(e => e.EffectType is eEffect.PiercingMagic);
 
-				if (effect != null)
-					hitChance += effect.SpellHandler.Spell.Value;
-			}
+			if (piercingMagic != null)
+				hitChance += piercingMagic.SpellHandler.Spell.Value;
 
-			AtlasOF_MajesticWill raMagesticWill = m_caster.GetAbility<AtlasOF_MajesticWill>();
-			if (raMagesticWill != null)
-				hitChance += raMagesticWill.GetAmountForLevel(raMagesticWill.Level);
+			// [BT] Use RA directly instead of effect (passive).
+			AtlasOF_MajesticWill majesticWill = casterToUse.GetAbility<AtlasOF_MajesticWill>();
+
+			if (majesticWill != null)
+				hitChance += majesticWill.GetAmountForLevel(majesticWill.Level);
 
 			return hitChance;
 		}
