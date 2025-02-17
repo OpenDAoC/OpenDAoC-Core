@@ -2092,20 +2092,15 @@ namespace DOL.GS.ServerRules
                         FrontierParticipationService.PlayerKillsPlayer(b, killedPlayer as BTPlayer); //register rvr participation
                 }
                 
-                // Check if killer was the predator hunting this prey
                 if (killer is GamePlayer p)
                 {
-                    var bounty = PredatorService.GetBountyForPredator(p);
-                    if (bounty?.Prey == killedPlayer)
-                        PredatorService.OnPreyKilled(bounty, p);
-                }
-                
-                // Check if killer was being hunted by the player they killed
-                if (killer is GamePlayer p2)
-                {
-                    var hunterBounty = PredatorService.GetBountyForPredator(killedPlayer);
-                    if (hunterBounty?.Prey == p2)
-                        PredatorService.OnPreyKilled(hunterBounty, p2);
+                    var killerBounty = PredatorService.GetBountyForPredator(p);
+                    var deadBounty = PredatorService.GetBountyForPredator(killedPlayer);
+
+                    if (deadBounty.Prey == p && killerBounty.Prey != killedPlayer)
+                        PredatorService.PreyKillsPredator(deadBounty);
+                    else if(killerBounty.Prey == killedPlayer)
+                        PredatorService.PredatorKillsPrey(killerBounty);
                 }
             }
         }
