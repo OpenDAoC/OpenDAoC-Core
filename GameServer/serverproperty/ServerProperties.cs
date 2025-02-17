@@ -2692,13 +2692,20 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "group_size_xp_bonus", "Group bonus values for different member counts (1,2,3,4,5,6,7,8)", "0.5,0.35,0.20,0.10,0.05,0.025,0.01,0.01")]
         public static string GROUP_SIZE_XP_BONUS;
 
-        //TODO: come back here to fix these
+        [ServerProperty("predator", "predator_abuse_timeout", "How long in minutes before a disqualified player can rejoin the hunt", 5)]
         public static int PREDATOR_ABUSE_TIMEOUT;
-        public static int OUT_OF_BOUNDS_TIMEOUT;
-        public static int PREDATOR_REWARD_MULTIPLIER;
-        public static int PREDATOR_RESET_INTERVAL = 3;
-        public static int PREDATOR_MATCH_INTERVAL = 1;
-        public static int PREDATOR_BASE_REWARD = 500;
+        
+        [ServerProperty("predator", "predator_out_of_bounds_timeout", "How long in seconds a player can remain out of bounds before being disqualified", 30)]
+        public static int PREDATOR_OUT_OF_BOUNDS_TIMEOUT;
+        
+        [ServerProperty("predator", "predator_reset_interval", "How long in minutes between full matchmaking resets", 30)]
+        public static int PREDATOR_RESET_INTERVAL;
+
+        [ServerProperty("predator", "predator_match_interval", "How long in seconds between predator matchmaking ticks", 30)]
+        public static int PREDATOR_MATCH_INTERVAL;
+
+        [ServerProperty("predator", "predator_base_reward", "How many RPs to award as base value", 750)]
+        public static int PREDATOR_BASE_REWARD;
         
         #region RANDOM OBJECT GENERATION
 
