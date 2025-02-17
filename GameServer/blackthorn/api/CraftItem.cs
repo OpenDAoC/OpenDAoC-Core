@@ -34,7 +34,7 @@ namespace DOL.GS
 
             CraftItemDto dto = JsonConvert.DeserializeObject<CraftItemDto>(body);
 
-            log.Info($"API CreateMacroDto CraftItem");
+            //log.Info($"API CreateMacroDto CraftItem");
             if (dto.count <= 0 || (dto.id == 0 && string.IsNullOrEmpty(dto.id_nb)))
             {
                 await c.Response.WriteAsJsonAsync(new

@@ -34,7 +34,7 @@ namespace DOL.GS
 
             SalvageItemsDto dto = JsonConvert.DeserializeObject<SalvageItemsDto>(body);
 
-            log.Info($"API CreateMacroDto SalvageItemsDto {dto.objectIds.Count} objectIds");
+            //log.Info($"API CreateMacroDto SalvageItemsDto {dto.objectIds.Count} objectIds");
             if (dto.objectIds.Count <= 0)
             {
                 await c.Response.WriteAsJsonAsync(new
