@@ -4,26 +4,29 @@ using System.Linq;
 using System.Reflection;
 using System.Threading;
 using DOL.AI.Brain;
+using DOL.GS.PacketHandler;
 using DOL.GS.Spells;
+using ECS.Debug;
 
 namespace DOL.GS
 {
     // Component for holding persistent effects on the player.
-    public class EffectListComponent : IManagedEntity
+    public class EffectListComponent
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
         private int _lastUpdateEffectsCount;
         private int _usedConcentration;
         private Dictionary<int, ECSGameEffect> _effectIdToEffect = [];
+        private EffectService.PlayerUpdate _requestedPlayerUpdates;
+        private readonly Lock _playerUpdatesLock = new();
+        private readonly Lock _startStopEffectLock = new();
 
         public GameLiving Owner { get; }
-        public EntityManagerId EntityManagerId { get; set; } = new(EntityManager.EntityType.EffectListComponent);
         public Dictionary<eEffect, List<ECSGameEffect>> Effects { get; } = [];
         public readonly Lock EffectsLock = new();
         public List<ECSGameSpellEffect> ConcentrationEffects { get; } = new List<ECSGameSpellEffect>(20);
         public readonly Lock ConcentrationEffectsLock = new();
-        public EffectService.PlayerUpdate RequestedPlayerUpdates { get; private set; }
         public int UsedConcentration => Interlocked.CompareExchange(ref _usedConcentration, 0, 0);
 
         public EffectListComponent(GameLiving owner)
@@ -31,30 +34,66 @@ namespace DOL.GS
             Owner = owner;
         }
 
-        public bool AddEffect(ECSGameEffect effect)
+        public void Tick()
         {
-            lock (EffectsLock)
+            long startTick = GameLoop.GetCurrentTime();
+
+            if (Effects.Count != 0)
             {
-                if (AddEffectInternal(effect))
+                if (!Owner.IsAlive)
+                    CancelAll();
+                else
                 {
-                    OnEffectAdded(effect);
-                    return true;
+                    foreach (List<ECSGameEffect> list in Effects.Values.ToList())
+                    {
+                        for (int i = list.Count - 1; i >= 0; i--)
+                            TickEffect(list[i]);
+                    }
                 }
             }
 
-            OnEffectNotAdded(effect);
-            return false;
+            SendPlayerUpdates();
+            long stopTick = GameLoop.GetCurrentTime();
 
-            bool AddEffectInternal(ECSGameEffect effect)
+            if (stopTick - startTick > Diagnostics.LongTickThreshold)
+                log.Warn($"Long {nameof(EffectListComponent)}.{nameof(Tick)} for {Owner.Name}({Owner.ObjectID}) Time: {stopTick - startTick}ms");
+        }
+
+        public bool AddEffect(ECSGameEffect effect)
+        {
+            bool success;
+            ECSGameEffect effectToStop; // Effect to stop before adding the new one. Used when refreshing an effect.
+
+            lock (EffectsLock)
             {
+                success = AddEffectInternal(effect, out effectToStop);
+            }
+
+            if (effectToStop != null)
+                StopEffect(effectToStop);
+
+            if (success)
+            {
+                OnEffectAdded(effect);
+                return true;
+            }
+            else
+            {
+                OnEffectNotAdded(effect);
+                return false;
+            }
+
+            bool AddEffectInternal(ECSGameEffect effect, out ECSGameEffect effectToStop)
+            {
+                effectToStop = null;
+
                 try
                 {
                     // Dead owners don't get effects
                     if (!Owner.IsAlive && !effect.AllowWhileDead) // [BT] Unknown
                         return false;
 
-                    EntityManager.Add(this);
-
+                    // [BT] Allow effects from abilities to be disabled.
                     if (effect is ECSGameAbilityEffect newAbilityEffect)
                     {
                         if (Effects.TryGetValue(effect.EffectType, out List<ECSGameEffect> existingEffects))
@@ -83,7 +122,9 @@ namespace DOL.GS
                         return true;
                     }
 
-                    if (effect is ECSGameSpellEffect newSpellEffect && Effects.TryGetValue(effect.EffectType, out List<ECSGameEffect> existingGameEffects))
+                    ECSGameSpellEffect newSpellEffect = effect as ECSGameSpellEffect;
+
+                    if (newSpellEffect != null && Effects.TryGetValue(effect.EffectType, out List<ECSGameEffect> existingGameEffects))
                     {
                         ISpellHandler newSpellHandler = newSpellEffect.SpellHandler;
                         Spell newSpell = newSpellHandler.Spell;
@@ -115,7 +156,7 @@ namespace DOL.GS
                                         if (newSpell.IsPulsing)
                                             newSpellEffect.RenewEffect = true;
 
-                                        // Always stop the current effect and let the new one be started by 'EffectService.HandlePropertyModification()'.
+                                        // Most of the time, we want to stop the current effect and let the new one be started normally but silently.
                                         // Not calling `OnStopEffect` on the current effect and `OnStartEffect` on the new effect means some initialization may not be performed.
                                         // To give some examples:
                                         // * Effectiveness changes from resurrection illness expiring.
@@ -124,16 +165,20 @@ namespace DOL.GS
                                         // This doesn't work will pulsing charm spells, and it's probably safer to exclude every pulsing spell for now.
                                         // This should also ignore effects currently disabled, or being reenabled.
                                         // `IsDisabled` is set to false before this is called, so both need to be checked.
-                                        if (!existingEffect.IsDisabled && !newSpellEffect.RenewEffect)
+                                        if ((!existingEffect.IsDisabled && !newSpellEffect.RenewEffect) ||
+                                            existingSpell.SpellType is eSpellType.SpeedDecrease or eSpellType.UnbreakableSpeedDecrease)
                                         {
+                                            effectToStop = existingEffect;
                                             existingEffect.IsSilent = true;
-                                            existingEffect.OnStopEffect();
                                             newSpellEffect.IsSilent = true;
                                         }
+                                        else
+                                        {
+                                            newSpellEffect.IsDisabled = existingEffect.IsDisabled;
+                                            newSpellEffect.IsBuffActive = existingEffect.IsBuffActive;
+                                            newSpellEffect.PreviousPosition = GetAllEffects().IndexOf(existingEffect);
+                                        }
 
-                                        newSpellEffect.IsDisabled = existingEffect.IsDisabled;
-                                        newSpellEffect.IsBuffActive = existingEffect.IsBuffActive;
-                                        newSpellEffect.PreviousPosition = GetAllEffects().IndexOf(existingEffect);
                                         Effects[newSpellEffect.EffectType][i] = newSpellEffect;
                                         _effectIdToEffect[newSpellEffect.Icon] = newSpellEffect;
                                     }
@@ -254,28 +299,39 @@ namespace DOL.GS
                                 }
                             }
 
-                            // No overwriteable effects found that match new spell effect, so add it!
+                            // No overwritable effects found that match new spell effect, so add it.
                             if (!foundIsOverwritableEffect)
                                 addEffect = true;
 
-                            if (addEffect)
-                            {
-                                existingGameEffects.Add(newSpellEffect);
-                                Effects.TryAdd(newSpellEffect.EffectType, existingGameEffects); // The effect type might have been removed by `RequestCancelEffect`.
+                            if (!addEffect)
+                                return false;
 
-                                if (effect.EffectType is not eEffect.Pulse && effect.Icon != 0)
-                                    _effectIdToEffect.TryAdd(newSpellEffect.Icon, newSpellEffect);
+                            if (!HandleConcentration(newSpellEffect))
+                                return false;
 
-                                return true;
-                            }
+                            existingGameEffects.Add(newSpellEffect);
+                            Effects.TryAdd(newSpellEffect.EffectType, existingGameEffects); // The effect type might have been removed by `RequestImmediateCancelEffect`.
+
+                            if (effect.EffectType is not eEffect.Pulse && effect.Icon != 0)
+                                _effectIdToEffect.TryAdd(newSpellEffect.Icon, newSpellEffect);
+
+                            return true;
                         }
 
                         return false;
                     }
                     else if (Effects.TryGetValue(effect.EffectType, out List<ECSGameEffect> existingEffects))
+                    {
+                        if (!HandleConcentration(newSpellEffect))
+                            return false;
+
                         existingEffects.Add(effect);
+                    }
                     else
                     {
+                        if (!HandleConcentration(newSpellEffect))
+                            return false;
+
                         Effects.Add(effect.EffectType, [effect]);
 
                         if (effect.EffectType is not eEffect.Pulse && effect.Icon != 0)
@@ -291,48 +347,57 @@ namespace DOL.GS
 
                     return false;
                 }
+
+                bool HandleConcentration(ECSGameSpellEffect spellEffect)
+                {
+                    if (spellEffect == null)
+                        return true;
+
+                    if (!spellEffect.ShouldBeAddedToConcentrationList() || spellEffect.RenewEffect)
+                        return true;
+
+                    ISpellHandler spellHandler = spellEffect.SpellHandler;
+
+                    if (!spellHandler.CheckConcentrationCost(false))
+                        return false;
+
+                    GameLiving caster = spellHandler.Caster;
+
+                    if (caster == null)
+                        return true;
+
+                    EffectListComponent casterEffectListComponent = caster.effectListComponent;
+                    casterEffectListComponent.AddUsedConcentration(spellHandler.Spell.Concentration);
+
+                    lock (casterEffectListComponent.ConcentrationEffectsLock)
+                    {
+                        casterEffectListComponent.ConcentrationEffects.Add(spellEffect);
+                    }
+
+                    casterEffectListComponent.RequestPlayerUpdate(EffectService.PlayerUpdate.CONCENTRATION);
+                    return true;
+                }
             }
 
             void OnEffectAdded(ECSGameEffect effect)
             {
                 try
                 {
-                    RequestedPlayerUpdates |= EffectService.GetPlayerUpdateFromEffect(effect.EffectType);
+                    RequestPlayerUpdate(EffectService.GetPlayerUpdateFromEffect(effect.EffectType));
 
                     if (effect is not ECSGameSpellEffect spellEffect)
                     {
-                        effect.OnStartEffect();
+                        StartEffect(effect);
                         return;
                     }
 
                     ISpellHandler spellHandler = spellEffect.SpellHandler;
                     Spell spell = spellHandler?.Spell;
-                    GameLiving caster = spellHandler?.Caster;
-
-                    // Update the Concentration List if Conc Buff/Song/Chant.
-                    if (spellEffect.ShouldBeAddedToConcentrationList() && !spellEffect.RenewEffect && caster != null)
-                    {
-                        EffectListComponent casterEffectListComponent = caster.effectListComponent;
-                        casterEffectListComponent.AddUsedConcentration(spell.Concentration);
-
-                        lock (casterEffectListComponent.ConcentrationEffectsLock)
-                        {
-                            casterEffectListComponent.ConcentrationEffects.Add(spellEffect);
-                        }
-
-                        casterEffectListComponent.RequestPlayerUpdate(EffectService.PlayerUpdate.CONCENTRATION);
-                    }
 
                     if ((!spellEffect.IsBuffActive && !spellEffect.IsDisabled)
                         || spellEffect is SavageBuffECSGameEffect)
                     {
-                        //if (spellEffect.EffectType == eEffect.EnduranceRegenBuff)
-                        //{
-                        //    var handler = spellHandler as EnduranceRegenSpellHandler;
-                        //    ApplyBonus(spellEffect.Owner, handler.BonusCategory1, handler.Property1, spell.Value, 1, false);
-                        //}
-
-                        effect.OnStartEffect();
+                        StartEffect(effect);
                         effect.IsBuffActive = true;
                     }
 
@@ -353,7 +418,7 @@ namespace DOL.GS
                     else if (spellEffect is not ECSImmunityEffect)
                         EffectService.SendSpellAnimation(spellEffect);
                     if (effect is StatDebuffECSEffect && spell.CastTime == 0)
-                        StatDebuffECSEffect.TryDebuffInterrupt(spell, effect.OwnerPlayer, caster);
+                        StatDebuffECSEffect.TryDebuffInterrupt(spell, effect.OwnerPlayer, spellHandler?.Caster);
                 }
                 catch (Exception e)
                 {
@@ -394,13 +459,17 @@ namespace DOL.GS
 
         public bool RemoveEffect(ECSGameEffect effect)
         {
+            bool success;
+
             lock (EffectsLock)
             {
-                if (RemoveEffectInternal(effect))
-                {
-                    OnEffectRemoved(effect);
-                    return true;
-                }
+                success = RemoveEffectInternal(effect);
+            }
+
+            if (success)
+            {
+                OnEffectRemoved(effect);
+                return true;
             }
 
             return false;
@@ -424,6 +493,8 @@ namespace DOL.GS
                             _effectIdToEffect.Remove(effect.Icon);
                             Effects.Remove(effect.EffectType);
                         }
+
+                        HandleConcentration(effect as ECSGameSpellEffect);
                     }
 
                     return true;
@@ -435,37 +506,44 @@ namespace DOL.GS
 
                     return false;
                 }
+
+                void HandleConcentration(ECSGameSpellEffect spellEffect)
+                {
+                    if (spellEffect == null)
+                        return;
+
+                    ISpellHandler spellHandler = spellEffect.SpellHandler;
+                    GameLiving caster = spellHandler?.Caster;
+
+                    if (!spellEffect.ShouldBeRemovedFromConcentrationList() || caster == null)
+                        return;
+
+                    EffectListComponent casterEffectListComponent = caster.effectListComponent;
+                    casterEffectListComponent.AddUsedConcentration(-spellHandler.Spell.Concentration);
+
+                    lock (casterEffectListComponent.ConcentrationEffectsLock)
+                    {
+                        casterEffectListComponent.ConcentrationEffects.Remove(spellEffect);
+                    }
+
+                    casterEffectListComponent.RequestPlayerUpdate(EffectService.PlayerUpdate.CONCENTRATION);
+                }
             }
 
             void OnEffectRemoved(ECSGameEffect effect)
             {
                 try
                 {
-                    RequestedPlayerUpdates |= EffectService.GetPlayerUpdateFromEffect(effect.EffectType);
+                    RequestPlayerUpdate(EffectService.GetPlayerUpdateFromEffect(effect.EffectType));
 
                     if (effect is not ECSGameSpellEffect spellEffect)
-                        effect.OnStopEffect();
+                        StopEffect(effect);
                     else
                     {
                         if (spellEffect.IsBuffActive && spellEffect is not ECSImmunityEffect)
-                            effect.OnStopEffect();
+                            StopEffect(effect);
 
                         effect.IsBuffActive = false;
-                        GameLiving caster = effect.SpellHandler.Caster;
-
-                        // Update the Concentration List if Conc Buff/Song/Chant.
-                        if (caster != null && effect.CancelEffect && effect.ShouldBeRemovedFromConcentrationList())
-                        {
-                            EffectListComponent casterEffectListComponent = caster.effectListComponent;
-                            casterEffectListComponent.AddUsedConcentration(-spellEffect.SpellHandler.Spell.Concentration);
-
-                            lock (casterEffectListComponent.ConcentrationEffectsLock)
-                            {
-                                casterEffectListComponent.ConcentrationEffects.Remove(spellEffect);
-                            }
-
-                            casterEffectListComponent.RequestPlayerUpdate(EffectService.PlayerUpdate.CONCENTRATION);
-                        }
                     }
 
                     effect.TryApplyImmunity();
@@ -622,56 +700,260 @@ namespace DOL.GS
 
         public void RequestPlayerUpdate(EffectService.PlayerUpdate playerUpdate)
         {
-            lock (EffectsLock)
+            lock (_playerUpdatesLock)
             {
-                RequestedPlayerUpdates |= playerUpdate;
+                _requestedPlayerUpdates |= playerUpdate;
             }
-
-            // Forces an update in case our effect list component isn't ticking.
-            // Don't call `SendPlayerUpdates` directly.
-            EntityManager.Add(this);
         }
 
         public void SendPlayerUpdates()
         {
-            if (RequestedPlayerUpdates is EffectService.PlayerUpdate.NONE)
+            if (_requestedPlayerUpdates is EffectService.PlayerUpdate.NONE)
                 return;
 
-            lock (EffectsLock)
+            lock (_playerUpdatesLock)
             {
                 if (Owner is GamePlayer playerOwner)
                 {
-                    if ((RequestedPlayerUpdates & EffectService.PlayerUpdate.ICONS) != 0)
+                    if ((_requestedPlayerUpdates & EffectService.PlayerUpdate.ICONS) != 0)
                     {
                         playerOwner.Group?.UpdateMember(playerOwner, true, false);
                         playerOwner.Out.SendUpdateIcons(GetAllEffects(), ref GetLastUpdateEffectsCount());
                     }
 
-                    if ((RequestedPlayerUpdates & EffectService.PlayerUpdate.STATUS) != 0)
+                    if ((_requestedPlayerUpdates & EffectService.PlayerUpdate.STATUS) != 0)
                         playerOwner.Out.SendStatusUpdate();
 
-                    if ((RequestedPlayerUpdates & EffectService.PlayerUpdate.STATS) != 0)
+                    if ((_requestedPlayerUpdates & EffectService.PlayerUpdate.STATS) != 0)
                         playerOwner.Out.SendCharStatsUpdate();
 
-                    if ((RequestedPlayerUpdates & EffectService.PlayerUpdate.RESISTS) != 0)
+                    if ((_requestedPlayerUpdates & EffectService.PlayerUpdate.RESISTS) != 0)
                         playerOwner.Out.SendCharResistsUpdate();
 
-                    if ((RequestedPlayerUpdates & EffectService.PlayerUpdate.WEAPON_ARMOR) != 0)
+                    if ((_requestedPlayerUpdates & EffectService.PlayerUpdate.WEAPON_ARMOR) != 0)
                         playerOwner.Out.SendUpdateWeaponAndArmorStats();
 
-                    if ((RequestedPlayerUpdates & EffectService.PlayerUpdate.ENCUMBERANCE) != 0)
+                    if ((_requestedPlayerUpdates & EffectService.PlayerUpdate.ENCUMBERANCE) != 0)
                         playerOwner.UpdateEncumbrance();
 
-                    if ((RequestedPlayerUpdates & EffectService.PlayerUpdate.CONCENTRATION) != 0)
+                    if ((_requestedPlayerUpdates & EffectService.PlayerUpdate.CONCENTRATION) != 0)
                         playerOwner.Out.SendConcentrationList();
                 }
                 else if (Owner is GameNPC npcOwner && npcOwner.Brain is IControlledBrain npcOwnerBrain)
                 {
-                    if ((RequestedPlayerUpdates & EffectService.PlayerUpdate.ICONS) != 0)
+                    if ((_requestedPlayerUpdates & EffectService.PlayerUpdate.ICONS) != 0)
                         npcOwnerBrain.UpdatePetWindow();
                 }
 
-                RequestedPlayerUpdates = EffectService.PlayerUpdate.NONE;
+                _requestedPlayerUpdates = EffectService.PlayerUpdate.NONE;
+            }
+        }
+
+        private void StartEffect(ECSGameEffect effect)
+        {
+            lock (_startStopEffectLock)
+            {
+                effect.OnStartEffect();
+            }
+        }
+
+        private void StopEffect(ECSGameEffect effect)
+        {
+            lock (_startStopEffectLock)
+            {
+                effect.OnStopEffect();
+            }
+        }
+
+        private static void TickEffect(ECSGameEffect effect)
+        {
+            if (effect is ECSGameAbilityEffect abilityEffect)
+                TickAbilityEffect(abilityEffect);
+            else if (effect is ECSGameSpellEffect spellEffect)
+                TickSpellEffect(spellEffect);
+
+            static void TickAbilityEffect(ECSGameAbilityEffect abilityEffect)
+            {
+                if (abilityEffect.NextTick != 0 && ServiceUtils.ShouldTickAdjust(ref abilityEffect.NextTick))
+                {
+                    abilityEffect.OnEffectPulse();
+                    abilityEffect.NextTick += abilityEffect.PulseFreq;
+                }
+
+                if (abilityEffect.Duration > 0 && ServiceUtils.ShouldTick(abilityEffect.ExpireTick))
+                    EffectService.RequestCancelEffect(abilityEffect);
+            }
+
+            static void TickSpellEffect(ECSGameSpellEffect spellEffect)
+            {
+                ISpellHandler spellHandler = spellEffect.SpellHandler;
+                Spell spell = spellHandler.Spell;
+                GameLiving caster = spellHandler.Caster;
+                bool isConcentrationEffect = spellEffect.IsConcentrationEffect() && !spell.IsFocus;
+
+                if (isConcentrationEffect && spellEffect.IsAllowedToPulse)
+                {
+                    TickConcentrationEffect(spellEffect);
+                    return;
+                }
+
+                if (ServiceUtils.ShouldTick(spellEffect.ExpireTick))
+                {
+                    // A pulse effect cancels its own child effects to prevent them from being cancelled and immediately reapplied.
+                    // So only cancel them if their source is no longer active.
+                    if (!spell.IsPulsing || spellHandler.PulseEffect?.IsBuffActive != true)
+                        EffectService.RequestCancelEffect(spellEffect);
+                }
+
+                // Make sure the effect actually has a next tick scheduled since some spells are marked as pulsing but actually don't.
+                if (spellEffect.IsAllowedToPulse)
+                    TickPulsingEffect(spellEffect, spell, spellHandler, caster);
+
+                static void TickConcentrationEffect(ECSGameSpellEffect spellEffect)
+                {
+                    if (!ServiceUtils.ShouldTickAdjust(ref spellEffect.NextTick))
+                        return;
+
+                    ISpellHandler spellHandler = spellEffect.SpellHandler;
+                    GameLiving caster = spellHandler.Caster;
+                    GameLiving effectOwner = spellEffect.Owner;
+
+                    int radiusToCheck = spellHandler.Spell.SpellType is not eSpellType.EnduranceRegenBuff ? ServerProperties.Properties.BUFF_RANGE > 0 ? ServerProperties.Properties.BUFF_RANGE : 5000 : 1500;
+                    bool isWithinRadius = effectOwner == caster || caster.IsWithinRadius(effectOwner, radiusToCheck);
+
+                    // Check if player is too far away from Caster for Concentration buff, or back in range.
+                    if (!isWithinRadius)
+                    {
+                        if (!spellEffect.IsDisabled)
+                        {
+                            ECSGameSpellEffect disabled = null;
+
+                            if (effectOwner.effectListComponent.GetSpellEffects(spellEffect.EffectType).Count > 1)
+                                disabled = effectOwner.effectListComponent.GetBestDisabledSpellEffect(spellEffect.EffectType);
+
+                            EffectService.RequestDisableEffect(spellEffect);
+
+                            if (disabled != null)
+                                EffectService.RequestEnableEffect(disabled);
+                        }
+                    }
+                    else if (spellEffect.IsDisabled)
+                    {
+                        //Check if this effect is better than currently enabled effects. Enable this effect and disable other effect if true.
+                        ECSGameSpellEffect enabled = null;
+                        effectOwner.effectListComponent.Effects.TryGetValue(spellEffect.EffectType, out List<ECSGameEffect> sameEffectTypeEffects);
+                        bool isBest = false;
+
+                        if (sameEffectTypeEffects.Count == 1)
+                            isBest = true;
+                        else if (sameEffectTypeEffects.Count > 1)
+                        {
+                            foreach (var tmpEff in sameEffectTypeEffects)
+                            {
+                                if (tmpEff is ECSGameSpellEffect eff)
+                                {
+                                    //Check only against enabled spells
+                                    if (!eff.IsDisabled)
+                                    {
+                                        enabled = eff;
+                                        isBest = spellHandler.Spell.Value > eff.SpellHandler.Spell.Value;
+                                    }
+                                }
+                            }
+                        }
+
+                        if (isBest)
+                        {
+                            EffectService.RequestEnableEffect(spellEffect);
+
+                            if (enabled != null)
+                                EffectService.RequestDisableEffect(enabled);
+                        }
+                    }
+
+                    spellEffect.NextTick += spellEffect.PulseFreq;
+                }
+
+                static void TickPulsingEffect(ECSGameSpellEffect spellEffect, Spell spell, ISpellHandler spellHandler, GameLiving caster)
+                {
+                    if (!ServiceUtils.ShouldTickAdjust(ref spellEffect.NextTick))
+                        return;
+
+                    // Not every pulsing effect is a `ECSPulseEffect`. Snares and roots decreasing effect are also handled as pulsing spells for example.
+                    if (spellEffect is ECSPulseEffect pulseEffect)
+                    {
+                        if (!caster.ActivePulseSpells.ContainsKey(spell.SpellType))
+                            EffectService.RequestCancelEffect(pulseEffect);
+                        else
+                        {
+                            if (spell.PulsePower > 0)
+                            {
+                                if (caster.Mana >= spell.PulsePower)
+                                {
+                                    caster.Mana -= spell.PulsePower;
+                                    spellHandler.StartSpell(null);
+                                }
+                                else
+                                {
+                                    (spellHandler as SpellHandler).MessageToCaster("You do not have enough power and your spell was canceled.", eChatType.CT_SpellExpires);
+                                    EffectService.RequestCancelConcEffect(pulseEffect);
+                                    return;
+                                }
+                            }
+                            else
+                                spellHandler.StartSpell(null);
+
+                            if (spell.IsHarmful && spell.SpellType is not eSpellType.SpeedDecrease)
+                            {
+                                if (!pulseEffect.Owner.IsMezzed && !pulseEffect.Owner.IsStunned)
+                                    (spellHandler as SpellHandler).SendCastAnimation();
+                            }
+
+                            List<GameLiving> livings = null;
+
+                            foreach (var pair in pulseEffect.ChildEffects)
+                            {
+                                ECSGameSpellEffect childEffect = pair.Value;
+
+                                if (ServiceUtils.ShouldTickNoEarly(childEffect.ExpireTick))
+                                {
+                                    livings ??= new();
+                                    livings.Add(pair.Key);
+                                    EffectService.RequestCancelEffect(childEffect);
+                                }
+                            }
+
+                            if (livings != null)
+                            {
+                                foreach (GameLiving living in livings)
+                                {
+                                    pulseEffect.ChildEffects.Remove(living);
+                                }
+                            }
+                        }
+                    }
+                    else if (spellEffect is not ECSImmunityEffect && spellEffect.EffectType is not eEffect.Pulse && spellEffect.SpellHandler.Spell.SpellType is eSpellType.SpeedDecrease or eSpellType.StyleSpeedDecrease)
+                    {
+                        double factor = 2.0 - (spellEffect.Duration - spellEffect.GetRemainingTimeForClient()) / (spellEffect.Duration * 0.5);
+
+                        if (factor < 0)
+                            factor = 0;
+                        else if (factor > 1)
+                            factor = 1;
+
+                        spellEffect.Owner.BuffBonusMultCategory1.Set((int) eProperty.MaxSpeed, spellEffect.EffectType, 1.0 - spellEffect.SpellHandler.Spell.Value * factor * 0.01);
+                        spellEffect.Owner.OnMaxSpeedChange();
+
+                        if (factor <= 0)
+                        {
+                            EffectService.RequestCancelEffect(spellEffect);
+                            return;
+                        }
+                    }
+
+                    spellEffect.OnEffectPulse();
+                    spellEffect.NextTick += spellEffect.PulseFreq;
+                }
             }
         }
     }
