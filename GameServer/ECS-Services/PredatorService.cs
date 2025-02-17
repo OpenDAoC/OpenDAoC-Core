@@ -137,24 +137,29 @@ namespace DOL.GS
             }
         }
         
-       public static void MatchPlayers()
-       {
-           var bountiesNeedingPrey = GetBountiesNeedingPrey().ToList();
-           if (bountiesNeedingPrey.Count < 1)
-               return;
+        public static void MatchPlayers()
+        {
+            var bountiesNeedingPrey = GetBountiesNeedingPrey().OrderBy(_ => Guid.NewGuid()).ToList();
+            if (bountiesNeedingPrey.Count < 1)
+                return;
 
-           // Process each bounty that needs prey in a random order
-           foreach (var bounty in bountiesNeedingPrey.OrderBy(_ => Guid.NewGuid()))
-           {
-               var bestPrey = FindBestPreyMatch(bounty);
-               if (bestPrey != null)
-                   bounty.Prey = bestPrey;
-               bounty.Predator.Out.SendMessage($"You catch the scent of {bounty.Prey.Name} on the wind, guiding you to {bounty.Prey.CurrentZone.Description}. Let the hunt begin!", eChatType.CT_ScreenCenterSmaller_And_CT_System, eChatLoc.CL_SystemWindow);
-               
-               _bounties.Remove(bounty);
-               _bounties.Add(bounty);
-           }
-       }
+            foreach (var bounty in bountiesNeedingPrey)
+            {
+                var bestPrey = FindBestPreyMatch(bounty);
+                if (bestPrey != null)
+                {
+                    bounty.Prey = bestPrey;
+                    _bounties.Remove(bounty);
+                    _bounties.Add(bounty);
+
+                    // Notify the predator of their new prey
+                    bounty.Predator.Out.SendMessage(
+                        $"You catch the scent of {bounty.Prey.Name} on the wind, guiding you to {bounty.Prey.CurrentZone.Description}. Let the hunt begin!", 
+                        eChatType.CT_ScreenCenterSmaller_And_CT_System, 
+                        eChatLoc.CL_SystemWindow);
+                }
+            }
+        }
        
        private static GamePlayer FindBestPreyMatch(PredatorBounty bounty)
        {
@@ -215,7 +220,7 @@ namespace DOL.GS
                score += 350;
 
            // Add some randomness to prevent static patterns
-           score += new Random().NextDouble() * 50;
+           score += new Random().NextDouble() * 100;
 
            return score;
        }
@@ -421,6 +426,7 @@ namespace DOL.GS
                          $"Name: {prey.Name}\n" +
                          $"Race: {prey.RaceName}\n" +
                          $"Location: {prey.CurrentZone.Description}\n" +
+                         $"Direction: {GetCardinalDirection(prey.GetHeading(predator))}\n" +
                          $"\n The hairs on the back of your neck make you feel as though you are being watched. Beware, hunter.");
             }
 
@@ -433,10 +439,40 @@ namespace DOL.GS
             if (!player.IsAlive) return false;
             if (player.Client?.Account == null) return false;
             if (!player.Client.IsPlaying) return false;
-            if (player.IsInvulnerableToAttack) return false;
-            if (player.CurrentRegion?.IsRvR == false) return false;
 
             return true;
+        }
+        
+        public static string GetCardinalDirection(ushort heading)
+        {
+            // Each cardinal direction covers 512 units (4096 / 8)
+            // North     = 3840 - 4096 & 0 - 256     (Center at 0/4096)
+            // Northeast = 256 - 768                  (Center at 512)
+            // East      = 768 - 1280                (Center at 1024)
+            // Southeast = 1280 - 1792               (Center at 1536)
+            // South     = 1792 - 2304               (Center at 2048)
+            // Southwest = 2304 - 2816               (Center at 2560)
+            // West      = 2816 - 3328               (Center at 3072)
+            // Northwest = 3328 - 3840               (Center at 3584)
+
+            if (heading > 3840 || heading <= 256)
+                return "N";
+            else if (heading > 256 && heading <= 768)
+                return "NE";
+            else if (heading > 768 && heading <= 1280)
+                return "E";
+            else if (heading > 1280 && heading <= 1792)
+                return "SE";
+            else if (heading > 1792 && heading <= 2304)
+                return "S";
+            else if (heading > 2304 && heading <= 2816)
+                return "SW";
+            else if (heading > 2816 && heading <= 3328)
+                return "W";
+            else if (heading > 3328 && heading <= 3840)
+                return "NW";
+        
+            return "Unknown"; // Default fallback
         }
     }
     
