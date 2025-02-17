@@ -17,7 +17,7 @@ namespace DOL.GS
         public static Dictionary<GamePlayer, long> HunterMessagingCooldowns = new();
         private static long lastMatchTick = 0;
         private static long lastResetTick = 0;
-        private static long messagingCooldown = 5;
+        private static long messagingCooldown = 45;
         
 
         public static void Tick()
@@ -61,7 +61,7 @@ namespace DOL.GS
                 if (HunterMessagingCooldowns[bounty.Predator] + messagingCooldown * 1000 <= currentTime)
                 {
                     BroadcastPreyMessage(bounty.Predator);
-                    HunterMessagingCooldowns[bounty.Predator] = currentTime;
+                    HunterMessagingCooldowns[bounty.Predator] = currentTime + (Util.Random(2000) - 1000);
                 }
             }
         }
@@ -85,7 +85,7 @@ namespace DOL.GS
                 PlayersOnCooldown.Remove(player);
             }
             
-            if (!_queuedPlayers.Contains(player))
+            if (!_queuedPlayers.Contains(player) && !PlayerIsActive(player))
             {
                 _queuedPlayers.Add(player);
                 player.Out.SendMessage("You tune your senses to the pulse of nature. New prey is sure to arrive soon.", eChatType.CT_ScreenCenterSmaller_And_CT_System,
@@ -237,7 +237,7 @@ namespace DOL.GS
                score += 350;
 
            // Add some randomness to prevent static patterns
-           score += new Random().NextDouble() * 100;
+           score += Util.RandomDouble() * 100;
 
            return score;
        }
@@ -320,13 +320,16 @@ namespace DOL.GS
             if (activeBounty.Prey == null) return;
             if (!activeBounty.Prey.IsAlive) return;
             if(activeBounty.Prey.CurrentZone != activeBounty.Predator.CurrentZone) return;
+            if (activeBounty.Predator.InCombat && activeBounty.Prey.InCombat) return;
+            
             
             if(activeBounty.Predator.GetDistanceTo(activeBounty.Prey) > WorldMgr.VISIBILITY_DISTANCE)
-                activeBounty.Predator.Out.SendMessage($"You sense your prey to the {GetCardinalDirection(activeBounty.Predator.GetHeading(activeBounty.Prey))}", eChatType.CT_ScreenCenterSmaller, eChatLoc.CL_SystemWindow);
+                activeBounty.Predator.Out.SendMessage($"You sense your prey to the {GetCardinalDirection(activeBounty.Prey.GetHeading(activeBounty.Predator))}", eChatType.CT_ScreenCenterSmaller, eChatLoc.CL_SystemWindow);
             else
             {
-                activeBounty.Predator.Out.SendMessage($"Your prey is {activeBounty.Predator.GetDistanceTo(activeBounty.Prey):N0} units {GetCardinalDirection(activeBounty.Predator.GetHeading(activeBounty.Prey))}!", eChatType.CT_ScreenCenterSmaller, eChatLoc.CL_SystemWindow);
-                activeBounty.Prey.Out.SendMessage($"You sense eyes upon you! Your hunter is nearby.", eChatType.CT_ScreenCenterSmaller, eChatLoc.CL_SystemWindow);
+                activeBounty.Predator.Out.SendMessage($"Your prey is {activeBounty.Predator.GetDistanceTo(activeBounty.Prey):N0} units {GetCardinalDirection(activeBounty.Prey.GetHeading(activeBounty.Predator))}!", eChatType.CT_ScreenCenterSmaller, eChatLoc.CL_SystemWindow);
+                if (!IsHunting(activeBounty.Prey, activeBounty.Predator))
+                    activeBounty.Prey.Out.SendMessage($"You sense eyes upon you! Your hunter is nearby.", eChatType.CT_ScreenCenterSmaller, eChatLoc.CL_SystemWindow);
             }
         }
         
@@ -335,7 +338,8 @@ namespace DOL.GS
             //if anyone is currently hunting, put them back in the queue
             foreach (var active in _bounties)
             {
-                if (!IsPlayerQueued(active.Predator)) PredatorService.AddPlayer(active.Predator);
+                if(!_queuedPlayers.Contains(active.Predator))
+                    _queuedPlayers.Add(active.Predator);
             }
 
             _bounties.Clear();
@@ -343,7 +347,7 @@ namespace DOL.GS
             MatchPlayers();
         }
 
-        public static void OnPreyKilled(PredatorBounty bounty, GamePlayer killer)
+        public static void PreyKillsPredator(PredatorBounty bounty)
         {
             if (bounty?.Prey == null || bounty.Predator == null) return;
 
@@ -360,75 +364,84 @@ namespace DOL.GS
                 : 0;
 
             string locationMessage = $"{prey.CurrentZone.Description}";
-    
-            // Case 1: Predator killed their prey
-            if (bounty.Predator == killer)
+            
+            foreach (var activeBounty in _bounties)
             {
-                // Broadcast kill message to all active hunters
-                foreach (var activeBounty in _bounties)
-                {
-                    activeBounty.Predator.Out.SendMessage(
-                        $"A primal roar echoes throughout {locationMessage} as {killer.Name} claims their prey!", 
-                        eChatType.CT_System, 
-                        eChatLoc.CL_SystemWindow);
-                }
-
-                // Award scaled reward to predator based on damage
-                int predatorReward = (int)(bounty.Reward * predatorDamagePercent);
-                if (predatorReward > 0)
-                {
-                    predator.GainRealmPoints(predatorReward, false, false);
-                    predator.Out.SendMessage(
-                        $"You receive {predatorReward} realm points for slaying your prey!", 
-                        eChatType.CT_Important, 
-                        eChatLoc.CL_SystemWindow);
-                }
-
-                // Award scaled reward to prey based on their damage to predator
-                int preyReward = (int)(bounty.Reward * preyDamagePercent * .85);  //max 85% of reward for defense
-                if (preyReward > 0)
-                {
-                    prey.GainRealmPoints(preyReward, false, false);
-                    prey.Out.SendMessage(
-                        $"You receive {preyReward} realm points for a valiant defense!", 
-                        eChatType.CT_Important, 
-                        eChatLoc.CL_SystemWindow);
-                }
-
-                bounty.KillStreak++;
-            }
-            // Case 2: Prey killed their hunter
-            else
-            {
-                // Broadcast special success message to all active hunters
-                foreach (var activeBounty in _bounties)
-                {
-                    activeBounty.Predator.Out.SendMessage(
-                        $"A primal roar echoes through {locationMessage} as {prey.Name} triumphs over their hunter!", 
-                        eChatType.CT_System, 
-                        eChatLoc.CL_SystemWindow);
-                }
-
-                // Award full reward to prey for successful defense
-                int preyReward = (int)(bounty.Reward * preyDamagePercent);
-                prey.GainRealmPoints(preyReward , false, false);
-                prey.Out.SendMessage(
-                    $"You receive {preyReward} realm points for defeating your hunter!", 
-                    eChatType.CT_Important, 
+                activeBounty.Predator.Out.SendMessage(
+                    $"A primal roar echoes throughout {locationMessage} as {prey.Name} triumphs over their hunter!",
+                    eChatType.CT_System,
                     eChatLoc.CL_SystemWindow);
+            }
+
+            // Award full reward to prey for successful defense
+            int preyReward = (int)(bounty.Reward * preyDamagePercent);
+            prey.GainRealmPoints(preyReward , false, false);
+            prey.Out.SendMessage(
+                $"You receive {preyReward} realm points for defeating your hunter!", 
+                eChatType.CT_Important, 
+                eChatLoc.CL_SystemWindow);
                 
-                //Award partial to killer based on damage dealt
-                int predatorReward = (int)(bounty.Reward * predatorDamagePercent * .75);
+            //Award partial to killer based on damage dealt
+            int predatorReward = (int)(bounty.Reward * predatorDamagePercent * .75);
+            predator.GainRealmPoints(predatorReward, false, false);
+            predator.Out.SendMessage(
+                $"Your hunt fails, but you receive {predatorReward} realm points for your efforts!", 
+                eChatType.CT_Important, 
+                eChatLoc.CL_SystemWindow);
+
+            bounty.KillStreak = 0;
+        }
+
+        public static void PredatorKillsPrey(PredatorBounty bounty)
+        {
+            if (bounty?.Prey == null || bounty.Predator == null) return;
+
+            GamePlayer predator = bounty.Predator;
+            GamePlayer prey = bounty.Prey;
+    
+            // Calculate damage proportions using the same logic as AbstractServerRules
+            double predatorDamagePercent = prey.XPGainers.TryGetValue(predator, out double predatorDamage) 
+                ? predatorDamage / prey.XPGainers.Values.Sum()
+                : 0;
+    
+            double preyDamagePercent = predator.XPGainers.TryGetValue(prey, out double preyDamage)
+                ? preyDamage / predator.XPGainers.Values.Sum()
+                : 0;
+
+            string locationMessage = $"{prey.CurrentZone.Description}";
+            
+            // Broadcast kill message to all active hunters
+            foreach (var activeBounty in _bounties)
+            {
+                activeBounty.Predator.Out.SendMessage(
+                    $"A primal roar echoes throughout {locationMessage} as {predator.Name} claims their prey!", 
+                    eChatType.CT_System, 
+                    eChatLoc.CL_SystemWindow);
+            }
+
+            // Award scaled reward to predator based on damage
+            int predatorReward = (int)(bounty.Reward * predatorDamagePercent);
+            if (predatorReward > 0)
+            {
                 predator.GainRealmPoints(predatorReward, false, false);
                 predator.Out.SendMessage(
-                    $"Your hunt fails, but you receive {predatorReward} realm points for your efforts!", 
+                    $"You receive {predatorReward} realm points for slaying your prey!", 
                     eChatType.CT_Important, 
                     eChatLoc.CL_SystemWindow);
-
-                bounty.KillStreak = 0;
             }
 
-            // Reset or reassign the predator's prey
+            // Award scaled reward to prey based on their damage to predator
+            int preyReward = (int)(bounty.Reward * preyDamagePercent * .85);  //max 85% of reward for defense
+            if (preyReward > 0)
+            {
+                prey.GainRealmPoints(preyReward, false, false);
+                prey.Out.SendMessage(
+                    $"You receive {preyReward} realm points for a valiant defense!", 
+                    eChatType.CT_Important, 
+                    eChatLoc.CL_SystemWindow);
+            }
+
+            bounty.KillStreak++;
             bounty.Prey = null;
         }
         
