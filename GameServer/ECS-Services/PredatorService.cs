@@ -14,8 +14,11 @@ namespace DOL.GS
         private static readonly List<GamePlayer> _queuedPlayers = new();
         private static readonly List<PredatorBounty> _bounties = new();
         public static Dictionary<GamePlayer, long> PlayersOnCooldown = new();
+        public static Dictionary<GamePlayer, long> HunterMessagingCooldowns = new();
         private static long lastMatchTick = 0;
         private static long lastResetTick = 0;
+        private static long messagingCooldown = 5;
+        
 
         public static void Tick()
         {
@@ -46,6 +49,20 @@ namespace DOL.GS
                     log.Error($"Error when trying to reset PredatorManager: {e}");
                 }
                 lastResetTick = currentTime;
+            }
+
+            foreach (var bounty in _bounties)
+            {
+                if (!HunterMessagingCooldowns.ContainsKey(bounty.Predator))
+                {
+                    HunterMessagingCooldowns.Add(bounty.Predator, 0);
+                }
+                
+                if (HunterMessagingCooldowns[bounty.Predator] + messagingCooldown * 1000 <= currentTime)
+                {
+                    BroadcastPreyMessage(bounty.Predator);
+                    HunterMessagingCooldowns[bounty.Predator] = currentTime;
+                }
             }
         }
 
@@ -295,6 +312,23 @@ namespace DOL.GS
 
             return temp;
         }
+
+        private static void BroadcastPreyMessage(GamePlayer player)
+        {
+            var activeBounty = _bounties.FirstOrDefault(b => b.Predator == player);
+            if (activeBounty == null) return;
+            if (activeBounty.Prey == null) return;
+            if (!activeBounty.Prey.IsAlive) return;
+            if(activeBounty.Prey.CurrentZone != activeBounty.Predator.CurrentZone) return;
+            
+            if(activeBounty.Predator.GetDistanceTo(activeBounty.Prey) > WorldMgr.VISIBILITY_DISTANCE)
+                activeBounty.Predator.Out.SendMessage($"You sense your prey to the {GetCardinalDirection(activeBounty.Predator.GetHeading(activeBounty.Prey))}", eChatType.CT_ScreenCenterSmaller, eChatLoc.CL_SystemWindow);
+            else
+            {
+                activeBounty.Predator.Out.SendMessage($"Your prey is {activeBounty.Predator.GetDistanceTo(activeBounty.Prey):N0} units {GetCardinalDirection(activeBounty.Predator.GetHeading(activeBounty.Prey))}!", eChatType.CT_ScreenCenterSmaller, eChatLoc.CL_SystemWindow);
+                activeBounty.Prey.Out.SendMessage($"You sense eyes upon you! Your hunter is nearby.", eChatType.CT_ScreenCenterSmaller, eChatLoc.CL_SystemWindow);
+            }
+        }
         
         public static void FullReset()
         {
@@ -334,7 +368,7 @@ namespace DOL.GS
                 foreach (var activeBounty in _bounties)
                 {
                     activeBounty.Predator.Out.SendMessage(
-                        $"Hunter {predator.Name} has slain their prey {prey.Name} in {locationMessage}!", 
+                        $"A primal roar echoes throughout {locationMessage} as {killer.Name} claims their prey!", 
                         eChatType.CT_System, 
                         eChatLoc.CL_SystemWindow);
                 }
@@ -351,12 +385,12 @@ namespace DOL.GS
                 }
 
                 // Award scaled reward to prey based on their damage to predator
-                int preyReward = (int)(bounty.Reward * 0.5 * preyDamagePercent); // Prey gets 50% of possible reward
+                int preyReward = (int)(bounty.Reward * preyDamagePercent * .85);  //max 85% of reward for defense
                 if (preyReward > 0)
                 {
                     prey.GainRealmPoints(preyReward, false, false);
                     prey.Out.SendMessage(
-                        $"You receive {preyReward} realm points for your valiant defense!", 
+                        $"You receive {preyReward} realm points for a valiant defense!", 
                         eChatType.CT_Important, 
                         eChatLoc.CL_SystemWindow);
                 }
@@ -370,16 +404,24 @@ namespace DOL.GS
                 foreach (var activeBounty in _bounties)
                 {
                     activeBounty.Predator.Out.SendMessage(
-                        $"The hunted becomes the hunter! {prey.Name} has defeated their pursuer {predator.Name} in {locationMessage}!", 
+                        $"A primal roar echoes through {locationMessage} as {prey.Name} triumphs over their hunter!", 
                         eChatType.CT_System, 
                         eChatLoc.CL_SystemWindow);
                 }
 
                 // Award full reward to prey for successful defense
-                int preyReward = bounty.Reward;
+                int preyReward = (int)(bounty.Reward * preyDamagePercent);
                 prey.GainRealmPoints(preyReward , false, false);
                 prey.Out.SendMessage(
                     $"You receive {preyReward} realm points for defeating your hunter!", 
+                    eChatType.CT_Important, 
+                    eChatLoc.CL_SystemWindow);
+                
+                //Award partial to killer based on damage dealt
+                int predatorReward = (int)(bounty.Reward * predatorDamagePercent * .75);
+                predator.GainRealmPoints(predatorReward, false, false);
+                predator.Out.SendMessage(
+                    $"Your hunt fails, but you receive {predatorReward} realm points for your efforts!", 
                     eChatType.CT_Important, 
                     eChatLoc.CL_SystemWindow);
 
@@ -388,7 +430,6 @@ namespace DOL.GS
 
             // Reset or reassign the predator's prey
             bounty.Prey = null;
-            MatchPlayers();
         }
         
         public static bool PlayerIsActive(GamePlayer player)
@@ -489,11 +530,6 @@ namespace DOL.GS
             Predator = predator;
             Prey = prey;
             Reward = Properties.PREDATOR_BASE_REWARD;
-        }
-
-        public void AddReward(int contributionValue)
-        {
-            Reward += contributionValue;
         }
     }
 }
