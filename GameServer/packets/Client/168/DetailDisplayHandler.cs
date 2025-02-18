@@ -460,26 +460,16 @@ namespace DOL.GS.PacketHandler.Client.v168
 							{
 								dqrq = rec.Key as DQRewardQ;
                             }
-							if (dqrq == null)
-							{
-								foreach (DBRewardQuest d in GameObject.DQRewardCache)
-								{
-									//ChatUtil.SendDebugMessage(client, $"Quest id: {d.ID} v {questID} {extraId} - {objectId} {(objectId >> 4)}  index:{index}");
-									//if (d.ID == questID - DQRewardQ.DQREWARDQ_CLIENTOFFSET)
-									if (d.ID == questID)
-									{
-										List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == d.ID).ToList();
-										dqrq = new DQRewardQ(d, steps);
-										break;
-									}
-								}
-							}
 							//ugly workaround
-							if (dqrq == null && client.Player.TargetObject is GameObject tobj) {
-								dqrq = tobj.DataQuestList.FirstOrDefault();
+							if (dqrq == null && client.Player.TargetObject is GameObject tobj)
+                            {
+ 
+								dqrq = tobj.DataQuestList.Where(a => a.CheckQuestQualification(client.Player)).FirstOrDefault(); 
+
 
                             }
-                            if (dqrq != null)
+
+							if (dqrq != null)
                             {
                                 List<DbItemTemplate> rewards = null;
                                 if (index < 8)
