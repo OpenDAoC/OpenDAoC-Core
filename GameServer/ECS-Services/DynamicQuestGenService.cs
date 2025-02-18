@@ -1,22 +1,14 @@
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Net.Http;
-using System.Reflection;
 using System.Threading.Tasks;
 using Blackthorn.GS;
 using DOL.Database;
-using DOL.GS.API;
-using DOL.GS.PacketHandler;
 using DOL.GS.Quests;
-using DOL.GS.Scripts;
 using DOL.GS.Scripts.discord;
-using DOL.GS.Spells;
 using ECS.Debug;
-using log4net;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.Extensions.Caching.Memory;
 using Newtonsoft.Json;
 
@@ -58,7 +50,7 @@ namespace DOL.GS
     }
     public class DynamicQuestGenService
     {
-        private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         private const string SERVICE_NAME = nameof(DynamicQuestGenService);
         private static long lastTick = 0;
 
@@ -343,11 +335,11 @@ namespace DOL.GS
 
                     int failsInArow = BTCache.Update<int>(failsInARowCacheKey, (current) => current + 1, 99999999);
                     Debug($"FAILED-IN-A-ROW {questGenZone.Name} {levelrange.Min}-{levelrange.Max} {failsInArow} times");
-                    if (failsInArow > 5)
+
+                    /*if (failsInArow > 5)
                     {
                         log.Error($"{questGenZone.Name} - {questGenZone.MinLevel}>{questGenZone.MaxLevel} with range {levelrange.Min}>{levelrange.Max} has failed {failsInArow} times in a row");
-                    }
-
+                    }*/
 
                     BTCache.Set(cacheKey, () => true, 600);
 

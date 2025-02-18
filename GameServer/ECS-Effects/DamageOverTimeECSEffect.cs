@@ -27,20 +27,17 @@ namespace DOL.GS
         public override void OnEffectPulse()
         {
             if (!Owner.IsAlive)
-                EffectService.RequestImmediateCancelEffect(this);
+                EffectService.RequestCancelEffect(this);
 
             if (SpellHandler is not DoTSpellHandler dotHandler)
                 return;
 
+            // "Searing pain fills your mind!"
+            // "{0} is wracked with pain!"
             if (OwnerPlayer != null)
-            {
-                // "Searing pain fills your mind!"
-                // "{0} is wracked with pain!"
                 OnEffectStartsMsg(Owner, true, false, true);
-            }
-            
-            dotHandler.OnDirectEffect(Owner);
 
+            dotHandler.OnDirectEffect(Owner);
             FinalizeEffectPulse();
         }
 

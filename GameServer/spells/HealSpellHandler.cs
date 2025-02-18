@@ -10,7 +10,7 @@ namespace DOL.GS.Spells
     {
         public HealSpellHandler(GameLiving caster, Spell spell, SpellLine line) : base(caster, spell, line) { }
 
-        private static readonly log4net.ILog log = log4net.LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         public override bool StartSpell(GameLiving target)
         {
@@ -215,6 +215,7 @@ namespace DOL.GS.Spells
                 }
             }
 
+            playerCaster?.Statistics.AddToHitPointsHealed((uint) effectiveAmount);
             return true;
         }
 

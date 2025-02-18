@@ -8,7 +8,7 @@ namespace DOL.GS
 {
     public class NpcAttackAction : AttackAction
     {
-        private const double TIME_TO_TARGET_THRESHOLD_BEFORE_RANGED_SWITCH = 1000; // NPCs will switch to ranged if further than melee range + (this * maxSpeed * 0.001).
+        private const double TIME_TO_TARGET_THRESHOLD_BEFORE_RANGED_SWITCH = 500; // NPCs will switch to ranged if further than melee range + (this * maxSpeed * 0.001).
 
         private GameNPC _npcOwner;
         private bool _hasLos;
@@ -67,17 +67,16 @@ namespace DOL.GS
             // Otherwise, switch to melee, but keep the timer alive.
             if (IsArcherGuardOrImmobile)
             {
-                GameObject oldTarget = _target;
                 StandardMobBrain brain = _npcOwner.Brain as StandardMobBrain;
 
                 if (_losCheckTarget is GameLiving livingLosCheckTarget)
                     brain.RemoveFromAggroList(livingLosCheckTarget);
 
                 brain.AttackMostWanted(); // This won't immediately start the attack on the new target, but we can use `TargetObject` to start checking it.
-                GameObject newTarget = _npcOwner.TargetObject;
+                GameObject nextTarget = _npcOwner.TargetObject;
 
-                if (newTarget != oldTarget)
-                    _checkLosTimer?.ChangeTarget(newTarget); // The timer might be already cleaned up if this was the last target.
+                if (nextTarget != _losCheckTarget)
+                    _checkLosTimer?.ChangeTarget(nextTarget); // The timer might be already cleaned up if this was the last target.
 
                 return true;
             }
@@ -93,20 +92,15 @@ namespace DOL.GS
         protected override bool PrepareMeleeAttack()
         {
             int meleeAttackRange = _npcOwner.MeleeAttackRange;
-            int offsetMeleeAttackRange = -1; // Makes `IsWithinRadius` return false.
+            int maxSpeed = _npcOwner.MaxSpeed;
 
-            if (_npcOwner.IsMoving)
-            {
-                int maxSpeed = _npcOwner.MaxSpeed;
-
-                if (maxSpeed > 0)
-                    offsetMeleeAttackRange = meleeAttackRange + (int) (TIME_TO_TARGET_THRESHOLD_BEFORE_RANGED_SWITCH * maxSpeed * 0.001);
-            }
+            if (maxSpeed > 0)
+                meleeAttackRange = meleeAttackRange + (int) (TIME_TO_TARGET_THRESHOLD_BEFORE_RANGED_SWITCH * maxSpeed * 0.001);
 
             // NPCs try to switch to their ranged weapon whenever possible.
             if (!_npcOwner.IsBeingInterrupted &&
                 _npcOwner.Inventory?.GetItem(eInventorySlot.DistanceWeapon) != null &&
-                !_npcOwner.IsWithinRadius(_target, offsetMeleeAttackRange) &&
+                !_npcOwner.IsWithinRadius(_target, meleeAttackRange) &&
                 !_wasMeleeWeaponSwitchForced)
             {
                 // But only if there is no timer running or if it has LoS on its current target.
@@ -162,7 +156,8 @@ namespace DOL.GS
                     _hasLos = false;
                     _checkLosTimer.ChangeTarget(_target);
                 }
-                else if (!_hasLos)
+
+                if (!_hasLos)
                 {
                     _interval = TICK_INTERVAL_FOR_NON_ATTACK;
                     return false;
@@ -174,7 +169,7 @@ namespace DOL.GS
             return base.PrepareRangedAttack();
         }
 
-        protected override void CleanUp()
+        public override void CleanUp()
         {
             if (_npcOwner.Brain is NecromancerPetBrain necromancerPetBrain)
                 necromancerPetBrain.ClearAttackSpellQueue();
@@ -207,19 +202,20 @@ namespace DOL.GS
 
         private void LosCheckCallback(GamePlayer player, eLosCheckResponse response, ushort sourceOID, ushort targetOID)
         {
-            _hasLos = response is eLosCheckResponse.TRUE;
             _losCheckTarget = _npcOwner.CurrentRegion.GetObject(targetOID);
 
-            if (_losCheckTarget == null)
-                return;
+            if (_losCheckTarget == null || _losCheckTarget != _target)
+                _hasLos = false;
+            else
+                _hasLos = response is eLosCheckResponse.TRUE;
 
-            if (_hasLos)
+            if (!_hasLos)
             {
-                _npcOwner.TurnTo(_losCheckTarget);
+                OnOutOfRangeOrNoLosRangedAttack();
                 return;
             }
 
-            OnOutOfRangeOrNoLosRangedAttack();
+            _npcOwner.TurnTo(_losCheckTarget);
         }
 
         public class CheckLosTimer : ECSGameTimerWrapperBase
@@ -259,7 +255,7 @@ namespace DOL.GS
                 // Don't bother starting the timer if there's no one to perform the LoS check.
                 if (_losChecker == null)
                 {
-                    _callback(null, eLosCheckResponse.TRUE, 0, 0);
+                    // _callback(null, eLosCheckResponse.TRUE, 0, 0);
                     return;
                 }
 

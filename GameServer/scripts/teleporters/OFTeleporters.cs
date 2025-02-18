@@ -167,7 +167,7 @@ namespace DOL.GS.Scripts
                 followupTimer.Start(46000 + delay); 
             }
         }
-        
+
         private int CastTimerCallback(ECSGameTimer selfRegenerationTimer)
         {
             OFTeleporter ofTel = this as OFTeleporter;
@@ -176,7 +176,7 @@ namespace DOL.GS.Scripts
                 // Cast PORT_SPELL 1 second after the synchronized effect would have occurred
                 ofTel.CastSpell(PORT_SPELL, SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells), false);
                 Spell spell = PORT_SPELL;
-                
+
                 foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
                 {
                     new ECSGameTimer(this, (timer) => 

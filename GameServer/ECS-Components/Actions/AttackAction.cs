@@ -1,7 +1,6 @@
 ﻿using System;
 using DOL.Database;
 using DOL.GS.Styles;
-using static DOL.GS.GameObject;
 
 namespace DOL.GS
 {
@@ -138,12 +137,6 @@ namespace DOL.GS
 
         private bool ShouldTick()
         {
-            if (_owner.ObjectState != eObjectState.Active)
-            {
-                CleanUp();
-                return false;
-            }
-
             return _owner.ActiveWeaponSlot != eActiveWeaponSlot.Distance
                 ? ServiceUtils.ShouldTickAdjust(ref _nextMeleeTick)
                 : ServiceUtils.ShouldTickAdjust(ref _nextRangedTick);
@@ -162,25 +155,26 @@ namespace DOL.GS
 
         protected virtual bool PrepareMeleeAttack()
         {
+            if (_combatStyle != null && _combatStyle.WeaponTypeRequirement == (int) eObjectType.Shield)
+                _weapon = _leftWeapon;
+
             bool clearOldStyles = false;
 
             if (LastAttackData != null)
             {
                 switch (LastAttackData.AttackResult)
                 {
-                    case eAttackResult.Fumbled:
-                    {
-                        // Skip this attack if the last one fumbled.
-                        StyleComponent.NextCombatStyle = null;
-                        StyleComponent.NextCombatBackupStyle = null;
-                        LastAttackData.AttackResult = eAttackResult.Missed;
-                        _interval = AttackComponent.AttackSpeed(_weapon) * 2;
-                        return false;
-                    }
                     case eAttackResult.OutOfRange:
                     case eAttackResult.TargetNotVisible:
+                    {
+                        // We allow styles to stay registered for about 250 milliseconds on out of range / not visible attack result.
+                        // Live doesn't seem to be very consistent in that regard, but neither are we because of `TICK_INTERVAL_FOR_NON_ATTACK`.
+                        clearOldStyles = ServiceUtils.ShouldTick(StyleComponent.NextCombatStyleTime + 250);
+                        break;
+                    }
                     case eAttackResult.NotAllowed_ServerRules:
                     case eAttackResult.TargetDead:
+                    case eAttackResult.NoValidTarget:
                     {
                         clearOldStyles = true;
                         break;
@@ -188,12 +182,7 @@ namespace DOL.GS
                 }
             }
 
-            if (_combatStyle != null && _combatStyle.WeaponTypeRequirement == (int) eObjectType.Shield)
-                _weapon = _leftWeapon;
-
-            int attackSpeed = AttackComponent.AttackSpeed(_weapon);
-
-            if (clearOldStyles || ServiceUtils.ShouldTick(StyleComponent.NextCombatStyleTime + attackSpeed))
+            if (clearOldStyles)
             {
                 // Cancel the styles if they were registered too long ago.
                 // Nature's Shield stays active forever and falls back to a non-backup style.
@@ -216,7 +205,7 @@ namespace DOL.GS
             if (_target is GamePlayer playerTarget && playerTarget.IsSitting)
                 _effectiveness *= 2;
 
-            _attackInterval = attackSpeed;
+            _attackInterval = AttackComponent.AttackSpeed(_weapon);
             return true;
         }
 
@@ -346,20 +335,31 @@ namespace DOL.GS
         protected virtual bool FinalizeMeleeAttack()
         {
             // Melee weapons tick every TICK_INTERVAL_FOR_NON_ATTACK if they didn't attack.
-            if (LastAttackData != null &&
-                LastAttackData.AttackResult is not eAttackResult.Missed
-                and not eAttackResult.HitUnstyled
-                and not eAttackResult.HitStyle
-                and not eAttackResult.Evaded
-                and not eAttackResult.Blocked
-                and not eAttackResult.Parried)
+            if (LastAttackData != null)
             {
-                _interval = TICK_INTERVAL_FOR_NON_ATTACK;
+                switch (LastAttackData.AttackResult)
+                {
+                    case eAttackResult.OutOfRange:
+                    case eAttackResult.TargetNotVisible:
+                    case eAttackResult.NotAllowed_ServerRules:
+                    case eAttackResult.TargetDead:
+                    case eAttackResult.NoValidTarget:
+                    {
+                        _interval = TICK_INTERVAL_FOR_NON_ATTACK;
 
-                if (RoundWithNoAttackTime == 0)
-                    RoundWithNoAttackTime = GameLoop.GameLoopTime;
+                        if (RoundWithNoAttackTime == 0)
+                            RoundWithNoAttackTime = GameLoop.GameLoopTime;
 
-                return false;
+                        return false;
+                    }
+                    case eAttackResult.Fumbled:
+                    {
+                        StyleComponent.NextCombatStyle = null;
+                        StyleComponent.NextCombatBackupStyle = null;
+                        _interval = AttackComponent.AttackSpeed(_weapon, _leftWeapon) * 2;
+                        return true;
+                    }
+                }
             }
 
             _interval = AttackComponent.AttackSpeed(_weapon, _leftWeapon);
@@ -371,12 +371,10 @@ namespace DOL.GS
             if (CheckInterruptTimer())
                 return false;
 
-            // Need to find a way to not have to call 'AttackSpeed' again.
-            _interval = AttackComponent.AttackSpeed(_weapon);
             _owner.rangeAttackComponent.AttackStartTime = GameLoop.GameLoopTime;
             _owner.rangeAttackComponent.RangedAttackState = eRangedAttackState.Aim;
 
-            if (_owner.rangeAttackComponent.RangedAttackType != eRangedAttackType.Long)
+            if (_owner.rangeAttackComponent.RangedAttackType is not eRangedAttackType.Long)
             {
                 _owner.rangeAttackComponent.RangedAttackType = eRangedAttackType.Normal;
 
@@ -388,6 +386,9 @@ namespace DOL.GS
                     _owner.rangeAttackComponent.RangedAttackType = eRangedAttackType.Long;
             }
 
+            // Must be done after changing `RangedAttackType`.
+            _interval = AttackComponent.AttackSpeed(_weapon);
+
             // The 'stance' parameter appears to be used to tell whether or not the animation should be held, and doesn't seem to be related to the weapon speed.
             foreach (GamePlayer player in _owner.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
                 player.Out.SendCombatAnimation(_owner, null, (ushort) (_weapon != null ? _weapon.Model : 0), 0x00, player.Out.BowPrepare, 0x1A, 0x00, 0x00);
@@ -395,7 +396,7 @@ namespace DOL.GS
             return true;
         }
 
-        protected virtual void CleanUp()
+        public virtual void CleanUp()
         {
             LastAttackData = null;
             _target = null;

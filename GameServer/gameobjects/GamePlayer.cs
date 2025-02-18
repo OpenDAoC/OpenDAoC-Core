@@ -28,7 +28,6 @@ using DOL.GS.Styles;
 using DOL.GS.Utils;
 using DOL.Language;
 using JNogueira.Discord.Webhook.Client;
-using log4net;
 using static DOL.GS.IGameStaticItemOwner;
 
 namespace DOL.GS
@@ -38,8 +37,8 @@ namespace DOL.GS
     /// </summary>
     public class GamePlayer : GameLiving, IGameStaticItemOwner
     {
-        private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
-         
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
+
         private const int SECONDS_TO_QUIT_ON_LINKDEATH = 30; 
         public ePlayerSimType PlayerSimType
         {
@@ -975,6 +974,9 @@ namespace DOL.GS
         {
             CurrentSpeed = 0; // Stop player if he's running.
             LeaveHouse();
+            
+            if(this is BTPlayer btp)
+                FrontierCashoutService.AddParticipant(this.Name, btp.FrontierParticipant);
 
             if (_quitTimer != null)
             {
@@ -1020,6 +1022,9 @@ namespace DOL.GS
             ClearUpdateCaches();
             attackComponent.StopAttack();
             Stealth(false);
+            
+            if(this is BTPlayer btp)
+                FrontierCashoutService.AddParticipant(this.Name, btp.FrontierParticipant);
 
             if (IsOnHorse)
                 IsOnHorse = false;
@@ -2487,12 +2492,12 @@ namespace DOL.GS
             get { return GetModified(eProperty.Charisma); }
         }
 
-        protected IPlayerStatistics m_statistics = null;
+        protected PlayerStatistics m_statistics = null;
 
         /// <summary>
         /// Get the statistics for this player
         /// </summary>
-        public virtual IPlayerStatistics Statistics
+        public virtual PlayerStatistics Statistics
         {
             get { return m_statistics; }
         }
@@ -4151,9 +4156,6 @@ namespace DOL.GS
         /// <summary>
         /// Called when this player gains realm points
         /// </summary>
-        /// <param name="amount"></param>
-        /// <param name="modify"></param>
-        /// <param name="sendMessage"></param>
         public void GainRealmPoints(long amount, bool modify, bool sendMessage)
         {
             GainRealmPoints(amount, modify, true, true);
@@ -4202,6 +4204,7 @@ namespace DOL.GS
                 base.GainRealmPoints(amount);
 
             RealmPoints += amount;
+            m_statistics.AddToTotalRealmPointsEarned((uint) amount);
 
             if (m_guild != null && Client.Account.PrivLevel == 1)
                 m_guild.RealmPoints += amount;
@@ -4211,6 +4214,21 @@ namespace DOL.GS
 
             while (RealmPoints >= CalculateRPsFromRealmLevel(RealmLevel + 1) && RealmLevel < ( REALMPOINTS_FOR_LEVEL.Length - 1 ) )
             {
+                if (RealmLevel >= 41)
+                {
+                    var param = GameServer.Database.SelectObject<DbAccountXCustomParam>(DB.Column("KeyName").IsEqualTo("AlphaTester").And(DB.Column("Name").IsEqualTo(Client.Account.Name)));
+                    if (param == null)
+                    {
+                        DbAccountXCustomParam newParam = new DbAccountXCustomParam
+                        {
+                            Name = Client.Account.Name,
+                            KeyName = "AlphaTester",
+                            Value = "1"
+                        };
+                        GameServer.Database.AddObject(newParam);
+                    }
+                }
+                
                 RealmLevel++;
                 Out.SendUpdatePlayer();
                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainRealmPoints.GainedLevel"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -4631,13 +4649,7 @@ namespace DOL.GS
         /// <summary>
         /// Money value of this player
         /// </summary>
-        public override long MoneyValue
-        {
-            get
-            {
-                return 5 * prcRestore[Level < GamePlayer.prcRestore.Length ? Level : GamePlayer.prcRestore.Length - 1];
-            }
-        }
+        public override long MoneyValue => 3 * prcRestore[Level < prcRestore.Length ? Level : prcRestore.Length - 1];
 
         #endregion
 
@@ -4659,12 +4671,12 @@ namespace DOL.GS
         public virtual long GetExperienceNeededForLevel(int level)
         {
             if (level > MaxLevel)
-                return GetScaledExperienceAmountForLevel(MaxLevel);
+                return GetExperienceAmountForLevel(MaxLevel);
 
             if (level <= 0)
-                return GetScaledExperienceAmountForLevel(0);
+                return GetExperienceAmountForLevel(0);
 
-            return GetScaledExperienceAmountForLevel(level - 1);
+            return GetExperienceAmountForLevel(level - 1);
         }
 
         /// <summary>
@@ -4684,23 +4696,11 @@ namespace DOL.GS
             }
         }
 
-        public static long GetScaledExperienceAmountForLevel(int level)
-        {
-            try
-            {
-                return ScaledXPForLevel[level];
-            }
-            catch
-            {
-                return 0;
-            }
-        }
-
         public static int GetLevelForExp(long exp)
         {
-            for (int i = ScaledXPForLevel.Length - 1; i >= 0; i--)
+            for (int i = XPForLevel.Length - 1; i >= 0; i--)
             {
-                if (exp >= ScaledXPForLevel[i]) return i;
+                if (exp >= XPForLevel[i]) return i;
             }
             return 0;
         }
@@ -4753,65 +4753,6 @@ namespace DOL.GS
             6899999950, // xp to level 39
             8599999950, // xp to level 40
             12899999950, // xp to level 41
-            20699999950, // xp to level 42
-            29999999950, // xp to level 43
-            40799999950, // xp to level 44
-            53999999950, // xp to level 45
-            69599999950, // xp to level 46
-            88499999950, // xp to level 47
-            110999999950, // xp to level 48
-            137999999950, // xp to level 49
-            169999999950, // xp to level 50
-            999999999950, // xp to level 51
-        };
-
-        /// <summary>
-        /// A table that holds the required XP/Level
-        /// This must include a final entry for MaxLevel + 1
-        /// </summary>
-        private static readonly long[] ScaledXPForLevel =
-        {
-            0, // xp to level 1
-            50, // xp to level 2
-            250, // xp to level 3
-            850, // xp to level 4
-            2300, // xp to level 5
-            6350, // xp to level 6
-            15950, // xp to level 7
-            37950, // xp to level 8
-            88950, // xp to level 9
-            203950, // xp to level 10
-            459950, // xp to level 11
-            839950, // xp to level 12
-            1399950, // xp to level 13
-            2199950, // xp to level 14
-            3399950, // xp to level 15
-            6499938, // xp to level 16
-            9953937, // xp to level 17
-            14985937, // xp to level 18
-            22399936, // xp to level 19
-            33410936, // xp to level 20
-            49659935, // xp to level 21
-            71656935, // xp to level 22
-            101639934, // xp to level 23
-            142309934, // xp to level 24
-            196979933, // xp to level 25
-            269999933, // xp to level 26
-            367199932, // xp to level 27
-            493199932, // xp to level 28
-            662399931, // xp to level 29
-            889599931, // xp to level 30
-            1189999930, // xp to level 31
-            1579199930, // xp to level 32
-            2087399929, // xp to level 33
-            2759899929, // xp to level 34
-            3643199928, // xp to level 35
-            4813999928, // xp to level 36
-            6277999927, // xp to level 37
-            8084999927, // xp to level 38
-            10211999926, // xp to level 39
-            12813999926, // xp to level 40
-            16382999937, // xp to level 41
             20699999950, // xp to level 42
             29999999950, // xp to level 43
             40799999950, // xp to level 44
@@ -5201,17 +5142,6 @@ namespace DOL.GS
                 }
             }
 
-            if (Level == 39)
-            {
-                var today = DateTime.Now;
-                var endSoftLaunch = new DateTime(2022, 07, 18, 15, 30,00);
-
-                if (today <= endSoftLaunch)
-                {
-                    Client.Player.Achieve("SoftLaunch39-Credit");
-                }
-            }
-
             if (Level == 40)
             {
                 // Creates a TimeXLevel to track the levelling time to 40
@@ -5416,27 +5346,6 @@ namespace DOL.GS
             {
                 Task.TasksDone = 0;
                 Task.SaveIntoDatabase();
-            }
-
-            // Level up pets and subpets
-            if (DOL.GS.ServerProperties.Properties.PET_LEVELS_WITH_OWNER &&
-                ControlledBrain is ControlledMobBrain brain && brain.Body is GameSummonedPet pet)
-            {
-                if (pet.SetPetLevel())
-                {
-                    if (DOL.GS.ServerProperties.Properties.PET_SCALE_SPELL_MAX_LEVEL > 0 && pet.Spells.Count > 0)
-                        pet.SortSpells();
-
-                    brain.UpdatePetWindow();
-                }
-
-                // subpets
-                if (pet.ControlledNpcList != null)
-                    foreach (ABrain subBrain in pet.ControlledNpcList)
-                        if (subBrain != null && subBrain.Body is GameSummonedPet subPet)
-                            if (subPet.SetPetLevel()) // Levels up subpet
-                                if (DOL.GS.ServerProperties.Properties.PET_SCALE_SPELL_MAX_LEVEL > 0)
-                                    subPet.SortSpells();
             }
 
             DBCharacter.PlayedTimeSinceLevel = 0;
@@ -5681,7 +5590,7 @@ namespace DOL.GS
                 if (spell.InstrumentRequirement != 0)
                 {
                     Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.SwitchWeapon.SpellCancelled"), eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
-                    EffectService.RequestImmediateCancelConcEffect(EffectListService.GetPulseEffectOnTarget(this, spell));
+                    EffectService.RequestCancelConcEffect(EffectListService.GetPulseEffectOnTarget(this, spell));
                 }
             }
 
@@ -6291,6 +6200,9 @@ namespace DOL.GS
         /// <returns></returns>
         public override int GetWeaponStat(DbInventoryItem weapon)
         {
+            if (HasAbilityType(typeof(BlackthornOF_AgileStrikes)))
+                return (GetModified(eProperty.Strength) + GetModified(eProperty.Dexterity)) >> 1; // BT
+            
             if (weapon != null)
             {
                 switch ((eObjectType)weapon.Object_Type)
@@ -6298,7 +6210,7 @@ namespace DOL.GS
                     // DEX modifier
                     case eObjectType.Staff:
                     case eObjectType.Fired:
-                    case eObjectType.Longbow:
+                    case eObjectType.Longbow:             
                     case eObjectType.Crossbow:
                     case eObjectType.CompositeBow:
                     case eObjectType.RecurvedBow:
@@ -6485,7 +6397,7 @@ namespace DOL.GS
             else
                 playerName = name;
 
-            var DiscordObituaryHook = string.Empty; // Make it a property later
+            var DiscordObituaryHook = Properties.DISCORD_WEBHOOK_ID; // Make it a property later
             var client = new DiscordWebhookClient(DiscordObituaryHook);
 
             // Create your DiscordMessage with all parameters of your message.
@@ -6581,7 +6493,6 @@ namespace DOL.GS
                         playerMessage = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Die.KilledBy", GetName(0, true), killer.GetName(1, false));
                         publicMessage = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Die.KilledBy", GetName(0, true), killer.GetName(1, false));
                     }
-
                 }
             }
 
@@ -6823,11 +6734,6 @@ namespace DOL.GS
 
             IsSwimming = false;
 
-            if (PredatorManager.PlayerIsActive(this))
-            {
-                PredatorManager.RemoveActivePlayer(this);
-            }
-
             if (HCFlag)
             {
                 DbCoreCharacter cha = DOLDB<DbCoreCharacter>.SelectObject(DB.Column("Name").IsEqualTo(Name));
@@ -6854,7 +6760,6 @@ namespace DOL.GS
                 }
             }
 
-          
             base.EnemyKilled(enemy);
         }
 
@@ -7061,7 +6966,6 @@ namespace DOL.GS
 
         /// <summary>
         /// The currently active InventoryObject
-        /// This is new and will probably replace the above Active methods in time.
         /// </summary>
         public IGameInventoryObject ActiveInventoryObject
         {
@@ -7471,8 +7375,8 @@ namespace DOL.GS
                                 if (effects != null)
                                     effects.Cancel(false);
 
-                                if (effect != null)
-                                    EffectService.RequestImmediateCancelEffect(effect);
+                            if (effect != null)
+                                EffectService.RequestCancelEffect(effect);
 
                                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.WhistleMount"), eChatType.CT_Emote, eChatLoc.CL_SystemWindow);
                                 m_whistleMountTimer = new(this, new ECSGameTimer.ECSTimerCallback(WhistleMountTimerCallback), 5000);
@@ -7690,22 +7594,43 @@ namespace DOL.GS
                                                 {
                                                     spellHandler.SendEffectAnimation(this, 0, false, 1);
                                                 }
-                                            } else if (spell.ID == 31051 && HasSubsistenceActive)// special handling for subsistence
+                                            } else if ((spell.ID is 31051 or 310510) && HasSubsistenceActive)// special handling for subsistence
                                             {
-                                                foreach (var subsistencebuff in AllStatsBarrel.BuffList)
+                                                if (spell.ID == 31051)
                                                 {
-                                                    var existingEffect = effectListComponent.GetSpellEffects().FirstOrDefault(x => x.SpellHandler.Spell.ID == subsistencebuff);
-                                                    if (existingEffect != null)
+                                                    foreach (var subsistencebuff in AllStatsBarrel.BuffList)
                                                     {
-                                                        existingEffect.Duration = Math.Min(1200000 + existingEffect.Duration, 1800000); // 30 minute cap
-                                                        existingEffect.ExpireTick = existingEffect.Duration + GameLoop.GameLoopTime;
-                                                        effectListComponent.RequestPlayerUpdate(EffectService.PlayerUpdate.ICONS);
-                                                        if (existingEffect.SpellHandler is SpellHandler spellHandler)
+                                                        var existingEffect = effectListComponent.GetSpellEffects().FirstOrDefault(x => x.SpellHandler.Spell.ID == subsistencebuff);
+                                                        if (existingEffect != null)
                                                         {
-                                                            spellHandler.SendEffectAnimation(this, 0, false, 1);
+                                                            existingEffect.Duration = Math.Min(1200000 + existingEffect.Duration, 1800000); // 30 minute cap
+                                                            existingEffect.ExpireTick = existingEffect.Duration + GameLoop.GameLoopTime;
+                                                            effectListComponent.RequestPlayerUpdate(EffectService.PlayerUpdate.ICONS);
+                                                            if (existingEffect.SpellHandler is SpellHandler spellHandler)
+                                                            {
+                                                                spellHandler.SendEffectAnimation(this, 0, false, 1);
+                                                            }
                                                         }
                                                     }
                                                 }
+                                                else if (spell.ID == 310510)
+                                                {
+                                                    foreach (var subsistencebuff in AllStatsBarrelWeak.BuffList)
+                                                    {
+                                                        var existingEffect = effectListComponent.GetSpellEffects().FirstOrDefault(x => x.SpellHandler.Spell.ID == subsistencebuff);
+                                                        if (existingEffect != null)
+                                                        {
+                                                            existingEffect.Duration = Math.Min(1200000 + existingEffect.Duration, 1800000); // 30 minute cap
+                                                            existingEffect.ExpireTick = existingEffect.Duration + GameLoop.GameLoopTime;
+                                                            effectListComponent.RequestPlayerUpdate(EffectService.PlayerUpdate.ICONS);
+                                                            if (existingEffect.SpellHandler is SpellHandler spellHandler)
+                                                            {
+                                                                spellHandler.SendEffectAnimation(this, 0, false, 1);
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                                
                                             }
                                             else
                                             {
@@ -9543,7 +9468,7 @@ namespace DOL.GS
             else
             {
                 if (effectListComponent.ContainsEffectForEffectType(eEffect.Sprint))
-                    EffectService.RequestImmediateCancelEffect(EffectListService.GetEffectOnTarget(this, eEffect.Sprint), false);
+                    EffectService.RequestCancelEffect(EffectListService.GetEffectOnTarget(this, eEffect.Sprint), false);
                 return false;
             }
         }
@@ -10019,6 +9944,13 @@ namespace DOL.GS
                         62188, //dex/qui
                         62187, //acuity
                         31051, //all-cast buff
+                        621830, //weak strength
+                        621840, //weak con
+                        621850, //weak dex
+                        621860, //weak str/con
+                        621870, //weak acuity
+                        621880, //weak dex/qui
+                        310510, //weak all-cast buff
                     };
                 }
                 
@@ -11919,7 +11851,7 @@ namespace DOL.GS
                 return;
             }
 
-            EffectService.RequestImmediateCancelEffect(EffectListService.GetEffectOnTarget(this, eEffect.Stealth));
+            EffectService.RequestCancelEffect(EffectListService.GetEffectOnTarget(this, eEffect.Stealth));
         }
 
         public override void OnMaxSpeedChange()
@@ -13142,7 +13074,9 @@ namespace DOL.GS
             }
             catch (Exception e)
             {
-                Console.WriteLine($"Caught exception when trying to set controlled pet brain: {e}");
+                if (log.IsErrorEnabled)
+                    log.Error(e);
+
                 return false;
             }
         }
@@ -13522,7 +13456,7 @@ namespace DOL.GS
             /// <summary>
             /// Defines a logger for this class.
             /// </summary>
-            private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
+            private static readonly Logging.Logger log = Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
             /// <summary>
             /// Holds the callback
@@ -13717,228 +13651,273 @@ namespace DOL.GS
 
         #region Statistics
 
-        /// <summary>
-        /// Gets or sets the count of albion players killed.
-        /// (delegate to DBCharacter)
-        /// </summary>
         public virtual int KillsAlbionPlayers
         {
-            get { return DBCharacter != null ? DBCharacter.KillsAlbionPlayers : 0; }
+            get => DBCharacter != null ? DBCharacter.KillsAlbionPlayers : 0;
             set
             {
-                if (DBCharacter != null) DBCharacter.KillsAlbionPlayers = value;
+                if (DBCharacter != null)
+                    DBCharacter.KillsAlbionPlayers = value;
+
                 Notify(GamePlayerEvent.KillsAlbionPlayersChanged, this);
                 Notify(GamePlayerEvent.KillsTotalPlayersChanged, this);
             }
         }
 
-        /// <summary>
-        /// Gets or sets the count of midgard players killed.
-        /// (delegate to DBCharacter)
-        /// </summary>
         public virtual int KillsMidgardPlayers
         {
-            get { return DBCharacter != null ? DBCharacter.KillsMidgardPlayers : 0; }
+            get => DBCharacter != null ? DBCharacter.KillsMidgardPlayers : 0;
             set
             {
-                if (DBCharacter != null) DBCharacter.KillsMidgardPlayers = value;
+                if (DBCharacter != null)
+                    DBCharacter.KillsMidgardPlayers = value;
+
                 Notify(GamePlayerEvent.KillsMidgardPlayersChanged, this);
                 Notify(GamePlayerEvent.KillsTotalPlayersChanged, this);
             }
         }
 
-        /// <summary>
-        /// Gets or sets the count of hibernia players killed.
-        /// (delegate to DBCharacter)
-        /// </summary>
         public virtual int KillsHiberniaPlayers
         {
-            get { return DBCharacter != null ? DBCharacter.KillsHiberniaPlayers : 0; }
+            get => DBCharacter != null ? DBCharacter.KillsHiberniaPlayers : 0;
             set
             {
-                if (DBCharacter != null) DBCharacter.KillsHiberniaPlayers = value;
+                if (DBCharacter != null)
+                    DBCharacter.KillsHiberniaPlayers = value;
+
                 Notify(GamePlayerEvent.KillsHiberniaPlayersChanged, this);
                 Notify(GamePlayerEvent.KillsTotalPlayersChanged, this);
             }
         }
 
-        /// <summary>
-        /// Gets or sets the count of death blows on albion players.
-        /// (delegate to DBCharacter)
-        /// </summary>
         public virtual int KillsAlbionDeathBlows
         {
-            get { return DBCharacter != null ? DBCharacter.KillsAlbionDeathBlows : 0; }
+            get => DBCharacter != null ? DBCharacter.KillsAlbionDeathBlows : 0;
             set
             {
-                if (DBCharacter != null) DBCharacter.KillsAlbionDeathBlows = value;
+                if (DBCharacter != null)
+                    DBCharacter.KillsAlbionDeathBlows = value;
+
                 Notify(GamePlayerEvent.KillsTotalDeathBlowsChanged, this);
             }
         }
 
-        /// <summary>
-        /// Gets or sets the count of death blows on midgard players.
-        /// (delegate to DBCharacter)
-        /// </summary>
         public virtual int KillsMidgardDeathBlows
         {
-            get { return DBCharacter != null ? DBCharacter.KillsMidgardDeathBlows : 0; }
+            get => DBCharacter != null ? DBCharacter.KillsMidgardDeathBlows : 0;
             set
             {
-                if (DBCharacter != null) DBCharacter.KillsMidgardDeathBlows = value;
+                if (DBCharacter != null)
+                    DBCharacter.KillsMidgardDeathBlows = value;
+
                 Notify(GamePlayerEvent.KillsTotalDeathBlowsChanged, this);
             }
         }
 
-        /// <summary>
-        /// Gets or sets the count of death blows on hibernia players.
-        /// (delegate to DBCharacter)
-        /// </summary>
         public virtual int KillsHiberniaDeathBlows
         {
-            get { return DBCharacter != null ? DBCharacter.KillsHiberniaDeathBlows : 0; }
+            get => DBCharacter != null ? DBCharacter.KillsHiberniaDeathBlows : 0;
             set
             {
-                if (DBCharacter != null) DBCharacter.KillsHiberniaDeathBlows = value;
+                if (DBCharacter != null)
+                    DBCharacter.KillsHiberniaDeathBlows = value;
                 Notify(GamePlayerEvent.KillsTotalDeathBlowsChanged, this);
             }
         }
 
-        /// <summary>
-        /// Gets or sets the count of killed solo albion players.
-        /// (delegate to DBCharacter)
-        /// </summary>
         public virtual int KillsAlbionSolo
         {
-            get { return DBCharacter != null ? DBCharacter.KillsAlbionSolo : 0; }
+            get => DBCharacter != null ? DBCharacter.KillsAlbionSolo : 0;
             set
             {
-                if (DBCharacter != null) DBCharacter.KillsAlbionSolo = value;
+                if (DBCharacter != null)
+                    DBCharacter.KillsAlbionSolo = value;
+
                 Notify(GamePlayerEvent.KillsTotalSoloChanged, this);
             }
         }
 
-        /// <summary>
-        /// Gets or sets the count of killed solo midgard players.
-        /// (delegate to DBCharacter)
-        /// </summary>
         public virtual int KillsMidgardSolo
         {
-            get { return DBCharacter != null ? DBCharacter.KillsMidgardSolo : 0; }
+            get => DBCharacter != null ? DBCharacter.KillsMidgardSolo : 0;
             set
             {
-                if (DBCharacter != null) DBCharacter.KillsMidgardSolo = value;
+                if (DBCharacter != null)
+                    DBCharacter.KillsMidgardSolo = value;
+
                 Notify(GamePlayerEvent.KillsTotalSoloChanged, this);
             }
         }
 
-        /// <summary>
-        /// Gets or sets the count of killed solo hibernia players.
-        /// (delegate to DBCharacter)
-        /// </summary>
         public virtual int KillsHiberniaSolo
         {
-            get { return DBCharacter != null ? DBCharacter.KillsHiberniaSolo : 0; }
+            get => DBCharacter != null ? DBCharacter.KillsHiberniaSolo : 0;
             set
             {
-                if (DBCharacter != null) DBCharacter.KillsHiberniaSolo = value;
+                if (DBCharacter != null)
+                    DBCharacter.KillsHiberniaSolo = value;
+
                 Notify(GamePlayerEvent.KillsTotalSoloChanged, this);
             }
         }
 
-        /// <summary>
-        /// Gets or sets the count of captured keeps.
-        /// (delegate to DBCharacter)
-        /// </summary>
         public virtual int CapturedKeeps
         {
-            get { return DBCharacter != null ? DBCharacter.CapturedKeeps : 0; }
+            get => DBCharacter != null ? DBCharacter.CapturedKeeps : 0;
             set
             {
-                if (DBCharacter != null) DBCharacter.CapturedKeeps = value;
+                if (DBCharacter != null)
+                    DBCharacter.CapturedKeeps = value;
+
                 Notify(GamePlayerEvent.CapturedKeepsChanged, this);
             }
         }
 
-        /// <summary>
-        /// Gets or sets the count of captured towers.
-        /// (delegate to DBCharacter)
-        /// </summary>
         public virtual int CapturedTowers
         {
-            get { return DBCharacter != null ? DBCharacter.CapturedTowers : 0; }
+            get => DBCharacter != null ? DBCharacter.CapturedTowers : 0;
             set
             {
-                if (DBCharacter != null) DBCharacter.CapturedTowers = value;
+                if (DBCharacter != null)
+                    DBCharacter.CapturedTowers = value;
+
                 Notify(GamePlayerEvent.CapturedTowersChanged, this);
             }
         }
 
-        /// <summary>
-        /// Gets or sets the count of captured relics.
-        /// (delegate to DBCharacter)
-        /// </summary>
         public virtual int CapturedRelics
         {
-            get { return DBCharacter != null ? DBCharacter.CapturedRelics : 0; }
+            get => DBCharacter != null ? DBCharacter.CapturedRelics : 0;
             set
             {
-                if (DBCharacter != null) DBCharacter.CapturedRelics = value;
+                if (DBCharacter != null)
+                    DBCharacter.CapturedRelics = value;
+
                 Notify(GamePlayerEvent.CapturedRelicsChanged, this);
             }
         }
 
-        /// <summary>
-        /// Gets or sets the count of dragons killed.
-        /// (delegate to DBCharacter)
-        /// </summary>
         public virtual int KillsDragon
         {
-            get { return DBCharacter != null ? DBCharacter.KillsDragon : 0; }
+            get => DBCharacter != null ? DBCharacter.KillsDragon : 0;
             set
             {
-                if (DBCharacter != null) DBCharacter.KillsDragon = value;
+                if (DBCharacter != null)
+                    DBCharacter.KillsDragon = value;
+
                 Notify(GamePlayerEvent.KillsDragonChanged, this);
             }
         }
 
-        /// <summary>
-        /// Gets or sets the pvp deaths
-        /// (delegate to DBCharacter)
-        /// </summary>
         public virtual int DeathsPvP
         {
-            get { return DBCharacter != null ? DBCharacter.DeathsPvP : 0; }
-            set { if (DBCharacter != null) DBCharacter.DeathsPvP = value; }
-        }
-
-        /// <summary>
-        /// Gets or sets the count of killed Legions.
-        /// (delegate to DBCharacter)
-        /// </summary>
-        public virtual int KillsLegion
-        {
-            get { return DBCharacter != null ? DBCharacter.KillsLegion : 0; }
+            get => DBCharacter != null ? DBCharacter.DeathsPvP : 0;
             set
             {
-                if (DBCharacter != null) DBCharacter.KillsLegion = value;
+                if (DBCharacter != null)
+                    DBCharacter.DeathsPvP = value;
+            }
+        }
+
+        public virtual int KillsLegion
+        {
+            get => DBCharacter != null ? DBCharacter.KillsLegion : 0;
+            set
+            {
+                if (DBCharacter != null)
+                    DBCharacter.KillsLegion = value;
+
                 Notify(GamePlayerEvent.KillsLegionChanged, this);
             }
         }
 
-        /// <summary>
-        /// Gets or sets the count of killed Epic Boss.
-        /// (delegate to DBCharacter)
-        /// </summary>
         public virtual int KillsEpicBoss
         {
-            get { return DBCharacter != null ? DBCharacter.KillsEpicBoss : 0; }
+            get => DBCharacter != null ? DBCharacter.KillsEpicBoss : 0;
             set
             {
-                if (DBCharacter != null) DBCharacter.KillsEpicBoss = value;
+                if (DBCharacter != null)
+                    DBCharacter.KillsEpicBoss = value;
+
                 Notify(GamePlayerEvent.KillsEpicBossChanged, this);
             }
         }
+
+        private readonly Lock _killStatsOnPlayerKillLock = new();
+
+        public void UpdateKillStatsOnPlayerKill(eRealm killedPlayerRealm, bool deathBlow, bool soloKill, int realmPointsEarned)
+        {
+            lock (_killStatsOnPlayerKillLock)
+            {
+                if (realmPointsEarned > 0)
+                    m_statistics.AddToRealmPointsEarnedFromKills((uint) realmPointsEarned);
+
+                switch (killedPlayerRealm)
+                {
+                    case eRealm.Albion:
+                    {
+                        KillsAlbionPlayers++;
+                        Achieve(AchievementUtils.AchievementNames.Alb_Players_Killed);
+
+                        if (deathBlow)
+                        {
+                            KillsAlbionDeathBlows++;
+                            m_statistics.AddToDeathblows();
+                            Achieve(AchievementUtils.AchievementNames.Alb_Deathblows);
+                        }
+
+                        if (soloKill)
+                        {
+                            KillsAlbionSolo++;
+                            Achieve(AchievementUtils.AchievementNames.Alb_Solo_Kills);
+                        }
+
+                        break;
+                    }
+                    case eRealm.Hibernia:
+                    {
+                        KillsHiberniaPlayers++;
+                        Achieve(AchievementUtils.AchievementNames.Hib_Players_Killed);
+
+                        if (deathBlow)
+                        {
+                            KillsHiberniaDeathBlows++;
+                            m_statistics.AddToDeathblows();
+                            Achieve(AchievementUtils.AchievementNames.Hib_Deathblows);
+                        }
+
+                        if (soloKill)
+                        {
+                            KillsHiberniaSolo++;
+                            Achieve(AchievementUtils.AchievementNames.Hib_Solo_Kills);
+                        }
+
+                        break;
+                    }
+                    case eRealm.Midgard:
+                    {
+                        KillsMidgardPlayers++;
+                        Achieve(AchievementUtils.AchievementNames.Mid_Players_Killed);
+
+                        if (deathBlow)
+                        {
+                            KillsMidgardDeathBlows++;
+                            m_statistics.AddToDeathblows();
+                            Achieve(AchievementUtils.AchievementNames.Mid_Deathblows);
+                        }
+
+                        if (soloKill)
+                        {
+                            KillsMidgardSolo++;
+                            Achieve(AchievementUtils.AchievementNames.Mid_Solo_Kills);
+                        }
+
+                        break;
+                    }
+                }
+            }
+        }
+
         #endregion
 
         #region Controlled Mount

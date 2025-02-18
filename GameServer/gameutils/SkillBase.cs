@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Linq.Expressions;
 using System.Reflection;
 using System.Text;
 using System.Threading;
@@ -9,7 +8,6 @@ using DOL.Database;
 using DOL.GS.RealmAbilities;
 using DOL.GS.Styles;
 using DOL.Language;
-using log4net;
 
 namespace DOL.GS
 {
@@ -18,7 +16,7 @@ namespace DOL.GS
 		/// <summary>
 		/// Defines a logger for this class.
 		/// </summary>
-		private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
+		private static readonly Logging.Logger log = Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
 		/// <summary>
 		/// Flag to Check if SkillBase has been pre-loaded.
@@ -103,6 +101,7 @@ namespace DOL.GS
 					LoadClassSpecializations();
 					LoadAbilityHandlers();
 					LoadSkillHandlers();
+					ScriptMgr.CacheSpellHandlerConstructors();
 					m_loaded = true;
 				}
 			}
@@ -743,7 +742,7 @@ namespace DOL.GS
 				foreach (KeyValuePair<string, Type> entry in ht)
 				{
 					if (log.IsDebugEnabled)
-						log.DebugFormat("\tFound ability handler for {0}", entry.Key);
+						log.DebugFormat("Found ability handler for {0}", entry.Key);
 
 					if (m_abilityActionHandler.ContainsKey(entry.Key))
 					{
@@ -779,16 +778,16 @@ namespace DOL.GS
 						try
 						{
 							if (m_abilityActionHandler.ContainsKey(entry.Key))
-								message = "\tFound new ability handler for " + entry.Key;
+								message = "Found new ability handler for " + entry.Key;
 							else
-								message = "\tFound ability handler for " + entry.Key;
+								message = "Found ability handler for " + entry.Key;
 
 							m_abilityActionHandler[entry.Key] = GetNewAbilityActionHandlerConstructor(entry.Value);
 						}
 						catch (Exception ex)
 						{
 							if (log.IsErrorEnabled)
-								log.ErrorFormat("Error While instantiacting IAbilityHandler {0} using {1} in GameServerScripts : {2}", entry.Key, entry.Value, ex);
+								log.ErrorFormat("Error while instantiating IAbilityHandler {0} using {1} in GameServerScripts : {2}", entry.Key, entry.Value, ex);
 						}
 
 						if (log.IsDebugEnabled)
@@ -826,7 +825,7 @@ namespace DOL.GS
 				foreach (KeyValuePair<string, Type> entry in ht)
 				{
 					if (log.IsDebugEnabled)
-						log.Debug("\tFound skill handler for " + entry.Key);
+						log.Debug("Found skill handler for " + entry.Key);
 
 					if (m_specActionHandler.ContainsKey(entry.Key))
 					{
@@ -864,9 +863,9 @@ namespace DOL.GS
 						try
 						{
 							if (m_specActionHandler.ContainsKey(entry.Key))
-								message = "\tFound new spec handler for " + entry.Key;
+								message = "Found new spec handler for " + entry.Key;
 							else
-								message = "\tFound spec handler for " + entry.Key;
+								message = "Found spec handler for " + entry.Key;
 
 							m_specActionHandler[entry.Key] = GetNewSpecActionHandlerConstructor(entry.Value);
 						}
@@ -1924,9 +1923,6 @@ namespace DOL.GS
 				return 0;
 
 			const int realmBits = DAMAGETYPE_BITCOUNT + ARMORTYPE_BITCOUNT;
-
-			//Console.WriteLine($"Realm {realm} armorType {armorType} damage {damage} input {(realm << realmBits) | (armorType << DAMAGETYPE_BITCOUNT) | damage} resistoutput {m_armorResists[(realm << realmBits) | (armorType << DAMAGETYPE_BITCOUNT) | damage]}");
-
 			return m_armorResists[(realm << realmBits) | (armorType << DAMAGETYPE_BITCOUNT) | damage];
 		}
 
@@ -3038,14 +3034,32 @@ namespace DOL.GS
 
 		private static Func<ISpecActionHandler> GetNewSpecActionHandlerConstructor(Type type)
 		{
-			ConstructorInfo constructor = type.GetConstructor(Type.EmptyTypes);
-			return Expression.Lambda<Func<ISpecActionHandler>>(Expression.New(constructor, null), null).Compile();
+			try
+			{
+				return CompiledConstructorFactory.CompileConstructor(type, []) as Func<ISpecActionHandler>;
+			}
+			catch (Exception e)
+			{
+				if (log.IsErrorEnabled)
+					log.Error(e);
+			}
+
+			return null;
 		}
 
 		private static Func<IAbilityActionHandler> GetNewAbilityActionHandlerConstructor(Type type)
 		{
-			ConstructorInfo constructor = type.GetConstructor(Type.EmptyTypes);
-			return Expression.Lambda<Func<IAbilityActionHandler>>(Expression.New(constructor, null), null).Compile();
+			try
+			{
+				return CompiledConstructorFactory.CompileConstructor(type, []) as Func<IAbilityActionHandler>;
+			}
+			catch (Exception e)
+			{
+				if (log.IsErrorEnabled)
+					log.Error(e);
+			}
+
+			return null;
 		}
 
 		public static Ability GetNewAbilityInstance(string keyname, int level)

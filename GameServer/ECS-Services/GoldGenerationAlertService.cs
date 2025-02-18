@@ -15,7 +15,7 @@ namespace DOL.GS
 {
     public class GoldGenerationAlertService
     {
-        private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         private const string SERVICE_NAME = nameof(GoldGenerationAlertService);
         private static long lastTick = 0;
         // private const long TICK_INTERVAL = 1800000; // 30 mins

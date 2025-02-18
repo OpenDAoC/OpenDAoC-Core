@@ -54,17 +54,19 @@ namespace DOL.GS.Spells
 			return Spell.SpellType == compare.SpellHandler.Spell.SpellType && Spell.DamageType == compare.SpellHandler.Spell.DamageType && SpellLine.IsBaseLine == compare.SpellHandler.SpellLine.IsBaseLine;
 		}
 
-		public override AttackData CalculateDamageToTarget(GameLiving target)
-		{
-			AttackData ad = base.CalculateDamageToTarget(target);
-            
-            if (this.SpellLine.KeyName == GlobalSpellsLines.Mundane_Poisons &&
-                Caster.effectListComponent.ContainsEffectForEffectType(eEffect.Viper) &&
-                Spell.IsPoison)
+        public override AttackData CalculateDamageToTarget(GameLiving target)
+        {
+            AttackData ad = base.CalculateDamageToTarget(target);
+
+            if (SpellLine.KeyName is GlobalSpellsLines.Mundane_Poisons && Caster.effectListComponent.ContainsEffectForEffectType(eEffect.Viper))
                 ad.Damage *= 2;
-            
-			return ad;
-		}
+
+            /* GameSpellEffect iWarLordEffect = FindEffectOnTarget(target, "CleansingAura");
+            if (iWarLordEffect != null)
+                ad.Damage *= (int) (1.00 - iWarLordEffect.Spell.Value * 0.01);*/
+
+            return ad;
+        }
 
 		/// <summary>
 		/// Sends damage text messages but makes no damage

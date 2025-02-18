@@ -4,7 +4,6 @@ using System.Globalization;
 using System.Linq;
 using System.Reflection;
 using DOL.Database;
-using log4net;
 
 namespace DOL.GS.ServerProperties
 {
@@ -17,7 +16,7 @@ namespace DOL.GS.ServerProperties
 		/// <summary>
 		/// Defines a logger for this class.
 		/// </summary>
-		private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
+		private static readonly Logging.Logger log = Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
 		/// <summary>
 		/// Init the properties
@@ -314,11 +313,6 @@ namespace DOL.GS.ServerProperties
 		#endregion
 
 		#region LOGGING
-		/// <summary>
-		/// Turn on logging of player vs player kills
-		/// </summary>
-		[ServerProperty("system", "log_pvp_kills", "Turn on logging of pvp kills?", false)]
-		public static bool LOG_PVP_KILLS;
 
 		/// <summary>
 		/// Log All GM commands
@@ -700,7 +694,7 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("world", "check_los_before_aggro_fnf", "Should we perform LoS checks before allowing FnF turrets to aggro from proximity. If false, they will attempt to cast behind walls.", true)]
 		public static bool CHECK_LOS_BEFORE_AGGRO_FNF;
 
-		[ServerProperty("world", "enable_pet_ranged_attack_los_checks", "Should we perform LoS checks before allowing archer NPCs to attack.", true)]
+		[ServerProperty("world", "check_los_before_npc_ranged_attack", "Should we perform LoS checks before allowing archer NPCs to attack.", true)]
 		public static bool CHECK_LOS_BEFORE_NPC_RANGED_ATTACK;
 
 		[ServerProperty("world", "check_los_during_ranged_attack_minimum_interval", "The minimum interval (milliseconds) between two LoS checks performed during a ranged attack.", 200)]
@@ -1013,12 +1007,6 @@ namespace DOL.GS.ServerProperties
 		/// </summary>
 		[ServerProperty("npc", "mob_autoset_int_multiplier", "Multiplier to use when auto-setting INT stat. ", 1.0)]
 		public static double MOB_AUTOSET_INT_MULTIPLIER;
-
-		/// <summary>
-		/// Do pets level up with their owner?
-		/// </summary>
-		[ServerProperty("npc", "pet_levels_with_owner", "Do pets level up with their owner? ", false)]
-		public static bool PET_LEVELS_WITH_OWNER;
 
 		/// <summary>
 		/// Base Value to use when auto-setting pet STR stat.
@@ -1427,18 +1415,6 @@ namespace DOL.GS.ServerProperties
 		/// </summary>
 		[ServerProperty("pvp", "pvp_realm_timer_minutes", "# of minutes an account must wait to change realms after PvP combat. 0 disables the timer", 0)]
 		public static int PVP_REALM_TIMER_MINUTES; 
-		
-		[ServerProperty("conquest", "flag_capture_radius", "How far away can players capture an objective?", 750)]
-		public static ushort FLAG_CAPTURE_RADIUS;
-		
-		[ServerProperty("conquest", "flag_capture_time", "How long does it take to capture a flag?", 20)]
-		public static int FLAG_CAPTURE_TIME;
-		
-		[ServerProperty("conquest", "subtick_rp_award", "How many RPs awarded for a participation tick?", 200)]
-		public static int SUBTICK_RP_AWARD;
-		
-		[ServerProperty("conquest", "conquest_capture_award", "How many RPs/orbs awarded for capturing the conquest target?", 1000)]
-		public static int CONQUEST_CAPTURE_AWARD;
 
 		#endregion
 
@@ -2516,13 +2492,6 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("account", "total_accounts_allowed_sameip", "Total number of account allowed for the same IP", 20)]
 		public static int TOTAL_ACCOUNTS_ALLOWED_SAMEIP;
 
-		/// <summary>
-		/// Should we backup deleted characters and not delete associated content?
-		/// </summary>
-		[ServerProperty("account", "backup_deleted_characters", "Should we backup deleted characters and not delete associated content?", true)]
-		public static bool BACKUP_DELETED_CHARACTERS;
-
-
 		#endregion
 
         #region Unlock Teleport
@@ -2577,37 +2546,7 @@ namespace DOL.GS.ServerProperties
 		/// </summary>
 		[ServerProperty("server", "max_entities", "Maximum numbers of entities allowed", 150000)]
 		public static int MAX_ENTITIES;
-		
-		/// <summary>
-		/// Max duration of a Conquest Task in minutes
-		/// </summary>
-		[ServerProperty("conquest", "max_conquest_task_duration", "Max duration of a Conquest Task in minutes", 90)]
-		public static int MAX_CONQUEST_TASK_DURATION;
-		
-		/// <summary>
-		/// Time (in minutes) of the overall conquest window and cooldown
-		/// </summary>
-		[ServerProperty("conquest", "conquest_cycle_timer", "Time (in minutes) of the overall conquest window and cooldown", 90)]
-		public static int CONQUEST_CYCLE_TIMER;
-		
-		/// <summary>
-		/// Time (in seconds) of the duration between conquest objective point tallies
-		/// </summary>
-		[ServerProperty("conquest", "conquest_tally_interval", "Time (in seconds) of the duration between conquest objective point tallies", 300)]
-		public static int CONQUEST_TALLY_INTERVAL;
-		
-		/// <summary>
-		/// Max range to contribute to a conquest target
-		/// </summary>
-		[ServerProperty("conquest", "max_conquest_range", "Max range to contribute to a conquest target", 15000)]
-		public static int MAX_CONQUEST_RANGE;
-		
-		/// <summary>
-		/// Max reward (in RP value) for any given subtask interval
-		/// </summary>
-		[ServerProperty("conquest", "max_subtask_rp_reward", "Max reward (in RP value) for any given subtask interval", 5000)]
-		public static int MAX_SUBTASK_RP_REWARD;
-		
+
 		/// <summary>
 		/// Max reward (in RP value) for a keep capture
 		/// </summary>
@@ -2650,36 +2589,17 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("bounty", "bounty_check_interval", "Bounty expire check interval in seconds", 60)]
 		public static int BOUNTY_CHECK_INTERVAL;
 
-		/// <summary>
-		/// Bounty Reward payout rate - enter 1 for 100% (no Realm Tax), default is 0.9 for 10% tax
-		/// </summary>
-		[ServerProperty("predator", "predator_reward_multiplier", "Multiplier applied to normal RP value.", 1.5)]
-		public static double PREDATOR_REWARD_MULTIPLIER;
-		
-		/// <summary>
 		/// Enforces the check on the link between game account and Discord
 		/// </summary>
 		[ServerProperty("atlas", "force_discord_link", "Enforces the check on the link between game account and Discord", false)]
 		public static bool FORCE_DISCORD_LINK;
-		
+
 		/// <summary>
 		/// Set the password to access certain API commands as shutdown
 		/// </summary>
 		[ServerProperty("atlas", "api_password", "Set the password to access certain API commands as shutdown", "")]
 		public static string API_PASSWORD;
-		
-		/// <summary>
-		/// Bounty expire check interval in seconds
-		/// </summary>
-		[ServerProperty("predator", "queued_player_insert_interval", "How long to wait between trying to insert new players into system, in seconds", 10)]
-		public static int QUEUED_PLAYER_INSERT_INTERVAL;
-		
-		[ServerProperty("predator", "predator_abuse_timeout", "Time a player is prevented from rejoining Predator after leaving RvR/joining group, in minutes", 10)]
-		public static int PREDATOR_ABUSE_TIMEOUT;
-		
-		[ServerProperty("predator", "out_of_bounds_timeout", "Time a player is allowed to leave a valid hunting zone before disqualification, in seconds", 180)]
-		public static long OUT_OF_BOUNDS_TIMEOUT;
-		
+
 		[ServerProperty("beta", "orbs_fire_sale", "All items at the orbs merchant will be free if set to true", false)]
 		public static bool ORBS_FIRE_SALE;
 		
@@ -2747,6 +2667,9 @@ namespace DOL.GS.ServerProperties
         
         [ServerProperty("blackthorn", "frontier_participation_award_interval", "Interval (in minutes) for awarding active participants", 5)]
         public static int FRONTIER_PARTICIPATION_AWARD_INTERVAL;
+
+        [ServerProperty("blackthorn", "frontier_participation_cleanup_interval", "Interval (in minutes) for cleaning up inactive participants", 5)]
+        public static int  FRONTIER_PARTICPANT_CLEANUP_INTERVAL;
         
         [ServerProperty("blackthorn", "autogroup_formation_interval", "How long (in seconds) between attempts to place players waiting for an automatic group", 10)]
         public static int AUTOGROUP_FORMATION_INTERVAL;

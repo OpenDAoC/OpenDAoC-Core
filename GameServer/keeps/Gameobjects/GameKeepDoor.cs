@@ -3,385 +3,266 @@ using System.Collections;
 using DOL.Database;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
-using log4net;
 
 namespace DOL.GS.Keeps
 {
-	/// <summary>
-	/// keep door in world
-	/// </summary>
-	public class GameKeepDoor : GameDoorBase, IKeepItem
-	{
-		private const int DOOR_CLOSE_THRESHOLD = 15;
-		private static readonly ILog log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+    /// <summary>
+    /// keep door in world
+    /// </summary>
+    public class GameKeepDoor : GameDoorBase, IKeepItem
+    {
+        private const int DOOR_CLOSE_THRESHOLD = 15;
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
-		#region properties
+        #region properties
 
-		private int m_doorID;
-		private int m_oldMaxHealth;
-		private byte m_oldHealthPercent;
-		private bool m_isPostern;
+        private int _oldMaxHealth;
+        private byte _oldHealthPercent;
 
-		private bool m_RelicMessage75;
-		private bool m_RelicMessage50;
-		private bool m_RelicMessage25;
+        private bool _relicMessage75;
+        private bool _relicMessage50;
+        private bool _relicMessage25;
 
-		/// <summary>
-		/// The door index which is unique
-		/// </summary>
-		public override int DoorID
-		{
-			get { return m_doorID; }
-			set { m_doorID = value; }
-		}
+        public int OwnerKeepID => DoorId / 100000 % 1000;
+        public int TowerNum => DoorId / 10000 % 10;
+        public int KeepID => OwnerKeepID + TowerNum * 256;
+        public int ComponentID => DoorId / 100 % 100;
+        public int DoorIndex => DoorId % 10;
 
-		public int OwnerKeepID
-		{
-			get { return (m_doorID / 100000) % 1000; }
-		}
+        /// <summary>
+        /// This flag is send in packet(keep door = 4, regular door = 0)
+        /// </summary>
+        public override uint Flag
+        {
+            get => 4;
+            set { }
+        }
 
-		public int TowerNum
-		{
-			get { return (m_doorID / 10000) % 10; }
-		}
+        /// <summary>
+        /// Get the realm of the keep door from keep owner
+        /// </summary>
+        public override eRealm Realm => Component == null || Component.Keep == null ? eRealm.None : Component.Keep.Realm;
 
-		public int KeepID
-		{
-			get { return OwnerKeepID + TowerNum * 256; }
-		}
+        /// <summary>
+        /// The level of door is keep level now
+        /// </summary>
+        public override byte Level => Component == null || Component.Keep == null ? (byte) 0 : Component.Keep.Level;
 
-		public int ComponentID
-		{
-			get { return (m_doorID / 100) % 100; }
-		}
+        public bool IsRelic => Component.Keep.IsRelic;
 
-		public int DoorIndex
-		{
-			get { return m_doorID % 10; }
-		}
+        public void UpdateLevel()
+        {
+            if (MaxHealth != _oldMaxHealth)
+            {
+                if (_oldMaxHealth > 0)
+                    Health = (int)Math.Ceiling(Health * MaxHealth / (double)_oldMaxHealth);
 
-		/// <summary>
-		/// This flag is send in packet(keep door = 4, regular door = 0)
-		/// </summary>
-		public override uint Flag
-		{
-			get
-			{
-				return 4;
-			}
-			set { }
-		}
+                _oldMaxHealth = MaxHealth;
+            }
 
-		/// <summary>
-		/// Get the realm of the keep door from keep owner
-		/// </summary>
-		public override eRealm Realm
-		{
-			get
-			{
-				if (Component == null || Component.Keep == null)
-				{
-					return eRealm.None;
-				}
+            SaveIntoDatabase();
+        }
 
-				return Component.Keep.Realm;
-			}
-		}
-
-		/// <summary>
-		/// door state (open or closed)
-		/// </summary>
-		protected eDoorState m_state;
-
-		/// <summary>
-		/// door state (open or closed)
-		/// call the broadcast of state in area
-		/// </summary>
-		public override eDoorState State
-		{
-			get => m_state;
-			set
-			{
-				if (m_state != value)
-				{
-					m_state = value;
-
-					foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
-						player.Out.SendDoorState(CurrentRegion, this);
-				}
-			}
-		}
-
-		/// <summary>
-		/// The level of door is keep level now
-		/// </summary>
-		public override byte Level
-		{
-			get
-			{
-				if (Component == null || Component.Keep == null)
-				{
-					return 0;
-				}
-
-				return Component.Keep.Level;
-			}
-		}
-
-		public bool IsRelic
-		{
-			get
-			{
-				return Component.Keep.IsRelic;
-			}
-		}
-
-		public void UpdateLevel()
-		{
-			if (MaxHealth != m_oldMaxHealth)
-			{
-				if (m_oldMaxHealth > 0)
-					Health = (int)Math.Ceiling(Health * MaxHealth / (double)m_oldMaxHealth);
-
-				m_oldMaxHealth = MaxHealth;
-			}
-
-			SaveIntoDatabase();
-		}
-
-		public override bool IsAttackableDoor
-		{
-			get
-			{				
-				if (Component == null || Component.Keep == null)
-					return false;
+        public override bool IsAttackableDoor
+        {
+            get
+            {
+                if (Component == null || Component.Keep == null)
+                    return false;
 
                 if (Component.Keep is GameKeepTower)
-				{
-					if (DoorIndex == 1)
-						return true;
-				}
-				else if (Component.Keep is GameKeep or RelicGameKeep)
-				{
-					return !m_isPostern;
-				}
+                {
+                    if (DoorIndex == 1)
+                        return true;
+                }
+                else if (Component.Keep is GameKeep or RelicGameKeep)
+                    return !IsPostern;
+
                 return false;
-			}
-		}
+            }
+        }
 
-		public override int Health
-		{
-			get
-			{
-				if (!IsAttackableDoor)
-					return 0;
-				return base.Health;
-			}
-			set
-			{
-				base.Health = value;
+        public override int Health
+        {
+            get => !IsAttackableDoor ? 0 : base.Health;
+            set
+            {
+                base.Health = value;
 
-				if (HealthPercent > DOOR_CLOSE_THRESHOLD && m_state == eDoorState.Open)
-				{
-					CloseDoor();
-				}
-			}
-		}
+                if (HealthPercent > DOOR_CLOSE_THRESHOLD && State == eDoorState.Open)
+                    CloseDoor();
+            }
+        }
 
-		public override int RealmPointsValue
-		{
-			get
-			{
-				return 0;
-			}
-		}
+        public override int RealmPointsValue => 0;
 
-		public override long ExperienceValue
-		{
-			get
-			{
-				return 0;
-			}
-		}
+        public override long ExperienceValue => 0;
 
-		public override string Name
-		{
-			get
-			{
-				string name = string.Empty;
+        public override string Name
+        {
+            get
+            {
+                string name;
 
-				if (IsAttackableDoor)
-				{
-					name = IsRelic ? "Relic Gate" : "Keep Door";
-				}
-				else
-				{
-					name = "Postern Door";
-				}
+                if (IsAttackableDoor)
+                    name = IsRelic ? "Relic Gate" : "Keep Door";
+                else
+                    name = "Postern Door";
 
-				if (ServerProperties.Properties.ENABLE_DEBUG)
-				{
-					name += " ( C:" + ComponentID + " T:" + TemplateID + ")";
+                if (Properties.ENABLE_DEBUG)
+                    name += " ( C:" + ComponentID + " T:" + TemplateID + ")";
 
-				}
+                return name;
+            }
+        }
 
-				return name;
-			}
-		}
+        protected string m_templateID;
+        public string TemplateID => m_templateID;
 
-		protected string m_templateID;
-		public string TemplateID
-		{
-			get { return m_templateID; }
-		}
+        protected GameKeepComponent m_component;
+        public GameKeepComponent Component
+        {
+            get { return m_component; }
+            set { m_component = value; }
+        }
 
-		protected GameKeepComponent m_component;
-		public GameKeepComponent Component
-		{
-			get { return m_component; }
-			set { m_component = value; }
-		}
+        protected DbKeepPosition m_position;
+        public DbKeepPosition Position
+        {
+            get { return m_position; }
+            set { m_position = value; }
+        }
 
-		protected DbKeepPosition m_position;
-		public DbKeepPosition Position
-		{
-			get { return m_position; }
-			set { m_position = value; }
-		}
+        #endregion
 
-		#endregion
+        #region function override
 
-		#region function override
+        public override void TakeDamage(GameObject source, eDamageType damageType, int damageAmount, int criticalAmount)
+        {
+            if (damageAmount > 0 && IsAlive)
+            {
+                Component.Keep.LastAttackedByEnemyTick = CurrentRegion.Time;
+                base.TakeDamage(source, damageType, damageAmount, criticalAmount);
 
-		public override void TakeDamage(GameObject source, eDamageType damageType, int damageAmount, int criticalAmount)
-		{
-			if (damageAmount > 0 && IsAlive)
-			{
-				Component.Keep.LastAttackedByEnemyTick = CurrentRegion.Time;
-				base.TakeDamage(source, damageType, damageAmount, criticalAmount);
+                //only on hp change
+                if (_oldHealthPercent != HealthPercent)
+                {
+                    _oldHealthPercent = HealthPercent;
 
-				//only on hp change
-				if (m_oldHealthPercent != HealthPercent)
-				{
-					m_oldHealthPercent = HealthPercent;
+                    foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+                        ClientService.UpdateObjectForPlayer(player, this);
+                }
+            }
 
-					foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
-						ClientService.UpdateObjectForPlayer(player, this);
-				}
-			}
+            if (!IsRelic)
+                return;
 
-			if (!IsRelic) return;
-			
-			if (HealthPercent == 25)
-			{
-				if (!m_RelicMessage25)
-				{
-					m_RelicMessage25 = true;
-					BroadcastRelicGateDamage();
-				}
-			}
+            if (HealthPercent == 25)
+            {
+                if (!_relicMessage25)
+                {
+                    _relicMessage25 = true;
+                    BroadcastRelicGateDamage();
+                }
+            }
 
-			if (HealthPercent == 50)
-			{
-				if (!m_RelicMessage50)
-				{
-					m_RelicMessage50 = true;
-					BroadcastRelicGateDamage();
-				}
-			}
+            if (HealthPercent == 50)
+            {
+                if (!_relicMessage50)
+                {
+                    _relicMessage50 = true;
+                    BroadcastRelicGateDamage();
+                }
+            }
 
-			if (HealthPercent == 75)
-			{
-				if (!m_RelicMessage75)
-				{
-					m_RelicMessage75 = true;
-					BroadcastRelicGateDamage();
-				}
-			}
-		}
+            if (HealthPercent == 75)
+            {
+                if (!_relicMessage75)
+                {
+                    _relicMessage75 = true;
+                    BroadcastRelicGateDamage();
+                }
+            }
+        }
 
-		private void BroadcastRelicGateDamage()
-		{
-			string message = $"{Component.Keep.Name} is under attack!";
+        private void BroadcastRelicGateDamage()
+        {
+            string message = $"{Component.Keep.Name} is under attack!";
 
-			foreach (GamePlayer player in ClientService.GetPlayersOfRealm(Realm))
-			{
-				player.Out.SendMessage(message, eChatType.CT_ScreenCenterSmaller, eChatLoc.CL_SystemWindow);
-				player.Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-			}
+            foreach (GamePlayer player in ClientService.GetPlayersOfRealm(Realm))
+            {
+                player.Out.SendMessage(message, eChatType.CT_ScreenCenterSmaller, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            }
 
-			if (Properties.DISCORD_ACTIVE && !string.IsNullOrEmpty(Properties.DISCORD_RVR_WEBHOOK_ID))
-				GameRelicPad.BroadcastDiscordRelic(message, Realm, Component.Keep.Name);
-		}
+            if (Properties.DISCORD_ACTIVE && !string.IsNullOrEmpty(Properties.DISCORD_RVR_WEBHOOK_ID))
+                GameRelicPad.BroadcastDiscordRelic(message, Realm, Component.Keep.Name);
+        }
 
-		public override void ModifyAttack(AttackData attackData)
-		{
-			// Allow a GM to use commands to damage components, regardless of toughness setting
-			if (attackData.DamageType == eDamageType.GM)
-				return;
+        public override void ModifyAttack(AttackData attackData)
+        {
+            // Allow a GM to use commands to damage components, regardless of toughness setting
+            if (attackData.DamageType == eDamageType.GM)
+                return;
 
-			int toughness = Properties.SET_KEEP_DOOR_TOUGHNESS;
-			int baseDamage = attackData.Damage;
-			int styleDamage = attackData.StyleDamage;
-			int criticalDamage = 0;
+            int toughness = Properties.SET_KEEP_DOOR_TOUGHNESS;
+            int baseDamage = attackData.Damage;
+            int styleDamage = attackData.StyleDamage;
+            int criticalDamage = 0;
 
-			GameLiving source = attackData.Attacker;
+            GameLiving source = attackData.Attacker;
 
-			if (Component.Keep is GameKeepTower)
-			{
-				toughness = Properties.SET_TOWER_DOOR_TOUGHNESS;
-			}
+            if (Component.Keep is GameKeepTower)
+                toughness = Properties.SET_TOWER_DOOR_TOUGHNESS;
 
-			if (Component.Keep.KeepID == 11) //Reduce toughness for Thid CK
-			{
-				toughness = 25; //Our "normal" toughness is 10% for OF keeps, increasing damage on Thid CK doors
-			}
+            if (Component.Keep.KeepID == 11) //Reduce toughness for Thid CK
+                toughness = 25; //Our "normal" toughness is 10% for OF keeps, increasing damage on Thid CK doors
 
-			if (source is GamePlayer)
-			{
-				baseDamage = (baseDamage - (baseDamage * 5 * Component.Keep.Level / 100)) * toughness / 100;
-				styleDamage = (styleDamage - (styleDamage * 5 * Component.Keep.Level / 100)) * toughness / 100;
-			}
-			else if (source is GameNPC)
-			{
-				if (!Properties.DOORS_ALLOWPETATTACK)
-				{
-					baseDamage = 0;
-					styleDamage = 0;
-					attackData.AttackResult = eAttackResult.NotAllowed_ServerRules;
-				}
-				else
-				{
-					baseDamage = (baseDamage - (baseDamage * 5 * Component.Keep.Level / 100)) * toughness / 100;
-					styleDamage = (styleDamage - (styleDamage * 5 * Component.Keep.Level / 100)) * toughness / 100;
+            if (source is GamePlayer)
+            {
+                baseDamage = (baseDamage - baseDamage * 5 * Component.Keep.Level / 100) * toughness / 100;
+                styleDamage = (styleDamage - styleDamage * 5 * Component.Keep.Level / 100) * toughness / 100;
+            }
+            else if (source is GameNPC npcSource)
+            {
+                if (!Properties.DOORS_ALLOWPETATTACK)
+                {
+                    baseDamage = 0;
+                    styleDamage = 0;
+                    attackData.AttackResult = eAttackResult.NotAllowed_ServerRules;
+                }
+                else
+                {
+                    baseDamage = (baseDamage - baseDamage * 5 * Component.Keep.Level / 100) * toughness / 100;
+                    styleDamage = (styleDamage - styleDamage * 5 * Component.Keep.Level / 100) * toughness / 100;
 
-					if (((GameNPC)source).Brain is AI.Brain.IControlledBrain)
-					{
-						GamePlayer player = (((AI.Brain.IControlledBrain)((GameNPC)source).Brain).Owner as GamePlayer);
-						if (player != null)
-						{
-							// special considerations for pet spam classes
-							if (player.CharacterClass.ID == (int)eCharacterClass.Theurgist || player.CharacterClass.ID == (int)eCharacterClass.Animist)
-							{
-								baseDamage = (int)(baseDamage * Properties.PET_SPAM_DAMAGE_MULTIPLIER);
-								styleDamage = (int)(styleDamage * Properties.PET_SPAM_DAMAGE_MULTIPLIER);
-							}
-							else
-							{
-								baseDamage = (int)(baseDamage * Properties.PET_DAMAGE_MULTIPLIER);
-								styleDamage = (int)(styleDamage * Properties.PET_DAMAGE_MULTIPLIER);
-							}
-						}
-					}
-				}
-			}
+                    if (npcSource.Brain is AI.Brain.IControlledBrain brain)
+                    {
+                        if (brain.Owner is GamePlayer player)
+                        {
+                            // special considerations for pet spam classes
+                            if ((eCharacterClass) player.CharacterClass.ID is eCharacterClass.Theurgist or eCharacterClass.Animist)
+                            {
+                                baseDamage = (int) (baseDamage * Properties.PET_SPAM_DAMAGE_MULTIPLIER);
+                                styleDamage = (int) (styleDamage * Properties.PET_SPAM_DAMAGE_MULTIPLIER);
+                            }
+                            else
+                            {
+                                baseDamage = (int) (baseDamage * Properties.PET_DAMAGE_MULTIPLIER);
+                                styleDamage = (int) (styleDamage * Properties.PET_DAMAGE_MULTIPLIER);
+                            }
+                        }
+                    }
+                }
+            }
 
-			attackData.Damage = baseDamage;
-			attackData.StyleDamage = styleDamage;
-			attackData.CriticalDamage = criticalDamage;
-		}
+            attackData.Damage = baseDamage;
+            attackData.StyleDamage = styleDamage;
+            attackData.CriticalDamage = criticalDamage;
+        }
 
-		public override int InteractDistance => 300;
+        // [BT]
+        public override int InteractDistance => 300;
 
         /// <summary>
         /// This function is called from the ObjectInteractRequestHandler
@@ -390,105 +271,106 @@ namespace DOL.GS.Keeps
         /// <param name="player">GamePlayer that interacts with this object</param>
         /// <returns>false if interaction is prevented</returns>
         public override bool Interact(GamePlayer player)
-		{
-			if (!base.Interact(player))
-				return false;
+        {
+            if (!base.Interact(player))
+                return false;
 
-			if (player.IsMezzed)
-			{
-				player.Out.SendMessage("You are mesmerized!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-				return false;
-			}
+            if (player.IsMezzed)
+            {
+                player.Out.SendMessage("You are mesmerized!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
+            }
 
-			if (player.IsStunned)
-			{
-				player.Out.SendMessage("You are stunned!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-				return false;
-			}
+            if (player.IsStunned)
+            {
+                player.Out.SendMessage("You are stunned!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+
+
             if (!GameServer.KeepManager.IsEnemy(this, player) || player.Client.Account.PrivLevel != 1)
-			{
-				int keepz = Z, distance = 0;
+            {
+                int keepz = Z, distance = 0;
 
-				//calculate distance
-				//normal door
-				if (DoorIndex == 1)
-					distance = 150;
+                // [BT] Extra checks
+                //calculate distance
+                //normal door
+                if (DoorIndex == 1)
+                    distance = 150;
                 else if (DoorIndex == 3)
                     distance = 200;
                 else if (DoorIndex == 4)
-					distance = 200;
+                    distance = 200;
                 else if (DoorIndex == 5)
                     distance = 150;
                 else if (DoorIndex == 6) //inner postern door
-					distance = 250;
+                    distance = 250;
 
-				//side or internal door
-				else
-					distance = 100;
+                //side or internal door
+                else
+                    distance = 100;
 
-				//calculate Z
-				if (Component.Keep is GameKeepTower && !Component.Keep.IsPortalKeep)
-				{
-					//when entering a tower, we need to raise Z
-					//portal keeps are considered towers too, so we check component count
-					if (IsObjectInFront(player, 180))
-					{
-						if (DoorID == 1)
-						{
-							keepz = Z + 83;
-						}
-						else
-						{
-							distance = 150;
-						}
-					}
-				}
-				else
-				{
-					//when entering a keeps inner door, we need to raise Z
-					if (IsObjectInFront(player, 180))
-					{
-						//To find out if a door is the keeps inner door, we compare the distance between
-						//the component for the keep and the component for the gate
-						int keepdistance = int.MaxValue;
-						int gatedistance = int.MaxValue;
-						foreach (GameKeepComponent c in Component.Keep.KeepComponents)
-						{
-							if ((GameKeepComponent.eComponentSkin)c.Skin == GameKeepComponent.eComponentSkin.Keep)
-							{
-								keepdistance = GetDistanceTo(c);
-							}
-							if ((GameKeepComponent.eComponentSkin)c.Skin == GameKeepComponent.eComponentSkin.Gate)
-							{
-								gatedistance = GetDistanceTo(c);
-							}
-							//when these are filled we can stop the search
-							if (keepdistance != int.MaxValue && gatedistance != int.MaxValue)
-								break;
-						}
-						if (DoorIndex == 1 && keepdistance < gatedistance)
-							keepz = Z + 92;//checked in game with lvl 1 keep
-					}
-				}
+                //calculate Z
+                if (Component.Keep is GameKeepTower && !Component.Keep.IsPortalKeep)
+                {
+                    //when entering a tower, we need to raise Z
+                    //portal keeps are considered towers too, so we check component count
+                    if (IsObjectInFront(player, 180))
+                    {
+                        if (DoorId == 1)
+                            keepz = Z + 83;
+                        else
+                            distance = 150;
+                    }
+                }
+                else
+                {
+                    //when entering a keeps inner door, we need to raise Z
+                    if (IsObjectInFront(player, 180))
+                    {
+                        //To find out if a door is the keeps inner door, we compare the distance between
+                        //the component for the keep and the component for the gate
+                        int keepdistance = int.MaxValue;
+                        int gatedistance = int.MaxValue;
+
+                        foreach (GameKeepComponent c in Component.Keep.KeepComponents)
+                        {
+                            if ((GameKeepComponent.eComponentSkin)c.Skin == GameKeepComponent.eComponentSkin.Keep)
+                                keepdistance = GetDistanceTo(c);
+
+                            if ((GameKeepComponent.eComponentSkin)c.Skin == GameKeepComponent.eComponentSkin.Gate)
+                                gatedistance = GetDistanceTo(c);
+
+                            //when these are filled we can stop the search
+                            if (keepdistance != int.MaxValue && gatedistance != int.MaxValue)
+                                break;
+                        }
+
+                        if (DoorIndex == 1 && keepdistance < gatedistance)
+                            keepz = Z + 92;//checked in game with lvl 1 keep
+                    }
+                }
 
                 Point2D keepPoint;
-				//calculate x y
-				if (IsObjectInFront(player, 180))
-					keepPoint = GetPointFromHeading(Heading, -distance );
-				else
-					keepPoint = GetPointFromHeading(Heading, distance );
 
-				player.Debug($"GameKeepDoor {this.DoorID} doorId, keepZ {Z} keepZModified {keepz}, thisZ {Z}, DoorIndex {DoorIndex} infront?: {IsObjectInFront(player, 180)}");
-				player.Debug($"Internal: {this.ObjectID}, PositionID: {this.KeepPositionID}");
-				//move player
+                //calculate x y
+                if (IsObjectInFront(player, 180))
+                    keepPoint = GetPointFromHeading(Heading, -distance );
+                else
+                    keepPoint = GetPointFromHeading(Heading, distance );
 
-				//sad workaround to fix postern doors in thid
-				switch (this.KeepPositionID)
-				{
-					case "26d9aca6-66d4-4e38-bbb8-0c1616d41858":
-						player.MoveTo(CurrentRegionID, 549663, 621610, 4881, 1272);
+                // [BT] Debug
+                player.Debug($"GameKeepDoor {this.DoorId} doorId, keepZ {Z} keepZModified {keepz}, thisZ {Z}, DoorIndex {DoorIndex} infront?: {IsObjectInFront(player, 180)}");
+                player.Debug($"Internal: {this.ObjectID}, PositionID: {this.KeepPositionID}");
+                //move player
+
+                // [BT] sad workaround to fix postern doors in thid
+                switch (this.KeepPositionID)
+                {
+                    case "26d9aca6-66d4-4e38-bbb8-0c1616d41858":
+                        player.MoveTo(CurrentRegionID, 549663, 621610, 4881, 1272);
                         break;
-					case "dc0ecde2-705e-4d80-afa6-d38cf4fda09d":
+                    case "dc0ecde2-705e-4d80-afa6-d38cf4fda09d":
                         player.MoveTo(CurrentRegionID, 549852, 621632, 4977, 3325);
                         break;
                     case "c87d18ea-1bba-431d-b3b0-36b97dcd9ad3":
@@ -498,7 +380,7 @@ namespace DOL.GS.Keeps
                         player.MoveTo(CurrentRegionID, 548730, 621224, 4977, 1219);
                         break;
 
-					//lower posterns
+                    //lower posterns
                     case "46fb91fe-6fb0-4c23-ba89-f87a2d43815d":
                         player.MoveTo(CurrentRegionID, 548889, 621329, 4637, 3281);
                         break;
@@ -512,418 +394,353 @@ namespace DOL.GS.Keeps
                     default:
                         player.MoveTo(CurrentRegionID, keepPoint.X, keepPoint.Y, keepz, player.Heading);
                         break;
-
                 }
-			}
-			return base.Interact(player);
-		}
+            }
 
-		public override IList GetExamineMessages(GamePlayer player)
-		{
-			/*
-			 * You select the Keep Gate. It belongs to your realm.
-			 * You target [the Keep Gate]
-			 * 
-			 * You select the Keep Gate. It belongs to an enemy realm and can be attacked!
-			 * You target [the Keep Gate]
-			 * 
-			 * You select the Postern Door. It belongs to an enemy realm!
-			 * You target [the Postern Door]
-			 */
+            return base.Interact(player);
+        }
 
-			IList list = base.GetExamineMessages(player);
-			string text = "You select the " + Name + ".";
-			if (!GameServer.KeepManager.IsEnemy(this, player))
-			{
-				text = text + " It belongs to your realm.";
-			}
-			else
-			{
-				if (IsAttackableDoor)
-				{
-					text = text + " It belongs to an enemy realm and can be attacked!";
-				}
-				else
-				{
-					text = text + " It belongs to an enemy realm!";
-				}
-			}
+        public override IList GetExamineMessages(GamePlayer player)
+        {
+            /*
+             * 
+             * You select the Postern Door. It belongs to an enemy realm!
+             * You target [the Postern Door]
+             */
 
-			list.Add(text);
+            IList list = base.GetExamineMessages(player);
+            string text = "You select the " + Name + ".";
 
-			if (player.Client.Account.PrivLevel >= (uint)ePrivLevel.GM)
-			{
-				int zDiff = this.Z - player.Z;
-				list.Add($"zDifference is {zDiff}, door: {this.Z}, you: {player.Z}");
-				if (Math.Abs(zDiff) > 100)
-				{
-					list.Add($"This is potentially a problem");
-				}
-			}
-			ChatUtil.SendDebugMessage(player, "Health = " + Health);
+            if (!GameServer.KeepManager.IsEnemy(this, player))
+                text = text + " It belongs to your realm.";
+            else
+            {
+                if (IsAttackableDoor)
+                    text = text + " It belongs to an enemy realm and can be attacked!";
+                else
+                    text = text + " It belongs to an enemy realm!";
+            }
 
-			if (IsAttackableDoor)
-			{
-				// Attempt to fix issue where some players see door as closed when it should be broken open
-				// if you target a door it will re-broadcast it's state
+            list.Add(text);
 
-				if (Health <= 0 && State != eDoorState.Open)
-					State = eDoorState.Open;
+            // [BT] Debug
+            if (player.Client.Account.PrivLevel >= (uint)ePrivLevel.GM)
+            {
+                int zDiff = this.Z - player.Z;
+                list.Add($"zDifference is {zDiff}, door: {this.Z}, you: {player.Z}");
+                if (Math.Abs(zDiff) > 100)
+                {
+                    list.Add($"This is potentially a problem");
+                }
+            }
+            ChatUtil.SendDebugMessage(player, "Health = " + Health);
 
-				ClientService.UpdateObjectForPlayer(player, this);
-			}
+            if (IsAttackableDoor)
+            {
+                // Attempt to fix issue where some players see door as closed when it should be broken open
+                // if you target a door it will re-broadcast it's state
 
-			return list;
-		}
+                if (Health <= 0 && State != eDoorState.Open)
+                    State = eDoorState.Open;
 
-		public override string GetName(int article, bool firstLetterUppercase)
-		{
-			return "the " + base.GetName(article, firstLetterUppercase);
-		}
+                ClientService.UpdateObjectForPlayer(player, this);
+            }
 
-	
-		public override void StartHealthRegeneration()
-		{
-			if (!IsAttackableDoor)
-				return;
+            return list;
+        }
 
-			if ((m_repairTimer != null && m_repairTimer.IsAlive) || Health >= MaxHealth)
-				return;
+        public override string GetName(int article, bool firstLetterUppercase)
+        {
+            return "the " + base.GetName(article, firstLetterUppercase);
+        }
 
-			m_repairTimer = new ECSGameTimer(this);
-			m_repairTimer.Callback = new ECSGameTimer.ECSTimerCallback(RepairTimerCallback);
-			m_repairTimer.Start(REPAIR_INTERVAL);
-		}
+        public override void StartHealthRegeneration()
+        {
+            if (!IsAttackableDoor)
+                return;
 
-		public void DeleteObject()
-		{
-			RemoveTimers();
+            if ((m_repairTimer != null && m_repairTimer.IsAlive) || Health >= MaxHealth)
+                return;
 
-			if (Component != null)
-			{
-				if (Component.Keep != null)
-				{
-					Component.Keep.Doors.Remove(ObjectID.ToString());
-				}
+            m_repairTimer = new ECSGameTimer(this);
+            m_repairTimer.Callback = new ECSGameTimer.ECSTimerCallback(RepairTimerCallback);
+            m_repairTimer.Start(REPAIR_INTERVAL);
+        }
 
-				Component.Delete();
-			}
+        public void DeleteObject()
+        {
+            RemoveTimers();
 
-			Component = null;
-			Position = null;
-			base.Delete();
-			CurrentRegion = null;
-		}
+            if (Component != null)
+            {
+                Component.Keep?.Doors.Remove(ObjectID.ToString());
+                Component.Delete();
+            }
 
-		public virtual void RemoveTimers()
-		{
-			if (m_repairTimer != null)
-			{
-				m_repairTimer.Stop();
-				m_repairTimer = null;
-			}
+            Component = null;
+            Position = null;
+            base.Delete();
+            CurrentRegion = null;
+        }
 
-		}
-		#endregion
+        public virtual void RemoveTimers()
+        {
+            if (m_repairTimer != null)
+            {
+                m_repairTimer.Stop();
+                m_repairTimer = null;
+            }
+        }
 
-		#region Save/load DB
+        #endregion
 
-		/// <summary>
-		/// save the keep door object in DB
-		/// </summary>
-		public override void SaveIntoDatabase()
-		{
-			if (InternalID == null)
-				return;
+        #region Save/load DB
 
-			DbDoor dbDoor = GameServer.Database.FindObjectByKey<DbDoor>(InternalID);
+        /// <summary>
+        /// save the keep door object in DB
+        /// </summary>
+        public override void SaveIntoDatabase()
+        {
+            // I guess we're not creating doors automatically.
+            if (DbDoor == null)
+                return;
 
-			if (dbDoor == null)
-				return;
+            // `DbDoor.Health` isn't updated automatically.
+            if (DbDoor.Health != Health)
+                DbDoor.Health = Health;
 
-			if (dbDoor.Health != Health)
-				dbDoor.Health = Health;
+            GameServer.Database.SaveObject(DbDoor);
+        }
 
-			if (dbDoor.State != (int) State)
-				dbDoor.State = (int) State;
+        /// <summary>
+        /// load the keep door object from DB object
+        /// </summary>
+        /// <param name="obj"></param>
+        public override void LoadFromDatabase(DataObject obj)
+        {
+            if (obj is not DbDoor dbDoor)
+                return;
 
-			GameServer.Database.SaveObject(dbDoor);
-		}
+            base.LoadFromDatabase(obj);
 
-		/// <summary>
-		/// load the keep door object from DB object
-		/// </summary>
-		/// <param name="obj"></param>
-		public override void LoadFromDatabase(DataObject obj)
-		{
-			DbDoor dbDoor = obj as DbDoor;
-			if (dbDoor == null)
-				return;
+            if (ObjectState is not eObjectState.Active)
+                return;
 
-			base.LoadFromDatabase(obj);
+            foreach (AbstractArea area in CurrentAreas)
+            {
+                if (area is KeepArea keepArea)
+                {
+                    string sKey = dbDoor.InternalID.ToString();
 
-			Zone curZone = WorldMgr.GetZone((ushort)(dbDoor.InternalID / 1000000));
-			if (curZone == null)
-				return;
-			
-			CurrentRegion = curZone.ZoneRegion;
-			m_name = dbDoor.Name;
-			m_health = dbDoor.Health;
-			Heading = (ushort)dbDoor.Heading;
-			m_x = dbDoor.X;
-			m_y = dbDoor.Y;
-			m_z = dbDoor.Z;
-			m_level = 0;
-			m_model = 0xFFFF;
-			m_doorID = dbDoor.InternalID;
-			m_isPostern = dbDoor.IsPostern;
+                    if (!keepArea.Keep.Doors.ContainsKey(sKey))
+                    {
+                        Component = new GameKeepComponent();
+                        Component.Keep = keepArea.Keep;
+                        keepArea.Keep.Doors.Add(sKey, this);
+                    }
 
-			AddToWorld();
+                    break;
+                }
+            }
 
-			foreach (AbstractArea area in CurrentAreas)
-			{
-				if (area is KeepArea keepArea)
-				{
-					string sKey = dbDoor.InternalID.ToString();
-					if (!keepArea.Keep.Doors.ContainsKey(sKey))
-					{
-						Component = new GameKeepComponent();
-						Component.Keep = keepArea.Keep;
-						keepArea.Keep.Doors.Add(sKey, this);
-					}
-					break;
-				}
-			}
+            // HealthPercent relies on MaxHealth, which returns 0 if used before adding the door to the world and setting Component.Keep
+            // Keep doors are always closed if they have more than DOOR_CLOSE_THRESHOLD% health. Otherwise the value is retrieved from the DB.
+            // Postern doors are always closed.
+            if (IsPostern || HealthPercent > DOOR_CLOSE_THRESHOLD)
+                State = eDoorState.Closed;
+            else
+                State = (eDoorState) dbDoor.State;
 
-			// HealthPercent relies on MaxHealth, which returns 0 if used before adding the door to the world and setting Component.Keep
-			// Keep doors are always closed if they have more than DOOR_CLOSE_THRESHOLD% health. Otherwise the value is retrieved from the DB.
-			// Postern doors are always closed.
-			m_state = m_isPostern || HealthPercent > DOOR_CLOSE_THRESHOLD ? eDoorState.Closed : (eDoorState)Enum.ToObject(typeof(eDoorState), dbDoor.State);
+            StartHealthRegeneration();
+            DoorMgr.RegisterDoor(this);
+        }
 
-			StartHealthRegeneration();
-			DoorMgr.RegisterDoor(this);
-		}
-
-		public string KeepPositionID
-		{
-			get;
-			set;
-		}
-
-		public GameKeepComponent KeepComponent
-		{
-			get;
-			set;
-		}
+        public string KeepPositionID { get; set; } // [BT]
+        public GameKeepComponent KeepComponent { get; set; } // [BT]
 
         public virtual void LoadFromPosition(DbKeepPosition pos, GameKeepComponent component)
-		{
-			KeepComponent = component;
-            KeepPositionID = pos.ObjectId;
-			m_templateID = pos.TemplateID;
-			m_component = component;
+        {
+            KeepComponent = component; // [BT]
+            KeepPositionID = pos.ObjectId; // [BT]
+            m_templateID = pos.TemplateID;
+            m_component = component;
 
+            PositionMgr.LoadKeepItemPosition(pos, this);
+            component.Keep.Doors[m_templateID] = this;
 
-			PositionMgr.LoadKeepItemPosition(pos, this);
-			component.Keep.Doors[m_templateID] = this;
+            _oldMaxHealth = MaxHealth;
+            m_health = MaxHealth;
+            m_name = "Keep Door";
+            _oldHealthPercent = HealthPercent;
+            DoorId = GenerateDoorID();
+            m_model = 0xFFFF;
+            State = eDoorState.Closed;
 
-			m_oldMaxHealth = MaxHealth;
-			m_health = MaxHealth;
-			m_name = "Keep Door";
-			m_oldHealthPercent = HealthPercent;
-			m_doorID = GenerateDoorID();
-			m_model = 0xFFFF;
-			m_state = eDoorState.Closed;
+            if (AddToWorld())
+            {
+                StartHealthRegeneration();
+                DoorMgr.RegisterDoor(this);
+            }
+            else
+                log.Error("Failed to load keep door from keepposition_id =" + pos.ObjectId + ". Component SkinID=" + component.Skin + ". KeepID=" + component.Keep.KeepID);
+        }
 
-			if (AddToWorld())
-			{
-				StartHealthRegeneration();
-				DoorMgr.RegisterDoor(this);
-			}
-			else
-			{
-				log.Error("Failed to load keep door from keepposition_id =" + pos.ObjectId + ". Component SkinID=" + component.Skin + ". KeepID=" + component.Keep.KeepID);
-			}
-		}
+        public void MoveToPosition(DbKeepPosition position) { }
 
-		public void MoveToPosition(DbKeepPosition position) { }
+        public int GenerateDoorID()
+        {
+            int doortype = 7;
+            int ownerKeepID = 0;
+            int towerIndex = 0;
 
-		public int GenerateDoorID()
-		{
-			int doortype = 7;
-			int ownerKeepID = 0;
-			int towerIndex = 0;
+            if (m_component.Keep is GameKeepTower)
+            {
+                GameKeepTower tower = m_component.Keep as GameKeepTower;
 
-			if (m_component.Keep is GameKeepTower)
-			{
-				GameKeepTower tower = m_component.Keep as GameKeepTower;
+                if (tower.Keep != null)
+                    ownerKeepID = tower.Keep.KeepID;
+                else
+                    ownerKeepID = tower.OwnerKeepID;
 
-				if (tower.Keep != null)
-				{
-					ownerKeepID = tower.Keep.KeepID;
-				}
-				else
-				{
-					ownerKeepID = tower.OwnerKeepID;
-				}
+                towerIndex = tower.KeepID >> 8;
+            }
+            else
+                ownerKeepID = m_component.Keep.KeepID;
 
-				towerIndex = tower.KeepID >> 8;
-			}
-			else
-			{
-				ownerKeepID = m_component.Keep.KeepID;
-			}
+            int componentID = m_component.ID;
 
-			int componentID = m_component.ID;
+            //index not sure yet
+            int doorIndex = Position.TemplateType;
+            int id = 0;
+            //add door type
+            id += doortype * 100000000;
+            id += ownerKeepID * 100000;
+            id += towerIndex * 10000;
+            id += componentID * 100;
+            id += doorIndex;
+            return id;
+        }
 
-			//index not sure yet
-			int doorIndex = Position.TemplateType;
-			int id = 0;
-			//add door type
-			id += doortype * 100000000;
-			id += ownerKeepID * 100000;
-			id += towerIndex * 10000;
-			id += componentID * 100;
-			id += doorIndex;
-			return id;
-		}
-		#endregion
+        #endregion
 
-		/// <summary>
-		/// call when player try to open door
-		/// </summary>
-		public override void Open(GameLiving opener = null)
-		{
-			//do nothing because gamekeep must be destroyed to be open
-		}
-		/// <summary>
-		/// call when player try to close door
-		/// </summary>
-		public override void Close(GameLiving closer = null)
-		{
-			//do nothing because gamekeep must be destroyed to be open
-		}
+        /// <summary>
+        /// This function is called when door "die" to open door
+        /// </summary>
+        public override void Die(GameObject killer)
+        {
+            base.Die(killer);
 
-		/// <summary>
-		/// This function is called when door "die" to open door
-		/// </summary>
-		public override void Die(GameObject killer)
-		{
-			base.Die(killer);
+            foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.INFO_DISTANCE))
+                player.Out.SendMessage($"The {Name} is broken!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
-			foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.INFO_DISTANCE))
-				player.Out.SendMessage($"The {Name} is broken!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            State = eDoorState.Open;
+            BroadcastDoorStatus();
+            SaveIntoDatabase();
+        }
 
-			m_state = eDoorState.Open;
-			BroadcastDoorStatus();
-			SaveIntoDatabase();
-		}
+        /// <summary>
+        /// This method is called when door is repair or keep is reset
+        /// </summary>
+        public virtual void CloseDoor()
+        {
+            State = eDoorState.Closed;
+            BroadcastDoorStatus();
+        }
 
-		/// <summary>
-		/// This method is called when door is repair or keep is reset
-		/// </summary>
-		public virtual void CloseDoor()
-		{
-			m_state = eDoorState.Closed;
-			BroadcastDoorStatus();
-		}
+        /// <summary>
+        /// boradcast the door status to all player near the door
+        /// </summary>
+        public virtual void BroadcastDoorStatus()
+        {
+            foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+            {
+                ClientService.UpdateObjectForPlayer(player, this);
+                player.Out.SendDoorState(CurrentRegion, this);
+            }
+        }
 
-		/// <summary>
-		/// boradcast the door status to all player near the door
-		/// </summary>
-		public virtual void BroadcastDoorStatus()
-		{
-			foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
-			{
-				ClientService.UpdateObjectForPlayer(player, this);
-				player.Out.SendDoorState(CurrentRegion, this);
-			}
-		}
+        protected ECSGameTimer m_repairTimer;
+        protected const int REPAIR_INTERVAL = 30 * 60 * 1000;
 
-		protected ECSGameTimer m_repairTimer;
-		protected const int REPAIR_INTERVAL = 30 * 60 * 1000;
+        public int RepairTimerCallback(ECSGameTimer timer)
+        {
+            if (Component == null || Component.Keep == null)
+                return 0;
 
-		public int RepairTimerCallback(ECSGameTimer timer)
-		{
-			if (Component == null || Component.Keep == null)
-				return 0;
+            if (HealthPercent >= 100)
+                return 0;
+            else if (!Component.Keep.InCombat)
+                Repair(MaxHealth / 100 * 5);
 
-			if (HealthPercent == 100)
-				return 0;
-			else if (!Component.Keep.InCombat)
-				Repair(MaxHealth / 100 * 5);
+            return REPAIR_INTERVAL;
+        }
 
-			return REPAIR_INTERVAL;
-		}
+        /// <summary>
+        /// This Function is called when door has been repaired
+        /// </summary>
+        /// <param name="amount">how many HP is repaired</param>
+        public void Repair(int amount)
+        {
+            Health = Math.Min(Health + amount, MaxHealth);
 
-		/// <summary>
-		/// This Function is called when door has been repaired
-		/// </summary>
-		/// <param name="amount">how many HP is repaired</param>
-		public void Repair(int amount)
-		{
-			Health += amount;
+            if (HealthPercent > 25)
+                _relicMessage25 = false;
+            if (HealthPercent > 50)
+                _relicMessage50 = false;
+            if (HealthPercent > 75)
+                _relicMessage75 = false;
 
-			if (HealthPercent > 25)
-				m_RelicMessage25 = false;
-			if (HealthPercent > 50)
-				m_RelicMessage50 = false;
-			if (HealthPercent > 75)
-				m_RelicMessage75 = false;
+            BroadcastDoorStatus();
+            SaveIntoDatabase();
+        }
+        /// <summary>
+        /// This Function is called when keep is taken to repair door
+        /// </summary>
+        /// <param name="realm">new realm of keep taken</param>
+        public void Reset(eRealm realm)
+        {
+            Realm = realm;
+            Health = MaxHealth;
+            _oldHealthPercent = HealthPercent;
+            _relicMessage25 = false;
+            _relicMessage50 = false;
+            _relicMessage75 = false;
+            CloseDoor();
+            SaveIntoDatabase();
+        }
 
-			BroadcastDoorStatus();
-			SaveIntoDatabase();
-		}
-		/// <summary>
-		/// This Function is called when keep is taken to repair door
-		/// </summary>
-		/// <param name="realm">new realm of keep taken</param>
-		public void Reset(eRealm realm)
-		{
-			Realm = realm;
-			Health = MaxHealth;
-			m_oldHealthPercent = HealthPercent;
-			m_RelicMessage25 = false;
-			m_RelicMessage50 = false;
-			m_RelicMessage75 = false;
-			CloseDoor();
-			SaveIntoDatabase();
-		}
+        /*
+         * Note that 'enter' and 'exit' commands will also work at these doors.
+         */
 
-		/*
-		 * Note that 'enter' and 'exit' commands will also work at these doors.
-		 */
+        public override bool WhisperReceive(GameLiving source, string str)
+        {
+            if (!base.WhisperReceive(source, str))
+                return false;
 
-		public override bool WhisperReceive(GameLiving source, string str)
-		{
-			if (!base.WhisperReceive(source, str))
-				return false;
+            if (source is GamePlayer == false)
+                return false;
 
-			if (source is GamePlayer == false)
-				return false;
+            str = str.ToLower();
 
-			str = str.ToLower();
+            if (str.Contains("enter") || str.Contains("exit"))
+                Interact(source as GamePlayer);
+            return true;
+        }
 
-			if (str.Contains("enter") || str.Contains("exit"))
-				Interact(source as GamePlayer);
-			return true;
-		}
+        public override bool SayReceive(GameLiving source, string str)
+        {
+            if (!base.SayReceive(source, str))
+                return false;
 
-		public override bool SayReceive(GameLiving source, string str)
-		{
-			if (!base.SayReceive(source, str))
-				return false;
+            if (source is GamePlayer == false)
+                return false;
 
-			if (source is GamePlayer == false)
-				return false;
+            str = str.ToLower();
 
-			str = str.ToLower();
-
-			if (str.Contains("enter") || str.Contains("exit"))
-				Interact(source as GamePlayer);
-			return true;
-		}
-
-		public override void NPCManipulateDoorRequest(GameNPC npc, bool open) { }
-	}
+            if (str.Contains("enter") || str.Contains("exit"))
+                Interact(source as GamePlayer);
+            return true;
+        }
+    }
 }

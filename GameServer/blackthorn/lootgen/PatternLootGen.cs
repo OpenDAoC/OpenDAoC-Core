@@ -11,7 +11,7 @@ namespace DOL.GS
 {
     public class PatternLootGen : LootGeneratorBase
     {
-        private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         public static List<DbItemTemplate> CommonPatterns = new List<DbItemTemplate>();
         public static List<DbItemTemplate> RarePatterns = new List<DbItemTemplate>();
         public static List<DbItemTemplate> ExceptionalPatterns = new List<DbItemTemplate>();
@@ -23,7 +23,7 @@ namespace DOL.GS
             FillPatternCache();
         }
 
-        public static DbItemTemplate GetRandomPattern(ePatternLootRarity rarity, string keyword)
+        public static DbItemTemplate GetRandomPattern(ePatternLootRarity rarity, string keyword, eRealm realm)
         {
             List<DbItemTemplate> patterns = rarity switch
             {
@@ -31,13 +31,13 @@ namespace DOL.GS
                 ePatternLootRarity.Rare => RarePatterns,
                 ePatternLootRarity.Exceptional => ExceptionalPatterns,
                 ePatternLootRarity.Legendary => LegendaryPatterns,
-                _ => throw new ArgumentOutOfRangeException(nameof(rarity), rarity, null)
+                _ => throw new NotImplementedException("Get random pattern for unknown pattern rarity: " + rarity + " and keyword: " + keyword)
             };
 
             if (patterns == null || patterns.Count == 0)
                 FillPatternCache();
     
-            var filteredPatterns = patterns?.Where(x => x.Name.Contains(keyword, StringComparison.CurrentCultureIgnoreCase)).ToList();
+            var filteredPatterns = patterns?.Where(x => x.Name.Contains(keyword, StringComparison.CurrentCultureIgnoreCase) && (x.Realm == 0 || x.Realm == (int)realm)).ToList();
             if (filteredPatterns?.Count == 0)
                 return null;
     
@@ -59,7 +59,7 @@ namespace DOL.GS
 
             try
             {
-                if (!mob.Name.Any(char.IsUpper)) return loot;
+                if (mob is not FrontierNamedMob) return loot;
 
                 int mobLevel = mob.Level;
                 bool isRvR = mob.CurrentZone.IsRvR;
@@ -87,7 +87,7 @@ namespace DOL.GS
                         loot.AddFixed(RarePatterns[Util.Random(0, RarePatterns.Count-1)], 1);
                         if (Util.Chance(35)) loot.AddFixed(RarePatterns[Util.Random(0, RarePatterns.Count-1)], 1);
                         if (Util.Chance(10)) loot.AddFixed(RarePatterns[Util.Random(0, RarePatterns.Count-1)], 1);
-                        if (Util.Chance(2)) loot.AddFixed(GetRandomPattern(ePatternLootRarity.Common, "glow"), 1);
+                        if (Util.Chance(2)) loot.AddFixed(GetRandomPattern(ePatternLootRarity.Common, "glow", killer.Realm), 1);
                     }
                     else
                     {

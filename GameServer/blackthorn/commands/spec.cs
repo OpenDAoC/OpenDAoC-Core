@@ -19,7 +19,7 @@ namespace DOL.GS.Commands
     )]
     public class spec : AbstractCommandHandler, ICommandHandler
     {
-        private static ILog LOG = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly Logging.Logger LOG = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         public void OnCommand(GameClient client, string[] args)
         {

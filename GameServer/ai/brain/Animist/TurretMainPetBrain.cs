@@ -9,7 +9,7 @@ public class TurretMainPetBrain : TurretBrain
 {
     private long LastFnFCheck = 0;
     private static int AWAKENED_CHECK_COOLDOWN = 10; //in seconds
-    private bool Awakened = false;
+    public bool Awakened = false;
     
     public TurretMainPetBrain(GameLiving owner) : base(owner)
     {
@@ -45,7 +45,7 @@ public class TurretMainPetBrain : TurretBrain
             brain.FSM.SetCurrentState(eFSMStateType.PASSIVE);
 
         // Handle pet movement.
-        if (brain.WalkState == eWalkState.Follow && brain.Owner != null)
+        if (Awakened && brain.WalkState == eWalkState.Follow && brain.Owner != null)
             brain.Follow(brain.Owner);
 
         // Cast defensive spells if applicable.
@@ -62,6 +62,7 @@ public class TurretMainPetBrain : TurretBrain
 
     public override void FollowOwner()
     {
+        if(!Awakened) Awaken();
         if (Body.IsAttacking)
             Body.StopAttack();
         if (Body.IsCasting)

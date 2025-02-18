@@ -189,67 +189,67 @@ namespace DOL.GS.Scripts
                     : "\nThe Tir na Nog teleport location is currently locked. Would you like to port to [Tir na Nog] to activate this location?",
 
                 //alb
-                "Castle Sauvage" => "\n[Castle Sauvage] in Cammelot Hills",
-                "Snowdonia Fortress" => "[Snowdonia Fortress] in Black Mtns. North",
+                "Castle Sauvage" => $"\n[Castle Sauvage] in Cammelot Hills ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Snowdonia Fortress" => $"[Snowdonia Fortress] in Black Mtns. North ({GetSilverCostForLocation(btplayer, location)}s)",
                 "Camelot" => housingUnlocked
-                    ? "\n[Camelot] our glorious capital"
-                    : "\n[Camelot] our glorious capital,\nThe Housing teleport location is currently locked. Would you like to port to the [Entrance] of Housing to activate this location?",
-                "Cotswold Village" => "\n[Cotswold Village] in Camelot Hills",
-                "Prydwen Keep" => "[Prydwen Keep] in Camelot Hills",
-                "Ludlow Village" => "[Ludlow Village] in Black Mountains South",
-                "Humberton" => "[Humberton] in Black Mountains South",
-                "Adribard's Retreat" => "[Adribard's Retreat] in Avalon Marsh",
-                "Campacorentin Station" => "[Campacorentin Station] in Campacorentin Forest",
-                "Swanton Keep" => "\n[Swanton Keep] in Black Mountains North",
-                "West Downs" => "[West Downs] in Salisbury Plains",
-                "Caer Ulfwych" => "[Caer Ulfwych] in Campacorentin Forest",
-                "Avalon Marsh" => "[Avalon Marsh] wharf",
-                "Caer Witrin" => "[Caer Witrin] in Avalon Marsh",
-                "Cornwall Station" => "[Cornwall Station] in Cornwall",
-                "Yarley's Farm" => "[Yarley's Farm] in Cornwall",
-                "Llyn Barfog Encampment" => "[Llyn Barfog Encampment] in Llyn Barfog",
+                    ? $"\n[Camelot] our glorious capital ({GetSilverCostForLocation(btplayer, location)}s)"
+                    : $"\n[Camelot] our glorious capital ({GetSilverCostForLocation(btplayer, location)}s),\nThe Housing teleport location is currently locked. Would you like to port to the [Entrance] of Housing to activate this location?",
+                "Cotswold Village" => $"\n[Cotswold Village] in Camelot Hills ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Prydwen Keep" => $"[Prydwen Keep] in Camelot Hills ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Ludlow Village" => $"[Ludlow Village] in Black Mountains South ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Humberton" => $"[Humberton] in Black Mountains South ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Adribard's Retreat" => $"[Adribard's Retreat] in Avalon Marsh ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Campacorentin Station" => $"[Campacorentin Station] in Campacorentin Forest ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Swanton Keep" => $"\n[Swanton Keep] in Black Mountains North ({GetSilverCostForLocation(btplayer, location)}s)",
+                "West Downs" => $"[West Downs] in Salisbury Plains ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Caer Ulfwych" => $"[Caer Ulfwych] in Campacorentin Forest ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Avalon Marsh" => $"[Avalon Marsh] wharf ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Caer Witrin" => $"[Caer Witrin] in Avalon Marsh ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Cornwall Station" => $"[Cornwall Station] in Cornwall ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Yarley's Farm" => $"[Yarley's Farm] in Cornwall ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Llyn Barfog Encampment" => $"[Llyn Barfog Encampment] in Llyn Barfog ({GetSilverCostForLocation(btplayer, location)}s)",
                 
                 //mid
-                "Svasud Faste" => "\n[Svasud Faste] in Vale of Mularn",
-                "Vindsaul Faste" => "[Vindsaul Faste] in West Svealand",
+                "Svasud Faste" => $"\n[Svasud Faste] in Vale of Mularn ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Vindsaul Faste" => $"[Vindsaul Faste] in West Svealand ({GetSilverCostForLocation(btplayer, location)}s)",
                 "Jordheim" => housingUnlocked
-                    ? "\n[Jordheim] our glorious city"
-                    : "\n[Jordheim] our glorious city,\nThe Housing teleport location is currently locked. Would you like to port to the [Entrance] of Housing to activate this location?",
-                "Mularn" => "\n[Mularn] in Vale of Mularn",
-                "Vasudheim" => "[Vasudheim] in East Svealand",
-                "Fort Atla" => "[Fort Atla] in Gotar",
-                "Galplen" => "[Galplen] in Myrkwood Forest",
-                "Haggerfel" => "\n[Haggerfel] in Vale of Mularn",
-                "Fort Veldon" => "[Fort Veldon] in Vale of Mularn",
-                "Audliten" => "[Audliten] in East Svealand",
-                "Raumarik Encampment" => "[Raumarik Encampment] in West Svealand",
-                "Huginfell" => "[Huginfell] in West Svealand",
-                "Nalliten" => "[Nalliten] in Gotar",
-                "Gna Faste" => "[Gna Faste] in Myrkwood Forest",
-                "West Skona" => "[West Skona] in Skona Ravine",
-                "Vanern Swamp Encampment" => "[Vanern Swamp Encampment] in Vanern Swamp",
+                    ? $"\n[Jordheim] our glorious city ({GetSilverCostForLocation(btplayer, location)}s)"
+                    : $"\n[Jordheim] our glorious city ({GetSilverCostForLocation(btplayer, location)}s),\nThe Housing teleport location is currently locked. Would you like to port to the [Entrance] of Housing to activate this location?",
+                "Mularn" => $"\n[Mularn] in Vale of Mularn ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Vasudheim" => $"[Vasudheim] in East Svealand ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Fort Atla" => $"[Fort Atla] in Gotar ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Galplen" => $"[Galplen] in Myrkwood Forest ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Haggerfel" => $"\n[Haggerfel] in Vale of Mularn ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Fort Veldon" => $"[Fort Veldon] in Vale of Mularn ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Audliten" => $"[Audliten] in East Svealand ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Raumarik Encampment" => $"[Raumarik Encampment] in West Svealand ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Huginfell" => $"[Huginfell] in West Svealand ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Nalliten" => $"[Nalliten] in Gotar ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Gna Faste" => $"[Gna Faste] in Myrkwood Forest ({GetSilverCostForLocation(btplayer, location)}s)",
+                "West Skona" => $"[West Skona] in Skona Ravine ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Vanern Swamp Encampment" => $"[Vanern Swamp Encampment] in Vanern Swamp ({GetSilverCostForLocation(btplayer, location)}s)",
                 
                 //hib
-                "Druim Ligen" => "\n[Druim Ligen] in Connacht",
-                "Druim Cain" => "[Druim Cain] in Valley of Bri Leith",
+                "Druim Ligen" => $"\n[Druim Ligen] in Connacht ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Druim Cain" => $"[Druim Cain] in Valley of Bri Leith ({GetSilverCostForLocation(btplayer, location)}s)",
                 "Tir na Nog" => housingUnlocked
-                    ? "\n[Tir na Nog] our glorious capital"
-                    : "\n[Tir na Nog] our glorious capital,\nThe Housing teleport location is currently locked. Would you like to port to the [Entrance] of Housing to activate this location?",
-                "Mag Mell" => "\n[Mag Mell] in Lough Derg",
-                "Ardee" => "[Ardee] in Connacht",
-                "Howth" => "[Howth] in Silvermine Mountains",
-                "Connla" => "[Connla] in Shannon Estuary",
-                "Shannon Estuary" => "\n[Shannon Estuary] watchtower",
-                "Basar" => "[Basar] in Connacht",
-                "Tir Urphost" => "[Tir Urphost] in Cliffs of Moher",
-                "Tir na mBeo" => "[Tir na mBeo] in Lough Derg",
-                "Mardagh" => "[Mardagh] in Lough Derg",
-                "Ardagh" => "[Ardagh] in Silvermine Mountains",
-                "Brynach" => "[Brynach] in Valley of Bri Leith",
-                "Cursed Forest Encampment" => "[Cursed Forest Encampment] in Valley of Bri Leith",
-                "Innis Carthaig" => "[Innis Carthaig] in Lough Gur",
-                "Culraid" => "[Culraid] in Lough Gur",
-                "Siopa" => "[Siopa] in Bog of Cullen",
+                    ? $"\n[Tir na Nog] our glorious capital ({GetSilverCostForLocation(btplayer, location)}s)"
+                    : $"\n[Tir na Nog] our glorious capital ({GetSilverCostForLocation(btplayer, location)}s),\nThe Housing teleport location is currently locked. Would you like to port to the [Entrance] of Housing to activate this location?",
+                "Mag Mell" => $"\n[Mag Mell] in Lough Derg ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Ardee" => $"[Ardee] in Connacht ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Howth" => $"[Howth] in Silvermine Mountains ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Connla" => $"[Connla] in Shannon Estuary ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Shannon Estuary" => $"\n[Shannon Estuary] watchtower ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Basar" => $"[Basar] in Connacht ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Tir Urphost" => $"[Tir Urphost] in Cliffs of Moher ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Tir na mBeo" => $"[Tir na mBeo] in Lough Derg ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Mardagh" => $"[Mardagh] in Lough Derg ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Ardagh" => $"[Ardagh] in Silvermine Mountains ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Brynach" => $"[Brynach] in Valley of Bri Leith ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Cursed Forest Encampment" => $"[Cursed Forest Encampment] in Valley of Bri Leith ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Innis Carthaig" => $"[Innis Carthaig] in Lough Gur ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Culraid" => $"[Culraid] in Lough Gur ({GetSilverCostForLocation(btplayer, location)}s)",
+                "Siopa" => $"[Siopa] in Bog of Cullen ({GetSilverCostForLocation(btplayer, location)}s)",
                 
                 _ => location
             };
@@ -543,7 +543,7 @@ namespace DOL.GS.Scripts
                                 if (housingUnlocked)
                                 {
                                     btPlayer.Out.SendMessage(camelotUnlocked
-                                        ? "[Entrance]\nThe welcoming entryway to the housing districts, connecting adventurers to their personal and guild spaces.\n[Personal House]\nA private retreat, customized to reflect your style and store personal belongings.\n[Guild House]\nA shared space for guild members to meet, strategize, and strengthen bonds.\n[Hearth]\nA sacred Bindstone, anchoring you to your chosen home."
+                                        ? "[Entrance]\nThe welcoming entryway to the housing districts, connecting adventurers to their personal and guild spaces. \n[Personal House]\nA private retreat, customized to reflect your style and store personal belongings.\n[Guild House]\nA shared space for guild members to meet, strategize, and strengthen bonds.\n[Hearth]\nA sacred Bindstone, anchoring you to your chosen home."
                                         : "The Camelot teleport location is currently locked. Would you like to port to [Camelot] to activate this location?", eChatType.CT_System, eChatLoc.CL_PopupWindow);
                                 }
                                 break;
@@ -1081,7 +1081,6 @@ namespace DOL.GS.Scripts
             
             if (!ServerProperties.Properties.ENABLE_UNLOCK_TELEPORTER)
             {
-                OnDestinationPicked(player, port);
                 return true;
             }
             
@@ -1093,12 +1092,9 @@ namespace DOL.GS.Scripts
                         SayTo(player, "You are not allowed to teleport to Thidranki.");
                         return false; 
                     }
-                        
-                    OnDestinationPicked(player, port);
                     return true;
                 case "entrance":
                     if (!coreLocationsUnlocked && !housingUnlocked) return false;
-                    OnDestinationPicked(player, port);
                     return true;
                 case "guild":
                     if (!housingUnlocked || !coreLocationsUnlocked || HouseMgr.GetGuildHouseByPlayer(player) == null)
@@ -1106,8 +1102,6 @@ namespace DOL.GS.Scripts
                         SayTo(player, "You are not allowed to teleport to your guild house. You have to unlock your housing and capital city teleport locations.");
                         return false;
                     }
-                    
-                    OnDestinationPicked(player, port);
                     return true;
                 case "personal":
                     if (!housingUnlocked && !coreLocationsUnlocked && HouseMgr.GetHouseByPlayer(player) != null)
@@ -1115,16 +1109,12 @@ namespace DOL.GS.Scripts
                         SayTo(player, "You are not allowed to teleport to your personal house. You have to unlock your housing and capital city teleport locations.");
                         return false;
                     }
-                    
-                    OnDestinationPicked(player, port);
                     return true;
                 case "hearth":
                     if (!housingUnlocked && !coreLocationsUnlocked && player.BindHouseRegion <= 0)
                     {
                         SayTo(player, "You are not allowed to teleport to your hearth bindstone. You have to unlock your housing and capital city teleport locations.");
                     }
-                    
-                    OnDestinationPicked(player, port);
                     return true;
                 
                 default:
@@ -1142,7 +1132,7 @@ namespace DOL.GS.Scripts
         /// </summary>
         /// <param name="player"></param>
         /// <param name="destination"></param>
-        protected virtual void OnDestinationPicked(GamePlayer player, DbTeleport destination)
+       protected virtual void OnDestinationPicked(GamePlayer player, DbTeleport destination)
         {
             Region region = WorldMgr.GetRegion((ushort) destination.RegionID);
             var btPlayer = player as BTPlayer;
@@ -1156,11 +1146,53 @@ namespace DOL.GS.Scripts
                 return;
             }
             
+            if(!CheckMoney(btPlayer, destination))
+                return;
+            
             var message = $"{Name} says, \"I'm now teleporting you to {destination.TeleportID}.\"";
             
             btPlayer.Out.SendMessage(message, eChatType.CT_Say, eChatLoc.CL_ChatWindow);
             
             OnTeleportSpell(btPlayer, destination);
+        }
+
+        
+        
+        private bool CheckMoney(BTPlayer player, DbTeleport destination)
+        {
+            var teleportPrice = GetSilverCostForLocation(player, destination.TeleportID);
+            
+            Console.WriteLine($"Teleport price for {destination.TeleportID} is {teleportPrice*100} | Player has {player.GetCurrentMoney()} gold.");
+            if (player.GetCurrentMoney() < teleportPrice*100)
+            {
+                player.Out.SendMessage("You don't have enough money to teleport.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+            
+            return true;
+        }
+        
+        public static int GetSilverCostForLocation(BTPlayer player, string location)
+        {
+            if(IsMainCity(location) || IsPrimaryBorderKeep(location) || IsMainTown(location))
+                return player.Level;
+            
+            return player.Level * 2;
+        }
+        
+        private static bool IsMainCity(string location)
+        {
+            return location.Equals("Tir na Nog") || location.Equals("Jordheim") || location.Equals("Camelot");
+        }
+        
+        private static bool IsPrimaryBorderKeep(string location)
+        {
+            return location.Equals("Castle Sauvage") || location.Equals("Svasud Faste") || location.Equals("Druim Ligen");
+        }
+        
+        private static bool IsMainTown(string location)
+        {
+            return location.Equals("Cotswold") || location.Equals("Mag Mell") || location.Equals("Mularn");
         }
 
         /// <summary>
@@ -1189,6 +1221,13 @@ namespace DOL.GS.Scripts
             {
                 UniPortal portalHandler = new UniPortal(this, spell, spellLine, destination);
                 portalHandler.StartSpell(player);
+                if (player is BTPlayer btp)
+                {
+                    var teleportPrice = GetSilverCostForLocation(btp, destination.TeleportID);
+                    player.RemoveMoney(teleportPrice * 100);
+                    player.Out.SendMessage($"You have been charged {teleportPrice} silver for the teleport.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                }
+               
                 return;
             }
 
@@ -1197,7 +1236,6 @@ namespace DOL.GS.Scripts
             if (player.Client.Account.PrivLevel > 1)
                 player.Out.SendMessage("Uni-Portal spell not found.",
                     eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
-
 
             this.OnTeleport(player, destination);
         }

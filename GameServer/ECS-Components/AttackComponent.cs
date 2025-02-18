@@ -27,7 +27,7 @@ namespace DOL.GS
         public const double INHERENT_ARMOR_FACTOR = 12.5;
 
         public GameLiving owner;
-        public WeaponAction weaponAction;
+        public WeaponAction weaponAction; // This represents the current weapon action, which may become outdated when resolving ranged attacks.
         public AttackAction attackAction;
         public EntityManagerId EntityManagerId { get; set; } = new(EntityManager.EntityType.AttackComponent);
 
@@ -98,6 +98,13 @@ namespace DOL.GS
 
         public void Tick()
         {
+            if (owner.ObjectState is not eObjectState.Active)
+            {
+                attackAction.CleanUp();
+                EntityManager.Remove(this);
+                return;
+            }
+
             if (StartAttackRequested)
             {
                 StartAttackRequested = false;
@@ -124,11 +131,11 @@ namespace DOL.GS
             }
         }
 
-        public DbInventoryItem GetAttackAmmo()
+        public DbInventoryItem GetAttackAmmo(WeaponAction action)
         {
-            // Returns the ammo used by the current `WeaponAction` if there's any.
+            // Returns the ammo used by the passed down `WeaponAction` if there's any.
             // The currently active ammo otherwise.
-            DbInventoryItem ammo = weaponAction?.Ammo;
+            DbInventoryItem ammo = action?.Ammo;
             ammo ??= owner.rangeAttackComponent.Ammo;
             return ammo;
         }
@@ -137,7 +144,7 @@ namespace DOL.GS
         /// Returns the damage type of the current attack
         /// </summary>
         /// <param name="weapon">attack weapon</param>
-        public eDamageType AttackDamageType(DbInventoryItem weapon)
+        public eDamageType AttackDamageType(DbInventoryItem weapon, WeaponAction action)
         {
             GamePlayer playerOwner = owner as GamePlayer;
 
@@ -154,7 +161,7 @@ namespace DOL.GS
                     case eObjectType.RecurvedBow:
                     case eObjectType.Fired:
                     {
-                        DbInventoryItem ammo = GetAttackAmmo();
+                        DbInventoryItem ammo = GetAttackAmmo(action);
                         return (eDamageType) (ammo == null ? weapon.Type_Damage : ammo.Type_Damage);
                     }
                     case eObjectType.Shield:
@@ -234,7 +241,7 @@ namespace DOL.GS
                         }
 
                         range = Math.Max(32, range * player.GetModified(eProperty.ArcheryRange) * 0.01);
-                        DbInventoryItem ammo = GetAttackAmmo();
+                        DbInventoryItem ammo = GetAttackAmmo(null);
 
                         if (ammo != null)
                             switch ((ammo.SPD_ABS >> 2) & 0x3)
@@ -277,48 +284,54 @@ namespace DOL.GS
         /// <returns>effective speed of the attack. average if more than one weapon.</returns>
         public int AttackSpeed(DbInventoryItem mainWeapon, DbInventoryItem leftWeapon = null)
         {
+            int minimum;
+
             if (owner is GamePlayer player)
             {
                 if (mainWeapon == null)
                     return 0;
 
+                minimum = 1500;
                 double speed = 0;
                 bool bowWeapon = false;
 
-                // If leftWeapon is null even on a dual wield attack, use the mainWeapon instead
+                // If leftWeapon is null even on a dual wield attack, use the mainWeapon instead.
                 switch (UsedHandOnLastDualWieldAttack)
                 {
                     case 2:
+                    {
                         speed = mainWeapon.SPD_ABS;
+
                         if (leftWeapon != null)
                         {
                             speed += leftWeapon.SPD_ABS;
                             speed /= 2;
                         }
+
                         break;
+                    }
                     case 1:
+                    {
                         speed = leftWeapon != null ? leftWeapon.SPD_ABS : mainWeapon.SPD_ABS;
                         break;
+                    }
                     case 0:
+                    {
                         speed = mainWeapon.SPD_ABS;
                         break;
+                    }
                 }
 
                 if (speed == 0)
                     return 0;
 
-                switch (mainWeapon.Object_Type)
-                {
-                    case (int) eObjectType.Fired:
-                    case (int) eObjectType.Longbow:
-                    case (int) eObjectType.Crossbow:
-                    case (int) eObjectType.RecurvedBow:
-                    case (int) eObjectType.CompositeBow:
-                        bowWeapon = true;
-                        break;
-                }
-
-                int qui = Math.Min(250, player.Quickness); //250 soft cap on quickness
+                bowWeapon = (eObjectType) mainWeapon.Object_Type is
+                    eObjectType.Fired or
+                    eObjectType.Longbow or
+                    eObjectType.Crossbow or
+                    eObjectType.RecurvedBow or
+                    eObjectType.CompositeBow;
+                int quickness = Math.Min(250, player.Quickness); //250 soft cap on quickness
 
                 if (bowWeapon)
                 {
@@ -330,73 +343,79 @@ namespace DOL.GS
                         //Table a: Formula used: drawspeed = bowspeed * (1-(quickness - 50)*0.002) * ((1-MoA*0.03) - (archeryspeedbonus/100))
                         //Table b: Formula used: drawspeed = bowspeed * (1-(quickness - 50)*0.002) * (1-MoA*0.03) - ((archeryspeedbonus/100 * basebowspeed))
 
-                        //For now use the standard weapon formula, later add ranger haste etc.
-                        speed *= (1.0 - (qui - 60) * 0.002);
-                        double percent = 0;
-                        // Calcul ArcherySpeed bonus to substract
+                        speed *= 1.0 - (quickness - 60) * 0.002;
+                        double percent;
                         percent = speed * 0.01 * player.GetModified(eProperty.ArcherySpeed);
-                        // Apply RA difference
                         speed -= percent;
-                        //log.Debug("speed = " + speed + " percent = " + percent + " eProperty.archeryspeed = " + GetModified(eProperty.ArcherySpeed));
 
                         if (owner.rangeAttackComponent.RangedAttackType is eRangedAttackType.Critical)
                             speed = speed * 2 - (player.GetAbilityLevel(Abilities.Critical_Shot) - 1) * speed / 10;
                         else if (owner.rangeAttackComponent.RangedAttackType is eRangedAttackType.RapidFire)
+                        {
                             speed *= RangeAttackComponent.RAPID_FIRE_ATTACK_SPEED_MODIFIER;
+                            minimum = 900;
+                        }
                     }
                     else
-                    {
-                        // no archery bonus
-                        speed *= (1.0 - (qui - 60) * 0.002);
-                    }
+                        speed *= 1.0 - (quickness - 60) * 0.002;
                 }
                 else
-                {
-                    // TODO use haste
-                    //Weapon Speed*(1-(Quickness-60)/500]*(1-Haste)
-                    speed *= ((1.0 - (qui - 60) * 0.002) * 0.01 * player.GetModified(eProperty.MeleeSpeed));
-                    //Console.WriteLine($"Speed after {speed} quiMod {(1.0 - (qui - 60) * 0.002)} melee speed {0.01 * p.GetModified(eProperty.MeleeSpeed)} together {(1.0 - (qui - 60) * 0.002) * 0.01 * p.GetModified(eProperty.MeleeSpeed)}");
-                }
+                    speed *= (1.0 - (quickness - 60) * 0.002) * 0.01 * player.GetModified(eProperty.MeleeSpeed);
 
-                return (int) Math.Max(1500, speed * 100);
+                return (int) Math.Max(minimum, speed * 100);
             }
             else
             {
+                minimum = 500;
                 double speed = NpcWeaponSpeed(mainWeapon) * 100 * (1.0 - (owner.GetModified(eProperty.Quickness) - 60) / 500.0);
 
                 if (owner is GameSummonedPet pet)
                 {
                     if (pet != null)
                     {
-                        switch(pet.Name)
+                        double modifier;
+
+                        // This is pretty terrible.
+                        switch (pet.Name)
                         {
-                            case "amber simulacrum": speed *= (owner.GetModified(eProperty.MeleeSpeed) * 0.01) * 1.45; break;
-                            case "emerald simulacrum": speed *= (owner.GetModified(eProperty.MeleeSpeed) * 0.01) * 1.45; break;
-                            case "ruby simulacrum": speed *= (owner.GetModified(eProperty.MeleeSpeed) * 0.01) * 0.95; break;
-                            case "sapphire simulacrum": speed *= (owner.GetModified(eProperty.MeleeSpeed) * 0.01) * 0.95; break;
-                            case "jade simulacrum": speed *= (owner.GetModified(eProperty.MeleeSpeed) * 0.01) * 0.95; break;
-                            default: speed *= owner.GetModified(eProperty.MeleeSpeed) * 0.01; break;
+                            case "amber simulacrum":
+                            case "emerald simulacrum":
+                            {
+                                modifier = 1.45;
+                                break;
+                            }
+                            case "ruby simulacrum":
+                            case "sapphire simulacrum":
+                            case "jade simulacrum":
+                            {
+                                modifier = 0.95;
+                                break;
+                            }
+                            default:
+                            {
+                                modifier = 1.0;
+                                break;
+                            }
                         }
-                        //return (int)speed;
+
+                        speed *= owner.GetModified(eProperty.MeleeSpeed) * 0.01 * modifier;
                     }
                 }
                 else
                 {
                     if (owner.ActiveWeaponSlot is eActiveWeaponSlot.Distance)
                     {
-                        // Old archery uses archery speed, but new archery uses casting speed
+                        // Old archery uses archery speed, but new archery uses casting speed.
                         if (Properties.ALLOW_OLD_ARCHERY)
                             speed *= 1.0 - owner.GetModified(eProperty.ArcherySpeed) * 0.01;
                         else
                             speed *= 1.0 - owner.GetModified(eProperty.CastingSpeed) * 0.01;
                     }
                     else
-                    {
                         speed *= owner.GetModified(eProperty.MeleeSpeed) * 0.01;
-                    }
                 }
 
-                return (int) Math.Max(500, speed);
+                return (int) Math.Max(minimum, speed);
             }
         }
 
@@ -413,7 +432,7 @@ namespace DOL.GS
             };
         }
 
-        public double AttackDamage(DbInventoryItem weapon, out double damageCap)
+        public double AttackDamage(DbInventoryItem weapon, WeaponAction action, out double damageCap)
         {
             double effectiveness = 1;
             damageCap = 0;
@@ -428,7 +447,7 @@ namespace DOL.GS
                 if (weapon.Item_Type == Slot.RANGED)
                 {
                     damageCap *= CalculateTwoHandedDamageModifier(weapon);
-                    DbInventoryItem ammo = GetAttackAmmo();
+                    DbInventoryItem ammo = GetAttackAmmo(action);
 
                     if (ammo != null)
                     {
@@ -1055,7 +1074,7 @@ namespace DOL.GS
                 Attacker = owner,
                 Target = target as GameLiving,
                 Style = style,
-                DamageType = AttackDamageType(weapon),
+                DamageType = AttackDamageType(weapon, action),
                 Weapon = weapon,
                 Interval = interval,
                 IsOffHand = weapon != null && weapon.SlotPosition is Slot.LEFTHAND
@@ -1064,7 +1083,6 @@ namespace DOL.GS
             // Asp style range add.
             IEnumerable<(Spell, int, int)> rangeProc = style?.Procs.Where(x => x.Item1.SpellType is eSpellType.StyleRange);
             int addRange = rangeProc?.Any() == true ? (int) (rangeProc.First().Item1.Value - AttackRange) : 0;
-
             ad.AttackType = AttackData.GetAttackType(weapon, dualWield, ad.Attacker);
 
             // No target.
@@ -1173,7 +1191,7 @@ namespace DOL.GS
                 case eAttackResult.HitUnstyled:
                 case eAttackResult.HitStyle:
                 {
-                    double damage = AttackDamage(weapon, out double baseDamageCap) * effectiveness;
+                    double damage = AttackDamage(weapon, action, out double baseDamageCap) * effectiveness;
                     DbInventoryItem armor = null;
 
                     if (ad.Target.Inventory != null)
@@ -2075,7 +2093,7 @@ namespace DOL.GS
 
             if (intercept != null && !stealthStyle)
             {
-                if (intercept.Source is not GamePlayer || EffectService.RequestImmediateCancelEffect(intercept))
+                if (intercept.Source is not GamePlayer || EffectService.RequestCancelEffect(intercept))
                 {
                     ad.Target = intercept.Source;
                     return eAttackResult.HitUnstyled;
@@ -2153,6 +2171,12 @@ namespace DOL.GS
                 }
             }
 
+            GamePlayer playerTarget = ad.Target as GamePlayer;
+
+            // Must be set before calling `GetMissChance`.
+            if (playerTarget != null)
+                ad.ArmorHitLocation = playerTarget.CalculateArmorHitLocation(ad);
+
             double missChance = Math.Min(1, GetMissChance(action, ad, lastAttackData, attackerWeapon) * 0.01);
             double fumbleChance = ad.IsMeleeAttack ? Math.Min(1, ad.Attacker.GetModified(eProperty.FumbleChance) * 0.001) : 0;
 
@@ -2186,7 +2210,7 @@ namespace DOL.GS
                         playerAttacker.Out.SendMessage($"chance to fumble: {fumbleChance * 100:0.##}% rand: {missRoll * 100:0.##}", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
                 }
 
-                if (ad.Target is GamePlayer playerTarget && playerTarget.UseDetailedCombatLog)
+                if (playerTarget != null && playerTarget.UseDetailedCombatLog)
                     playerTarget.Out.SendMessage($"chance to be missed: {missChance * 100:0.##}% rand: {missRoll * 100:0.##}", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
 
                 if (missChance > missRoll)
@@ -2227,7 +2251,7 @@ namespace DOL.GS
                 else if (ad.IsMeleeAttack && !Util.ChanceDouble(bladeturn.SpellHandler.Caster.LevelToUse / (double) ad.Attacker.LevelToUse))
                     penetrate = true;
 
-                if (EffectService.RequestImmediateCancelEffect(bladeturn))
+                if (EffectService.RequestCancelEffect(bladeturn))
                 {
                     if (penetrate)
                         playerOwner?.Out.SendMessage(LanguageMgr.GetTranslation(playerOwner.Client.Account.Language, "GameLiving.CalculateEnemyAttackResult.BlowPenetrated"), eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
@@ -2637,7 +2661,7 @@ namespace DOL.GS
             if (owner is not GamePlayer || ad.Attacker is not GamePlayer)
             {
                 // 1.33 per level difference.
-                missChance -= (ad.Attacker.LevelToUse - owner.LevelToUse) * (1 + 1 / 3.0);
+                missChance -= (ad.Attacker.EffectiveLevel - owner.EffectiveLevel) * (1 + 1 / 3.0);
                 missChance -= Math.Max(0, Attackers.Count - 1) * Properties.MISSRATE_REDUCTION_PER_ATTACKERS;
             }
 
@@ -2646,8 +2670,6 @@ namespace DOL.GS
 
             if (ad.Target is GamePlayer playerTarget)
             {
-                ad.ArmorHitLocation = playerTarget.CalculateArmorHitLocation(ad);
-
                 if (ad.Target.Inventory != null)
                 {
                     DbInventoryItem armor = ad.Target.Inventory.GetItem((eInventorySlot) ad.ArmorHitLocation);
@@ -2696,7 +2718,7 @@ namespace DOL.GS
 
             if (action.ActiveWeaponSlot is eActiveWeaponSlot.Distance)
             {
-                DbInventoryItem ammo = GetAttackAmmo();
+                DbInventoryItem ammo = GetAttackAmmo(action);
 
                 if (ammo != null)
                 {
@@ -2795,6 +2817,9 @@ namespace DOL.GS
 
             if (owner is GameNPC npcOwner)
             {
+                if (mainWeapon == null || mainWeapon.SlotPosition is not Slot.RIGHTHAND)
+                    return 0;
+
                 double random = Util.RandomDouble() * 100;
                 return random < npcOwner.LeftHandSwingChance ? 1 : 0;
             }

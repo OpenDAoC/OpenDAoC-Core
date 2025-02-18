@@ -7,6 +7,10 @@ namespace DOL.GS.RealmAbilities
 {
     public class ChargeAbility(DbAbility dba, int level) : TimedRealmAbility(dba, level), ISpellCastingAbilityHandler
     {
+        /// <summary>
+        /// Spell ID for the Charge spell which is used to identify the spell.
+        /// </summary>
+        public const int SPELL_ID = 30_678;
         public const int CHARGE_DURATION = 15000; // in milliseconds
         private const int SPEED_DURATION = 7;     // in seconds
         private const int UPGRADE_COSTS = 7;
@@ -27,6 +31,7 @@ namespace DOL.GS.RealmAbilities
             // Create spell on demand
             _dbSpell = new DbSpell
             {
+                SpellID = SPELL_ID,
                 Name = "Change Speed Boost",
                 Description = "Increases the player's movement rate.",
                 Duration = SPEED_DURATION,
@@ -72,7 +77,7 @@ namespace DOL.GS.RealmAbilities
         /// <returns>Reuse delay in seconds</returns>
         public override int GetReUseDelay(int level)
         {
-            return 900; // = 15 Minutes
+            return 300; // = 5 Minutes
         }
 
         /// <summary>

@@ -1,0 +1,84 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using DOL.GS.ServerProperties;
+using log4net;
+
+namespace DOL.GS
+{
+    public class FrontierCashoutService
+    {
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly Dictionary<string, FrontierParticipantHolder> _participants = new();
+        public static long lastCleanupTick = 0;
+
+        public static void Tick()
+        {
+            if (lastCleanupTick + Properties.FRONTIER_PARTICPANT_CLEANUP_INTERVAL * 60000 <= GameLoop.GameLoopTime)
+            {
+                try
+                {
+                    CleanupExpiredParticipants();
+                }
+                catch (Exception e)
+                {
+                    log.Error($"Error when trying to clean up expired participants: {e}");
+                }
+                lastCleanupTick = GameLoop.GameLoopTime;
+            }
+        }
+        
+        public static void AddParticipant(string playerId, FrontierParticipant participant)
+        {
+            _participants[playerId] = new FrontierParticipantHolder(participant);
+        }
+
+        public static void RemoveParticipant(string playerId)
+        {
+            _participants.Remove(playerId);
+        }
+
+        public static FrontierParticipant GetParticipant(string playerId)
+        {
+            if (_participants.TryGetValue(playerId, out var holder))
+            {
+                if (!holder.IsExpired())
+                {
+                    return holder.Participant;
+                }
+                else
+                {
+                    _participants.Remove(playerId);
+                }
+            }
+            return null;
+        }
+
+        public static void CleanupExpiredParticipants()
+        {
+            var expiredKeys = _participants.Where(p => p.Value.IsExpired()).Select(p => p.Key).ToList();
+            foreach (var key in expiredKeys)
+            {
+                _participants.Remove(key);
+            }
+        }
+    }
+    
+    public class FrontierParticipantHolder
+    {
+        public FrontierParticipant Participant { get; set; }
+        public DateTime DisconnectTime { get; set; }
+
+        public FrontierParticipantHolder(FrontierParticipant participant)
+        {
+            Participant = participant;
+            DisconnectTime = DateTime.UtcNow;
+        }
+
+        public bool IsExpired()
+        {
+            return (DateTime.UtcNow - DisconnectTime).TotalMinutes > 30;
+        }
+    }
+}

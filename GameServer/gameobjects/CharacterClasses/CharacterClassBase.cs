@@ -13,7 +13,7 @@ namespace DOL.GS
 	/// </summary>
 	public abstract class CharacterClassBase : ICharacterClass
 	{
-		private static readonly log4net.ILog log = log4net.LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+		private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
 		/// <summary>
 		/// id of class in Client
@@ -383,7 +383,7 @@ namespace DOL.GS
 		public virtual bool CancelShadeEffect(out ECSGameAbilityEffect effect)
 		{
 			effect = EffectListService.GetAbilityEffectOnTarget(Player, eEffect.Shade);
-			return effect != null && EffectService.RequestImmediateCancelEffect(effect);
+			return effect != null && EffectService.RequestCancelEffect(effect);
 		}
 
 		public virtual bool Shade(bool makeShade, out ECSGameAbilityEffect effect)

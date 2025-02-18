@@ -12,7 +12,7 @@ namespace DOL.GS
 {
     public class FrontierParticipationService
     {
-        private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         private const string SERVICE_NAME = nameof(FrontierParticipationService);
         private static long lastAwardTick = 0;
 
@@ -271,8 +271,9 @@ namespace DOL.GS
         {
             if (player == null || amount < 1) return;
             var gained = (int)(amount * 0.1);
-            player.FrontierParticipant.TotalEffort += gained;
-            SendContributionUpdateMessage(player.FrontierParticipant, gained);
+            var actualGained = player.FrontierParticipant.TotalEffort + gained > 100 ? 100 - player.FrontierParticipant.TotalEffort : gained;
+            player.FrontierParticipant.TotalEffort = Math.Min(player.FrontierParticipant.TotalEffort + gained, 100);
+            SendContributionUpdateMessage(player.FrontierParticipant, actualGained);
         }
     }
     

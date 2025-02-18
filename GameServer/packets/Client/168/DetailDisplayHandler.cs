@@ -9,7 +9,6 @@ using DOL.GS.RealmAbilities;
 using DOL.GS.Spells;
 using DOL.GS.Styles;
 using DOL.Language;
-using log4net;
 
 namespace DOL.GS.PacketHandler.Client.v168
 {
@@ -22,7 +21,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 		/// <summary>
 		/// Defines a logger for this class.
 		/// </summary>
-		protected static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
+		protected static readonly Logging.Logger log = Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
 		public void HandlePacket(GameClient client, GSPacketIn packet)
 		{
@@ -68,14 +67,12 @@ namespace DOL.GS.PacketHandler.Client.v168
 					{
 						if (objectType == 1)
 						{
-							// first try any active inventory object
-							var invObject = client.Player.ActiveInventoryObject;
-							if (invObject?.GetClientInventory(client.Player) != null)
-								invObject.GetClientInventory(client.Player).TryGetValue(objectId, out invItem);
+							// try direct inventory access first
+							invItem = client.Player.Inventory.GetItem((eInventorySlot) objectId);
 
-							// finally try direct inventory access
+							// first try any active inventory object
 							if (invItem == null)
-								invItem = client.Player.Inventory.GetItem((eInventorySlot)objectId);
+								client.Player.ActiveInventoryObject?.GetClientInventory(client.Player)?.TryGetValue(objectId, out invItem);
 
 							// Failed to get any inventory
 							if (invItem == null)
@@ -2027,11 +2024,8 @@ namespace DOL.GS.PacketHandler.Client.v168
 		public static string DelveSpell(GameClient clt, Spell spell, SpellLine spellLine = null)
 		{
 			if (spell == null)
-			{
-				log.Error("Tried to delve spell but Spell was null!");
 				return "Null Spell";
-			}
-			
+
 			// We better rely on the handler to delve it correctly ! using reserved spellline as we can't guess it ! player can delve other object effect !
 			if (spellLine == null)
 				spellLine = SkillBase.GetSpellLine(GlobalSpellsLines.Reserved_Spells);

@@ -34,7 +34,7 @@ namespace DOL.GS.GameEvents
         /// <summary>
         /// Declare a logger for this class.
         /// </summary>
-        private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         public static void Test()
         {
@@ -48,7 +48,7 @@ namespace DOL.GS.GameEvents
                 Password = "tt",
 
             };
-            GameClient client = new GameClient(null, null);
+            GameClient client = new GameClient(null);
             client.Out = new DummyPacketLib();
             client.Account = acc;
             client.Account.Characters = new List<DbCoreCharacter>().ToArray();

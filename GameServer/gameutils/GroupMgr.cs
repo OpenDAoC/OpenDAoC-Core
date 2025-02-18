@@ -97,10 +97,10 @@ namespace DOL.GS
             return m_groups.Keys;
         }
         
-        public static void ConvertToAutoGroup(Group group)
+        public static AutoGroup ConvertToAutoGroup(Group group)
         {
             if (group is AutoGroup)
-                return;
+                return group as AutoGroup;
             
             AutoGroup autoGroup = new AutoGroup(group.LivingLeader);
             foreach (GamePlayer member in group.GetPlayersInTheGroup())
@@ -109,12 +109,14 @@ namespace DOL.GS
                     autoGroup.WantsLowbies = true;
                 if(AutoGroupService.StealthClassIDs.Contains(member.CharacterClass.ID))
                     autoGroup.WantsStealthers = true;
+                group.RemoveMember(member);
                 autoGroup.AddMember(member);
             }
                 
             
             m_groups.TryRemove(group, out _);
             m_groups.TryAdd(autoGroup, true);
+            return autoGroup;
         }
 
         public static ICollection<AutoGroup> GetAutoGroups() => m_groups.Keys.OfType<AutoGroup>().ToArray();

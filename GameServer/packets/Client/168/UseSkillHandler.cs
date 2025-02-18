@@ -5,9 +5,6 @@ using System.Reflection;
 using DOL.Events;
 using DOL.GS.ServerProperties;
 using DOL.GS.Styles;
-using log4net;
-using Microsoft.AspNetCore.Http;
-using static DOL.Database.DbArtifactBonus;
 
 namespace DOL.GS.PacketHandler.Client.v168
 {
@@ -17,7 +14,7 @@ namespace DOL.GS.PacketHandler.Client.v168
         /// <summary>
         /// Defines a logger for this class.
         /// </summary>
-        private static readonly ILog Log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
         public void HandlePacket(GameClient client, GSPacketIn packet)
         {
@@ -97,7 +94,7 @@ namespace DOL.GS.PacketHandler.Client.v168
                 if (sk is Spell spell && spell.IsPulsing && player.ActivePulseSpells.ContainsKey(spell.SpellType))
                 {
                     ECSPulseEffect effect = EffectListService.GetPulseEffectOnTarget(player, spell);
-                    EffectService.RequestImmediateCancelConcEffect(effect);
+                    EffectService.RequestCancelConcEffect(effect);
 
                     if (spell.InstrumentRequirement == 0)
                         player.Out.SendMessage("You cancel your effect.", eChatType.CT_Spell, eChatLoc.CL_SystemWindow);

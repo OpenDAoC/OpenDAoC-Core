@@ -11,9 +11,9 @@ namespace DOL.GS.RealmAbilities
         public SpellLine SpellLine { get { return m_spellline; } }
         public Ability Ability { get { return this; } }
 
-        private const int m_dmgValue = 100; // Fen - Temp value. Unclear what the real OF value was.
-        private const int m_range = 1500; // bolt range
-        private const int m_radius = 350; // post-1.62 nerf value (was 700)
+        private const int m_dmgValue = 160; // Fen - Temp value. Unclear what the real OF value was.
+        private const int m_range = 1500; // regular range
+        private const int m_radius = 500; // increased radius (was 350 post 1.62, 700 pre 1.62)
 
         private DbSpell m_dbspell;
         private Spell m_spell = null;
@@ -36,9 +36,9 @@ namespace DOL.GS.RealmAbilities
             m_dbspell.Radius = m_radius;
             m_dbspell.Type = eSpellType.DamageOverTime.ToString();
             m_dbspell.Value = 0;
-            m_dbspell.Duration = 40;
+            m_dbspell.Duration = 30;
             m_dbspell.Pulse = 0;
-            m_dbspell.Frequency = 40; //every 4 seconds
+            m_dbspell.Frequency = 60; //every 6 seconds
             m_dbspell.PulsePower = 0;
             m_dbspell.Power = 0;
             m_dbspell.CastTime = 0;

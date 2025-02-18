@@ -5,7 +5,6 @@ using System.Reflection;
 using System.Threading;
 using DOL.Database;
 using DOL.GS.PacketHandler;
-using log4net;
 
 namespace DOL.GS
 {
@@ -37,7 +36,7 @@ namespace DOL.GS
     /// </summary>
     public static class GameInventoryObjectExtensions
     {
-        private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
         public static bool CanHandleRequest(this IGameInventoryObject thisObject, eInventorySlot fromClientSlot, eInventorySlot toClientSlot)
         {
@@ -445,6 +444,8 @@ namespace DOL.GS
             {
                 if (fromItem.Count - count <= 0)
                 {
+                    fromItem.Count = 0;
+
                     if (!SaveItem(fromItem))
                     {
                         SendErrorMessage(player, nameof(StackItemsFromCharacterInventoryToHousingInventory), fromClientSlot, toClientSlot, fromItem, toItem, 0);
@@ -479,6 +480,8 @@ namespace DOL.GS
             {
                 if (fromItem.Count - count <= 0)
                 {
+                    fromItem.Count = 0;
+
                     if (!SaveItem(fromItem))
                     {
                         SendErrorMessage(player, nameof(StackItemsFromHousingInventoryToCharacterInventory), fromClientSlot, toClientSlot, fromItem, toItem, 0);
@@ -603,6 +606,11 @@ namespace DOL.GS
 
         public static bool SaveItem(DbInventoryItem item)
         {
+            // Failsafe in case count wasn't properly tracked.
+            // We might also be able to ignore `IsStackable`, but I'm not sure non stackable items always have a non 0 count.
+            if (item.IsStackable && item.Count == 0)
+                return DeleteItem(item);
+
             bool result = item.IsPersisted ? GameServer.Database.SaveObject(item) : GameServer.Database.AddObject(item);
 
             if (!result)

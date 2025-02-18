@@ -15,7 +15,7 @@ namespace DOL.GS
 {
     public class SalvageItems
     {
-        private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         public static async Task Handle(HttpContext c)
         {
             using var reader = new StreamReader(c.Request.Body);
@@ -34,7 +34,7 @@ namespace DOL.GS
 
             SalvageItemsDto dto = JsonConvert.DeserializeObject<SalvageItemsDto>(body);
 
-            log.Info($"API CreateMacroDto SalvageItemsDto {dto.objectIds.Count} objectIds");
+            //log.Info($"API CreateMacroDto SalvageItemsDto {dto.objectIds.Count} objectIds");
             if (dto.objectIds.Count <= 0)
             {
                 await c.Response.WriteAsJsonAsync(new

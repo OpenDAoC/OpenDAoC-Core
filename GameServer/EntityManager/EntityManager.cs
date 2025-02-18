@@ -3,13 +3,12 @@ using System.Collections.Generic;
 using System.Reflection;
 using System.Threading;
 using DOL.AI;
-using log4net;
 
 namespace DOL.GS
 {
     public static class EntityManager
     {
-        private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
         public enum EntityType
         {
@@ -18,7 +17,6 @@ namespace DOL.GS
             Effect,
             AttackComponent,
             CastingComponent,
-            EffectListComponent,
             CraftComponent,
             ObjectChangingSubZone,
             LivingBeingKilled,
@@ -34,7 +32,6 @@ namespace DOL.GS
             { EntityType.Effect, new EntityArray<ECSGameEffect>(250) },
             { EntityType.AttackComponent, new EntityArray<AttackComponent>(1250) },
             { EntityType.CastingComponent, new EntityArray<CastingComponent>(1250) },
-            { EntityType.EffectListComponent, new EntityArray<EffectListComponent>(3000) },
             { EntityType.CraftComponent, new EntityArray<CraftComponent>(100) },
             { EntityType.ObjectChangingSubZone, new EntityArray<ObjectChangingSubZone>(ServerProperties.Properties.MAX_ENTITIES) },
             { EntityType.LivingBeingKilled, new EntityArray<LivingBeingKilled>(200) },

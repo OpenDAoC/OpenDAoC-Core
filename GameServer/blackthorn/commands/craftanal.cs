@@ -27,7 +27,7 @@ namespace DOL.GS.Commands
         )]
     public class CraftAnalHandler : AbstractCommandHandler, ICommandHandler
     {
-        private static readonly log4net.ILog log = log4net.LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         static List<DbCraftedXItem> allMaterials = null;
         static List<DbItemTemplate> allItems = null;

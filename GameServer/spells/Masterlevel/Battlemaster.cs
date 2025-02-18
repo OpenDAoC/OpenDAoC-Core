@@ -174,7 +174,7 @@ namespace DOL.GS.Spells
     [SpellHandler(eSpellType.EssenceFlamesProc)]
     public class EssenceFlamesProcSpellHandler : OffensiveProcSpellHandler
     {
-		private static readonly log4net.ILog log = log4net.LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+		private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
 		/// <summary>
         /// Handler fired whenever effect target is attacked
@@ -552,7 +552,7 @@ namespace DOL.GS.Spells
                 Attacker = player,
                 Target = target,
                 Interval = player.AttackSpeed(weapon),
-                DamageType = player.attackComponent.AttackDamageType(weapon),
+                DamageType = player.attackComponent.AttackDamageType(weapon, null),
                 Weapon = weapon,
                 IsOffHand = weapon.Hand == 2
             };
@@ -578,7 +578,7 @@ namespace DOL.GS.Spells
 
             if (ad.AttackResult == eAttackResult.HitUnstyled || ad.AttackResult == eAttackResult.HitStyle)
             {
-                double damage = player.attackComponent.AttackDamage(weapon, out _) * effectiveness;
+                double damage = player.attackComponent.AttackDamage(weapon, null, out _) * effectiveness;
 
                 if (target is GamePlayer)
                     ad.ArmorHitLocation = ((GamePlayer)target).CalculateArmorHitLocation(ad);
@@ -615,7 +615,7 @@ namespace DOL.GS.Spells
                 damage += resistModifier;
                 ad.Modifier += resist;
                 ad.Damage = (int)damage;
-                ad.Damage = Math.Min(ad.Damage, (int)(player.attackComponent.AttackDamage(weapon, out _) * effectiveness));
+                ad.Damage = Math.Min(ad.Damage, (int)(player.attackComponent.AttackDamage(weapon, null, out _) * effectiveness));
                 ad.Damage = (int)(ad.Damage * ServerProperties.Properties.PVP_MELEE_DAMAGE);
 
                 if (ad.Damage == 0)

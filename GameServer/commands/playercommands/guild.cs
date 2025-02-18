@@ -22,7 +22,7 @@ namespace DOL.GS.Commands
 	public class GuildCommandHandler : AbstractCommandHandler, ICommandHandler
 	{
 		
-		private static log4net.ILog log = log4net.LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+		private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 		public long GuildFormCost = Money.GetMoney(0, 0, 1, 0, 0); //Cost to form guild : live = 1g : (mith/plat/gold/silver/copper)
 		/// <summary>
 		/// Checks if a guildname has valid characters
@@ -60,7 +60,7 @@ namespace DOL.GS.Commands
 			#region Enough members to form Check - Ensure our group still has enough players in to form
 			if (group.MemberCount < Properties.GUILD_NUM)
 			{
-				leader.Out.SendMessage(LanguageMgr.GetTranslation(leader.Client.Account.Language, "Scripts.Player.Guild.FormNoMembers" + Properties.GUILD_NUM), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				leader.Out.SendMessage(LanguageMgr.GetTranslation(leader.Client.Account.Language, "Scripts.Player.Guild.FormNoMembers", Properties.GUILD_NUM), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return false;
 			}
 			#endregion
@@ -76,7 +76,6 @@ namespace DOL.GS.Commands
 				return;
 			}
 
-			#region Player Declines
 			if (response != 0x01)
 			{
 				//remove all guild consider to enable re try
@@ -88,61 +87,41 @@ namespace DOL.GS.Commands
 				player.Group.SendMessageToGroupMembers(player, "Declines to form the guild", eChatType.CT_Group, eChatLoc.CL_ChatWindow);
 				return;
 			}
-			#endregion
-			#region Player Accepts
+
 			player.Group.SendMessageToGroupMembers(player, "Agrees to form the guild", eChatType.CT_Group, eChatLoc.CL_ChatWindow);
 			player.TempProperties.SetProperty("Guild_Consider", true);
 			var guildname = player.Group.Leader.TempProperties.GetProperty<string>("Guild_Name");
 
 			var memnum = player.Group.GetPlayersInTheGroup().Count(p => p.TempProperties.GetProperty<bool>("Guild_Consider"));
 
-			if (!GuildFormCheck(player) || memnum != player.Group.MemberCount) return;
+			if (!GuildFormCheck(player) || memnum != player.Group.MemberCount)
+				return;
 
-			if (Properties.GUILD_NUM > 1)
+			Group group = player.Group;
+			Guild newGuild = GuildMgr.CreateGuild(player.Realm, guildname, player);
+
+			if (newGuild == null)
 			{
-				Group group = player.Group;
-				Guild newGuild = GuildMgr.CreateGuild(player.Realm, guildname, player);
-
-				if (newGuild == null)
-				{
-					player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "Scripts.Player.Guild.UnableToCreateLead", guildname, player.Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-				}
-				else
-				{
-					foreach (GamePlayer ply in group.GetPlayersInTheGroup())
-					{
-						if (ply != group.Leader)
-						{
-							newGuild.AddPlayer(ply);
-						}
-						else
-						{
-							newGuild.AddPlayer(ply, newGuild.GetRankByID(0));
-						}
-						ply.TempProperties.RemoveProperty("Guild_Consider");
-					}
-					player.Group.Leader.TempProperties.RemoveProperty("Guild_Name");
-					player.Group.Leader.RemoveMoney(GuildFormCost);
-					player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "Scripts.Player.Guild.GuildCreated", guildname, player.Group.Leader.Name), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
-				}
+				player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "Scripts.Player.Guild.UnableToCreateLead", guildname, player.Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			}
 			else
 			{
-				Guild newGuild = GuildMgr.CreateGuild(player.Realm, guildname, player);
-
-				if (newGuild == null)
+				foreach (GamePlayer ply in group.GetPlayersInTheGroup())
 				{
-					player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "Scripts.Player.Guild.UnableToCreateLead", guildname, player.Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+					if (ply != group.Leader)
+					{
+						newGuild.AddPlayer(ply);
+					}
+					else
+					{
+						newGuild.AddPlayer(ply, newGuild.GetRankByID(0));
+					}
+					ply.TempProperties.RemoveProperty("Guild_Consider");
 				}
-				else
-				{
-					newGuild.AddPlayer(player, newGuild.GetRankByID(0));
-					player.TempProperties.RemoveProperty("Guild_Name");
-					player.RemoveMoney(10000);
-					player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "Scripts.Player.Guild.GuildCreated", guildname, player.Name), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
-				}
+				player.Group.Leader.TempProperties.RemoveProperty("Guild_Name");
+				player.Group.Leader.RemoveMoney(GuildFormCost);
+				player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "Scripts.Player.Guild.GuildCreated", guildname, player.Group.Leader.Name), eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 			}
-			#endregion
 		}
 
 		/// <summary>
@@ -676,7 +655,7 @@ namespace DOL.GS.Commands
 									case "2": //enable/disable social windows
 										{
 											// "P,ShowGuildWindow,ShowAllianceWindow,?,ShowLFGuildWindow(only with guild),0,0" // news and friend windows always showed
-											client.Out.SendMessage("P," + (client.Player.Guild == null ? "0" : "1") + (client.Player.Guild.AllianceId != string.Empty ? "0" : "1") + ",0,0,0,0", eChatType.CT_SocialInterface, eChatLoc.CL_SystemWindow);
+											client.Out.SendMessage($"P,{(client.Player.Guild == null ? "0" : "1")},{(client.Player.Guild.AllianceId != string.Empty ? "0" : "1")},0,0,0,0", eChatType.CT_SocialInterface, eChatLoc.CL_SystemWindow);
 											break;
 										}
 									default:
@@ -1149,7 +1128,7 @@ namespace DOL.GS.Commands
 							#region Enough members to form Check
 							if (group.MemberCount < Properties.GUILD_NUM)
 							{
-								client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.FormNoMembers" + Properties.GUILD_NUM), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+								client.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Player.Guild.FormNoMembers", Properties.GUILD_NUM), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 								return;
 							}
 							#endregion

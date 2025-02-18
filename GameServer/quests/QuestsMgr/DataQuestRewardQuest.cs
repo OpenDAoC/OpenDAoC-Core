@@ -28,7 +28,7 @@ namespace DOL.GS.Quests
     }
     public class DQRewardQ : AbstractQuest
     {
-        private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         protected int m_step = 1;
         protected DBRewardQuest m_dataQuest = null;

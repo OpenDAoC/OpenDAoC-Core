@@ -10,7 +10,6 @@ using DOL.GS.RealmAbilities;
 using DOL.GS.ServerProperties;
 using DOL.GS.SkillHandler;
 using DOL.GS.Spells;
-using log4net;
 
 namespace DOL.AI.Brain
 {
@@ -22,7 +21,7 @@ namespace DOL.AI.Brain
 		/// <summary>
 		/// Defines a logger for this class.
 		/// </summary>
-		private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
+		private static readonly Logging.Logger log = Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
 		public const int MAX_PET_AGGRO_DISTANCE = 512; // Tolakram - Live test with caby pet - I was extremely close before auto aggro
 		// note that a minimum distance is inforced in GameNPC
@@ -402,7 +401,7 @@ namespace DOL.AI.Brain
 								break;
 
 							if (existingEffectFromAnotherSource != null)
-								EffectService.RequestImmediateCancelEffect(existingEffectFromAnotherSource);
+								EffectService.RequestCancelEffect(existingEffectFromAnotherSource);
 
 							new InterceptECSGameEffect(new ECSGameEffectInitParams(Body, 0, 1), Body, playerOwner);
 						}
@@ -421,7 +420,7 @@ namespace DOL.AI.Brain
 								break;
 
 							if (existingEffectFromAnotherSource != null)
-								EffectService.RequestImmediateCancelEffect(existingEffectFromAnotherSource);
+								EffectService.RequestCancelEffect(existingEffectFromAnotherSource);
 
 							new GuardECSGameEffect(new ECSGameEffectInitParams(Body, 0, 1, null), Body, playerOwner);
 						}
@@ -440,7 +439,7 @@ namespace DOL.AI.Brain
 								break;
 
 							if (existingEffectFromAnotherSource != null)
-								EffectService.RequestImmediateCancelEffect(existingEffectFromAnotherSource);
+								EffectService.RequestCancelEffect(existingEffectFromAnotherSource);
 
 							new ProtectECSGameEffect(new ECSGameEffectInitParams(Body, 0, 1, null), Body, playerOwner);
 						}
@@ -929,7 +928,7 @@ namespace DOL.AI.Brain
 			foreach (ECSGameSpellEffect effect in Body.effectListComponent.GetSpellEffects())
 			{
 				if (effect.EffectType is eEffect.Pet or eEffect.Charm)
-					EffectService.RequestImmediateCancelEffect(effect);
+					EffectService.RequestCancelEffect(effect);
 			}
 		}
 

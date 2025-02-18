@@ -3,7 +3,6 @@ using DOL.AI.Brain;
 using DOL.Database;
 using DOL.GS;
 using DOL.GS.PacketHandler;
-using DOLGameServerConsole;
 using System.Collections.Generic;
 
 namespace DOL.Tests.Unit.Gameserver
@@ -46,7 +45,7 @@ namespace DOL.Tests.Unit.Gameserver
         public override byte Level { get; set; }
         public override Region CurrentRegion { get { return fakeRegion; } set { } }
         public override IPacketLib Out => new FakePacketLib();
-        public override GameClient Client => new GameClient(GameServer.Instance, null) { Account = new DbAccount() };
+        public override GameClient Client => new GameClient(null) { Account = new DbAccount() };
         public override int GetModifiedSpecLevel(string keyName) => modifiedSpecLevel;
 
 

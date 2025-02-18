@@ -28,7 +28,7 @@ namespace DOL.GS.Commands
         )]
     public class FakePlayerCommandHandler : AbstractCommandHandler, ICommandHandler
     {
-        private static readonly log4net.ILog log = log4net.LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         public void OnCommand(GameClient client, string[] args)
         {
@@ -49,7 +49,7 @@ namespace DOL.GS.Commands
     }
     public class FakeClient : GameClient
     {
-        public FakeClient(BaseServer srvr) : base(srvr, null)
+        public FakeClient() : base(null)
         {
         }
         public override eClientState ClientState { get => eClientState.Playing; }
@@ -128,7 +128,7 @@ namespace DOL.GS.Commands
             character.Level = living.Level;
 
             Console.WriteLine(character.Name);
-            FakeClient fakeClient = new FakeClient(null);
+            FakeClient fakeClient = new FakeClient();
             fakeClient.ClientType = GameClient.eClientType.LabyrinthOfTheMinotaur;
             fakeClient.Account = account;
             fakeClient.Out = new DummyPacketLib();

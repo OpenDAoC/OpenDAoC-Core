@@ -1,7 +1,6 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Collections.Specialized;
 using System.Linq;
 using System.Reflection;
 using System.Text.RegularExpressions;
@@ -15,18 +14,17 @@ using DOL.GS.PacketHandler;
 using DOL.GS.Scripts.discord;
 using DOL.GS.ServerProperties;
 using DOL.Language;
-using log4net;
 using static DOL.GS.IGameStaticItemOwner;
 using static DOL.GS.ServerRules.IServerRules;
 
 namespace DOL.GS.ServerRules
 {
     public abstract class AbstractServerRules : IServerRules
-    {
+        {
         /// <summary>
         /// Defines a logger for this class.
         /// </summary>
-        private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
         /// <summary>
         /// This is called after the rules are created to do any event binding or other tasks
@@ -49,6 +47,7 @@ namespace DOL.GS.ServerRules
 
             return ServerProperties.Properties.GROUP_MAX_MEMBER;
         }
+
         /// <summary>
         /// Allows or denies a client from connecting to the server ...
         /// NOTE: The client has not been fully initialized when this method is called.
@@ -157,7 +156,7 @@ namespace DOL.GS.ServerRules
                         client.IsConnected = false;
                         return false;
                     }
-			
+            
                 }
             }
 
@@ -165,8 +164,6 @@ namespace DOL.GS.ServerRules
             {
                 if (account == null || account.PrivLevel == 1)
                 {
-                    if (account !=null && account.Name.StartsWith("geshi")) return true;
-					
                     // GMs are still allowed to enter server
                     // Normal Players will not be allowed to Log in
                     client.Out.SendLoginDenied(eLoginError.GameCurrentlyClosed);
@@ -175,7 +172,7 @@ namespace DOL.GS.ServerRules
                     return false;
                 }
             }
-			
+            
             if (Properties.TESTER_LOGIN)
             {
                 if (account == null || !account.IsTester && account.PrivLevel == 1)
@@ -188,7 +185,7 @@ namespace DOL.GS.ServerRules
                     return false;
                 }
             }
-			
+            
             if (Properties.FORCE_DISCORD_LINK)
             {
                 if (account == null || account.PrivLevel == 1 && account.DiscordID is (null or ""))
@@ -207,7 +204,7 @@ namespace DOL.GS.ServerRules
                 if ((account == null || account.PrivLevel == 1) && client.Socket?.RemoteEndPoint != null)
                 {
                     GameClient otherClient = ClientService.GetClientWithSameIp(client);
-					
+                    
                     if (otherClient != null)
                     {
                         client.Out.SendLoginDenied(eLoginError.AccountAlreadyLoggedIntoOtherServer);
@@ -329,16 +326,9 @@ namespace DOL.GS.ServerRules
             if (attacker == null || defender == null)
                 return false;
 
-            if (attacker is GameGuard && defender is GameTrainingDummy) return false;
-            if (attacker is TeleportPoint || defender is TeleportPoint) return false;
-            if (defender is NPCArea) return false;
-
             //dead things can't attack
             if (!defender.IsAlive || !attacker.IsAlive)
                 return false;
-
-            if (attacker is SpamMob.SpamMobNPC && defender is SpamMob.SpamMobNPC)
-                return true;
 
             GamePlayer playerAttacker = attacker as GamePlayer;
             GamePlayer playerDefender = defender as GamePlayer;
@@ -667,7 +657,7 @@ namespace DOL.GS.ServerRules
             // allow usage of all house items
             if ((item.Object_Type == 0 || item.Object_Type >= (int)eObjectType._FirstHouse) && item.Object_Type <= (int)eObjectType._LastHouse)
                 return true;
-			 
+
             // on some servers we may wish for dropped items to be used by all realms regardless of what is set in the db
             if (!ServerProperties.Properties.ALLOW_CROSS_REALM_ITEMS)
             {
@@ -683,7 +673,7 @@ namespace DOL.GS.ServerRules
             }
 
             if (item.PackageID.Equals("BTPatterns")) return true;
-			 
+
             //armor
             if (item.Object_Type >= (int)eObjectType._FirstArmor && item.Object_Type <= (int)eObjectType._LastArmor)
             {
@@ -1048,13 +1038,13 @@ namespace DOL.GS.ServerRules
         public virtual void OnNpcKilled(GameNPC killedNpc, GameObject killer)
         {
             if (!ProcessXpGainers(killedNpc,
-                    out double totalDamage,
-                    out Dictionary<GamePlayer, EntityCountTotalDamagePair> playerCountAndDamage,
-                    out ItemOwnerTotalDamagePair mostDamagingPlayer,
-                    out Dictionary<Group, EntityCountTotalDamagePair> groupCountAndDamage,
-                    out ItemOwnerTotalDamagePair mostDamagingGroup,
-                    out Dictionary<BattleGroup, EntityCountTotalDamagePair> battlegroupCountAndDamage,
-                    out ItemOwnerTotalDamagePair mostDamagingBattlegroup))
+                out double totalDamage,
+                out Dictionary<GamePlayer, EntityCountTotalDamagePair> playerCountAndDamage,
+                out ItemOwnerTotalDamagePair mostDamagingPlayer,
+                out Dictionary<Group, EntityCountTotalDamagePair> groupCountAndDamage,
+                out ItemOwnerTotalDamagePair mostDamagingGroup,
+                out Dictionary<BattleGroup, EntityCountTotalDamagePair> battlegroupCountAndDamage,
+                out ItemOwnerTotalDamagePair mostDamagingBattlegroup))
             {
                 SendNotWorthRewardMessage(killedNpc);
                 return;
@@ -1073,7 +1063,7 @@ namespace DOL.GS.ServerRules
             foreach (var pair in playerCountAndDamage)
             {
                 GamePlayer player = pair.Key;
-                AwardExperience(player, totalDamage, killedNpc, playerCountAndDamage, groupCountAndDamage, battlegroupCountAndDamage);
+                AwardPlayerOnNpcKill(player, totalDamage, killedNpc, playerCountAndDamage, groupCountAndDamage, battlegroupCountAndDamage);
                 killedNpc.Faction?.OnMemberKilled(player);
 
                 if (!string.IsNullOrEmpty(killCredit))
@@ -1209,14 +1199,14 @@ namespace DOL.GS.ServerRules
             }
         }
 
-        public virtual void AwardExperience(GamePlayer playerToAward,
+        private static void AwardPlayerOnNpcKill(GamePlayer playerToAward,
             double npcTotalDamageReceived,
             GameNPC killedNpc,
             Dictionary<GamePlayer, EntityCountTotalDamagePair> playerCountAndDamage,
             Dictionary<Group, EntityCountTotalDamagePair> groupCountAndDamage,
             Dictionary<BattleGroup, EntityCountTotalDamagePair> battlegroupCountAndDamage)
         {
-            // Modify rewards (base XP, RP, BP) XP based on damage percent inflicted by the battlegroup, group, or player.
+            // Modify rewards (base XP, RP, BP) based on damage percent inflicted by the battlegroup, group, or player.
             EntityCountTotalDamagePair entityCountTotalDamagePair;
             BattleGroup battlegroup = playerToAward.TempProperties.GetProperty<BattleGroup>(BattleGroup.BATTLEGROUP_PROPERTY);
             long baseXpReward;
@@ -1224,23 +1214,33 @@ namespace DOL.GS.ServerRules
             if (battlegroup != null)
             {
                 battlegroupCountAndDamage.TryGetValue(battlegroup, out entityCountTotalDamagePair);
+
+                if (entityCountTotalDamagePair == null)
+                    return;
+
                 baseXpReward = CalculateNpcExperienceModifiedByGroupOrBattlegroup(entityCountTotalDamagePair);
             }
             else if (playerToAward.Group != null)
             {
                 groupCountAndDamage.TryGetValue(playerToAward.Group, out entityCountTotalDamagePair);
+
+                if (entityCountTotalDamagePair == null)
+                    return;
+
                 baseXpReward = CalculateNpcExperienceModifiedByGroupOrBattlegroup(entityCountTotalDamagePair);
             }
             else
             {
                 playerCountAndDamage.TryGetValue(playerToAward, out entityCountTotalDamagePair);
+
+                if (entityCountTotalDamagePair == null)
+                    return;
+
                 baseXpReward = CalculateNpcExperience();
             }
 
-            if (entityCountTotalDamagePair == null)
-                return;
-
-            double damagePercent = entityCountTotalDamagePair.Damage / npcTotalDamageReceived;
+            double damagePercent = CalculateDamagePercent();
+            bool modifiedByDamage = damagePercent < 1.0;
 
             RewardRealmPoints();
             RewardBountyPoints();
@@ -1248,32 +1248,37 @@ namespace DOL.GS.ServerRules
             long xpCap = CalculateXpCap();
             baseXpReward = Math.Min(baseXpReward, xpCap);
 
-            // Dead players gets 25% exp only.
-            if (!playerToAward.IsAlive)
-                baseXpReward = (long) (baseXpReward * 0.25);
-
             if (baseXpReward <= 0)
                 return;
 
-            bool modifiedByDamage = false;
-
             // This has to be done after capping xp, otherwise a very low level player could simply tag any high level mob and hit the cap.
-            if (damagePercent < 1.0)
-            {
-                baseXpReward = (long) (baseXpReward * damagePercent);
-                modifiedByDamage = true;
-            }
+            baseXpReward = (long) (baseXpReward * damagePercent);
 
             long campBonus = CalculateCampBonus();
             long groupBonus = CalculateGroupBonus();
             long guildBonus = CalculateGuildBonus();
             long bafBonus = CalculateBafBonus();
-            long outpostBonus = CalculateOutpostBonus();
+            long outpostBonus = CalculateOutpostExperienceBonus(playerToAward, baseXpReward);
             GainedExperienceEventArgs arguments = new(baseXpReward, campBonus, groupBonus, guildBonus, bafBonus, outpostBonus, true, true, eXPSource.NPC);
             long totalReward = arguments.ExpTotal;
 
             ShowXpStatsToPlayer();
             playerToAward.GainExperience(arguments);
+
+            double CalculateDamagePercent()
+            {
+                double damagePercent = entityCountTotalDamagePair.Damage / npcTotalDamageReceived;
+
+                if (damagePercent > 1.0)
+                {
+                    if (log.IsErrorEnabled)
+                        log.Error($"{nameof(damagePercent)} in {nameof(AwardPlayerOnNpcKill)} was superior to 1 ({entityCountTotalDamagePair.Damage} / {npcTotalDamageReceived})");
+
+                    damagePercent = 1.0;
+                }
+
+                return damagePercent;
+            }
 
             void RewardRealmPoints()
             {
@@ -1310,7 +1315,15 @@ namespace DOL.GS.ServerRules
                         bpValue = 55 + (killedNpc.Level > playerToUseForCalc.Level ? 2 * (killedNpc.Level - playerToUseForCalc.Level) : (killedNpc.Level - playerToUseForCalc.Level));
                     else
                         bpValue = 40 + (killedNpc.Level - playerToUseForCalc.Level);
+                    
+                    var conDifference = ConLevels.GetConColor(playerToAward.GetConLevel(killedNpc));
+                    if (conDifference == ConColor.BLUE)
+                        bpValue = (int)(bpValue * 0.6);
+                    else if (conDifference == ConColor.GREEN)
+                        bpValue = (int)(bpValue * 0.8);
                 }
+                
+                
 
                 return bpValue;
             }
@@ -1318,12 +1331,24 @@ namespace DOL.GS.ServerRules
             void RewardBountyPoints()
             {
                 int npcBpValue = killedNpc.BountyPointsValue;
-                if( npcBpValue == 0 && (killedNpc.CurrentZone.IsRvR || killedNpc.CurrentZone.ID == 249)) npcBpValue = CalculateFrontierMobBPValue(killedNpc);
+
+                // [BT]
+                if (npcBpValue == 0 && (killedNpc.CurrentZone.IsRvR || killedNpc.CurrentZone.ID == 249))
+                    npcBpValue = CalculateFrontierMobBPValue(killedNpc);
+
                 int bpCap = playerToAward.BountyPointsValue * 2;
                 int bountyPoints;
-                
-                if(killedNpc is GuardLord) npcBpValue *= 10;
-                else if (killedNpc is GameKeepGuard) npcBpValue *= 2;
+
+                // [BT]
+                if (killedNpc is GuardLord)
+                {
+                    npcBpValue *= 25;
+                    bpCap *= 25;
+                }
+                else if (killedNpc is GameKeepGuard)
+                    npcBpValue *= 2;
+                else if (killedNpc is FrontierNamedMob)
+                    npcBpValue = (int) (npcBpValue * 7.5);
 
                 // Keep and Tower captures reward full RP and BP value to each player.
                 if (killedNpc is GuardLord)
@@ -1334,6 +1359,7 @@ namespace DOL.GS.ServerRules
                 if (bountyPoints > bpCap && killedNpc is not Doppelganger)
                     bountyPoints = bpCap;
 
+                // [BT]
                 if (bountyPoints > 0)
                 {
                     if(playerToAward.Group != null)
@@ -1347,7 +1373,6 @@ namespace DOL.GS.ServerRules
                     else
                         playerToAward.GainBountyPoints(bountyPoints);
                 }
-                    
             }
 
             long CalculateNpcExperience()
@@ -1379,20 +1404,20 @@ namespace DOL.GS.ServerRules
                 GamePlayer highestLevelPlayer = entityCountTotalDamagePair.HighestLevelPlayer;
 
                 /*
-                 * http://www.camelotherald.com/more/110.shtml
-                 *
-                 * All group experience is divided evenly amongst group members, if they are in the same level range. What's a level range? One color range.
-                 * If everyone in the group cons yellow to each other (or high blue, or low orange), experience will be shared out exactly evenly, with no leftover points.
-                 * How can you determine a color range? Simple - Level divided by ten plus one. So, to a level 40 player (40/10 + 1), 36-40 is yellow, 31-35 is blue,
-                 * 26-30 is green, and 25-less is gray. But for everyone in the group to get the maximum amount of experience possible, the encounter must be a challenge to
-                 * the group. If the group has two people, the monster must at least be (con) yellow to the highest level member. If the group has four people, the monster
-                 * must at least be orange. If the group has eight, the monster must at least be red.
-                 *
-                 * If "challenge code" has been activated, then the experience is divided roughly like so in a group of two (adjust the colors up if the group is bigger): If
-                 * the monster was blue to the highest level player, each lower level group member will ROUGHLY receive experience as if they soloed a blue monster.
-                 * Ditto for green. As everyone knows, a monster that cons gray to the highest level player will result in no exp for anyone. If the monster was high blue,
-                 * challenge code may not kick in. It could also kick in if the monster is low yellow to the high level player, depending on the group strength of the pair.
-                 */
+                    * http://www.camelotherald.com/more/110.shtml
+                    * 
+                    * All group experience is divided evenly amongst group members, if they are in the same level range. What's a level range? One color range.
+                    * If everyone in the group cons yellow to each other (or high blue, or low orange), experience will be shared out exactly evenly, with no leftover points.
+                    * How can you determine a color range? Simple - Level divided by ten plus one. So, to a level 40 player (40/10 + 1), 36-40 is yellow, 31-35 is blue,
+                    * 26-30 is green, and 25-less is gray. But for everyone in the group to get the maximum amount of experience possible, the encounter must be a challenge to
+                    * the group. If the group has two people, the monster must at least be (con) yellow to the highest level member. If the group has four people, the monster
+                    * must at least be orange. If the group has eight, the monster must at least be red.
+                    *
+                    * If "challenge code" has been activated, then the experience is divided roughly like so in a group of two (adjust the colors up if the group is bigger): If
+                    * the monster was blue to the highest level player, each lower level group member will ROUGHLY receive experience as if they soloed a blue monster.
+                    * Ditto for green. As everyone knows, a monster that cons gray to the highest level player will result in no exp for anyone. If the monster was high blue,
+                    * challenge code may not kick in. It could also kick in if the monster is low yellow to the high level player, depending on the group strength of the pair.
+                    */
 
                 // [BT] Stuff
                 //ConColor conColorForHighestLevelPlayerInGroup = ConLevels.GetConColor(highestLevelPlayer.GetConLevel(killedNpc));
@@ -1470,12 +1495,12 @@ namespace DOL.GS.ServerRules
             long CalculateXpCap()
             {
                 /*
-                 * http://support.darkageofcamelot.com/kb/article.php?id=438
-                 *
-                 * Experience clamps have been raised from 1.1x a same level kill to 1.25x a same level kill.
-                 * This change has two effects: it will allow lower level players in a group to gain more experience faster (15% faster),
-                 * and it will also let higher level players (the 35-50s who tend to hit this clamp more often) to gain experience faster.
-                 */
+                    * http://support.darkageofcamelot.com/kb/article.php?id=438
+                    * 
+                    * Experience clamps have been raised from 1.1x a same level kill to 1.25x a same level kill.
+                    * This change has two effects: it will allow lower level players in a group to gain more experience faster (15% faster),
+                    * and it will also let higher level players (the 35-50s who tend to hit this clamp more often) to gain experience faster.
+                    */
 
                 long xpCap = GameServer.ServerRules.GetExperienceForLiving(playerToAward.Level);
                 return (long) (xpCap * Properties.XP_CAP_PERCENT / 100.0 * killedNpc.ExceedXPCapAmount);
@@ -1508,19 +1533,14 @@ namespace DOL.GS.ServerRules
 
                 if (!groupCountAndDamage.TryGetValue(playerToAward.Group, out EntityCountTotalDamagePair value)) return 0;
 
-                var uniqueClassCount = playerToAward.Group.GetPlayersInTheGroup().Select(p => p.CharacterClass.ID).Distinct().Count();
-                
-                var groupBase = playerToAward.Group.MemberCount switch
-                {
-                    2 => groupBonusValues[1],
-                    3 => groupBonusValues[2],
-                    4 => groupBonusValues[3],
-                    5 => groupBonusValues[4],
-                    6 => groupBonusValues[5],
-                    7 => groupBonusValues[6],
-                    8 => groupBonusValues[7],
-                    _ => 0.0
-                };
+                var uniqueClassCount = playerToAward.Group.GetPlayersInTheGroup()
+                    .Select(p => p.CharacterClass.ID)
+                    .Distinct()
+                    .Count();
+                    
+                var groupBase = playerToAward.Group.MemberCount > 1 && playerToAward.Group.MemberCount <= 8 
+                    ? groupBonusValues[playerToAward.Group.MemberCount - 1] 
+                    : 0.0;
 
                 var uniqueBonus = uniqueClassCount * Properties.UNIQUE_CLASS_XP_BONUS * baseXpReward;
                 var countBonus = groupBase * baseXpReward;
@@ -1541,42 +1561,6 @@ namespace DOL.GS.ServerRules
                     return 0;
 
                 return (long) (baseXpReward * brain.BafAddCount * 0.075);
-            }
-
-            long CalculateOutpostBonus()
-            {
-                long outpostBonus = 0;
-
-                //outpost XP
-                //1.54 http://www.camelotherald.com/more/567.shtml
-                //- Players now receive an exp bonus when fighting within 16,000
-                //units of a keep controlled by your realm or your guild.
-                //You get 20% bonus if your guild owns the keep or a 10% bonus
-                //if your realm owns the keep.
-
-                if (playerToAward != null)
-                {
-                    AbstractGameKeep keep = GameServer.KeepManager.GetKeepCloseToSpot(playerToAward.CurrentRegionID, playerToAward, 16000);
-
-                    if (keep != null)
-                    {
-                        byte bonus = 0;
-
-                        if (keep.Guild != null && keep.Guild == playerToAward.Guild)
-                            bonus = 20;
-                        else if (GameServer.Instance.Configuration.ServerType == EGameServerType.GST_Normal && keep.Realm == playerToAward.Realm)
-                            bonus = 10;
-
-                        outpostBonus = (long) (baseXpReward / 100.0 * bonus);
-                    }
-
-                    if (KeepBonusMgr.RealmHasBonus(eKeepBonusType.Experience_5, playerToAward.Realm))
-                        outpostBonus += (long) (baseXpReward / 100.0 * 5);
-                    else if (KeepBonusMgr.RealmHasBonus(eKeepBonusType.Experience_3, playerToAward.Realm))
-                        outpostBonus += (long) (baseXpReward / 100.0 * 3);
-                }
-
-                return outpostBonus;
             }
 
             void ShowXpStatsToPlayer()
@@ -1711,441 +1695,436 @@ namespace DOL.GS.ServerRules
             }
         }
 
-        private void AssignLootToPlayers(List<DbItemTemplate> loot, HybridDictionary XPGainerList, double totalDamage)
+        public virtual void OnPlayerKilled(GamePlayer killedPlayer, GameObject killer)
         {
-            Random random = new Random();
-            foreach (var item in loot)
+            if (Properties.ENABLE_WARMAPMGR && killer is GamePlayer && killer.CurrentRegion.ID == 163)
+                WarMapMgr.AddFight((byte) killer.CurrentZone.ID, killer.X, killer.Y, (byte) killer.Realm, (byte) killedPlayer.Realm);
+
+            ProcessXpGainers(killedPlayer,
+                out double totalDamage,
+                out Dictionary<GamePlayer, EntityCountTotalDamagePair> playerCountAndDamage,
+                out _,
+                out Dictionary<Group, EntityCountTotalDamagePair> groupCountAndDamage,
+                out _);
+
+            if (playerCountAndDamage.Count == 0)
+                return;
+
+            bool isWorthAnything = false;
+            GroupBlackthornStuff(out long stolenBountyDividend);
+
+            // Let `AwardExperience` fetch players that are in a group but didn't attack the target, and decide how things should be shared.
+            foreach (var pair in playerCountAndDamage)
+                AwardPlayerOnPlayerKill(pair.Key, killer, totalDamage, killedPlayer, playerCountAndDamage, groupCountAndDamage, out isWorthAnything, stolenBountyDividend);
+
+            ProcessKilledPlayerStats();
+
+            static void ProcessXpGainers(GamePlayer killedPlayer,
+                out double totalDamage,
+                out Dictionary<GamePlayer, EntityCountTotalDamagePair> playerCountAndDamage,
+                out ItemOwnerTotalDamagePair mostDamagingPlayer,
+                out Dictionary<Group, EntityCountTotalDamagePair> groupCountAndDamage,
+                out ItemOwnerTotalDamagePair mostDamagingGroup)
             {
-                if(item is null) continue;
-                double cumulativeWeight = 0.0;
-                double randomValue = random.NextDouble() * totalDamage;
+                totalDamage = 0;
 
-                foreach (DictionaryEntry de in XPGainerList)
+                playerCountAndDamage = new();
+                mostDamagingPlayer = new();
+
+                groupCountAndDamage = null;
+                mostDamagingGroup = null;
+
+                foreach (var pair in killedPlayer.XPGainers)
                 {
-                    GamePlayer player = de.Key as GamePlayer;
-                    if (player == null) continue;
+                    totalDamage += pair.Value; // Should be done before excluding players.
 
-                    cumulativeWeight += (double)de.Value;
-                    if (randomValue <= cumulativeWeight)
+                    // We only care about players in range.
+                    if (pair.Key is not GamePlayer player || player.ObjectState is not GameObject.eObjectState.Active || !player.IsWithinRadius(killedPlayer, WorldMgr.MAX_EXPFORKILL_DISTANCE))
+                        continue;
+
+                    ProcessDamage(player, pair.Value, player, mostDamagingPlayer, playerCountAndDamage);
+
+                    Group group = player.Group;
+
+                    if (group != null)
                     {
-                        player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, GameInventoryItem.Create(item));
-                        player.Out.SendMessage($"You find a {item.Name} amidst the loot!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                        break;
+                        groupCountAndDamage ??= new();
+                        mostDamagingGroup ??= new();
+                        ProcessDamage(player, pair.Value, group, mostDamagingGroup, groupCountAndDamage);
+                    }
+                }
+
+                static void ProcessDamage<T>(GamePlayer player, double damage, T entity, ItemOwnerTotalDamagePair mostDamagingEntity, Dictionary<T, EntityCountTotalDamagePair> entityDamage) where T : class, IGameStaticItemOwner
+                {
+                    double totalDamage;
+
+                    if (entityDamage.TryGetValue(entity, out EntityCountTotalDamagePair value))
+                    {
+                        value.Count++;
+                        value.Damage += damage;
+                        totalDamage = value.Damage;
+                        int level = player.Level;
+
+                        if (value.HighestLevelPlayer.Level < level)
+                            value.HighestLevelPlayer = player;
+                    }
+                    else
+                    {
+                        totalDamage = damage;
+                        entityDamage[entity] = new(1, totalDamage, player);
+                    }
+
+                    if (totalDamage > mostDamagingEntity.Damage)
+                    {
+                        if (entity != mostDamagingEntity.Owner)
+                            mostDamagingEntity.Owner = entity;
+
+                        mostDamagingEntity.Damage = totalDamage;
+                    }
+                }
+            }
+
+            void ProcessKilledPlayerStats()
+            {
+                killedPlayer.LastDeathRealmPoints = isWorthAnything ? killedPlayer.RealmPointsValue : 0;
+                killedPlayer.DeathsPvP++;
+                killedPlayer.Statistics.AddToDeaths();
+            }
+            
+            void GroupBlackthornStuff(out long stolenBountyDividend)
+            {
+                stolenBountyDividend = 0;
+                if (killedPlayer is BTPlayer {FrontierParticipant.StealableBountyPool: > 0} deadguy)
+                {
+                    stolenBountyDividend = deadguy.FrontierParticipant.StealableBountyPool / 2;
+                    deadguy.FrontierParticipant.StealableBountyPool -= stolenBountyDividend;
+                }
+
+                HandleSoloLoot();
+                HandleGroupLoot();
+
+                void HandleSoloLoot()
+                {
+                    if(playerCountAndDamage.Count == 0)
+                        return;
+                    
+                    foreach (var solo in playerCountAndDamage.Keys.Where(player => player.Group == null))
+                    {
+                        List<DbItemTemplate> loot = new List<DbItemTemplate>();
+                        if (killedPlayer is BTPlayer)
+                        {
+                            if (Util.Chance(10))
+                                loot.Add(PatternLootGen.GetRandomPattern(ePatternLootRarity.Rare, "skin", solo.Realm));
+                            if (Util.Chance(3))
+                                loot.Add(PatternLootGen.GetRandomPattern(ePatternLootRarity.Exceptional, "skin", solo.Realm));
+                            if (Util.Chance(2))
+                                loot.Add(PatternLootGen.GetRandomPattern(ePatternLootRarity.Common, "glow", solo.Realm));
+                        }
+                    
+                        foreach (var item in loot)
+                        {
+                            if (item is null)
+                                continue;
+
+                            solo.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, GameInventoryItem.Create(item));
+                            solo.Out.SendMessage($"You find a {item.Name} amidst the loot!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        }
+                    }
+                }
+
+                void HandleGroupLoot()
+                {
+                    if(groupCountAndDamage == null || groupCountAndDamage.Count == 0)
+                        return;
+                    
+                    foreach (var group in groupCountAndDamage.Keys)
+                    {
+                        List<DbItemTemplate> loot = new List<DbItemTemplate>();
+                        if (killedPlayer is BTPlayer)
+                        {
+                            if (Util.Chance(10))
+                                loot.Add(PatternLootGen.GetRandomPattern(ePatternLootRarity.Rare, "skin", group.Leader.Realm));
+                            if (Util.Chance(3))
+                                loot.Add(PatternLootGen.GetRandomPattern(ePatternLootRarity.Exceptional, "skin", group.Leader.Realm));
+                            if (Util.Chance(2))
+                                loot.Add(PatternLootGen.GetRandomPattern(ePatternLootRarity.Common, "glow", group.Leader.Realm));
+                        }
+                    
+                        // Calculate total damage done by the group
+                        double totalGroupDamage = groupCountAndDamage[group].Damage;
+                        
+                        foreach (var item in loot)
+                        {
+                            if (item is null)
+                                continue;
+
+                            double totalWeight = group.MemberCount;
+                            double randomValue = Util.RandomDouble() * totalWeight;
+                            double cumulativeWeight = 0.0;
+
+                            //each member has a chance to get the pattern, but higher damage dealers get up to 5% better odds
+                            //we shuffle the list each time to reduce win preference for the first player in the group
+                            foreach (var member in group.GetPlayersInTheGroup().OrderBy(_ => Util.RandomDouble()).ToList())
+                            {
+                                double memberWeight = 1.0;
+                                if (playerCountAndDamage.TryGetValue(member, out var damagePair))
+                                {
+                                    double damageSplit = damagePair.Damage / totalGroupDamage;
+                                    memberWeight += Math.Min(0.1, damageSplit * 0.1);
+                                }
+
+                                cumulativeWeight += memberWeight;
+                                if (randomValue <= cumulativeWeight)
+                                {
+                                    member.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, GameInventoryItem.Create(item));
+                                    member.Out.SendMessage($"You find a {item.Name} amidst the loot!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                    break;
+                                }
+                            }
+                        }
                     }
                 }
             }
         }
 
-        /// <summary>
-        /// Invoked on Player death and deals out
-        /// experience/realm points if needed
-        /// </summary>
-        /// <param name="killedPlayer">player that died</param>
-        /// <param name="killer">killer</param>
-        public virtual void OnPlayerKilled(GamePlayer killedPlayer, GameObject killer)
+        private static void AwardPlayerOnPlayerKill(GamePlayer playerToAward,
+            GameObject killer,
+            double playerTotalDamageReceived,
+            GamePlayer killedPlayer,
+            Dictionary<GamePlayer, EntityCountTotalDamagePair> playerCountAndDamage,
+            Dictionary<Group, EntityCountTotalDamagePair> groupCountAndDamage,
+            out bool isWorthAnything,
+            long stolenBountyDividend)
         {
-            if (ServerProperties.Properties.ENABLE_WARMAPMGR && killer is GamePlayer && killer.CurrentRegion.ID == 163)
-                WarMapMgr.AddFight((byte)killer.CurrentZone.ID, killer.X, killer.Y, (byte)killer.Realm, (byte)killedPlayer.Realm);
+            // Modify rewards (base XP, RP, BP) based on damage percent inflicted by the battlegroup, group, or player.
+            EntityCountTotalDamagePair entityCountTotalDamagePair;
+            BattleGroup battlegroup = playerToAward.TempProperties.GetProperty<BattleGroup>(BattleGroup.BATTLEGROUP_PROPERTY);
 
-            HybridDictionary XPGainerList = new HybridDictionary();
-            lock (killedPlayer.XpGainersLock)
-            {
-                foreach (var pair in killedPlayer.XPGainers)
-                {
-                    XPGainerList.Add(pair.Key, pair.Value);
-                }
-            }
+            if (playerToAward.Group != null)
+                groupCountAndDamage.TryGetValue(playerToAward.Group, out entityCountTotalDamagePair);
+            else
+                playerCountAndDamage.TryGetValue(playerToAward, out entityCountTotalDamagePair);
 
-            killedPlayer.LastDeathRealmPoints = 0;
-            // "player has been killed recently"
-            if (killedPlayer.DeathTime + Properties.RP_WORTH_SECONDS > killedPlayer.PlayedTime)
+            if (entityCountTotalDamagePair == null)
             {
-                foreach (DictionaryEntry gainer in XPGainerList)
-                {
-                    if (gainer.Key is GamePlayer player)
-                    {
-                        player.Out.SendMessage(killedPlayer.Name + " has been killed recently and is worth no realm points!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                        player.Out.SendMessage(killedPlayer.Name + " has been killed recently and is worth no experience!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                    }
-                }
+                isWorthAnything = false;
                 return;
             }
 
-			
-            bool dealNoXP = false;
-            double totalDamage = 0;
-            //Collect the total damage
-            foreach (DictionaryEntry de in XPGainerList)
-                totalDamage += (double) de.Value;
+            isWorthAnything = killedPlayer.DeathTime + Properties.RP_WORTH_SECONDS <= killedPlayer.PlayedTime;
+            double damagePercent = CalculateDamagePercent();
+            int baseRpReward;
+            int baseBpReward;
+            long baseXpReward;
+            long baseMoneyReward;
+            int realmPointsEarned = 0;
 
-            if (dealNoXP)
+            if (isWorthAnything)
             {
-                foreach (DictionaryEntry de in XPGainerList)
+                PlayerBlackthornStuff();
+
+                // Players don't drop bags of money, it's immediately split and awarded.
+                CalculateRewardsModifiedByGroup(entityCountTotalDamagePair, out baseRpReward, out baseBpReward, out baseXpReward, out baseMoneyReward);
+
+                baseRpReward = Math.Min(baseRpReward, CalculateRpCap());
+                baseBpReward = Math.Min(baseBpReward, CalculateBpCap());
+                baseXpReward = Math.Min(baseXpReward, CalculateXpCap());
+                baseMoneyReward = Math.Min(baseMoneyReward, CalculateMoneyCap());
+
+                RewardRealmPoints(out realmPointsEarned);
+                RewardBountyPoints();
+                RewardExperience();
+                RewardMoney();
+            }
+            else
+                SendNotWorthRewardMessage();
+
+            ProcessPlayerToAwardStats(realmPointsEarned);
+
+            double CalculateDamagePercent()
+            {
+                double damagePercent = entityCountTotalDamagePair.Damage / playerTotalDamageReceived;
+
+                if (damagePercent > 1.0)
                 {
-                    GamePlayer player = de.Key as GamePlayer;
-                    if (player != null)
-                        player.Out.SendMessage("You gain no experience from this kill!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    if (log.IsErrorEnabled)
+                        log.Error($"{nameof(damagePercent)} in {nameof(AwardPlayerOnPlayerKill)} was superior to 1 ({entityCountTotalDamagePair.Damage} / {playerTotalDamageReceived})");
+
+                    damagePercent = 1.0;
                 }
-                return;
-            }
-			
-            long playerExpValue = killedPlayer.ExperienceValue;
-            if (killedPlayer.Bolstered && killer is GamePlayer kPlayer)
-            {
-                playerExpValue = kPlayer.ExperienceValue;
-            }
-            playerExpValue = (long)(playerExpValue * ServerProperties.Properties.XP_RATE);
-            playerExpValue = (long)(playerExpValue * 1.5);
 
-            int playerRPValue = killedPlayer.RealmPointsValue;
-            int playerBPValue = 0;
-
-            bool BG = false;
-            if (!ServerProperties.Properties.ALLOW_BPS_IN_BGS)
-            {
-                if (killedPlayer.CurrentZone.IsBG) BG = true;
+                return damagePercent;
             }
-            if (!BG)
-                playerBPValue = killedPlayer.BountyPointsValue;
-            long playerMoneyValue = killedPlayer.MoneyValue;
-		
 
-            List<KeyValuePair<GamePlayer, int>> playerKillers = new List<KeyValuePair<GamePlayer, int>>();
-            List<Group> groupsToAward = new List<Group>();
-            List<GamePlayer> playersToAward = new List<GamePlayer>();
-            
-            long stolenBountyDividend = 0;
-            List<DbItemTemplate> loot = new List<DbItemTemplate>();
-            if (killedPlayer is BTPlayer deadguy)
+            void CalculateRewardsModifiedByGroup(EntityCountTotalDamagePair entityCountTotalDamagePair, out int baseRpReward, out int baseBpReward, out long baseXpReward, out long baseMoneyReward)
             {
-                if (deadguy?.FrontierParticipant?.StealableBountyPool > 0)
+                int entityCount = entityCountTotalDamagePair.Count;
+
+                // [BT] No fucking clue.
+                if (killedPlayer.Bolstered && killer is GamePlayer kPlayer)
+                    baseXpReward = kPlayer.ExperienceValue / entityCount;
+                else
+                    baseXpReward = killedPlayer.ExperienceValue / entityCount;
+
+                baseRpReward = killedPlayer.RealmPointsValue / entityCount;
+                baseBpReward = (!Properties.ALLOW_BPS_IN_BGS && killedPlayer.CurrentZone.IsBG ? 0 : killedPlayer.BountyPointsValue) / entityCount;
+
+                // [BT] Stuff
+                var stolenBounty = (int)(stolenBountyDividend / playerCountAndDamage.Count * damagePercent );
+                if (stolenBounty > 0)
                 {
-                    stolenBountyDividend = deadguy.FrontierParticipant.StealableBountyPool/2;
-                    deadguy.FrontierParticipant.StealableBountyPool -= stolenBountyDividend;    
+                    string message = stolenBountyDividend > 2500
+                    ? $"You get an additional {stolenBounty} bounty points for killing notorious realm enemy {killedPlayer.Name}!"
+                    : $"You get an additional {stolenBounty} bounty points for killing realm enemy {killedPlayer.Name}!";
+                    playerToAward.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    baseBpReward += stolenBounty;
                 }
-                
-                if (Util.Chance(10))
-                    loot.Add(PatternLootGen.GetRandomPattern(ePatternLootRarity.Rare, "skin"));
-                if (Util.Chance(3))
-                    loot.Add(PatternLootGen.GetRandomPattern(ePatternLootRarity.Exceptional, "skin"));
-                if (Util.Chance(2))
-                    loot.Add(PatternLootGen.GetRandomPattern(ePatternLootRarity.Common, "glow"));
-                if (Util.Chance(1))
-                    loot.Add(PatternLootGen.GetRandomPattern(ePatternLootRarity.Legendary, "skin"));
-            }
-            
-            // Assign loot to players based on their contribution
-            AssignLootToPlayers(loot, XPGainerList, totalDamage);
 
-            //Now deal the XP and RPs to all livings
-            foreach (DictionaryEntry de in XPGainerList)
+                baseMoneyReward = killedPlayer.MoneyValue / entityCount;
+            }
+
+            int CalculateRpCap()
             {
-                GameLiving living = de.Key as GameLiving;
-                GamePlayer expGainPlayer = living as GamePlayer;
-                if (living == null) continue;
-                if (living.ObjectState != GameObject.eObjectState.Active) continue;
-                /*
-                 * http://www.camelotherald.com/more/2289.shtml
-                 * Dead players will now continue to retain and receive their realm point credit
-                 * on targets until they release. This will work for solo players as well as
-                 * grouped players in terms of continuing to contribute their share to the kill
-                 * if a target is being attacked by another non grouped player as well.
-                 */
-                //if (!living.Alive) continue;
-                if (!living.IsWithinRadius(killedPlayer, WorldMgr.MAX_EXPFORKILL_DISTANCE)) continue;
-                
-                
-                if (expGainPlayer is BTPlayer b)
+                return playerToAward.RealmPointsValue * 2;
+            }
+
+            int CalculateBpCap()
+            {
+                return playerToAward.BountyPointsValue * 2;
+            }
+
+            long CalculateXpCap()
+            {
+                return playerToAward.ExperienceValue * Properties.XP_PVP_CAP_PERCENT / 100;
+            }
+
+            long CalculateMoneyCap()
+            {
+                return playerToAward.MoneyValue * 2;
+            }
+
+            void RewardRealmPoints(out int realmPointsEarned)
+            {
+                int realmPoints = (int) (baseRpReward * damagePercent);
+                DbBattleground battleground = GameServer.KeepManager.GetBattleground(playerToAward.CurrentRegionID);
+
+                // Only award RPs if the player is under the battleground's cap.
+                if (battleground == null || (playerToAward.RealmLevel < battleground.MaxRealmLevel))
+                    realmPoints = (int) (realmPoints * (1.0 + 2.0 * (killedPlayer.RealmLevel - playerToAward.RealmLevel) / 900.0));
+
+                realmPoints += CalculateGroupBonus();
+
+                if (realmPoints > 0)
+                    playerToAward.GainRealmPoints(realmPoints, true);
+
+                realmPointsEarned = realmPoints;
+
+                int CalculateGroupBonus()
                 {
-                    if(b.CurrentZone.ID == 299)
+                    if (playerToAward.Group == null || !groupCountAndDamage.TryGetValue(playerToAward.Group, out EntityCountTotalDamagePair value))
+                        return 0;
+
+                    return (int) (realmPoints * (value.Count - 1) * 0.125);
+                }
+            }
+
+            void RewardBountyPoints()
+            {
+                int bountyPoints = (int) (baseBpReward * damagePercent);
+                bountyPoints += CalculateOutpostBonus();
+
+                if (bountyPoints > 0)
+                    playerToAward.GainBountyPoints(bountyPoints);
+
+                int CalculateOutpostBonus()
+                {
+                    if (KeepBonusMgr.RealmHasBonus(eKeepBonusType.Bounty_Points_5, playerToAward.Realm))
+                        return (int) (bountyPoints / 100.0 * 5);
+
+                    if (KeepBonusMgr.RealmHasBonus(eKeepBonusType.Bounty_Points_3, playerToAward.Realm))
+                        return (int) (bountyPoints / 100.0 * 3);
+
+                    return 0;
+                }
+            }
+
+            void RewardExperience()
+            {
+                long experience = (long) (baseXpReward * damagePercent);
+                experience = (long) (baseXpReward * 1.5); // [BT] Experience bonus
+                experience += CalculateOutpostExperienceBonus(playerToAward, baseXpReward);
+
+                if (experience > 0)
+                    playerToAward.GainExperience(eXPSource.Player, experience);
+            }
+
+            void RewardMoney()
+            {
+                long money = (long) (baseMoneyReward * damagePercent);
+
+                if (money > 0)
+                {
+                    playerToAward.AddMoney(EMoneySource.PlayerKill, money, "You receive {0}");
+                    InventoryLogging.LogInventoryAction(killedPlayer, playerToAward, eInventoryActionType.Other, money);
+                }
+            }
+
+            void ProcessPlayerToAwardStats(int realmPointsEarned)
+            {
+                GameObject killerToUse = killer is GameNPC petKiller && petKiller.Brain is IControlledBrain petKillerBrain ?  petKillerBrain.GetPlayerOwner() : killer;
+                playerToAward.UpdateKillStatsOnPlayerKill(killedPlayer.Realm, playerToAward == killerToUse, damagePercent >= 1.0 && entityCountTotalDamagePair.Count == 1, realmPointsEarned);
+            }
+
+            void SendNotWorthRewardMessage()
+            {
+                playerToAward.Out.SendMessage($"{killedPlayer.Name} has been killed recently and is worth no realm points!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                playerToAward.Out.SendMessage($"{killedPlayer.Name} has been killed recently and is worth no experience!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            }
+
+            // [BT] Stuff
+            void PlayerBlackthornStuff()
+            {
+                if (playerToAward is BTPlayer b)
+                {
+                    if (b.CurrentZone.ID == 299)
                         ThidrankiParticipationService.PlayerKillsPlayer(b); //register rvr participation
                     else if (b.CurrentZone.IsRvR && !b.CurrentZone.IsBG)
                         FrontierParticipationService.PlayerKillsPlayer(b, killedPlayer as BTPlayer); //register rvr participation
                 }
-
-                double damagePercent = (double) de.Value / totalDamage;
-                
-                if (PredatorManager.PlayerIsActive(killedPlayer))
-                {
-                    var reward = PredatorManager.CheckForPredatorEffort(killedPlayer, expGainPlayer);
-                    if (reward > 0)
-                    {
-                        var scaledReward = reward * damagePercent;
-                        killedPlayer.Out.SendMessage($"Your hunt fails, but your prey did not escape unharmed.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                        killedPlayer.GainRealmPoints((long) scaledReward);
-                    }
-                }
-
-                // realm points
-                int rpCap = living.RealmPointsValue * 2;
-                int realmPoints = (int)(playerRPValue * damagePercent);
-
-                //moved to after realmPoints assignment so that dead players retain full RP
-                if (!living.IsAlive)//Dead living gets 25% exp only
-                    damagePercent *= 0.25;
-
-                //rp bonuses from RR and Group
-                //20% if R1L0 char kills RR10,if RR10 char kills R1L0 he will get -20% bonus
-                //100% if full group,scales down according to player count in group and their range to target
-                if (living is GamePlayer gpl)
-                {
-                    GamePlayer killerPlayer = living as GamePlayer;
-                    //only gain rps in a battleground if you are under the cap
-                    DbBattleground bg = GameServer.KeepManager.GetBattleground(killerPlayer.CurrentRegionID);
-                    if (bg == null || (killerPlayer.RealmLevel < bg.MaxRealmLevel))
-                    {
-                        realmPoints = (int)(realmPoints * (1.0 + 2.0 * (killedPlayer.RealmLevel - killerPlayer.RealmLevel) / 900.0));
-                        if (killerPlayer.Group != null && killerPlayer.Group.MemberCount > 1)
-                        {
-                            lock (killerPlayer.Group)
-                            {
-                                int count = -1;
-                                foreach (GamePlayer player in killerPlayer.Group.GetPlayersInTheGroup())
-                                {
-                                    if (!player.IsWithinRadius(killedPlayer, WorldMgr.MAX_EXPFORKILL_DISTANCE)) continue;
-                                    count++;
-                                }
-                                realmPoints = (int)(realmPoints * (1.0 + count * 0.125));
-
-                            }
-                            if (!groupsToAward.Contains(killerPlayer.Group)){ groupsToAward.Add(killerPlayer.Group); }
-                        } else if (!playersToAward.Contains(killerPlayer))
-                        {
-                            playersToAward.Add(killerPlayer);
-                        }
-                    }
-                    
-                    if (realmPoints > rpCap)
-                        realmPoints = rpCap;
-                    if (realmPoints > 0)
-                    {
-                        if (living is GamePlayer p)
-                        {
-                            killedPlayer.LastDeathRealmPoints += realmPoints;
-                            playerKillers.Add(new KeyValuePair<GamePlayer, int>(living as GamePlayer, realmPoints));
-                        }
-                        living.GainRealmPoints(realmPoints);
-                    }
-                }
-
-                // bounty points
-                int bpCap = living.BountyPointsValue * 2;
-                if (bpCap == 0) bpCap = playerBPValue * 2;
-                int bountyPoints = (int)(playerBPValue * damagePercent);
-                var stolenBounty = (int)(stolenBountyDividend /XPGainerList.Count * damagePercent );
-                if (stolenBounty > 0)
-                {
-                    string message = stolenBountyDividend > 2500 
-                        ? $"You get an additional {stolenBounty} bounty points for killing notorious realm enemy {killedPlayer.Name}!" 
-                        : $"You get an additional {stolenBounty} bounty points for killing realm enemy {killedPlayer.Name}!";
-                    (living as GamePlayer)?.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    bountyPoints += stolenBounty;
-                }
-                
-                if (bountyPoints > bpCap)
-                    bountyPoints = bpCap;
-
-                //FIXME: [WARN] this is guessed, i do not believe this is the right way, we will most likely need special messages to be sent
-                //apply the keep bonus for bounty points
-                if (killer != null)
-                {
-                    if (Keeps.KeepBonusMgr.RealmHasBonus(eKeepBonusType.Bounty_Points_5, (eRealm)killer.Realm))
-                        bountyPoints += (bountyPoints / 100) * 5;
-                    else if (Keeps.KeepBonusMgr.RealmHasBonus(eKeepBonusType.Bounty_Points_3, (eRealm)killer.Realm))
-                        bountyPoints += (bountyPoints / 100) * 3;
-                }
-
-                if (bountyPoints > 0)
-                {
-                    living.GainBountyPoints(bountyPoints);
-                }
-
-                // experience
-                // TODO: pets take 25% and owner gets 75%
-                long xpReward = (long)(playerExpValue * damagePercent); // exp for damage percent
-                long expCap = (long)(living.ExperienceValue * ServerProperties.Properties.XP_PVP_CAP_PERCENT / 100);
-
-                if (xpReward > expCap)
-                    xpReward = expCap;
-
-                //outpost XP
-                //1.54 http://www.camelotherald.com/more/567.shtml
-                //- Players now receive an exp bonus when fighting within 16,000
-                //units of a keep controlled by your realm or your guild.
-                //You get 20% bonus if your guild owns the keep or a 10% bonus
-                //if your realm owns the keep.
-
-                long outpostXP = 0;
-
-                if (!BG && living is GamePlayer)
-                {
-                    AbstractGameKeep keep = GameServer.KeepManager.GetKeepCloseToSpot(living.CurrentRegionID, living, 16000);
-                    if (keep != null)
-                    {
-                        byte bonus = 0;
-                        if (keep.Guild != null && keep.Guild == (living as GamePlayer).Guild)
-                            bonus = 20;
-                        else if (GameServer.Instance.Configuration.ServerType == EGameServerType.GST_Normal &&
-                                 keep.Realm == living.Realm)
-                            bonus = 10;
-
-                        outpostXP = (xpReward / 100) * bonus;
-                    }
-                }
-
-                if(xpReward > 0)
-                    xpReward += outpostXP;
-
-                living.GainExperience(eXPSource.Player, xpReward);
-
-                //gold
-                if (living is GamePlayer)
-                {
-                    long money = (long)(playerMoneyValue * damagePercent);
-                    GamePlayer player = living as GamePlayer;
-                    if (player.GetSpellLine("Spymaster") != null)
-                    {
-                        money += 20 * money / 100;
-                    }
-
-                    player.AddMoney(EMoneySource.PlayerKill, money, "You receive {0}");
-                    InventoryLogging.LogInventoryAction(killer, player, eInventoryActionType.Other, money);
-                }
-
-                if (killedPlayer.ReleaseType != eReleaseType.Duel && expGainPlayer != null)
-                {
-                    if (expGainPlayer.GetConLevel(killedPlayer) > -3)
-                    {
-                        var killerCheck = killer;
-                        //if main pet killed target, check using owner
-                        if (killer is GameSummonedPet pet && pet.Owner == expGainPlayer)
-                        {
-                            killerCheck = expGainPlayer;
-                        }
-                        //same check for subpets
-                        if(killer is GameSummonedPet {Owner: GameSummonedPet mainpet} && mainpet.Owner == expGainPlayer)
-                        {
-                            killerCheck = expGainPlayer;
-                        }
-
-                        switch ((eRealm)killedPlayer.Realm)
-                        {
-                            case eRealm.Albion:
-                                expGainPlayer.KillsAlbionPlayers++;
-                                expGainPlayer.Achieve(AchievementUtils.AchievementNames.Alb_Players_Killed);
-                                if (expGainPlayer == killerCheck )
-                                {
-                                    expGainPlayer.KillsAlbionDeathBlows++;
-                                    expGainPlayer.Achieve(AchievementUtils.AchievementNames.Alb_Deathblows);
-                                    CheckSoloKills(eRealm.Albion, XPGainerList, expGainPlayer, totalDamage);
-                                }
-                                break;
-
-                            case eRealm.Hibernia:
-                                expGainPlayer.KillsHiberniaPlayers++;
-                                expGainPlayer.Achieve(AchievementUtils.AchievementNames.Hib_Players_Killed);
-                                if (expGainPlayer == killerCheck)
-                                {
-                                    expGainPlayer.KillsHiberniaDeathBlows++;
-                                    expGainPlayer.Achieve(AchievementUtils.AchievementNames.Hib_Deathblows);
-                                    CheckSoloKills(eRealm.Hibernia, XPGainerList, expGainPlayer, totalDamage);
-                                }
-                                break;
-
-                            case eRealm.Midgard:
-                                expGainPlayer.KillsMidgardPlayers++;
-                                expGainPlayer.Achieve(AchievementUtils.AchievementNames.Mid_Players_Killed);
-                                if (expGainPlayer == killerCheck)
-                                {
-                                    expGainPlayer.KillsMidgardDeathBlows++;
-                                    expGainPlayer.Achieve(AchievementUtils.AchievementNames.Mid_Deathblows);
-                                    CheckSoloKills(eRealm.Midgard, XPGainerList, expGainPlayer, totalDamage);
-                                }
-                                break;
-                        }
-                    }
-                }
-            }
-
-            killedPlayer.DeathsPvP++;
-
-            if (ServerProperties.Properties.LOG_PVP_KILLS && playerKillers.Count > 0)
-            {
-                try
-                {
-                    foreach (KeyValuePair<GamePlayer, int> pair in playerKillers)
-                    {
-
-                        DOL.Database.DbPvpKillLog killLog = new DOL.Database.DbPvpKillLog();
-                        killLog.KilledIP = killedPlayer.Client.TcpEndpointAddress;
-                        killLog.KilledName = killedPlayer.Name;
-                        killLog.KilledRealm = GlobalConstants.RealmToName(killedPlayer.Realm);
-                        killLog.KillerIP = pair.Key.Client.TcpEndpointAddress;
-                        killLog.KillerName = pair.Key.Name;
-                        killLog.KillerRealm = GlobalConstants.RealmToName(pair.Key.Realm);
-                        killLog.RPReward = pair.Value;
-                        killLog.RegionName = killedPlayer.CurrentRegion.Description;
-                        killLog.IsInstance = killedPlayer.CurrentRegion.IsInstance;
-
-                        if (killedPlayer.Client.TcpEndpointAddress == pair.Key.Client.TcpEndpointAddress)
-                            killLog.SameIP = 1;
-
-                        GameServer.Database.AddObject(killLog);
-                    }
-                }
-                catch (System.Exception ex)
-                {
-                    log.Error(ex);
-                }
             }
         }
 
-        private void CheckSoloKills(eRealm realm, HybridDictionary XPGainerList, GamePlayer playerToCheck, double totalDamage)
+        private static long CalculateOutpostExperienceBonus(GamePlayer playerToAward, long baseXpReward)
         {
-            double calcDamage = 0;
+            long outpostBonus = 0;
 
-            //turns out all the pet damage is stored under the owner's key, so this only ever checks playerToCheck's value
-            //but whatever I'm keeping it in case we need it later
-            foreach (DictionaryEntry gainer in XPGainerList)
+            //outpost XP
+            //1.54 http://www.camelotherald.com/more/567.shtml
+            //- Players now receive an exp bonus when fighting within 16,000
+            //units of a keep controlled by your realm or your guild.
+            //You get 20% bonus if your guild owns the keep or a 10% bonus
+            //if your realm owns the keep.
+
+            AbstractGameKeep keep = GameServer.KeepManager.GetKeepCloseToSpot(playerToAward.CurrentRegionID, playerToAward, 16000);
+
+            if (keep != null)
             {
-                //check for pets
-                if (gainer.Key is GameSummonedPet pet && pet.Owner == playerToCheck && gainer.Value is double)
-                {
-                    calcDamage += (double) gainer.Value;
-                }
-				
-                //check for subpets (bonedancer and animist)
-                if (gainer.Key is GameSummonedPet subpet && subpet.Owner is GameSummonedPet masterpet &&
-                    masterpet.Owner == playerToCheck && gainer.Value is double)
-                {
-                    calcDamage += (double) gainer.Value;
-                }
+                byte bonus = 0;
 
+                if (keep.Guild != null && keep.Guild == playerToAward.Guild)
+                    bonus = 20;
+                else if (GameServer.Instance.Configuration.ServerType is EGameServerType.GST_Normal && keep.Realm == playerToAward.Realm)
+                    bonus = 10;
 
-                if (gainer.Key == playerToCheck && gainer.Value is double value)
-                {
-                    calcDamage += value;
-                }
+                outpostBonus = (long) (baseXpReward / 100.0 * bonus);
             }
-			
-            if (Math.Abs(calcDamage - totalDamage) < 1) //since we compare floats we have to account for weird floating points and do comparison within a tolerance instead
-            {
-                switch (realm)
-                {
-                    case eRealm.Albion:
-                        playerToCheck.KillsAlbionSolo++;
-                        playerToCheck.Achieve(AchievementUtils.AchievementNames.Alb_Solo_Kills);
-                        break;
-                    case eRealm.Midgard:
-                        playerToCheck.KillsMidgardSolo++;
-                        playerToCheck.Achieve(AchievementUtils.AchievementNames.Mid_Solo_Kills);
-                        break;
-                    case eRealm.Hibernia:
-                        playerToCheck.KillsHiberniaSolo++;
-                        playerToCheck.Achieve(AchievementUtils.AchievementNames.Hib_Solo_Kills);
-                        break;
-                }
-            }
+
+            if (KeepBonusMgr.RealmHasBonus(eKeepBonusType.Experience_5, playerToAward.Realm))
+                outpostBonus += (long) (baseXpReward / 100.0 * 5);
+            else if (KeepBonusMgr.RealmHasBonus(eKeepBonusType.Experience_3, playerToAward.Realm))
+                outpostBonus += (long) (baseXpReward / 100.0 * 3);
+
+            return outpostBonus;
         }
 
         /// <summary>
@@ -2272,7 +2251,7 @@ namespace DOL.GS.ServerRules
             List<string> stat = new List<string>();
 
             int total = 0;
-			
+            
             #region Players Killed
             //only show if there is a kill [by Suncheck]
             if ((player.KillsAlbionPlayers + player.KillsMidgardPlayers + player.KillsHiberniaPlayers) > 0)
@@ -2301,11 +2280,11 @@ namespace DOL.GS.ServerRules
                     stat.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "PlayerStatistic.Kill.TotalPlayers") + ": " + total.ToString("N0"));
                     stat.Add(" ");
                 }
-				
-				
+                
+                
             }
             #endregion
-			
+            
             #region Players Deathblows
             //only show if there is a kill [by Suncheck]
             if ((player.KillsAlbionDeathBlows + player.KillsMidgardDeathBlows + player.KillsHiberniaDeathBlows) > 0)
@@ -2442,7 +2421,7 @@ namespace DOL.GS.ServerRules
         public virtual int GetRealmPointsForKeep(AbstractGameKeep keep)
         {
             int value = 0;
-			
+            
             if (keep is GameKeep)
             {
                 value = Properties.KEEP_RP_BASE + (keep.BaseLevel - 50) * Properties.KEEP_RP_MULTIPLIER;
@@ -2753,7 +2732,7 @@ namespace DOL.GS.ServerRules
 
                 if (npcTemplate != null)
                 {
-                    npc.LoadTemplate(npcTemplate);	
+                    npc.LoadTemplate(npcTemplate);
                 }
                 else
                 {

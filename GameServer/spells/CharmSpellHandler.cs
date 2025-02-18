@@ -15,7 +15,7 @@ namespace DOL.GS.Spells
     [SpellHandler(eSpellType.Charm)]
     public class CharmSpellHandler : SpellHandler
     {
-        private static readonly log4net.ILog log = log4net.LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         public CharmSpellHandler(GameLiving caster, Spell spell, SpellLine line) : base(caster, spell, line) { }
 
@@ -169,7 +169,7 @@ namespace DOL.GS.Spells
                         isCharmable = false;
                     if (charmMob is Recharger) // Item recharge NPCs
                         isCharmable = false;
-                    if (charmMob is GameEpicBoss or GameEpicNPC) // Any epic mobs or bosses
+                    if (charmMob is GameEpicBoss or GameEpicNPC or FrontierNamedMob) // Any epic mobs or bosses
                         isCharmable = false;
 
                     // If the mob's ClassType matches any of the above, it cannot be charmed
@@ -338,7 +338,7 @@ namespace DOL.GS.Spells
                 ECSPulseEffect song = EffectListService.GetPulseEffectOnTarget(Caster, Spell);
 
                 if (song != null)
-                    EffectService.RequestImmediateCancelConcEffect(song);
+                    EffectService.RequestCancelConcEffect(song);
 
                 return;
             }

@@ -29,7 +29,6 @@ using DOL.Events;
 using DOL;
 using System.Collections;
 using DOL.Database;
-using log4net;
 
 namespace DOL.GS.Commands
 {
@@ -72,6 +71,9 @@ namespace DOL.GS.Commands
             else
             {
                 DisplayMessage(client, client.Player.Statistics.GetStatisticsMessage());
+                if (client.Player is BTPlayer btp)
+                    DisplayMessage(client,$"Bounty Cash-Out Available: {btp.FrontierParticipant.StealableBountyPool}");
+                
             }
 		}
 	}
