@@ -143,19 +143,14 @@ namespace DOL.GS.Spells
 			if (m_isSilent)
 				m_pet.IsSilent = true;
 
-
-            m_pet.SetPetLevel();
-            m_pet.AddToWorld();
-			
-			// Check for buffs
-			if (brain is ControlledMobBrain)
-				(brain as ControlledMobBrain).CheckSpells(StandardMobBrain.eCheckSpellType.Defensive);
-
+			m_pet.SetPetLevel(); // [BT] ???
+			m_pet.AddToWorld();
 			AddHandlers();
-			SetBrainToOwner(brain);
+
 			m_pet.Health = m_pet.MaxHealth;
 			m_pet.Spells = template.Spells; // Have to sort spells again now that the pet level has been assigned.
 
+			SetBrainToOwner(brain);
 			CreateECSEffect(new ECSGameEffectInitParams(m_pet, CalculateEffectDuration(target), CasterEffectiveness, this));
 			Caster.OnPetSummoned(m_pet);
 		}
@@ -164,12 +159,13 @@ namespace DOL.GS.Spells
 		{
 			GameLiving petOwner;
 
+			// [BT] Stuff
 			if (pet.Brain is IControlledBrain petBrain)
 			{
 				petOwner = petBrain.Owner;
 				petOwner.RemoveControlledBrain(petBrain);
 			}
-			else if (pet.Brain is AttackOwnerBrain atkBrain) // [BT] Stuff
+			else if (pet.Brain is AttackOwnerBrain atkBrain)
 			{
 				petOwner = atkBrain.m_owner;
 
@@ -179,11 +175,7 @@ namespace DOL.GS.Spells
 			else
 				return;
 
-			foreach (ECSGameAbilityEffect ability in pet.effectListComponent.GetAbilityEffects())
-			{
-				if (ability is InterceptECSGameEffect interceptEffect && interceptEffect.Source == pet && interceptEffect.Target == petOwner)
-					EffectService.RequestCancelEffect(interceptEffect);
-			}
+			pet.effectListComponent.CancelAll();
 		}
 
 		public override double CalculateSpellResistChance(GameLiving target)
