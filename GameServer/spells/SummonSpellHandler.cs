@@ -174,8 +174,6 @@ namespace DOL.GS.Spells
 			}
 			else
 				return;
-
-			pet.effectListComponent.CancelAll();
 		}
 
 		public override double CalculateSpellResistChance(GameLiving target)
