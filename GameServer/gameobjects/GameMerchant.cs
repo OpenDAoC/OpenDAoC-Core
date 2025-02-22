@@ -797,6 +797,73 @@ namespace DOL.GS
 		}
 	}
 
+    public class GameHousingTokenMerchant : GameMerchant
+    {
+        public static Dictionary<string, GameLocation> _tokenDestinations =
+            new()
+            {
+                // Item Id_nb, new Tuple<>(Region, X, Y, Z, Heading)
+                // ALBION
+                {"caerwent_entrance", new GameLocation("", 2, 584832, 561279, 3576, 2144)},
+                {"caerwent_market", new GameLocation("", 2, 557035, 560048, 3624, 1641)},
+                {"rilan_market", new GameLocation("", 2, 559906, 491141, 3392, 1829)},
+                {"brisworthy_market", new GameLocation("", 2, 489474, 489323, 3600, 3633)},
+                {"stoneleigh_market", new GameLocation("", 2, 428964, 490962, 3624, 1806)},
+                {"chiltern_market", new GameLocation("", 2, 428128, 557606, 3624, 3888)},
+                {"sherborne_market", new GameLocation("", 2, 428840, 622221, 3248, 1813)},
+                {"aylesbury_market", new GameLocation("", 2, 492794, 621373, 3624, 1643)},
+                {"old_sarum_market", new GameLocation("", 2, 560030, 622022, 3624, 1819)},
+                {"dalton_market", new GameLocation("", 2, 489334, 559242, 3720, 1821)},
+
+                // MIDGARD
+                {"erikstaad_entrance", new GameLocation("", 102, 526881, 561661, 3633, 80)},
+                {"erikstaad_market", new GameLocation("", 102, 554099, 565239, 3624, 504)},
+                {"arothi_market", new GameLocation("", 102, 558093, 485250, 3488, 1231)},
+                {"kaupang_market", new GameLocation("", 102, 625574, 483303, 3592, 2547)},
+                {"stavgaard_market", new GameLocation("", 102, 686901, 490396, 3744, 332)},
+                {"carlingford_market", new GameLocation("", 102, 625056, 557887, 3696, 1366)},
+                {"holmestrand_market", new GameLocation("", 102, 686903, 556050, 3712, 313)},
+                {"nittedal_market", new GameLocation("", 102, 689199, 616329, 3488, 1252)},
+                {"frisia_market", new GameLocation("", 102, 622620, 615491, 3704, 804)},
+                {"wyndham_market", new GameLocation("", 102, 555839, 621432, 3744, 314)},
+
+                // HIBERNIA
+                {"meath_entrance", new GameLocation("", 202, 555246, 526470, 3008, 1055)},
+                {"meath_market", new GameLocation("", 202, 564448, 559995, 3008, 1024)},
+                {"kilcullen_market", new GameLocation("", 202, 618653, 561227, 3032, 3087)},
+                {"aberillan_market", new GameLocation("", 202, 615145, 619457, 3008, 3064)},
+                {"torrylin_market", new GameLocation("", 202, 566890, 620027, 3008, 1500)},
+                {"tullamore_market", new GameLocation("", 202, 560999, 692301, 3032, 1030)},
+                {"broughshane_market", new GameLocation("", 202, 618653, 692296, 3032, 3090)},
+                {"moycullen_market", new GameLocation("", 202, 495552, 686733, 2960, 1077)},
+                {"saeranthal_market", new GameLocation("", 202, 493148, 620361, 2952, 2471)},
+                {"dunshire_market", new GameLocation("", 202, 495494, 555646, 2960, 1057)}
+            };
+
+        public override bool ReceiveItem(GameLiving source, DbInventoryItem item)
+        {
+            if (source is not GamePlayer player)
+                return false;
+
+            if (!player.IsWithinRadius(this, 500))
+            {
+                player.Out.SendMessage($"You are to far away to give anything to {Name}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+
+            if (item == null) return base.ReceiveItem(source, item);
+            if (!_tokenDestinations.TryGetValue(item.Id_nb, out GameLocation destination))
+                return base.ReceiveItem(source, item);
+            player.MoveTo(destination);
+            player.Inventory.RemoveItem(item);
+            InventoryLogging.LogInventoryAction(player, this, eInventoryActionType.Merchant, item.Template, item.Count);
+            player.SaveIntoDatabase();
+            return true;
+
+        }
+
+    }
+    
 	public class GameBloodSealsMerchant : GameItemCurrencyMerchant
 	{
 		public override string MoneyKey { get { return "BloodSeal"; } }
