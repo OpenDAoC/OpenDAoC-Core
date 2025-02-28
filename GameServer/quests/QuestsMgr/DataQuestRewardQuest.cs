@@ -1631,6 +1631,20 @@ namespace DOL.GS.Quests
                     return;
                 }
                 BTPlayer player = sender as BTPlayer;
+                if (e == GameObjectEvent.InteractWith)
+                {
+                    var a = args as InteractWithEventArgs;
+
+                    if (player != null && a.Target != null && a.Target.InternalID == this.DBDataQuest.StartObjectID)
+                    {
+                        if (this.GoalsCompleted())
+                        {
+                            player.Out.SendQuestRewardWindow(a.Target, player, this);
+                        }
+                    }
+
+                    return;
+                }
                 // Player is trying to finish a Reward Quest
                 if (e == GamePlayerEvent.QuestRewardChosen)
                 {

@@ -1653,7 +1653,7 @@ namespace DOL.GS
 		{
 			if (CanShowOneQuest(player)) return eQuestIndicator.Available;
 			if (player.HasFinishedQuest(questType) > 0) return eQuestIndicator.Finish;
-			return eQuestIndicator.None;
+            return eQuestIndicator.None;
 		}
 
 		protected GameNPC m_teleporterIndicator = null;
@@ -1740,14 +1740,11 @@ namespace DOL.GS
 		{
 			foreach (AbstractQuest quest in player.QuestList.Keys)
 			{
-                // Handle Data Reward Quest here.
+				// Handle Data Reward Quest here. 
+                if (quest is DQRewardQ dqrQuest)
+                { 
 
-                DQRewardQ dqrQuest = null;
-                if (quest is DQRewardQ)
-                {
-                    dqrQuest = (DQRewardQ)quest;
-
-                    if (dqrQuest != null && dqrQuest.CheckGoalsCompleted() && dqrQuest.FinishName == Name)
+                    if (dqrQuest != null && dqrQuest.CheckGoalsCompleted() && dqrQuest.DBDataQuest.StartObjectID == InternalID)
                     {
                         return true;
                     }

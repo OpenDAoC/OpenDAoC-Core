@@ -55,14 +55,14 @@ namespace DOL.GS
         private static long lastTick = 0;
 
 
-        private const long TICK_INTERVAL = 60000; // 1m
+        private const long TICK_INTERVAL = 15000; // 1m
 
 
         static bool running = false;
 
         public static void Debug(string msg)
         {
-             //Console.WriteLine(msg);
+            // Console.WriteLine(msg);
         }
 
         public static void Error(string msg)
@@ -361,20 +361,54 @@ namespace DOL.GS
                         //regionPotentialGiversNPCs = GameServer.Database.SelectObjects<DbMob>(DB.Column("Region").IsEqualTo(region.ID).And(DB.Column("Realm").IsGreaterThan(0))).Where(a => IsQuestGiverOk(a)).ToList();
                         regionPotentialGiversNPCs = GameServer.Database.SelectObjectsRaw<DbMob>($"Region = {zone.RegionID} and Realm > 0 ORDER BY RAND() LIMIT 100").Where(a => IsQuestGiverOk(a)).ToList();
                     }
+                    byte minLevel = (byte)levelrange.Min;
+                    byte maxLevel = (byte)levelrange.Max;
 
-                    DbMob killTarget = null;
+                    DBRewardQuest dbQuest = new DBRewardQuest()
+                    {
+                        Name = "newnameneeded",
+                        StartObjectID = "start",//questGiver.ObjectId,
+                        Summary = "summary",
+                        MaxCount = 1,
+                        MinLevel = minLevel,
+                        MaxLevel = maxLevel,
+                        FinishText = $"Quest complete!",
+                        FinishType = (int)eQuestFinishType.Button,
+                        FinalRewardItemTemplates = "",
+                        FinishNPC = "",
+                        StartQuestOnFinish = 0,
+                        LastTimeRowUpdated = DateTime.UtcNow,
+                        PlayerRequirement = null,
+                        PlayerRequirementText = "",
+                        AcceptText = "",
+                        StartTime = DateTime.UtcNow,
+                        Metadata = null
+                    };
+
+                    int maxRange = minLevel >= 15 ? 100000 : 20000;
+                    if (minLevel >= 40)
+                    {
+                        maxRange = 100000;
+                    }
+                    if (region.IsDungeon)
+                    {
+                        maxRange = 20000;
+                    }
+
+                    EnemyToKill enemyToKill  = PickEnemyToKill(potentialStepEnemies, maxRange, dbQuest, allDbSteps, levelrange);
+                    if (enemyToKill == null)
+                    {
+                        Error($"Can't find enemytokill");
+                        continue;
+                    }
+                    DbMob killTarget = enemyToKill.Mob;
                     /* this code is all fucked, we're not doing any of the (6 mobs in area check) etc because of the if statemnets */
                     foreach (DbMob potential in potentialStepEnemies.Where(a => a.Level >= levelrange.Max - 1 && a.Level <= levelrange.Max))
                     {
                         killTarget = potential;
                     }
 
-                    /*
-                     *  No kill target in 0 Camelot Hills for range 34-37 there are 2334 potentialStepEnemies (zone: 67, 59, range: 34->45)
-                        Camelot Hills has 0 in levelRange 38 - 41
-                        No kill target in 0 Camelot Hills for range 38-41 there are 2334 potentialStepEnemies (zone: 67, 59, range: 34->45)
-                        Camelot Hills has 0 in levelRange 42 - 45
-                    */
+                    byte questLevel = killTarget.Level;
 
                     if (killTarget == null)
                     {
@@ -388,10 +422,21 @@ namespace DOL.GS
                         Error($"Can't find zone for killtarget {killTarget.Region}");
                         continue;
                     }
+                    Zone killTargetGameZone = WorldMgr.Zones.Values.FirstOrDefault(a => a.ID == killTargetZone.ZoneID);
 
-                    byte questLevel = killTarget.Level;
-                    byte minLevel = (byte)levelrange.Min;
-                    byte maxLevel = (byte)levelrange.Max;
+                    if (killTargetZone == null)
+                    {
+                        Error($"Can't find game zone for killtarget {killTarget.Region}");
+                        continue;
+                    }
+                    if (killTargetGameZone.IsRvR)
+                    {
+                        //Disable kill target quests in frontiers
+                        continue;
+                    }
+
+                    //   Zone zone = WorldMgr.Zones.
+
 
                     DbMob questGiver = null;
                     var dbRegion = allDbRegions.Where(a => a.RegionID == killTarget.Region).FirstOrDefault();
@@ -429,11 +474,22 @@ namespace DOL.GS
                         //Error($"No quest giverff in {zone.ID} {region.Description}");
                         continue;
                     }
+                    dbQuest.StartObjectID = questGiver.ObjectId;
+                   
                     DbZone questGiverZone = GetZone(questGiver.Region, questGiver.X, questGiver.Y);
                     if (questGiverZone == null)
                     {
                         continue;
-                    }
+                    } 
+
+                    dbQuest.Metadata = new QuestMetadata()
+                    {
+                        ZoneID = killTargetZone.ZoneID,
+                        Realm = (byte)questGiver.Realm,
+                        GiverName = questGiver.Name,
+                        GiverZone = questGiverZone.Name,
+
+                    };
                     if (minLevel > 55)
                     {
                         Debug($"Something went wrong generatnig for {questGiver.Name}");
@@ -449,38 +505,13 @@ namespace DOL.GS
                     {
                         questName = $"{NAME_PREFIXES[Util.Random(0, NAME_PREFIXES.Count - 1)].Replace("{name}", questGiver.Name)}";
                     }
+                    dbQuest.Name = questName;
+                    dbQuest.Summary = $"This is a temporary [dynamic] quest which will be removed after Alpha testing, the purpose of this quest is to test our new Journal feature, which you can access via typing /j.\n\n " + questName + "\n";
                     Debug($"KillTArget {killTarget.Name} Level {killTarget.Level}");
                     List<DbMob> stepNpcs = new List<DbMob>();
 
                     List<DBRewardQuestStep> questSteps = new List<DBRewardQuestStep>();
 
-                    DBRewardQuest dbQuest = new DBRewardQuest()
-                    {
-                        Name = questName,
-                        StartObjectID = questGiver.ObjectId,
-                        Summary = $"This is a temporary [dynamic] quest which will be removed after Alpha testing, the purpose of this quest is to test our new Journal feature, which you can access via typing /j.\n\n " + questName + "\n",
-                        MaxCount = 1,
-                        MinLevel = minLevel,
-                        MaxLevel = maxLevel,
-                        FinishText = $"Quest complete!",
-                        FinishType = (int)eQuestFinishType.Button,
-                        FinalRewardItemTemplates = "",
-                        FinishNPC = "",
-                        StartQuestOnFinish = 0,
-                        LastTimeRowUpdated = DateTime.UtcNow,
-                        PlayerRequirement = null,
-                        PlayerRequirementText = "",
-                        AcceptText = "",
-                        StartTime = DateTime.UtcNow,
-                        Metadata = new QuestMetadata()
-                        {
-                            ZoneID = killTargetZone.ZoneID,
-                            Realm = (byte)questGiver.Realm,
-                            GiverName = questGiver.Name,
-                            GiverZone = questGiverZone.Name,
-
-                        }
-                    };
 
 
 
@@ -494,15 +525,6 @@ namespace DOL.GS
                     dbQuest.StoryText = dbQuest.Summary;
 
 
-                    int maxRange = minLevel >= 15 ? 100000 : 20000;
-                    if (minLevel >= 40)
-                    {
-                        maxRange = 100000;
-                    }
-                    if (region.IsDungeon)
-                    {
-                        maxRange = 20000;
-                    }
                     //dbQuest.Name += $" ({dbQuest.MinLevel}-{dbQuest.MaxLevel})";
                     int stepCount = 2;
                     if (Util.Chance(30) && questLevel > 10)
@@ -824,6 +846,70 @@ namespace DOL.GS
         static eRealm[] ALL_REALMS = { eRealm.Albion, eRealm.Midgard, eRealm.Hibernia };
 
 
+        static EnemyToKill PickEnemyToKill(List<DbMob> potentialStepEnemies, int maxRange, DBRewardQuest dbQuest, List<DBRewardQuestStep> allDbSteps, LevelRange levelrange)
+        {
+            // foreach (DbMob potential in potentialStepEnemies.Where(a => a.Level >= levelrange.Max - 1 && a.Level <= levelrange.Max))
+            potentialStepEnemies.Shuffle();
+
+            string checkType = "default";
+
+            if (Util.Chance(30)) //boss
+            {
+                checkType = "boss";
+
+                var bosses = potentialStepEnemies.Where(a => a.Level >= levelrange.Max - 1 && a.Level <= levelrange.Max && a.Realm == (byte)eRealm.None && a.Level >= dbQuest.MinLevel && a.Level <= dbQuest.MaxLevel && a.Name != a.Name.ToLower()).ToList();
+               // bosses.Shuffle();
+
+                Console.WriteLine($"GOt {bosses.Count} bosses");
+
+                foreach (var potentialGrp in bosses.GroupBy(a => a.Name).Where(A => A.ToList().Count == 1))
+                {
+                    foreach (var potential in potentialGrp)
+                    {
+                        if (allDbSteps.Exists(a => a.Description.Contains($"Kill {potential.Name}s ")))
+                        {
+                            continue;
+                        }
+                        return new EnemyToKill()
+                        {
+                            Mob = potential,
+                            Count = 1
+                        };
+                    }
+                }
+            }
+            else
+            {
+                checkType = "normal mobs";
+
+                var potentials = potentialStepEnemies.Where(a => a.Level >= levelrange.Max - 1 && a.Level <= levelrange.Max && a.Realm == (byte)eRealm.None && a.Level >= dbQuest.MinLevel && a.Level <= dbQuest.MaxLevel && a.Name == a.Name.ToLower()).ToList();
+                potentials.Shuffle();
+                //Debug($"potentials {potentials.ToList().Count} alrdy {stepNpcs.Count} in there :<");
+                Console.WriteLine($"GOt {potentials.Count} potentials");
+                foreach (DbMob potential in potentials)
+                { 
+
+                    if (allDbSteps.Exists(a => a.Description.Contains($"Kill {potential.Name} ")))
+                    {
+                        continue;
+                    }
+
+                    // List<GameNPC> sameNamedPotentials = potential.GetNPCsInRadius(30000).Where(a => a.Name == potential.Name).ToList();
+                    List<DbMob> sameNamedPotentials = potentialStepEnemies.Where(a => a.Name == potential.Name && a.GetDistanceTo(potential) < WorldMgr.VISIBILITY_DISTANCE).ToList();
+                    if (sameNamedPotentials.Count < 6) continue;
+
+                     
+                    return new EnemyToKill()
+                    {
+                        Mob = potential,
+                        Count = 1
+                    }; 
+                }
+            }
+            return null;
+        }
+
+
         //badly optimised, we should create a dict initially then just use that but im being lazy
         static Dictionary<int, List<DBRewardQuest>> GetZoneQuestsDict(List<DBRewardQuest> allDbQuests)
         {
@@ -1025,7 +1111,7 @@ namespace DOL.GS
                 typeof(GameGuard),
                 typeof(GameTrainingDummy),
                 typeof(ExplorationAreaControllerNPC),
-                typeof(ExploratonAreaControllerNPC),
+                typeof(ExploratonAreaControllerNPC), 
                 typeof(TeleportPoint),
                 typeof(GameTrainingDummy),
                 typeof(DPSDummy),
@@ -1148,5 +1234,18 @@ namespace DOL.GS
 
         }
 
+    }
+    public class EnemyToKill
+    {
+        public DbMob Mob
+        {
+            get;
+            set;
+        }
+        public int Count
+        {
+            get;
+            set;
+        }
     }
 }
