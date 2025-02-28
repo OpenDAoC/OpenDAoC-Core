@@ -611,7 +611,7 @@ namespace DOL.GS
                 }
 
 				MeterRegistry.RegisterMeterProviders();
-
+				/*
                 var meterProivder = Sdk.CreateMeterProviderBuilder()
                     .ConfigureResource(resource => resource.AddService("GameServer"))
                     .AddMeter(MetricsCollector.METER_NAME)
@@ -624,7 +624,7 @@ namespace DOL.GS
                     .Build();
 
                 MetricsCollector.StartCollecting();
-                meterProivder.ForceFlush();
+                meterProivder.ForceFlush();*/
 
                 return true;
             }
