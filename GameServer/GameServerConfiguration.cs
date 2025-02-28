@@ -232,7 +232,7 @@ namespace DOL.GS
 
             this.MetricsEnabled = root["Server"]["MetricsEnabled"].GetBoolean(false);
             this.OtlpEndpoint = new Uri(root["Server"]["OtlpEndpoint"].GetString("http://localhost:4317/"));
-            string durationFromConfig = root["Server"]["MetricsInterval"].GetString("60s");
+            string durationFromConfig = root["Server"]["MetricsExportInterval"].GetString("60s");
             this.MetricsExportInterval = ParseDurationToMilliseconds(durationFromConfig);
         }
 

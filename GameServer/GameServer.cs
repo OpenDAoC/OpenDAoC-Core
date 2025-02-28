@@ -612,6 +612,20 @@ namespace DOL.GS
 
 				MeterRegistry.RegisterMeterProviders();
 
+                var meterProivder = Sdk.CreateMeterProviderBuilder()
+                    .ConfigureResource(resource => resource.AddService("GameServer"))
+                    .AddMeter(MetricsCollector.METER_NAME)
+                    .AddRuntimeInstrumentation()
+                    .AddOtlpExporter((options, readerOptions) =>
+                    {
+                        options.Endpoint = Instance.Configuration.OtlpEndpoint;
+                        readerOptions.PeriodicExportingMetricReaderOptions.ExportIntervalMilliseconds = Instance.Configuration.MetricsExportInterval;
+                    })
+                    .Build();
+
+                MetricsCollector.StartCollecting();
+                meterProivder.ForceFlush();
+
                 return true;
             }
             catch (Exception e)
