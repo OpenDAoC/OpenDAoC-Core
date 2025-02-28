@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using DOL.AI.Brain;
 using DOL.Database;
+using DOL.GS.API;
 using DOL.GS.PacketHandler;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
@@ -386,7 +387,6 @@ namespace DOL.GS
             }
             return (int)lootChance;
         }
-
         public override List<DbItemTemplate> GetLoot(LootList lootList)
         {
             List<DbItemTemplate> loot = new List<DbItemTemplate>();
@@ -399,7 +399,7 @@ namespace DOL.GS
                 LootListSet set = LootListSets.Where(a => a.LootListID.ToLower() == lootList.LootListID.ToLower()).FirstOrDefault();
                 for (int i = 1; i <= lootList.DropCount && i <= lootList.m_setItems.Count; i++)
                 {
-                    var item = set.Items.Where(a => !addedItems.Contains(a.Item.Id_nb)).OrderBy(a => a.TotalDrops).Take(2).OrderBy(a => System.Guid.NewGuid()).FirstOrDefault();
+                    var item = set.Items.Where(a => !addedItems.Contains(a.Item.Id_nb) && lootList.m_setItems.Select(i => i.Id_nb).Contains(a.Item.Id_nb)).OrderBy(a => a.TotalDrops).Take(2).OrderBy(a => System.Guid.NewGuid()).FirstOrDefault();
                     if (item == null) continue;
                   
                     item.TotalDrops += 1;
@@ -423,7 +423,7 @@ namespace DOL.GS
 
                 if (killer is GamePlayer)
                 {
-                    player = killer as GamePlayer;
+                    player = killer as GamePlayer; 
                 }
                 else if (killer is GameNPC && (killer as GameNPC).Brain is IControlledBrain)
                 {
@@ -523,6 +523,7 @@ namespace DOL.GS
                                                         player.CanUseCrossRealmItems))
                                 {
 
+                                    player.Out.SendMessage($"Added to set {drop.Name} with realm {drop.Realm}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                                     loot.AddToSet(drop, 1);
                                 }
                                 else

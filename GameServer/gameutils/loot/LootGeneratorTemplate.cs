@@ -265,21 +265,6 @@ namespace DOL.GS
                                     }
                                 }
                             } 
-                            if (tmp > 0 && dropChan > 0)
-                            {
-                                long timeDifference = GameLoop.GameLoopTime - (tmp + dropChan);
-                                timeDifference *= -1;
-                                //"PvE Time Remaining: " + TimeSpan.FromMilliseconds(pve).Hours + "h " + TimeSpan.FromMilliseconds(pve).Minutes + "m " + TimeSpan.FromMilliseconds(pve).Seconds + "s");
-                                if (timeDifference > 0)
-                                    player.Out.SendMessage(
-                                        TimeSpan.FromMilliseconds(timeDifference).Hours + "h " +
-                                        TimeSpan.FromMilliseconds(timeDifference).Minutes + "m " +
-                                        TimeSpan.FromMilliseconds(timeDifference).Seconds + "s until next XP item",
-                                        eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                                else
-                                    player.Out.SendMessage("XP item will drop after your next kill!",
-                                        eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                            } 
                         }
                     } 
                 }
