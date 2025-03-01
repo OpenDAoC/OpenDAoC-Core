@@ -58,7 +58,7 @@ namespace DOL.GS
         private const long TICK_INTERVAL = 15000; // 1m
 
 
-        public static bool ENABLE_DEBUG = true;
+        public static bool ENABLE_DEBUG = false;
 
         static bool running = false;
 
@@ -289,7 +289,7 @@ namespace DOL.GS
             //should probably make sure we're adding to this as we're making new quests
             Dictionary<int, List<DBRewardQuest>> questsByZone = GetZoneQuestsDict(allDbQuests);
 
-
+            QuestGenZones.Shuffle();
             foreach (QuestGenZone questGenZone in QuestGenZones)
             {
                 if (finish) break;
