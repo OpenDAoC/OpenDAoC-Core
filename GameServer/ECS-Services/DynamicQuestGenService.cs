@@ -331,8 +331,8 @@ namespace DOL.GS
                     string cacheKey = $"questgen2:{questGenZone.ZoneID},{levelrange.Min}-{levelrange.Max}";
                     if (BTCache.Get<bool>(cacheKey))
                     {
-                        //Debug($"Skip for {cacheKey}");
-                      //  continue;
+                        Debug($"Skip for {cacheKey}");
+                        continue;
                     }
                     string failsInARowCacheKey = cacheKey + "-failsInARow";
                     
@@ -349,7 +349,7 @@ namespace DOL.GS
                         log.Error($"{questGenZone.Name} - {questGenZone.MinLevel}>{questGenZone.MaxLevel} with range {levelrange.Min}>{levelrange.Max} has failed {failsInArow} times in a row");
                     }*/
 
-                    BTCache.Set(cacheKey, () => true, 600);
+                    BTCache.Set(cacheKey, () => true, 180);
 
                     if (potentialStepEnemies.Count == 0)
                     {
