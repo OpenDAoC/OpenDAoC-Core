@@ -289,6 +289,8 @@ namespace DOL.GS
             {
                 if (finish) break;
 
+                //if (questGenZone.ZoneID != 103) continue;
+
                 List<DBRewardQuest> zoneQuests = questsByZone.ContainsKey(questGenZone.ZoneID) ? questsByZone[questGenZone.ZoneID] : new List<DBRewardQuest>();
                 int zoneQuestCount = zoneQuests.Count;
 
@@ -321,10 +323,11 @@ namespace DOL.GS
                 List<DbMob> regionPotentialGiversNPCs = new();
                 foreach (var levelrange in LEVEL_RANGES.Where(A => A.Min >= questGenZone.MinLevel && A.Min <= questGenZone.MaxLevel))
                 {
-                    string cacheKey = $"questgen:{questGenZone.ZoneID},{levelrange.Min}-{levelrange.Max}";
+                    string cacheKey = $"questgen2:{questGenZone.ZoneID},{levelrange.Min}-{levelrange.Max}";
                     if (BTCache.Get<bool>(cacheKey))
                     {
-                        continue;
+                        //Debug($"Skip for {cacheKey}");
+                      //  continue;
                     }
                     string failsInARowCacheKey = cacheKey + "-failsInARow";
                     
@@ -621,7 +624,7 @@ namespace DOL.GS
                             }
                             else
                             {
-                                count = Util.Random(5, 10) * 2;
+                                count = Util.Random(5, 8) * 2;
                             }
 
                             DbMob randomMob = null;
@@ -860,7 +863,7 @@ namespace DOL.GS
                 var bosses = potentialStepEnemies.Where(a => a.Level >= levelrange.Max - 1 && a.Level <= levelrange.Max && a.Realm == (byte)eRealm.None && a.Level >= dbQuest.MinLevel && a.Level <= dbQuest.MaxLevel && a.Name != a.Name.ToLower()).ToList();
                // bosses.Shuffle();
 
-                Console.WriteLine($"GOt {bosses.Count} bosses");
+                Debug($"GOt {bosses.Count} bosses");
 
                 foreach (var potentialGrp in bosses.GroupBy(a => a.Name).Where(A => A.ToList().Count == 1))
                 {
@@ -885,7 +888,7 @@ namespace DOL.GS
                 var potentials = potentialStepEnemies.Where(a => a.Level >= levelrange.Max - 1 && a.Level <= levelrange.Max && a.Realm == (byte)eRealm.None && a.Level >= dbQuest.MinLevel && a.Level <= dbQuest.MaxLevel && a.Name == a.Name.ToLower()).ToList();
                 potentials.Shuffle();
                 //Debug($"potentials {potentials.ToList().Count} alrdy {stepNpcs.Count} in there :<");
-                Console.WriteLine($"GOt {potentials.Count} potentials");
+                Debug($"GOt {potentials.Count} potentials in {levelrange.Min}>{levelrange.Max}");
                 foreach (DbMob potential in potentials)
                 { 
 

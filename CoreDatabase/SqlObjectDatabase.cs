@@ -547,7 +547,7 @@ namespace DOL.Database
         #endregion
 
 
-        public static bool DISABLE_PREPARED_STATEMENTS = true;
+        public static bool DISABLE_PREPARED_STATEMENTS = false;
         #region Table Implementation
         /// <summary>
         /// Check for Table Existence, Create or Alter accordingly
