@@ -58,11 +58,16 @@ namespace DOL.GS
         private const long TICK_INTERVAL = 15000; // 1m
 
 
+        public static bool ENABLE_DEBUG = true;
+
         static bool running = false;
 
         public static void Debug(string msg)
         {
-            // Console.WriteLine(msg);
+            if (ENABLE_DEBUG)
+            {
+                Console.WriteLine(msg);
+            }
         }
 
         public static void Error(string msg)
