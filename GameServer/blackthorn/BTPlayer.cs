@@ -724,10 +724,12 @@ namespace DOL.GS
 
                     Out.SendMessage($"For more details , please visit https://www.blackthorn-daoc.com/wiki", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                     Out.SendMessage($"We hope you enjoy your time on Blackthorn!", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    Out.SendMessage($"Patch: 1st March 2025:", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    Out.SendMessage($"Fixed issue with loot dropping from other realms", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    Out.SendMessage($"Fixed many different issues with quests, please read more in Discord.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                     string accountVersion = Launcher.GetAccountVersion(Client.Account.Name);
 
-                    string latestLauncher = Launcher.GetLatestLauncherVersion().Result;
-                    Console.WriteLine("latestLauncher" + latestLauncher);
+                    string latestLauncher = Launcher.GetLatestLauncherVersion().Result; 
                   //  Out.SendMessage($"Latest launcher version: {latestLauncher}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
 
                     if (latestLauncher != accountVersion)
