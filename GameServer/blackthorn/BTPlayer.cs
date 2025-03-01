@@ -836,7 +836,6 @@ namespace DOL.GS
         }
         public int GetRealmHonorSkillTier(ERealmHonorSkills skill)
         {
-            Console.WriteLine($"Skill anme is {skill.ToString()}");
             var realmHonorSkill = RealmHonorSkills.Where(a => a.Type == (int)skill).FirstOrDefault();
             if (realmHonorSkill == null) return 0;
             return realmHonorSkill.Tier;
