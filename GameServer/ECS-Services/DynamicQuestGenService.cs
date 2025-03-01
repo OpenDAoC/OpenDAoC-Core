@@ -401,7 +401,7 @@ namespace DOL.GS
                     EnemyToKill enemyToKill  = PickEnemyToKill(potentialStepEnemies, maxRange, dbQuest, allDbSteps, levelrange);
                     if (enemyToKill == null)
                     {
-                        Error($"Can't find enemytokill");
+                        Debug($"Can't find enemytokill");
                         continue;
                     }
                     DbMob killTarget = enemyToKill.Mob;
