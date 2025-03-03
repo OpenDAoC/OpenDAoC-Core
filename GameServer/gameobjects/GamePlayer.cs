@@ -10793,7 +10793,14 @@ namespace DOL.GS
                 return TryPickUpResult.FAILED;
             }
 
-            Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.PickupObject.YouGet", item.Item.GetName(1, false)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            string itemName = item.Name;
+            string msg = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.PickupObject.YouGet", itemName);
+            if (item.Item.PackSize > 1)
+            {
+                itemName = $"{itemName}s";
+                msg = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.PickupObject.YouGetAmount",  item.Item.PackSize, itemName);
+            }
+            Out.SendMessage(msg, eChatType.CT_System, eChatLoc.CL_SystemWindow);
             Message.SystemToOthers(this, LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.PickupObject.GroupMemberPicksUp", Name, item.Item.GetName(1, false)), eChatType.CT_System);
             InventoryLogging.LogInventoryAction("(ground)", this, eInventoryActionType.Loot, item.Item.Template, item.Item.IsStackable ? item.Item.Count : 1);
             item.RemoveFromWorld();

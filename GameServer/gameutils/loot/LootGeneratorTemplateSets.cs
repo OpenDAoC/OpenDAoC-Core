@@ -523,7 +523,6 @@ namespace DOL.GS
                                                         player.CanUseCrossRealmItems))
                                 {
 
-                                    player.Out.SendMessage($"Added to set {drop.Name} with realm {drop.Realm}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                                     loot.AddToSet(drop, 1);
                                 }
                                 else

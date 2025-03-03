@@ -399,6 +399,7 @@ namespace DOL.GS
 			{
 				foreach (ILootGenerator gen in m_globalGenerators)
 				{
+					if (gen == null) continue;
 					gen.Refresh(mob);
 				}
 			}

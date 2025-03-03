@@ -227,7 +227,7 @@ GamePlayer.PickupObject.LootDoesntBelongYou:	That loot doesn't belong to you - y
 GamePlayer.PickupObject.NoOneGroupWantsMoney:	No one in group wants the money.
 GamePlayer.PickupObject.NoOneWantsThis:			No one in group wants the {0}.
 GamePlayer.PickupObject.YouGet:					You get {0} and put it in your backpack.
-GamePlayer.PickupObject.YouGetAmount:			You get {0} {1} and put it in your backpack.
+GamePlayer.PickupObject.YouGetAmount:			You get {0} {1} and put them in your backpack.
 GamePlayer.PickupObject.YouPickUp:				You pick up {0}.
 GamePlayer.PickupObject.YourLootShare:			Your share of the loot is {0}.
 

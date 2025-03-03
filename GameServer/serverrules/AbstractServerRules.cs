@@ -1602,12 +1602,19 @@ namespace DOL.GS.ServerRules
         {
             List<GamePlayer> playersInRadius = killedNpc.GetPlayersInRadius(WorldMgr.INFO_DISTANCE);
 
+            List<WorldInventoryItem> worldLootDrops = new List<WorldInventoryItem>();
             foreach (DbItemTemplate itemTemplate in LootMgr.GetLoot(killedNpc, killer))
             {
                 if (GameMoney.IsItemMoney(itemTemplate.Name))
                     CreateMoney(killedNpc, itemTemplate, itemOwners, playersInRadius);
                 else
-                    CreateItem(killedNpc, itemTemplate, itemOwners, playersInRadius);
+                    worldLootDrops.Add(CreateItem(killedNpc, itemTemplate, itemOwners, playersInRadius));
+            }
+            foreach (var grp in worldLootDrops.GroupBy(a => a.Item.Id_nb))
+            {
+
+                int count = grp.ToList().Count;
+                NotifyNearbyPlayersOfLootMultiple(killedNpc, count, grp.ToList().FirstOrDefault(), playersInRadius);
             }
 
             static void CreateMoney(GameNPC killedNpc, DbItemTemplate itemTemplate, SortedSet<ItemOwnerTotalDamagePair> itemOwners, List<GamePlayer> playersInRadius)
@@ -1631,7 +1638,7 @@ namespace DOL.GS.ServerRules
                 }
             }
 
-            static void CreateItem(GameNPC killedNpc, DbItemTemplate itemTemplate, SortedSet<ItemOwnerTotalDamagePair> itemOwners, List<GamePlayer> nearbyPlayers)
+            static WorldInventoryItem CreateItem(GameNPC killedNpc, DbItemTemplate itemTemplate, SortedSet<ItemOwnerTotalDamagePair> itemOwners, List<GamePlayer> nearbyPlayers)
             {
                 GameInventoryItem inventoryItem;
 
@@ -1664,7 +1671,7 @@ namespace DOL.GS.ServerRules
                     CurrentRegion = killedNpc.CurrentRegion
                 };
 
-                NotifyNearbyPlayers(killedNpc, item, nearbyPlayers);
+               // NotifyNearbyPlayersOfLoot(killedNpc, item, nearbyPlayers);
                 item.AddToWorld();
 
                 // Attempt auto pick up.
@@ -1673,10 +1680,35 @@ namespace DOL.GS.ServerRules
                     item.AddOwner(itemOwner.Owner);
 
                     if (itemOwner.Owner.TryAutoPickUpItem(item))
-                        return;
+                    {
+
+                    }
                 }
+                return item;
             }
 
+            static void NotifyNearbyPlayersOfLootMultiple(GameNPC killedNpc, int count, WorldInventoryItem item, List<GamePlayer> nearbyPlayers)
+            {
+                //GameNPC.DropLoot.Drops:						{0} drops {1}.
+
+                string name = item.Name; //item.GetName(1, false);
+                if (count > 1)
+                {
+                    name = $"{count} {name}s";
+                }
+
+                foreach (GamePlayer player in nearbyPlayers)
+                {
+
+                    player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameNPC.DropLoot.Drops", killedNpc.GetName(0, true, player.Client.Account.Language, killedNpc), name)), eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+                }
+            }
+            static void NotifyNearbyPlayersOfLoot(GameNPC killedNpc, WorldInventoryItem item, List<GamePlayer> nearbyPlayers)
+            {
+                //GameNPC.DropLoot.Drops:						{0} drops {1}.
+                foreach (GamePlayer player in nearbyPlayers)
+                    player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameNPC.DropLoot.Drops", killedNpc.GetName(0, true, player.Client.Account.Language, killedNpc), item.GetName(1, false))), eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+            }
             static void NotifyNearbyPlayers(GameNPC killedNpc, GameStaticItemTimed item, List<GamePlayer> nearbyPlayers)
             {
                 foreach (GamePlayer player in nearbyPlayers)
