@@ -19,6 +19,7 @@ using static DOL.GS.Quests.DQRQuestGoal;
 using Newtonsoft.Json.Linq;
 using Newtonsoft.Json;
 using System.Runtime.ConstrainedExecution;
+using Blackthorn.GS;
 
 namespace DOL.GS.Quests
 {
@@ -96,8 +97,6 @@ namespace DOL.GS.Quests
             m_current = 0;
             Target = step.RepeatNo;
             TargetObject = step.TargetName;
-            Requirement = step.Requirement;
-            RequirementType = BTUtils.PlayerActionFromString(step.RequirementType); ;
             m_PlayerRequirement = step.PlayerRequirement;
             if (!string.IsNullOrEmpty(step.CollectItemTemplate))
             {
@@ -112,6 +111,7 @@ namespace DOL.GS.Quests
             }
             if (Current < Target)
             {
+                /*
                 switch (RequirementType)
                 {
                     case EPlayerAction.UseAbility:
@@ -141,13 +141,15 @@ namespace DOL.GS.Quests
                     case EPlayerAction.KillMob:
                         Player.OnEnemyKilled += OnStepProgress;
                         break;
-                }
+                }*/
             }
         }
         public void OnStepProgress(object sender, EventArgs args)
         {
+            return;
+
             BTPlayer player = sender as BTPlayer;
-            bool proceed = this.AreRequirementsFulfilled(args);
+            bool proceed = false;// this.AreRequirementsFulfilled(args);
             
             bool playerProceed = ArePlayerRequirementsFulfilled(player);
             if (!playerProceed)
@@ -177,6 +179,7 @@ namespace DOL.GS.Quests
                 this.Advance();
                 if (Current >= Target)
                 {
+                    /*
                     switch (RequirementType)
                     {
                         case EPlayerAction.UseAbility:
@@ -206,7 +209,7 @@ namespace DOL.GS.Quests
                         case EPlayerAction.KillMob:
                             Player.OnEnemyKilled -= OnStepProgress;
                             break;
-                    }
+                    }*/
                     m_quest.ProceedQuest();
                 }
                 Player.OnProgressQuestStep(this.m_quest, this);
@@ -422,57 +425,26 @@ namespace DOL.GS.Quests
 
         public string CollectionItemTemplate { get; set; }
         public string TargetText { get; set; }
-
-        public object Requirement
-        {
-            get { return m_Requirements; }
-            set { m_Requirements = value;  }
-        }
+         
         public object PlayerRequirement
         {
             get { return m_PlayerRequirement; }
             set { m_PlayerRequirement = value; }
-        }
-        public EPlayerAction RequirementType
+        } 
+
+        public List<Trigger> Triggers
         {
-            get { return m_RequirementType; }
-            set { m_RequirementType = value; }
+            get;
+            set;
         }
+        public List<BTUIMapMarker> MapMarkers { get; set; }
 
         public enum eRequirementCheckType: int 
         {
             Equals = 5,
             EqualsOrOver = 7,
             EqualsOrUnder = 10
-        }
-        public bool AreRequirementsFulfilled(EventArgs eventArgs)
-        {
-            if (Requirement == null) return true;
-            string ser = Newtonsoft.Json.JsonConvert.SerializeObject(Requirement);
-            if (ser == "\"null\"") return true;
-            if (ser == "{}") return true;
-            if (ser == "\"{}\"") return true;
-
-            if (eventArgs is ExecuteCommandEventArgs)
-            {
-            }
-            JObject questJson = JObject.Parse(Requirement.ToString());
-
-            if (!questJson.ContainsKey("equalsOrOver") && !questJson.ContainsKey("equals") && !questJson.ContainsKey("equalsOrUnder"))
-            {
-                return false;
-            }
-            if (questJson.ContainsKey("equalsOrOver") && !CheckPropertiesPayload(eventArgs, questJson["equalsOrOver"], eRequirementCheckType.EqualsOrOver))
-                return false;
-
-            if (questJson.ContainsKey("equals") && !CheckPropertiesPayload(eventArgs, questJson["equals"], eRequirementCheckType.Equals))
-                return false;
-
-            if (questJson.ContainsKey("equalsOrUnder") && !CheckPropertiesPayload(eventArgs, questJson["equalsOrUnder"], eRequirementCheckType.EqualsOrUnder))
-                return false;
-
-            return true;
-        }
+        } 
         public bool ArePlayerRequirementsFulfilled(BTPlayer player)
         {
             if (PlayerRequirement == null) return true;

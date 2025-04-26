@@ -394,6 +394,17 @@ namespace DOL.GS.PacketHandler.Client.v168
                 // Close trade window.
                 if (client.Player.TradeWindow?.Partner != null && !client.Player.IsWithinRadius(client.Player.TradeWindow.Partner, WorldMgr.GIVE_ITEM_DISTANCE))
                     client.Player.TradeWindow.CloseTrade();
+
+                if (client.Player is BTPlayer btPlayer)
+                {
+                    btPlayer.HandlePlayerPositionChange();
+                    if (zoneChange)
+                    {
+
+                        btPlayer.WebSocket.SendPlayerInfo();
+                    }
+
+                }
             }
 
             static void HandlePacketPre1124(GameClient client, GSPacketIn packet)

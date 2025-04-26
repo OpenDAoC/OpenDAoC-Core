@@ -337,7 +337,8 @@ namespace DOL.GS.PacketHandler.Client.v168
 							}
 							else // Data quest support, check for RewardQuest type
 							{
-                                DQRewardQ dqrq = null;
+								DQRewardQ dqrq = GameObject.AllRewardQuests.FirstOrDefault(a => a.ID == questID - DQRewardQ.DQREWARDQ_CLIENTOFFSET);
+								/*
                                 foreach (DBRewardQuest d in GameObject.DQRewardCache)
                                 {
                                     if (d.ID == questID - DQRewardQ.DQREWARDQ_CLIENTOFFSET)
@@ -346,7 +347,7 @@ namespace DOL.GS.PacketHandler.Client.v168
                                         dqrq = new DQRewardQ(d, steps);
                                         break;
                                     }
-                                }
+                                }*/
                                 log.Error($"NewQuestSystem: Something went wrong error: 4H8SFH");
                                 /*
 

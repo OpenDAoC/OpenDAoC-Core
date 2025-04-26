@@ -1,4 +1,5 @@
-﻿using BlackthornLauncher;
+﻿using Blackthorn.GS;
+using BlackthornLauncher;
 using DOL.GS;
 using DOL.GS.API;
 using DOL.GS.Quests;
@@ -70,6 +71,48 @@ namespace DOL.GS
                 {
                     state
                 }
+            };
+            string str = JsonConvert.SerializeObject(msg);
+            BTWebSocketServer.SendTo(token, str);
+        }
+        public void SendPlayerInfo()
+        {
+
+            string token = BlackthornWebSocket.GetPlayerToken(player);
+            if (token == null) return;
+            dynamic msg = new
+            {
+                Type = BTWebSocketMessageType.PlayerInfo,
+                Data = player.GetBTPlayerInfo()
+            };
+            string str = JsonConvert.SerializeObject(msg);
+            BTWebSocketServer.SendTo(token, str);
+        }
+        public void SendAllMapObjects()
+        {
+
+            string token = BlackthornWebSocket.GetPlayerToken(player);
+            if (token == null) return;
+
+            List<BTUIMapMarker> mapMarkers = player.GetMapMarkers();
+            dynamic msg = new
+            {
+                Type = BTWebSocketMessageType.AllMapObjects,
+                Data = mapMarkers
+            };
+            string str = JsonConvert.SerializeObject(msg);
+            BTWebSocketServer.SendTo(token, str);
+        }
+
+        public void SendUpdateMapObjects(List<BTUIMapMarker> updatedMarkers)
+        {
+            string token = BlackthornWebSocket.GetPlayerToken(player);
+            if (token == null) return;
+
+            dynamic msg = new
+            {
+                Type = BTWebSocketMessageType.UpdateMapObjects,
+                Data = updatedMarkers
             };
             string str = JsonConvert.SerializeObject(msg);
             BTWebSocketServer.SendTo(token, str);

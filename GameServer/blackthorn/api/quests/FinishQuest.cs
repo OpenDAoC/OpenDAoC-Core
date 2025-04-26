@@ -79,8 +79,7 @@ namespace DOL.GS
             }/*
             quest.FinishQuest(player);
             player.WebSocket.SendRefetchQuests();*/
-            player.Out.SendQuestRewardWindow(player, player, quest);
-
+            player.Out.SendQuestRewardWindow(player, player, quest); 
             await c.Response.WriteAsJsonAsync(new
             {
                 success = true,

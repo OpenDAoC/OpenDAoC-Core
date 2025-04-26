@@ -368,7 +368,7 @@ namespace DOL.Database
             get;
             set;
         }
-        [DataElement(AllowDbNull = true)]
+        [DataElement(AllowDbNull = true, Unique =true)] 
         public string UUID
         {
             get;

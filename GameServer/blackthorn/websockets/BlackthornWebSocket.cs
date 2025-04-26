@@ -33,7 +33,6 @@ namespace BlackthornLauncher
         };
         public static string GetAccountToken(string accountName)
         {
-            Console.WriteLine($"AccountTokens {AccountTokens.Count}");
             AccountTokens.TryGetValue(accountName.ToLower(), out string token);
             return token;
         }
@@ -129,7 +128,7 @@ namespace BlackthornLauncher
 
             Dictionary<BTWebSocketMessageType, WebSocketMessageHandler> handlers = new Dictionary<BTWebSocketMessageType, WebSocketMessageHandler>()
             {
-                { BTWebSocketMessageType.Login, new WebSocketMessageHandler_Login() }
+                { BTWebSocketMessageType.Login, new WebSocketMessageHandler_Login() }, 
             };
 
             Console.WriteLine($"received message from id {this.ID}    {e.Data}");
@@ -195,6 +194,9 @@ namespace BlackthornLauncher
         RefetchQuests = 8,
         OpenLink = 9,
         PartialInventoryUpdate = 10,
+        AllMapObjects = 11,
+        UpdateMapObjects = 12,
+        PlayerInfo = 13
     }
     public class WebSocketBaseMessage
     {

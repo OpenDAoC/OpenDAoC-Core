@@ -1,6 +1,9 @@
-﻿using DOL.Database;
+﻿using Blackthorn.GS;
+using DOL.Database;
 using DOL.Database.Attributes;
+using DOL.Events;
 using DOL.GS;
+using DOL.GS.Behaviour;
 using DOL.GS.Scripts.discord;
 using Microsoft.CodeAnalysis.CSharp.Scripting;
 using Microsoft.CodeAnalysis.Scripting;
@@ -12,53 +15,202 @@ using System.Threading.Tasks;
 
 namespace DOL.GS
 {
-    public  class Trigger
+    public  class Trigger 
     {
         public DBTrigger DBTrigger { get; set; }
-        public Trigger(DBTrigger dbtrigger)
+        public List<DBTriggerResult> DBTriggerResults { get; set; }
+        public string DisabledMessage
+        {
+            get;
+            set;
+        }
+        public bool IsDisabled
+        {
+            get
+            {
+                return !string.IsNullOrEmpty(DisabledMessage);
+            }
+        }
+
+        public List<TriggerResult> TriggerResults
+        {
+            get;
+            set;
+        }
+        public Trigger(DBTrigger dbtrigger, List<DBTriggerResult> dbresults)
         {
             this.DBTrigger = dbtrigger;
+            this.DBTriggerResults = dbresults;
         }
 
         public Func<BTPlayer, bool> PlayerPredicate = null;
         public Func<EventArgs, bool> ActionPredicate = null;
+
+
+        static Dictionary<EPlayerAction, Type> ACTIONxTYPE = new Dictionary<EPlayerAction, Type>
+        {
+            { EPlayerAction.UseAbility, typeof(UseAbilityEventArgs) },
+            { EPlayerAction.LevelUp, typeof(LevelUpEventArgs) },
+            { EPlayerAction.InteractWithNPC, typeof(InteractWithEventArgs) },
+            { EPlayerAction.ChangeRegion, typeof(MoveToEventArgs) },
+            { EPlayerAction.ChooseCraftSkill, typeof(ChooseCraftingSkillEventArgs) },
+            { EPlayerAction.CraftItem, typeof(ChooseCraftingSkillEventArgs) }, // Correct this if needed
+            { EPlayerAction.EnhanceItem, typeof(EnhanceEventArgs) },
+            { EPlayerAction.ItemAdded, typeof(ItemAddedArgs) },
+            { EPlayerAction.SalvageItem, typeof(SalvageEventArgs) },
+            { EPlayerAction.UseCommand, typeof(ExecuteCommandEventArgs) },
+            { EPlayerAction.UseItem, typeof(UseItemEventArgs) }
+        };
+
+        public void Load()
+        {
+            if (DBTrigger == null) return;
+            //if (DBTrigger.ObjectId != "455ba920-efa7-40e9-94ab-db7fc8eb9577") return;
+            /*
+            if (string.IsNullOrEmpty(DBTrigger.PlayerPredicate))
+            {
+                WebhookMessage.LogDebug($"Dbtrigger PlayerPredicate is empty {DBTrigger.ObjectId}");
+                return;
+            }*/
+
+            this.TriggerResults = new List<TriggerResult>();
+
+            foreach (var dbtrigger in DBTriggerResults)
+            {
+                TriggerResult trigger = new TriggerResult()
+                {
+                    ResultType = BTUtils.TriggerResultFromString(dbtrigger.Type),
+                    DBTriggerResult = dbtrigger
+                };
+                this.TriggerResults.Add(trigger);
+            }
+
+            try
+            {
+                if (!string.IsNullOrEmpty(DBTrigger.PlayerPredicate))
+                {
+                    PlayerPredicate = CSharpScript.EvaluateAsync<Func<BTPlayer, bool>>(DBTrigger.PlayerPredicate, ScriptOptions.Default.WithReferences(typeof(BTPlayer).Assembly)).Result;
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("playerpred - " + ex.Message);
+               // WebhookMessage.LogError($"Failed to load PlayerPredicate for dbtrigger {DBTrigger.ObjectId}");
+            }
+
+
+            try
+            {
+                if (!string.IsNullOrEmpty(DBTrigger.CustomActionPredicate))
+                {
+                    Type eventArgsType = typeof(EventArgs);
+                    if (ACTIONxTYPE.ContainsKey(BTUtils.PlayerActionFromString(DBTrigger.Type)))
+                    {
+                        eventArgsType = ACTIONxTYPE[BTUtils.PlayerActionFromString(DBTrigger.Type)];
+                    }
+                    else if (string.IsNullOrEmpty(DBTrigger.Target))
+                    {
+                        DisabledMessage = $"Disabled due to missing eventArgsType";
+                        return;
+                    }
+                    //  ActionPredicate = CSharpScript.EvaluateAsync<Func<EventArgs, bool>>(DBTrigger.ActionPredicate, ScriptOptions.Default.WithReferences(typeof(BTPlayer).Assembly)).Result;
+                    // ActionPredicate = CSharpScript.EvaluateAsync(DBTrigger.ActionPredicate, ScriptOptions.Default.WithReferences(typeof(BTPlayer).Assembly)).Result as Func<EventArgs, bool>;
+                    //   Console.WriteLine($"{DBTrigger.ObjectId} load 2");
+
+                    /*
+                    string script = $@"
+                            new Func<EventArgs, bool>(args => 
+                            {{
+                                if (args is UseItemEventArgs useItemArgs)
+                                {{
+                                    var x = useItemArgs;
+                                    Func<UseItemEventArgs, bool> predicate = {DBTrigger.ActionPredicate};
+                                    return predicate(x);
+                                }}
+                                return false;
+                            }})";*/
+                    string script = $@"
+                        new Func<EventArgs, bool>(args => 
+                        {{
+                            ";
+
+                    foreach (var kvp in TriggerManager.ACTIONxTYPE)
+                    {
+                        if (kvp.Key == BTUtils.PlayerActionFromString(this.DBTrigger.Type)) //what?
+                        {
+                            if (string.IsNullOrEmpty(DBTrigger.CustomActionPredicate)) continue;
+
+                            script += $@"
+                            if (args is {kvp.Value.Name} {kvp.Key}Args)
+                            {{
+                                var x = {kvp.Key}Args;
+                                Func<{kvp.Value.Name}, bool> predicate = {DBTrigger.CustomActionPredicate};
+                                return predicate(x);
+                            }}";
+                        }
+                    }
+                    script += $@"
+                        return false;
+                        }})";
+
+                     //  Console.WriteLine(script);
+
+
+
+
+                    var scriptOptions = ScriptOptions.Default
+                        .AddReferences(
+                            typeof(BTPlayer).Assembly,
+                            typeof(UseItemEventArgs).Assembly,
+                            typeof(EventArgs).Assembly)
+                        .AddImports(
+                            "System",
+                            "DOL.Events");
+                    // ActionPredicate = (CSharpScript.EvaluateAsync<Func<UseItemEventArgs, bool>>(DBTrigger.ActionPredicate, ScriptOptions.Default.WithReferences(typeof(BTPlayer).Assembly)).Result) as Func<EventArgs, bool>;
+                    ActionPredicate = (CSharpScript.EvaluateAsync<Func<UseItemEventArgs, bool>>(script, scriptOptions).Result) as Func<EventArgs, bool>;
+
+                    //var adsfa = (CSharpScript.EvaluateAsync(DBTrigger.ActionPredicate, ScriptOptions.Default.WithReferences(typeof(BTPlayer).Assembly)).Result);
+                    // var dda = CSharpScript.EvaluateAsync<Func<UseItemEventArgs, bool>>(DBTrigger.ActionPredicate, ScriptOptions.Default.WithReferences(typeof(BTPlayer).Assembly)).Result;
+
+                    //  Console.WriteLine($"{DBTrigger.ObjectId} load 3");
+
+                    // Console.WriteLine($"{DBTrigger.ObjectId} loaded? {ActionPredicate != null} vvv {dda != null} and adsfa: {adsfa != null}");
+                    /*
+                    Console.WriteLine($"Trigger {DBTrigger.ObjectId}");
+
+                    Console.WriteLine($"{eventArgsType.FullName}");
+                    var delegateType = typeof(Func<,>).MakeGenericType(eventArgsType, typeof(bool));
+                    Console.WriteLine($"Trigger 2{DBTrigger.ObjectId}");
+                    var result = CSharpScript.EvaluateAsync(DBTrigger.ActionPredicate, ScriptOptions.Default.WithReferences(typeof(BTPlayer).Assembly)).Result;
+                    Console.WriteLine($"Trigger 3 {DBTrigger.ObjectId}");
+                    Console.WriteLine(result.GetType().FullName + " <<< mmm");
+
+                    ActionPredicate = result as Delegate != null ? (Func<EventArgs, bool>)result : null;*/
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"actionpred: {DBTrigger.ObjectId} - " + ex.Message);
+                DisabledMessage = $"Something went wrong - {ex.Message}";
+                //    WebhookMessage.LogError($"Failed to load ActionPredicate for dbtrigger {DBTrigger.ObjectId}");
+            }
+        }
+    }
+
+
+    public class TriggerResult
+    {
+        public DBTriggerResult DBTriggerResult
+        {
+            get;
+            set;
+        }
         public ETriggerResult ResultType
         {
             get;
             set;
         }
-        public void Load()
-        {
-            if (DBTrigger == null) return;
-            if (string.IsNullOrEmpty(DBTrigger.PlayerPredicate))
-            {
-                WebhookMessage.LogDebug($"Dbtrigger PlayerPredicate is empty {DBTrigger.ObjectId}");
-                return;
-            }
-
-            ResultType = BTUtils.TriggerResultFromString(DBTrigger.ResultType);
-
-            try
-            {
-                PlayerPredicate = CSharpScript.EvaluateAsync<Func<BTPlayer, bool>>(DBTrigger.PlayerPredicate, ScriptOptions.Default.WithReferences(typeof(BTPlayer).Assembly)).Result;
-            }
-            catch (Exception ex)
-            {
-                WebhookMessage.LogError($"Failed to load PlayerPredicate for dbtrigger {DBTrigger.ObjectId}");
-            }
-
-
-            try
-            {
-                ActionPredicate = CSharpScript.EvaluateAsync<Func<EventArgs, bool>>(DBTrigger.ActionPredicate, ScriptOptions.Default.WithReferences(typeof(BTPlayer).Assembly)).Result;
-            }
-            catch (Exception ex)
-            {
-                WebhookMessage.LogError($"Failed to load ActionPredicate for dbtrigger {DBTrigger.ObjectId}");
-            }
-        }
     }
-
     public enum ETriggerResult : int
     {
         [StringValue("None")]
@@ -69,6 +221,22 @@ namespace DOL.GS
 
         [StringValue("GiveQuest")]
         GiveQuest = 2,
+
+        [StringValue("GiveRealmPoints")]
+        GiveRealmPoints = 3,
+        [StringValue("GiveBountyPoints")]
+        GiveBountyPoints = 4,
+        [StringValue("GiveExperience")]
+        GiveExperience = 5,
+
+        [StringValue("DestroyItem")]
+        DestroyItem = 6,
+
+        [StringValue("MoveItem")]
+        MoveItem = 7,
+
+        [StringValue("AdvanceQuestStep")]
+        AdvanceQuestStep = 8,
 
     }
 }

@@ -1,0 +1,119 @@
+trigger
+
+
+
+
+triggers
+to solve:
+	Give player quest when Player hits 5
+		OwnerType = "global_player"
+		TriggerOwner = null
+		RequirementType = 'LevelUp'
+		Requirement = 'player => player.Level == 5'
+		ResultType = 'GiveQuest'
+		ResultData = '3'
+		
+	Give player quest when player enters area 
+		TriggerOwnerID = null
+		RequirementType = 'EnterArea'
+		Requirement = '{AreaID: 'sdafsdfasd'}'
+		ResultType = 'GiveQuest'
+		ResultData = '{QuestID: 3}'
+		
+	Progress quest step when player gives an item to an npc
+		TriggerOwnerID = 'specific_npc_id'
+		RequirementType = 'ReceiveItem'
+		Requirement = '{Name: 'package'}'
+		ResultType = 'ProgressQuestStep'
+		ResultData = '{StepID: 43}'
+
+	Send player a message when they are in Thidranki and hit Level 36
+		TriggerOwnerID = null
+		TriggerRequirement = '{equals: { 'RegionID': thidranki_region_id}}'
+		RequirementType = 'LevelUp'
+		Requirement = '{equals: Level: 36}'
+		ResultType = 'SendMessage'
+		ResultData = '{ChatType: 'advice', Message: 'Dude next time u die u r being kicked out of here!'}'
+
+	
+	Give a player an item when they click [dialog] on an npc
+		TriggerOwnerID = 'specific_npc_id'
+		RequirementType = 'WhisperReceive'
+		Requirement = '{equals: { 'dialog' }}'
+		ResultType = 'GiveItem'
+		ResultData = '{item_idnb, count}'
+		
+
+	Give a player an item when they click [dialog] on an npc
+		TriggerOwnerID = 'specific_npc_id'
+		RequirementType = 'WhisperReceive'
+		Requirement = '{equals: { 'dialog' }}'
+		ResultType = 'GiveItem'
+		ResultData = '{item_idnb, count}'
+		
+
+
+--------------------NEW USING PREDICATE SYSTEM----------
+
+	Start Timer When Player Uses Item
+		OwnerType = "all_players"
+		Type = "UseItem"
+		OwnerID = 'sucker_item'
+		PlayerPredicate = 'player => player.TargetObject.Name == 'orb''
+		ActionPredicate = 'item => item.Id_nb == 'soul_sucker''
+		ResultType = 'StartTimer'
+		ResultData = "{Name: 'Suck', Key: 'Suck', Duration: 5}"
+		
+	Progress Quest On Timer Ends
+		OwnerType = "all_players"
+		Type = "TimerSucceeds"
+		OwnerID = 'sucker_item'
+		PlayerPredicate = null
+		ActionPredicate = 'timer => timer.Key == 'Suck'"
+		ResultType = 'ProgressQuestStep'
+		ResultData = '{StepID: 43}'
+
+
+
+
+	50% chance on kill mob
+		OwnerType = "all_players"
+		Type = "KillMob"
+		OwnerID = 'sucker_item'
+		PlayerPredicate = null
+		ActionPredicate = 'mob => mob.Name == 'dog'"
+		ResultType = 'Roll100'
+		ResultData = 'SuckerItemRoll'
+
+	Give RP on roll 10
+		OwnerType = "all_players"
+		Type = "Roll100"
+		OwnerID = null
+		PlayerPredicate = null
+		ActionPredicate = 'roll <= 10'
+		ResultType = 'GiveRP'
+		ResultData = '500'
+		
+	Die roll over 10
+		OwnerType = "all_players"
+		Type = "Roll100"
+		OwnerID = null
+		PlayerPredicate = null
+		ActionPredicate = 'roll > 10'
+		ResultType = 'Die'
+
+
+
+	Progress step & also destroy item on use orb
+		OwnerType = "all_players"
+		Type = "UseItem"
+		OwnerID = 'sucker_item'
+		PlayerPredicate = null
+		ActionPredicate = 'item => item.Key == 'orb''
+		Results
+			Type = ProgressQuestStep, Data = {StepID: 43}
+			Type = SendMessage, Data { Type: 'Advice' }
+			Type = DestroyItem, Data { Slot: 10000 }
+
+		ResultType = 'ProgressQuestStep'
+		ResultData = '{StepID: 43}'

@@ -45,6 +45,11 @@ namespace DOL.GS.PacketHandler
 			if (player == null)
 				return;
 
+			if (player is BTPlayer btp)
+			{
+				//this is so ugly, but saves so much time:)
+				btp.WebSocket.SendPlayerInfo();
+			}
 			using (GSTCPPacketOut pak = new GSTCPPacketOut(GetPacketCode(eServerPackets.VariousUpdate)))
 			{
 				pak.WriteByte(0x03); //subcode

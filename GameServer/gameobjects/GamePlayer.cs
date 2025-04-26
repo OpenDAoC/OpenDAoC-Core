@@ -12238,7 +12238,7 @@ namespace DOL.GS
                 if (dbDQRQ != null)
                 {
                     List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == dbDQRQ.ID).ToList();
-                    DQRewardQ dqrq = new DQRewardQ(this, steps, dbDQRQ, quest);
+                    DQRewardQ dqrq = new DQRewardQ(this, steps, null, dbDQRQ, quest);
 
                     if (quest.Step > 0)
                     {
@@ -12450,7 +12450,7 @@ namespace DOL.GS
                         CharacterXRewardQuest charQuest = DQRewardQ.GetCharacterQuest(this, quest.ID, true);
                         List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == quest.ID).ToList();
                         Console.WriteLine($"Accepted quest, has {steps.Count} steps for quest ID {quest.ID}");
-                        var dq = new DQRewardQ(this, steps, quest, charQuest);
+                        var dq = new DQRewardQ(this, steps, null, quest, charQuest);
                         dq.Step = 1;
                         this.AddQuest(dq);
                 

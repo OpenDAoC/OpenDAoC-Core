@@ -21,10 +21,10 @@ using System.Runtime;
 using log4net.Core;
 using DOL.GS.PropertyCalc;
 using System.Collections.Concurrent;
-using DOL.GS.Commands;
-using DOL.GS.Blackhtorn;
+using DOL.GS.Commands; 
 using DOL.GS.Scripts.discord;
 using System.Text.RegularExpressions;
+using Blackthorn.GS;
 
 namespace DOL.GS
 {
@@ -65,7 +65,10 @@ namespace DOL.GS
         ChangeRegion = 10,
 
         [StringValue("LevelUp")]
-        LevelUp = 11
+        LevelUp = 11,
+
+        [StringValue("UseItem")]
+        UseItem = 12
     }
     public enum BTPlayerType : int
     {
@@ -154,6 +157,168 @@ namespace DOL.GS
             base.Debug(msg);
         }
 
+        //Info sent to the launcher
+        public object GetBTPlayerInfo()
+        {
+            return new
+            {
+                level = Level,
+                realm = (int)Realm,
+                craftSkillType = (int)CraftingPrimarySkill,
+                craftSkill = CraftingMgr.GetSkillFriendlyName(CraftingPrimarySkill),
+                craftSkillValue = GetCraftingSkillValue(CraftingPrimarySkill),
+                metalworking = GetCraftingSkillValue(eCraftingSkill.MetalWorking),
+                clothworking = GetCraftingSkillValue(eCraftingSkill.ClothWorking),
+                woodworking = GetCraftingSkillValue(eCraftingSkill.WoodWorking),
+                craftSkills = CraftingSkills,
+                zoneId = CurrentZone.ID,
+            };
+        }
+
+        static List<BTUIMapMarker> STATIC_MARKERS = new()
+        {
+            new BTUIMapMarker()
+            {
+                id = $"town_cotswold",
+                name = $"Cotswold Village",
+                type = EMapMarkerType.Town.GetStringValue(),
+                x =10588,
+                y = 28560,
+                z = 2280,
+                zoneId = 0,
+                metadata = new
+                {
+                    townInfluence = 300
+                }
+            }
+        };
+        public List<BTUIMapMarker> GetMapMarkers()
+        {
+            List<BTUIMapMarker> markers = new List<BTUIMapMarker>();
+            markers.AddRange(STATIC_MARKERS);
+
+            // Data driven reward quests 
+            lock (_dataQuestsLock)
+            {
+                //available quests, currently broken
+
+                var questsWhichCanBeAccepted = GameObject.DQRewardCache.Where(A => A.EndTime.Year == 1 || DateTime.UtcNow < A.EndTime).ToList();
+                Console.WriteLine($"GameObject.AllRewardQuests {GameObject.AllRewardQuests.Count}");
+                foreach (DQRewardQ quest in GameObject.AllRewardQuests)
+                {
+                    /*
+                    if (quest.CheckQuestQualification(this))
+                    {
+                        if (quest.StartObject == null)
+                        {
+                            quest.StartObject = WorldMgr.GetNPCByInternalID(quest.DBDataQuest.StartObjectID);
+                        }
+                        if (quest.StartObject == null)
+                        {
+                            log.Info($"quest.startObject still null? {quest.DBDataQuest.ID}, objId: {quest.DBDataQuest.StartObjectID}");
+                            continue;
+                        }
+                        markers.Add(new BTUIMapMarker()
+                        {
+                            id = $"quest_{quest.ID}",
+                            name = $"{quest.Name}",
+                            type = EMapMarkerType.QuestAccept.GetStringValue(),
+                            x = quest.StartObject.X - (quest.StartObject.CurrentZone.XOffset),
+                            y = quest.StartObject.Y - (quest.StartObject.CurrentZone.YOffset),
+                            z = quest.StartObject.Z,
+                            zoneId = quest.StartObject.CurrentZone.ID
+                        });
+                        Console.WriteLine($"Quest to accept!");
+                    }*/
+                }
+                //current quests
+                foreach (var quest in QuestList.Keys.Where(a => a is DQRewardQ).Select(a =>  a as  DQRewardQ))
+                {
+                    Console.WriteLine($"woop quest");
+                    if (quest.CurrentGoal == null)
+                    {
+                        log.Info($"Quest {quest.DBDataQuest.ID} has no currentgoal for player {Name}");
+                        continue;
+                    }
+
+                    foreach (var step in quest.Goals)
+                    {
+                        foreach (var trigger in step.Triggers)
+                        {
+
+                        }
+                    }
+                    Console.WriteLine($"Quesat has {quest.CurrentGoal.Triggers.Count} triggers");
+                    /*
+                    foreach (Trigger trigger in quest.CurrentGoal.Triggers)
+                    {
+                        if (trigger.DBTrigger.Type == EPlayerAction.KillMob.GetStringValue())
+                        {
+                            string cacheKey = $"mapmarkers_{trigger.DBTrigger.Target}"; 
+                            Console.WriteLine($"Cachekey {cacheKey}");
+                            List<BTUIMapMarker> cachedMarkers = BTCache.Get<List<BTUIMapMarker>>(cacheKey);
+                            if (cachedMarkers == null)
+                            { 
+                                var npcs = WorldMgr.GetNPCsByName(trigger.DBTrigger.Target);
+                                List<BTUIMapMarker> npcMarkers = npcs.Select(npc => new BTUIMapMarker()
+                                {
+                                    id = $"quest_step_goal_{quest.CurrentGoal.DBStepID}",
+                                    name = $"{quest.CurrentGoal.Description}",
+                                    type = EMapMarkerType.QuestStepGoal.GetStringValue(),
+                                    x = npc.X - (npc.CurrentZone.XOffset),
+                                    y = npc.Y - (npc.CurrentZone.YOffset),
+                                    z = npc.Z,
+                                    zoneId = npc.CurrentZone.ID,
+                                }).ToList();
+                                BTCache.Set(cacheKey, () => npcMarkers, 600);
+                                cachedMarkers = npcMarkers;
+
+                            }
+                            Console.WriteLine($"npcMarkers {cachedMarkers.Count} for {trigger.DBTrigger.Target}");
+                            if (trigger.DBTrigger.Target == "rock imp")
+                            {
+                                foreach (var market in cachedMarkers)
+                                {
+                                    Console.WriteLine($"Markr {market.zoneId} - {market.x}, {market.y} id: {market.id}");
+                                }
+                            }
+                            Console.WriteLine($"cachedMarkers {cachedMarkers.Count} for {quest.Name}");
+                            markers.AddRange(cachedMarkers);
+                        }
+
+                    } */
+                }
+            }
+            Console.WriteLine($"Got {markers.Count} markers");
+            List<GameNPC> trash = new List<GameNPC>();
+            foreach (GameNPC npc in GetNPCsInRadius(60000))
+            {
+                if (npc.Name.Contains("Glasan")) //npc.IsNamed || (markers.Count < 10 && !trash.Exists(b => b.GetDistanceTo(npc) < 5000)))
+                {
+                    Console.WriteLine($"MArker {npc.Name}");
+                    if (markers.Count == 0)
+                    {
+                        Console.WriteLine($"test: {npc.CurrentZone.XOffset * npc.CurrentZone.Width}, npc.CurrentZone.XOffset: {npc.CurrentZone.XOffset}, width: {npc.CurrentZone.Width}");
+
+                    } 
+                    trash.Add(npc);
+
+                    markers.Add(new BTUIMapMarker()
+                    {
+                        id = $"boss_{npc.InternalID}",
+                        name = npc.Name,
+                        type = EMapMarkerType.Boss.GetStringValue(),
+                        x = npc.X - (npc.CurrentZone.XOffset),
+                        y = npc.Y - (npc.CurrentZone.YOffset),
+                        z = npc.Z,
+                        zoneId = npc.CurrentZone.ID
+                    });
+                }
+            }
+         //   Console.WriteLine($"Marker at {markers[markers.Count - 1].x}, {markers[markers.Count - 1].y}, {markers[markers.Count - 1].z}");
+            return markers;
+        }
+
         public override bool MoveTo(ushort regionID, int x, int y, int z, ushort heading)
         {
             if (base.MoveTo(regionID, x, y, z, heading))
@@ -162,6 +327,31 @@ namespace DOL.GS
                 return true;
             }
             return false;
+        }
+
+        // this is for the BT Launcher Map, this is updated every 2-3s by the launcher, then we check below if it has been updated in the last 5s, if so we send the players position to the launcher!
+        public long LastTrackPositionChangeTime = 0;
+        public void HandlePlayerPositionChange()
+        {
+            //Console.WriteLine($"HandlePlayerPositionChange {GameLoop.GameLoopTime}");
+            if (GameLoop.GameLoopTime >= LastTrackPositionChangeTime - 5000)
+            {
+                List<BTUIMapMarker> markers = new List<BTUIMapMarker>();
+                markers.Add(new BTUIMapMarker()
+                {
+                    id = $"main_player",
+                    name = this.Name,
+                    type = EMapMarkerType.MainPlayer.GetStringValue(),
+                    x = X - (CurrentZone.XOffset),
+                    y = Y - (CurrentZone.YOffset),
+                    z = Z,
+                    zoneId = CurrentZone.ID
+                });
+
+                WebSocket.SendUpdateMapObjects(markers);
+                //Console.WriteLine($"Sending {markers.Count} dynamic markers");
+
+            }
         }
 
         //public event EventHandler<CraftItemEventArgs> OnItemCrafted;
@@ -179,27 +369,130 @@ namespace DOL.GS
         public void OnDoAction(EPlayerAction action, EventArgs eventArgs)
         {
             if (TriggerManager.Triggers == null) return;
-            List<Trigger> triggers = TriggerManager.Triggers.Where(a => a.DBTrigger.Type == action.GetStringValue() && a.DBTrigger.OwnerType == "all_players").ToList();
+           // Console.WriteLine($"Do action {action}");
+
+            List<int> questIds = QuestList.Keys.Where(a => a is DQRewardQ).Select(a => (a as DQRewardQ).ID).ToList();
+
+            List<Trigger> triggers = TriggerManager.Triggers.Where(a => a.DBTrigger.Type == action.GetStringValue() &&
+            (a.DBTrigger.OwnerType == "all_players")).ToList();
+            //maybe dont recreate these lists every time..  
+            foreach (var trigger in TriggerManager.Triggers.Where(a => a.DBTrigger.OwnerType == "quest_step" && a.DBTrigger.Type == action.GetStringValue()))
+            {
+               // Console.WriteLine($"Trigger {trigger.DBTrigger.OwnerID}");
+                int triggerOwnerId = 0;
+                if (int.TryParse(trigger.DBTrigger.OwnerID, out triggerOwnerId))
+                {
+                    triggers.Add(trigger);
+                }
+            }
             //Console.WriteLine($"{action.GetStringValue()} has {triggers.Count} triggers to doo");
             foreach (Trigger trigger in triggers)
             {
+              //  if (trigger.DBTrigger.ObjectId != "455ba920-efa7-40e9-94ab-db7fc8eb9577") continue;
+                if (trigger.IsDisabled) {
+                     log.Info($"Trigger {trigger.DBTrigger.ObjectId} is disabled - {trigger.DisabledMessage}");
+                    continue;
+                }
+                if (trigger.TriggerResults == null) continue;
+
                 bool playerPredicateValid = trigger.PlayerPredicate == null || trigger.PlayerPredicate(this);
                 bool actionPredicateValid = trigger.ActionPredicate == null || trigger.ActionPredicate(eventArgs);
 
+                if (trigger.ActionPredicate != null)
+                {
+                    //Console.WriteLine(trigger.DBTrigger.ObjectId + ": got actionpred " + trigger.ActionPredicate.ToString());
+                    //Console.WriteLine($"Its {trigger.DBTrigger.CustomActionPredicate}");
+                } else
+                {
+                    Console.WriteLine($"No action pred for " + trigger.DBTrigger.ObjectId);
+                }
+                //Console.WriteLine($"Do action valid: {actionPredicateValid}");
                 if (playerPredicateValid && actionPredicateValid)
                 {
-                    switch (trigger.ResultType)
+                    //Console.WriteLine($"Do action {action} 3 valid, firing results");
+                    foreach (TriggerResult triggerResult in trigger.TriggerResults) 
                     {
-                        case ETriggerResult.GiveQuest:
-                            try
-                            {
-                                GiveQuest(int.Parse(trigger.DBTrigger.ResultData));
-                            }
-                            catch (Exception e)
-                            {
-                                WebhookMessage.LogError($"Something went wrong giving quest {trigger.DBTrigger.ResultData}");
-                            }
-                            break;
+                        switch (triggerResult.ResultType)
+                        {
+                            case ETriggerResult.GiveQuest:
+                                try
+                                {
+                                    GiveQuest(int.Parse(triggerResult.DBTriggerResult.Data));
+                                }
+                                catch (Exception e)
+                                {
+                                    WebhookMessage.LogError($"Something went wrong giving quest {triggerResult.DBTriggerResult.Data}");
+                                }
+                                break;
+                            case ETriggerResult.GiveRealmPoints:
+                                try
+                                {
+                                    GainRealmPoints(int.Parse(triggerResult.DBTriggerResult.Data), false);
+                                    this.Out.SendMessage($"sdaf", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+                                }
+                                catch (Exception e)
+                                {
+                                    WebhookMessage.LogError($"Something went wrong giving rp {triggerResult.DBTriggerResult.Data}");
+                                }
+                                break;
+                            case ETriggerResult.DestroyItem:
+                                try
+                                {
+                                    if (string.IsNullOrEmpty(triggerResult.DBTriggerResult.Data))
+                                    {
+
+                                        log.Error($"{trigger.DBTrigger.ObjectId} trigger has no item to move in trigger DestroyItem");
+                                        continue;
+                                    }
+                                    var item = Inventory.GetFirstItemByID(triggerResult.DBTriggerResult.Data, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+                                    if (item == null)
+                                    {
+                                        log.Error($"Missing item in inventory to destroy for trigger {trigger.DBTrigger.ObjectId}..");
+                                    } else
+                                    {
+                                        Inventory.RemoveItem(item);
+                                    }
+                                }
+                                catch (Exception e)
+                                {
+                                    WebhookMessage.LogError($"Something went wrong giving rp {triggerResult.DBTriggerResult.Data}");
+                                }
+                                break;
+                            case ETriggerResult.AdvanceQuestStep:
+                                try
+                                {
+                                    if (string.IsNullOrEmpty(triggerResult.DBTriggerResult.Data))
+                                    {
+                                        log.Error($"{trigger.DBTrigger.ObjectId} trigger has no queststep data");
+                                        continue;
+                                    }
+
+                                    int questStepID = 0;
+                                    if (!int.TryParse(triggerResult.DBTriggerResult.Data, out questStepID))
+                                    {
+                                        log.Error($"{trigger.DBTrigger.ObjectId} has invalid questStepId");
+                                        Out.SendMessage($"A problem occured parsing the trigger, triggerId: {trigger.DBTrigger.ObjectId}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                                        continue;
+                                    }
+                                    List<DQRewardQ> quests = this.QuestList.Keys.Where(A => A is DQRewardQ).Select(a => a as DQRewardQ).ToList();
+                                    foreach (DQRewardQ quest in quests)
+                                    {
+                                        if (quest.Goals.Exists(A => A.DBStepID == questStepID))
+                                        {
+                                            quest.AdvanceQuestStep(null);
+                                            log.Info($"Trigger {trigger.DBTrigger.ObjectId} advanced quest step for {Name}");
+                                        }
+                                    }
+                                }
+                                catch (Exception e)
+                                {
+                                    WebhookMessage.LogError($"Something went wrong adnvancing quest step  {triggerResult.DBTriggerResult.Data}");
+                                }
+                                break;
+                            default:
+                                log.Error($"Unsupported resulttype {triggerResult.ResultType}");
+                                break;
+                        }
                     }
                 } else
                 {
@@ -239,7 +532,21 @@ namespace DOL.GS
                     break;
             }
         }
-        
+
+        public override void UseSlot(int slot, int type)
+        {
+            base.UseSlot(slot, type);
+
+            lock (Inventory.Lock)
+            {
+                DbInventoryItem useItem = Inventory.GetItem((eInventorySlot)slot);
+
+                if (useItem != null)
+                {
+                    OnDoAction(EPlayerAction.UseItem, new UseItemEventArgs(useItem));
+                }
+            }
+        }
         public override void Notify(DOLEvent e, object sender, EventArgs args)
         {
             base.Notify(e, sender, args);
@@ -327,7 +634,7 @@ namespace DOL.GS
             CharacterXRewardQuest charQuest = DQRewardQ.GetCharacterQuest(this, questId, true);
             List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == questId).ToList();
             Console.WriteLine($"Accepted quest, has {steps.Count} steps for quest ID {questId}");
-            DQRewardQ dq = new DQRewardQ(this, steps, dbQuest, charQuest);
+            DQRewardQ dq = new DQRewardQ(this, steps, null, dbQuest, charQuest);
             dq.Step = 1;
             this.AddQuest(dq);
             if (!isSilent)

@@ -1267,6 +1267,13 @@ namespace DOL.GS
             get { return m_dqRewardQStepsCache; }
         }
 
+
+		//this whole system is so bad. we should move this to a questmanager or something
+		public static List<DQRewardQ> AllRewardQuests
+		{
+			get;
+			set;
+		} = new List<DQRewardQ>();
         /// <summary>
         /// Load any data driven quests for this object
         /// </summary>
@@ -1283,16 +1290,31 @@ namespace DOL.GS
             {
 				if (!string.IsNullOrEmpty(InternalID) && m_dqRewardQCache.ContainsKey(InternalID))
 				{
+					Console.WriteLine($"Loading DQs, has {m_dqRewardQCache[this.InternalID].Count} quests");
 					foreach (DBRewardQuest quest in m_dqRewardQCache[this.InternalID])
 					{
 						if (quest.StartObjectID == Name || quest.StartObjectID == InternalID)
 						{
 							List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == quest.ID).ToList();
 							DQRewardQ dq = new DQRewardQ(quest, steps, this);
-							AddDQRewardq(dq);
+							DataQuestManager.Quests.AddOrUpdate(quest.ID, key => dq, (key, existingQuest) => dq);
 
-							// if a player forced the reload report any errors
-							if (player != null && dq.LastErrorText != "")
+                            AddDQRewardq(dq);
+							AllRewardQuests.Add(dq);
+                            /*
+										 * 
+						unLock.AddOrUpdate(
+							this.GuildName,
+							_ => new HashSet<UnlockTeleporter> { this as UnlockTeleporter },
+							(key, existingSet) =>
+							{
+								existingSet.Add(this as UnlockTeleporter);
+								return existingSet;
+							}
+						);
+							*/
+                            // if a player forced the reload report any errors
+                            if (player != null && dq.LastErrorText != "")
 							{
 								ChatUtil.SendErrorMessage(player, dq.LastErrorText);
 							}
@@ -1325,7 +1347,7 @@ namespace DOL.GS
             catch
             {
             }*/
-        }
+                        }
 
         public void AddDQRewardq(DQRewardQ quest)
         {

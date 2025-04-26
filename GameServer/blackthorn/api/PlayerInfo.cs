@@ -39,19 +39,8 @@ namespace DOL.GS
                 });
                 return;
             }
-           
-            await c.Response.WriteAsJsonAsync(new
-            {
-                level = player.Level,
-                realm = (int)player.Realm,
-                craftSkillType = (int)player.CraftingPrimarySkill,
-                craftSkill = CraftingMgr.GetSkillFriendlyName(player.CraftingPrimarySkill),
-                craftSkillValue = player.GetCraftingSkillValue(player.CraftingPrimarySkill),
-                metalworking = player.GetCraftingSkillValue(eCraftingSkill.MetalWorking),
-                clothworking = player.GetCraftingSkillValue(eCraftingSkill.ClothWorking),
-                woodworking = player.GetCraftingSkillValue(eCraftingSkill.WoodWorking),
-                craftSkills = player.CraftingSkills,
-            });
+
+            await c.Response.WriteAsJsonAsync(player.GetBTPlayerInfo());
         }
     }
 }

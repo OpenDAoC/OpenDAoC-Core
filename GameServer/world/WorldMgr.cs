@@ -789,6 +789,29 @@ namespace DOL.GS
                 .SelectMany(objs => objs).OfTypeAndToArray(objectType);
         }
 
+		public static GameObject GetObjectsByInternalID(string id)
+		{
+			foreach (Region region in m_regions.Values)
+			{
+				foreach (GameObject obj in region.Objects)
+				{
+					if (id == obj.InternalID) return obj;
+				}
+			}
+			return null;
+        }
+        public static GameNPC GetNPCByInternalID(string id)
+        {
+            foreach (Region region in m_regions.Values)
+            {
+                foreach (GameObject obj in region.Objects)
+                {
+                    if (obj is GameNPC && id == obj.InternalID) return obj as GameNPC;
+                }
+            }
+            return null;
+        }
+
         /// <summary>
         /// Searches for all NPCs with the given name, from a specific region and realm
         /// </summary>

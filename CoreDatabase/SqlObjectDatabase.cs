@@ -547,7 +547,7 @@ namespace DOL.Database
         #endregion
 
 
-        public static bool DISABLE_PREPARED_STATEMENTS = false;
+        public static bool DISABLE_PREPARED_STATEMENTS = true;
         #region Table Implementation
         /// <summary>
         /// Check for Table Existence, Create or Alter accordingly
@@ -735,7 +735,7 @@ namespace DOL.Database
                                 cmd.Prepare();
                             }
 
-                            using (var reader = cmd.ExecuteReader())
+                            using ( var reader = cmd.ExecuteReader())
                             {
                                 try
                                 {

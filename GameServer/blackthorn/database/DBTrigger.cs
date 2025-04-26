@@ -37,12 +37,26 @@ namespace DOL.Database
             set;
         }
 
+        [DataElement(AllowDbNull = true)]
+        public string OwnerID
+        {
+            get;
+            set;
+        }
+
         [DataElement(AllowDbNull = false )]
         public string Type
         {
             get;
             set;
         }
+        [DataElement(AllowDbNull = false)]
+        public string Target
+        {
+            get;
+            set;
+        }
+
 
         [DataElement(AllowDbNull = true)]
         public string PlayerPredicate
@@ -52,24 +66,18 @@ namespace DOL.Database
         }
 
         [DataElement(AllowDbNull = true)]
-        public string ActionPredicate
+        public string CustomActionPredicate
         {
             get;
             set;
         }
-
+         
         [DataElement(AllowDbNull = true)]
-        public string ResultType
+        public string Metadata
         {
             get;
             set;
         }
-        [DataElement(AllowDbNull = true)]
-        public string ResultData
-        {
-            get;
-            set;
-        } 
         [ScriptLoadedEvent]
         public static void OnScriptCompiled(DOLEvent e, object sender, EventArgs args)
         {
