@@ -366,6 +366,11 @@ namespace DOL.GS
 //                    allDbSteps.Clear();
                     QuestGen questGen = new QuestGen(levelrange, allDbSteps);
                     questGen.Region = region;
+
+                    if (questGen.QuestGiver != null)
+                    {
+                        newQuestRegionIds.Add(questGen.QuestGiver.Region);
+                    }
                     DBRewardQuest newDbQuest = await questGen.Generate(potentialStepEnemies, regionPotentialGiversNPCs);
                     if (newDbQuest != null)
                     {

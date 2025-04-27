@@ -53,6 +53,11 @@ namespace Blackthorn.GS
         public List<DBRewardQuestStep> AllDbSteps = null;
         public DbMob FirstStepTarget = null;
 
+        public DbMob QuestGiver
+        {
+            get;
+            set;
+        }
         public virtual async Task<DBRewardQuest> Generate(List<DbMob> potentialStepEnemies, List<DbMob> regionPotentialGiversNPCs)
         { 
             if (allZonePoints == null)
@@ -103,7 +108,6 @@ namespace Blackthorn.GS
                 return null;
             }
              
-            DbMob questGiver = null;
             var dbRegion = allDbRegions.Where(a => a.RegionID == Region.ID).FirstOrDefault();
             if (dbRegion == null)
             {
@@ -116,9 +120,9 @@ namespace Blackthorn.GS
                 case false:
                     for (int distance = 20000; distance <= 100000; distance += 10000)
                     {
-                        questGiver = FindNormalQuestGiver(distance, MinLevel, MaxLevel, allZonePoints, FirstStepTarget, regionPotentialGiversNPCs, allDbQuests);
+                        QuestGiver = FindNormalQuestGiver(distance, MinLevel, MaxLevel, allZonePoints, FirstStepTarget, regionPotentialGiversNPCs, allDbQuests);
 
-                        if (questGiver != null) break;
+                        if (QuestGiver != null) break;
                     }
                     break;
                 case true:
@@ -126,17 +130,18 @@ namespace Blackthorn.GS
                     Debug($"grabbing dungeon for {Region.ID}");
                     for (int maxDungeonDistance = 20000; maxDungeonDistance <= 100000; maxDungeonDistance += 10000)
                     {
-                        questGiver = FindDungeonQuestGiver(maxDungeonDistance, MinLevel, MaxLevel, allZonePoints, FirstStepTarget, allDbQuests);
-                        if (questGiver != null) break;
+                        QuestGiver = FindDungeonQuestGiver(maxDungeonDistance, MinLevel, MaxLevel, allZonePoints, FirstStepTarget, allDbQuests);
+                        if (QuestGiver != null) break;
                     }
                     break;
             }
-            if (questGiver == null)
+            if (QuestGiver == null)
             {
                 //Error($"No quest giverff in {zone.ID} {region.Description}");
                 return null;
             }
-            DbZone questGiverZone = GetZone(questGiver.Region, questGiver.X, questGiver.Y);
+            QuestGiver = QuestGiver;
+            DbZone questGiverZone = GetZone(QuestGiver.Region, QuestGiver.X, QuestGiver.Y);
             if (questGiverZone == null)
             {
                 return null;
@@ -151,7 +156,7 @@ namespace Blackthorn.GS
             DBRewardQuest dbQuest = new DBRewardQuest()
             {
                 Name = "newnameneeded",
-                StartObjectID = questGiver.ObjectId,
+                StartObjectID = QuestGiver.ObjectId,
                 Summary = "summary",
                 MaxCount = 1,
                 MinLevel = MinLevel,
@@ -169,17 +174,17 @@ namespace Blackthorn.GS
                 Metadata = new QuestMetadata()
                 {
                     ZoneID = killTargetZone.ZoneID,
-                    Realm = (byte)questGiver.Realm,
-                    GiverName = questGiver.Name,
+                    Realm = (byte)QuestGiver.Realm,
+                    GiverName = QuestGiver.Name,
                     GiverZone = questGiverZone.Name,
 
                 },
             };
             string questName = "unknown quest";
-            string race = ((eRace)questGiver.Race).ToString();
+            string race = ((eRace)QuestGiver.Race).ToString();
             for (int i = 1; i <= 20; i++)
             {
-                var questInfo = await GetQuestInfo(questGiver.Name, questGiverZone.Name, race, FirstStepTarget.Name, steps[0].DBStep.RepeatNo);
+                var questInfo = await GetQuestInfo(QuestGiver.Name, questGiverZone.Name, race, FirstStepTarget.Name, steps[0].DBStep.RepeatNo);
                 if (questInfo == null)
                 {
                     Console.WriteLine($"noooo :(");
@@ -235,7 +240,7 @@ namespace Blackthorn.GS
 
             //  Debug("Story " + dbQuest.StoryText);
 
-            int insertedQuestId = SaveQuestIntoDB(dbQuest, questGiver, steps.Select(A => A.DBStep).ToList());
+            int insertedQuestId = SaveQuestIntoDB(dbQuest, QuestGiver, steps.Select(A => A.DBStep).ToList());
             if (insertedQuestId == 0)
             {
                 Error($"Failed to insert quest into db");
