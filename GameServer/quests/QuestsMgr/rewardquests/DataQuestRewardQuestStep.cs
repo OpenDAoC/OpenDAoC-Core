@@ -335,7 +335,9 @@ namespace DOL.GS.Quests
             set
             {
                 if (m_quest.QuestPlayer == null)
+                {
                     m_current = value;
+                }
                 else
                 {
                     m_quest.SetDQCustomProperty(String.Format("step{0}Current", DBStepID), value.ToString());

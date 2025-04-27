@@ -477,8 +477,9 @@ namespace DOL.GS
                                     List<DQRewardQ> quests = this.QuestList.Keys.Where(A => A is DQRewardQ).Select(a => a as DQRewardQ).ToList();
                                     foreach (DQRewardQ quest in quests)
                                     {
-                                        if (quest.Goals.Exists(A => A.DBStepID == questStepID))
+                                        if (quest.CurrentGoal?.DBStepID == questStepID)
                                         {
+
                                             quest.AdvanceQuestStep(null);
                                             log.Info($"Trigger {trigger.DBTrigger.ObjectId} advanced quest step for {Name}");
                                         }

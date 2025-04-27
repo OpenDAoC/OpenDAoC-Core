@@ -297,8 +297,8 @@ namespace DOL.GS.Quests
                 m_startObject = sourceObject;
             }
 
-            ParseQuestData(questingPlayer, steps);
             ParseDQCustomProperties();
+            ParseQuestData(questingPlayer, steps);
 
 
             var firstUncompleteStep = Goals.OrderBy(A => A.GoalIndex).Where(A => A.Current < A.Target).FirstOrDefault();
@@ -396,7 +396,6 @@ namespace DOL.GS.Quests
                     goal.YOffset = step.YOffset;
                     goal.ZoneID = step.ZoneID;
 
-                    Console.WriteLine($"There are {TriggerManager.Triggers.Count} steps");
 
                     goal.Triggers = TriggerManager.Triggers.Where(a => a.DBTrigger.OwnerType == "quest_step" && a.DBTrigger.OwnerID == goal.DBStepID.ToString()).ToList();
                     goal.MapMarkers = new List<BTUIMapMarker>();
@@ -406,7 +405,6 @@ namespace DOL.GS.Quests
                         if (trigger.DBTrigger.Type == EPlayerAction.KillMob.GetStringValue())
                         {
                             string cacheKey = $"mapmarkers_{trigger.DBTrigger.Target},{step.ID}";
-                            Console.WriteLine($"Cachekey {cacheKey}");
                             List<BTUIMapMarker> cachedMarkers = BTCache.Get<List<BTUIMapMarker>>(cacheKey);
                             if (cachedMarkers == null)
                             {
@@ -425,15 +423,6 @@ namespace DOL.GS.Quests
                                 cachedMarkers = npcMarkers; 
 
                             }
-                            Console.WriteLine($"npcMarkers {cachedMarkers.Count} for {trigger.DBTrigger.Target}");
-                            if (trigger.DBTrigger.Target == "rock imp")
-                            {
-                                foreach (var market in cachedMarkers)
-                                {
-                                    Console.WriteLine($"Markr {market.zoneId} - {market.x}, {market.y} id: {market.id}");
-                                }
-                            }
-                            Console.WriteLine($"cachedMarkers {cachedMarkers.Count} for {this.Name}");
                             goal.MapMarkers.AddRange(cachedMarkers);
                         }
 
@@ -1017,10 +1006,6 @@ namespace DOL.GS.Quests
             {
                 try
                 {
-                    if (CurrentGoal == null)
-                    {
-                        Console.WriteLine("GoalTargetText is null, no goal");
-                    }
                     return CurrentGoal != null ? CurrentGoal.TargetText : string.Empty;
                     //return m_goalTargetText.Count > 0 ? m_goalTargetText[CurrentGoal.GoalIndex - 1] : string.Empty;
                 }
@@ -1718,7 +1703,6 @@ namespace DOL.GS.Quests
                 }
                 return;
 
-                Console.WriteLine("asdasd 2 " + e.Name);
                 if (player != null)
                 {
                     
