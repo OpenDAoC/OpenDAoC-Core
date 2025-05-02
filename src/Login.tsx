@@ -325,6 +325,7 @@ function Login() {
                 args.push(data.createdCharacter);
                 args.push(data.createdCharacterRealm.toString());
               }
+              console.log("args", args);
               const ddd = await invoke("run_command", { command: `connect.exe`, args });
               console.log("ddd", ddd);
             }
@@ -358,7 +359,7 @@ function Login() {
     e.preventDefault();
   }
 
-  const [patchData, setPatchData] = useState<{
+  const [patchData, ] = useState<{
     currentFile: string,
     total: number,
     current: number
@@ -396,152 +397,7 @@ function Login() {
     setTimeout(() => {
       setState("ready to login");
     }, 1000);
-    return;
-
-    const patchlistStamp = performance.now();
-
-
-    const data = await fetch("https://blackthorn.b-cdn.net/patchlist_stamped.txt");
-    const text = await data.text();
-    const patchlistStampEnd = performance.now();
-    console.log(`Took patchlistStamp... ${patchlistStampEnd - patchlistStamp}ms`)
-    console.log("patchlist", text);
-    let patchlist = text.split("\n");
-    patchlist = patchlist.splice(1, patchlist.length - 1);
-    console.log("patchlist", patchlist);
-
-    if (!(await exists(`${config.gamePath}\\dump`))) {
-      await mkdir(`${config.gamePath}\\dump`);
-    }
-    const gamePath = config.gamePath;
-
-    let done = 0;
-    for (let patch of patchlist) {
-      try {
-        console.log(" ");
-        const patchsplit = patch.split("|");
-        if (patchsplit.length <= 1) continue;
-        const patchurl = patchsplit[0];
-        const timestamp = Number(patchsplit[1]);
-        console.log("patchurl", patchurl);
-        console.log("timestamp", timestamp);
-
-
-        const prettyPatchUrl = patchurl.replace(/\//g, "_").replace(/\//g, "_").replace(/\/\//g, "_").replace(/\\/g, "_") + ".txt";
-        console.log("prettyPatchUrl", prettyPatchUrl);
-
-        const metadataLocalPath = `${config.gamePath}\\dump\\${prettyPatchUrl}`
-        const fileExists = await exists(metadataLocalPath);
-        let shouldDownloadAgain = false;
-
-        const localPathDirectory = metadataLocalPath.split("/").slice(0, -1).join("/")
-        console.log("localPathDirectory", localPathDirectory);
-        if (!(await exists(localPathDirectory))) {
-          console.log(`Creatnig directory ${localPathDirectory}`);
-          await mkdir(localPathDirectory, {
-            "recursive": true
-          });
-        }
-        console.log("Huh");
-
-        if (!fileExists) {
-          shouldDownloadAgain = true;
-        } else {
-          console.log("Reading file", metadataLocalPath);
-          const contents = await readTextFile(metadataLocalPath);
-          console.log("contents", contents);
-          const localTimestamp = Number(contents);
-          console.log(`${metadataLocalPath} timestamp`, localTimestamp);
-          if (timestamp > localTimestamp) {
-            shouldDownloadAgain = true;
-          }
-        }
-        if (shouldDownloadAgain) {
-          const gameFilePath = `${gamePath}/${patchurl}`
-          console.log("Downloading", gameFilePath);
-          const gameFilePathDirectory = gameFilePath.split("/").slice(0, -1).join("/")
-          console.log("gameFilePathDirectory", gameFilePathDirectory);
-          if (!(await exists(gameFilePathDirectory))) {
-            console.log(`Creatnig directory ${gameFilePathDirectory}`);
-            await mkdir(gameFilePathDirectory, {
-              "recursive": true
-            });
-          }
-          setPatchData({ ...patchData, currentFile: `${patchurl}`, current: done + 1, total: patchlist.length });
-
-          await downloadFile(`https://blackthorn.b-cdn.net/${patchurl}`, gameFilePath);
-          setPatchData({ ...patchData, currentFile: `${patchurl}`, current: done + 1, total: patchlist.length });
-          await fs.writeTextFile(metadataLocalPath, timestamp.toString());
-          console.log("Downloaded!");
-        } else {
-          console.log(`Don't need to download ${patchurl} now ${patchData.current}`);
-          setPatchData({ ...patchData, currentFile: `${patchurl}`, current: done + 1, total: patchlist.length });
-        }
-        done += 1;
-      }
-      catch (ex) {
-
-        await message(JSON.stringify(ex), 'Error');
-      }
-      //downloadFile(patchurl, patchfile);
-
-    }
-    console.log("Completed!");
-    setPatchData({ ...patchData, currentFile: `Ready!`, current: done, total: patchlist.length })
-
-    setTimeout(() => {
-      setState("ready to login");
-    }, 1000);
-    /*
-        downloadFile(fileUrl, destinationPath)
-          .then(() => {
-            console.log('Download completed!');
-          })
-          .catch(error => {
-            console.error('Error downloading file:', error);
-          });*/
   };
-  async function downloadFile(url: string, destination: string) {
-
-    const stamp = performance.now();
-    try {
-      const dataStamp = performance.now();
-
-      const data = await fetch(url);
-      const binary = await data.arrayBuffer();
-      const dataStampEnd = performance.now();
-      console.log(`dataEnd ${url}... took ${dataStampEnd - dataStamp}ms`);
-
-      const writeFileStamp = performance.now();
-      const arr1 = new Uint8Array(binary);
-      await fs.writeFile(
-        destination, // Change this to where the file should be saved
-        arr1
-      );
-
-      const writeFileStampEnd = performance.now();
-      console.log(`writeFile ${url}... took ${writeFileStampEnd - writeFileStamp}ms`);
-      /*
-            const response = await fetch(url);
-      
-            if (!response.ok) {
-              throw new Error(`Failed to download file: ${response.statusText}`);
-            }
-      
-            const fileBuffer = await response.arrayBuffer();
-      
-            await writeBinaryFile({
-              path: destination,
-              contents: fileBuffer
-            });*/
-      console.log('File downloaded successfully.');
-    } catch (error) {
-      console.error('Error downloading file:', error);
-    }
-    const end = performance.now();
-    const elapsed = end - stamp;
-    console.log(`Took ${url}... ${elapsed}ms`)
-  }
   const openSetGamePath = async () => {
     const selectedPath = await open({
       directory: true,
@@ -636,6 +492,7 @@ function Login() {
       <button className="text-sm top-[10px] left-[10px] absolute text-white hover:text-yellow-500 cursor-pointer z-10" onClick={() => setState("settings")}>Settings</button>
 
       <div className="text-sm bottom-[10px] right-[10px] absolute text-white">v{version}</div>
+      <button onClick={checkForUpdates} className="text-white bottom-[10px] left-[10px] absolute rounded-lg mt-2 hover:text-yellow-500 text-sm">Check for launcher updates</button>
       <div data-tauri-drag-region className="titlebar">
         <div onClick={minimize} className="titlebar-button" id="titlebar-minimize">
           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-6 h-6">
@@ -682,7 +539,7 @@ function Login() {
             <input type="password" value={details.password} onChange={(e) => setPassword(e.target.value)} className="border border-black rounded-sm px-2 py-2 bg-neutral-900 text-white w-96" placeholder="Account Password" />
             <div className=" my-8 flex flex-col justify-center items-center">
               <DAoCButton onClick={login} className="w-64 py-2 text-xl">Login</DAoCButton>
-              <DAoCButton onClick={() => setState("patching")} className="w-32 py-2 text-xl mt-4">Patch</DAoCButton>
+              {/*<DAoCButton onClick={() => setState("patching")} className="w-32 py-2 text-xl mt-4">Patch</DAoCButton>*/}
             </div>
           </>
         );
@@ -730,7 +587,6 @@ function Login() {
                 </div>
               </div>
             </button>
-            <button onClick={checkForUpdates} className="text-white bg-black px-4 py-2 rounded-lg mt-2">Check for updates</button>
 
             <DAoCButton className="py-2 my-8 w-64 text-xl" onClick={() => setState("patching")} disabled={config.gamePath === undefined}>Continue</DAoCButton>
           </div>

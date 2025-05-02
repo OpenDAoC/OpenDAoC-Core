@@ -355,6 +355,22 @@ async fn download_files_from_patchlist(
 ) -> std::result::Result<(), Box<dyn std::error::Error>> {
     let patchlist_url = "https://blackthorn.b-cdn.net/patchlist_stamped.txt";
     let patchlist_text = reqwest::get(patchlist_url).await?.text().await?;
+
+    
+    let version_url = "https://blackthorn.b-cdn.net/version.txt";
+    let version_text = reqwest::get(version_url).await?.text().await?;
+
+    // Check if version.txt exists and matches the remote version
+    let version_path = format!("{}\\version.txt", game_path);
+    println!("version_path: {}", version_path);
+    if let Ok(local_version) = std::fs::read_to_string(&version_path) {
+        println!("Local version file contents: {}", local_version);
+        if local_version.trim() == version_text.trim() {
+            println!("Version matches, no update needed");
+            return Ok(());
+        }
+    }
+
     println!("{}", patchlist_text);
 
     // Splitting text into lines and downloading each file
@@ -364,7 +380,7 @@ async fn download_files_from_patchlist(
             continue;
         }
         if line.contains("zip") == false {
-            println!("Skipping {}", line);
+            //println!("Skipping {}", line);
             // continue;
         }
         if line.trim().is_empty() {

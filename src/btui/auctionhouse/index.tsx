@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import './../shared.css'
 import './../components/tooltip.css';
-import { GetShortString, WindowType, eInventorySlot, eObjectType, getItemImageUrl2 } from '../../util'
+import { GetShortString, WindowType, eInventorySlot, eObjectType, getItemImageUrl2, setWindowHasFocus } from '../../util'
 import DAoCButton from '../components/DAoCButton';
 import SellItemsTab, { formatTimeAgo } from '../components/SellItemsTab';
 
@@ -375,25 +375,25 @@ function AuctionHouse() {
                 <div>
                   <div className='mb-px text-neutral-200'>Name</div>
 
-                  <input className={`px-2 ${daocInputClasses}`} value={searchFilter.searchTerm} onChange={(e) => setSearchFilter({ ...searchFilter, searchTerm: e.target.value })} />
+                  <input onFocus={() => setWindowHasFocus(true)} onBlur={() => setWindowHasFocus(false)} className={`px-2 ${daocInputClasses}`} value={searchFilter.searchTerm} onChange={(e) => setSearchFilter({ ...searchFilter, searchTerm: e.target.value })} />
                 </div>
                 <div>
                   <div className='mb-px text-neutral-200'>Level Range</div>
                   <div className='flex justify-start items-start gap-2'>
-                    <input className={`px-2  ${daocSmallInputClasses}`} type="number" value={searchFilter.minLevel} onChange={(e) => setSearchFilter({ ...searchFilter, minLevel: e.target.valueAsNumber })} min={1} max={51} />
+                    <input onFocus={() => setWindowHasFocus(true)} onBlur={() => setWindowHasFocus(false)} className={`px-2  ${daocSmallInputClasses}`} type="number" value={searchFilter.minLevel} onChange={(e) => setSearchFilter({ ...searchFilter, minLevel: e.target.valueAsNumber })} min={1} max={51} />
                     <div>-</div>
-                    <input className={`px-2  ${daocSmallInputClasses}`} type="number" value={searchFilter.maxLevel} onChange={(e) => setSearchFilter({ ...searchFilter, maxLevel: e.target.valueAsNumber })} min={1} max={51} />
+                    <input onFocus={() => setWindowHasFocus(true)} onBlur={() => setWindowHasFocus(false)} className={`px-2  ${daocSmallInputClasses}`} type="number" value={searchFilter.maxLevel} onChange={(e) => setSearchFilter({ ...searchFilter, maxLevel: e.target.valueAsNumber })} min={1} max={51} />
                   </div>
                 </div>
 
                 <div>
                   <div className='mb-px text-neutral-200'>Max Price</div>
                   <div className='flex justify-start items-center gap-px'>
-                    <input type='number' min={0} value={maxPrice.platinum} max={999} onChange={(e) => { if (e.target.valueAsNumber > 99) return; setMaxPrice({ ...minPrice, platinum: e.target.valueAsNumber }) }} className={`daocInputSmaller`} />
+                    <input onFocus={() => setWindowHasFocus(true)} onBlur={() => setWindowHasFocus(false)} type='number' min={0} value={maxPrice.platinum} max={999} onChange={(e) => { if (e.target.valueAsNumber > 99) return; setMaxPrice({ ...minPrice, platinum: e.target.valueAsNumber }) }} className={`daocInputSmaller`} />
                     <img src="/client/platinum.png" className='w-[12px] h-[8px] mr-2' />
-                    <input type='number' min={0} value={maxPrice.gold} max={999} onChange={(e) => { if (e.target.valueAsNumber > 999) return; setMaxPrice({ ...minPrice, gold: e.target.valueAsNumber }) }} className={`daocInputSmaller`} />
+                    <input onFocus={() => setWindowHasFocus(true)} onBlur={() => setWindowHasFocus(false)} type='number' min={0} value={maxPrice.gold} max={999} onChange={(e) => { if (e.target.valueAsNumber > 999) return; setMaxPrice({ ...minPrice, gold: e.target.valueAsNumber }) }} className={`daocInputSmaller`} />
                     <img src="/client/gold.png" className='w-[12px] h-[8px] mr-2' />
-                    <input type='number' min={0} value={maxPrice.silver} max={99} onChange={(e) => { if (e.target.valueAsNumber > 99) return; setMaxPrice({ ...minPrice, silver: e.target.valueAsNumber }) }} className='daocInputSmaller' />
+                    <input onFocus={() => setWindowHasFocus(true)} onBlur={() => setWindowHasFocus(false)} type='number' min={0} value={maxPrice.silver} max={99} onChange={(e) => { if (e.target.valueAsNumber > 99) return; setMaxPrice({ ...minPrice, silver: e.target.valueAsNumber }) }} className='daocInputSmaller' />
                     <img src="/client/silver.png" className='w-[12px] h-[8px] mr-2' />
                   </div>
                 </div>
@@ -442,7 +442,7 @@ function AuctionHouse() {
                   <div className=' flex-grow overflow-hidden h-[433px] p-4'>
                     <div className='flex justify-start items-center gap-px'>
                       <div className='font-bold mr-2  w-24 text-left'>Min Quality</div>
-                      <input type='number' min={0} value={searchFilter.minQuality} onChange={(e) => setSearchFilter({ ...searchFilter, minQuality: e.target.valueAsNumber })} className={`daocInputSmaller px-2`} />
+                      <input onFocus={() => setWindowHasFocus(true)} onBlur={() => setWindowHasFocus(false)} type='number' min={0} value={searchFilter.minQuality} onChange={(e) => setSearchFilter({ ...searchFilter, minQuality: e.target.valueAsNumber })} className={`daocInputSmaller px-2`} />
 
                     </div>
                     <DAoCCheckbox defaultValue={searchFilter.useableOnly} onToggled={() => { setSearchFilter({ ...searchFilter, useableOnly: !searchFilter.useableOnly }) }}>

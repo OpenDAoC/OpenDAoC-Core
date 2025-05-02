@@ -95,9 +95,10 @@ function Salvage({  inventoryItems, playerInfo }: Props) {
     salvageItems(selectedItemIds);
   }
 
-  const salvageableItems =inventoryItems.filter(a => a.salvage);
+  const salvageableItems =inventoryItems?.filter(a => a.salvage);
 
   console.log("salvageableItems", salvageableItems);
+  if (!salvageableItems) return (<div></div>);
   return (
     <div className="w-full">
       <button data-tauri-drag-region className='absolute left-[0px] top-0 w-[20px] h-[20px] cursor-move'></button>

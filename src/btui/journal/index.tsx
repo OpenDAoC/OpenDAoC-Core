@@ -267,11 +267,7 @@ function Journal() {
                 <button onClick={() => setOnlyShowMyQuests(a => !a)} className={`ml-auto   rounded-md text-xs px-2 ${onlyShowMyQuests ? 'bg-neutral-800 border border-yellow-900' : ''}`}>Only Show My Quests</button>
               </div>
               <div className="text-left max-h-[520px] overflow-y-auto">
-
-                {/*
-                <div className='w-full flex justify-end mr-2 mb-2'>
-                  <button className="ml-auto bg-neutral-700 px-4 py-1 rounded-md">Only Show My Quests</button>
-                </div>*/}
+ 
                 {questCategories.map((category) => (
                   <div className='mb-4' key={category.name}>
                     <div className={`flex justify-between items-center bg-black ysabeauBold w-full border border-neutral-800 px-2 py-1 mb-1 text-base flex gap-1 justify-start items-center`}>

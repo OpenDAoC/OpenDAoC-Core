@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { GetShortString } from "../../util";
+import { GetShortString, setWindowHasFocus } from "../../util";
 import { getItemImageUrl2 } from "../../util";
 import DAoCButton from "./DAoCButton";
 import { InventoryItem } from "../auctionhouse";
@@ -119,11 +119,11 @@ export default function SellItemsTab({ error }: Props) {
 
 
 
-                            <input type='number' min={0} value={listingPrice.platinum} onChange={(e) => setListingPrice({ ...listingPrice, platinum: e.target.valueAsNumber })} className='w-10 bg-neutral-900 border focus:outline-none border-neutral-700 py-1 px-2  rounded-lg bg-transparent' />
+                            <input onFocus={() => setWindowHasFocus(true)} onBlur={() => setWindowHasFocus(false)} type='number' min={0} value={listingPrice.platinum} onChange={(e) => setListingPrice({ ...listingPrice, platinum: e.target.valueAsNumber })} className='w-10 bg-neutral-900 border focus:outline-none border-neutral-700 py-1 px-2  rounded-lg bg-transparent' />
                             <img src="/client/platinum.png" className='w-[12px] h-[8px] mr-2' />
-                            <input type='number' min={0} value={listingPrice.gold} onChange={(e) => setListingPrice({ ...listingPrice, gold: e.target.valueAsNumber })} className='w-10 bg-neutral-900 border focus:outline-none border-neutral-700 py-1 px-2  rounded-lg bg-transparent' />
+                            <input onFocus={() => setWindowHasFocus(true)} onBlur={() => setWindowHasFocus(false)} type='number' min={0} value={listingPrice.gold} onChange={(e) => setListingPrice({ ...listingPrice, gold: e.target.valueAsNumber })} className='w-10 bg-neutral-900 border focus:outline-none border-neutral-700 py-1 px-2  rounded-lg bg-transparent' />
                             <img src="/client/gold.png" className='w-[12px] h-[8px] mr-2' />
-                            <input type='number' min={0} value={listingPrice.silver} onChange={(e) => setListingPrice({ ...listingPrice, silver: e.target.valueAsNumber })} className='w-10 bg-neutral-900 border focus:outline-none border-neutral-700 py-1 px-2  rounded-lg bg-transparent' />
+                            <input onFocus={() => setWindowHasFocus(true)} onBlur={() => setWindowHasFocus(false)} type='number' min={0} value={listingPrice.silver} onChange={(e) => setListingPrice({ ...listingPrice, silver: e.target.valueAsNumber })} className='w-10 bg-neutral-900 border focus:outline-none border-neutral-700 py-1 px-2  rounded-lg bg-transparent' />
                             <img src="/client/silver.png" className='w-[12px] h-[8px] mr-2' />
                         </div>
                         <DAoCButton className='my-2 w-full' disabled={itemToSell === null} onClick={() => { listItem() }}>List for Sale</DAoCButton>

@@ -607,7 +607,7 @@ useEffect(() => {
                 </svg>
 
               </button>
-              <input onChange={(e) => setCountToCraft(e.target.valueAsNumber)} value={countToCraft} type="number" min={1} max={999} className='w-[40px] text-center bg-neutral-600 border border-black active:outline-none outline-none' />
+              <input onFocus={() => setWindowHasFocus(true)} onBlur={() => setWindowHasFocus(false)} onChange={(e) => setCountToCraft(e.target.valueAsNumber)} value={countToCraft} type="number" min={1} max={999} className='w-[40px] text-center bg-neutral-600 border border-black active:outline-none outline-none' />
               <button onClick={() => setCountToCraft(a => Math.min(999, a + 1))}>
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-6 h-6">
                   <path strokeLinecap="round" strokeLinejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
