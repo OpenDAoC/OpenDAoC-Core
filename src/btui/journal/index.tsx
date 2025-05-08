@@ -11,8 +11,9 @@ import { MessageType } from '../../websockets/MessageType';
 import DetailedQuest from '../components/DetailedQuest';
 import { usePlayerInventory } from '../../hooks/usePlayerInventory';
 import { WindowType } from '../../util';
+import { Quest, QuestStep } from '../../models/Quest';
 
-class QuestCategory {
+export class QuestCategory {
   name!: string;
   quests!: Quest[];
   icon?: JSX.Element;
@@ -279,7 +280,7 @@ function Journal() {
                         category.quests.map((quest) => (
 
                           <button key={quest.id} className={`${selectedQuestId === quest.id ? 'text-yellow-300' : ''} bg-black text-left ysabeauBold w-full border border-neutral-800 px-2 py-1 mb-1 text-sm text-gray-300 flex gap-1 justify-start items-center`} onClick={() => setSelectedQuestId(quest.id)}>
-                            {((!quest.isLocked && !quest.isComplete) || quest.isFinished) ? (<BoringCheckbox defaultValue={quest.isFinished} showHalfValue={quest.steps.some(a => a.current > 0)} onToggled={() => { }} />) : null}
+                            {((!quest.isLocked && !quest.isComplete) || quest.isFinished) ? (<BoringCheckbox defaultValue={quest.isFinished} showHalfValue={quest.steps.some((a: QuestStep) => a.current > 0)} onToggled={() => { }} />) : null}
                             {(quest.isLocked && !quest.isComplete) ? (
                               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="rgb(85, 85, 85)" className="size-5">
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z" />
@@ -301,7 +302,7 @@ function Journal() {
                 ))}
               </div>
             </div>
-            {selectedQuestId >= 0 && (<DetailedQuest refetchQuests={refetchQuests} quest={quests?.find(a => a.id === selectedQuestId)} inventoryItems={inventoryItems} />)}
+            {selectedQuestId >= 0 && (<DetailedQuest refetchQuests={refetchQuests} onClickBack={()=>{}} quest={quests?.find(a => a.id === selectedQuestId)} inventoryItems={inventoryItems} />)}
           </div>
 
 

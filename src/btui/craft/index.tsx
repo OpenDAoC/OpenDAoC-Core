@@ -1,7 +1,7 @@
 import { Fragment, useMemo, useState } from 'react'
 import './../shared.css'
 import './../components/tooltip.css';
-import { CraftSkill, craftSkills, eCraftingSkill, getCraftSkillName, getItemImageUrl2, setWindowHasFocus } from '../../util'
+import { AppConfigFlag, CraftSkill, craftSkills, eCraftingSkill, getCraftSkillName, getItemImageUrl2, getRealmName, readJsonFile, setWindowHasFocus } from '../../util'
 import DAoCButton from '../components/DAoCButton';
 
 import 'react-toastify/dist/ReactToastify.css';
@@ -17,8 +17,8 @@ import { InventoryItem } from '../auctionhouse';
 import {
   useQuery,
 } from '@tanstack/react-query';
-import DAoCGold from '../components/DAoCGold';
-
+import DAoCGold from '../components/DAoCGold'; 
+import { useClientStore } from '../../store/clientStore';
 
 
 /*
@@ -56,6 +56,13 @@ function Craft({ chosenCraftSkill, setChosenCraftSkill, inventoryItems, refetchI
       realm: playerInfo?.realm
     });
 
+    console.log("response", response);
+    if (!response.success) {
+      return {
+        recipes: [],
+        ingredients: []
+      }
+    }
     const data: CraftRecipesResponse = response.recipes;
 
     return data;
@@ -69,6 +76,25 @@ function Craft({ chosenCraftSkill, setChosenCraftSkill, inventoryItems, refetchI
       enabled: !!playerInfo,
       staleTime: 120000
     });
+
+
+
+  const appConfig = useClientStore((state) => state.config);
+  console.log("appConfig", appConfig);
+  const { data: manualCraftCategories, refetch: refetchManualCraftCategories } = useQuery(
+    ["manualCraftCategories"],
+    async () => {
+      const c: ManualCraftCategories = await readJsonFile("data/craft_categories.json");
+      return c;
+    },
+    {
+      enabled: !!playerInfo,
+      staleTime: 120000
+    });
+
+
+
+
 
   /*
 const [, setNumber] = useState<string>("defaultnumb?? how.");
@@ -105,6 +131,7 @@ useEffect(() => {
     }
     return playerInfo?.craftSkills[(eCraftingSkill)[chosenCraftSkill]] || 1;
   }
+
   const parentCraftCategories = useMemo(() => {
 
     if (!playerInfo) {
@@ -123,6 +150,33 @@ useEffect(() => {
     console.log("updatnig craftdata");
 
 
+    /*
+    lets have a file called craft_categories.json
+    {
+      categories: [
+      {
+          name: "swords",
+          realm: "Midgard",
+          items: [
+
+          ]
+      },
+      overrideNames: [
+      {
+      }
+      ]
+
+    }
+    {
+      id_nb: bronzesword3,
+
+    }*/
+    /*
+          const doesExist = await exists("config.json", { baseDir: BaseDirectory.Resource });
+          const manualCategoriesTxt = await readTextFile("config.json", { baseDir: fs.BaseDirectory.Resource });
+          
+          const conf = JSON.parse(contents)*/
+
 
     const playerCraftSkill = getCraftSkill();
     const cd = craftRecipes.recipes.filter(a => a.skill <= playerCraftSkill + 100);
@@ -130,14 +184,19 @@ useEffect(() => {
       setSelectedItem(cd[0]);
     }
 
+    const playerRealmStr = getRealmName(playerInfo?.realm || 0);
     console.log("cdcd", cd);
     let categories: CraftCategory[] = [{
       "items": cd,
       name: "All"
     }]
     cd.sort((a, b) => a.skill - b.skill);
+    console.log("-------");
+    console.log("manualCraftCategories", manualCraftCategories);
+
     for (let craftItem of cd) {
       let split = craftItem.name.split(' ');
+
       let categoryName = "";
       if (split.length >= 3) {
         categoryName = split[split.length - 2] + " " + split[split.length - 1]
@@ -148,6 +207,21 @@ useEffect(() => {
       }
       if (!categoryName.endsWith("s")) {
         //categoryName += "s";
+      }
+
+      let overrided = false;
+      if (manualCraftCategories?.categories) {
+        const exists = manualCraftCategories.categories.find(a => a.realm === playerRealmStr && a.items.includes(craftItem.id_nb));
+        if (exists) {
+          categoryName = exists.name;
+          overrided = true;
+        }
+      }
+      if (!overrided) {
+        const overrideName = manualCraftCategories?.renameCategories?.find(a => a.from.toLowerCase() === categoryName.toLowerCase());
+        if (overrideName) {
+          categoryName = overrideName.to;
+        }
       }
       let category = categories.find(a => a.name.toLowerCase() === categoryName.toLowerCase());
       if (!category) {
@@ -205,9 +279,9 @@ useEffect(() => {
 
     return localParentCategories;
 
-  }, [countToCraft, inventoryItems, playerInfo, chosenCraftSkill, craftRecipes]);
+  }, [countToCraft, inventoryItems, playerInfo, chosenCraftSkill, craftRecipes, manualCraftCategories]);
 
-
+ 
 
   useInterval(() => {
     setPercentage(a => {
@@ -373,7 +447,7 @@ useEffect(() => {
 
         <div className='w-full h-full  flex flex-col'>
           <div>
-            <div data-tauri-drag-region className='flex justify-between items-center rounded-t-md p-2 pr-0 sticky top-0'>
+            <div data-tauri-drag-region className='overflow-hidden flex justify-between items-center rounded-t-md p-2 pr-0 sticky top-0'>
               <div className='text-lg font-bold ysabeauBold'>Craft</div>
               <div className='flex justify-start items-center'>
 
@@ -453,8 +527,8 @@ useEffect(() => {
       {chosenCraftSkill !== eCraftingSkill.BasicCrafting && (
         <div className='w-full h-full  flex flex-col'>
           <div>
-            <div data-tauri-drag-region className='flex justify-between items-center rounded-t-md p-2 pr-0 sticky top-0'>
-              <div className='text-lg font-bold ysabeauBold'>Craft</div>
+            <div data-tauri-drag-region className='flex overflowd-hidden justify-between items-center rounded-t-md p-2 pr-0 sticky top-0'>
+              <div className='text-lg font-bold ysabeauBold' onClick={() => refetchManualCraftCategories()}>Craft</div>
               <div className='flex justify-start items-center'>
 
 
@@ -492,9 +566,9 @@ useEffect(() => {
                   </Transition>
                 </Menu>
 
-                <div className="ml-2 bg-neutral-900 relative w-[100px] h-6 rounded-md">
-                  <div className='absolute inset-0 text-sm leading-none alignMiddle' style={{ zIndex: 100 }}>{getCraftSkill()}/1100</div>
-                  <div className="absolute inset-0 bg-yellow-500 h-6" style={{ width: (getCraftSkill() / 1100) * 100 + '%' }}></div>
+                <div className="ml-2 bg-neutral-900 relative w-[100px] h-6 rounded-md overflow-hidden">
+                  <div className='absolute inset-0 text-sm mt-px'>{playerInfo?.craftSkillValue}/1100</div>
+                  <div className="absolute inset-0 bg-yellow-500 h-6" style={{ width: '10%' }}></div>
                 </div>
               </div>
 
@@ -514,7 +588,7 @@ useEffect(() => {
               {searchItemsToShow.length === 0 && parentCraftCategories.map((parent: ParentCraftCategory) => (
                 parent.children.map((category: CraftCategory) => (
                   <div className='px-2'>
-                    <button className='flex justify-start items-center text-sm' onClick={() => onClickCategory(category)}>
+                    <button onFocus={(e) => e.target.blur()} className='flex justify-start items-center text-sm' onClick={() => onClickCategory(category)}>
 
                       {!openedCategories.includes(category.name) ?
                         (<button className="relative bg-neutral-800 border border-neutral-700 rounded-2xl w-[16px] h-[16px] shrink-0">
@@ -531,7 +605,7 @@ useEffect(() => {
                     </button>
                     {openedCategories.includes(category.name) && category.items.map((item: CraftRecipe) => (
 
-                      <button key={item.id_nb} onClick={() => setSelectedItem(item)} className={`${getCraftItemClassName(item)} px-4 w-full text-sm flex justify-start items-center`}>
+                      <button key={item.id_nb} tabIndex={-1} onFocus={(e) => e.target.blur()} onClick={() => setSelectedItem(item)} className={`${getCraftItemClassName(item)} px-4 w-full text-sm flex justify-start items-center`}>
                         <Tooltip overlayClassName='pop-in pointer-events-none' destroyTooltipOnHide={true} placement="top" trigger={['hover']} overlay={<ItemTooltip playerLevel={playerInfo?.level || 1} showIcon={false} item={item.item} />}>
                           <div style={{ background: getItemImageUrl2(item?.item?.model, 0.75) }} className="mr-1 rounded-lg cursor-pointer border border-transparent w-[24px] h-[24px]"></div>
 
@@ -548,7 +622,13 @@ useEffect(() => {
 
               {selectedItem && (
                 <div>
-                  <div className='text-left mb-2 text-sm'>Crafting:</div>
+                  <div className='text-left mb-2 text-sm'>Crafting: 
+                  {appConfig?.flags?.includes(AppConfigFlag.DebugCraft) && (
+                          <span className='select-text'>
+                            {selectedItem.id_nb}
+                          </span>
+                        )}
+                  </div>
                   <div className='flex justify-start items-center text-white'>
                     <div className='text-sm p-2 text-center w-12'>{countToCraft}</div>
                     <Tooltip overlayClassName='pop-in pointer-events-none' destroyTooltipOnHide={true} placement="top" trigger={['hover']} overlay={<ItemTooltip playerLevel={playerInfo?.level || 1} showIcon={false} item={selectedItem.item} />}>
@@ -559,7 +639,9 @@ useEffect(() => {
                         <div className="absolute inset-0 bg-blue-500 bg-opacity-50 h-full rounded-md" style={{ width: (percentage) + '%' }}></div>
 
                       </div>
-                      <div className="absolute inset-0 pl-2 z-10 text-left ysabeauBold">{selectedItem.name}</div>
+                      <div className="absolute inset-0 pl-2 z-10 text-left ysabeauBold">
+                        <div>{selectedItem.name}</div>
+                      </div>
 
                     </div>
                   </div>
@@ -665,7 +747,39 @@ export class CraftRecipe {
   item!: InventoryItem;
 
 }
+/*
+    {
+      categories: [
+      {
+          name: "swords",
+          realm: "Midgard",
+          items: [
 
+          ]
+      },
+      overrideNames: [
+      {
+      }
+      ]
+
+    }
+    {
+      id_nb: bronzesword3,
+
+    }*/
+
+class ManualCraftCategories {
+  categories?: Array<{
+    name: string,
+    realm: string,
+    items: Array<string>;
+
+  }>;
+  renameCategories?: Array<{
+    from: string,
+    to: string
+  }>;
+}
 class ParentCraftCategory {
   children!: CraftCategory[];
 }

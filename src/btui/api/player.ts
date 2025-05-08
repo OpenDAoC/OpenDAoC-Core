@@ -10,6 +10,7 @@ export class PlayerInfo {
     craftSkills!: any;
     error?: string;
     craftSkillValue: number = 0;
+    zoneId: number = 0;
 }
 export const getPlayerInfo = async (): Promise<PlayerInfo> => {
     let data = await httpGet(`http://${CONFIG.SERVER_IP}:5000/player-info`);
@@ -19,6 +20,12 @@ export const changeCraftSkill = async (skill: eCraftingSkill) => {
 
     return await httpPost(`http://${CONFIG.SERVER_IP}:5000/choose-craft-skill`, {
         craftSkill: skill
+    });
+}
+export const requestDynamicMapUpdate = async ( ) => {
+
+    return await httpPost(`http://${CONFIG.SERVER_IP}:5000/map/request-dynamic`, {
+        
     });
 }
 export const getQuests = async () => {

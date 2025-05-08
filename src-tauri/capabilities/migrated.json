@@ -5,6 +5,7 @@
   "windows": [
     "main",
     "/btui/craft",
+    "/btui/map",
     "/btui/enhance",
     "/btui/salvage",
     "/btui/macros",

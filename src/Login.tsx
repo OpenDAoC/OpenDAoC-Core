@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import "./Login.css";
 import { LogicalSize } from '@tauri-apps/api/window';
 
@@ -21,7 +21,6 @@ import { getCurrentWindow } from '@tauri-apps/api/window';
 
 import { check } from '@tauri-apps/plugin-updater';
 import { ask } from '@tauri-apps/plugin-dialog';
-
 const isdev = true;
 
 type LoginState = "" | "missing game" | "logged in" | "ready to login" | "patching" | "settings" | "patchingold";
@@ -42,6 +41,7 @@ function Login() {
   })
   const [version, setVersion] = useState<string>("Error getting version");
   const [executablePath, setExecutablePath] = useState<string>("notfound");
+  const executableDirectory = useRef<string>("");
   const [, setDebug] = useState<string>("Nothing");
   useEffect(() => {
     const last_username = localStorage.getItem("last_username") || "";
@@ -58,6 +58,16 @@ function Login() {
 
       const executableDirPath: string = await invoke("get_exe_path");
       console.log("executable", executableDirPath);
+      executableDirectory.current = executableDirPath.replace("\BlackthornLauncher.exe", "")
+
+/*
+      await invoke('dotnet_request', {
+        request: JSON.stringify({ controller: 'home', action: 'updateExePath', data: executableDirPath.replace("\BlackthornLauncher.exe", "") })
+      })
+      await invoke('dotnet_request', {
+        request: JSON.stringify({ controller: 'home', action: 'startPatcher', data: appVersion })
+      })*/
+
 
       const doesExist = await exists("config.json", { baseDir: BaseDirectory.Resource });
       if (!doesExist) {
@@ -71,7 +81,7 @@ function Login() {
       console.log("reading config", contents);
       const conf = JSON.parse(contents)
       setConfig(conf);
-      if (!conf.lastPatchVersion || conf.lastPatchVersion !== appVersion) {
+      if (false && (!conf.lastPatchVersion || conf.lastPatchVersion !== appVersion)) {
         //alert(`${conf.lastPatchVersion} !== ${appVersion}`);
         setState("patching");
       }
@@ -100,7 +110,7 @@ function Login() {
       ...details,
       password
     })
-  }
+  } 
 
   const checkForUpdates = async () => {
     try {
@@ -185,16 +195,34 @@ function Login() {
   }, []);
 
 
-  const [currentFile, setCurrentFile] = useState<string>("")
-  const handleDownloadProgressUpdate = (wspayload: any) => {
-    const { payload } = wspayload;
+  const [currentFile,   ] = useState<string>("")
+  const [updateProgress, setUpdateProgress] = useState<{
+    patching: boolean,
+    percent: number
+  }>({
+    patching: false,
+    percent: 0
+  })
+
+  const calledUpdater = useRef<boolean>(false);
+  const handleDownloadProgressUpdate = async (wspayload: any) => {
     console.log("Download progress", wspayload);
-    const payloadObj = JSON.parse(payload);
-    console.log("payloadObj", payloadObj);
-    console.log("payloadObj.current_file", payloadObj.current_file);
-    setCurrentFile(payloadObj.current_file);
+    const percent = Number(wspayload.payload);
+    setUpdateProgress({
+      patching: true,
+      percent: percent
+    });
+    if (percent >= 1000) {
+      console.log("Running patcher", `${executableDirectory.current}\BlackthornLauncherUpdater.exe`);
+      if (calledUpdater.current) return;
+      calledUpdater.current = true;
+      await invoke("run_command_async", { command: `BlackthornLauncherUpdater.exe`, args: [] });
+      console.log("ran updater"); // D:\Projects\tauri\bt-launcher\src-tauri\target\debug\BlackthornLauncherUpdater.exe
+     
+      getCurrentWindow().close();
+    }
   };
-  useListen('downloadprogress', handleDownloadProgressUpdate);
+  useListen('update-progress', handleDownloadProgressUpdate);
 
   useListen('tauri://update-status', (wspayload: any) => {
     console.log("update-status", wspayload);
@@ -359,7 +387,7 @@ function Login() {
     e.preventDefault();
   }
 
-  const [patchData, ] = useState<{
+  const [patchData,] = useState<{
     currentFile: string,
     total: number,
     current: number
@@ -374,11 +402,12 @@ function Login() {
     switch (state) {
       case "patching":
         console.log("Trypatch");
-        tryPatch();
+        //tryPatch();
         break;
     }
   }, [state]);
 
+  /*
   const tryPatch = async () => {
     if (!config.gamePath) {
       console.log("No path change to settings");
@@ -397,7 +426,7 @@ function Login() {
     setTimeout(() => {
       setState("ready to login");
     }, 1000);
-  };
+  };*/
   const openSetGamePath = async () => {
     const selectedPath = await open({
       directory: true,
@@ -423,7 +452,7 @@ function Login() {
     }
   }
   const saveConfig = (conf: any) => {
-    let txt = JSON.stringify(conf); 
+    let txt = JSON.stringify(conf);
     console.log("Config saved", conf);
     fs.writeTextFile(
       "config.json",
@@ -485,11 +514,12 @@ function Login() {
       newWidth = (oldWidth * (newZoom / currentZoom))
     
 
-  }*/
+  }*/ 
   return (
     <div id="mainBTUI" style={{ transform: `scale(${scale})`, translate: `0% -0%` }} className="select-none relative rounded-lg dlauncherBg flex flex-col justify-center items-center w-[800px] h-[600px] text-black" onContextMenu={(e: any) => onContextMenu(e)}>
-      {(executablePath.includes("Program Files") || config?.gamePath.includes("Program Files")) && (<div className="fixed left-0 top-0 bg-red-500 text-white w-full text-center py-2">If you are having any issues, please move the launcher & game directory outside of Program Files.</div>)}
+      {(executablePath.includes("Program Files") || config?.gamePath?.includes("Program Files")) && (<div className="fixed left-0 top-0 bg-red-500 text-white w-full text-center py-2">If you are having any issues, please move the launcher & game directory outside of Program Files.</div>)}
       <button className="text-sm top-[10px] left-[10px] absolute text-white hover:text-yellow-500 cursor-pointer z-10" onClick={() => setState("settings")}>Settings</button>
+
 
       <div className="text-sm bottom-[10px] right-[10px] absolute text-white">v{version}</div>
       <button onClick={checkForUpdates} className="text-white bottom-[10px] left-[10px] absolute rounded-lg mt-2 hover:text-yellow-500 text-sm">Check for launcher updates</button>
@@ -531,6 +561,17 @@ function Login() {
   );
 
   function RenderState(state: LoginState) {
+    if (updateProgress.patching) {
+      return (
+        <div className="text-white">
+          <div className="mb-4">Patching</div>
+          <div className="ml-2 bg-neutral-900 relative w-[200px] h-6 rounded-md overflow-hidden">
+            <div className='absolute inset-0 text-sm text-2xl text-white z-50'>{updateProgress.percent === 1000 ? 'Complete' : updateProgress.percent + '%'}</div>
+            <div className="absolute inset-0 bg-yellow-500 h-6" style={{ width: ((updateProgress.percent / 100) * 100) + "%" }}></div>
+          </div>
+        </div>
+      )
+    }
     switch (state) {
       case "ready to login":
         return (

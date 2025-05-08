@@ -3,6 +3,7 @@ import { getQuests } from '../btui/api/player';
 import { usePlayerInfo } from './usePlayerInfo';
 import { getConLevel } from '../util';
 import { useQuery } from '@tanstack/react-query';
+import { Quest } from '../models/Quest';
 
 export function useGetQuests() {
  

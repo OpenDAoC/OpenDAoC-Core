@@ -1,16 +1,27 @@
-import { getPlayerInfo } from '../btui/api/player';
-import { useQuery } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { getPlayerInfo, PlayerInfo } from '../btui/api/player';
 
-export class PlayerInfo {
-  realm!: number;
-  level!: number;
-  craftSkill!: string;
-}
+ 
 
-const key = `player_info`
+//const key = `player_info`
 
 export function usePlayerInfo() {
 
+  const [playerInfo, setPlayerInfo] = useState<PlayerInfo | undefined>(undefined);
+
+  useEffect(() => {
+    refetch();
+  }, []);
+  const refetch = async () => {
+    const response = await getPlayerInfo();
+    if (response.error) {
+      setPlayerInfo(undefined);
+    } else {
+      setPlayerInfo(response);
+    }
+  }
+  
+  /*
   const { error, data: info, refetch } = useQuery(
     [key],
     async() => {
@@ -22,13 +33,14 @@ export function usePlayerInfo() {
     },
     {
       staleTime: 10000
-    });
+    });*/
 
 
 
   return {
-    playerInfoError: error,
-    playerInfo: info,
+    playerInfoError: "",
+    setPlayerInfo,
+    playerInfo,
     refetchPlayerInfo: refetch
   }
 

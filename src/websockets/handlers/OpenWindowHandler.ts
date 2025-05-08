@@ -5,23 +5,34 @@ import { BaseDirectory } from "@tauri-apps/plugin-fs";
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { primaryMonitor } from '@tauri-apps/api/window';
 
-export const openWindow = async (dto: Dto) => {
-    console.log("dto", dto);
+class BTWindow {
+    webViewWindow!: WebviewWindow;
+    windowName!: string;
 
+}
+let openWindows: BTWindow[] = [];
+export const openWindow = async (dto: Dto) => {
+    console.log("openWindows trying to open " + dto.WindowName, openWindows);
     let url = "/btui/auctionhouse";
     let width = 470;
     let height = 785;
     let type: WindowType = WindowType.Intro;
-    if (dto)
+    if (dto) {
         switch (dto.WindowName) {
             case "Craft":
                 url = "/btui/craft";
-                width= 500;
+                width = 650;
                 type = WindowType.Craft;
                 break;
             case "Journal":
                 url = "/btui/journal";
                 type = WindowType.Journal;
+                width = 1000;
+                height = 657;
+                break;
+            case "Map":
+                url = "/btui/map";
+                type = WindowType.Map;
                 width = 1000;
                 height = 657;
                 break;
@@ -56,6 +67,27 @@ export const openWindow = async (dto: Dto) => {
                 height = 657;
                 break;
         }
+    }
+
+    let typeAlreadyOpen: BTWindow | undefined = undefined;
+
+    for (let window of openWindows) {
+        console.log(`window.. ${window.windowName} v ${dto.WindowName}`, window.windowName === dto.WindowName);
+        if (window.windowName === dto.WindowName) {
+            typeAlreadyOpen = window;
+            break;
+        }
+    }
+    if (typeAlreadyOpen) {
+        console.log("Already open", typeAlreadyOpen.windowName);
+        typeAlreadyOpen.webViewWindow.emit("force_show", { url: url, windowName: dto.WindowName });
+        return;
+    }
+    //typeAlreadyOpen stuff isnt working right now: 17:30 firday
+    console.log("typeAlreadyOpen", typeAlreadyOpen);
+    console.log("dto", dto);
+
+
     try {
         let pos = {
             x: 100,
@@ -75,6 +107,7 @@ export const openWindow = async (dto: Dto) => {
         let textScale = window.devicePixelRatio / lastWindowScale;
         const scaleFactor = await (await getCurrentWindow()).scaleFactor();
         textScale = textScale / scaleFactor;
+        console.log("textScale", textScale);
         var offsetWidth = 0 + (width * textScale);
         var offsetHeight = 0 + height * textScale;
         offsetWidth *= windowScale;
@@ -88,7 +121,7 @@ export const openWindow = async (dto: Dto) => {
 
         const d = new WebviewWindow(url, {
             url: `${url}?windowScale=${windowScale}`,
-            "title": "BTUI",
+            "title": `BTUI - ${dto.WindowName}`,
             alwaysOnTop: true,
             skipTaskbar: true,
             "hiddenTitle": true,
@@ -104,12 +137,21 @@ export const openWindow = async (dto: Dto) => {
 
 
 
-        }) 
+        })
+        openWindows.push({
+            webViewWindow: d,
+            windowName: dto.WindowName
+        });
+        d.onCloseRequested(() => {
+            console.log("close requested", dto.WindowName);
+            //  openWindows.splice(openWindows.indexOf(d), 1);
+            openWindows = openWindows.filter(a => a.windowName !== dto.WindowName);
+        });
         localStorage.setItem("Dooodi", "josh");
         d.emit("statetest", {
             name: "joshhhh"
         })
- 
+
         console.log(" window.devicePixelRatio ", window.devicePixelRatio);
         //  dd.setZoom(0.2);
         // dd.setSize(new LogicalSize(500, 500));

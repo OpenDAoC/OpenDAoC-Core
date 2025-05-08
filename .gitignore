@@ -22,3 +22,5 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+src-dotnet/Sample.TauriPlugin/obj

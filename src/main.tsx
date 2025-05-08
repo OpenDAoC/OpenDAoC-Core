@@ -13,6 +13,7 @@ import { invoke } from "@tauri-apps/api/core";
 import Enhance from "./btui/enhance";
 import Macros from "./btui/macros";
 import Journal from "./btui/journal";
+import Map from "./btui/map";
 import BTMenu from "./btui/menu";
 import { isInExecutable } from "./http/http";
 import {
@@ -22,7 +23,7 @@ import {
 import RealmHonorMenu from "./btui/realmhonor/menu";
 import CraftContainer from "./btui/craft/container";
 export const getBTToken = async (): Promise<string> => {
-  const defaultToken = "eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJleHAiOjE3MzUyNDEyMDAsImFjY291bnQiOiJnZXNoIiwidmVyc2lvbiI6IjAuNC42In0.g0YhID8j7nh-Dr13fx8UL1Ptkz0ysaDb7beyjmIoSxeFHUIhi5s3NwpJSQpxz3Rc9m88Xrj5gl9PyNhOqPg7Ag2BRFCGBQy9DVov4u9OiEUq7VJOyAs1IvTxtmTyY4QQTEdTA5xWR95-B31EowIXfIgj9hbYJyjzUw-_wRVxXK1MQTXfe4chqPXwj8on-Un8_r-ATqjDHvYqF91S03BVUcxCykH0QmtPiMXE04dGa4rlbqj6ot9q8QbslvtKCCm_Gy1KNt8rciyAemMxrX6qu28lrME9tW-BKvSPRDy3gRhKL-MzeP77xRNbF3WdJjYziyop_aSpa6CSCuqvVG7h3g";
+  const defaultToken = "eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJleHAiOjE3NDY3MTUwMDEsImFjY291bnQiOiJnZXNoIiwidmVyc2lvbiI6IjAuNS4yIn0.avGs9a50mOQL8rg5rHSq5aQ7T-1YNICLFh1yKBUrbF_uf7yVikFutt6_IIleW-59t7W1co2udI7oDsDxUxemjfbNLNX9qPDKUSsIVeYsNHjwthyOfO4aWHUEfaLYK_a2tZIcH2L6TkniTMFgrrEoGAAdQmYfAY68hgCtnscRmfVhn8ez5rds_sl-RNNFyb5bngvrbT02wyITjaQDqKlUfTq0xY6_1iiTAPw8a7DKm6SAwwUUaz2uH7wpDAGuJy_f5o4C0URsY1y524cSoSJz7IfHv4yLZqtwPbC3KitS23yaGDIQxUktyk9EObbYac1Bg3nn_D_Clmyr_G8VUbpdiw";
   try {
     return (await invoke("get_token")) || defaultToken;
   }
@@ -54,6 +55,10 @@ const router = createBrowserRouter([
   {
     path: "/btui/craft",
     element: <CraftContainer />,
+  },
+  {
+    path: "/btui/map",
+    element: <Map />,
   },
   {
     path: "/btui/enhance",

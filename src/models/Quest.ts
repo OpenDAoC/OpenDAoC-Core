@@ -1,4 +1,6 @@
-class Quest {
+import { MapMarkerType } from "../btui/components/MapMarker";
+
+export class Quest {
     id!: number;
     name!: string;
     description!: string;
@@ -21,8 +23,10 @@ class Quest {
 
     nameColor?: string;
 
+    markers: MapMarker[] = [];
+
 }
-class QuestStep {
+export class QuestStep {
 
     id!: number;
     description!: string;
@@ -30,4 +34,17 @@ class QuestStep {
     max!: number;
     showProgressBar?: boolean;
     isComplete?: boolean;
+}
+export class MapMarker {
+ 
+    id!: string;
+    name!: string;
+    type!: MapMarkerType;
+    x!: number;
+    y!: number;
+    z?: number; 
+    zoneId?: number; 
+    metadata?: any; 
+    questId?: number; 
+
 }

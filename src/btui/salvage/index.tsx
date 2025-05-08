@@ -104,12 +104,12 @@ function Salvage({  inventoryItems, playerInfo }: Props) {
       <button data-tauri-drag-region className='absolute left-[0px] top-0 w-[20px] h-[20px] cursor-move'></button>
       <button onClick={() => getCurrentWindow().close()} className='absolute right-[0px] top-0 w-[30px] h-[30px]'></button>
       <div className='h-full w-full flex flex-col'>
-        <div data-tauri-drag-region className='flex justify-between items-center rounded-t-md p-2 pr-0 sticky top-0'>
+        <div data-tauri-drag-region className=' overflow-hidden flex justify-between items-center rounded-t-md p-2 pr-0 sticky top-0'>
           <div className='text-lg font-bold'>Salvage</div>
           <div className='flex justify-start items-center'>
 
             <div>{playerInfo?.craftSkill}</div>
-            <div className="ml-2 bg-neutral-900 relative w-[100px] h-6 rounded-md">
+            <div className="ml-2 bg-neutral-900 relative w-[100px] h-6 rounded-md overflow-hidden">
               <div className='absolute inset-0 text-sm mt-px'>{playerInfo?.craftSkillValue}/1100</div>
               <div className="absolute inset-0 bg-yellow-500 h-6" style={{ width: '10%' }}></div>
             </div>
@@ -121,7 +121,7 @@ function Salvage({  inventoryItems, playerInfo }: Props) {
 
           {salvageableItems.length > 0 && (
             <>
-              <div className='h-[460px] overflow-y-auto  w-[v500px] gap-0'>
+              <div className='h-[430px] overflow-y-auto  w-[v500px] gap-0'>
                 {slots.map((slot,) => {
                   const item = salvageableItems[slot];
                   return (

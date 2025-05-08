@@ -264,7 +264,7 @@ input[type=number] {
 }
 .bg_152p {
 
-  background: url(/client/bg_152p.jpg);
+  background: url(/client/bg_152pn.jpg);
   background-size: cover;
 }
 
@@ -303,16 +303,16 @@ input[type=number] {
 
 @keyframes handInAnim {
   0% {
-    @apply text-yellow-200; 
-    transform: scale(0.95) translateX(-50%) translateY(-50%);
+    /*@apply text-yellow-200; 
+    transform: scale(0.95) translateX(-50%) translateY(-50%);*/
+   
    }
   50% {
-    @apply text-yellow-400; 
-    transform: scale(1.05) translateX(-50%) translateY(-50%); 
+    /*@apply text-yellow-400; 
+    transform: scale(1.05) translateX(-50%) translateY(-50%); */
+
   }
   100% {
-    @apply text-yellow-200; 
-    transform: scale(0.95) translateX(-50%) translateY(-50%);
    }
 }
 .handInAnim {
@@ -323,6 +323,12 @@ input[type=number] {
   top: 50%;
   animation-name: handInAnim;
   animation-duration: 0.5s;
+  animation-iteration-count: infinite;
+}
+.handInAnim2 {
+  transform: scale(1) translateX(-50%) translateY(-50%);
+  animation-name: handInAnim;
+  animation-duration: 1s;
   animation-iteration-count: infinite;
 }
 

@@ -2,20 +2,18 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 use active_win_pos_rs::get_active_window;
 use futures_util::{SinkExt, StreamExt};
-use std::io::BufReader;
 use std::process::Command;
-use std::sync::Arc;
 use std::sync::Mutex;
 use tauri::State;
 use tauri::{command, Window};
-use tokio::runtime::Runtime;
-use tokio::sync::mpsc;
 use tokio_tungstenite::{connect_async, tungstenite::protocol::Message};
 use url::Url;
 //use std::{fs::File, io::Write};
 use error_chain::error_chain;
+use pathdiff::diff_paths;
 use raw_window_handle::{HasRawWindowHandle, RawWindowHandle};
 use serde_json::json;
+use std::env;
 use std::ffi::CString;
 use std::fs;
 use std::fs::File;
@@ -30,11 +28,7 @@ use tauri::{self, AppHandle, Emitter};
 use tempfile::Builder;
 use winapi::shared::windef;
 use winapi::shared::windef::HWND;
-use winapi::shared::windef::HWND__;
-use winapi::um::winuser::FindWindowA;
 use winapi::um::winuser::SetForegroundWindow;
-use windows::Win32::UI::Controls::SetWindowThemeAttribute;
-use windows::Win32::UI::Controls::WTNCA_NODRAWCAPTION;
 use windows::Win32::UI::Controls::{
     WTA_NONCLIENT, WTNCA_NODRAWICON, WTNCA_NOMIRRORHELP, WTNCA_NOSYSMENU,
 };
@@ -161,15 +155,76 @@ struct Output {
     status: i32,
 }
 #[command]
-async fn run_command(command: String, args: Vec<String>) -> String {
+async fn run_command(command: String, mut args: Vec<String>) -> String {
+    let cwd = env::current_dir().unwrap();
+    println!("Current working directory: {}", cwd.display());
+
+    let current_dir = env::current_dir().unwrap();
+    let exe_path = env::current_exe().unwrap();
+    let exe_dir = exe_path.parent().unwrap();
+    let relative = diff_paths(&exe_dir, &current_dir).unwrap();
+
+    println!("command: {}", command);
+
+    println!(
+        "Relative path from current_dir to executable: {}",
+        relative.display()
+    );
+
+   /*  let full_command_path: PathBuf = relative.join(&command);
+    println!("Full command path: {}", full_command_path.display());
+*/
+    if args.is_empty() {
+        println!("args is emptyyyyy: {}", relative.to_string_lossy().to_string());
+       // args.push(relative.to_string_lossy().to_string());
+    } else {
+        println!("not empty");
+    }
+
+    
     let output = Command::new(&command)
         .args(&args)
         .output()
         .map_err(|e| e.to_string());
+    println!("run_command: {:#?}", output);
 
-        "Done".to_string()
+    "Done".to_string()
+}
 
-     
+#[command]
+async fn run_command_async(command: String, mut args: Vec<String>) -> String {
+    let cwd = env::current_dir().unwrap();
+    println!("Current working directory: {}", cwd.display());
+
+    let current_dir = env::current_dir().unwrap();
+    let exe_path = env::current_exe().unwrap();
+    let exe_dir = exe_path.parent().unwrap();
+    let relative = diff_paths(&exe_dir, &current_dir).unwrap();
+
+    println!("command: {}", command);
+
+    println!(
+        "Relative path from current_dir to executable: {}",
+        relative.display()
+    );
+
+   /*  let full_command_path: PathBuf = relative.join(&command);
+    println!("Full command path: {}", full_command_path.display());
+*/
+    if args.is_empty() {
+        println!("args is emptyyyyy: {}", relative.to_string_lossy().to_string());
+       // args.push(relative.to_string_lossy().to_string());
+    } else {
+        println!("not empty");
+    }
+
+    
+    let _child = Command::new(&command)
+        .args(&args)
+        .spawn()
+        .map_err(|e| e.to_string());
+
+    "Done".to_string()
 }
 /*
 active window: ActiveWindow {
@@ -191,7 +246,7 @@ active window: ActiveWindow {
 fn is_daoc_active(state: State<AppState>) -> bool {
     match get_active_window() {
         Ok(active_window) => {
-          //  println!("active window: {:#?}", active_window);
+            //  println!("active window: {:#?}", active_window);
 
             if active_window.title == "BTUI" {
                 //modify_window_style();
@@ -211,10 +266,10 @@ fn is_daoc_active(state: State<AppState>) -> bool {
                     )
                     .unwrap();*/
                     //let window_name = CString::new(
-                  //      "Dark Age of Camelot",/
-                   // )
-                   // .unwrap();
-                   // let window_handle =
+                    //      "Dark Age of Camelot",/
+                    // )
+                    // .unwrap();
+                    // let window_handle =
                     //    user32::FindWindowA(std::ptr::null_mut(), window_name.as_ptr());
 
                     //let hwndd: *mut HWND__ = DAOC_HWND_PTR;
@@ -230,27 +285,27 @@ fn is_daoc_active(state: State<AppState>) -> bool {
                     };
 
                     //daoc window_id: "HWND(528074)",
-                    
+
                     let mut window_has_focus = state.window_has_focus.lock().unwrap();
                     /*
                     println!("window_has_focus Camelot: {:#?}", window_has_focus);
                     println!("Dark Age of Camelot ptr: {:#?}", DAOC_HWND_PTR);
                     println!("active window_handle: {:#?}", hwnd_raw);
                     println!("window_handle window_handle: {:#?}", window_handle);*/
-                   //SetForegroundWindow(hwnd_raw);
-                   
-                   if *window_has_focus == false {
-                    println!("btwindow does not have focus setting: {:#?}", hwnd_raw);
-                    SetForegroundWindow(hwnd_raw);
-                   } else {
-                    println!("btwindow DOES have focus");
+                    //SetForegroundWindow(hwnd_raw);
 
-                   }
-                    
+                    if *window_has_focus == false {
+                        println!("btwindow does not have focus setting: {:#?}", hwnd_raw);
+                        SetForegroundWindow(hwnd_raw);
+                    } else {
+                        println!("btwindow DOES have focus");
+                    }
+
                     //user32::ShowWindow(hwnd_raw, 9);
                 }
             }
-            if active_window.app_name == "Dark Age of Camelot" && unsafe { DAOC_HWND_PTR.is_none() } {
+            if active_window.app_name == "Dark Age of Camelot" && unsafe { DAOC_HWND_PTR.is_none() }
+            {
                 //DAOC_HWND = active_window.window_id.replace("HWND(", "").replace(")", "");
                 //DAOC_HWND = HWND(active_window.window_id as isize);
                 //DAOC_HWND = active_window.window_id;
@@ -349,6 +404,12 @@ async fn write_text_file(app: AppHandle, game_path: String, content: String) {
     //file.expect("REASON").write_all(b"babb, world!!!");
     download_files_from_patchlist(app, game_path).await;
 }
+
+#[tauri::command]
+fn dotnet_request(request: &str) -> String {
+    tauri_dotnet_bridge_host::process_request(request)
+}
+
 async fn download_files_from_patchlist(
     app: AppHandle,
     game_path: String,
@@ -356,7 +417,6 @@ async fn download_files_from_patchlist(
     let patchlist_url = "https://blackthorn.b-cdn.net/patchlist_stamped.txt";
     let patchlist_text = reqwest::get(patchlist_url).await?.text().await?;
 
-    
     let version_url = "https://blackthorn.b-cdn.net/version.txt";
     let version_text = reqwest::get(version_url).await?.text().await?;
 
@@ -527,8 +587,19 @@ fn main() {
             write_text_file,
             modify_window_style,
             get_exe_path,
-            run_command
+            run_command,
+            run_command_async,
+            dotnet_request
         ])
+        .setup(|app| {
+            let app_handle = app.handle().clone();
+            tauri_dotnet_bridge_host::register_emit(move |event_name, payload| {
+                app_handle
+                    .emit(event_name, payload)
+                    .expect(&format!("Failed to emit event {}", event_name));
+            });
+            Ok(())
+        })
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

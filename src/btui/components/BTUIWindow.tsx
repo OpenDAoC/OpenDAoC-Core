@@ -27,11 +27,13 @@ interface Props {
 export default function BTUIWindow({ width, height, containerClassName, type, children, onWebsocketMessage }: Props) {
 
 
-    const isWindowActive = useClientStore((state) => state.isWindowActive);
+    // const isWindowActive = useClientStore((state) => state.isWindowActive);
+    const [isWindowActive, setIsWindowActive] = useState<boolean>(true);
+    const [isClosed, setIsClosed] = useState<boolean>(false);
     const [isIngame, setIsIngame] = useState<boolean>(true);
     const messages = useClientStore((state) => state.messages);
     const setMessages = useClientStore((state) => state.setMessages);
-
+   // const [number, setNumber] = useState<number>(0);
     useEffect(() => {
         console.log("Location changed", window.location);
         const queryString = window.location.search;
@@ -125,6 +127,21 @@ export default function BTUIWindow({ width, height, containerClassName, type, ch
         setIsIngame(payload === 4);
     };
     useListen('clientstateupdate', handleClientStateUpdate);
+
+    const handleIsGameActive = (payload: any) => {
+        console.log("isGameActive", payload.payload);
+        setIsWindowActive(payload.payload == "true");
+    };
+    useListen('isGameActive', handleIsGameActive);
+    useListen('force_show', (payload: any) => {
+        console.log("FORCE SHOW", payload);
+        console.log("document.title", document.title);
+        console.log("path", window.location.pathname);
+
+        if (payload.payload.url === window.location.pathname) {
+            setIsClosed(false);
+        }
+    });
 
     const [initialised, setInitialised] = useState(false);
 
@@ -225,13 +242,16 @@ export default function BTUIWindow({ width, height, containerClassName, type, ch
         }
     }, [windowScale]);
 
+
     useEffect(() => {
         try {
             if (isInExecutable()) {
-                if (!isWindowActive) {
+                if (!isWindowActive || isClosed) {
                     //getCurrentWindow().minimize()
+                    console.log("ignore cursor!");
                     getCurrentWindow().setIgnoreCursorEvents(true);
                 } else {
+                    console.log("need cursor!");
                     getCurrentWindow().setIgnoreCursorEvents(false);
                 }
             }
@@ -239,10 +259,10 @@ export default function BTUIWindow({ width, height, containerClassName, type, ch
         catch (e) {
 
         }
-    }, [isWindowActive]);
+    }, [isWindowActive, isClosed]);
 
     const onContextMenu = async (e: any) => {
-        e.preventDefault();
+         e.preventDefault();
     }
 
     const [showSettings, setShowSettings] = useState<boolean>(false);
@@ -283,10 +303,12 @@ export default function BTUIWindow({ width, height, containerClassName, type, ch
     const alwaysShow = false;
     const onClickDragButton = async (e: React.MouseEvent<HTMLButtonElement, MouseEvent>) => {
         if (e.buttons === 1 && e.detail === 1) {
-            setWindowHasFocus(true)
+            e.preventDefault();
+            //setWindowHasFocus(true)
             await getCurrentWindow().startDragging();
+            
             setTimeout(() => {
-                setWindowHasFocus(false);
+              //  setWindowHasFocus(false);
             }, 5000);
         }
 
@@ -294,13 +316,25 @@ export default function BTUIWindow({ width, height, containerClassName, type, ch
     }
     const mouseup = () => {
     }
+    const stopKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+        e.preventDefault();
+
+    }
+
+    const debugWindowState = false;
     return (
         <>
-            <main onMouseUp={mouseup} id="mainBTUI" className={`${containerClassName} relative ${alwaysShow || (isWindowActive && isIngame) ? 'block' : 'pointer-events-none  hidden'} ${initialised || alwaysShow ? 'o' : 'opacity-0'}`} onContextMenu={(e: any) => onContextMenu(e)}>
+            {debugWindowState && (<div className="absolute top-0 left-0 bg-red-500 text-white p-4">
+                {isWindowActive ? 'active' : 'inactive'}<br/>
+                {isIngame ? 'ingame' : 'not ingame'}<br/>
+                {isClosed ? 'closed' : 'open'}
+                </div>
+            )}
+            <main tabIndex={-1} onFocus={(e) => e.target.blur()} onMouseUp={mouseup} id="mainBTUI" className={`${containerClassName} relative ${alwaysShow || (isWindowActive && isIngame && !isClosed) ? 'block' : 'pointer-events-none  hidden'} ${initialised || alwaysShow ? 'o' : 'opacity-0'}`} onContextMenu={(e: any) => onContextMenu(e)}>
                 {/*<div className="bg-red-500 text-white p-4">{initialised ? 'initialised' : ' not yet'}</div>*/}
-                <button id="btuidrag" onMouseDown={(e) => onClickDragButton(e)} className='absolute left-[0px] top-0 w-[20px] h-[20px] cursor-move z-10 '></button>
-                <button onClick={() => { try { getCurrentWindow().close(); setWindowHasFocus(false) } catch (err) { } }} className='absolute z-10 right-[0px] top-0 w-[30px] h-[30px]'></button>
-                <button onClick={() => { setShowSettings(true) }} className='absolute z-10 bottom-[0px] right-0  w-[20px] h-[20px] p-2'>
+                <button tabIndex={-1} id="btuidrag" onMouseDown={(e) => onClickDragButton(e)} onKeyDown={stopKeyDown} className='absolute left-[0px] top-0 w-[20px] h-[20px] cursor-move z-10 '></button>
+                <button tabIndex={-1} onClick={() => { try { /*getCurrentWindow().close();*/ setWindowHasFocus(false); setIsClosed(true); console.log("clicked") } catch (err) { } }} className='absolute z-10 right-[0px] top-0 w-[30px] h-[30px]'></button>
+                <button tabIndex={-1} onClick={() => { setShowSettings(true) }} className='absolute z-10 bottom-[0px] right-0  w-[20px] h-[20px] p-2'>
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="#FFFFFF" className="size-3">
                         <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 4.5 15 15m0 0V8.25m0 11.25H8.25" />
                     </svg>

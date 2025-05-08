@@ -1,6 +1,8 @@
 import { invoke } from "@tauri-apps/api/core";
 import icons from "./data/icon_data.json";
 import propertyData from './data/property_data.json';
+import { BaseDirectory, exists, readTextFile } from "@tauri-apps/plugin-fs";
+import * as fs from "@tauri-apps/plugin-fs";
 export const getPropertyName = (property: number) => {
 
   return propertyData.find(a => property == a.name)?.value || "Nothing for " + property;
@@ -29,6 +31,7 @@ export const getPropertyLineText = (i: number, item: any) => {
 export enum WindowType {
   Craft,
   Journal,
+  Map,
   AuctionHouse,
   Enhance,
   Intro,
@@ -37,6 +40,30 @@ export enum WindowType {
   Salvage,
   Macros
 
+}
+export enum AppConfigFlag {
+  DebugCraft = "DebugCraft"
+}
+export const getRealmName = (realm: number) => { 
+ 
+  return ["Unknown", "Albion", "Midgard", "Hibernia"][realm] || "Unknown Realm";
+}
+export const readJsonFile = async(file: string) => {
+
+  try {
+    const doesExist = await exists(file, { baseDir: BaseDirectory.Resource });
+    if (!doesExist) {
+      return undefined;
+    }
+    const text = await readTextFile(file, { baseDir: fs.BaseDirectory.Resource });
+
+    const conf = JSON.parse(text)
+    return conf;
+  }
+  catch (e) {
+    return undefined;
+
+  }
 }
 export const getItemImageUrl = (itemModel?: number, smaller: boolean = false) => {
 
@@ -80,7 +107,7 @@ export const getItemImageUrl = (itemModel?: number, smaller: boolean = false) =>
   }
 }
 export const getConLevel = (mobLevel: number, playerLevel: number) => {
-    
+
   let constep = Math.max(1, (playerLevel + 9) / 10);
   let stepping = 1.0 / constep;
   let leveldiff = playerLevel - mobLevel;
@@ -98,7 +125,7 @@ export const renderSpellIcon = (iconLocation: number, div: number = 1) => {
   if (page !== 0) {
     page *= 100;
   }
-  const size= 640 * div;
+  const size = 640 * div;
   return `url(/icons/spells/spl_${page}.bmp) -${x}px -${y}px/${size}px ${size}px`;
 }
 export const getItemImageUrl2 = (itemModel: number, scale: number) => {
@@ -202,30 +229,29 @@ export function GetShortString(money: number): string {
   return result;
 }
 
-export enum eDamageType
-{
+export enum eDamageType {
   _FirstResist = 0,
-    Natural = 0,
-    Crush = 1,
-    Slash = 2,
-    Thrust = 3,
+  Natural = 0,
+  Crush = 1,
+  Slash = 2,
+  Thrust = 3,
 
-    Body = 10,
-    Cold = 11,
-    Energy = 12,
-    Heat = 13,
-    Matter = 14,
-    Spirit = 15,
-    _LastResist = 15,
-    /// <summary>
-    /// Damage is from a GM via a command
-    /// </summary>
-    GM = 254,
-    /// <summary>
-    /// Player is taking falling damage
-    /// </summary>
-    Falling = 255,
-	}
+  Body = 10,
+  Cold = 11,
+  Energy = 12,
+  Heat = 13,
+  Matter = 14,
+  Spirit = 15,
+  _LastResist = 15,
+  /// <summary>
+  /// Damage is from a GM via a command
+  /// </summary>
+  GM = 254,
+  /// <summary>
+  /// Player is taking falling damage
+  /// </summary>
+  Falling = 255,
+}
 
 export enum eObjectType {
   GenericItem = 0,
@@ -704,7 +730,7 @@ export enum eCraftingSkill {
   BasicCrafting = 15,
   _Last = 15,
 }
-export const groupByKey = (list: any[], key: string) => list.reduce((hash: any, obj: any) => ({...hash, [obj[key]]:( hash[obj[key]] || [] ).concat(obj)}), {})
+export const groupByKey = (list: any[], key: string) => list.reduce((hash: any, obj: any) => ({ ...hash, [obj[key]]: (hash[obj[key]] || []).concat(obj) }), {})
 
 export function getCraftSkillName(skill: eCraftingSkill) {
   const existing = craftSkills.find(a => a.value === skill);
@@ -716,7 +742,7 @@ export function getCraftSkillName(skill: eCraftingSkill) {
 export class CraftSkill {
   name!: string;
   value!: eCraftingSkill;
-} 
+}
 export const craftSkills: CraftSkill[] = [
   {
     name: "Alchemy",
@@ -761,7 +787,7 @@ export const craftSkills: CraftSkill[] = [
 ];
 
 
-export const setWindowHasFocus = async( hasFocus: boolean) => {
+export const setWindowHasFocus = async (hasFocus: boolean) => {
   await invoke("set_btwindow_has_focus", { val: hasFocus });
 }
 craftSkills.sort((a, b) => { return a.name.localeCompare(b.name) })

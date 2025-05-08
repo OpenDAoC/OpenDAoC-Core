@@ -1,13 +1,13 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/schema.json",
   "build": {
-    "beforeDevCommand": "npm run dev",
-    "beforeBuildCommand": "npm run build",
+    "beforeDevCommand": "dotnet build src-dotnet/Sample.TauriPlugIn/Sample.TauriPlugIn.csproj && pnpm dev",
+    "beforeBuildCommand": "dotnet publish -c Release src-dotnet/Sample.TauriPlugIn/Sample.TauriPlugIn.csproj && pnpm build",
     "devUrl": "http://localhost:1420",
     "frontendDist": "../dist"
   },
   "productName": "Blackthorn Launcher",
-  "version": "0.5.1",
+  "version": "0.6.1",
   "plugins": {
     "updater": {
       "active": true,
@@ -25,9 +25,12 @@
     "createUpdaterArtifacts": true,
     "active": true,
     "targets": "all",
-    "resources": [
-      "connect.exe"
-    ],
+    "resources": {
+      "resources/connect.exe": "connect.exe",
+      "resources/BlackthornLauncherUpdater.exe": "BlackthornLauncherUpdater.exe",
+      "data/craft_categories.json": "data/craft_categories.json",
+      "./target/Release/dotnet/*" : "dotnet/"
+    },
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

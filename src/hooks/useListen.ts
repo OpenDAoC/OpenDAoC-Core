@@ -1,32 +1,41 @@
-import { listen } from '@tauri-apps/api/event';
-import { useEffect } from 'react'
+import { listen, UnlistenFn } from '@tauri-apps/api/event';
+import { useEffect, useRef } from 'react'
 import { isInExecutable } from '../http/http';
 export function useListen(key: string, callback: (param: any) => void) {
+
+
+  const unlisten = useRef<UnlistenFn>();
   useEffect(() => {
-
-    let unlisten: any = null;
-    console.log("useListen " + key);
-    if (isInExecutable()) {
-      console.log("useListen logging in! " + key);
-      const subscribeEvent = async () => {
-        unlisten = await listen(key, callback);
-      };
-      subscribeEvent();
-    } else {
-
-      console.log("useListen  booooooo " + key);
+    let isMounted = true;
+  
+    if (unlisten.current) {
+      unlisten.current();
     }
-    return () => {
-      if (unlisten) {
-        console.log("unlisten", unlisten);
+  
+    if (isInExecutable() && isMounted) {
+      const subscribe = async () => {
         try {
-          unlisten.then(({ unlisten }: { unlisten: any }) => unlisten());
+          const unsub = await listen(key, callback);
+          if (isMounted) {
+            unlisten.current = unsub;
+          }
+        } catch (e) {
+          console.error("Error subscribing to event", e);
         }
-        catch (e) {
-          console.error("something bad went wrong with unlisten", e)
+      };
+      subscribe();
+    }
+  
+    return () => {
+      isMounted = false;
+      if (unlisten.current) {
+        try {
+          unlisten.current();
+        } catch (e) {
+          console.error("Error during unlisten", e);
         }
       }
-    }
+    };
   }, []);
 
 }
