@@ -29,6 +29,7 @@ use tempfile::Builder;
 use winapi::shared::windef;
 use winapi::shared::windef::HWND;
 use winapi::um::winuser::SetForegroundWindow;
+
 use windows::Win32::UI::Controls::{
     WTA_NONCLIENT, WTNCA_NODRAWICON, WTNCA_NOMIRRORHELP, WTNCA_NOSYSMENU,
 };
@@ -171,17 +172,19 @@ async fn run_command(command: String, mut args: Vec<String>) -> String {
         relative.display()
     );
 
-   /*  let full_command_path: PathBuf = relative.join(&command);
-    println!("Full command path: {}", full_command_path.display());
-*/
+    /*  let full_command_path: PathBuf = relative.join(&command);
+        println!("Full command path: {}", full_command_path.display());
+    */
     if args.is_empty() {
-        println!("args is emptyyyyy: {}", relative.to_string_lossy().to_string());
-       // args.push(relative.to_string_lossy().to_string());
+        println!(
+            "args is emptyyyyy: {}",
+            relative.to_string_lossy().to_string()
+        );
+        // args.push(relative.to_string_lossy().to_string());
     } else {
         println!("not empty");
     }
 
-    
     let output = Command::new(&command)
         .args(&args)
         .output()
@@ -208,17 +211,19 @@ async fn run_command_async(command: String, mut args: Vec<String>) -> String {
         relative.display()
     );
 
-   /*  let full_command_path: PathBuf = relative.join(&command);
-    println!("Full command path: {}", full_command_path.display());
-*/
+    /*  let full_command_path: PathBuf = relative.join(&command);
+        println!("Full command path: {}", full_command_path.display());
+    */
     if args.is_empty() {
-        println!("args is emptyyyyy: {}", relative.to_string_lossy().to_string());
-       // args.push(relative.to_string_lossy().to_string());
+        println!(
+            "args is emptyyyyy: {}",
+            relative.to_string_lossy().to_string()
+        );
+        // args.push(relative.to_string_lossy().to_string());
     } else {
         println!("not empty");
     }
 
-    
     let _child = Command::new(&command)
         .args(&args)
         .spawn()
@@ -567,11 +572,19 @@ async fn download_files_from_patchlist() -> Result<()> {
 
 fn main() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_log::Builder::new().build())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_log::Builder::new()
+        .target(tauri_plugin_log::Target::new(
+          tauri_plugin_log::TargetKind::LogDir {
+            file_name: Some("logs".to_string()),
+          },
+        ))
+        .build())
         .manage(AppState {
             count: Mutex::new(0),
             token: Mutex::new("".to_string()),
@@ -592,12 +605,14 @@ fn main() {
             dotnet_request
         ])
         .setup(|app| {
+            log::info!("app setup!");
             let app_handle = app.handle().clone();
             tauri_dotnet_bridge_host::register_emit(move |event_name, payload| {
                 app_handle
                     .emit(event_name, payload)
                     .expect(&format!("Failed to emit event {}", event_name));
             });
+            log::info!("app setup complete!");
             Ok(())
         })
         .run(tauri::generate_context!())

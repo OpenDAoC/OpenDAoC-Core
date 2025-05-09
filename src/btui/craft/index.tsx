@@ -211,7 +211,7 @@ useEffect(() => {
 
       let overrided = false;
       if (manualCraftCategories?.categories) {
-        const exists = manualCraftCategories.categories.find(a => a.realm === playerRealmStr && a.items.includes(craftItem.id_nb));
+        const exists = manualCraftCategories.categories.find(a => a.realm.toLowerCase() === playerRealmStr.toLowerCase() && a.items.includes(craftItem.id_nb));
         if (exists) {
           categoryName = exists.name;
           overrided = true;
