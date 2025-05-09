@@ -14,7 +14,8 @@ namespace Blackthorn.GS
 {
     public class QuestGen
     {
-        public static bool ENABLE_DEBUG = true;
+        private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        public static bool ENABLE_DEBUG = false;
 
         static bool running = false;
 
@@ -547,17 +548,23 @@ namespace Blackthorn.GS
             }
             if (race == "Unknown") race = "";
             string url = $"https://dol-db-editor-production.up.railway.app/api/ai/killquest?startnpc={startnpc}&zone={zone}&race={race}&target={target}&count={count}";
- 
-            var result = await _httpClient.GetStringAsync(url);
-        //    Console.WriteLine("Result is" + result);
-            if (result.Contains("quests"))
+            try
             {
-                WebhookMessage.LogError($"Quest gen api returned quests? weird");
-                Console.WriteLine("Quests is weird");
+                var result = await _httpClient.GetStringAsync(url);
+                if (result.Contains("quests"))
+                {
+                    WebhookMessage.LogError($"Quest gen api returned quests? weird");
+                    Console.WriteLine("Quests is weird");
+                    return null;
+                }
+                QuestInfoWrapper obj = Newtonsoft.Json.JsonConvert.DeserializeObject<QuestInfoWrapper>(result);
+                return obj.quest;
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Something went wrong getting quest info, url {url}");
                 return null;
             }
-            QuestInfoWrapper obj = Newtonsoft.Json.JsonConvert.DeserializeObject<QuestInfoWrapper>(result);
-            return obj.quest;
         }
     }
 }
