@@ -1308,5 +1308,7 @@ namespace DOL.GS
 
             }
         }
+
+        public void Clear() { }
     }
 }

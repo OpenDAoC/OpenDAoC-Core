@@ -2179,21 +2179,21 @@ namespace DOL.GS
 
 		#region Property/Bonus/Buff/PropertyCalculator fields
 
-		public PropertyIndexer BaseBuffBonusCategory { get; protected set; } = new();
-		public PropertyIndexer SpecBuffBonusCategory { get; protected set; } = new();
-		public virtual IPropertyIndexer ItemBonus { get; protected set; } = new PropertyIndexer(); // [BT] Made virtual for `BTPlayer`.
-		public PropertyIndexer AbilityBonus { get; protected set; } = new();
-		public PropertyIndexer OtherBonus { get; protected set; } = new();
-		public MultiplicativePropertiesHybrid BuffBonusMultCategory1 { get; protected set; } = new();
-		public PropertyIndexer DebuffCategory { get; protected set; } = new();
-		public PropertyIndexer SpecDebuffCategory { get; protected set; } = new();
-		public IPropertyIndexer BlackthornCategory { get; protected set; } = new PropertyIndexer(); // [BT] Custom category.
+		public PropertyIndexer BaseBuffBonusCategory { get; } = new();
+		public PropertyIndexer SpecBuffBonusCategory { get; } = new();
+		public virtual IPropertyIndexer ItemBonus { get; } = new PropertyIndexer(); // [BT] Made virtual for `BTPlayer`.
+		public PropertyIndexer AbilityBonus { get; } = new();
+		public PropertyIndexer OtherBonus { get; } = new();
+		public MultiplicativePropertiesHybrid BuffBonusMultCategory1 { get; } = new();
+		public PropertyIndexer DebuffCategory { get; } = new();
+		public PropertyIndexer SpecDebuffCategory { get; } = new();
+		public IPropertyIndexer BlackthornCategory { get; } = new PropertyIndexer(); // [BT] Custom category.
 
 		/// <summary>
 		/// property calculators for each property
 		/// look at PropertyCalculator class for more description
 		/// </summary>
-		internal static readonly IPropertyCalculator[] m_propertyCalc = new IPropertyCalculator[(int)eProperty.MaxProperty+1];
+		internal static readonly IPropertyCalculator[] m_propertyCalc = new IPropertyCalculator[(int) eProperty.MaxProperty + 1];
 
 		/// <summary>
 		/// retrieve a property value of that living
