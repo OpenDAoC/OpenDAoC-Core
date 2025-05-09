@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics.Metrics;
 using System.Linq;
 using System.Reflection;
+using DOL.Database;
 using DOL.Logging;
 using OpenTelemetry.Metrics;
 
