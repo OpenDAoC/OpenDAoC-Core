@@ -29,8 +29,11 @@ public class HomeController: IHostedService
 
     }
     Task downloadTask = null;
+
+    bool registeredHotkeys = false;
     public void StartPatcher(string version) {
         
+     
         using (WebClient client = new ()) {
             string str = client.DownloadString("https://blackthorn-daoc.com/api/patcher");
             Console.WriteLine(str);

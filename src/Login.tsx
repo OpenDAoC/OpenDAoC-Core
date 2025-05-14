@@ -17,8 +17,7 @@ import { fetch } from "@tauri-apps/plugin-http";
 import WebSocket from "@tauri-apps/plugin-websocket";
 import { invoke } from "@tauri-apps/api/core";
 import { useListen } from "./hooks/useListen";
-import { getCurrentWindow } from '@tauri-apps/api/window';
-
+import { getCurrentWindow } from '@tauri-apps/api/window'; 
 import { check } from '@tauri-apps/plugin-updater';
 import { ask } from '@tauri-apps/plugin-dialog';
 const isdev = true;
@@ -60,13 +59,13 @@ function Login() {
       console.log("executable", executableDirPath);
       executableDirectory.current = executableDirPath.replace("\BlackthornLauncher.exe", "")
 
-/*
-      await invoke('dotnet_request', {
-        request: JSON.stringify({ controller: 'home', action: 'updateExePath', data: executableDirPath.replace("\BlackthornLauncher.exe", "") })
-      })
-      await invoke('dotnet_request', {
-        request: JSON.stringify({ controller: 'home', action: 'startPatcher', data: appVersion })
-      })*/
+      /*
+            await invoke('dotnet_request', {
+              request: JSON.stringify({ controller: 'home', action: 'updateExePath', data: executableDirPath.replace("\BlackthornLauncher.exe", "") })
+            })
+            await invoke('dotnet_request', {
+              request: JSON.stringify({ controller: 'home', action: 'startPatcher', data: appVersion })
+            })*/
 
 
       const doesExist = await exists("config.json", { baseDir: BaseDirectory.Resource });
@@ -110,7 +109,7 @@ function Login() {
       ...details,
       password
     })
-  } 
+  }
 
   const checkForUpdates = async () => {
     try {
@@ -195,7 +194,7 @@ function Login() {
   }, []);
 
 
-  const [currentFile,   ] = useState<string>("")
+  const [currentFile,] = useState<string>("")
   const [updateProgress, setUpdateProgress] = useState<{
     patching: boolean,
     percent: number
@@ -218,11 +217,14 @@ function Login() {
       calledUpdater.current = true;
       await invoke("run_command_async", { command: `BlackthornLauncherUpdater.exe`, args: [] });
       console.log("ran updater"); // D:\Projects\tauri\bt-launcher\src-tauri\target\debug\BlackthornLauncherUpdater.exe
-     
+
       getCurrentWindow().close();
     }
   };
   useListen('update-progress', handleDownloadProgressUpdate);
+  useListen("keyboardinput", (wspayload: any) => {
+    console.log("keyboardinput", wspayload);
+  });
 
   useListen('tauri://update-status', (wspayload: any) => {
     console.log("update-status", wspayload);
@@ -466,6 +468,15 @@ function Login() {
   const [scale,] = useState<number>(1);
   useEffect(() => {
 
+    const registerf = async () => {
+      console.log("Registering shortcuts");
+      /*
+      await register('CommandOrControl+Shift+C', () => {
+        console.log('Shortcut triggered');
+      });*/;
+    }
+    registerf();
+
     const requiredAr = 600 / 800;
 
     try {
@@ -514,7 +525,7 @@ function Login() {
       newWidth = (oldWidth * (newZoom / currentZoom))
     
 
-  }*/ 
+  }*/
   return (
     <div id="mainBTUI" style={{ transform: `scale(${scale})`, translate: `0% -0%` }} className="select-none relative rounded-lg dlauncherBg flex flex-col justify-center items-center w-[800px] h-[600px] text-black" onContextMenu={(e: any) => onContextMenu(e)}>
       {(executablePath.includes("Program Files") || config?.gamePath?.includes("Program Files")) && (<div className="fixed left-0 top-0 bg-red-500 text-white w-full text-center py-2">If you are having any issues, please move the launcher & game directory outside of Program Files.</div>)}

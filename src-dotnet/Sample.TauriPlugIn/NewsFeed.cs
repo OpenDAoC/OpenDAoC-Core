@@ -1,11 +1,25 @@
 ﻿namespace Sample.TauriPlugIn;
 
+using System;
+using System.Runtime.InteropServices;
+using System.Threading;
+using System.Diagnostics;
 using TauriDotNetBridge.Contracts;
 
-public class NewsFeed(IEventPublisher publisher) : IHostedService
+public class NewsFeed : IHostedService
 {
+    private readonly ServiceMediator _mediator;
+    IEventPublisher publisher = null;
+    KeyInputListener keyInputListener = null;
+    public NewsFeed(IEventPublisher publisher, ServiceMediator mediator)
+    { 
+        this.keyInputListener = mediator.KeyInputListener;
+        this.publisher = publisher;
+        this._mediator = mediator;
+        this._mediator.NewsFeed = this;
+    }
     static ForegroundWindowListener listener = null;
-    static nint daocHwnd = 0;
+    public nint daocHwnd = 0;   
     public async Task StartAsync(CancellationToken cancellationToken)
     {
         Console.WriteLine($"News feed started 22");
@@ -46,6 +60,15 @@ public class NewsFeed(IEventPublisher publisher) : IHostedService
             }
             if (windowTitle == "Dark Age of Camelot © 2001-2021 Electronic Arts Inc. All Rights Reserved.") {
                 daocHwnd = hwnd;
+                if (_mediator.KeyInputListener == null) {
+                    Console.WriteLine($"null keyInputListener");
+                }
+                if (!_mediator.KeyInputListener.registeredHotkeys)
+                {
+                    _mediator.KeyInputListener.registeredHotkeys = true;
+                    _mediator.KeyInputListener.RegisterHotkeys();
+                    // Register the hotkey (Ctrl + Shift + F1)
+                }
             }
             if (!string.IsNullOrEmpty(windowTitle) && windowTitle.StartsWith("BTUI") && daocHwnd != 0)
             {
@@ -65,6 +88,7 @@ public class NewsFeed(IEventPublisher publisher) : IHostedService
             
             Console.WriteLine($"{DateTime.UtcNow} Foreground window changed to: {windowTitle} (HWND: {hwnd})");
         };
+ 
 
         listener.StartListening();
         using var timer = new PeriodicTimer(TimeSpan.FromSeconds(15));
@@ -73,5 +97,15 @@ public class NewsFeed(IEventPublisher publisher) : IHostedService
             Console.WriteLine($"{DateTime.Now}|Publishing news");
             publisher.Publish("news-feed", $"josh News from C# at {DateTime.Now}");
         }
+    }
+    [StructLayout(LayoutKind.Sequential)]
+    public struct MSG
+    {
+        public IntPtr hwnd;     // Handle to the window that's receiving the message
+        public uint message;    // The message identifier (like WM_HOTKEY, WM_KEYDOWN, etc.)
+        public IntPtr wParam;   // Additional message-specific information
+        public IntPtr lParam;   // Additional message-specific information
+        public uint time;       // The time when the message was posted
+        public System.Drawing.Point pt;  // The cursor position when the message was posted
     }
 }

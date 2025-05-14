@@ -1,5 +1,26 @@
 {
-    "categories": [
+    "skillCategories": [
+        {
+            "skill": "Spellcrafting",
+            "realm": "albion",
+            "categories": [
+                {
+                    "name": "Vapor Essence Jewel (Dexterity Stat)",
+                    "items": [
+                        "raw_vapor_essence_jewel",
+                        "uncut_vapor_essence_jewel",
+                        "rough_vapor_essence_jewel",
+                        "flawed_vapor_essence_jewel",
+                        "imperfect_vapor_essence_jewel",
+                        "polished_vapor_essence_jewel",
+                        "faceted_vapor_essence_jewel",
+                        "precious_vapor_essence_jewel",
+                        "flawless_vapor_essence_jewel",
+                        "perfect_vapor_essence_jewel"
+                    ]
+                }
+            ]
+        }
     ],
     "renameCategories": []
 }

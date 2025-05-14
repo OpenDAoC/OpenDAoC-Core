@@ -17,7 +17,7 @@ import { InventoryItem } from '../auctionhouse';
 import {
   useQuery,
 } from '@tanstack/react-query';
-import DAoCGold from '../components/DAoCGold'; 
+import DAoCGold from '../components/DAoCGold';
 import { useClientStore } from '../../store/clientStore';
 
 
@@ -194,6 +194,11 @@ useEffect(() => {
     console.log("-------");
     console.log("manualCraftCategories", manualCraftCategories);
 
+    const fullChosenCraftSkill = craftSkills.find(a => a.value === chosenCraftSkill);
+    console.log("josht fullChosenCraftSkill", fullChosenCraftSkill);
+    const skillCategory = manualCraftCategories?.skillCategories?.find(a => a.skill.toLowerCase() === fullChosenCraftSkill?.name.toLowerCase() && a.realm.toLowerCase() === playerRealmStr.toLowerCase() );
+    
+    console.log("josht skillCategory", skillCategory);
     for (let craftItem of cd) {
       let split = craftItem.name.split(' ');
 
@@ -210,8 +215,8 @@ useEffect(() => {
       }
 
       let overrided = false;
-      if (manualCraftCategories?.categories) {
-        const exists = manualCraftCategories.categories.find(a => a.realm.toLowerCase() === playerRealmStr.toLowerCase() && a.items.includes(craftItem.id_nb));
+      if (manualCraftCategories?.skillCategories && skillCategory) {
+        const exists = skillCategory?.categories?.find(a => a.items.includes(craftItem.id_nb));
         if (exists) {
           categoryName = exists.name;
           overrided = true;
@@ -281,7 +286,7 @@ useEffect(() => {
 
   }, [countToCraft, inventoryItems, playerInfo, chosenCraftSkill, craftRecipes, manualCraftCategories]);
 
- 
+
 
   useInterval(() => {
     setPercentage(a => {
@@ -622,12 +627,12 @@ useEffect(() => {
 
               {selectedItem && (
                 <div>
-                  <div className='text-left mb-2 text-sm'>Crafting: 
-                  {appConfig?.flags?.includes(AppConfigFlag.DebugCraft) && (
-                          <span className='select-text'>
-                            {selectedItem.id_nb}
-                          </span>
-                        )}
+                  <div className='text-left mb-2 text-sm'>Crafting:
+                    {appConfig?.flags?.includes(AppConfigFlag.DebugCraft) && (
+                      <span className='select-text'>
+                        {selectedItem.id_nb}
+                      </span>
+                    )}
                   </div>
                   <div className='flex justify-start items-center text-white'>
                     <div className='text-sm p-2 text-center w-12'>{countToCraft}</div>
@@ -769,12 +774,14 @@ export class CraftRecipe {
     }*/
 
 class ManualCraftCategories {
-  categories?: Array<{
-    name: string,
+  skillCategories?: Array<{
+    skill: string,
     realm: string,
-    items: Array<string>;
-
-  }>;
+    categories?: Array<{
+      name: string,
+      items: Array<string>; 
+    }>
+  }>; 
   renameCategories?: Array<{
     from: string,
     to: string

@@ -22,8 +22,6 @@ use std::io::{self, Write};
 use std::path::PathBuf;
 use std::ptr::null_mut;
 use std::{ffi::c_void, mem::size_of, ptr};
-use tauri::Event;
-use tauri::Manager;
 use tauri::{self, AppHandle, Emitter};
 use tempfile::Builder;
 use winapi::shared::windef;
@@ -571,6 +569,7 @@ async fn download_files_from_patchlist() -> Result<()> {
 }*/
 
 fn main() {
+
     tauri::Builder::default()
         .plugin(tauri_plugin_log::Builder::new().build())
         .plugin(tauri_plugin_updater::Builder::new().build())
@@ -578,13 +577,15 @@ fn main() {
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_log::Builder::new()
-        .target(tauri_plugin_log::Target::new(
-          tauri_plugin_log::TargetKind::LogDir {
-            file_name: Some("logs".to_string()),
-          },
-        ))
-        .build())
+        .plugin(
+            tauri_plugin_log::Builder::new()
+                .target(tauri_plugin_log::Target::new(
+                    tauri_plugin_log::TargetKind::LogDir {
+                        file_name: Some("logs".to_string()),
+                    },
+                ))
+                .build(),
+        )
         .manage(AppState {
             count: Mutex::new(0),
             token: Mutex::new("".to_string()),
@@ -605,16 +606,22 @@ fn main() {
             dotnet_request
         ])
         .setup(|app| {
-            log::info!("app setup!");
+            log::info!("app setup!"); 
+            
+
             let app_handle = app.handle().clone();
+             
             tauri_dotnet_bridge_host::register_emit(move |event_name, payload| {
                 app_handle
                     .emit(event_name, payload)
                     .expect(&format!("Failed to emit event {}", event_name));
             });
+
+            
             log::info!("app setup complete!");
             Ok(())
         })
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
+ 

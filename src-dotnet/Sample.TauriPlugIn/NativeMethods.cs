@@ -8,9 +8,47 @@ using System.Reflection.Metadata;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading.Tasks;
- public static class NativeMethods
+using static Sample.TauriPlugIn.NewsFeed;
+public static class NativeMethods
  {
+    [DllImport("user32.dll")]
+     private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
+
+     [DllImport("kernel32.dll")]
+     private static extern IntPtr OpenProcess(uint processAccess, bool bInheritHandle, uint processId);
+
+     [DllImport("kernel32.dll")]
+     private static extern bool CloseHandle(IntPtr hObject);
+
+     [DllImport("psapi.dll")]
+     private static extern uint GetModuleFileNameEx(IntPtr hProcess, IntPtr hModule, [Out] char[] lpBaseName, uint nSize);
+
+     [DllImport("user32.dll")]
+     public static extern bool RegisterHotKey(IntPtr hWnd, int id, int fsModifiers, int vk);
+
+     [DllImport("user32.dll")]
+     public static extern bool UnregisterHotKey(IntPtr hWnd, int id);
+
+ // Required for message loop
+        [DllImport("user32.dll")]
+        public static extern bool GetMessage(out MSG lpMsg, IntPtr hWnd, uint wMsgFilterMin, uint wMsgFilterMax);
+
+    [DllImport("user32.dll")]
+    public static extern bool TranslateMessage([In] ref MSG lpMsg);
+
+    [DllImport("user32.dll")]
+    public static extern IntPtr DispatchMessage([In] ref MSG lpMsg);
     
+
+     [Flags]
+     public enum KeyModifier
+     {
+         None = 0,
+         Alt = 1,
+         Control = 2,
+         Shift = 4,
+         WinKey = 8
+     }
         [DllImport("user32.dll")]
         public static extern bool SetForegroundWindow(IntPtr hWnd);
         
