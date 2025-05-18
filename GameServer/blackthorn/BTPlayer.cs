@@ -728,7 +728,7 @@ namespace DOL.GS
                     {
                         ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(this, eEffect.BGBolster);
                         if (bolsterEffect != null)
-                            EffectService.RequestCancelEffect(bolsterEffect);
+                            bolsterEffect.Stop();
 
                         IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler("Blackthorn_Bolster");
                         if (handler != null)
@@ -753,7 +753,7 @@ namespace DOL.GS
         {
             ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(this, eEffect.DownLevel);
             if (bolsterEffect != null)
-                EffectService.RequestCancelEffect(bolsterEffect);
+                bolsterEffect.Stop();
 
             IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler(Abilities.Blackthorn_DownLevel);
             if (handler != null)
@@ -1215,7 +1215,7 @@ namespace DOL.GS
                 foreach (ECSGameEffect effect in this.effectListComponent.GetAllEffects())
                 {
                     if (effect is Blackthorn_BGBolsterECSEffect) continue;
-                    EffectService.RequestCancelEffect(effect);
+                    effect.Stop();
                 }
             }
             else
@@ -1226,12 +1226,12 @@ namespace DOL.GS
                     foreach (ECSGameEffect effect in this.effectListComponent.GetAllEffects())
                     {
                         if (effect is Blackthorn_BGBolsterECSEffect) continue;
-                        EffectService.RequestCancelEffect(effect);
+                        effect.Stop();
                     }
 
                     ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(this, eEffect.BGBolster);
                     if (bolsterEffect != null)
-                        EffectService.RequestCancelEffect(bolsterEffect);
+                        bolsterEffect.Stop();
                 }
             }
         }

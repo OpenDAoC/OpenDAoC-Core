@@ -102,7 +102,9 @@ namespace DOL.GS.ServerRules
             		}
             		else 
             		{
-            			log.Warn("Player : "+ player.Name +" requested new Instance, destroying instance " + previousInstance.Description + ", ID: " + previousInstance.ID + ", type=" + previousInstance.GetType().ToString() + ".");
+                        if (log.IsWarnEnabled)
+                            log.Warn("Player : "+ player.Name +" requested new Instance, destroying instance " + previousInstance.Description + ", ID: " + previousInstance.ID + ", type=" + previousInstance.GetType().ToString() + ".");
+
                 		WorldMgr.RemoveInstance(previousInstance);
                 		previousInstance = null;
             		}
@@ -181,7 +183,9 @@ namespace DOL.GS.ServerRules
             	//enumerate to_delete
             	foreach(Region region in to_delete) 
             	{
-            		log.Warn("Player : "+ player.Name +" has provoked an instance cleanup - " + region.Description + ", ID: " + region.ID + ", type=" + region.GetType().ToString() + ".");
+                    if (log.IsWarnEnabled)
+                        log.Warn("Player : "+ player.Name +" has provoked an instance cleanup - " + region.Description + ", ID: " + region.ID + ", type=" + region.GetType().ToString() + ".");
+
             		WorldMgr.RemoveInstance((BaseInstance)region);
             	}
            	}

@@ -86,7 +86,7 @@ namespace DOL.GS
             
             // "You are stunned!"
             // "{0} is stunned!"
-            OnEffectStartsMsg(Owner, true, true, true);
+            OnEffectStartsMsg(true, true, true);
 
         }
 
@@ -98,7 +98,7 @@ namespace DOL.GS
             
             // "You recover from the stun.."
             // "{0} recovers from the stun."
-            OnEffectExpiresMsg(Owner, true, false, true);
+            OnEffectExpiresMsg(true, false, true);
 
         }
     }
@@ -133,7 +133,7 @@ namespace DOL.GS
             
             // "You are entranced!"
             // "You are mesmerized!"
-            OnEffectStartsMsg(Owner, true, true, true);
+            OnEffectStartsMsg(true, true, true);
         }
 
         public override void OnStopEffect()
@@ -144,7 +144,7 @@ namespace DOL.GS
             
             // "You are no longer entranced."
             // "You recover from the mesmerize."
-            OnEffectExpiresMsg(Owner, true, false, true);
+            OnEffectExpiresMsg(true, false, true);
         }
     }
 }

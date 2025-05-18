@@ -17,7 +17,7 @@ namespace DOL.GS
             EffectType = eEffect.DashingDefense;
             PulseFreq = 1000;
             NextTick = GameLoop.GameLoopTime;
-            EffectService.RequestStartEffect(this);
+            Start();
         }
         
         public GameLiving Source { get; }
@@ -30,12 +30,12 @@ namespace DOL.GS
         {
             if (IsDisabled && Owner.GetDistanceTo(Source) < 1000)
             {
-                EffectService.RequestEnableEffect(this);
+                Enable();
                 OwnerPlayer.Out.SendMessage($"You are now within range of {Source.Name}'s defense.", eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
             }
             else if (!IsDisabled && Owner.GetDistanceTo(Source) > 1000)
             {
-                EffectService.RequestDisableEffect(this);
+                Disable();
                 OwnerPlayer.Out.SendMessage($"{Source.Name} is too far away and is unable to protect you.", eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
             }
         }

@@ -17,7 +17,7 @@ namespace DOL.GS
             : base(initParams)
         {
             EffectType = eEffect.BGBolster;
-            EffectService.RequestStartEffect(this);
+            Start();
         }
 
 

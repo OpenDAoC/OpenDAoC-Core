@@ -5588,8 +5588,13 @@ namespace DOL.GS
             {
                 if (spell.InstrumentRequirement != 0)
                 {
-                    Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.SwitchWeapon.SpellCancelled"), eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
-                    EffectService.RequestCancelConcEffect(EffectListService.GetPulseEffectOnTarget(this, spell));
+                    ECSPulseEffect effect = EffectListService.GetPulseEffectOnTarget(this, spell);
+
+                    if (effect != null)
+                    {
+                        Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.SwitchWeapon.SpellCancelled"), eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                        effect.Stop();
+                    }
                 }
             }
 
@@ -6536,6 +6541,7 @@ namespace DOL.GS
                     FrontierParticipationService.DiesToPlayer(killer as BTPlayer, this as BTPlayer);
             }
 
+            // [BT]
             if (killer is GameKeepGuard)
             {
                 if(killer.CurrentZone is {ID: 299})
@@ -6545,7 +6551,7 @@ namespace DOL.GS
                     
             } 
 
-            List<GamePlayer> players;
+            IReadOnlyList<GamePlayer> players;
 
             if (messageDistance == 0)
                 players = ClientService.GetPlayersOfRegion(CurrentRegion);
@@ -7371,11 +7377,8 @@ namespace DOL.GS
                                 GameSpellEffect effects = SpellHandler.FindEffectOnTarget(this, "VampiirSpeedEnhancement");
                                 ECSGameEffect effect = EffectListService.GetEffectOnTarget(this, eEffect.MovementSpeedBuff);
 
-                                if (effects != null)
-                                    effects.Cancel(false);
-
-                            if (effect != null)
-                                EffectService.RequestCancelEffect(effect);
+                                effects?.Cancel(false);
+                                effect?.Stop();
 
                                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.WhistleMount"), eChatType.CT_Emote, eChatLoc.CL_SystemWindow);
                                 m_whistleMountTimer = new(this, new ECSGameTimer.ECSTimerCallback(WhistleMountTimerCallback), 5000);
@@ -8645,13 +8648,7 @@ namespace DOL.GS
                 return false;
 
             if (CurrentRegion.GetZone(X, Y) == null)
-            {
-                if (Client.Account.PrivLevel < 3 && !TempProperties.GetProperty<bool>("isbeingbanned"))
-                {
-                    TempProperties.SetProperty("isbeingbanned", true);
-                    MoveToBind();
-                }
-            }
+                MoveToBind();
 
             IsJumping = false;
 
@@ -9462,8 +9459,8 @@ namespace DOL.GS
             }
             else
             {
-                if (effectListComponent.ContainsEffectForEffectType(eEffect.Sprint))
-                    EffectService.RequestCancelEffect(EffectListService.GetEffectOnTarget(this, eEffect.Sprint), false);
+                ECSGameEffect effect = EffectListService.GetEffectOnTarget(this, eEffect.Sprint);
+                effect?.Stop();
                 return false;
             }
         }
@@ -10323,7 +10320,7 @@ namespace DOL.GS
 
         private void CancelChargeBuff(int spellID)
         {
-            EffectService.RequestCancelEffect(effectListComponent.GetSpellEffects().FirstOrDefault(x => x.SpellHandler.Spell.ID == spellID));
+            effectListComponent.GetSpellEffects().FirstOrDefault(x => x.SpellHandler.Spell.ID == spellID)?.Stop();
         }
 
         public virtual void RefreshItemBonuses()
@@ -11851,7 +11848,8 @@ namespace DOL.GS
                 return;
             }
 
-            EffectService.RequestCancelEffect(EffectListService.GetEffectOnTarget(this, eEffect.Stealth));
+            ECSGameEffect effect = EffectListService.GetEffectOnTarget(this, eEffect.Stealth);
+            effect?.Stop();
         }
 
         public override void OnMaxSpeedChange()

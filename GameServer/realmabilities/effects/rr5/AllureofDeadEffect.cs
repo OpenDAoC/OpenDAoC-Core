@@ -38,7 +38,7 @@ namespace DOL.GS.Effects
 		/// </summary>
 		public AllureofDeathEffect(ECSGameEffectInitParams initParams) : base(initParams)
 		{
-			EffectService.RequestStartEffect(this);
+			Start();
 
 		}
 		public override ushort Icon => 3075;

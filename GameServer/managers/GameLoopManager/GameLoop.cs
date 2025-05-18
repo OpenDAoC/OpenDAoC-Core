@@ -12,14 +12,16 @@ namespace DOL.GS
     public static class GameLoop
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
+        public const string THREAD_NAME = "GameLoop";
         private const bool DYNAMIC_BUSY_WAIT_THRESHOLD = true; // Setting it to false disables busy waiting completely unless a default value is given to '_busyWaitThreshold'.
-        private const string THREAD_NAME = "GameLoop";
 
-        private static Thread _gameLoopThread;
-        private static Thread _busyWaitThresholdThread;
+        private static Thread _gameLoopThread; // Main thread.
+        private static Thread _busyWaitThresholdThread; // Secondary thread that attempts to calculate by how much `Thread.Sleep` overshoots.
+        private static IGameLoopThreadPool _workerThreadPool;
         private static int _busyWaitThreshold;
         private static long _stopwatchFrequencyMilliseconds = Stopwatch.Frequency / 1000;
         private static GameLoopStats _gameLoopStats;
+        private static bool _running;
 
         public static long TickRate { get; private set; }
         public static long GameLoopTime { get; private set; }
@@ -33,12 +35,18 @@ namespace DOL.GS
 
         public static bool Init()
         {
-            if (_gameLoopThread != null)
+            if (Interlocked.CompareExchange(ref _running, true, false))
                 return false;
 
             TickRate = Properties.GAME_LOOP_TICK_RATE;
             _gameLoopStats = new([60000, 30000, 10000]);
 
+            if (Environment.ProcessorCount == 1)
+                _workerThreadPool = new GameLoopThreadPoolSingleThreaded();
+            else
+                _workerThreadPool = new GameLoopThreadPool(Environment.ProcessorCount);
+
+            _workerThreadPool.Init();
             _gameLoopThread = new Thread(new ThreadStart(Run))
             {
                 Name = THREAD_NAME,
@@ -50,7 +58,7 @@ namespace DOL.GS
             {
                 _busyWaitThresholdThread = new Thread(new ThreadStart(UpdateBusyWaitThreshold))
                 {
-                    Name = "BusyWaitThreshold",
+                    Name = $"{THREAD_NAME}_BusyWaitThreshold",
                     Priority = ThreadPriority.AboveNormal,
                     IsBackground = true
                 };
@@ -62,24 +70,29 @@ namespace DOL.GS
 
         public static void Exit()
         {
-            if (_gameLoopThread == null)
+            if (!Interlocked.CompareExchange(ref _running, false, true))
                 return;
 
-            if (Thread.CurrentThread != _gameLoopThread)
-            {
-                _gameLoopThread.Interrupt();
+            if (Thread.CurrentThread != _gameLoopThread && _gameLoopThread.IsAlive)
                 _gameLoopThread.Join();
+
+            if (_busyWaitThresholdThread.IsAlive)
+            {
+                _busyWaitThresholdThread.Interrupt(); // This thread sleeps for a long time.
+                _busyWaitThresholdThread.Join();
             }
 
-            _gameLoopThread = null;
-            _busyWaitThresholdThread.Interrupt();
-            _busyWaitThresholdThread.Join();
-            _busyWaitThresholdThread = null;
+            _workerThreadPool.Dispose();
         }
 
         public static List<(int, double)> GetAverageTps()
         {
             return _gameLoopStats.GetAverageTicks(GameLoopTime);
+        }
+
+        public static void Work(int count, Action<int> action)
+        {
+            _workerThreadPool.Work(count, action);
         }
 
         private static void Run()
@@ -89,7 +102,7 @@ namespace DOL.GS
             Stopwatch stopwatch = new();
             stopwatch.Start();
 
-            while (true)
+            while (Volatile.Read(ref _running))
             {
                 try
                 {
@@ -101,16 +114,23 @@ namespace DOL.GS
                 }
                 catch (ThreadInterruptedException)
                 {
-                    log.Info($"Thread \"{_gameLoopThread.Name}\" was interrupted");
+                    if (log.IsInfoEnabled)
+                        log.Info($"Thread \"{Thread.CurrentThread.Name}\" was interrupted");
+
                     return;
                 }
                 catch (Exception e)
                 {
-                    log.Error($"Critical error encountered in {nameof(GameLoop)}: {e}");
+                    if (log.IsErrorEnabled)
+                        log.Error($"Critical error encountered in {nameof(GameLoop)}: {e}");
+
                     GameServer.Instance.Stop();
                     return;
                 }
             }
+
+            if (log.IsInfoEnabled)
+                log.Info($"Thread \"{Thread.CurrentThread.Name}\" is stopping");
 
             static void TickServices()
             {
@@ -120,7 +140,6 @@ namespace DOL.GS
                 NpcService.Tick();
                 AttackService.Tick();
                 CastingService.Tick();
-                EffectService.Tick();
                 ZoneService.Tick();
                 CraftingService.Tick();
                 ReaperService.Tick();
@@ -177,7 +196,7 @@ namespace DOL.GS
 
             try
             {
-                while (true)
+                while (Volatile.Read(ref _running))
                 {
                     double start;
                     double overSleptFor;
@@ -199,9 +218,14 @@ namespace DOL.GS
             }
             catch (ThreadInterruptedException)
             {
-                log.Info($"Thread \"{_busyWaitThresholdThread.Name}\" was interrupted");
+                if (log.IsInfoEnabled)
+                    log.Info($"Thread \"{Thread.CurrentThread.Name}\" was interrupted");
+
                 return;
             }
+
+            if (log.IsInfoEnabled)
+                log.Info($"Thread \"{Thread.CurrentThread.Name}\" is stopping");
         }
 
         private class GameLoopStats

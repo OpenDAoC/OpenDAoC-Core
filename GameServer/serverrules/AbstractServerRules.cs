@@ -70,7 +70,10 @@ namespace DOL.GS.ServerRules
             if (objs.Count > 0)
             {
                 client.Out.SendLoginDenied(eLoginError.AccountIsBannedFromThisServerType);
-                log.Debug("IsAllowedToConnect deny access to username " + username);
+
+                if (log.IsDebugEnabled)
+                    log.Debug("IsAllowedToConnect deny access to username " + username);
+
                 client.IsConnected = false;
                 return false;
             }
@@ -81,7 +84,10 @@ namespace DOL.GS.ServerRules
             if (objs.Count > 0)
             {
                 client.Out.SendLoginDenied(eLoginError.AccountIsBannedFromThisServerType);
-                log.Debug("IsAllowedToConnect deny access to IP " + accip);
+
+                if (log.IsDebugEnabled)
+                    log.Debug("IsAllowedToConnect deny access to IP " + accip);
+
                 client.IsConnected = false;
                 return false;
             }
@@ -90,7 +96,10 @@ namespace DOL.GS.ServerRules
             if (min != GameClient.eClientVersion.VersionNotChecked && client.Version < min)
             {
                 client.Out.SendLoginDenied(eLoginError.ClientVersionTooLow);
-                log.Debug("IsAllowedToConnect deny access to client version (too low) " + client.Version);
+
+                if (log.IsDebugEnabled)
+                    log.Debug("IsAllowedToConnect deny access to client version (too low) " + client.Version);
+
                 client.IsConnected = false;
                 return false;
             }
@@ -99,7 +108,10 @@ namespace DOL.GS.ServerRules
             if (max != GameClient.eClientVersion.VersionNotChecked && client.Version > max)
             {
                 client.Out.SendLoginDenied(eLoginError.NotAuthorizedToUseExpansionVersion);
-                log.Debug("IsAllowedToConnect deny access to client version (too high) " + client.Version);
+
+                if (log.IsDebugEnabled)
+                    log.Debug("IsAllowedToConnect deny access to client version (too high) " + client.Version);
+
                 client.IsConnected = false;
                 return false;
             }
@@ -110,7 +122,10 @@ namespace DOL.GS.ServerRules
                 if ((int)client.ClientType > (int)type)
                 {
                     client.Out.SendLoginDenied(eLoginError.ExpansionPacketNotAllowed);
-                    log.Debug("IsAllowedToConnect deny access to expansion pack.");
+
+                    if (log.IsDebugEnabled)
+                        log.Debug("IsAllowedToConnect deny access to expansion pack.");
+
                     client.IsConnected = false;
                     return false;
                 }
@@ -152,7 +167,10 @@ namespace DOL.GS.ServerRules
                     {
                         // Normal Players will not be allowed over the max
                         client.Out.SendLoginDenied(eLoginError.TooManyPlayersLoggedIn);
-                        log.Debug("IsAllowedToConnect deny access due to too many players.");
+
+                        if (log.IsDebugEnabled)
+                            log.Debug("IsAllowedToConnect deny access due to too many players.");
+
                         client.IsConnected = false;
                         return false;
                     }
@@ -167,7 +185,10 @@ namespace DOL.GS.ServerRules
                     // GMs are still allowed to enter server
                     // Normal Players will not be allowed to Log in
                     client.Out.SendLoginDenied(eLoginError.GameCurrentlyClosed);
-                    log.Debug("IsAllowedToConnect deny access; staff only login");
+
+                    if (log.IsDebugEnabled)
+                        log.Debug("IsAllowedToConnect deny access; staff only login");
+
                     client.IsConnected = false;
                     return false;
                 }
@@ -180,7 +201,10 @@ namespace DOL.GS.ServerRules
                     // Admins and Testers are still allowed to enter server
                     // Normal Players will not be allowed to Log in
                     client.Out.SendLoginDenied(eLoginError.GameCurrentlyClosed);
-                    log.Debug("IsAllowedToConnect deny access; tester and staff only login");
+
+                    if (log.IsDebugEnabled)
+                        log.Debug("IsAllowedToConnect deny access; tester and staff only login");
+
                     client.IsConnected = false;
                     return false;
                 }
@@ -193,7 +217,10 @@ namespace DOL.GS.ServerRules
                     // GMs are still allowed to enter server
                     // Normal Players will not be allowed to Log in unless they have linked their Discord
                     client.Out.SendLoginDenied(eLoginError.AccountNoAccessThisGame);
-                    log.Debug("Denied access, account is not linked to Discord");
+
+                    if (log.IsDebugEnabled)
+                        log.Debug("Denied access, account is not linked to Discord");
+
                     client.IsConnected = false;
                     return false;
                 }
@@ -208,7 +235,10 @@ namespace DOL.GS.ServerRules
                     if (otherClient != null)
                     {
                         client.Out.SendLoginDenied(eLoginError.AccountAlreadyLoggedIntoOtherServer);
-                        log.Debug("IsAllowedToConnect deny access; dual login not allowed");
+
+                        if (log.IsDebugEnabled)
+                            log.Debug("IsAllowedToConnect deny access; dual login not allowed");
+
                         client.IsConnected = false;
                         return false;
                     }
@@ -1598,7 +1628,7 @@ namespace DOL.GS.ServerRules
 
         public virtual void DropLoot(GameNPC killedNpc, GameObject killer, SortedSet<ItemOwnerTotalDamagePair> itemOwners)
         {
-            List<GamePlayer> playersInRadius = killedNpc.GetPlayersInRadius(WorldMgr.INFO_DISTANCE);
+            IReadOnlyList<GamePlayer> playersInRadius = killedNpc.GetPlayersInRadius(WorldMgr.INFO_DISTANCE);
 
             List<WorldInventoryItem> worldLootDrops = new List<WorldInventoryItem>();
             foreach (DbItemTemplate itemTemplate in LootMgr.GetLoot(killedNpc, killer))
@@ -1615,7 +1645,7 @@ namespace DOL.GS.ServerRules
                 NotifyNearbyPlayersOfLootMultiple(killedNpc, count, grp.ToList().FirstOrDefault(), playersInRadius);
             }
 
-            static void CreateMoney(GameNPC killedNpc, DbItemTemplate itemTemplate, SortedSet<ItemOwnerTotalDamagePair> itemOwners, List<GamePlayer> playersInRadius)
+            static void CreateMoney(GameNPC killedNpc, DbItemTemplate itemTemplate, SortedSet<ItemOwnerTotalDamagePair> itemOwners, IReadOnlyList<GamePlayer> playersInRadius)
             {
                 GameMoney money = new(itemTemplate.Price, killedNpc)
                 {
@@ -1635,7 +1665,7 @@ namespace DOL.GS.ServerRules
                 }
             }
 
-            static WorldInventoryItem CreateItem(GameNPC killedNpc, DbItemTemplate itemTemplate, SortedSet<ItemOwnerTotalDamagePair> itemOwners, List<GamePlayer> nearbyPlayers)
+            static WorldInventoryItem CreateItem(GameNPC killedNpc, DbItemTemplate itemTemplate, SortedSet<ItemOwnerTotalDamagePair> itemOwners, IReadOnlyList<GamePlayer> nearbyPlayers)
             {
                 GameInventoryItem inventoryItem;
 
@@ -1682,7 +1712,7 @@ namespace DOL.GS.ServerRules
                 return item;
             }
 
-            static void NotifyNearbyPlayersOfLootMultiple(GameNPC killedNpc, int count, WorldInventoryItem item, List<GamePlayer> nearbyPlayers)
+            static void NotifyNearbyPlayersOfLootMultiple(GameNPC killedNpc, int count, WorldInventoryItem item, IReadOnlyList<GamePlayer> nearbyPlayers)
             {
                 //GameNPC.DropLoot.Drops:						{0} drops {1}.
 
@@ -1698,13 +1728,13 @@ namespace DOL.GS.ServerRules
                     player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameNPC.DropLoot.Drops", killedNpc.GetName(0, true, player.Client.Account.Language, killedNpc), name)), eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
                 }
             }
-            static void NotifyNearbyPlayersOfLoot(GameNPC killedNpc, WorldInventoryItem item, List<GamePlayer> nearbyPlayers)
+            static void NotifyNearbyPlayersOfLoot(GameNPC killedNpc, WorldInventoryItem item, IReadOnlyList<GamePlayer> nearbyPlayers)
             {
                 //GameNPC.DropLoot.Drops:						{0} drops {1}.
                 foreach (GamePlayer player in nearbyPlayers)
                     player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameNPC.DropLoot.Drops", killedNpc.GetName(0, true, player.Client.Account.Language, killedNpc), item.GetName(1, false))), eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
             }
-            static void NotifyNearbyPlayers(GameNPC killedNpc, GameStaticItemTimed item, List<GamePlayer> nearbyPlayers)
+            static void NotifyNearbyPlayers(GameNPC killedNpc, GameStaticItemTimed item, IReadOnlyList<GamePlayer> nearbyPlayers)
             {
                 foreach (GamePlayer player in nearbyPlayers)
                     player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameNPC.DropLoot.Drops", killedNpc.GetName(0, true, player.Client.Account.Language, killedNpc), item.GetName(1, false))), eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
@@ -2721,7 +2751,8 @@ namespace DOL.GS.ServerRules
 
                 if (npcTemplate == null || string.IsNullOrEmpty(npcTemplate.ClassType))
                 {
-                    log.Warn("[Housing] null classtype in hookpoint attachment, using GAMENPC_DEFAULT_CLASSTYPE instead");
+                    if (log.IsWarnEnabled)
+                        log.Warn("[Housing] null classtype in hookpoint attachment, using GAMENPC_DEFAULT_CLASSTYPE instead");
                 }
                 else
                 {
@@ -2740,7 +2771,9 @@ namespace DOL.GS.ServerRules
 
                 if (npc == null)
                 {
-                    HouseMgr.log.Error("[Housing] Can't create instance of type: " + defaultClassType);
+                    if (log.IsErrorEnabled)
+                        log.Error("[Housing] Can't create instance of type: " + defaultClassType);
+
                     return null;
                 }
 
@@ -2795,7 +2828,8 @@ namespace DOL.GS.ServerRules
             }
             catch (Exception ex)
             {
-                log.Error("Error filling housing hookpoint using npc template ID " + item.Bonus, ex);
+                if (log.IsErrorEnabled)
+                    log.Error("Error filling housing hookpoint using npc template ID " + item.Bonus, ex);
             }
 
             return null;
