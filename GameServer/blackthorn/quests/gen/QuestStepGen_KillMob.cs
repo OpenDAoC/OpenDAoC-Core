@@ -149,7 +149,7 @@ namespace Blackthorn.GS
                 foreach (DbMob potential in potentials)
                 {
 
-                    Console.WriteLine($"Checking {potential.Name} - already got {this.QuestGen.AllDbSteps.Count} total steps");
+               //     Console.WriteLine($"Checking {potential.Name} - already got {this.QuestGen.AllDbSteps.Count} total steps");
 
                     if (this.QuestGen.AllDbSteps.Exists(a => a.Description.Contains($" {potential.Name}s ")))
                     {

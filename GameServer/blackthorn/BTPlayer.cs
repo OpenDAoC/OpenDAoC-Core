@@ -116,6 +116,586 @@ namespace DOL.GS
             FrontierParticipant = new FrontierParticipant(this);
         }
 
+        public override bool DelveItem<T>(T item, List<string> delveInfo)
+        {
+            bool result = base.DelveItem(item, delveInfo);
+            
+            // If the item is an inventory item, compare it with equipped items
+            if (item is DbInventoryItem inventoryItem)
+            {
+                List<string> btInfo = new List<string>();
+                CompareWithEquippedItem(inventoryItem, btInfo);
+                delveInfo.InsertRange(0, btInfo);
+            }
+            
+            return result;
+        }
+        
+        /// <summary>
+        /// Compare an item with the currently equipped item of the same type and show the stats improvement
+        /// </summary>
+        /// <param name="item">The item to compare</param>
+        /// <param name="delve">The list to add comparison information to</param>
+        protected virtual void CompareWithEquippedItem(DbInventoryItem item, List<string> delve)
+        {
+            // Only compare equippable items
+            if (item is GameInventoryItem gameItem && !gameItem.CanEquip(this))
+                return;
+                
+            // Find the equipped item slot based on the item type
+            eInventorySlot equippedSlot = eInventorySlot.Invalid;
+            
+            // Determine which slot to check based on item type
+            if (item.Object_Type >= (int)eObjectType.GenericWeapon && item.Object_Type <= (int)eObjectType._LastWeapon)
+            {
+                // For weapons, check the appropriate weapon slot
+                if (item.Item_Type == (int)eInventorySlot.RightHandWeapon)
+                    equippedSlot = eInventorySlot.RightHandWeapon;
+                else if (item.Item_Type == (int)eInventorySlot.LeftHandWeapon)
+                    equippedSlot = eInventorySlot.LeftHandWeapon;
+                else if (item.Item_Type == (int)eInventorySlot.TwoHandWeapon)
+                    equippedSlot = eInventorySlot.TwoHandWeapon;
+                else if (item.Item_Type == (int)eInventorySlot.DistanceWeapon)
+                    equippedSlot = eInventorySlot.DistanceWeapon;
+            }
+            else if (item.Object_Type >= (int)eObjectType.Cloth && item.Object_Type <= (int)eObjectType.Scale)
+            {
+                // For armor, check the appropriate armor slot
+                if (item.Item_Type == (int)eInventorySlot.HeadArmor)
+                    equippedSlot = eInventorySlot.HeadArmor;
+                else if (item.Item_Type == (int)eInventorySlot.HandsArmor)
+                    equippedSlot = eInventorySlot.HandsArmor;
+                else if (item.Item_Type == (int)eInventorySlot.FeetArmor)
+                    equippedSlot = eInventorySlot.FeetArmor;
+                else if (item.Item_Type == (int)eInventorySlot.TorsoArmor)
+                    equippedSlot = eInventorySlot.TorsoArmor;
+                else if (item.Item_Type == (int)eInventorySlot.LegsArmor)
+                    equippedSlot = eInventorySlot.LegsArmor;
+                else if (item.Item_Type == (int)eInventorySlot.ArmsArmor)
+                    equippedSlot = eInventorySlot.ArmsArmor;
+            }
+            else if (item.Object_Type == (int)eObjectType.Shield)
+            {
+                equippedSlot = eInventorySlot.LeftHandWeapon;
+            }
+            else if (item.Item_Type == (int)eInventorySlot.Cloak)
+            {
+                equippedSlot = eInventorySlot.Cloak;
+            }
+            else if (item.Item_Type == (int)eInventorySlot.Jewelry)
+            {
+                equippedSlot = eInventorySlot.Jewelry;
+            }
+            else if (item.Item_Type == (int)eInventorySlot.Neck)
+            {
+                equippedSlot = eInventorySlot.Neck;
+            }
+            else if (item.Item_Type == (int)eInventorySlot.Waist)
+            {
+                equippedSlot = eInventorySlot.Waist;
+            }
+            else if (item.Item_Type == (int)eInventorySlot.LeftBracer)
+            {
+                equippedSlot = eInventorySlot.LeftBracer;
+            }
+            else if (item.Item_Type == (int)eInventorySlot.RightBracer)
+            {
+                equippedSlot = eInventorySlot.RightBracer;
+            }
+            else if (item.Item_Type == (int)eInventorySlot.LeftRing)
+            {
+                equippedSlot = eInventorySlot.LeftRing;
+            }
+            else if (item.Item_Type == (int)eInventorySlot.RightRing)
+            {
+                equippedSlot = eInventorySlot.RightRing;
+            }
+            
+            // If we couldn't determine the slot, return
+            if (equippedSlot == eInventorySlot.Invalid)
+                return;
+                
+            // Get the currently equipped item
+            DbInventoryItem equippedItem = Inventory.GetItem(equippedSlot);
+            
+            // If it's the same item, return (no need to compare with itself)
+            if (equippedItem != null && equippedItem.Id_nb == item.Id_nb)
+                return;
+                
+            // Build the comparison string
+            System.Text.StringBuilder comparison = new System.Text.StringBuilder();
+            bool hasImprovement = false;
+            
+            // Compare DPS for weapons
+            if (item.Object_Type >= (int)eObjectType.GenericWeapon && item.Object_Type <= (int)eObjectType._LastWeapon)
+            {
+                double currentDPS = equippedItem != null ? equippedItem.DPS_AF : 0;
+                double newDPS = item.DPS_AF;
+                
+                // If no item is equipped, show all stats as new gains
+                if (equippedItem == null && newDPS > 0)
+                {
+                    comparison.AppendLine($"DPS: +{newDPS:F1}");
+                    hasImprovement = true;
+                }
+                // Otherwise, only show improvements
+                else if (newDPS > currentDPS)
+                {
+                    comparison.AppendLine($"DPS: +{(newDPS - currentDPS):F1}");
+                    hasImprovement = true;
+                }
+            }
+            
+            // Compare armor factor for armor
+            if (item.Object_Type >= (int)eObjectType.Cloth && item.Object_Type <= (int)eObjectType.Scale)
+            {
+                double currentAF = equippedItem != null ? equippedItem.DPS_AF : 0;
+                double newAF = item.DPS_AF;
+                
+                // If no item is equipped, show all stats as new gains
+                if (equippedItem == null && newAF > 0)
+                {
+                    comparison.AppendLine($"Armor: +{newAF:F1}");
+                    hasImprovement = true;
+                }
+                // Otherwise, only show improvements
+                else if (newAF > currentAF)
+                {
+                    comparison.AppendLine($"Armor: +{(newAF - currentAF):F1}");
+                    hasImprovement = true;
+                }
+            }
+            
+            // Compare bonus stats
+            // If no item is equipped, show all bonus stats as new gains
+            if (equippedItem == null)
+            {
+                // Just show all bonus stats of the new item
+                for (int i = 0; i < 10; i++)
+                {
+                    int bonusType = 0;
+                    int bonusValue = 0;
+                    
+                    switch (i)
+                    {
+                        case 0: bonusType = item.Bonus1Type; bonusValue = item.Bonus1; break;
+                        case 1: bonusType = item.Bonus2Type; bonusValue = item.Bonus2; break;
+                        case 2: bonusType = item.Bonus3Type; bonusValue = item.Bonus3; break;
+                        case 3: bonusType = item.Bonus4Type; bonusValue = item.Bonus4; break;
+                        case 4: bonusType = item.Bonus5Type; bonusValue = item.Bonus5; break;
+                        case 5: bonusType = item.Bonus6Type; bonusValue = item.Bonus6; break;
+                        case 6: bonusType = item.Bonus7Type; bonusValue = item.Bonus7; break;
+                        case 7: bonusType = item.Bonus8Type; bonusValue = item.Bonus8; break;
+                        case 8: bonusType = item.Bonus9Type; bonusValue = item.Bonus9; break;
+                        case 9: bonusType = item.Bonus10Type; bonusValue = item.Bonus10; break;
+                    }
+                    
+                    if (bonusType != 0 && bonusValue > 0)
+                    {
+                        string bonusName = SkillBase.GetPropertyName((eProperty)bonusType);
+                        comparison.AppendLine($"{bonusName}: +{bonusValue}pts");
+                        hasImprovement = true;
+                    }
+                }
+            }
+            // Otherwise compare with equipped item
+            else
+            {
+                for (int i = 0; i < 10; i++)
+                {
+                    int currentBonusType = 0;
+                    int currentBonusValue = 0;
+                    int newBonusType = 0;
+                    int newBonusValue = 0;
+                    
+                    switch (i)
+                    {
+                        case 0:
+                            currentBonusType = equippedItem.Bonus1Type;
+                            currentBonusValue = equippedItem.Bonus1;
+                            newBonusType = item.Bonus1Type;
+                            newBonusValue = item.Bonus1;
+                            break;
+                        case 1:
+                            currentBonusType = equippedItem.Bonus2Type;
+                            currentBonusValue = equippedItem.Bonus2;
+                            newBonusType = item.Bonus2Type;
+                            newBonusValue = item.Bonus2;
+                            break;
+                        case 2:
+                            currentBonusType = equippedItem.Bonus3Type;
+                            currentBonusValue = equippedItem.Bonus3;
+                            newBonusType = item.Bonus3Type;
+                            newBonusValue = item.Bonus3;
+                            break;
+                        case 3:
+                            currentBonusType = equippedItem.Bonus4Type;
+                            currentBonusValue = equippedItem.Bonus4;
+                            newBonusType = item.Bonus4Type;
+                            newBonusValue = item.Bonus4;
+                            break;
+                        case 4:
+                            currentBonusType = equippedItem.Bonus5Type;
+                            currentBonusValue = equippedItem.Bonus5;
+                            newBonusType = item.Bonus5Type;
+                            newBonusValue = item.Bonus5;
+                            break;
+                        case 5:
+                            currentBonusType = equippedItem.Bonus6Type;
+                            currentBonusValue = equippedItem.Bonus6;
+                            newBonusType = item.Bonus6Type;
+                            newBonusValue = item.Bonus6;
+                            break;
+                        case 6:
+                            currentBonusType = equippedItem.Bonus7Type;
+                            currentBonusValue = equippedItem.Bonus7;
+                            newBonusType = item.Bonus7Type;
+                            newBonusValue = item.Bonus7;
+                            break;
+                        case 7:
+                            currentBonusType = equippedItem.Bonus8Type;
+                            currentBonusValue = equippedItem.Bonus8;
+                            newBonusType = item.Bonus8Type;
+                            newBonusValue = item.Bonus8;
+                            break;
+                        case 8:
+                            currentBonusType = equippedItem.Bonus9Type;
+                            currentBonusValue = equippedItem.Bonus9;
+                            newBonusType = item.Bonus9Type;
+                            newBonusValue = item.Bonus9;
+                            break;
+                        case 9:
+                            currentBonusType = equippedItem.Bonus10Type;
+                            currentBonusValue = equippedItem.Bonus10;
+                            newBonusType = item.Bonus10Type;
+                            newBonusValue = item.Bonus10;
+                            break;
+                    }
+                    
+                    // Compare same bonus types
+                    if (currentBonusType == newBonusType && currentBonusType != 0)
+                    {
+                        int diff = newBonusValue - currentBonusValue;
+                        if (diff > 0)
+                        {
+                            string bonusName = SkillBase.GetPropertyName((eProperty)newBonusType);
+                            comparison.AppendLine($"{bonusName}: +{diff}pts");
+                            hasImprovement = true;
+                        }
+                    }
+                    // Check for new bonus types that don't exist on current item
+                    else if (newBonusType != 0 && newBonusValue > 0)
+                    {
+                        // Check if this bonus type exists anywhere on the current item
+                        bool existsOnCurrentItem = false;
+                        int currentValue = 0;
+                        
+                        for (int j = 0; j < 10; j++)
+                        {
+                            int checkType = 0;
+                            int checkValue = 0;
+                            
+                            switch (j)
+                            {
+                                case 0: checkType = equippedItem.Bonus1Type; checkValue = equippedItem.Bonus1; break;
+                                case 1: checkType = equippedItem.Bonus2Type; checkValue = equippedItem.Bonus2; break;
+                                case 2: checkType = equippedItem.Bonus3Type; checkValue = equippedItem.Bonus3; break;
+                                case 3: checkType = equippedItem.Bonus4Type; checkValue = equippedItem.Bonus4; break;
+                                case 4: checkType = equippedItem.Bonus5Type; checkValue = equippedItem.Bonus5; break;
+                                case 5: checkType = equippedItem.Bonus6Type; checkValue = equippedItem.Bonus6; break;
+                                case 6: checkType = equippedItem.Bonus7Type; checkValue = equippedItem.Bonus7; break;
+                                case 7: checkType = equippedItem.Bonus8Type; checkValue = equippedItem.Bonus8; break;
+                                case 8: checkType = equippedItem.Bonus9Type; checkValue = equippedItem.Bonus9; break;
+                                case 9: checkType = equippedItem.Bonus10Type; checkValue = equippedItem.Bonus10; break;
+                            }
+                            
+                            if (checkType == newBonusType)
+                            {
+                                existsOnCurrentItem = true;
+                                currentValue = checkValue;
+                                break;
+                            }
+                        }
+                        
+                        if (!existsOnCurrentItem)
+                        {
+                            string bonusName = SkillBase.GetPropertyName((eProperty)newBonusType);
+                        //    comparison.AppendLine($"a{bonusName}: +{newBonusValue}pts (New)");
+                            hasImprovement = true;
+                        }
+                        else
+                        {
+                            string bonusName = SkillBase.GetPropertyName((eProperty)newBonusType);
+                        //    comparison.AppendLine($"b{bonusName}: +{(newBonusValue - currentValue)}pts");
+                            hasImprovement = true;
+                        }
+                    }
+                }
+            }
+            
+            // Create a separate StringBuilder for stats that will be lost
+            System.Text.StringBuilder lostStats = new System.Text.StringBuilder();
+            bool hasLostStats = false;
+            
+            // Only check for lost stats if there's an equipped item
+            if (equippedItem != null)
+            {
+                // Check for DPS loss
+                if (item.Object_Type >= (int)eObjectType.GenericWeapon && item.Object_Type <= (int)eObjectType._LastWeapon)
+                {
+                    double currentDPS = equippedItem.DPS_AF;
+                    double newDPS = item.DPS_AF;
+                    
+                    if (newDPS < currentDPS)
+                    {
+                        lostStats.AppendLine($"DPS: -{(currentDPS - newDPS):F1}");
+                        hasLostStats = true;
+                    }
+                }
+                
+                // Check for armor factor loss
+                if (item.Object_Type >= (int)eObjectType.Cloth && item.Object_Type <= (int)eObjectType.Scale)
+                {
+                    double currentAF = equippedItem.DPS_AF;
+                    double newAF = item.DPS_AF;
+                    
+                    if (newAF < currentAF)
+                    {
+                        lostStats.AppendLine($"Armor: -{(currentAF - newAF):F1}");
+                        hasLostStats = true;
+                    }
+                }
+                
+                // Check for lost bonus stats
+                for (int i = 0; i < 10; i++)
+                {
+                    int currentBonusType = 0;
+                    int currentBonusValue = 0;
+                    
+                    switch (i)
+                    {
+                        case 0: currentBonusType = equippedItem.Bonus1Type; currentBonusValue = equippedItem.Bonus1; break;
+                        case 1: currentBonusType = equippedItem.Bonus2Type; currentBonusValue = equippedItem.Bonus2; break;
+                        case 2: currentBonusType = equippedItem.Bonus3Type; currentBonusValue = equippedItem.Bonus3; break;
+                        case 3: currentBonusType = equippedItem.Bonus4Type; currentBonusValue = equippedItem.Bonus4; break;
+                        case 4: currentBonusType = equippedItem.Bonus5Type; currentBonusValue = equippedItem.Bonus5; break;
+                        case 5: currentBonusType = equippedItem.Bonus6Type; currentBonusValue = equippedItem.Bonus6; break;
+                        case 6: currentBonusType = equippedItem.Bonus7Type; currentBonusValue = equippedItem.Bonus7; break;
+                        case 7: currentBonusType = equippedItem.Bonus8Type; currentBonusValue = equippedItem.Bonus8; break;
+                        case 8: currentBonusType = equippedItem.Bonus9Type; currentBonusValue = equippedItem.Bonus9; break;
+                        case 9: currentBonusType = equippedItem.Bonus10Type; currentBonusValue = equippedItem.Bonus10; break;
+                    }
+                    
+                    if (currentBonusType != 0 && currentBonusValue > 0)
+                    {
+                        // Check if this bonus exists on the new item
+                        bool existsOnNewItem = false;
+                        int newValue = 0;
+                        
+                        for (int j = 0; j < 10; j++)
+                        {
+                            int checkType = 0;
+                            int checkValue = 0;
+                            
+                            switch (j)
+                            {
+                                case 0: checkType = item.Bonus1Type; checkValue = item.Bonus1; break;
+                                case 1: checkType = item.Bonus2Type; checkValue = item.Bonus2; break;
+                                case 2: checkType = item.Bonus3Type; checkValue = item.Bonus3; break;
+                                case 3: checkType = item.Bonus4Type; checkValue = item.Bonus4; break;
+                                case 4: checkType = item.Bonus5Type; checkValue = item.Bonus5; break;
+                                case 5: checkType = item.Bonus6Type; checkValue = item.Bonus6; break;
+                                case 6: checkType = item.Bonus7Type; checkValue = item.Bonus7; break;
+                                case 7: checkType = item.Bonus8Type; checkValue = item.Bonus8; break;
+                                case 8: checkType = item.Bonus9Type; checkValue = item.Bonus9; break;
+                                case 9: checkType = item.Bonus10Type; checkValue = item.Bonus10; break;
+                            }
+                            
+                            if (checkType == currentBonusType)
+                            {
+                                existsOnNewItem = true;
+                                newValue = checkValue;
+                                break;
+                            }
+                        }
+                        
+                        // If the bonus doesn't exist on the new item or has a lower value
+                        if (!existsOnNewItem)
+                        {
+                            string bonusName = SkillBase.GetPropertyName((eProperty)currentBonusType);
+                            lostStats.AppendLine($"{bonusName}: -{currentBonusValue}pts");
+                            hasLostStats = true;
+                        }
+                        else if (newValue < currentBonusValue)
+                        {
+                            string bonusName = SkillBase.GetPropertyName((eProperty)currentBonusType);
+                            lostStats.AppendLine($"{bonusName}: -{(currentBonusValue - newValue)}pts");
+                            hasLostStats = true;
+                        }
+                    }
+                }
+            }
+            
+            // Add the comparison to the delve info
+            if (hasImprovement || hasLostStats)
+            {
+                delve.Add(" ");
+                
+                // Single header for the comparison section
+                if (equippedItem != null)
+                {
+                    delve.Add($"--Compared to your equipped {equippedItem.Name}--");
+                }
+                else
+                {
+                    delve.Add("--Stats you will gain--");
+                }
+                
+                // Create a combined dictionary for all categories
+                Dictionary<string, List<string>> categories = new Dictionary<string, List<string>>();
+                categories["Stats"] = new List<string>();
+                categories["Resists"] = new List<string>();
+                categories["Skills"] = new List<string>();
+                categories["Other"] = new List<string>();
+                
+                // Process improvements
+                if (hasImprovement)
+                {
+                    foreach (string line in comparison.ToString().Split('\n'))
+                    {
+                        if (string.IsNullOrEmpty(line))
+                            continue;
+                            
+                        string trimmedLine = line.Trim();
+                        string category = "Other";
+                        
+                        // Categorize the stat
+                        if (trimmedLine.Contains("Strength") || 
+                            trimmedLine.Contains("Dexterity") || 
+                            trimmedLine.Contains("Constitution") || 
+                            trimmedLine.Contains("Quickness") || 
+                            trimmedLine.Contains("Intelligence") || 
+                            trimmedLine.Contains("Piety") || 
+                            trimmedLine.Contains("Empathy") || 
+                            trimmedLine.Contains("Charisma") || 
+                            trimmedLine.Contains("Acuity") || 
+                            trimmedLine.Contains("Armor") || 
+                            trimmedLine.Contains("AF") || 
+                            trimmedLine.Contains("DPS") || 
+                            trimmedLine.Contains("Power") || 
+                            trimmedLine.Contains("Hit Points"))
+                        {
+                            category = "Stats";
+                        }
+                        else if (trimmedLine.Contains("Resist") || 
+                                trimmedLine.Contains("Crush") || 
+                                trimmedLine.Contains("Slash") || 
+                                trimmedLine.Contains("Thrust") || 
+                                trimmedLine.Contains("Heat") || 
+                                trimmedLine.Contains("Cold") || 
+                                trimmedLine.Contains("Matter") || 
+                                trimmedLine.Contains("Body") || 
+                                trimmedLine.Contains("Spirit") || 
+                                trimmedLine.Contains("Energy"))
+                        {
+                            category = "Resists";
+                        }
+                        else if (trimmedLine.Contains("Skill") || 
+                                trimmedLine.Contains("Axe") || 
+                                trimmedLine.Contains("Sword") || 
+                                trimmedLine.Contains("Hammer") || 
+                                trimmedLine.Contains("Spear") || 
+                                trimmedLine.Contains("Staff") || 
+                                trimmedLine.Contains("Bow") || 
+                                trimmedLine.Contains("Stealth") || 
+                                trimmedLine.Contains("Shield") || 
+                                trimmedLine.Contains("Parry") || 
+                                trimmedLine.Contains("Evade"))
+                        {
+                            category = "Skills";
+                        }
+                        
+                        categories[category].Add(trimmedLine);
+                    }
+                }
+                
+                // Process lost stats and add them to the same categories
+                if (hasLostStats)
+                {
+                    foreach (string line in lostStats.ToString().Split('\n'))
+                    {
+                        if (string.IsNullOrEmpty(line))
+                            continue;
+                            
+                        string trimmedLine = line.Trim();
+                        string category = "Other";
+                        
+                        // Categorize the stat
+                        if (trimmedLine.Contains("Strength") || 
+                            trimmedLine.Contains("Dexterity") || 
+                            trimmedLine.Contains("Constitution") || 
+                            trimmedLine.Contains("Quickness") || 
+                            trimmedLine.Contains("Intelligence") || 
+                            trimmedLine.Contains("Piety") || 
+                            trimmedLine.Contains("Empathy") || 
+                            trimmedLine.Contains("Charisma") || 
+                            trimmedLine.Contains("Acuity") || 
+                            trimmedLine.Contains("Armor") || 
+                            trimmedLine.Contains("AF") || 
+                            trimmedLine.Contains("DPS") || 
+                            trimmedLine.Contains("Power") || 
+                            trimmedLine.Contains("Hit Points"))
+                        {
+                            category = "Stats";
+                        }
+                        else if (trimmedLine.Contains("Resist") || 
+                                trimmedLine.Contains("Crush") || 
+                                trimmedLine.Contains("Slash") || 
+                                trimmedLine.Contains("Thrust") || 
+                                trimmedLine.Contains("Heat") || 
+                                trimmedLine.Contains("Cold") || 
+                                trimmedLine.Contains("Matter") || 
+                                trimmedLine.Contains("Body") || 
+                                trimmedLine.Contains("Spirit") || 
+                                trimmedLine.Contains("Energy"))
+                        {
+                            category = "Resists";
+                        }
+                        else if (trimmedLine.Contains("Skill") || 
+                                trimmedLine.Contains("Axe") || 
+                                trimmedLine.Contains("Sword") || 
+                                trimmedLine.Contains("Hammer") || 
+                                trimmedLine.Contains("Spear") || 
+                                trimmedLine.Contains("Staff") || 
+                                trimmedLine.Contains("Bow") || 
+                                trimmedLine.Contains("Stealth") || 
+                                trimmedLine.Contains("Shield") || 
+                                trimmedLine.Contains("Parry") || 
+                                trimmedLine.Contains("Evade"))
+                        {
+                            category = "Skills";
+                        }
+                        
+                        categories[category].Add(trimmedLine);
+                    }
+                }
+                
+                // Display each category with both improvements and losses together
+                foreach (var category in categories)
+                {
+                    if (category.Value.Count > 0)
+                    {
+                        delve.Add(category.Key + ":");
+                        foreach (string line in category.Value)
+                        {
+                            delve.Add(line);
+                        }
+                        delve.Add(" ");
+                    }
+                }
+            }
+        }
+
         private MaxStatsIndexer m_MaxStatsIndexer = new MaxStatsIndexer();
         public override IPropertyIndexer ItemBonus
         {
@@ -373,8 +953,9 @@ namespace DOL.GS
 
             List<int> questIds = QuestList.Keys.Where(a => a is DQRewardQ).Select(a => (a as DQRewardQ).ID).ToList();
 
-            List<Trigger> triggers = TriggerManager.Triggers.Where(a => a.DBTrigger.Type == action.GetStringValue() &&
-            (a.DBTrigger.OwnerType == "all_players")).ToList();
+            // Using HashSet for better performance when adding items later
+            HashSet<Trigger> triggers = new HashSet<Trigger>(TriggerManager.Triggers.Where(a => a.DBTrigger.Type == action.GetStringValue() &&
+            (a.DBTrigger.OwnerType == "all_players")));
             //maybe dont recreate these lists every time..  
             foreach (var trigger in TriggerManager.Triggers.Where(a => a.DBTrigger.OwnerType == "quest_step" && a.DBTrigger.Type == action.GetStringValue()))
             {
@@ -389,115 +970,7 @@ namespace DOL.GS
             foreach (Trigger trigger in triggers)
             {
               //  if (trigger.DBTrigger.ObjectId != "455ba920-efa7-40e9-94ab-db7fc8eb9577") continue;
-                if (trigger.IsDisabled) {
-                     log.Info($"Trigger {trigger.DBTrigger.ObjectId} is disabled - {trigger.DisabledMessage}");
-                    continue;
-                }
-                if (trigger.TriggerResults == null) continue;
-
-                bool playerPredicateValid = trigger.PlayerPredicate == null || trigger.PlayerPredicate(this);
-                bool actionPredicateValid = trigger.ActionPredicate == null || trigger.ActionPredicate(eventArgs);
-
-                if (trigger.ActionPredicate != null)
-                {
-                    //Console.WriteLine(trigger.DBTrigger.ObjectId + ": got actionpred " + trigger.ActionPredicate.ToString());
-                    //Console.WriteLine($"Its {trigger.DBTrigger.CustomActionPredicate}");
-                } else
-                {
-                    Console.WriteLine($"No action pred for " + trigger.DBTrigger.ObjectId);
-                }
-                //Console.WriteLine($"Do action valid: {actionPredicateValid}");
-                if (playerPredicateValid && actionPredicateValid)
-                {
-                    //Console.WriteLine($"Do action {action} 3 valid, firing results");
-                    foreach (TriggerResult triggerResult in trigger.TriggerResults) 
-                    {
-                        switch (triggerResult.ResultType)
-                        {
-                            case ETriggerResult.GiveQuest:
-                                try
-                                {
-                                    GiveQuest(int.Parse(triggerResult.DBTriggerResult.Data));
-                                }
-                                catch (Exception e)
-                                {
-                                    WebhookMessage.LogError($"Something went wrong giving quest {triggerResult.DBTriggerResult.Data}");
-                                }
-                                break;
-                            case ETriggerResult.GiveRealmPoints:
-                                try
-                                {
-                                    GainRealmPoints(int.Parse(triggerResult.DBTriggerResult.Data), false);
-                                    this.Out.SendMessage($"sdaf", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
-                                }
-                                catch (Exception e)
-                                {
-                                    WebhookMessage.LogError($"Something went wrong giving rp {triggerResult.DBTriggerResult.Data}");
-                                }
-                                break;
-                            case ETriggerResult.DestroyItem:
-                                try
-                                {
-                                    if (string.IsNullOrEmpty(triggerResult.DBTriggerResult.Data))
-                                    {
-
-                                        log.Error($"{trigger.DBTrigger.ObjectId} trigger has no item to move in trigger DestroyItem");
-                                        continue;
-                                    }
-                                    var item = Inventory.GetFirstItemByID(triggerResult.DBTriggerResult.Data, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
-                                    if (item == null)
-                                    {
-                                        log.Error($"Missing item in inventory to destroy for trigger {trigger.DBTrigger.ObjectId}..");
-                                    } else
-                                    {
-                                        Inventory.RemoveItem(item);
-                                    }
-                                }
-                                catch (Exception e)
-                                {
-                                    WebhookMessage.LogError($"Something went wrong giving rp {triggerResult.DBTriggerResult.Data}");
-                                }
-                                break;
-                            case ETriggerResult.AdvanceQuestStep:
-                                try
-                                {
-                                    if (string.IsNullOrEmpty(triggerResult.DBTriggerResult.Data))
-                                    {
-                                        log.Error($"{trigger.DBTrigger.ObjectId} trigger has no queststep data");
-                                        continue;
-                                    }
-
-                                    int questStepID = 0;
-                                    if (!int.TryParse(triggerResult.DBTriggerResult.Data, out questStepID))
-                                    {
-                                        log.Error($"{trigger.DBTrigger.ObjectId} has invalid questStepId");
-                                        Out.SendMessage($"A problem occured parsing the trigger, triggerId: {trigger.DBTrigger.ObjectId}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                                        continue;
-                                    }
-                                    List<DQRewardQ> quests = this.QuestList.Keys.Where(A => A is DQRewardQ).Select(a => a as DQRewardQ).ToList();
-                                    foreach (DQRewardQ quest in quests)
-                                    {
-                                        if (quest.CurrentGoal?.DBStepID == questStepID)
-                                        {
-
-                                            quest.AdvanceQuestStep(null);
-                                            log.Info($"Trigger {trigger.DBTrigger.ObjectId} advanced quest step for {Name}");
-                                        }
-                                    }
-                                }
-                                catch (Exception e)
-                                {
-                                    WebhookMessage.LogError($"Something went wrong adnvancing quest step  {triggerResult.DBTriggerResult.Data}");
-                                }
-                                break;
-                            default:
-                                log.Error($"Unsupported resulttype {triggerResult.ResultType}");
-                                break;
-                        }
-                    }
-                } else
-                {
-                }
+               trigger.TryTrigger(this, eventArgs); 
             }
             switch (action)
             {
@@ -887,6 +1360,34 @@ namespace DOL.GS
             set
             {
                 m_settings = value;
+            }
+        }
+
+        DBAccountSettings m_accountSettings;
+        public DBAccountSettings AccountSettings
+        {
+            get
+            {
+                if (m_accountSettings == null && Client != null && Client.Account != null)
+                {
+                    m_accountSettings = GameServer.Database.FindObjectByKey<DBAccountSettings>(Client.Account.Name);
+                    
+                    // Create account settings if they don't exist
+                    if (m_accountSettings == null)
+                    {
+                        m_accountSettings = new DBAccountSettings
+                        {
+                            AccountName = Client.Account.Name,
+                            CreatedAt = DateTime.Now
+                        };
+                        GameServer.Database.AddObject(m_accountSettings);
+                    }
+                }
+                return m_accountSettings;
+            }
+            set
+            {
+                m_accountSettings = value;
             }
         }
 

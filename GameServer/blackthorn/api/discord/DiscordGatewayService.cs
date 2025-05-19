@@ -1,0 +1,323 @@
+using System;
+using System.Threading;
+using System.Threading.Tasks; 
+using DOL.Database;
+using DOL.GS.Services;
+using DOL.GS.ServerProperties;
+using Discord.WebSocket;
+using Discord;
+using System.Linq;
+
+namespace DOL.GS
+{
+    /// <summary>
+    /// Handles Discord Gateway events for thread messages
+    /// </summary>
+    public class DiscordGatewayService
+    {
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(
+            System.Reflection.MethodBase.GetCurrentMethod().DeclaringType
+        );
+
+        private static DiscordSocketClient _client;
+        private static bool _isInitialized = false;
+        private static CancellationTokenSource _cancellationTokenSource;
+
+        /// <summary>
+        /// Initializes the Discord Gateway service
+        /// </summary>
+        public static async Task Initialize()
+        {
+            if (_isInitialized)
+                return;
+
+            try
+            {
+                if (string.IsNullOrEmpty(Properties.DISCORD_BOT_TOKEN))
+                {
+                    log.Error("Discord bot token not configured");
+                    return;
+                }
+
+                _cancellationTokenSource = new CancellationTokenSource();
+
+                // Configure the client
+                var config = new DiscordSocketConfig
+                {
+                    GatewayIntents = GatewayIntents.Guilds | GatewayIntents.MessageContent | GatewayIntents.GuildMessages,
+                    AlwaysDownloadUsers = true
+                };
+
+                _client = new DiscordSocketClient(config);
+
+                // Set up event handlers
+                _client.Log += LogAsync;
+                _client.Ready += ReadyAsync;
+                _client.MessageReceived += MessageReceivedAsync;
+
+                // Start the client
+                await _client.LoginAsync(TokenType.Bot, Properties.DISCORD_BOT_TOKEN);
+                await _client.StartAsync();
+
+                _isInitialized = true;
+                log.Info("Discord Gateway service initialized successfully");
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Error initializing Discord Gateway service: {ex.Message}", ex);
+            }
+        }
+
+        /// <summary>
+        /// Shuts down the Discord Gateway service
+        /// </summary>
+        public static async Task Shutdown()
+        {
+            if (!_isInitialized || _client == null)
+                return;
+
+            try
+            {
+                _cancellationTokenSource.Cancel();
+                await _client.StopAsync();
+                await _client.LogoutAsync();
+                _client.Dispose();
+                _isInitialized = false;
+                log.Info("Discord Gateway service shut down successfully");
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Error shutting down Discord Gateway service: {ex.Message}", ex);
+            }
+        }
+
+        /// <summary>
+        /// Handles Discord log events
+        /// </summary>
+        private static Task LogAsync(LogMessage log)
+        {
+            switch (log.Severity)
+            {
+                case LogSeverity.Critical:
+                case LogSeverity.Error:
+                    DiscordGatewayService.log.Error($"Discord:error: {log.Message}", log.Exception);
+                    break;
+                case LogSeverity.Warning:
+                    DiscordGatewayService.log.Warn($"Discord:warn: {log.Message}");
+                    break;
+                case LogSeverity.Info:
+                    DiscordGatewayService.log.Info($"Discord:info: {log.Message}");
+                    break;
+                case LogSeverity.Verbose:
+                case LogSeverity.Debug:
+                    DiscordGatewayService.log.Debug($"Discord: {log.Message}");
+                    break;
+            }
+
+            return Task.CompletedTask;
+        }
+
+        /// <summary>
+        /// Handles Discord ready event
+        /// </summary>
+        private static Task ReadyAsync()
+        {
+            log.Info($"Discord Gateway connected as {_client.CurrentUser.Username}#{_client.CurrentUser.Discriminator}");
+            return Task.CompletedTask;
+        }
+
+        /// <summary>
+        /// Handles Discord message received event
+        /// </summary>
+        private static async Task MessageReceivedAsync(SocketMessage message)
+        {
+            try
+            {
+                // Ignore messages from bots (including our own bot)
+                if (message.Author.IsBot)
+                    return;
+
+                // Get the channel ID
+                string channelId = message.Channel.Id.ToString();
+                if (string.IsNullOrEmpty(channelId))
+                {
+                    log.Error("Discord message missing channel_id");
+                    return;
+                }
+
+                // Get the message content
+                string content = message.Content;
+                if (string.IsNullOrEmpty(content))
+                {
+                    // Ignore empty messages
+                    return;
+                }
+
+                // Get the author information
+                string userId = message.Author.Id.ToString();
+                string username = message.Author.Username;
+
+                if (string.IsNullOrEmpty(userId) || string.IsNullOrEmpty(username))
+                {
+                    log.Error("Discord message missing author information");
+                    return;
+                }
+
+                // Check if this is a message in the Discord link channel
+                if (channelId == Properties.DISCORD_LINK_CHANNEL_ID)
+                {
+                    await ProcessDiscordLinkMessage(userId, username, content);
+                    // Delete the message to keep the channel clean
+                    await message.DeleteAsync();
+                    return;
+                }
+
+                // Process thread messages
+                if (message.Channel is SocketThreadChannel threadChannel)
+                {
+                    string threadId = threadChannel.Id.ToString();
+                    await DiscordService.ProcessThreadMessage(threadId, userId, username, content);
+                }
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Error handling Discord message received event: {ex.Message}", ex);
+            }
+        }
+
+        /// <summary>
+        /// Processes a message in the Discord link channel
+        /// </summary>
+        private static async Task ProcessDiscordLinkMessage(string userId, string username, string content)
+        {
+            try
+            {
+                // Get the link channel
+                var linkChannel = _client.GetChannel(ulong.Parse(Properties.DISCORD_LINK_CHANNEL_ID))
+                    as IMessageChannel;
+                if (linkChannel == null)
+                {
+                    log.Error("Could not find Discord link channel");
+                    return;
+                }
+
+                // Check if the content is a 6-digit code
+                if (!content.All(a => char.IsDigit(a)) || content.Length != 6)
+                {
+                    // Send a message to the link channel mentioning the user
+                    await linkChannel.SendMessageAsync(
+                        $"<@{userId}> Please enter a valid 6-digit code to link your Discord account to your game account."
+                    );
+                    return;
+                }
+
+                // Directly look up the account name using the code as key
+                string matchedAccount = BTCache.Get<string>($"discord_link_{content}");
+
+
+                if (matchedAccount == null)
+                {
+                    // Code not found, send a message to the link channel mentioning the user
+                    await linkChannel.SendMessageAsync(
+                        $"<@{userId}> The code you entered is invalid or has expired. Please generate a new code in the game using the `/discord` command..."
+                    );
+                    return;
+                }
+
+                // Check if the code has expired
+                string expiryStr = BTCache.Get<string>($"discord_link_expiry_{content}");
+
+                if (string.IsNullOrEmpty(expiryStr) || DateTime.Parse(expiryStr) < DateTime.UtcNow)
+                {
+                    // Code expired, send a message to the link channel mentioning the user
+                    await linkChannel.SendMessageAsync(
+                        $"<@{userId}> The code you entered has expired. Please generate a new code in the game using the `/discord` command."
+                    );
+                    return;
+                }
+                GameClient client = ClientService.GetClientFromAccountName(matchedAccount);
+                if (client?.Player == null)
+                {
+                    await linkChannel.SendMessageAsync(
+                        $"<@{userId}> You need to be logged in"
+                    );
+                    return;
+                }
+                BTPlayer player = client.Player as BTPlayer;
+
+                if (player.AccountSettings == null)
+                {
+                    // Account settings missing, send a message to the link channel mentioning the user
+                    await linkChannel.SendMessageAsync(
+                        $"<@{userId}> Account settings missing. Please contact an administrator."
+                    );
+                    return;
+                }
+
+                // Link the Discord account to the game account
+                player.AccountSettings.DiscordID = userId;
+                player.AccountSettings.DiscordUsername = username;
+                player.AccountSettings.Dirty = true;
+                GameServer.Database.SaveObject(player.AccountSettings);
+
+                // Clear the cache entries
+                BTCache.Remove($"discord_link_{content}");
+                BTCache.Remove($"discord_link_expiry_{content}");
+
+                // Send a confirmation DM to the user
+                var linkedUser = _client.GetUser(ulong.Parse(userId));
+                if (linkedUser != null)
+                {
+                    await linkedUser.SendMessageAsync("Your Discord account has been successfully linked to your game account!");
+                }
+
+                log.Info($"Discord account {userId} ({username}) linked to account {matchedAccount}");
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Error processing Discord link message: {ex.Message}", ex);
+            }
+        }
+
+        /// <summary>
+        /// Sends a direct message to a Discord user
+        /// </summary>
+        /// <param name="discordUserId">The Discord user ID to send the message to</param>
+        /// <param name="message">The message to send</param>
+        /// <returns>True if the message was sent successfully, false otherwise</returns>
+        public static async Task<bool> SendDirectMessage(string discordUserId, string message)
+        {
+            if (!_isInitialized || _client == null)
+            {
+                log.Error("Discord Gateway service not initialized");
+                return false;
+            }
+
+            try
+            {
+                if (string.IsNullOrEmpty(discordUserId) || string.IsNullOrEmpty(message))
+                {
+                    log.Error("Discord user ID or message is empty");
+                    return false;
+                }
+
+                // Get the Discord user
+                var user = _client.GetUser(ulong.Parse(discordUserId));
+                if (user == null)
+                {
+                    log.Error($"Could not find Discord user with ID {discordUserId}");
+                    return false;
+                }
+
+                // Send the message
+                await user.SendMessageAsync(message);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Error sending direct message to Discord user {discordUserId}: {ex.Message}", ex);
+                return false;
+            }
+        }
+    }
+}

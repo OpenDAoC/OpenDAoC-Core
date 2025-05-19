@@ -2692,6 +2692,27 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "group_size_xp_bonus", "Group bonus values for different member counts (1,2,3,4,5,6,7,8)", "0.5,0.35,0.20,0.10,0.05,0.025,0.01,0.01")]
         public static string GROUP_SIZE_XP_BONUS;
         
+		  // Server property for bug reports channel ID
+        [ServerProperty("blackthorn", "discord_bug_reports_channel_id", "Discord channel ID for bug reports", "")]
+        public static string DISCORD_BUG_REPORTS_CHANNEL_ID;
+        
+        // Server property for Discord link channel ID
+        [ServerProperty("blackthorn", "discord_link_channel_id", "Discord channel ID for account linking", "")]
+        public static string DISCORD_LINK_CHANNEL_ID;
+        
+        // Server property for Discord guild ID
+        [ServerProperty("blackthorn", "discord_guild_id", "Discord guild (server) ID", "")]
+        public static string DISCORD_GUILD_ID;
+        
+        // Server property for Discord bot token
+        [ServerProperty("blackthorn", "discord_bot_token", "Discord bot token for API access", "")]
+        public static string DISCORD_BOT_TOKEN;
+
+		// Server property for Discord webhook verification token
+        [ServerProperty("blackthorn", "discord_webhook_verification_token", "Discord webhook verification token", "")]
+        public static string DISCORD_WEBHOOK_VERIFICATION_TOKEN;
+
+
         #region RANDOM OBJECT GENERATION
 
         [ServerProperty("atlas_rog", "rog_toa_item_chance", "chance of generating an object with TOA stats (in %)", 0)]

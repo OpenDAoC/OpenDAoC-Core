@@ -17,11 +17,11 @@ namespace Blackthorn.GS
             Load();
         }
 
-        public static List<Trigger> Triggers
+        public static HashSet<Trigger> Triggers
         {
             get;
             set;
-        } = new List<Trigger>();
+        } = new HashSet<Trigger>();
 
         public static Dictionary<EPlayerAction, Type> ACTIONxTYPE = new Dictionary<EPlayerAction, Type>
         {
@@ -40,7 +40,7 @@ namespace Blackthorn.GS
         };
         public static void Load()
         {
-            Triggers = new List<Trigger>();
+            Triggers = new HashSet<Trigger>();
             var dbTriggers = GameServer.Database.SelectAllObjects<DBTrigger>();
             var dbTriggerResults = GameServer.Database.SelectAllObjects<DBTriggerResult>();
             foreach (DBTrigger dbTrigger in dbTriggers)

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -139,6 +139,25 @@ namespace DOL.GS
                 IconType = "item"
             };
             DOL.GS.GameServer.Database.AddObject(mail);
+            
+            // Send Discord notification to the seller if they have linked their Discord account
+            try
+            {
+                // Get the account settings for the seller to check for Discord link
+                var accountSettings = DOL.GS.GameServer.Database.FindObjectByKey<DBAccountSettings>(sellerId);
+                if (accountSettings != null && !string.IsNullOrEmpty(accountSettings.DiscordID))
+                {
+                    // Format the message
+                    string message = $"Your item **{item.Name}** has been sold to {player.Name} for {Money.GetShortString(dto.price)}!\n" +
+                                     $"You can collect your earnings from your mail.";
+                    
+                    // Send the message via Discord asynchronously (fire and forget)
+                    _ = DiscordGatewayService.SendDirectMessage(accountSettings.DiscordID, message);
+                }
+            }
+            catch (Exception ex)
+            {
+            }
 
             await c.Response.WriteAsJsonAsync(new
             {

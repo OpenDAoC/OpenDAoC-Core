@@ -522,13 +522,23 @@ namespace DOL.GS
 					log.Info($"GarbageCollection IsServerGC: {System.Runtime.GCSettings.IsServerGC}" );
 
 				//---------------------------------------------------------------
-				//Open the server, players can now connect if webhook, inform Discord!
+				//Open the server, players can now connect
 				m_status = EGameServerStatus.GSS_Open;
 				StartupTime = DateTime.Now;
 
-				if (Properties.DISCORD_ACTIVE && (!string.IsNullOrEmpty(Properties.DISCORD_WEBHOOK_ID)))
+				// Initialize Discord Gateway service
+				if (!string.IsNullOrEmpty(Properties.DISCORD_BOT_TOKEN))
 				{
-
+					Task.Run(async () => await DOL.GS.Services.DiscordService.Initialize())
+						.ContinueWith(t => {
+							if (t.IsFaulted)
+								log.Error($"Failed to initialize Discord Gateway service: {t.Exception?.InnerException?.Message}", t.Exception);
+						});
+					log.Info("Discord Gateway service initialization started");
+				}
+				else if (Properties.DISCORD_ACTIVE && (!string.IsNullOrEmpty(Properties.DISCORD_WEBHOOK_ID)))
+				{
+					// Fallback to webhook for server status notifications if Gateway is not configured
 					var client = new DiscordWebhookClient(Properties.DISCORD_WEBHOOK_ID);
 
  					var message = new DiscordMessage(
@@ -1011,6 +1021,17 @@ namespace DOL.GS
 
 			if (log.IsInfoEnabled)
 				log.Info("GameServer.Stop() - enter method");
+
+			// Shutdown Discord Gateway service
+			if (!string.IsNullOrEmpty(Properties.DISCORD_BOT_TOKEN))
+			{
+				Task.Run(async () => await DOL.GS.Services.DiscordService.Shutdown())
+					.ContinueWith(t => {
+						if (t.IsFaulted)
+							log.Error($"Failed to shutdown Discord Gateway service: {t.Exception?.InnerException?.Message}", t.Exception);
+					});
+				log.Info("Discord Gateway service shutdown initiated");
+			}
 
 			//Notify our scripthandlers
 			GameEventMgr.Notify(ScriptEvent.Unloaded);

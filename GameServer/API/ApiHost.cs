@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Dynamic;
 using System.IdentityModel.Tokens.Jwt;
@@ -442,16 +442,16 @@ namespace DOL.GS.API
 
             api.MapGet("/quests/get", async c => await GetQuests.Handle(c));
             api.MapPost("/quests/finish", async c => await FinishQuest.Handle(c));
+
+            api.MapGet("/enhance/get-players", async c => await EnhanceGetPlayers.Handle(c));
+            api.MapPost("/enhance/preview", async c => await EnhancePreview.Handle(c));
+            api.MapPost("/enhance/complete", async c => await EnhanceComplete.Handle(c));
+
+
+            api.MapGet("/quests/get", async c => await GetQuests.Handle(c));
+            api.MapPost("/quests/finish", async c => await FinishQuest.Handle(c));
             api.MapPost("/quests/abandon", async c => await AbandonQuest.Handle(c));
             api.MapPost("/quests/share", async c => await ShareQuest.Handle(c));
-
-            api.MapPost("/craft/recipes", async c => await GetRecipes.Handle(c));
-
-
-            api.MapGet("/realmhonor/all-skills", async c => await GetAllSKills.Handle(c));
-            api.MapGet("/realmhonor/player-skills", async c => await PlayerSkills.Handle(c));
-            api.MapPost("/realmhonor/purchase-skill", async c => await PurchaseSkill.Handle(c));
-            api.MapPost("/map/request-dynamic", async c => await RequestDynamicMapPositions.Handle(c));
              
             api.MapGet("/player/{name}/gold-sources", async c =>
             {
@@ -682,6 +682,19 @@ namespace DOL.GS.API
             api.MapGet("/admin/zoneitems", async c => await ZoneItems.Handle(c));
             api.MapPost("/admin/giveitem", async c => await AdminGiveItem.Handle(c));
 
+
+            api.MapGet("/bugs/{bugId}", async c => await GetBug.Handle(c));
+            api.MapGet("/bugs/user", async c => await GetUserBugs.Handle(c));
+            api.MapPost("/bugs/report", async c => await ReportBug.Handle(c));
+            api.MapPost("/bugs/find-related", async c => await FindRelated.Handle(c));
+            api.MapPost("/bugs/recreate-collection", async c => await RecreateCollection.Handle(c));
+            api.MapPost("/bugs/{ticketId}/vote", async c => await VoteOnTicket.Handle(c));
+            api.MapPost("/bugs/{ticketId}/comment", async c => await CommentOnTicket.Handle(c));
+            api.MapPost("/bugs/{bugId}/edit", async c => await EditBug.Handle(c));
+            
+            // Discord webhook endpoint for thread messages
+            // Discord webhook endpoint removed - now using Discord Gateway API instead
+            
             api.MapGet("/admin/gameloop", async c =>
             {
                 await c.Response.WriteAsJsonAsync(new

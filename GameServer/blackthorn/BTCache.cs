@@ -38,6 +38,10 @@ namespace DOL.GS
             _cache.Set(key, res, DateTimeOffset.UtcNow.AddSeconds(seconds));
             return res;
         }
+        public static void  Remove(string key)
+        { 
+            _cache.Remove(key); 
+        }
 
     }
 }
