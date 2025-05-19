@@ -751,7 +751,7 @@ namespace DOL.GS
                 clothworking = GetCraftingSkillValue(eCraftingSkill.ClothWorking),
                 woodworking = GetCraftingSkillValue(eCraftingSkill.WoodWorking),
                 craftSkills = CraftingSkills,
-                zoneId = CurrentZone.ID,
+                zoneId = CurrentZone?.ID,
             };
         }
 
