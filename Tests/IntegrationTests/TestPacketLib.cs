@@ -874,9 +874,10 @@ namespace DOL.Tests
 		public void SendBlinkPanel(byte flag)
 		{
 			if (SendBlinkPanelMethod != null) SendBlinkPanelMethod(this, flag);
-		}
+        }
+        public void CheckLengthHybridSkillsPacket(ref GSTCPPacketOut pak, ref int maxSkills, ref int first) { }
 
-		public TestPacketLib()
+        public TestPacketLib()
 		{
 		}
 	}

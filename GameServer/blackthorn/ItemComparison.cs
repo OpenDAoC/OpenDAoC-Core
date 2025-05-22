@@ -52,7 +52,7 @@ namespace DOL.GS
         /// <summary>
         /// Gets the appropriate inventory slot for the given item
         /// </summary>
-        private eInventorySlot GetEquippedSlotForItem(DbInventoryItem item)
+        private static eInventorySlot GetEquippedSlotForItem(DbInventoryItem item)
         {
             // For weapons
             if (item.Object_Type >= (int)eObjectType.GenericWeapon && item.Object_Type <= (int)eObjectType._LastWeapon)
