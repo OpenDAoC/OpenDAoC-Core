@@ -372,9 +372,12 @@ namespace DOL.GS
                 }
 
                 //Used for conditionals, try see if any of the conditionals hit
-                foreach (var child in Children)
+                if (Children != null)
                 {
-                    child.TryTrigger(player, eventArgs);
+                    foreach (var child in Children)
+                    {
+                        child.TryTrigger(player, eventArgs);
+                    }
                 }
                 return true;
             }
