@@ -238,7 +238,7 @@ namespace DOL.GS.Services
                 using (var httpClient = new HttpClient())
                 {
                     // Set up the request
-                    var url = $"{TYPESENSE_URL}/collections/ticketcomments/documents/search?q=*&filter_by=ticket_id:={ticketId}&sort_by=created_at:asc&per_page=100";
+                    var url = $"{TYPESENSE_URL}/collections/ticketcomments/documents/search?q=*&filter_by=ticket_id:={ticketId}&sort_by=created_at:desc&per_page=100";
                     httpClient.DefaultRequestHeaders.Add("X-TYPESENSE-API-KEY", apiKey);
 
                     // Send the request

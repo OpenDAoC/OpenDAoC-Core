@@ -109,7 +109,8 @@ namespace DOL.GS
                             createdAt = dto.ToUnixTimeSeconds(),
                             hasVoted = hasVoted,
                             voteCount = voteCount,
-                            comments = comments
+                            comments = comments,
+                            isOwner = bug.OwnerID == player?.InternalID
                         }
                     }
                 );

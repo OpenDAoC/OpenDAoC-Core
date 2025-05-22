@@ -278,15 +278,22 @@ namespace DOL.GS.Services
         /// Formats a ticket description for Discord
         /// </summary>
         /// <param name="ticket">The ticket to format</param>
+        /// <param name="isUpdate">Whether this is an update to an existing ticket</param>
         /// <returns>Formatted message for Discord</returns>
-        private static string FormatTicketDescription(DBTicket ticket)
+        private static string FormatTicketDescription(DBTicket ticket, bool isUpdate = false)
         {
             var sb = new StringBuilder();
 
-            sb.AppendLine("**New Bug Report**");
+            sb.AppendLine(isUpdate ? "**Bug Report Updated**" : "**New Bug Report**");
             sb.AppendLine($"**Title:** {ticket.Title}");
-            sb.AppendLine($"**Reported By:** {ticket.OwnerID}");
-            sb.AppendLine($"**Created At:** {ticket.CreatedAt}");
+            sb.AppendLine($"**Reported By:** {ticket.OwnerName ?? ticket.OwnerID}");
+            
+            // Only include creation date for new tickets, not updates
+            if (!isUpdate)
+            {
+                sb.AppendLine($"**Created At:** {ticket.CreatedAt}");
+            }
+            
             sb.AppendLine();
             sb.AppendLine("**Description:**");
             sb.AppendLine(ticket.Description);
@@ -399,7 +406,7 @@ namespace DOL.GS.Services
                 if (messages == null || messages.Count == 0)
                 {
                     // No messages found, send a new message with the updated information
-                    return await SendMessageToThread(ticket.DiscordThreadID, FormatTicketDescription(ticket));
+                    return await SendMessageToThread(ticket.DiscordThreadID, FormatTicketDescription(ticket, true));
                 }
 
                 var firstMessage = messages[0];
@@ -415,7 +422,7 @@ namespace DOL.GS.Services
 
                     var messageRequest = new
                     {
-                        content = FormatTicketDescription(ticket)
+                        content = FormatTicketDescription(ticket, true)
                     };
 
                     var content = new StringContent(
@@ -442,7 +449,7 @@ namespace DOL.GS.Services
                 else
                 {
                     // First message wasn't sent by our bot, send a new message
-                    var updateMessage = $"**Bug Report Updated**\n\n{FormatTicketDescription(ticket)}";
+                    var updateMessage = FormatTicketDescription(ticket, true);
                     return await SendMessageToThread(ticket.DiscordThreadID, updateMessage);
                 }
             }

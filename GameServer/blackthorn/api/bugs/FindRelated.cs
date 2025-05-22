@@ -103,7 +103,7 @@ namespace DOL.GS
                     // Create HTTP request for semantic search
                     var httpClient = new HttpClient();
                     var url = $"{protocol}://{host}:{port}/multi-search";
-                    url = "http://localhost:8108/multi_search";
+                    url = $"{TypesenseService.Url}/multi_search";
                     var content = new StringContent(System.Text.Json.JsonSerializer.Serialize(searchRequestJson), Encoding.UTF8, "application/json");
                     httpClient.DefaultRequestHeaders.Add("X-TYPESENSE-API-KEY", apiKey);
                     

@@ -94,7 +94,7 @@ namespace DOL.GS
             }
         }
         public override void OnStartEffect()
-        {
+        { 
             givenAbilityBonuses.Clear();
             givenBuffBonus4Bonuses.Clear();
             if (OwnerPlayer != null)
@@ -199,7 +199,7 @@ namespace DOL.GS
                     int toGive = (targetItemBonus - currentItemBonus);
 
                     // qOwnerPlayer.Say($"Giving {toGive} {property}| current is {currentItemBonus} max is {maxItemBonus}");
-                    OwnerPlayer.AbilityBonus[(int)property] += toGive;
+                    OwnerPlayer.AbilityBonus[property] += toGive;
                     AddGivenAbilityBonus(property, toGive);
                 }
 
@@ -209,18 +209,18 @@ namespace DOL.GS
                 {
                     if (OwnerPlayer.CharacterClass.PrimaryStat != eStat.UNDEFINED)
                     {
-                        OwnerPlayer.AbilityBonus[(int)OwnerPlayer.CharacterClass.PrimaryStat] += 1;
+                        OwnerPlayer.AbilityBonus[(eProperty)OwnerPlayer.CharacterClass.PrimaryStat] += 1;
                         AddGivenAbilityBonus((eProperty)OwnerPlayer.CharacterClass.PrimaryStat, 1);
                         prim += 1;
                     }
                     if (OwnerPlayer.CharacterClass.SecondaryStat != eStat.UNDEFINED && ((i - 6) % 2 == 0))
                     {
-                        OwnerPlayer.AbilityBonus[(int)OwnerPlayer.CharacterClass.SecondaryStat] += 1;
+                        OwnerPlayer.AbilityBonus[(eProperty)OwnerPlayer.CharacterClass.SecondaryStat] += 1;
                         AddGivenAbilityBonus((eProperty)OwnerPlayer.CharacterClass.SecondaryStat, 1);
                     }
                     if (OwnerPlayer.CharacterClass.TertiaryStat != eStat.UNDEFINED && ((i - 6) % 3 == 0))
                     {
-                        OwnerPlayer.AbilityBonus[(int)OwnerPlayer.CharacterClass.TertiaryStat] += 1;
+                        OwnerPlayer.AbilityBonus[(eProperty)OwnerPlayer.CharacterClass.TertiaryStat] += 1;
                         AddGivenAbilityBonus((eProperty)OwnerPlayer.CharacterClass.TertiaryStat, 1);
                     }
                 }
@@ -241,8 +241,8 @@ namespace DOL.GS
 
 
 
-                OwnerPlayer.Out.SendUpdatePlayer();
-              
+                OwnerPlayer.effectListComponent.RequestPlayerUpdate(EffectService.PlayerUpdate.STATS | EffectService.PlayerUpdate.ENCUMBERANCE);
+
 
 
             }
@@ -273,7 +273,8 @@ namespace DOL.GS
                 OwnerPlayer.AbilityBonus[(int)property] -= toaToGive;
             }*/
 
-            OwnerPlayer.Out.SendUpdatePlayer();
+        //    OwnerPlayer.Out.SendUpdatePlayer(); 
+            OwnerPlayer.effectListComponent.RequestPlayerUpdate(EffectService.PlayerUpdate.STATS | EffectService.PlayerUpdate.ENCUMBERANCE); 
 
         }
 
