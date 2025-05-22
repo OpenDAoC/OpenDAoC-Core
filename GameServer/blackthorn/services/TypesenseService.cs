@@ -17,6 +17,10 @@ namespace DOL.GS.Services
     /// </summary>
     public class TypesenseService
     {
+
+        //Probably should be more... private
+        public static string API_KEY = "BIGB00BS4THEWIN99";
+
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         public static readonly ITypesenseClient typesenseClient;
         private static readonly string TYPESENSE_URL;
@@ -25,8 +29,7 @@ namespace DOL.GS.Services
         {
             log.Info("Initializing TypesenseService");
 
-            // Get Typesense connection details from environment variables
-            var apiKey = Environment.GetEnvironmentVariable("TYPESENSE_API_KEY") ?? "xyz";
+            // Get Typesense connection details from environment variables 
             var host = Environment.GetEnvironmentVariable("TYPESENSE_HOST") ?? "localhost";
             var port = Environment.GetEnvironmentVariable("TYPESENSE_PORT") ?? "8108";
             var protocol = Environment.GetEnvironmentVariable("TYPESENSE_PROTOCOL") ?? "http";
@@ -37,7 +40,7 @@ namespace DOL.GS.Services
             var serviceProvider = new ServiceCollection()
                 .AddTypesenseClient(config =>
                 {
-                    config.ApiKey = apiKey;
+                    config.ApiKey = API_KEY;
                     config.Nodes = new List<Node>
                     {
                         new Node(host, port, protocol)
@@ -117,7 +120,7 @@ namespace DOL.GS.Services
                 try
                 {
                     // Use direct HTTP API call to create collection with vector field
-                    var apiKey = Environment.GetEnvironmentVariable("TYPESENSE_API_KEY") ?? "xyz";
+                    var apiKey = TypesenseService.API_KEY;
 
                     var httpClient = new HttpClient();
                     var url = $"{TYPESENSE_URL}/collections";
@@ -232,7 +235,7 @@ namespace DOL.GS.Services
             try
             {
                 // Get Typesense connection details
-                var apiKey = Environment.GetEnvironmentVariable("TYPESENSE_API_KEY") ?? "xyz";
+                var apiKey = TypesenseService.API_KEY;
 
                 // Create HTTP client
                 using (var httpClient = new HttpClient())

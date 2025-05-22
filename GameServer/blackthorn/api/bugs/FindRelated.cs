@@ -94,8 +94,7 @@ namespace DOL.GS
                 TypesenseSearchItem searchResponse = null;
                 try
                 {
-                    // Get Typesense connection details
-                    var apiKey = Environment.GetEnvironmentVariable("TYPESENSE_API_KEY") ?? "xyz";
+                    // Get Typesense connection details 
                     var host = Environment.GetEnvironmentVariable("TYPESENSE_HOST") ?? "localhost";
                     var port = Environment.GetEnvironmentVariable("TYPESENSE_PORT") ?? "8108";
                     var protocol = Environment.GetEnvironmentVariable("TYPESENSE_PROTOCOL") ?? "http";
@@ -105,7 +104,7 @@ namespace DOL.GS
                     var url = $"{protocol}://{host}:{port}/multi-search";
                     url = $"{TypesenseService.Url}/multi_search";
                     var content = new StringContent(System.Text.Json.JsonSerializer.Serialize(searchRequestJson), Encoding.UTF8, "application/json");
-                    httpClient.DefaultRequestHeaders.Add("X-TYPESENSE-API-KEY", apiKey);
+                    httpClient.DefaultRequestHeaders.Add("X-TYPESENSE-API-KEY", TypesenseService.API_KEY);
                     
                     // Execute the request
                     var response = await httpClient.PostAsync(url, content);
