@@ -10,6 +10,7 @@ using DOL.GS.Commands;
 using DOL.GS.ServerProperties;
 using DOL.GS.Services;
 using JNogueira.Discord.Webhook.Client;
+using log4net;
 
 namespace DOL.GS
 {
@@ -177,37 +178,47 @@ namespace DOL.GS
 
                 if (content.StartsWith("!player"))
                 {
-                    string playerName = content.Substring(7).Trim();
-                    if (string.IsNullOrEmpty(playerName))
+                    try
                     {
-                        await SendDirectMessage(userId, "Please provide a player name after !player command.");
+                        string playerName = content.Substring(7).Trim();
+                        if (string.IsNullOrEmpty(playerName))
+                        {
+                            await SendDirectMessage(userId, "Please provide a player name after !player command.");
+                            return;
+                        }
+
+                        var character = GameServer.Database.SelectObject<DbCoreCharacter>(DB.Column("Name").IsEqualTo(playerName));
+
+                        if (character == null)
+                        {
+                            await SendDirectMessage(userId, "Player not found.");
+                            return;
+                        }
+
+                        var realmpoints = character.RealmPoints;
+                        var realm = character.Realm;
+                        var level = character.Level;
+                        var guild = character.GuildID ?? "";
+                        var classname = character.Class;
+                        var race = character.Race;
+                        var lastname = character.LastName ?? "";
+
+                        var embed = new EmbedBuilder()
+                            .WithTitle($"{playerName} {lastname}")
+                            .WithDescription($"Gilde: {(string.IsNullOrEmpty(guild) ? "" : $"<{guild}>")}\nRealm-Punkte: {realmpoints}\nLevel {level} - {classname} - {race} - {realm}")
+                            .WithColor(Color.DarkBlue)
+                            .Build();
+
+                        await message.Channel.SendMessageAsync(embed: embed);
+                        return;
+
+                    }
+                    catch (Exception ex)
+                    {
+                        log.Error("DISCORD ERROR -- Database connect isn`t working:  " + ex.Message);
+                        await SendDirectMessage(userId, "DISCORD ERROR -- Database connect isn`t working: " + ex.Message);
                         return;
                     }
-                    var character = new DbCoreCharacter();
-                    character.Name = playerName;
-
-                    if (character == null)
-                    {
-                        await SendDirectMessage(userId, "Player not found.");
-                        return;
-                    }
-
-                    var realmpoints = character.RealmPoints;
-                    var realm = character.Realm;
-                    var level = character.Level;
-                    var guild = character.GuildID ?? "";
-                    var classname = character.Class;
-                    var race = character.Race;
-                    var lastname = character.LastName ?? "";
-
-                    var embed = new EmbedBuilder()
-                        .WithTitle($"{playerName} {lastname}")
-                        .WithDescription($"Gilde: {(string.IsNullOrEmpty(guild) ? "" : $"<{guild}>")}\nRealm-Punkte: {realmpoints}\nLevel {level} - {classname} - {race} - {realm}")
-                        .WithColor(Color.DarkBlue)
-                        .Build();
-
-                    await message.Channel.SendMessageAsync(embed: embed);
-                        return;
                 }
 
                 // Process thread messages
