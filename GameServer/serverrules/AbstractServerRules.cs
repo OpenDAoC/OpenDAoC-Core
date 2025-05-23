@@ -1628,7 +1628,7 @@ namespace DOL.GS.ServerRules
 
         public virtual void DropLoot(GameNPC killedNpc, GameObject killer, SortedSet<ItemOwnerTotalDamagePair> itemOwners)
         {
-            IReadOnlyList<GamePlayer> playersInRadius = killedNpc.GetPlayersInRadius(WorldMgr.INFO_DISTANCE);
+            List<GamePlayer> playersInRadius = killedNpc.GetPlayersInRadius(WorldMgr.INFO_DISTANCE);
 
             List<WorldInventoryItem> worldLootDrops = new List<WorldInventoryItem>();
             foreach (DbItemTemplate itemTemplate in LootMgr.GetLoot(killedNpc, killer))
@@ -1645,7 +1645,7 @@ namespace DOL.GS.ServerRules
                 NotifyNearbyPlayersOfLootMultiple(killedNpc, count, grp.ToList().FirstOrDefault(), playersInRadius);
             }
 
-            static void CreateMoney(GameNPC killedNpc, DbItemTemplate itemTemplate, SortedSet<ItemOwnerTotalDamagePair> itemOwners, IReadOnlyList<GamePlayer> playersInRadius)
+            static void CreateMoney(GameNPC killedNpc, DbItemTemplate itemTemplate, SortedSet<ItemOwnerTotalDamagePair> itemOwners, List<GamePlayer> playersInRadius)
             {
                 GameMoney money = new(itemTemplate.Price, killedNpc)
                 {
@@ -1665,7 +1665,7 @@ namespace DOL.GS.ServerRules
                 }
             }
 
-            static WorldInventoryItem CreateItem(GameNPC killedNpc, DbItemTemplate itemTemplate, SortedSet<ItemOwnerTotalDamagePair> itemOwners, IReadOnlyList<GamePlayer> nearbyPlayers)
+            static WorldInventoryItem CreateItem(GameNPC killedNpc, DbItemTemplate itemTemplate, SortedSet<ItemOwnerTotalDamagePair> itemOwners, List<GamePlayer> nearbyPlayers)
             {
                 GameInventoryItem inventoryItem;
 
@@ -1712,7 +1712,7 @@ namespace DOL.GS.ServerRules
                 return item;
             }
 
-            static void NotifyNearbyPlayersOfLootMultiple(GameNPC killedNpc, int count, WorldInventoryItem item, IReadOnlyList<GamePlayer> nearbyPlayers)
+            static void NotifyNearbyPlayersOfLootMultiple(GameNPC killedNpc, int count, WorldInventoryItem item, List<GamePlayer> nearbyPlayers)
             {
                 //GameNPC.DropLoot.Drops:						{0} drops {1}.
 
@@ -1728,13 +1728,13 @@ namespace DOL.GS.ServerRules
                     player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameNPC.DropLoot.Drops", killedNpc.GetName(0, true, player.Client.Account.Language, killedNpc), name)), eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
                 }
             }
-            static void NotifyNearbyPlayersOfLoot(GameNPC killedNpc, WorldInventoryItem item, IReadOnlyList<GamePlayer> nearbyPlayers)
+            static void NotifyNearbyPlayersOfLoot(GameNPC killedNpc, WorldInventoryItem item, List<GamePlayer> nearbyPlayers)
             {
                 //GameNPC.DropLoot.Drops:						{0} drops {1}.
                 foreach (GamePlayer player in nearbyPlayers)
                     player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameNPC.DropLoot.Drops", killedNpc.GetName(0, true, player.Client.Account.Language, killedNpc), item.GetName(1, false))), eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
             }
-            static void NotifyNearbyPlayers(GameNPC killedNpc, GameStaticItemTimed item, IReadOnlyList<GamePlayer> nearbyPlayers)
+            static void NotifyNearbyPlayers(GameNPC killedNpc, GameStaticItemTimed item, List<GamePlayer> nearbyPlayers)
             {
                 foreach (GamePlayer player in nearbyPlayers)
                     player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameNPC.DropLoot.Drops", killedNpc.GetName(0, true, player.Client.Account.Language, killedNpc), item.GetName(1, false))), eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
