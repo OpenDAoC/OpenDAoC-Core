@@ -4141,6 +4141,7 @@ namespace DOL.GS
         public override void GainRealmPoints(long amount)
         {
             GainRealmPoints(amount, true, true);
+            CurrentWeekRps += amount;
         }
 
         /// <summary>
@@ -14918,7 +14919,24 @@ namespace DOL.GS
         public long MovementUpdates { get; internal set; }
         public ConcurrentDictionary<int, Spell> BolsterSpellMap { get; set; }
         public int ZonedCount { get; set; }
-
+        public virtual long LastWeekRps
+        {
+            get => m_dbCharacter?.LastWeekRps ?? 0;
+            set
+            {
+                if (m_dbCharacter != null)
+                    m_dbCharacter.LastWeekRps = value;
+            }
+        }
+        public virtual long CurrentWeekRps
+        {
+            get => m_dbCharacter?.CurrentWeekRps ?? 0;
+            set
+            {
+                if (m_dbCharacter != null)
+                    m_dbCharacter.CurrentWeekRps = value;
+            }
+        }
         private static readonly int[] ShardSkinIDArray = new[] { 62069, 62070, 62071, 62072 };
 
         public virtual void OnProgressQuestStep(DQRewardQ quest, DQRQuestGoal step) {  }
