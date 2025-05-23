@@ -196,7 +196,7 @@ namespace DOL.GS
                         }
 
                         var realmpoints = character.RealmPoints;
-                        var realmName = GetRealmName(character.Realm);
+                        var (realmName, realmColor) = GetRealmNameAndColor(character.Realm);
                         var level = character.Level;
                         string guildName = "";
                         if (!string.IsNullOrEmpty(character.GuildID))
@@ -222,7 +222,7 @@ namespace DOL.GS
                                 $"Class: {className}\n" +
                                 $"Race: {raceName}\n" +
                                 $"Realm: {realmName}")
-                            .WithColor(Color.DarkBlue)
+                            .WithColor(realmColor)
                             .Build();
 
                         await message.Channel.SendMessageAsync(embed: embed);
@@ -250,14 +250,14 @@ namespace DOL.GS
             }
         }
 
-        private static string GetRealmName(int realm)
+        private static (string Name, Color Color) GetRealmNameAndColor(int realm)
         {
             switch (realm)
             {
-                case 1: return "Albion";
-                case 2: return "Midgard";
-                case 3: return "Hibernia";
-                default: return "Unknown";
+                case 1: return ("Albion", Color.Red);
+                case 2: return ("Midgard", Color.Blue);
+                case 3: return ("Hibernia", Color.Green);
+                default: return ("Unknown", Color.LightGrey);
             }
         }
 
