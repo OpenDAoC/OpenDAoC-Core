@@ -266,7 +266,7 @@ namespace Blackthorn.GS
 
                     Trigger trigger = new Trigger(step.DBTrigger, step.DBTriggerResults);
                     trigger.Load();
-                    TriggerManager.Triggers.Add(trigger);
+                    TriggerManager.AddTrigger(trigger);
                 }
             }
 

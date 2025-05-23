@@ -68,7 +68,10 @@ namespace DOL.GS
         LevelUp = 11,
 
         [StringValue("UseItem")]
-        UseItem = 12
+        UseItem = 12,
+
+        [StringValue("WhisperToLiving")]
+        WhisperToLiving = 13,
     }
     public enum BTPlayerType : int
     {
@@ -382,32 +385,32 @@ namespace DOL.GS
         public event EventHandler<EnemyKilledEventArgs> OnEnemyKilled;
         public event EventHandler<LevelUpEventArgs> OnLevelUpEvent;
 
+        public List<int> CurrentQuestStepIDs { get; set; } = new();
+
         public void OnDoAction(EPlayerAction action, EventArgs eventArgs)
         {
             if (TriggerManager.Triggers == null) return;
-           // Console.WriteLine($"Do action {action}");
 
-            List<int> questIds = QuestList.Keys.Where(a => a is DQRewardQ).Select(a => (a as DQRewardQ).ID).ToList();
+            //List<int> questIds = QuestList.Keys.Where(a => a is DQRewardQ).Select(a => (a as DQRewardQ).ID).ToList();
+            //List<int> questStepIds = QuestList.Keys.Where(a => a is DQRewardQ).SelectMany(a => (a as DQRewardQ).Goals.Select(a => a.DBStepID)).ToList();
+
+            Console.WriteLine($"Player has {CurrentQuestStepIDs.Count} CurrentQuestStepIDs");
 
             // Using HashSet for better performance when adding items later
-            HashSet<Trigger> triggers = new HashSet<Trigger>(TriggerManager.Triggers.Where(a => a.DBTrigger.Type == action.GetStringValue() &&
-            (a.DBTrigger.OwnerType == "all_players")));
-            //maybe dont recreate these lists every time..  
-            foreach (var trigger in TriggerManager.Triggers.Where(a => a.DBTrigger.OwnerType == "quest_step" && a.DBTrigger.Type == action.GetStringValue()))
-            {
-               // Console.WriteLine($"Trigger {trigger.DBTrigger.OwnerID}");
-                int triggerOwnerId = 0;
-                if (int.TryParse(trigger.DBTrigger.OwnerID, out triggerOwnerId))
-                {
-                    triggers.Add(trigger);
-                }
-            }
-            //Console.WriteLine($"{action.GetStringValue()} has {triggers.Count} triggers to doo");
+            //List<Trigger> triggers = new List<Trigger>(TriggerManager.Triggers.Where(a => a.DBTrigger.Type == action.GetStringValue() &&
+            // (a.DBTrigger.OwnerType == "all_players")));
+
+            List<Trigger> triggers = TriggerManager.GetTriggers(ETriggerOwnerType.AllPlayers, action);
+            triggers.AddRange(TriggerManager.GetTriggers(ETriggerOwnerType.QuestStep, action).Where(a => CurrentQuestStepIDs.Contains(a.OwnerIDInt)));
+
+            Console.WriteLine($"{action.GetStringValue()} has {triggers.Count} triggers to doo");
             foreach (Trigger trigger in triggers)
             {
               //  if (trigger.DBTrigger.ObjectId != "455ba920-efa7-40e9-94ab-db7fc8eb9577") continue;
                trigger.TryTrigger(this, eventArgs); 
             }
+
+            //All of the below has been replaced w/ triggers
             switch (action)
             {
                 case EPlayerAction.SalvageItem:
@@ -441,6 +444,12 @@ namespace DOL.GS
                     OnLevelUpEvent?.Invoke(this, eventArgs as LevelUpEventArgs);
                     break;
             }
+        }
+
+        public override void LoadQuests()
+        {
+            base.LoadQuests();
+            OnQuestsChanged();
         }
 
         public override void UseSlot(int slot, int type)
@@ -554,9 +563,21 @@ namespace DOL.GS
             }
             
 
-            this.WebSocket.SendRefetchQuests();
+            this.OnQuestsChanged();
         }
-        public override void Die(GameObject killer)
+
+        /// <summary>
+        /// Called whenever anything to do with the players quests change (New quest, abandon quest, current goal changes)
+        /// </summary>
+        public void OnQuestsChanged()
+        {
+           // this.CurrentQuestStepIDs = QuestList.Keys.Where(a => a is DQRewardQ).SelectMany(a => (a as DQRewardQ).Goals.Select(a => a.DBStepID)).ToList();
+            this.CurrentQuestStepIDs = QuestList.Keys.Where(a => a is DQRewardQ).Select(a => (a as DQRewardQ).CurrentGoal.DBStepID).ToList();
+
+            this.WebSocket?.SendRefetchQuests();
+
+        }
+        public override void Die(GameObject killer) 
         {
             base.Die(killer);
 

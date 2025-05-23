@@ -1,4 +1,3 @@
-﻿
 using System;
 using System.Linq;
 using System.Collections.Generic;
@@ -396,8 +395,16 @@ namespace DOL.GS.Quests
                     goal.YOffset = step.YOffset;
                     goal.ZoneID = step.ZoneID;
 
-
-                    goal.Triggers = TriggerManager.Triggers.Where(a => a.DBTrigger.OwnerType == "quest_step" && a.DBTrigger.OwnerID == goal.DBStepID.ToString()).ToList();
+                    goal.Triggers = new List<Trigger>();
+                    if (!TriggerManager.Loaded)
+                    {
+                        TriggerManager.Load();
+                    }
+                    foreach (var kvp in TriggerManager.Triggers[ETriggerOwnerType.QuestStep].ToList())
+                    {
+                        goal.Triggers.AddRange(kvp.Value.Where(a => a.OwnerIDInt == goal.DBStepID));
+                    }
+                    
                     goal.MapMarkers = new List<BTUIMapMarker>();
                     m_goals.Add(goal);
                     foreach (Trigger trigger in goal.Triggers)
@@ -1699,9 +1706,9 @@ namespace DOL.GS.Quests
                         }
                         FinishQuest(null);
                     }
-                    player.WebSocket.SendRefetchQuests();
+                    player.OnQuestsChanged();
                 }
-                return;
+                return; 
 
                 if (player != null)
                 {
@@ -1816,6 +1823,7 @@ namespace DOL.GS.Quests
                             var dq = new DQRewardQ(player, steps, giver, quest, charQuest);
                             dq.Step = 1;
                             player.AddQuest(dq);
+                           
                             if (giver is GameNPC)
                             {
                                 var npc = giver as GameNPC;
@@ -1837,7 +1845,7 @@ namespace DOL.GS.Quests
 
                             if (player is BTPlayer btp)
                             {
-                                btp.WebSocket.SendRefetchQuests();
+                                btp.OnQuestsChanged();
                             }
                             break;
                         }
@@ -1857,8 +1865,7 @@ namespace DOL.GS.Quests
         /// </summary>
         public virtual bool FinishQuest(GameObject obj)
         {
-            if (m_questPlayer == null || m_charQuest == null || !m_charQuest.IsPersisted)
-                return false;
+            if (m_questPlayer == null || m_charQuest == null || !m_charQuest.IsPersisted) return false;
 
             int lastStep = Step;
 

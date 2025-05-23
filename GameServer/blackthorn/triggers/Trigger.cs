@@ -17,10 +17,27 @@ using System.Threading.Tasks;
 
 namespace DOL.GS
 {
+    public enum ETriggerOwnerType : int
+    {
+        [StringValue("None")]
+        None = 0,
+
+        [StringValue("all_players")]
+        AllPlayers = 1,
+
+        [StringValue("quest_step")]
+        QuestStep = 2,
+    }
     public class Trigger
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         public DBTrigger DBTrigger { get; set; }
+
+        public int OwnerIDInt
+        {
+            get;
+            set;
+        }
         public List<DBTriggerResult> DBTriggerResults { get; set; }
         public string DisabledMessage { get; set; }
         public bool IsDisabled
@@ -47,6 +64,7 @@ namespace DOL.GS
             { EPlayerAction.UseAbility, typeof(UseAbilityEventArgs) },
             { EPlayerAction.LevelUp, typeof(LevelUpEventArgs) },
             { EPlayerAction.InteractWithNPC, typeof(InteractWithEventArgs) },
+            { EPlayerAction.WhisperToLiving, typeof(WhisperEventArgs) },
             { EPlayerAction.ChangeRegion, typeof(MoveToEventArgs) },
             { EPlayerAction.ChooseCraftSkill, typeof(ChooseCraftingSkillEventArgs) },
             { EPlayerAction.CraftItem, typeof(ChooseCraftingSkillEventArgs) }, // Correct this if needed
@@ -98,6 +116,12 @@ namespace DOL.GS
                 Console.WriteLine("playerpred - " + ex.Message);
                 // WebhookMessage.LogError($"Failed to load PlayerPredicate for dbtrigger {DBTrigger.ObjectId}");
             }
+
+            int ownerIDInt = 0;
+            if (int.TryParse(DBTrigger.OwnerID, out ownerIDInt))
+            { 
+            }
+            OwnerIDInt = ownerIDInt;
 
         }
 

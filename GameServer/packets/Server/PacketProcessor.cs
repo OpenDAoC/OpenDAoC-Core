@@ -133,7 +133,7 @@ namespace DOL.GS.PacketHandler
                             }
 
                             // Wrap the handler with our telemetry wrapper
-                            if (packetCode < 256 && Enum.IsDefined(typeof(eClientPackets), packetCode))
+                            if (packetCode < 256)
                             {
                                 eClientPackets packetType = (eClientPackets)packetCode;
                                 handler = new Client.PacketHandlerTelemetry(handler, packetType);

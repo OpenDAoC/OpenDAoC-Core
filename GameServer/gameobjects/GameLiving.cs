@@ -3086,8 +3086,14 @@ namespace DOL.GS
 			{
 				return false;
 			}
-			
-			Notify(GameLivingEvent.Whisper, this, new WhisperEventArgs(target, str));
+
+			WhisperEventArgs whisperArgs = new WhisperEventArgs(target, str);
+			if (this is BTPlayer btp)
+			{
+				btp.OnDoAction(EPlayerAction.WhisperToLiving, whisperArgs);
+			}
+
+            Notify(GameLivingEvent.Whisper, this, whisperArgs);
 			
 			if (target is GameLiving)
 			{

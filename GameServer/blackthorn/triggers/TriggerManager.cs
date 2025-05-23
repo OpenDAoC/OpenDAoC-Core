@@ -11,17 +11,27 @@ namespace Blackthorn.GS
 {
     public class TriggerManager
     {
+        public static bool Loaded = false;
+
         [ScriptLoadedEvent]
         public static void OnScriptCompiled(DOLEvent e, object sender, EventArgs args)
         {
+
             Load();
+            Loaded = true;
         }
 
-        public static HashSet<Trigger> Triggers
+        public static HashSet<Trigger> Triggersdeprec
         {
             get;
             set;
         } = new HashSet<Trigger>();
+         
+        public static Dictionary<ETriggerOwnerType, Dictionary<EPlayerAction, List<Trigger>>> Triggers
+        {
+            get;
+            set;
+        } = new Dictionary<ETriggerOwnerType, Dictionary<EPlayerAction, List<Trigger>>>();
 
         public static Dictionary<EPlayerAction, Type> ACTIONxTYPE = new Dictionary<EPlayerAction, Type>
         {
@@ -38,9 +48,18 @@ namespace Blackthorn.GS
             { EPlayerAction.UseItem, typeof(UseItemEventArgs) },
             { EPlayerAction.KillMob, typeof(EnemyKilledEventArgs) }
         };
+
+        public static List<Trigger> GetTriggers(ETriggerOwnerType ownerType, EPlayerAction actionType)
+        {
+            if (!Triggers.ContainsKey(ownerType)) return new List<Trigger>();
+            if (!Triggers[ownerType].ContainsKey(actionType)) return new List<Trigger>();
+            return Triggers[ownerType][actionType];
+        }
         public static void Load()
         {
-            Triggers = new HashSet<Trigger>();
+            if (Loaded) return;
+
+            Triggers = new Dictionary<ETriggerOwnerType, Dictionary<EPlayerAction, List<Trigger>>>();
             var dbTriggers = GameServer.Database.SelectAllObjects<DBTrigger>();
             var dbTriggerResults = GameServer.Database.SelectAllObjects<DBTriggerResult>();
             foreach (DBTrigger dbTrigger in dbTriggers)
@@ -56,7 +75,8 @@ namespace Blackthorn.GS
                 */
                 Trigger trigger = new Trigger(dbTrigger, results);
                 trigger.Load();
-                Triggers.Add(trigger);
+                AddTrigger(trigger);
+
                 /*
 
                 EPlayerAction action = BTUtils.PlayerActionFromString(dbTrigger.Type);
@@ -74,6 +94,22 @@ namespace Blackthorn.GS
 
 
 
+        }
+        public static void AddTrigger(Trigger trigger)
+        {
+            EPlayerAction action = BTUtils.PlayerActionFromString(trigger.DBTrigger.Type);
+
+            ETriggerOwnerType triggerOwnerType = BTUtils.TriggerOwnerTypeFromString(trigger.DBTrigger.OwnerType);
+            if (!Triggers.ContainsKey(triggerOwnerType))
+            {
+                Triggers.Add(triggerOwnerType, new Dictionary<EPlayerAction, List<Trigger>>());
+            }
+            if (!Triggers[triggerOwnerType].ContainsKey(action))
+            {
+                Triggers[triggerOwnerType].Add(action, new List<Trigger>());
+            }
+
+            Triggers[triggerOwnerType][action].Add(trigger);
         }
     }
 }

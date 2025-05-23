@@ -58,5 +58,18 @@ namespace DOL.GS
             }
             return ETriggerResult.None;
         }
+
+        public static ETriggerOwnerType TriggerOwnerTypeFromString(string str)
+        {
+            foreach (var val in Enum.GetValues(typeof(ETriggerOwnerType)))
+            {
+                ETriggerOwnerType valAction = (ETriggerOwnerType)val;
+                if (valAction.GetStringValue() == str)
+                {
+                    return valAction;
+                }
+            }
+            return ETriggerOwnerType.None;
+        }
     }
 }
