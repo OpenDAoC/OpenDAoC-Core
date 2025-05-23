@@ -196,7 +196,7 @@ namespace DOL.GS
                         }
 
                         var realmpoints = character.RealmPoints;
-                        var realmName = ((eRealm)character.Realm).ToString();
+                        var realmName = GetRealmName(character.Realm);
                         var level = character.Level;
                         string guildName = "";
                         if (!string.IsNullOrEmpty(character.GuildID))
@@ -207,10 +207,21 @@ namespace DOL.GS
                         var className = ((eCharacterClass)character.Class).ToString();
                         var raceName = ((eRace)character.Race).ToString();
                         var lastname = character.LastName ?? "";
+                        var realmLevel = character.RealmLevel;
+                        int rank = (realmLevel / 10) + 1;
+                        int rLevel = realmLevel % 10;
+                        string realmRank = $"RR{rank}L{rLevel}";
 
                         var embed = new EmbedBuilder()
-                            .WithTitle($"{playerName} {lastname}")
-                            .WithDescription($"Guild: {(string.IsNullOrEmpty(guildName) ? "" : $"<{guildName}>")}\nRealmpoints: {realmpoints}\nLevel {level} - {className} - {raceName} - {realmName}")
+                            .WithTitle($"{character.Name} {lastname}")
+                            .WithDescription(
+                                $"Guild: {(string.IsNullOrEmpty(guildName) ? "" : $"<{guildName}>")}\n" +
+                                $"Realmpoints: {realmpoints}\n" +
+                                $"Realm Rank: {realmRank}\n" +
+                                $"Level {level}\n" +
+                                $"Class: {className}\n" +
+                                $"Race: {raceName}\n" +
+                                $"Realm: {realmName}")
                             .WithColor(Color.DarkBlue)
                             .Build();
 
@@ -236,6 +247,17 @@ namespace DOL.GS
             catch (Exception ex)
             {
                 log.Error($"Error handling Discord message received event: {ex.Message}", ex);
+            }
+        }
+
+        private static string GetRealmName(int realm)
+        {
+            switch (realm)
+            {
+                case 1: return "Albion";
+                case 2: return "Midgard";
+                case 3: return "Hibernia";
+                default: return "Unknown";
             }
         }
 
