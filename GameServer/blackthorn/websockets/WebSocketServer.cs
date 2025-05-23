@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Net;
 using System.Net.WebSockets;
 using System.Text;
@@ -76,6 +76,7 @@ namespace DOL.GS
         static Dictionary<BTWebSocketMessageType, WebSocketMessageHandler> handlers = new Dictionary<BTWebSocketMessageType, WebSocketMessageHandler>()
         {
             { BTWebSocketMessageType.Login, new WebSocketMessageHandler_Login() },
+            { BTWebSocketMessageType.Dialog, new DialogResponseHandler() },
         };
         static async Task HandleWebSocketCommunication(CustomWebSocketState state)
         {
