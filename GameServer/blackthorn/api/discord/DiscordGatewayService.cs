@@ -196,16 +196,21 @@ namespace DOL.GS
                         }
 
                         var realmpoints = character.RealmPoints;
-                        var realm = character.Realm;
+                        var realmName = ((eRealm)character.Realm).ToString();
                         var level = character.Level;
-                        var guild = character.GuildID ?? "";
-                        var classname = character.Class;
-                        var race = character.Race;
+                        string guildName = "";
+                        if (!string.IsNullOrEmpty(character.GuildID))
+                        {
+                            var guild = GuildMgr.GetGuildByGuildID(character.GuildID);
+                            guildName = guild?.Name ?? "";
+                        }
+                        var className = ((eCharacterClass)character.Class).ToString();
+                        var raceName = ((eRace)character.Race).ToString();
                         var lastname = character.LastName ?? "";
 
                         var embed = new EmbedBuilder()
                             .WithTitle($"{playerName} {lastname}")
-                            .WithDescription($"Gilde: {(string.IsNullOrEmpty(guild) ? "" : $"<{guild}>")}\nRealm-Punkte: {realmpoints}\nLevel {level} - {classname} - {race} - {realm}")
+                            .WithDescription($"Guild: {(string.IsNullOrEmpty(guildName) ? "" : $"<{guildName}>")}\nRealmpoints: {realmpoints}\nLevel {level} - {className} - {raceName} - {realmName}")
                             .WithColor(Color.DarkBlue)
                             .Build();
 
