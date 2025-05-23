@@ -6548,10 +6548,9 @@ namespace DOL.GS
                     ThidrankiParticipationService.DiesToGuard(this as BTPlayer);
                 else if (CurrentZone.IsRvR && !CurrentZone.IsBG) 
                     FrontierParticipationService.DiesToGuard(this as BTPlayer); //register participation
-                    
-            } 
+            }
 
-            IReadOnlyList<GamePlayer> players;
+            List<GamePlayer> players;
 
             if (messageDistance == 0)
                 players = ClientService.GetPlayersOfRegion(CurrentRegion);
