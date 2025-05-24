@@ -78,6 +78,10 @@ namespace DOL.GS
                         {
                             character.LastWeekRps = character.CurrentWeekRps;
                             character.CurrentWeekRps = 0;
+
+                            character.LastWeekDeathsPvP = character.CurrentWeekDeathsPvP;
+                            character.CurrentWeekDeathsPvP = 0;
+
                             GameServer.Database.SaveObject(character);
                         }
                         lastWeeklyRpsRollover = now;
