@@ -191,6 +191,18 @@ namespace DOL.Database
         // Controls automation
         private ushort _automaticBackupStyleId;
 
+		// Herald Statistics
+        private long m_lastWeekRps;
+        private long m_currentWeekRps;
+
+        private int m_currentWeekDeathsPvP;
+        private int m_lastWeekDeathsPvP;
+
+        private long m_currentMonthRps;
+        private long m_lastMonthRps;
+        private int m_currentMonthDeathsPvP;
+        private int m_lastMonthDeathsPvP;
+
         /// <summary>
         /// Create the character row in table
         /// </summary>
@@ -1936,6 +1948,66 @@ namespace DOL.Database
 			set { m_killsEpicBoss = value; Dirty = true; }
 		}
 
+		/// <summary>
+		/// Amount of PvP deaths this week
+		/// </summary>
+		[DataElement(AllowDbNull = false)]
+		public int CurrentWeekDeathsPvP
+		{
+			get { return m_currentWeekDeathsPvP; }
+			set { m_currentWeekDeathsPvP = value; Dirty = true; }
+		}
+
+		/// <summary>
+		/// Amount of PvP deaths last week
+		/// </summary>
+		[DataElement(AllowDbNull = false)]
+		public int LastWeekDeathsPvP
+		{
+			get { return m_lastWeekDeathsPvP; }
+			set { m_lastWeekDeathsPvP = value; Dirty = true; }
+		}
+
+		/// <summary>
+		/// Amount of realm points this month
+		/// </summary>
+		[DataElement(AllowDbNull = false)]
+		public long CurrentMonthRps
+		{
+			get { return m_currentMonthRps; }
+			set { m_currentMonthRps = value; Dirty = true; }
+		}
+
+		/// <summary>
+		/// Amount of realm points last month
+		/// </summary>
+		[DataElement(AllowDbNull = false)]
+		public long LastMonthRps
+		{
+			get { return m_lastMonthRps; }
+			set { m_lastMonthRps = value; Dirty = true; }
+		}
+
+		/// <summary>
+		/// Amount of PvP deaths this month
+		/// </summary>
+		[DataElement(AllowDbNull = false)]
+		public int CurrentMonthDeathsPvP
+		{
+			get { return m_currentMonthDeathsPvP; }
+			set { m_currentMonthDeathsPvP = value; Dirty = true; }
+		}
+
+		/// <summary>
+		/// Amount of PvP deaths last month
+		/// </summary>
+		[DataElement(AllowDbNull = false)]
+		public int LastMonthDeathsPvP
+		{
+			get { return m_lastMonthDeathsPvP; }
+			set { m_lastMonthDeathsPvP = value; Dirty = true; }
+		}
+
 		#endregion
 
 		/// <summary>
@@ -2338,6 +2410,26 @@ namespace DOL.Database
 		        Dirty = true;
 		        m_receiveROG = value;
 	        }
+        }
+
+        /// <summary>
+        /// Gets/sets the characters last week's realm points
+        /// </summary>
+        [DataElement(AllowDbNull = false)]
+        public long LastWeekRps
+        {
+            get { return m_lastWeekRps; }
+            set { m_lastWeekRps = value; Dirty = true; }
+        }
+
+        /// <summary>
+        /// Gets/sets the characters current week's realm points
+        /// </summary>
+        [DataElement(AllowDbNull = false)]
+        public long CurrentWeekRps
+        {
+            get { return m_currentWeekRps; }
+            set { m_currentWeekRps = value; Dirty = true; }
         }
 
         /// <summary>

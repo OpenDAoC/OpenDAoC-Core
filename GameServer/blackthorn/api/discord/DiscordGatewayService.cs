@@ -176,14 +176,20 @@ namespace DOL.GS
                     return;
                 }
 
-                if (content.StartsWith("!player"))
+                if (content.Equals("!player", StringComparison.OrdinalIgnoreCase))
+                {
+                    await message.Channel.SendMessageAsync("Please provide a player name after !player command. Usage: !player <Name>");
+                    return;
+                }
+
+                if (content.StartsWith("!player ", StringComparison.OrdinalIgnoreCase))
                 {
                     try
                     {
-                        string playerName = content.Substring(7).Trim();
+                        string playerName = content.Substring(8).Trim();
                         if (string.IsNullOrEmpty(playerName))
                         {
-                            await SendDirectMessage(userId, "Please provide a player name after !player command.");
+                            await message.Channel.SendMessageAsync("Please provide a player name after !player command. Usage: !player <Name>");
                             return;
                         }
 
@@ -191,12 +197,12 @@ namespace DOL.GS
 
                         if (character == null)
                         {
-                            await SendDirectMessage(userId, "Player not found.");
+                            await message.Channel.SendMessageAsync("Player not found.");
                             return;
                         }
 
                         var realmpoints = character.RealmPoints;
-                        var realmName = ((eRealm)character.Realm).ToString();
+                        var (realmName, realmColor) = GetRealmNameAndColor(character.Realm);
                         var level = character.Level;
                         string guildName = "";
                         if (!string.IsNullOrEmpty(character.GuildID))
@@ -207,11 +213,45 @@ namespace DOL.GS
                         var className = ((eCharacterClass)character.Class).ToString();
                         var raceName = ((eRace)character.Race).ToString();
                         var lastname = character.LastName ?? "";
+                        var realmLevel = character.RealmLevel;
+                        int rank = (realmLevel / 10) + 1;
+                        int rLevel = realmLevel % 10;
+                        string realmRank = $"RR{rank}L{rLevel}";
+                        long currentRP = character.CurrentWeekRps;
+                        long lastWeekRP = character.LastWeekRps;
+                        long currentMonthRP = character.CurrentMonthRps;
+                        long lastMonthRP = character.LastMonthRps;
+                        int deathTotal = character.DeathsPvP;
+                        int deathsThisWeek = character.CurrentWeekDeathsPvP;
+                        int deathsLastWeek = character.LastWeekDeathsPvP;
+                        int deathsThisMonth = character.CurrentMonthDeathsPvP;
+                        int deathsLastMonth= character.LastMonthDeathsPvP;
 
                         var embed = new EmbedBuilder()
-                            .WithTitle($"{playerName} {lastname}")
-                            .WithDescription($"Guild: {(string.IsNullOrEmpty(guildName) ? "" : $"<{guildName}>")}\nRealmpoints: {realmpoints}\nLevel {level} - {className} - {raceName} - {realmName}")
-                            .WithColor(Color.DarkBlue)
+                            .WithTitle($"{character.Name} {lastname}")
+                            .WithDescription(
+                                $"Guild: {(string.IsNullOrEmpty(guildName) ? "" : $"<{guildName}>")}\n" +
+                                $"Total Realmpoints: {realmpoints}\n" +
+                                $"Realm Rank: {realmRank}\n" +
+                                $"Total Deaths: {deathTotal}\n" +
+                                $"Level {level}\n" +
+                                $"Class: {className}\n" +
+                                $"Race: {raceName}\n" +
+                                $"Realm: {realmName}\n" +
+                                $"\nStats - Last Week:\n" +
+                                $"Last Week Rps: {lastWeekRP}\n" +
+                                $"Deaths: {deathsLastWeek}\n" +
+                                $"\nStats - This Week:\n" +
+                                $"This Week Rps: {currentRP}\n" +
+                                $"Deaths: {deathsThisWeek}\n" +
+                                $"\nStats - Last Month:\n" +
+                                $"Last Month Rps: {lastMonthRP}\n" +
+                                $"Deaths: {deathsLastMonth}\n" +
+                                $"\nStats - This Month:\n" +
+                                $"This Month Rps: {currentMonthRP}\n" +
+                                $"Deaths: {deathsThisMonth}\n")
+                            .WithThumbnailUrl("https://cdn.discordapp.com/attachments/1121162211453317181/1373389489967206481/Round_background_Tree.png?ex=68322522&is=6830d3a2&hm=86e7bfc8db0c3baf83b65c6d88f40e945f1c0e48ba804b73825951e0e250a697&")
+                            .WithColor(realmColor)
                             .Build();
 
                         await message.Channel.SendMessageAsync(embed: embed);
@@ -236,6 +276,17 @@ namespace DOL.GS
             catch (Exception ex)
             {
                 log.Error($"Error handling Discord message received event: {ex.Message}", ex);
+            }
+        }
+
+        private static (string Name, Color Color) GetRealmNameAndColor(int realm)
+        {
+            switch (realm)
+            {
+                case 1: return ("Albion", Color.Red);
+                case 2: return ("Midgard", Color.Blue);
+                case 3: return ("Hibernia", Color.Green);
+                default: return ("Unknown", Color.LightGrey);
             }
         }
 

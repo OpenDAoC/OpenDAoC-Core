@@ -4141,6 +4141,8 @@ namespace DOL.GS
         public override void GainRealmPoints(long amount)
         {
             GainRealmPoints(amount, true, true);
+            CurrentWeekRps += amount;
+            CurrentMonthRps += amount;
         }
 
         /// <summary>
@@ -6639,6 +6641,13 @@ namespace DOL.GS
                 if (killingBlowByEnemyRealm || InCombatPvP || killer?.Realm == Realm)
                 {
                     LastDeathPvP = true;
+
+                    // count playerdeaths for statistics
+                    m_dbCharacter.DeathsPvP++;
+                    m_dbCharacter.CurrentWeekDeathsPvP++;
+                    m_dbCharacter.CurrentMonthDeathsPvP++;
+
+
                     int conPenalty = 0;
 
                     switch (GameServer.Instance.Configuration.ServerType)
@@ -14918,7 +14927,42 @@ namespace DOL.GS
         public long MovementUpdates { get; internal set; }
         public ConcurrentDictionary<int, Spell> BolsterSpellMap { get; set; }
         public int ZonedCount { get; set; }
-
+        public virtual long LastWeekRps
+        {
+            get => m_dbCharacter?.LastWeekRps ?? 0;
+            set
+            {
+                if (m_dbCharacter != null)
+                    m_dbCharacter.LastWeekRps = value;
+            }
+        }
+        public virtual long CurrentWeekRps
+        {
+            get => m_dbCharacter?.CurrentWeekRps ?? 0;
+            set
+            {
+                if (m_dbCharacter != null)
+                    m_dbCharacter.CurrentWeekRps = value;
+            }
+        }
+        public virtual long LastMonthRps
+        {
+            get => m_dbCharacter?.LastMonthRps ?? 0;
+            set
+            {
+                if (m_dbCharacter != null)
+                    m_dbCharacter.LastMonthRps = value;
+            }
+        }
+        public virtual long CurrentMonthRps
+        {
+            get => m_dbCharacter?.CurrentMonthRps ?? 0;
+            set
+            {
+                if (m_dbCharacter != null)
+                    m_dbCharacter.CurrentMonthRps = value;
+            }
+        }
         private static readonly int[] ShardSkinIDArray = new[] { 62069, 62070, 62071, 62072 };
 
         public virtual void OnProgressQuestStep(DQRewardQ quest, DQRQuestGoal step) {  }
