@@ -191,8 +191,13 @@ namespace DOL.Database
         // Controls automation
         private ushort _automaticBackupStyleId;
 
+
+		// Herald Statistics
         private long m_lastWeekRps;
         private long m_currentWeekRps;
+
+        private int m_currentWeekDeathsPvP;
+        private int m_lastWeekDeathsPvP;
 
         /// <summary>
         /// Create the character row in table
@@ -1937,6 +1942,26 @@ namespace DOL.Database
 		{
 			get { return m_killsEpicBoss; }
 			set { m_killsEpicBoss = value; Dirty = true; }
+		}
+
+		/// <summary>
+		/// Amount of PvP deaths this week
+		/// </summary>
+		[DataElement(AllowDbNull = false)]
+		public int CurrentWeekDeathsPvP
+		{
+			get { return m_currentWeekDeathsPvP; }
+			set { m_currentWeekDeathsPvP = value; Dirty = true; }
+		}
+
+		/// <summary>
+		/// Amount of PvP deaths last week
+		/// </summary>
+		[DataElement(AllowDbNull = false)]
+		public int LastWeekDeathsPvP
+		{
+			get { return m_lastWeekDeathsPvP; }
+			set { m_lastWeekDeathsPvP = value; Dirty = true; }
 		}
 
 		#endregion
