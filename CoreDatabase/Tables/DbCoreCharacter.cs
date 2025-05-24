@@ -191,6 +191,9 @@ namespace DOL.Database
         // Controls automation
         private ushort _automaticBackupStyleId;
 
+        private long m_lastWeekRps;
+        private long m_currentWeekRps;
+
         /// <summary>
         /// Create the character row in table
         /// </summary>
@@ -2338,6 +2341,26 @@ namespace DOL.Database
 		        Dirty = true;
 		        m_receiveROG = value;
 	        }
+        }
+
+        /// <summary>
+        /// Gets/sets the characters last week's realm points
+        /// </summary>
+        [DataElement(AllowDbNull = false)]
+        public long LastWeekRps
+        {
+            get { return m_lastWeekRps; }
+            set { m_lastWeekRps = value; Dirty = true; }
+        }
+
+        /// <summary>
+        /// Gets/sets the characters current week's realm points
+        /// </summary>
+        [DataElement(AllowDbNull = false)]
+        public long CurrentWeekRps
+        {
+            get { return m_currentWeekRps; }
+            set { m_currentWeekRps = value; Dirty = true; }
         }
 
         /// <summary>
