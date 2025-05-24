@@ -211,17 +211,29 @@ namespace DOL.GS
                         int rank = (realmLevel / 10) + 1;
                         int rLevel = realmLevel % 10;
                         string realmRank = $"RR{rank}L{rLevel}";
+                        long currentRP = character.CurrentWeekRps;
+                        long lastWeekRP = character.LastWeekRps;
+                        int deathTotal = character.DeathsPvP;
+                        int deathsThisWeek = character.CurrentWeekDeathsPvP;
+                        int deathsLastWeek = character.LastWeekDeathsPvP;
 
                         var embed = new EmbedBuilder()
                             .WithTitle($"{character.Name} {lastname}")
                             .WithDescription(
                                 $"Guild: {(string.IsNullOrEmpty(guildName) ? "" : $"<{guildName}>")}\n" +
-                                $"Realmpoints: {realmpoints}\n" +
+                                $"Total Realmpoints: {realmpoints}\n" +
                                 $"Realm Rank: {realmRank}\n" +
+                                $"Total Deaths: {deathTotal}\n" +
                                 $"Level {level}\n" +
                                 $"Class: {className}\n" +
                                 $"Race: {raceName}\n" +
-                                $"Realm: {realmName}")
+                                $"Realm: {realmName}\n" +
+                                $"\nStats - Last Week:\n" +
+                                $"Last Week Rps: {lastWeekRP}\n" +
+                                $"Deaths: {deathsLastWeek}\n" +
+                                $"\nStats - This Week:\n" +
+                                $"This Week Rps: {currentRP}\n" +
+                                $"Deaths: {deathsThisWeek}\n")
                             .WithThumbnailUrl("https://cdn.discordapp.com/attachments/1121162211453317181/1373389489967206481/Round_background_Tree.png?ex=68322522&is=6830d3a2&hm=86e7bfc8db0c3baf83b65c6d88f40e945f1c0e48ba804b73825951e0e250a697&")
                             .WithColor(realmColor)
                             .Build();
