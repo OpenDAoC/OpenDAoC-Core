@@ -4142,6 +4142,7 @@ namespace DOL.GS
         {
             GainRealmPoints(amount, true, true);
             CurrentWeekRps += amount;
+            CurrentMonthRps += amount;
         }
 
         /// <summary>
@@ -6640,6 +6641,13 @@ namespace DOL.GS
                 if (killingBlowByEnemyRealm || InCombatPvP || killer?.Realm == Realm)
                 {
                     LastDeathPvP = true;
+
+                    // count playerdeaths for statistics
+                    m_dbCharacter.DeathsPvP++;
+                    m_dbCharacter.CurrentWeekDeathsPvP++;
+                    m_dbCharacter.CurrentMonthDeathsPvP++;
+
+
                     int conPenalty = 0;
 
                     switch (GameServer.Instance.Configuration.ServerType)
@@ -14935,6 +14943,24 @@ namespace DOL.GS
             {
                 if (m_dbCharacter != null)
                     m_dbCharacter.CurrentWeekRps = value;
+            }
+        }
+        public virtual long LastMonthRps
+        {
+            get => m_dbCharacter?.LastMonthRps ?? 0;
+            set
+            {
+                if (m_dbCharacter != null)
+                    m_dbCharacter.LastMonthRps = value;
+            }
+        }
+        public virtual long CurrentMonthRps
+        {
+            get => m_dbCharacter?.CurrentMonthRps ?? 0;
+            set
+            {
+                if (m_dbCharacter != null)
+                    m_dbCharacter.CurrentMonthRps = value;
             }
         }
         private static readonly int[] ShardSkinIDArray = new[] { 62069, 62070, 62071, 62072 };
