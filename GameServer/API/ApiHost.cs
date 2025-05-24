@@ -439,13 +439,11 @@ namespace DOL.GS.API
             api.MapPost("/enhance/preview", async c => await EnhancePreview.Handle(c));
             api.MapPost("/enhance/complete", async c => await EnhanceComplete.Handle(c));
 
+            api.MapPost("/craft/recipes", async c => await GetRecipes.Handle(c));
+
             api.MapPost("/map/request-dynamic", async c => await RequestDynamicMapPositions.Handle(c));
             api.MapGet("/quests/get", async c => await GetQuests.Handle(c));
-            api.MapPost("/quests/finish", async c => await FinishQuest.Handle(c));
-
-            api.MapGet("/enhance/get-players", async c => await EnhanceGetPlayers.Handle(c));
-            api.MapPost("/enhance/preview", async c => await EnhancePreview.Handle(c));
-            api.MapPost("/enhance/complete", async c => await EnhanceComplete.Handle(c));
+            api.MapPost("/quests/finish", async c => await FinishQuest.Handle(c)); 
 
 
             api.MapGet("/quests/get", async c => await GetQuests.Handle(c));
