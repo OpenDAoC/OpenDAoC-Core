@@ -176,14 +176,20 @@ namespace DOL.GS
                     return;
                 }
 
-                if (content.StartsWith("!player"))
+                if (content.Equals("!player", StringComparison.OrdinalIgnoreCase))
+                {
+                    await message.Channel.SendMessageAsync("Please provide a player name after !player command. Usage: !player <Name>");
+                    return;
+                }
+
+                if (content.StartsWith("!player ", StringComparison.OrdinalIgnoreCase))
                 {
                     try
                     {
-                        string playerName = content.Substring(7).Trim();
+                        string playerName = content.Substring(8).Trim();
                         if (string.IsNullOrEmpty(playerName))
                         {
-                            await SendDirectMessage(userId, "Please provide a player name after !player command.");
+                            await message.Channel.SendMessageAsync("Please provide a player name after !player command. Usage: !player <Name>");
                             return;
                         }
 
@@ -191,7 +197,7 @@ namespace DOL.GS
 
                         if (character == null)
                         {
-                            await SendDirectMessage(userId, "Player not found.");
+                            await message.Channel.SendMessageAsync("Player not found.");
                             return;
                         }
 
