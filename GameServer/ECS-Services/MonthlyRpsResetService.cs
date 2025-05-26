@@ -11,6 +11,9 @@ namespace DOL.GS
         private const string SERVICE_NAME = "MonthlyRpsResetService";
         private const string Monthly_RPS_KEY = "MONTHLY_RPS";
         private static DateTime lastMonthlyRpsRollover;
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(
+           System.Reflection.MethodBase.GetCurrentMethod().DeclaringType
+       );
 
         static MonthlyRpsResetService()
         {
@@ -25,7 +28,7 @@ namespace DOL.GS
             }
             catch (Exception ex)
             {
-                LogManager.GetLogger(SERVICE_NAME).Error($"Error loading monthly RPS reset intervals: {ex}");
+                log.Error(SERVICE_NAME + ": Error loading monthly RPS reset intervals", ex);
             }
         }
 
@@ -64,7 +67,7 @@ namespace DOL.GS
                     }
                     catch (Exception ex)
                     {
-                        LogManager.GetLogger(SERVICE_NAME).Error($"Error updating interval: {ex}");
+                        log.Error(SERVICE_NAME + $": Error updating interval: {ex}");
                         return;
                     }
 
@@ -84,13 +87,13 @@ namespace DOL.GS
                     }
                     catch (Exception ex)
                     {
-                        LogManager.GetLogger(SERVICE_NAME).Error($"Error updating characters: {ex}");
+                        log.Error(SERVICE_NAME + $": Error updating characters: {ex}");
                     }
                 }
             }
             catch (Exception ex)
             {
-                LogManager.GetLogger(SERVICE_NAME).Error($"Error in MonthlyRpsResetService.Tick: {ex}");
+                log.Error(SERVICE_NAME + $": Error in MonthlyRpsResetService.Tick: {ex}");
             }
 
             Diagnostics.StopPerfCounter(SERVICE_NAME);
