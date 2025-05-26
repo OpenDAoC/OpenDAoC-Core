@@ -71,17 +71,15 @@ namespace DOL.GS
                     // update all characters' monthly RPS and deaths
                     try
                     {
-                        var characters = GameServer.Database.SelectAllObjects<DbCoreCharacter>();
-                        foreach (var character in characters)
-                        {
-                            character.LastMonthRps = character.CurrentMonthRps;
-                            character.CurrentMonthRps = 0;
-
-                            character.LastMonthDeathsPvP = character.CurrentMonthDeathsPvP;
-                            character.CurrentMonthDeathsPvP = 0;
-
-                            GameServer.Database.SaveObject(character);
-                        }
+                        string sql = @"
+                                    UPDATE DbCoreCharacter
+                                    SET 
+                                        LastMonthRps = CurrentMonthRps,
+                                        CurrentMonthRps = 0,
+                                        LastMonthDeathsPvP = CurrentMonthDeathsPvP,
+                                        CurrentMonthDeathsPvP = 0
+                                    ";
+                        GameServer.Database.ExecuteNonQuery(sql);
                         lastMonthlyRpsRollover = now;
                     }
                     catch (Exception ex)
