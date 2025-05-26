@@ -73,17 +73,15 @@ namespace DOL.GS
                     // update all characters' weekly RPS
                     try
                     {
-                        var characters = GameServer.Database.SelectAllObjects<DbCoreCharacter>();
-                        foreach (var character in characters)
-                        {
-                            character.LastWeekRps = character.CurrentWeekRps;
-                            character.CurrentWeekRps = 0;
-
-                            character.LastWeekDeathsPvP = character.CurrentWeekDeathsPvP;
-                            character.CurrentWeekDeathsPvP = 0;
-
-                            GameServer.Database.SaveObject(character);
-                        }
+                        string sql = @"
+                                    UPDATE DbCoreCharacter
+                                    SET 
+                                        LastWeekRps = CurrentWeekRps,
+                                        CurrentWeekRps = 0,
+                                        LastWeekDeathsPvP = CurrentWeekDeathsPvP,
+                                        CurrentWeekDeathsPvP = 0
+                                    ";
+                        GameServer.Database.ExecuteNonQuery(sql);
                         lastWeeklyRpsRollover = now;
                     }
                     catch (Exception ex)
