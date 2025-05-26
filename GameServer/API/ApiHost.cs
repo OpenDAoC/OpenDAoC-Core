@@ -11,6 +11,7 @@ using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 using BlackthornLauncher;
 using DOL.Database;
+using DOL.GS.Metrics.Meters;
 using DOL.GS.PacketHandler.Client.v168;
 using DOL.GS.SalvageCalc;
 using DOL.GS.ServerProperties;
@@ -101,6 +102,10 @@ namespace DOL.GS.API
             #region API Docs
 
             api.UseCors("AllowAll");
+            
+            // Add API metrics middleware to measure response times
+            api.Use(ApiResponseMeterProvider.MeasureApiResponseTime());
+            
             api.UseStaticFiles();
 
             api.UseStaticFiles(new StaticFileOptions()
@@ -880,6 +885,26 @@ namespace DOL.GS.API
             
             api.MapGet("/utils/discordrequired", async c =>
                 await c.Response.WriteAsync(_utils.IsDiscordRequired()));
+            
+            // Test endpoint for API metrics
+            api.MapGet("/metrics/test", async c =>
+            {
+                // Simulate some processing time
+                int delay = 0;
+                if (c.Request.Query.TryGetValue("delay", out var delayValue) && int.TryParse(delayValue, out delay))
+                {
+                    // Allow simulating different response times
+                    await Task.Delay(delay);
+                }
+                
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = true,
+                    message = "API metrics test endpoint",
+                    timestamp = DateTime.UtcNow,
+                    delay = delay
+                });
+            });
             #endregion
             
 
