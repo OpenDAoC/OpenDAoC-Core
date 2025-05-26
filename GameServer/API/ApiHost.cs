@@ -11,6 +11,7 @@ using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 using BlackthornLauncher;
 using DOL.Database;
+using DOL.GS.Metrics.Meters;
 using DOL.GS.PacketHandler.Client.v168;
 using DOL.GS.SalvageCalc;
 using DOL.GS.ServerProperties;
@@ -101,6 +102,10 @@ namespace DOL.GS.API
             #region API Docs
 
             api.UseCors("AllowAll");
+            
+            // Add API metrics middleware to measure response times
+            api.Use(ApiResponseMeterProvider.MeasureApiResponseTime());
+            
             api.UseStaticFiles();
 
             api.UseStaticFiles(new StaticFileOptions()
@@ -439,13 +444,11 @@ namespace DOL.GS.API
             api.MapPost("/enhance/preview", async c => await EnhancePreview.Handle(c));
             api.MapPost("/enhance/complete", async c => await EnhanceComplete.Handle(c));
 
+            api.MapPost("/craft/recipes", async c => await GetRecipes.Handle(c));
+
             api.MapPost("/map/request-dynamic", async c => await RequestDynamicMapPositions.Handle(c));
             api.MapGet("/quests/get", async c => await GetQuests.Handle(c));
-            api.MapPost("/quests/finish", async c => await FinishQuest.Handle(c));
-
-            api.MapGet("/enhance/get-players", async c => await EnhanceGetPlayers.Handle(c));
-            api.MapPost("/enhance/preview", async c => await EnhancePreview.Handle(c));
-            api.MapPost("/enhance/complete", async c => await EnhanceComplete.Handle(c));
+            api.MapPost("/quests/finish", async c => await FinishQuest.Handle(c)); 
 
 
             api.MapGet("/quests/get", async c => await GetQuests.Handle(c));
@@ -882,6 +885,26 @@ namespace DOL.GS.API
             
             api.MapGet("/utils/discordrequired", async c =>
                 await c.Response.WriteAsync(_utils.IsDiscordRequired()));
+            
+            // Test endpoint for API metrics
+            api.MapGet("/metrics/test", async c =>
+            {
+                // Simulate some processing time
+                int delay = 0;
+                if (c.Request.Query.TryGetValue("delay", out var delayValue) && int.TryParse(delayValue, out delay))
+                {
+                    // Allow simulating different response times
+                    await Task.Delay(delay);
+                }
+                
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = true,
+                    message = "API metrics test endpoint",
+                    timestamp = DateTime.UtcNow,
+                    delay = delay
+                });
+            });
             #endregion
             
 

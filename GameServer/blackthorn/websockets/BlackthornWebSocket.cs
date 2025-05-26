@@ -1,4 +1,4 @@
-﻿
+
 using DOL.Database;
 using DOL.GS;
 using DOL.GS.API;
@@ -196,7 +196,8 @@ namespace BlackthornLauncher
         PartialInventoryUpdate = 10,
         AllMapObjects = 11,
         UpdateMapObjects = 12,
-        PlayerInfo = 13
+        PlayerInfo = 13,
+        Dialog = 14
     }
     public class WebSocketBaseMessage
     {

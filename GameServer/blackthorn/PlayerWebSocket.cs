@@ -1,4 +1,4 @@
-﻿using Blackthorn.GS;
+using Blackthorn.GS;
 using BlackthornLauncher;
 using DOL.GS;
 using DOL.GS.API;
@@ -157,6 +157,39 @@ namespace DOL.GS
             string str = JsonConvert.SerializeObject(msg);
             BTWebSocketServer.SendTo(token, str);
 
+        }
+        
+        /// <summary>
+        /// Sends a dialog to the player via WebSocket
+        /// </summary>
+        /// <param name="dialog">The dialog to send</param>
+        /// <returns>True if the dialog was sent successfully, false otherwise</returns>
+        public bool SendDialog(DialogBase dialog)
+        {
+            if (dialog == null)
+            {
+                return false;
+            }
+            
+            string token = BlackthornWebSocket.GetPlayerToken(player);
+            if (string.IsNullOrEmpty(token))
+            {
+                return false;
+            }
+            
+            WebSocketMessageDto_Dialog dialogDto = new WebSocketMessageDto_Dialog
+            {
+                Dialog = dialog
+            };
+            
+            dynamic msg = new
+            {
+                Type = BTWebSocketMessageType.Dialog,
+                Data = JsonConvert.SerializeObject(dialogDto)
+            };
+            
+            string str = JsonConvert.SerializeObject(msg);
+            return BTWebSocketServer.SendTo(token, str).Result;
         }
     }
 }
