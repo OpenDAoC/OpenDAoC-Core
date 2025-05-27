@@ -402,7 +402,7 @@ namespace DOL.GS.Quests
                     }
                     foreach (var kvp in TriggerManager.Triggers[ETriggerOwnerType.QuestStep].ToList())
                     {
-                        goal.Triggers.AddRange(kvp.Value.Where(a => a.OwnerIDInt == goal.DBStepID));
+                        goal.Triggers.AddRange(kvp.Value.Where(a => a != null && a.OwnerIDInt == goal.DBStepID));
                     }
                     
                     goal.MapMarkers = new List<BTUIMapMarker>();
