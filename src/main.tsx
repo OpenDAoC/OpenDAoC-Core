@@ -6,7 +6,7 @@ import {
 } from "react-router-dom";
 import "./styles.css";
 import AuctionHouse from "./btui/auctionhouse";
-import { emit, listen } from '@tauri-apps/api/event'
+import { listen } from '@tauri-apps/api/event'
 import LauncherProvider from "./components/LauncherProvider";
 import Login from "./Login";
 import { invoke } from "@tauri-apps/api/core";
@@ -22,9 +22,10 @@ import {
 } from '@tanstack/react-query'
 import RealmHonorMenu from "./btui/realmhonor/menu";
 import CraftContainer from "./btui/craft/container";
-import { register } from "@tauri-apps/plugin-global-shortcut";
+import Bugs from "./btui/bugs";
+import Chat from "./btui/chat";
 export const getBTToken = async (): Promise<string> => {
-  const defaultToken = "eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJleHAiOjE3NDY3MTUwMDEsImFjY291bnQiOiJnZXNoIiwidmVyc2lvbiI6IjAuNS4yIn0.avGs9a50mOQL8rg5rHSq5aQ7T-1YNICLFh1yKBUrbF_uf7yVikFutt6_IIleW-59t7W1co2udI7oDsDxUxemjfbNLNX9qPDKUSsIVeYsNHjwthyOfO4aWHUEfaLYK_a2tZIcH2L6TkniTMFgrrEoGAAdQmYfAY68hgCtnscRmfVhn8ez5rds_sl-RNNFyb5bngvrbT02wyITjaQDqKlUfTq0xY6_1iiTAPw8a7DKm6SAwwUUaz2uH7wpDAGuJy_f5o4C0URsY1y524cSoSJz7IfHv4yLZqtwPbC3KitS23yaGDIQxUktyk9EObbYac1Bg3nn_D_Clmyr_G8VUbpdiw";
+  const defaultToken = "eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJleHAiOjE3NDgzNjY5MzcsImFjY291bnQiOiJnZXNoIiwidmVyc2lvbiI6IjAuNS4yIn0.MbZ05NmXjV_7UcQ3rTFU-nGMQyuG5Ygql4Lf92Z_8NgDmkCT7uHkhi-FAx38VFWxgyxv-By8H0Be3FhOvs1NVGJaPrU8ZqGSa30Z6oiqkagzmvTXzFE-bfmVHMm-hzrswkJ-3HFIBdnk5iCQ1NEvcyBl2ihWceJjqJ_AYJoe3lSarNtf7wTstdtQNxiS0VCofyohmZzsIwDTBPzkAKCatdd-62p2ow8DIZhHXGrmd1jkNBq-D1WiIHHLRdkoib0xqNqcoFvLXX527zH1ynmpDZlgS1H48hVhe0nLPM4iQhCVSYxicWia_PK7ig1fC_7VD3wQVqwE_8TEOiZoH2Poxw";
   try {
     return (await invoke("get_token")) || defaultToken;
   }
@@ -38,12 +39,7 @@ if (isInExecutable()) {
   listen("websocketmessage", (message) => {
     console.log("main websocket", message);
   });
-}
-register('J', () => {
-  emit("keyboardinput", { key: 'J' });
-  console.log('J S triggered');
-})
-
+} 
 const router = createBrowserRouter([
   {
     path: "/",
@@ -60,6 +56,14 @@ const router = createBrowserRouter([
   {
     path: "/btui/craft",
     element: <CraftContainer />,
+  },
+  {
+    path: "/btui/bugs",
+    element: <Bugs />,
+  },
+  {
+    path: "/btui/chat",
+    element: <Chat />,
   },
   {
     path: "/btui/map",

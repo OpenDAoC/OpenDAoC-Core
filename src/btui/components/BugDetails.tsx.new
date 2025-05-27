@@ -1,0 +1,344 @@
+import React, { useState, useEffect } from 'react';
+import { DBBug, getBugDetails, voteOnTicket, createBugComment, editBug } from '../api/bugs';
+import { toast } from 'react-toastify';
+import DAoCButton from './DAoCButton';
+import { formatTimeAgo } from '../utils/timeUtils';
+
+interface BugDetailsProps {
+  bugId: string;
+  onBack: () => void;
+}
+
+const BugDetails: React.FC<BugDetailsProps> = ({ bugId, onBack }) => {
+  const [bug, setBug] = useState<DBBug | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [upvoting, setUpvoting] = useState(false);
+  const [hasUpvoted, setHasUpvoted] = useState(false);
+  const [commentText, setCommentText] = useState('');
+  const [submittingComment, setSubmittingComment] = useState(false);
+  
+  // Edit mode state
+  const [isEditMode, setIsEditMode] = useState(false);
+  const [editTitle, setEditTitle] = useState('');
+  const [editDescription, setEditDescription] = useState('');
+  const [isSubmittingEdit, setIsSubmittingEdit] = useState(false);
+  const [isOwner, setIsOwner] = useState(false);
+
+  useEffect(() => {
+    if (!bugId) return;
+    const fetchBugDetails = async () => {
+      setLoading(true);
+      try {
+        console.log("Getting bug", bugId);
+        const bugData = await getBugDetails(bugId);
+        console.log("bugData", bugData);
+        setBug(bugData);
+        
+        // Initialize edit form fields
+        setEditTitle(bugData.title);
+        setEditDescription(bugData.description);
+        
+        // Check if the current user is the owner of the bug
+        // The backend should return an isOwner property in the bug data
+        if (bugData.ownerId) {
+          setIsOwner(bugData.ownerId === bugData.currentUserId || bugData.isOwner === true);
+        }
+        
+        // Initialize hasUpvoted state with the value from the API
+        if (bugData?.hasVoted) {
+          setHasUpvoted(true);
+        }
+      } catch (error) {
+        console.error('Error fetching bug details:', error);
+        toast.error('Failed to load bug details ' + bugId);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchBugDetails();
+  }, [bugId]);
+
+  const handleUpvote = async () => {
+    // Don't allow upvoting if the user has already voted
+    if (hasUpvoted || bug?.hasVoted) return;
+
+    setUpvoting(true);
+    try {
+      const result = await voteOnTicket(bugId);
+      if (result.success) {
+        setHasUpvoted(true);
+        // Update the bug with incremented vote count and hasVoted flag
+        if (bug) {
+          setBug({
+            ...bug,
+            voteCount: (bug.voteCount || 0) + 1,
+            hasVoted: true
+          });
+        }
+        toast.success('Bug upvoted successfully');
+      } else {
+        toast.error('Failed to upvote bug');
+      }
+    } catch (error) {
+      console.error('Error upvoting bug:', error);
+      toast.error('Failed to upvote bug');
+    } finally {
+      setUpvoting(false);
+    }
+  };
+
+  const handleSubmitComment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!commentText.trim() || !bugId) return;
+
+    setSubmittingComment(true);
+    try {
+      const result = await createBugComment(bugId, commentText.trim());
+      if (result.success && result.comment) {
+        // Update the bug with the new comment
+        if (bug) {
+          const updatedComments = [...(bug.comments || []), result.comment];
+          setBug({
+            ...bug,
+            comments: updatedComments
+          });
+        }
+        setCommentText(''); // Clear the comment input
+       // toast.success('Comment added successfully');
+      } else {
+        toast.error('Failed to add comment');
+      }
+    } catch (error) {
+      console.error('Error adding comment:', error);
+      toast.error('Failed to add comment');
+    } finally {
+      setSubmittingComment(false);
+    }
+  };
+  
+  const handleEditBug = async () => {
+    if (!bugId || !editTitle.trim() || !editDescription.trim()) return;
+    
+    setIsSubmittingEdit(true);
+    try {
+      const result = await editBug(bugId, {
+        title: editTitle.trim(),
+        description: editDescription.trim()
+      });
+      
+      if (result.success) {
+        // Update the local bug state with the edited values
+        if (bug) {
+          setBug({
+            ...bug,
+            title: editTitle.trim(),
+            description: editDescription.trim()
+          });
+        }
+        setIsEditMode(false);
+        toast.success('Bug updated successfully');
+      } else {
+        toast.error('Failed to update bug');
+      }
+    } catch (error) {
+      console.error('Error updating bug:', error);
+      toast.error('Failed to update bug');
+    } finally {
+      setIsSubmittingEdit(false);
+    }
+  };
+  
+  const toggleEditMode = () => {
+    if (isEditMode) {
+      // Cancel edit - reset form values
+      if (bug) {
+        setEditTitle(bug.title);
+        setEditDescription(bug.description);
+      }
+    }
+    setIsEditMode(!isEditMode);
+  };
+
+  if (loading) {
+    return (
+      <div className="flex flex-col items-center justify-center h-full p-4">
+        <div className="text-white text-lg">Loading bug details...</div>
+      </div>
+    );
+  }
+
+  if (!bug) {
+    return (
+      <div className="flex flex-col items-center justify-center h-full p-4">
+        <div className="text-white text-lg">Bug not found</div>
+        <DAoCButton onClick={onBack} className="mt-4 w-32">
+          Back
+        </DAoCButton>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-4 p-4">
+      {/* Medieval-style banner with action buttons at the top */}
+      <div className="bg-gradient-to-r from-amber-900/80 via-amber-800/60 to-amber-900/80 p-2 rounded-t-md border-b-2 border-amber-700/70 shadow-md flex justify-between items-center">
+        <div className="flex items-center">
+          <span className="text-amber-200/90 font-semibold mr-2 flex items-center">
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+            {bug.voteCount || 0} {bug.voteCount === 1 ? 'vote' : 'votes'}
+          </span>
+          <DAoCButton
+            onClick={handleUpvote}
+            className={`px-3 py-1 text-sm ${(hasUpvoted || bug.hasVoted) ? 'bg-green-700/60 border border-green-500/70 text-green-300 hover:text-green-300 hover:bg-green-700/60' : ''}`}
+            disabled={upvoting || hasUpvoted || bug.hasVoted}
+          >
+            {upvoting ? 'Upvoting...' : (hasUpvoted || bug.hasVoted) ? '✓ Upvoted' : 'Upvote'}
+          </DAoCButton>
+        </div>
+        
+        {/* Edit button */}
+        {isOwner && (
+          <DAoCButton
+            onClick={toggleEditMode}
+            className="px-3 py-1 text-sm bg-amber-700/80 border border-amber-500/80 text-amber-200"
+          >
+            <span className="flex items-center">
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+              </svg>
+              Edit
+            </span>
+          </DAoCButton>
+        )}
+      </div>
+
+      {/* Content section - either view mode or edit mode */}
+      {!isEditMode ? (
+        // View mode - Bug content in a medieval-style scroll/parchment look
+        <div className="bg-gradient-to-b from-neutral-800 to-neutral-900 p-4 rounded-b-md border border-neutral-700 shadow-md">
+          {/* Title with decorative elements */}
+          <div className="mb-4 pb-3 border-b border-amber-800/40">
+            <h3 className="text-xl font-bold text-amber-100 leading-none">{bug.title}</h3>
+          </div>
+          
+          {/* Description styled as ancient text */}
+          <div className="text-left text-amber-50/90 whitespace-pre-wrap font-serif">{bug.description}</div>
+        </div>
+      ) : (
+        // Edit mode - Styled as a magical scroll being edited
+        <div className="bg-gradient-to-b from-neutral-800 to-neutral-900 p-4 rounded-b-md border border-neutral-700 shadow-md">
+          <div className="flex justify-between items-center border-b border-amber-800/40 pb-2 mb-4">
+            <h3 className="text-lg font-bold text-amber-100">Edit Quest Details</h3>
+            <div className="flex items-center gap-2">
+              <DAoCButton
+                onClick={toggleEditMode}
+                className="px-3 py-1 text-sm bg-neutral-700/80 border border-neutral-600/80 text-amber-200"
+              >
+                Cancel
+              </DAoCButton>
+              <DAoCButton
+                onClick={handleEditBug}
+                className="px-3 py-1 text-sm bg-green-700/60 border border-green-500/70 text-green-300"
+                disabled={isSubmittingEdit}
+              >
+                {isSubmittingEdit ? 'Enchanting...' : 'Save Scroll'}
+              </DAoCButton>
+            </div>
+          </div>
+          <div className="flex flex-col gap-4">
+            <div>
+              <label className="block text-sm text-amber-200 mb-1 font-semibold">Title</label>
+              <input
+                type="text"
+                value={editTitle}
+                onChange={(e) => setEditTitle(e.target.value)}
+                className="w-full p-2 bg-neutral-700/70 border border-amber-700/50 rounded-md text-amber-50 focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500/50"
+                disabled={isSubmittingEdit}
+              />
+            </div>
+            <div>
+              <label className="block text-sm text-amber-200 mb-1 font-semibold">Description</label>
+              <textarea
+                value={editDescription}
+                onChange={(e) => setEditDescription(e.target.value)}
+                className="w-full p-2 bg-neutral-700/70 border border-amber-700/50 rounded-md text-amber-50 font-serif focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500/50"
+                rows={5}
+                disabled={isSubmittingEdit}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Comments Section - Styled as ancient scrolls */}
+      <div className="mt-4 bg-gradient-to-b from-neutral-900/80 to-neutral-800/80 p-4 rounded-md border border-amber-900/30 shadow-md">
+        <h4 className="text-lg font-semibold mb-3 text-amber-200 border-b border-amber-900/50 pb-2 flex items-center">
+          <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+          </svg>
+          Tales and Whispers
+        </h4>
+
+        {/* Comment List with scrollbar */}
+        <div className="space-y-3 mb-4 max-h-[260px] overflow-y-auto pr-2 custom-scrollbar">
+          {bug.comments && bug.comments.length > 0 ? (
+            bug.comments.map((comment, index) => (
+              <div key={comment.id || index} className="bg-gradient-to-r from-neutral-800 to-neutral-800/80 p-3 rounded-md border border-amber-800/20 shadow-md">
+                {/* Owner and timestamp at the top */}
+                <div className="text-xs text-amber-300/80 mb-2 flex justify-between border-b border-amber-900/20 pb-1">
+                  <span className="font-bold">{comment.ownerName || 'Anonymous Adventurer'}</span>
+                  <span>{formatTimeAgo(comment.createdAt)}</span>
+                </div>
+                <p className="text-amber-50/90 whitespace-pre-wrap text-left leading-relaxed font-serif">{comment.text}</p>
+              </div>
+            ))
+          ) : (
+            <div className="text-amber-400/60 italic text-center py-4 font-serif">No tales have been shared yet</div>
+          )}
+        </div>
+
+        {/* Comment Form */}
+        <div className="mt-4 bg-gradient-to-b from-neutral-800/90 to-neutral-900/90 p-3 rounded-md border border-amber-800/30">
+          <div className="flex flex-col space-y-2">
+            <textarea
+              value={commentText}
+              onChange={(e) => setCommentText(e.target.value)}
+              placeholder="Share your tale..."
+              className="w-full p-2 bg-neutral-700/70 border border-amber-700/40 rounded-md text-amber-50 placeholder-amber-200/30 font-serif focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500/50"
+              rows={3}
+              disabled={submittingComment}
+            />
+            <div className="flex justify-end">
+              <DAoCButton
+                onClick={() => {
+                  if (commentText.trim()) {
+                    handleSubmitComment(new Event('submit') as unknown as React.FormEvent);
+                  }
+                }}
+                className="px-4 py-2 bg-amber-800/80 border border-amber-600/60 text-amber-200"
+                disabled={!commentText.trim() || submittingComment}
+              >
+                {submittingComment ? 'Inscribing...' : 'Share Tale'}
+              </DAoCButton>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Back button */}
+      <div className="flex justify-start mt-4">
+        <DAoCButton 
+          onClick={onBack} 
+          className="w-32 bg-neutral-800 border border-amber-800/40 text-amber-200"
+        >
+          Return
+        </DAoCButton>
+      </div>
+    </div>
+  );
+};
+
+export default BugDetails;

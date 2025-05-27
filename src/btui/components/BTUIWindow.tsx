@@ -319,8 +319,8 @@ export default function BTUIWindow({ width, height, containerClassName, type, ch
     }
     const mouseup = () => {
     }
-    const stopKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
-        e.preventDefault();
+    const stopKeyDown = (_e: React.KeyboardEvent<HTMLButtonElement>) => {
+       // e.preventDefault();
 
     }
 
@@ -333,7 +333,7 @@ export default function BTUIWindow({ width, height, containerClassName, type, ch
                 {isClosed ? 'closed' : 'open'}
                 </div>
             )}
-            <main tabIndex={-1} onFocus={(e) => e.target.blur()} onMouseUp={mouseup} id="mainBTUI" className={`${containerClassName} relative ${alwaysShow || (isWindowActive && isIngame && !isClosed) ? 'block' : 'pointer-events-none  hidden'} ${initialised || alwaysShow ? 'o' : 'opacity-0'}`} onContextMenu={(e: any) => onContextMenu(e)}>
+            <main tabIndex={-1} onFocus={(_e) => { /*e.target.blur()*/ }} onMouseUp={mouseup} id="mainBTUI" className={`${containerClassName} relative ${alwaysShow || (isWindowActive && isIngame && !isClosed) ? 'block' : 'pointer-events-none  hidden'} ${initialised || alwaysShow ? 'o' : 'opacity-0'}`} onContextMenu={(e: any) => onContextMenu(e)}>
                 {/*<div className="bg-red-500 text-white p-4">{initialised ? 'initialised' : ' not yet'}</div>*/}
                 <button tabIndex={-1} id="btuidrag" onMouseDown={(e) => onClickDragButton(e)} onKeyDown={stopKeyDown} className='absolute left-[0px] top-0 w-[20px] h-[20px] cursor-move z-10 '></button>
                 <button tabIndex={-1} onClick={() => { try { /*getCurrentWindow().close();*/ setWindowHasFocus(false); setIsClosed(true); console.log("clicked") } catch (err) { } }} className='absolute z-10 right-[0px] top-0 w-[30px] h-[30px]'></button>

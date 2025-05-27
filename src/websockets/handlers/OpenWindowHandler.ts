@@ -24,6 +24,11 @@ export const openWindow = async (dto: Dto) => {
                 width = 650;
                 type = WindowType.Craft;
                 break;
+            case "Bug":
+                url = "/btui/bugs";
+                width = 650;
+                type = WindowType.Craft;
+                break;
             case "Journal":
                 url = "/btui/journal";
                 type = WindowType.Journal;

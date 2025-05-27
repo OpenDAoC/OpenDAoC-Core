@@ -3,6 +3,7 @@ import icons from "./data/icon_data.json";
 import propertyData from './data/property_data.json';
 import { BaseDirectory, exists, readTextFile } from "@tauri-apps/plugin-fs";
 import * as fs from "@tauri-apps/plugin-fs";
+import { isInExecutable } from "./http/http";
 export const getPropertyName = (property: number) => {
 
   return propertyData.find(a => property == a.name)?.value || "Nothing for " + property;
@@ -44,11 +45,11 @@ export enum WindowType {
 export enum AppConfigFlag {
   DebugCraft = "DebugCraft"
 }
-export const getRealmName = (realm: number) => { 
- 
+export const getRealmName = (realm: number) => {
+
   return ["Unknown", "Albion", "Midgard", "Hibernia"][realm] || "Unknown Realm";
 }
-export const readJsonFile = async(file: string) => {
+export const readJsonFile = async (file: string) => {
 
   try {
     const doesExist = await exists(file, { baseDir: BaseDirectory.Resource });
@@ -788,7 +789,9 @@ export const craftSkills: CraftSkill[] = [
 
 
 export const setWindowHasFocus = async (hasFocus: boolean) => {
-  await invoke("set_btwindow_has_focus", { val: hasFocus });
+  if (isInExecutable()) {
+    await invoke("set_btwindow_has_focus", { val: hasFocus });
+  }
 }
 craftSkills.sort((a, b) => { return a.name.localeCompare(b.name) })
 
