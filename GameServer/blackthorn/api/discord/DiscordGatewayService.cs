@@ -107,7 +107,7 @@ namespace DOL.GS
             if (!_isInitialized || _client == null)
                 return;
 
-            var channel = _client.GetChannel(1375210791082655804) as SocketTextChannel;
+            var channel = _client.GetChannel(1377735771351548004) as SocketTextChannel;
             if (channel != null)
             {
                 var (realmName, realmColor) = GetRealmNameAndColor((int)e.Realm);
