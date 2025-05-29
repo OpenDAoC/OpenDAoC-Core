@@ -447,10 +447,7 @@ namespace DOL.GS.API
             api.MapPost("/craft/recipes", async c => await GetRecipes.Handle(c));
 
             api.MapPost("/map/request-dynamic", async c => await RequestDynamicMapPositions.Handle(c));
-            api.MapGet("/quests/get", async c => await GetQuests.Handle(c));
-            api.MapPost("/quests/finish", async c => await FinishQuest.Handle(c)); 
-
-
+   
             api.MapGet("/quests/get", async c => await GetQuests.Handle(c));
             api.MapPost("/quests/finish", async c => await FinishQuest.Handle(c));
             api.MapPost("/quests/abandon", async c => await AbandonQuest.Handle(c));

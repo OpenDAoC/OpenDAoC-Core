@@ -389,6 +389,42 @@ namespace DOL.GS
                                 );
                             }
                             break;
+
+                        case ETriggerResult.SayToPlayer:
+                            try
+                            {
+                                if (string.IsNullOrEmpty(triggerResult.DBTriggerResult.Data))
+                                {
+                                    log.Error(
+                                        $"[Trigger] {DBTrigger.ObjectId} trigger has no queststep data"
+                                    );
+                                    continue;
+                                }
+
+                                //get thenpc
+                                GameNPC npc = null;
+                                if (eventArgs is WhisperEventArgs whisperArgs)
+                                {
+                                    npc = whisperArgs.Target as GameNPC;
+                                } else if (eventArgs is InteractWithEventArgs interactArgs)
+                                {
+                                    npc = interactArgs.Target as GameNPC; 
+                                }
+
+                                if (npc == null)
+                                {
+                                    log.Error($"[Trigger] {DBTrigger.ObjectId} trigger can not find npc from sourceArgs");
+                                    continue;
+                                }
+                                npc.SayTo(player, triggerResult.DBTriggerResult.Data);
+                            }
+                            catch (Exception e)
+                            {
+                                WebhookMessage.LogError(
+                                    $"Something went wrong with SAyToPlayer {triggerResult.DBTriggerResult.Data}"
+                                );
+                            }
+                            break;
                         default:
                             log.Error($"Unsupported resulttype {triggerResult.ResultType}");
                             break;
@@ -443,5 +479,8 @@ namespace DOL.GS
 
         [StringValue("AdvanceQuestStep")]
         AdvanceQuestStep = 8,
+
+        [StringValue("SayToPlayer")]
+        SayToPlayer = 9,
     }
 }
