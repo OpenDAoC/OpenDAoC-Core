@@ -15,6 +15,8 @@ using JNogueira.Discord.Webhook.Client;
 using log4net;
 using log4net.Core;
 using static DOL.GS.Commands.HardcoreLadderCommandHandler;
+using System.Globalization;
+using System.Collections.Generic;
 
 namespace DOL.GS
 {
@@ -30,6 +32,8 @@ namespace DOL.GS
         private static DiscordSocketClient _client;
         private static bool _isInitialized = false;
         private static CancellationTokenSource _cancellationTokenSource;
+        private static readonly HashSet<string> _processedDragonKills = new HashSet<string>();
+        private static readonly object _lockObject = new object();
 
         /// <summary>
         /// Initializes the Discord Gateway service
@@ -72,6 +76,7 @@ namespace DOL.GS
 
                 // Event-Handler für Level-Ups registrieren
                 GameEventMgr.AddHandler(GamePlayerEvent.LevelUp, new DOLEventHandler(OnPlayerLevelUp));
+                GameEventMgr.AddHandler(GameLivingEvent.EnemyKilled, new DOLEventHandler(OnDragonKilled));
             }
             catch (Exception ex)
             {
@@ -132,6 +137,78 @@ namespace DOL.GS
             }
         }
 
+        private static async void OnDragonKilled(DOLEvent e, object sender, EventArgs args)
+        {
+            try 
+            {
+                if (args is EnemyKilledEventArgs killArgs && killArgs.Target is GameEpicBoss dragon)
+                {
+                    if (dragon is AlbGolestandt || dragon is HibCuuldurach || dragon is MidGjalpinulva)
+                    {
+                        string dragonId = dragon.InternalID;
+                        
+                        bool isNewKill;
+                        lock (_lockObject)
+                        {
+                            isNewKill = _processedDragonKills.Add(dragonId);
+                        }
+
+                        if (isNewKill)
+                        {
+                            var service = new DiscordGatewayService();
+                            GamePlayer killer = sender as GamePlayer;
+                            if (killer != null)
+                            {
+                                await service.NotifyDragonKill(dragon, killer);
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Error in OnDragonKilled: {ex.Message}", ex);
+            }
+        }
+
+        /// <summary>
+        /// Notifies Discord about a dragon kill event
+        /// </summary>
+        /// <param name="dragon">The dragon that was killed</param>
+        /// <param name="killer">The player who killed the dragon</param>
+        public async Task NotifyDragonKill(GameEpicBoss dragon, GamePlayer killer)
+        {
+            if (!_isInitialized || _client == null)
+                return;
+
+            var channel = _client.GetChannel(1375210791082655804) as SocketTextChannel;
+            if (channel != null)
+            {
+                var (realmName, realmColor) = GetRealmNameAndColor((int)killer.Realm);
+                
+                int numPlayers = dragon.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE).Count;
+                var timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+
+                string thumbnailUrl = realmName switch
+                {
+                    "Hibernia" => "https://media.discordapp.net/attachments/1375210791082655804/1377746775615737959/hibernia_tree.webp?ex=683a162c&is=6838c4ac&hm=5056607faedf1cf714cdf3780fd890b0c764be8d4c2cab5940dc10889eb6cda6&=&format=webp",
+                    "Albion" => "https://media.discordapp.net/attachments/1375210791082655804/1377746776202678403/albion_cup.webp?ex=683a162c&is=6838c4ac&hm=c36ad7c6133326068f1ff06ff45ebbdc66b0d88c44772c331570867c517878a0&=&format=webp",
+                    "Midgard" => "https://media.discordapp.net/attachments/1375210791082655804/1377746775976444035/midgard_hammer.webp?ex=683a162c&is=6838c4ac&hm=4ff08b8f475e6b454e83ca07c9e8ce571138864e572dfa868eb8fecadfb09a0f&=&format=webp",
+                    _ => "https://cdn.discordapp.com/attachments/1121162211453317181/1373389489967206481/Round_background_Tree.png"
+                };
+
+                var embed = new EmbedBuilder()
+                    .WithTitle($":dragon: Epic Dragon Slain :dragon:")
+                    .WithThumbnailUrl(thumbnailUrl)
+                    .WithColor(realmColor)
+                    .AddField("\u200B", $"**{dragon.Name}** has been slain by a force of **{numPlayers} warriors** from {realmName}!\n"+
+                            $"\n<t:{timestamp}:F>", false)
+                    .Build();
+
+                await channel.SendMessageAsync(embed: embed);
+            }
+        }
+
         /// <summary>
         /// Shuts down the Discord Gateway service
         /// </summary>
@@ -151,6 +228,7 @@ namespace DOL.GS
 
                 // Event-Handler entfernen
                 GameEventMgr.RemoveHandler(GamePlayerEvent.LevelUp, new DOLEventHandler(OnPlayerLevelUp));
+                GameEventMgr.RemoveHandler(GameLivingEvent.EnemyKilled, new DOLEventHandler(OnDragonKilled));
             }
             catch (Exception ex)
             {
