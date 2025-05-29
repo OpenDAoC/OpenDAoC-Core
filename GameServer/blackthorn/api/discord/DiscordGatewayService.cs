@@ -1,16 +1,20 @@
 ﻿using System;
 using System.Linq;
+using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks; 
 using Discord;
 using Discord.WebSocket;
 using DOL.Database;
+using DOL.Events;
 using DOL.GS.API;
 using DOL.GS.Commands;
 using DOL.GS.ServerProperties;
 using DOL.GS.Services;
 using JNogueira.Discord.Webhook.Client;
 using log4net;
+using log4net.Core;
+using static DOL.GS.Commands.HardcoreLadderCommandHandler;
 
 namespace DOL.GS
 {
@@ -65,10 +69,66 @@ namespace DOL.GS
 
                 _isInitialized = true;
                 log.Info("Discord Gateway service initialized successfully");
+
+                // Event-Handler für Level-Ups registrieren
+                GameEventMgr.AddHandler(GamePlayerEvent.LevelUp, new DOLEventHandler(OnPlayerLevelUp));
             }
             catch (Exception ex)
             {
                 log.Error($"Error initializing Discord Gateway service: {ex.Message}", ex);
+            }
+        }
+
+        /// <summary>
+        /// Handles player level up event
+        /// </summary>
+        private static async void OnPlayerLevelUp(DOLEvent e, object sender, EventArgs args)
+        {
+            try
+            {
+                if (sender is GamePlayer player)
+                {
+                    var levelUpArgs = new LevelUpEventArgs(player.Name, player.Level, player.Realm);
+                    var service = new DiscordGatewayService();
+                    await service.NotifyLevelUp(levelUpArgs);
+                }
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Error handling level up event: {ex.Message}", ex);
+            }
+        }
+
+        /// <summary>
+        /// Notifies Discord about a player level up
+        /// </summary>
+        public async Task NotifyLevelUp(LevelUpEventArgs e)
+        {
+            if (!_isInitialized || _client == null)
+                return;
+
+            var channel = _client.GetChannel(1375210791082655804) as SocketTextChannel;
+            if (channel != null)
+            {
+                var (realmName, realmColor) = GetRealmNameAndColor((int)e.Realm);
+                
+                // Emoji IDs für deine Custom Emojis
+                string realmEmoji = (int)e.Realm switch
+                {
+                    1 => "<:albioncup:1377732303178170508>", 
+                    2 => "<:midgardhammer:1377732301571489963>",
+                    3 => "<:hiberniatree:1377732300137300018>",
+                    _ => "<:blackthorn:1141337207077093446>"
+                };
+
+                var embed = new EmbedBuilder()
+                        .WithTitle($"{realmEmoji} Level Up {realmEmoji}")
+                        .WithThumbnailUrl("https://cdn.discordapp.com/attachments/1121162211453317181/1373389489967206481/Round_background_Tree.png?ex=68322522&is=6830d3a2&hm=86e7bfc8db0c3baf83b65c6d88f40e945f1c0e48ba804b73825951e0e250a697&")
+                        .WithColor(realmColor)
+                        .AddField("\u200B", $"**{e.CharacterName}** has reached Level {e.NewLevel}.", false)
+                        .Build();
+
+                await channel.SendMessageAsync(embed: embed);
             }
         }
 
@@ -88,6 +148,9 @@ namespace DOL.GS
                 _client.Dispose();
                 _isInitialized = false;
                 log.Info("Discord Gateway service shut down successfully");
+
+                // Event-Handler entfernen
+                GameEventMgr.RemoveHandler(GamePlayerEvent.LevelUp, new DOLEventHandler(OnPlayerLevelUp));
             }
             catch (Exception ex)
             {
