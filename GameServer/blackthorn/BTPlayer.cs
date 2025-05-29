@@ -1045,7 +1045,7 @@ namespace DOL.GS
         {
             base.OnLevelUp(previouslevel);
 
-            OnDoAction(EPlayerAction.LevelUp, new LevelUpEventArgs(Level));
+            OnDoAction(EPlayerAction.LevelUp, new LevelUpEventArgs(Name, Level, Realm));
 
             if (Bolstered)
             {
