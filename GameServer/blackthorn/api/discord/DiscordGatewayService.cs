@@ -74,7 +74,6 @@ namespace DOL.GS
                 _isInitialized = true;
                 log.Info("Discord Gateway service initialized successfully");
 
-                // Event-Handler für Level-Ups registrieren
                 GameEventMgr.AddHandler(GamePlayerEvent.LevelUp, new DOLEventHandler(OnPlayerLevelUp));
                 GameEventMgr.AddHandler(GameLivingEvent.EnemyKilled, new DOLEventHandler(OnDragonKilled));
             }
@@ -92,10 +91,14 @@ namespace DOL.GS
             try
             {
                 if (sender is GamePlayer player)
-                {
+                {               
                     var levelUpArgs = new LevelUpEventArgs(player.Name, player.Level, player.Realm);
                     var service = new DiscordGatewayService();
-                    await service.NotifyLevelUp(levelUpArgs);
+
+                    if (player.Level % 5 == 0)
+                    {
+                        await service.NotifyLevelUp(levelUpArgs);
+                    } 
                 }
             }
             catch (Exception ex)
@@ -112,19 +115,24 @@ namespace DOL.GS
             if (!_isInitialized || _client == null)
                 return;
 
-            var channelID = Properties.DISCORD_SERVER_ACTIVITY_CHANNEL_ID;
+            string channelID = Properties.DISCORD_SERVER_ACTIVITY_CHANNEL_ID;
+
             if (string.IsNullOrEmpty(channelID.ToString()))
             {
                 log.Error("Discord activity channel ID not configured");
                 return;
             }
+            if (!ulong.TryParse(channelID, out ulong channelIdUlong))
+            {
+                log.Error("Discord activity channel ID is not a valid ulong: " + channelID);
+                return;
+            }
 
-            var channel = _client.GetChannel(channelID) as SocketTextChannel;
+            var channel = _client.GetChannel(channelIdUlong) as SocketTextChannel;
             if (channel != null)
             {
                 var (realmName, realmColor) = GetRealmNameAndColor((int)e.Realm);
                 
-                // Emoji IDs für deine Custom Emojis
                 string realmEmoji = (int)e.Realm switch
                 {
                     1 => "<:albioncup:1377732303178170508>", 
@@ -188,14 +196,19 @@ namespace DOL.GS
             if (!_isInitialized || _client == null)
                 return;
 
-            var channelID = Properties.DISCORD_SERVER_ACTIVITY_CHANNEL_ID;
+            string channelID = Properties.DISCORD_SERVER_ACTIVITY_CHANNEL_ID;
             if (string.IsNullOrEmpty(channelID.ToString()))
             {
                 log.Error("Discord activity channel ID not configured");
                 return;
             }
+            if (!ulong.TryParse(channelID, out ulong channelIdUlong))
+            {
+                log.Error("Discord activity channel ID is not a valid ulong: " + channelID);
+                return;
+            }
 
-            var channel = _client.GetChannel(channelID) as SocketTextChannel;
+            var channel = _client.GetChannel(channelIdUlong) as SocketTextChannel;
             if (channel != null)
             {
                 var (realmName, realmColor) = GetRealmNameAndColor((int)killer.Realm);
@@ -240,7 +253,6 @@ namespace DOL.GS
                 _isInitialized = false;
                 log.Info("Discord Gateway service shut down successfully");
 
-                // Event-Handler entfernen
                 GameEventMgr.RemoveHandler(GamePlayerEvent.LevelUp, new DOLEventHandler(OnPlayerLevelUp));
                 GameEventMgr.RemoveHandler(GameLivingEvent.EnemyKilled, new DOLEventHandler(OnDragonKilled));
             }
@@ -290,6 +302,8 @@ namespace DOL.GS
         /// </summary>
         private static async Task MessageReceivedAsync(SocketMessage message)
         {
+            var timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+
             try
             {
                 // Ignore messages from bots (including our own bot)
@@ -328,6 +342,28 @@ namespace DOL.GS
                     await ProcessDiscordLinkMessage(userId, username, content);
                     // Delete the message to keep the channel clean
                     await message.DeleteAsync();
+                    return;
+                }
+
+                if (content.Equals("!online", StringComparison.OrdinalIgnoreCase) || content.Equals("!serverinfo", StringComparison.OrdinalIgnoreCase))
+                {
+                    int total = ClientService.ClientCount;
+                    int albion = ClientService.GetPlayersOfRealm(eRealm.Albion).Count;
+                    int midgard = ClientService.GetPlayersOfRealm(eRealm.Midgard).Count;
+                    int hibernia = ClientService.GetPlayersOfRealm(eRealm.Hibernia).Count;
+
+                    var embed = new EmbedBuilder()
+                        .WithTitle("Server Status")
+                        .WithThumbnailUrl("https://cdn.discordapp.com/attachments/1121162211453317181/1373389489967206481/Round_background_Tree.png?ex=68322522&is=6830d3a2&hm=86e7bfc8db0c3baf83b65c6d88f40e945f1c0e48ba804b73825951e0e250a697&")
+                        .WithColor(Color.Gold)
+                        .AddField("Online Players", $"Total Players: {total}", false)
+                        .AddField("Realm Distribution", $"<:albioncup:1377732303178170508> Albion: {albion}\n"+
+                        $"<:midgardhammer:1377732301571489963> Midgard: {midgard}\n"+
+                        $"<:hiberniatree:1377732300137300018> Hibernia: {hibernia}", false)
+                        .AddField("\u200B", $"Last Updated: <t:{timestamp}:F>", true)
+                        .Build();
+
+                    await message.Channel.SendMessageAsync(embed: embed);
                     return;
                 }
 
