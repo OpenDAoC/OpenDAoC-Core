@@ -2702,7 +2702,7 @@ namespace DOL.GS.ServerProperties
 
         // Server property for Discord Server acitivity channel ID
         [ServerProperty("blackthorn", "discord_server_activity_channel_id", "Discord channel ID for Server Activity Information", "")]
-        public static string DISCORD_SERVER_ACTIVITY_CHANNEL_ID;
+        public static ulong DISCORD_SERVER_ACTIVITY_CHANNEL_ID;
 
         // Server property for Discord guild ID
         [ServerProperty("blackthorn", "discord_guild_id", "Discord guild (server) ID", "")]

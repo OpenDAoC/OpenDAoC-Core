@@ -112,7 +112,14 @@ namespace DOL.GS
             if (!_isInitialized || _client == null)
                 return;
 
-            var channel = _client.GetChannel(1377735771351548004) as SocketTextChannel;
+            var channelID = Properties.DISCORD_SERVER_ACTIVITY_CHANNEL_ID;
+            if (string.IsNullOrEmpty(channelID.ToString()))
+            {
+                log.Error("Discord activity channel ID not configured");
+                return;
+            }
+
+            var channel = _client.GetChannel(channelID) as SocketTextChannel;
             if (channel != null)
             {
                 var (realmName, realmColor) = GetRealmNameAndColor((int)e.Realm);
@@ -181,7 +188,14 @@ namespace DOL.GS
             if (!_isInitialized || _client == null)
                 return;
 
-            var channel = _client.GetChannel(1375210791082655804) as SocketTextChannel;
+            var channelID = Properties.DISCORD_SERVER_ACTIVITY_CHANNEL_ID;
+            if (string.IsNullOrEmpty(channelID.ToString()))
+            {
+                log.Error("Discord activity channel ID not configured");
+                return;
+            }
+
+            var channel = _client.GetChannel(channelID) as SocketTextChannel;
             if (channel != null)
             {
                 var (realmName, realmColor) = GetRealmNameAndColor((int)killer.Realm);
