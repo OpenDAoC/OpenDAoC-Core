@@ -2695,11 +2695,15 @@ namespace DOL.GS.ServerProperties
 		  // Server property for bug reports channel ID
         [ServerProperty("blackthorn", "discord_bug_reports_channel_id", "Discord channel ID for bug reports", "")]
         public static string DISCORD_BUG_REPORTS_CHANNEL_ID;
-        
-        // Server property for Discord link channel ID
-        [ServerProperty("blackthorn", "discord_link_channel_id", "Discord channel ID for account linking", "")]
-        public static string DISCORD_LINK_CHANNEL_ID;
-        
+
+		// Server property for Discord link channel ID
+		[ServerProperty("blackthorn", "discord_link_channel_id", "Discord channel ID for account linking", "")]
+		public static string DISCORD_LINK_CHANNEL_ID;
+
+        // Server property for Discord Server acitivity channel ID
+        [ServerProperty("blackthorn", "discord_server_activity_channel_id", "Discord channel ID for Server Activity Information", "")]
+        public static string DISCORD_SERVER_ACTIVITY_CHANNEL_ID;
+
         // Server property for Discord guild ID
         [ServerProperty("blackthorn", "discord_guild_id", "Discord guild (server) ID", "")]
         public static string DISCORD_GUILD_ID;
