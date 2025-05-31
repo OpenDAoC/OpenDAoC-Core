@@ -505,7 +505,7 @@ namespace DOL.GS.PacketHandler
 
         public override void SendQuestWindow(GameObject questGiver, GamePlayer player, DQRewardQ quest, bool offer) // patch 0026
         {
-            using (var pak = GSTCPPacketOut.Rent(p => p.Init(GetPacketCode(eServerPackets.Dialog))))
+            using (GSTCPPacketOut pak = GSTCPPacketOut.GetForTick(p => p.Init(GetPacketCode(eServerPackets.Dialog))))
             {
                 ushort QuestID = quest.ClientQuestID;
                 pak.WriteShort((offer) ? (byte)0x22 : (byte)0x21); // Dialog

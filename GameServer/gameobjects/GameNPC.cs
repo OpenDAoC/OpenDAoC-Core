@@ -1742,7 +1742,7 @@ namespace DOL.GS
 			foreach (var pair in player.QuestList)
 			{
 				// Handle Data Reward Quest here. 
-                if (quest is DQRewardQ dqrQuest)
+                if (pair.Key is DQRewardQ dqrQuest)
                 { 
 
                     if (dqrQuest != null && dqrQuest.CheckGoalsCompleted() && dqrQuest.DBDataQuest.StartObjectID == InternalID)

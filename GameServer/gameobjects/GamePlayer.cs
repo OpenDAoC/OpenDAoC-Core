@@ -11110,9 +11110,10 @@ namespace DOL.GS
             return allpoints;
         }
 
-        public async Task LoadFromDatabaseAsync(DataObject obj)
+        public virtual async Task LoadFromDatabaseAsync(DataObject obj)
         {
             base.LoadFromDatabase(obj);
+
 
             if (obj is not DbCoreCharacter dbCoreCharacter)
                 return;
@@ -11128,21 +11129,55 @@ namespace DOL.GS
             var inventoryTask = Inventory.StartLoadFromDatabaseTask(InternalID);
             var craftingForRealmTask = DOLDB<DbAccountXCrafting>.SelectObjectAsync(DB.Column("AccountID").IsEqualTo(AccountName).And(DB.Column("Realm").IsEqualTo(Realm)));
             var scriptedQuestsTask = DOLDB<DbQuest>.SelectObjectsAsync(DB.Column("Character_ID").IsEqualTo(QuestPlayerID));
-            var dataQuestsTask = DOLDB<DbCharacterXDataQuest>.SelectObjectsAsync(DB.Column("Character_ID").IsEqualTo(QuestPlayerID)).ContinueWith(task =>
+
+            var dataQuestsTask = DOLDB<DbCharacterXRewardQuest>.SelectObjectsAsync(DB.Column("Character_ID").IsEqualTo(QuestPlayerID)).ContinueWith(task2 =>
             {
-                var characterDataQuests = task.Result;
-                var innerTasks = characterDataQuests.Select(characterQuest => DOLDB<DbDataQuest>.SelectObjectAsync(DB.Column("DataQuestID").IsEqualTo(characterQuest.DataQuestID))
+                var characterDataQuests = task2.Result;
+                var innerTasks = characterDataQuests.Select(characterQuest => DOLDB<DBRewardQuest>.SelectObjectAsync(DB.Column("ID").IsEqualTo(characterQuest.DataQuestID))
                     .ContinueWith(dbDataQuestTask =>
                     {
-                        var dbDataQuest = dbDataQuestTask.Result;
+                    var dbDataQuest = dbDataQuestTask.Result;
 
-                        if (dbDataQuest == null || (DataQuest.eStartType) dbDataQuest.StartType is DataQuest.eStartType.Collection)
-                            return null;
+                    if (dbDataQuest == null)
+                    {
+                        return null;
+                    }
 
-                        return new DataQuest(this, dbDataQuest, characterQuest);
-                    })).ToArray();
+
+                         var characterQuestInfo = characterDataQuests.FirstOrDefault(a => a.DataQuestID == dbDataQuest.ID);
+                         List <DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == dbDataQuest.ID).ToList();
+                         return new DQRewardQ(this, steps, null, dbDataQuest, characterQuestInfo);
+                     })).ToArray();
                 return Task.WhenAll(innerTasks);
             }).Unwrap();
+
+
+            /*
+             * // Reward data driven quests for this player 
+                //todo: greatlyh optimise this
+                var dqRewardQ = DOLDB<CharacterXRewardQuest>.SelectObjects(DB.Column(nameof(CharacterXRewardQuest.Character_ID)).IsEqualTo(QuestPlayerID));
+                foreach (CharacterXRewardQuest quest in dqRewardQ)
+                {
+                    DBRewardQuest dbDQRQ = GameServer.Database.FindObjectByKey<DBRewardQuest>(quest.DataQuestID);
+                    if (dbDQRQ != null)
+                    {
+                        List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == dbDQRQ.ID).ToList();
+                        DQRewardQ dqrq = new DQRewardQ(this, steps, null, dbDQRQ, quest);
+
+                        if (quest.Step > 0)
+                        {
+                            if (!AvailableQuestIndexes.TryDequeue(out byte index))
+                                index = (byte)QuestList.Count;
+
+                            QuestList.TryAdd((AbstractQuest)dqrq, index);
+                        }
+                        else if (quest.Count > 0)
+                        {
+                            _questListFinished.Add((AbstractQuest)dqrq);
+                        }
+                    }
+                }
+            */
             var factionRelationsTask = DOLDB<DbFactionAggroLevel>.SelectObjectsAsync(DB.Column("CharacterID").IsEqualTo(ObjectId));
             var tasksTask = DOLDB<DbTask>.SelectObjectsAsync(DB.Column("Character_ID").IsEqualTo(InternalID));
             var masterLevelsTask = DOLDB<DbCharacterXMasterLevel>.SelectObjectsAsync(DB.Column("Character_ID").IsEqualTo(QuestPlayerID));
@@ -11485,7 +11520,71 @@ namespace DOL.GS
                 CharacterClass.OnLevelUp(this, Level);
                 CharacterClass.OnRealmLevelUp(this);
             }
+            bool IsCraftingSkillDefined(int craftingSkillToCheck)
+            {
+                return Enum.IsDefined(typeof(eCraftingSkill), craftingSkillToCheck);
+            }
+            Dictionary<eCraftingSkill, int> GetCraftDict(DbCoreCharacter character)
+            {
+                Dictionary<eCraftingSkill, int> skills = new Dictionary<eCraftingSkill, int>();
+                foreach (string skill in Util.SplitCSV(character.SerializedCraftingSkills))
+                {
+                    string[] values = skill.Split('|');
+                    //Load by crafting skill name
+                    if (values[0].Length > 3)
+                    {
+                        int i = 0;
+                        switch (values[0])
+                        {
+                            case "WeaponCrafting": i = 1; break;
+                            case "ArmorCrafting": i = 2; break;
+                            case "SiegeCrafting": i = 3; break;
+                            case "Alchemy": i = 4; break;
+                            case "MetalWorking": i = 6; break;
+                            case "LeatherCrafting": i = 7; break;
+                            case "ClothWorking": i = 8; break;
+                            case "GemCutting": i = 9; break;
+                            case "HerbalCrafting": i = 10; break;
+                            case "Tailoring": i = 11; break;
+                            case "Fletching": i = 12; break;
+                            case "SpellCrafting": i = 13; break;
+                            case "WoodWorking": i = 14; break;
+                            case "BasicCrafting": i = 15; break;
 
+                        }
+                        if (!skills.ContainsKey((eCraftingSkill)i))
+                        {
+                            if (IsCraftingSkillDefined(Convert.ToInt32(values[0])))
+                            {
+                                if (DOL.GS.ServerProperties.Properties.CRAFTING_MAX_SKILLS)
+                                    skills.Add((eCraftingSkill)i, AbstractCraftingSkill.subSkillCap);
+                                else
+                                    skills.Add((eCraftingSkill)i, Convert.ToInt32(values[1]));
+                            }
+                            else
+                            {
+                                log.Error("Tried to load invalid CraftingSkill :" + values[0]);
+                            }
+                        }
+                    }
+                    //Load by number
+                    else if (!skills.ContainsKey((eCraftingSkill)Convert.ToInt32(values[0])))
+                    {
+                        if (IsCraftingSkillDefined(Convert.ToInt32(values[0])))
+                        {
+                            if (DOL.GS.ServerProperties.Properties.CRAFTING_MAX_SKILLS)
+                                skills.Add((eCraftingSkill)Convert.ToInt32(values[0]), AbstractCraftingSkill.subSkillCap);
+                            else
+                                skills.Add((eCraftingSkill)Convert.ToInt32(values[0]), Convert.ToInt32(values[1]));
+                        }
+                        else
+                        {
+                            log.Error("Tried to load invalid CraftingSkill :" + values[0]);
+                        }
+                    }
+                }
+                return skills;
+            }
             void HandleCraftingSkills(DbAccountXCrafting craftingForRealm)
             {
                 lock (_craftingLock)
@@ -11601,9 +11700,9 @@ namespace DOL.GS
                 {
                     return Enum.IsDefined(typeof(eCraftingSkill), craftingSkillToCheck);
                 }*/
-            }
+        }
 
-            void HandleQuests(IList<DbQuest> scriptedQuests, DataQuest[] dataQuests)
+        void HandleQuests(IList<DbQuest> scriptedQuests, DQRewardQ[] dataQuests)
             {
                 AvailableQuestIndexes.Clear();
                 QuestList.Clear();
@@ -11647,7 +11746,7 @@ namespace DOL.GS
                     }
                 }
 
-                foreach (DataQuest dataQuest in dataQuests)
+                foreach (DQRewardQ dataQuest in dataQuests)
                 {
                     if (dataQuest.Step > 0)
                         QuestList.TryAdd(dataQuest, (byte) activeQuestCount++);
@@ -11655,30 +11754,7 @@ namespace DOL.GS
                         _questListFinished.Add(dataQuest);
                 }
 
-                // Reward data driven quests for this player 
-                //todo: greatlyh optimise this
-                var dqRewardQ = DOLDB<CharacterXRewardQuest>.SelectObjects(DB.Column(nameof(CharacterXRewardQuest.Character_ID)).IsEqualTo(QuestPlayerID));
-                foreach (CharacterXRewardQuest quest in dqRewardQ)
-                {
-                    DBRewardQuest dbDQRQ = GameServer.Database.FindObjectByKey<DBRewardQuest>(quest.DataQuestID);
-                    if (dbDQRQ != null)
-                    {
-                        List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == dbDQRQ.ID).ToList();
-                        DQRewardQ dqrq = new DQRewardQ(this, steps, null, dbDQRQ, quest);
-
-                        if (quest.Step > 0)
-                        {
-                            if (!AvailableQuestIndexes.TryDequeue(out byte index))
-                                index = (byte)QuestList.Count;
-
-                            QuestList.TryAdd((AbstractQuest)dqrq, index);
-                        }
-                        else if (quest.Count > 0)
-                        {
-                            _questListFinished.Add((AbstractQuest)dqrq);
-                        }
-                    }
-                }
+                
             }
 
             void HandleTasks(IList<DbTask> tasks)
@@ -12608,7 +12684,7 @@ namespace DOL.GS
                     if (quest.Autocomplete && (quest.ID + DQRewardQ.DQREWARDQ_CLIENTOFFSET) == qargs.QuestID && qargs.CountChosen > 0)
                     {
 
-                        CharacterXRewardQuest charQuest = DQRewardQ.GetCharacterQuest(this, quest.ID, true);
+                        DbCharacterXRewardQuest charQuest = DQRewardQ.GetCharacterQuest(this, quest.ID, true);
                         List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == quest.ID).ToList();
                         Console.WriteLine($"Accepted quest, has {steps.Count} steps for quest ID {quest.ID}");
                         var dq = new DQRewardQ(this, steps, null, quest, charQuest);

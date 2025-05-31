@@ -33,7 +33,7 @@ namespace DOL.GS.Quests
 
         protected int m_step = 1;
         protected DBRewardQuest m_dataQuest = null;
-        protected CharacterXRewardQuest m_charQuest = null;
+        protected DbCharacterXRewardQuest m_charQuest = null;
         protected GameObject m_startObject = null;
         protected GameNPC m_startNPC = null;
         protected IDQRewardQStep m_customQuestStep = null;
@@ -260,7 +260,7 @@ namespace DOL.GS.Quests
         /// <param name="questingPlayer"></param>
         /// <param name="dbQuest"></param>
         /// <param name="charQuest"></param>
-        public DQRewardQ(GamePlayer questingPlayer, List<DBRewardQuestStep> steps, GameObject sourceObject, DBRewardQuest dataQuest, CharacterXRewardQuest charQuest)
+        public DQRewardQ(GamePlayer questingPlayer, List<DBRewardQuestStep> steps, GameObject sourceObject, DBRewardQuest dataQuest, DbCharacterXRewardQuest charQuest)
         {
             m_questPlayer = questingPlayer;
             m_step = 1;
@@ -706,7 +706,7 @@ namespace DOL.GS.Quests
         /// <summary>
         /// The CharacterXDQRewardQ entry for the player doing this quest
         /// </summary>
-        public virtual CharacterXRewardQuest CharDataQuest
+        public virtual DbCharacterXRewardQuest CharDataQuest
         {
             get { return m_charQuest; }
         }
@@ -869,13 +869,13 @@ namespace DOL.GS.Quests
         /// </summary>
         /// <param name="player"></param>
         /// <returns></returns>
-        public static CharacterXRewardQuest GetCharacterQuest(GamePlayer player, int ID, bool create)
+        public static DbCharacterXRewardQuest GetCharacterQuest(GamePlayer player, int ID, bool create)
         {
-            CharacterXRewardQuest charQuest = DOLDB<CharacterXRewardQuest>.SelectObject(DB.Column(nameof(CharacterXRewardQuest.Character_ID)).IsEqualTo(player.QuestPlayerID).And(DB.Column(nameof(CharacterXRewardQuest.DataQuestID)).IsEqualTo(ID)));
+            DbCharacterXRewardQuest charQuest = DOLDB<DbCharacterXRewardQuest>.SelectObject(DB.Column(nameof(DbCharacterXRewardQuest.Character_ID)).IsEqualTo(player.QuestPlayerID).And(DB.Column(nameof(DbCharacterXRewardQuest.DataQuestID)).IsEqualTo(ID)));
 
             if (charQuest == null && create)
             {
-                charQuest = new CharacterXRewardQuest(player.QuestPlayerID, ID);
+                charQuest = new DbCharacterXRewardQuest(player.QuestPlayerID, ID);
                 charQuest.Count = 0;
                 charQuest.Step = 0;
                 GameServer.Database.AddObject(charQuest);
@@ -1465,7 +1465,7 @@ namespace DOL.GS.Quests
                     {
                         if ((quest.ID + DQREWARDQ_CLIENTOFFSET) == qargs.QuestID)
                         {
-                            CharacterXRewardQuest charQuest = GetCharacterQuest(player, quest.ID, true);
+                            DbCharacterXRewardQuest charQuest = GetCharacterQuest(player, quest.ID, true);
                             List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == quest.ID).ToList();
                             Console.WriteLine($"Accepted quest, has {steps.Count} steps for quest ID {quest.ID}");
                             var dq = new DQRewardQ(player, steps, giver, quest, charQuest);
@@ -1872,7 +1872,7 @@ namespace DOL.GS.Quests
         {
             if (m_charQuest == null || m_charQuest.IsPersisted == false) return;
 
-            CharacterXRewardQuest charQuest = GameServer.Database.FindObjectByKey<CharacterXRewardQuest>(m_charQuest.ID);
+            DbCharacterXRewardQuest charQuest = GameServer.Database.FindObjectByKey<DbCharacterXRewardQuest>(m_charQuest.ID);
             if (charQuest != null)
             {
                 GameServer.Database.DeleteObject(charQuest);

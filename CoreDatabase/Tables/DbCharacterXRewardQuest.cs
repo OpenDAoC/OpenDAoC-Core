@@ -26,7 +26,7 @@ namespace DOL.Database
     /// </summary>
     [DataTable(TableName = "CharacterXRewardQuest")]
 
-    public class CharacterXRewardQuest : DataObject
+    public class DbCharacterXRewardQuest : DataObject
     {
         private int m_id;
         private string m_characterID;
@@ -35,7 +35,7 @@ namespace DOL.Database
         private short m_count;
         private string m_customPropertiesString;
 
-        public CharacterXRewardQuest()
+        public DbCharacterXRewardQuest()
         {
         }
 
@@ -44,7 +44,7 @@ namespace DOL.Database
         /// </summary>
         /// <param name="characterID"></param>
         /// <param name="dataQuestID"></param>
-        public CharacterXRewardQuest(string characterID, int dataQuestID)
+        public DbCharacterXRewardQuest(string characterID, int dataQuestID)
         {
             m_characterID = characterID;
             m_dataQuestID = dataQuestID;

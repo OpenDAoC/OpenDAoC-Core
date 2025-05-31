@@ -25,6 +25,7 @@ using DOL.GS.Commands;
 using DOL.GS.Scripts.discord;
 using System.Text.RegularExpressions;
 using Blackthorn.GS;
+using System.Threading.Tasks;
 
 namespace DOL.GS
 {
@@ -494,12 +495,6 @@ namespace DOL.GS
             return anyTriggered;
         }
 
-        public override void LoadQuests()
-        {
-            base.LoadQuests();
-            OnQuestsChanged();
-        }
-
         public override void UseSlot(int slot, int type)
         {
             base.UseSlot(slot, type);
@@ -598,7 +593,7 @@ namespace DOL.GS
                 log.Error($"Dynamic quests can't find questId: {questId}");
                 return;
             }
-            CharacterXRewardQuest charQuest = DQRewardQ.GetCharacterQuest(this, questId, true);
+            DbCharacterXRewardQuest charQuest = DQRewardQ.GetCharacterQuest(this, questId, true);
             List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == questId).ToList();
             Console.WriteLine($"Accepted quest, has {steps.Count} steps for quest ID {questId}");
             DQRewardQ dq = new DQRewardQ(this, steps, null, dbQuest, charQuest);
@@ -1207,19 +1202,23 @@ namespace DOL.GS
         public List<Spell> SpellMacros = new List<Spell>();
         public MacroSpecialization MacroSpecialization = null;
         public List<DBCharacterXRealmHonorSkill> RealmHonorSkills = new List<DBCharacterXRealmHonorSkill>();
-        public override void LoadFromDatabase(DataObject obj)
+ 
+        public override async Task LoadFromDatabaseAsync(DataObject obj)
         {
-            base.LoadFromDatabase(obj);
 
+            await base.LoadFromDatabaseAsync(obj);
+
+            OnQuestsChanged();
+            /*
             Macros = GameServer.Database.SelectObjects<DBMacro>(DB.Column("PlayerID").IsEqualTo(ObjectId)).ToList();
             Console.WriteLine($"Loaded {Macros.Count} macros for {ObjectId}");
             LoadMacroData();
 
             RealmHonorSkills = GameServer.Database.SelectObjects<DBCharacterXRealmHonorSkill>(DB.Column("Character_ID").IsEqualTo(ObjectID)).ToList();
-
+            */
             ExploreList = GameServer.Database.SelectObjects<DBPlayerExplored>(DB.Column("PlayerID").IsEqualTo(this.DBCharacter.ObjectId)).Select(a => a.EntityID).ToList();
 
-        }
+        } 
         public int GetRealmHonorSkillTier(ERealmHonorSkills skill)
         {
             var realmHonorSkill = RealmHonorSkills.Where(a => a.Type == (int)skill).FirstOrDefault();
