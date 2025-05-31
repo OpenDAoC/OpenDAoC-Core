@@ -1374,7 +1374,6 @@ namespace DOL.GS.ServerRules
                     bountyPoints = npcBpValue;
                 else
                 {
-                    int bpCap = playerToAward.BountyPointsValue * 2;
                     bountyPoints = Math.Min(bpCap, (int) (npcBpValue * damagePercent));
                 }
 
