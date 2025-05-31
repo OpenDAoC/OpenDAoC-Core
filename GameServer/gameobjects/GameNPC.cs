@@ -2836,10 +2836,14 @@ namespace DOL.GS
 
 		public override bool ReceiveItem(GameLiving source, DbInventoryItem item)
 		{
-			foreach (var quest in DQRewardQList)
+			var eventArgs = new ReceiveItemEventArgs(source, this, item);
+
+
+            foreach (var quest in DQRewardQList)
 			{
-				quest.Notify(GameLivingEvent.ReceiveItem, this, new ReceiveItemEventArgs(source, this, item));
+				quest.Notify(GameLivingEvent.ReceiveItem, this, eventArgs);
 			}
+			
 			return base.ReceiveItem(source, item);
 		}
 

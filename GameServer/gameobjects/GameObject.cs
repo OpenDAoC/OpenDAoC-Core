@@ -1031,19 +1031,31 @@ namespace DOL.GS
 		/// <returns>true if the item was successfully received</returns>
 		public virtual bool ReceiveItem(GameLiving source, DbInventoryItem item)
 		{
-			/*
+            /*
 			foreach (DataQuest quest in DataQuestList)
 			{
 				quest.Notify(GameLivingEvent.ReceiveItem, this, new ReceiveItemEventArgs(source, this, item));
 			}*/
 
-			if (item == null || item.OwnerID == null)
+            bool triggerResult = false;
+            if (source is BTPlayer pl)
+            {
+                var eventArgs = new ReceiveItemEventArgs(source, this, item);
+                triggerResult = pl.OnDoAction(EPlayerAction.GiveItemToNPC, eventArgs);
+				
+                bool secondResult = pl.OnDoAction(EPlayerAction.GiveItemToNPCAutoDestroy, eventArgs);
+				if (!triggerResult && secondResult)
+				{
+					triggerResult = secondResult;
+				}
+            } 
+
+            if (item == null || item.OwnerID == null)
 			{
 				// item was taken
 				return true;
 			}
-
-			return false;
+			return triggerResult;
 		}
 
 		/// <summary>

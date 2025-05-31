@@ -3090,7 +3090,7 @@ namespace DOL.GS
 			WhisperEventArgs whisperArgs = new WhisperEventArgs(target, str);
 			if (this is BTPlayer btp)
 			{
-				btp.OnDoAction(EPlayerAction.WhisperToLiving, whisperArgs);
+				btp.OnDoAction(EPlayerAction.WhisperToNPC, whisperArgs);
 			}
 
             Notify(GameLivingEvent.Whisper, this, whisperArgs);
