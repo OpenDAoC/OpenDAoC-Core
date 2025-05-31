@@ -16,7 +16,7 @@ namespace DOL.GS
             GameLoop.CurrentServiceTick = SERVICE_NAME;
             Diagnostics.StartPerfCounter(SERVICE_NAME);
             _list = ServiceObjectStore.UpdateAndGetAll<CraftComponent>(ServiceObjectType.CraftComponent, out int lastValidIndex);
-            GameLoop.Work(lastValidIndex + 1, TickInternal);
+            GameLoop.ExecuteWork(lastValidIndex + 1, TickInternal);
 
             if (Diagnostics.CheckEntityCounts)
                 Diagnostics.PrintEntityCount(SERVICE_NAME, ref _entityCount, _list.Count);
@@ -26,16 +26,14 @@ namespace DOL.GS
 
         private static void TickInternal(int index)
         {
-            CraftComponent craftComponent = _list[index];
+            CraftComponent craftComponent = null;
 
             try
             {
-                if (craftComponent?.ServiceObjectId.IsSet != true)
-                    return;
-
                 if (Diagnostics.CheckEntityCounts)
                     Interlocked.Increment(ref _entityCount);
 
+                craftComponent = _list[index];
                 craftComponent.Tick();
             }
             catch (Exception e)

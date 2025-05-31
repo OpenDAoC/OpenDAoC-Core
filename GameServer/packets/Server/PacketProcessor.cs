@@ -28,13 +28,13 @@ namespace DOL.GS.PacketHandler
         private Queue<IPacket> _savedPackets = new(SAVED_PACKETS_COUNT);
         private readonly Lock _savedPacketsLock = new();
 
-        private FanoutBuffer<GSTCPPacketOut> _tcpPacketQueue = new();
-        private FanoutBuffer<GSUDPPacketOut> _udpToTcpPacketQueue = new();
+        private DrainArray<GSTCPPacketOut> _tcpPacketQueue = new();
+        private DrainArray<GSUDPPacketOut> _udpToTcpPacketQueue = new();
         private ConcurrentQueue<SocketAsyncEventArgs> _tcpSendArgsPool = [];
         private SocketAsyncEventArgs _tcpSendArgs;
         private int _tcpSendBufferPosition;
 
-        private FanoutBuffer<GSUDPPacketOut> _udpPacketQueue = new();
+        private DrainArray<GSUDPPacketOut> _udpPacketQueue = new();
         private ConcurrentQueue<SocketAsyncEventArgs> _udpSendArgsPool = [];
         private SocketAsyncEventArgs _udpSendArgs;
         private int _udpSendBufferPosition;
@@ -169,12 +169,6 @@ namespace DOL.GS.PacketHandler
             }
         }
 
-        public void ClearPendingOutboundPackets()
-        {
-            _tcpSendBufferPosition = 0;
-            _udpSendBufferPosition = 0;
-        }
-
         public void ProcessInboundPacket(GSPacketIn packet)
         {
             int code = packet.Code;
@@ -273,6 +267,9 @@ namespace DOL.GS.PacketHandler
 
             void AppendTcpPacketToTcpSendBuffer(GSTCPPacketOut packet)
             {
+                if (!ValidatePacketIssuedTimestamp(packet))
+                    return;
+
                 byte[] packetBuffer = packet.GetBuffer();
                 int packetSize = (int) packet.Length;
 
@@ -306,6 +303,9 @@ namespace DOL.GS.PacketHandler
 
             void AppendUdpPacketToTcpSendBuffer(GSUDPPacketOut packet)
             {
+                if (!ValidatePacketIssuedTimestamp(packet))
+                    return;
+
                 byte[] packetBuffer = packet.GetBuffer();
                 int packetSize = (int) packet.Length - 2;
 
@@ -342,6 +342,9 @@ namespace DOL.GS.PacketHandler
 
             void AppendUdpPacketToUdpSendBuffer(GSUDPPacketOut packet)
             {
+                if (!ValidatePacketIssuedTimestamp(packet))
+                    return;
+
                 byte[] packetBuffer = packet.GetBuffer();
                 int packetSize = (int) packet.Length;
 
@@ -375,6 +378,25 @@ namespace DOL.GS.PacketHandler
                 _udpSendArgs.Buffer[_udpSendBufferPosition + 2] = (byte) (_udpCounter >> 8);
                 _udpSendArgs.Buffer[_udpSendBufferPosition + 3] = (byte) _udpCounter;
                 _udpSendBufferPosition = nextPosition;
+            }
+
+            static bool ValidatePacketIssuedTimestamp<T>(T packet) where T : PacketOut, IPooledObject<T>
+            {
+                if (!packet.IsValidForTick())
+                {
+                    if (packet.IssuedTimestamp != 0)
+                    {
+                        if (log.IsErrorEnabled)
+                            log.Error($"Packet was not issued in the current game loop time (Code: 0x{packet.Code:X2}) (Issued at: {packet.IssuedTimestamp}) (Current time: {GameLoop.GameLoopTime})");
+
+                        return false;
+                    }
+
+                    if (log.IsDebugEnabled)
+                        log.Debug($"Packet was issued outside the game loop (Code: 0x{packet.Code:X2}) (Current time: {GameLoop.GameLoopTime})");
+                }
+
+                return true;
             }
 
             bool ValidatePacketSize(byte[] packetBuffer, int packetSize)
@@ -478,6 +500,33 @@ namespace DOL.GS.PacketHandler
             }
 
             return (ushort) (val2 - ((val1 + val2) << 8));
+        }
+
+        public void ClearPendingOutboundPackets()
+        {
+            _tcpSendBufferPosition = 0;
+            _udpSendBufferPosition = 0;
+        }
+
+        public void Dispose()
+        {
+            while (_tcpSendArgsPool.TryDequeue(out SocketAsyncEventArgs tcpSendArgs))
+                tcpSendArgs.Dispose();
+
+            _tcpSendArgs?.Dispose();
+
+            while (_udpSendArgsPool.TryDequeue(out SocketAsyncEventArgs udpSendArgs))
+                udpSendArgs.Dispose();
+
+            _udpSendArgs?.Dispose();
+
+            // Drain all pending packets on the next game loop tick to avoid concurrent modification issues.
+            GameLoopService.PostAfterTick(static (state) =>
+            {
+                state._tcpPacketQueue.DrainTo(static state => { });
+                state._udpToTcpPacketQueue.DrainTo(static state => { });
+                state._udpPacketQueue.DrainTo(static state => { });
+            }, this);
         }
 
         private void GetAvailableTcpSendArgs()
