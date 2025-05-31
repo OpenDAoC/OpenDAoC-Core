@@ -11,6 +11,7 @@ using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 using BlackthornLauncher;
 using DOL.Database;
+using DOL.GS.API.RateLimiting;
 using DOL.GS.Metrics.Meters;
 using DOL.GS.PacketHandler.Client.v168;
 using DOL.GS.SalvageCalc;
@@ -88,6 +89,32 @@ namespace DOL.GS.API
             var webRoot = Path.Combine(contentRoot, "wwwroot", "docs");
 
             builder.Services.AddSpaStaticFiles(configuration => { configuration.RootPath = webRoot; });
+            
+            // Configure rate limiting
+            builder.Services.AddRateLimiting(options =>
+            {
+                // Default limits: 60 requests per minute
+                options.DefaultLimit = 10;
+                options.DefaultTimeWindowSeconds = 60;
+                
+                // Exclude certain paths from rate limiting
+                options.ExcludedPaths.Add("/stats");
+                options.ExcludedPaths.Add("/realm");
+                options.ExcludedPaths.Add("/guild");
+                options.ExcludedPaths.Add("/admin");
+                
+                // Configure endpoint-specific limits
+                options.EndpointLimits["/market"] = new EndpointRateLimit(30, 60); // 30 requests per minute
+                options.EndpointLimits["/searchmarket"] = new EndpointRateLimit(10, 30); // 10 requests per 30 seconds
+                options.EndpointLimits["/delveItem"] = new EndpointRateLimit(20, 30); // 20 requests per 30 seconds
+                options.EndpointLimits["/backpackItems"] = new EndpointRateLimit(20, 30); // 20 requests per 30 seconds
+                options.EndpointLimits["/player-info"] = new EndpointRateLimit(30, 60); // 30 requests per minute
+                options.EndpointLimits["/enhance"] = new EndpointRateLimit(10, 30); // 10 requests per 30 seconds
+                options.EndpointLimits["/craft"] = new EndpointRateLimit(20, 60); // 20 requests per minute
+                options.EndpointLimits["/quests"] = new EndpointRateLimit(20, 60); // 20 requests per minute
+                options.EndpointLimits["/map"] = new EndpointRateLimit(10, 30); // 10 requests per 30 seconds
+                options.EndpointLimits["/mail"] = new EndpointRateLimit(20, 60); // 20 requests per minute
+            });
 
             var api = builder.Build();
             var _player = new Player();
@@ -105,6 +132,9 @@ namespace DOL.GS.API
             
             // Add API metrics middleware to measure response times
             api.Use(ApiResponseMeterProvider.MeasureApiResponseTime());
+            
+            // Add rate limiting middleware
+            api.UseRateLimiting();
             
             api.UseStaticFiles();
 
@@ -212,7 +242,6 @@ namespace DOL.GS.API
                     return;
                 }
                 log.Info($"API Login Attempt from {username}");
-                System.Diagnostics.Debug.WriteLine($"{request.username} logged in with password {request.password}");
 
                 var token = JwtBuilder.Create()
                      .WithAlgorithm(algorithm)
@@ -452,6 +481,8 @@ namespace DOL.GS.API
             api.MapPost("/quests/finish", async c => await FinishQuest.Handle(c));
             api.MapPost("/quests/abandon", async c => await AbandonQuest.Handle(c));
             api.MapPost("/quests/share", async c => await ShareQuest.Handle(c));
+            
+            api.MapGet("/player/entity-influences", async c => await EntityInfluence.Handle(c));
              
             api.MapGet("/player/{name}/gold-sources", async c =>
             {
@@ -900,6 +931,28 @@ namespace DOL.GS.API
                     message = "API metrics test endpoint",
                     timestamp = DateTime.UtcNow,
                     delay = delay
+                });
+            });
+            
+            // Endpoint to view rate limiting metrics
+            api.MapGet("/admin/rate-limit-metrics", async c =>
+            {
+                string password = c.Request.Query["password"];
+                if (!_passwordVerification.VerifyAPIPassword(password))
+                {
+                    await c.Response.WriteAsJsonAsync(new
+                    {
+                        success = false,
+                        error = "Unauthorized"
+                    });
+                    return;
+                }
+                
+                var metrics = ApiRateLimitMeter.GetAllMetrics();
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = true,
+                    metrics = metrics.Values
                 });
             });
             #endregion
