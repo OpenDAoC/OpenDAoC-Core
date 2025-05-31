@@ -224,9 +224,6 @@ namespace DOL.GS
             List<BTUIMapMarker> regionMarkers = BTCache.GetOrUpdate<List<BTUIMapMarker>>($"1region_markers_{CurrentRegionID}", () =>
             {
                 var tea = WorldMgr.GetNPCsByType(typeof(NPCArea_TownInfluence), this.CurrentRegionID);
-                Console.WriteLine($"Tea {tea.Count}");
-                Console.WriteLine($"Tea {tea.Count}");
-                Console.WriteLine($"Tea {tea.Count}");
                 return WorldMgr.GetNPCsByType(typeof(NPCArea_TownInfluence), this.CurrentRegionID).Select(npc =>
                 {
                     return new BTUIMapMarker()
@@ -288,7 +285,6 @@ namespace DOL.GS
                 //current quests
                 foreach (var quest in QuestList.Keys.Where(a => a is DQRewardQ).Select(a =>  a as  DQRewardQ))
                 {
-                    Console.WriteLine($"woop quest");
                     if (quest.CurrentGoal == null)
                     {
                         log.Info($"Quest {quest.DBDataQuest.ID} has no currentgoal for player {Name}");
@@ -302,7 +298,6 @@ namespace DOL.GS
 
                         }
                     }
-                    Console.WriteLine($"Quesat has {quest.CurrentGoal.Triggers.Count} triggers");
                     /*
                     foreach (Trigger trigger in quest.CurrentGoal.Triggers)
                     {

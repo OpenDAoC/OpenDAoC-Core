@@ -370,23 +370,19 @@ namespace Blackthorn.GS
                 Error($"Failed to insert quest into db");
                 return null;
             }
-            Console.WriteLine($"Inserting stuff");
             List<DBRewardQuestStep> insertedSteps = GameServer.Database.SelectObjectsRaw<DBRewardQuestStep>($"QuestID = {insertedQuestId}");
             foreach (var step in steps)
             {
-                Console.WriteLine($"Inserting stuff 2");
                 foreach (DBTriggerXResults dbTriggerXResults in step.DBTriggerXResults)
                 {
                     dbTriggerXResults.Trigger.ObjectId = System.Guid.NewGuid().ToString();
                     DBRewardQuestStep newDbStep = insertedSteps.FirstOrDefault(a => a.Description == step.DBStep.Description);
                     dbTriggerXResults.Trigger.OwnerID = newDbStep.ID.ToString();
 
-                    Console.WriteLine($"Inserting stuff 3 " + dbTriggerXResults.Trigger.ObjectId);
                     GameServer.Database.AddObject(dbTriggerXResults.Trigger);
 
-                    Console.WriteLine($"Inserting stuff 4 " + dbTriggerXResults.Trigger.ObjectId);
                    // DBTrigger insertedTrigger = GameServer.Database.SelectObjectsRaw<DBTrigger>($"`Target` = '{GameServer.Database.Escape(step.DBTrigger.Target)}' order by LastTimeRowUpdated desc limit 1").FirstOrDefault();
-                    Console.WriteLine($"Inserting stuff 4 done");
+
                     foreach (var result in dbTriggerXResults.Results)
                     {
                         result.ObjectId = System.Guid.NewGuid().ToString();
@@ -397,7 +393,6 @@ namespace Blackthorn.GS
                         }
                         GameServer.Database.AddObject(result);
                     }
-                    Console.WriteLine($"Inserting stuff 5, added results");
 
                     Trigger trigger = new Trigger(dbTriggerXResults.Trigger, dbTriggerXResults.Results);
                     trigger.Load();
@@ -494,7 +489,6 @@ namespace Blackthorn.GS
             sql += $"'{GameServer.Database.Escape(dbQuest.Name)}', '{GameServer.Database.Escape(dbQuest.StartObjectID)}', '{GameServer.Database.Escape(dbQuest.Summary)}', '{GameServer.Database.Escape(dbQuest.StoryText)}',  '{GameServer.Database.Escape(dbQuest.AcceptText)}',";
             sql += $" {dbQuest.MaxCount}, {dbQuest.MinLevel}, {dbQuest.MaxLevel}, {dbQuest.RewardMoney}, {dbQuest.RewardXP}, {dbQuest.FinishType}, {(int)EQuestType.DynamicTimed}, now(), '{GameServer.Database.Escape(Newtonsoft.Json.JsonConvert.SerializeObject(dbQuest.Metadata))}', '{uuid}', {dbQuest.NumberOfOptionalRewards}";
             sql += ");";
-            Console.WriteLine(sql);
             Debug(sql);
             GameServer.Database.ExecuteNonQuery(sql);
             DBRewardQuest questInDb = GameServer.Database.SelectObject<DBRewardQuest>(DB.Column("UUID").IsEqualTo(uuid).And(DB.Column("StartObjectID").IsEqualTo(questGiver.ObjectId)));
