@@ -21,20 +21,22 @@ using System.Collections.Generic;
 using System.Text;
 using DOL.Database;
 using DOL.Events;
+using DOL.GS;
 using DOL.GS.Spells;
 
 namespace DOL.Events
 {
     public class LevelUpEventArgs : EventArgs
     {
-        public LevelUpEventArgs(int newLevel)
+        public LevelUpEventArgs(string characterName, int newLevel, eRealm realm)
         {
-            this.NewLevel = newLevel;
-        } 
-        public int NewLevel
-        {
-            get;
-            set;
+            CharacterName = characterName;
+            NewLevel = newLevel;
+            Realm = realm;
         }
+
+        public string CharacterName { get; }
+        public int NewLevel { get; }
+        public eRealm Realm { get; }
     }
 }

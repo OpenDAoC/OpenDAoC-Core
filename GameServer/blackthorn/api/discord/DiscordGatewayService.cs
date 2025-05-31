@@ -1,16 +1,22 @@
 ﻿using System;
 using System.Linq;
+using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks; 
 using Discord;
 using Discord.WebSocket;
 using DOL.Database;
+using DOL.Events;
 using DOL.GS.API;
 using DOL.GS.Commands;
 using DOL.GS.ServerProperties;
 using DOL.GS.Services;
 using JNogueira.Discord.Webhook.Client;
 using log4net;
+using log4net.Core;
+using static DOL.GS.Commands.HardcoreLadderCommandHandler;
+using System.Globalization;
+using System.Collections.Generic;
 
 namespace DOL.GS
 {
@@ -26,6 +32,8 @@ namespace DOL.GS
         private static DiscordSocketClient _client;
         private static bool _isInitialized = false;
         private static CancellationTokenSource _cancellationTokenSource;
+        private static readonly HashSet<string> _processedDragonKills = new HashSet<string>();
+        private static readonly object _lockObject = new object();
 
         /// <summary>
         /// Initializes the Discord Gateway service
@@ -65,10 +73,166 @@ namespace DOL.GS
 
                 _isInitialized = true;
                 log.Info("Discord Gateway service initialized successfully");
+
+                GameEventMgr.AddHandler(GamePlayerEvent.LevelUp, new DOLEventHandler(OnPlayerLevelUp));
+                GameEventMgr.AddHandler(GameLivingEvent.EnemyKilled, new DOLEventHandler(OnDragonKilled));
             }
             catch (Exception ex)
             {
                 log.Error($"Error initializing Discord Gateway service: {ex.Message}", ex);
+            }
+        }
+
+        /// <summary>
+        /// Handles player level up event
+        /// </summary>
+        private static async void OnPlayerLevelUp(DOLEvent e, object sender, EventArgs args)
+        {
+            try
+            {
+                if (sender is GamePlayer player)
+                {               
+                    var levelUpArgs = new LevelUpEventArgs(player.Name, player.Level, player.Realm);
+                    var service = new DiscordGatewayService();
+
+                    if (player.Level % 5 == 0)
+                    {
+                        await service.NotifyLevelUp(levelUpArgs);
+                    } 
+                }
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Error handling level up event: {ex.Message}", ex);
+            }
+        }
+
+        /// <summary>
+        /// Notifies Discord about a player level up
+        /// </summary>
+        public async Task NotifyLevelUp(LevelUpEventArgs e)
+        {
+            if (!_isInitialized || _client == null)
+                return;
+
+            string channelID = Properties.DISCORD_SERVER_ACTIVITY_CHANNEL_ID;
+
+            if (string.IsNullOrEmpty(channelID.ToString()))
+            {
+                log.Error("Discord activity channel ID not configured");
+                return;
+            }
+            if (!ulong.TryParse(channelID, out ulong channelIdUlong))
+            {
+                log.Error("Discord activity channel ID is not a valid ulong: " + channelID);
+                return;
+            }
+
+            var channel = _client.GetChannel(channelIdUlong) as SocketTextChannel;
+            if (channel != null)
+            {
+                var (realmName, realmColor) = GetRealmNameAndColor((int)e.Realm);
+                
+                string realmEmoji = (int)e.Realm switch
+                {
+                    1 => "<:albioncup:1377732303178170508>", 
+                    2 => "<:midgardhammer:1377732301571489963>",
+                    3 => "<:hiberniatree:1377732300137300018>",
+                    _ => "<:blackthorn:1141337207077093446>"
+                };
+
+                var embed = new EmbedBuilder()
+                        .WithTitle($"{realmEmoji} Level Up {realmEmoji}")
+                        .WithThumbnailUrl("https://cdn.discordapp.com/attachments/1121162211453317181/1373389489967206481/Round_background_Tree.png?ex=68322522&is=6830d3a2&hm=86e7bfc8db0c3baf83b65c6d88f40e945f1c0e48ba804b73825951e0e250a697&")
+                        .WithColor(realmColor)
+                        .AddField("\u200B", $"**{e.CharacterName}** has reached Level {e.NewLevel}.", false)
+                        .Build();
+
+                await channel.SendMessageAsync(embed: embed);
+            }
+        }
+
+        private static async void OnDragonKilled(DOLEvent e, object sender, EventArgs args)
+        {
+            try 
+            {
+                if (args is EnemyKilledEventArgs killArgs && killArgs.Target is GameEpicBoss dragon)
+                {
+                    if (dragon is AlbGolestandt || dragon is HibCuuldurach || dragon is MidGjalpinulva)
+                    {
+                        string dragonId = dragon.InternalID;
+                        
+                        bool isNewKill;
+                        lock (_lockObject)
+                        {
+                            isNewKill = _processedDragonKills.Add(dragonId);
+                        }
+
+                        if (isNewKill)
+                        {
+                            var service = new DiscordGatewayService();
+                            GamePlayer killer = sender as GamePlayer;
+                            if (killer != null)
+                            {
+                                await service.NotifyDragonKill(dragon, killer);
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Error in OnDragonKilled: {ex.Message}", ex);
+            }
+        }
+
+        /// <summary>
+        /// Notifies Discord about a dragon kill event
+        /// </summary>
+        /// <param name="dragon">The dragon that was killed</param>
+        /// <param name="killer">The player who killed the dragon</param>
+        public async Task NotifyDragonKill(GameEpicBoss dragon, GamePlayer killer)
+        {
+            if (!_isInitialized || _client == null)
+                return;
+
+            string channelID = Properties.DISCORD_SERVER_ACTIVITY_CHANNEL_ID;
+            if (string.IsNullOrEmpty(channelID.ToString()))
+            {
+                log.Error("Discord activity channel ID not configured");
+                return;
+            }
+            if (!ulong.TryParse(channelID, out ulong channelIdUlong))
+            {
+                log.Error("Discord activity channel ID is not a valid ulong: " + channelID);
+                return;
+            }
+
+            var channel = _client.GetChannel(channelIdUlong) as SocketTextChannel;
+            if (channel != null)
+            {
+                var (realmName, realmColor) = GetRealmNameAndColor((int)killer.Realm);
+                
+                int numPlayers = dragon.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE).Count;
+                var timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+
+                string thumbnailUrl = realmName switch
+                {
+                    "Hibernia" => "https://media.discordapp.net/attachments/1375210791082655804/1377746775615737959/hibernia_tree.webp?ex=683a162c&is=6838c4ac&hm=5056607faedf1cf714cdf3780fd890b0c764be8d4c2cab5940dc10889eb6cda6&=&format=webp",
+                    "Albion" => "https://media.discordapp.net/attachments/1375210791082655804/1377746776202678403/albion_cup.webp?ex=683a162c&is=6838c4ac&hm=c36ad7c6133326068f1ff06ff45ebbdc66b0d88c44772c331570867c517878a0&=&format=webp",
+                    "Midgard" => "https://media.discordapp.net/attachments/1375210791082655804/1377746775976444035/midgard_hammer.webp?ex=683a162c&is=6838c4ac&hm=4ff08b8f475e6b454e83ca07c9e8ce571138864e572dfa868eb8fecadfb09a0f&=&format=webp",
+                    _ => "https://cdn.discordapp.com/attachments/1121162211453317181/1373389489967206481/Round_background_Tree.png"
+                };
+
+                var embed = new EmbedBuilder()
+                    .WithTitle($":dragon: Epic Dragon Slain :dragon:")
+                    .WithThumbnailUrl(thumbnailUrl)
+                    .WithColor(realmColor)
+                    .AddField("\u200B", $"**{dragon.Name}** has been slain by a force of **{numPlayers} warriors** from {realmName}!\n"+
+                            $"\n<t:{timestamp}:F>", false)
+                    .Build();
+
+                await channel.SendMessageAsync(embed: embed);
             }
         }
 
@@ -88,6 +252,9 @@ namespace DOL.GS
                 _client.Dispose();
                 _isInitialized = false;
                 log.Info("Discord Gateway service shut down successfully");
+
+                GameEventMgr.RemoveHandler(GamePlayerEvent.LevelUp, new DOLEventHandler(OnPlayerLevelUp));
+                GameEventMgr.RemoveHandler(GameLivingEvent.EnemyKilled, new DOLEventHandler(OnDragonKilled));
             }
             catch (Exception ex)
             {
@@ -135,6 +302,8 @@ namespace DOL.GS
         /// </summary>
         private static async Task MessageReceivedAsync(SocketMessage message)
         {
+            var timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+
             try
             {
                 // Ignore messages from bots (including our own bot)
@@ -173,6 +342,28 @@ namespace DOL.GS
                     await ProcessDiscordLinkMessage(userId, username, content);
                     // Delete the message to keep the channel clean
                     await message.DeleteAsync();
+                    return;
+                }
+
+                if (content.Equals("!online", StringComparison.OrdinalIgnoreCase) || content.Equals("!serverinfo", StringComparison.OrdinalIgnoreCase))
+                {
+                    int total = ClientService.ClientCount;
+                    int albion = ClientService.GetPlayersOfRealm(eRealm.Albion).Count;
+                    int midgard = ClientService.GetPlayersOfRealm(eRealm.Midgard).Count;
+                    int hibernia = ClientService.GetPlayersOfRealm(eRealm.Hibernia).Count;
+
+                    var embed = new EmbedBuilder()
+                        .WithTitle("Server Status")
+                        .WithThumbnailUrl("https://cdn.discordapp.com/attachments/1121162211453317181/1373389489967206481/Round_background_Tree.png?ex=68322522&is=6830d3a2&hm=86e7bfc8db0c3baf83b65c6d88f40e945f1c0e48ba804b73825951e0e250a697&")
+                        .WithColor(Color.Gold)
+                        .AddField("Online Players", $"Total Players: {total}", false)
+                        .AddField("Realm Distribution", $"<:albioncup:1377732303178170508> Albion: {albion}\n"+
+                        $"<:midgardhammer:1377732301571489963> Midgard: {midgard}\n"+
+                        $"<:hiberniatree:1377732300137300018> Hibernia: {hibernia}", false)
+                        .AddField("\u200B", $"Last Updated: <t:{timestamp}:F>", true)
+                        .Build();
+
+                    await message.Channel.SendMessageAsync(embed: embed);
                     return;
                 }
 
