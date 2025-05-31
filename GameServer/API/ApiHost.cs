@@ -104,7 +104,7 @@ namespace DOL.GS.API
                 options.ExcludedPaths.Add("/admin");
 
                 // Configure endpoint-specific limits
-                options.EndpointLimits["/map/request-dynamic"] = new EndpointRateLimit(30, 60); // 30 requests per minute
+                options.EndpointLimits["/map/request-dynamic"] = new EndpointRateLimit(60, 60); // 30 requests per minute
                 options.EndpointLimits["/market"] = new EndpointRateLimit(30, 60); // 30 requests per minute
                 options.EndpointLimits["/searchmarket"] = new EndpointRateLimit(10, 30); // 10 requests per 30 seconds
                 options.EndpointLimits["/delveItem"] = new EndpointRateLimit(20, 30); // 20 requests per 30 seconds
