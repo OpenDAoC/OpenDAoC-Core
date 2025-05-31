@@ -11654,6 +11654,31 @@ namespace DOL.GS
                     else if (dataQuest.Count > 0)
                         _questListFinished.Add(dataQuest);
                 }
+
+                // Reward data driven quests for this player 
+                //todo: greatlyh optimise this
+                var dqRewardQ = DOLDB<CharacterXRewardQuest>.SelectObjects(DB.Column(nameof(CharacterXRewardQuest.Character_ID)).IsEqualTo(QuestPlayerID));
+                foreach (CharacterXRewardQuest quest in dqRewardQ)
+                {
+                    DBRewardQuest dbDQRQ = GameServer.Database.FindObjectByKey<DBRewardQuest>(quest.DataQuestID);
+                    if (dbDQRQ != null)
+                    {
+                        List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == dbDQRQ.ID).ToList();
+                        DQRewardQ dqrq = new DQRewardQ(this, steps, null, dbDQRQ, quest);
+
+                        if (quest.Step > 0)
+                        {
+                            if (!AvailableQuestIndexes.TryDequeue(out byte index))
+                                index = (byte)QuestList.Count;
+
+                            QuestList.TryAdd((AbstractQuest)dqrq, index);
+                        }
+                        else if (quest.Count > 0)
+                        {
+                            _questListFinished.Add((AbstractQuest)dqrq);
+                        }
+                    }
+                }
             }
 
             void HandleTasks(IList<DbTask> tasks)
