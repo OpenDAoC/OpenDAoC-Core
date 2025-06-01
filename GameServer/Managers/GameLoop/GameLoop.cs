@@ -81,9 +81,14 @@ namespace DOL.GS
             return _gameLoopStats.GetAverageTicks(GameLoopTime);
         }
 
-        public static void Work(int count, Action<int> action)
+        public static void ExecuteWork(int count, Action<int> action)
         {
-            _threadPool.Work(count, action);
+            _threadPool.ExecuteWork(count, action);
+        }
+
+        public static T GetForTick<T>(PooledObjectKey poolKey, Action<T> initializer) where T : IPooledObject<T>, new()
+        {
+            return _threadPool.GetForTick(poolKey, initializer);
         }
 
         private static void Run()
@@ -133,6 +138,8 @@ namespace DOL.GS
             static void TickServices()
             {
                 ECS.Debug.Diagnostics.StartPerfCounter(THREAD_NAME);
+
+                GameLoopService.BeginTick();
                 TimerService.Tick();
                 ClientService.BeginTick();
                 NpcService.Tick();
@@ -152,7 +159,9 @@ namespace DOL.GS
                 //DailyQuestService.Tick();
                 //WeeklyQuestService.Tick();
                 BountyService.Tick();
+                GameLoopService.EndTick();
                 _threadPool.PrepareForNextTick();
+
                 ECS.Debug.Diagnostics.Tick();
                 CurrentServiceTick = string.Empty;
                 ECS.Debug.Diagnostics.StopPerfCounter(THREAD_NAME);
@@ -183,11 +192,6 @@ namespace DOL.GS
                 GameLoopTime = (long) Math.Round(gameLoopTime);
                 _gameLoopStats.RecordTick(gameLoopTime);
             }
-        }
-
-        public static T Rent<T>(PooledObjectKey poolKey, Action<T> initializer) where T : IPooledObject<T>, new()
-        {
-            return _threadPool.Rent(poolKey, initializer);
         }
 
         private static void UpdateBusyWaitThreshold()

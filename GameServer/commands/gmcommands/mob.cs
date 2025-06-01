@@ -1630,6 +1630,13 @@ namespace DOL.GS.Commands
                 }
 
                 client.Out.SendMessage(targetMob.DQRewardQList.Count + " DQRewardsQs loaded for this mob.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				string questsStr = "";
+				foreach (var quest in targetMob.DQRewardQList)
+				{
+					questsStr += $"({quest.Level}-{quest.MaxLevel}) {quest.Name}\n";
+
+                }
+                client.Out.SendMessage(questsStr, eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
 			catch (Exception ex)
 			{

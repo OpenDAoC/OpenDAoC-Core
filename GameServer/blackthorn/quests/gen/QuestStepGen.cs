@@ -8,6 +8,15 @@ using System.Threading.Tasks;
 
 namespace Blackthorn.GS
 {
+    public class DBTriggerXResults
+    {
+        public DBTrigger Trigger
+        {
+            get;
+            set;
+        }
+        public List<DBTriggerResult> Results { get; set; }
+    }
     public class QuestStepGen
     {
         public EPlayerAction ActionType
@@ -31,16 +40,11 @@ namespace Blackthorn.GS
             get;
             set;
         }
-        public DBTrigger DBTrigger
+        public List<DBTriggerXResults> DBTriggerXResults
         {
             get;
             set;
-        }
-        public List<DBTriggerResult> DBTriggerResults
-        {
-            get;
-            set;
-        }
+        } = new List<DBTriggerXResults>();
         public double ExpMult
         {
             get;
@@ -64,9 +68,10 @@ namespace Blackthorn.GS
         {
             Console.WriteLine(msg);
         }
-        public virtual DBRewardQuestStep Generate(List<QuestStepGen> currentSteps, List<DbMob> potentialStepEnemies)
+        public virtual DBRewardQuestStep Generate(List<QuestStepGen> currentSteps, List<DbMob> potentialStepEnemies, List<DbMob> regionPotentialGiversNPCs)
         {
             return null;
         }
+
     }
 }

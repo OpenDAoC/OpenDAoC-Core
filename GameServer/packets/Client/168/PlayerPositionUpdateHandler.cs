@@ -1015,13 +1015,13 @@ namespace DOL.GS.PacketHandler.Client.v168
 
                 GSUDPPacketOut CreateOutPak1127()
                 {
-                    GSUDPPacketOut outPak = GSUDPPacketOut.Rent(p => p.Init(AbstractPacketLib.GetPacketCode(eServerPackets.PlayerPosition)));
+                    GSUDPPacketOut outPak = GSUDPPacketOut.GetForTick(p => p.Init(AbstractPacketLib.GetPacketCode(eServerPackets.PlayerPosition)));
                     outPak.WriteFloatLowEndian(player.X);
                     outPak.WriteFloatLowEndian(player.Y);
                     outPak.WriteFloatLowEndian(player.Z);
                     outPak.WriteFloatLowEndian(player.CurrentSpeed);
                     outPak.WriteFloatLowEndian(player.FallSpeed);
-                    outPak.WriteShort((ushort) client.SessionID);
+                    outPak.WriteShort(client.SessionID);
                     outPak.WriteShort((ushort) player.ObjectID);
                     outPak.WriteShort(player.CurrentZone.ID);
                     outPak.WriteByte((byte) stateFlags);
@@ -1040,13 +1040,13 @@ namespace DOL.GS.PacketHandler.Client.v168
 
                 GSUDPPacketOut CreateOutPak1124()
                 {
-                    GSUDPPacketOut outPak = GSUDPPacketOut.Rent(p => p.Init(AbstractPacketLib.GetPacketCode(eServerPackets.PlayerPosition)));
+                    GSUDPPacketOut outPak = GSUDPPacketOut.GetForTick(p => p.Init(AbstractPacketLib.GetPacketCode(eServerPackets.PlayerPosition)));
                     outPak.WriteFloatLowEndian(player.X);
                     outPak.WriteFloatLowEndian(player.Y);
                     outPak.WriteFloatLowEndian(player.Z);
                     outPak.WriteFloatLowEndian(player.CurrentSpeed);
                     outPak.WriteFloatLowEndian(player.FallSpeed);
-                    outPak.WriteShort((ushort) client.SessionID);
+                    outPak.WriteShort(client.SessionID);
                     outPak.WriteShort(player.CurrentZone.ID);
                     outPak.WriteByte((byte) stateFlags);
                     outPak.WriteByte(0);
@@ -1063,8 +1063,8 @@ namespace DOL.GS.PacketHandler.Client.v168
 
                 GSUDPPacketOut CreateOutPak1112()
                 {
-                    GSUDPPacketOut outPak = GSUDPPacketOut.Rent(p => p.Init(AbstractPacketLib.GetPacketCode(eServerPackets.PlayerPosition)));
-                    outPak.WriteShort((ushort) client.SessionID);
+                    GSUDPPacketOut outPak = GSUDPPacketOut.GetForTick(p => p.Init(AbstractPacketLib.GetPacketCode(eServerPackets.PlayerPosition)));
+                    outPak.WriteShort(client.SessionID);
                     outPak.WriteShort((ushort) (player.CurrentSpeed & 0x1FF));
                     outPak.WriteShort((ushort) player.Z);
                     ushort xOffset = (ushort) (player.X - (player.CurrentZone?.XOffset ?? 0));
@@ -1085,8 +1085,8 @@ namespace DOL.GS.PacketHandler.Client.v168
 
                 GSUDPPacketOut CreateOutPak190()
                 {
-                    GSUDPPacketOut outPak = GSUDPPacketOut.Rent(p => p.Init(AbstractPacketLib.GetPacketCode(eServerPackets.PlayerPosition)));
-                    outPak.WriteShort((ushort) client.SessionID);
+                    GSUDPPacketOut outPak = GSUDPPacketOut.GetForTick(p => p.Init(AbstractPacketLib.GetPacketCode(eServerPackets.PlayerPosition)));
+                    outPak.WriteShort(client.SessionID);
                     outPak.WriteShort((ushort) (player.CurrentSpeed & 0x1FF));
                     outPak.WriteShort((ushort) player.Z);
                     ushort xOffset = (ushort) (player.X - (player.CurrentZone?.XOffset ?? 0));
@@ -1110,10 +1110,10 @@ namespace DOL.GS.PacketHandler.Client.v168
             static void BroadcastPositionPre1124(GameClient client)
             {
                 GamePlayer player = client.Player;
-                GSUDPPacketOut outpak = GSUDPPacketOut.Rent(p => p.Init(AbstractPacketLib.GetPacketCode(eServerPackets.PlayerPosition)));
+                GSUDPPacketOut outpak = GSUDPPacketOut.GetForTick(p => p.Init(AbstractPacketLib.GetPacketCode(eServerPackets.PlayerPosition)));
                 byte healthByte = GetHealthByte(player);
                 ushort seatPosition = GetSeatPosition(player);
-                outpak.WriteShort((ushort) client.SessionID);
+                outpak.WriteShort(client.SessionID);
 
                 if (player.Steed != null && player.Steed.ObjectState is GameObject.eObjectState.Active)
                     outpak.WriteShort(0x1800);
@@ -1185,24 +1185,24 @@ namespace DOL.GS.PacketHandler.Client.v168
                 outpak.WriteByte(player.EndurancePercent);
                 byte[] outpakArr = outpak.ToArray();
 
-                GSUDPPacketOut outpak190 = GSUDPPacketOut.Rent(p => p.Init(AbstractPacketLib.GetPacketCode(eServerPackets.PlayerPosition)));
+                GSUDPPacketOut outpak190 = GSUDPPacketOut.GetForTick(p => p.Init(AbstractPacketLib.GetPacketCode(eServerPackets.PlayerPosition)));
                 outpak190.Write(outpakArr, 5, outpakArr.Length - 5);
                 outpak190.FillString(player.CharacterClass.Name, 32);
                 outpak190.WriteByte((byte)(player.RPFlag ? 1 : 0)); // roleplay flag, if == 1, show name (RP) with gray color
                 outpak190.WriteByte(0); // send last byte for 190+ packets
 
-                GSUDPPacketOut outpak1112 = GSUDPPacketOut.Rent(p => p.Init(AbstractPacketLib.GetPacketCode(eServerPackets.PlayerPosition)));
+                GSUDPPacketOut outpak1112 = GSUDPPacketOut.GetForTick(p => p.Init(AbstractPacketLib.GetPacketCode(eServerPackets.PlayerPosition)));
                 outpak1112.Write(outpakArr, 5, outpakArr.Length - 5);
                 outpak1112.WriteByte((byte) (player.RPFlag ? 1 : 0));
                 outpak1112.WriteByte(0); //outpak1112.WriteByte((con168.Length == 22) ? con168[21] : (byte)0);
 
-                GSUDPPacketOut outpak1124 = GSUDPPacketOut.Rent(p => p.Init(AbstractPacketLib.GetPacketCode(eServerPackets.PlayerPosition)));
+                GSUDPPacketOut outpak1124 = GSUDPPacketOut.GetForTick(p => p.Init(AbstractPacketLib.GetPacketCode(eServerPackets.PlayerPosition)));
                 outpak1124.WriteFloatLowEndian(player.X);
                 outpak1124.WriteFloatLowEndian(player.Y);
                 outpak1124.WriteFloatLowEndian(player.Z);
                 outpak1124.WriteFloatLowEndian(player.CurrentSpeed);
                 outpak1124.WriteFloatLowEndian(player.FallSpeed);
-                outpak1124.WriteShort((ushort) client.SessionID);
+                outpak1124.WriteShort(client.SessionID);
                 outpak1124.WriteShort(player.CurrentZone.ID);
                 outpak1124.WriteShort(0); // Missing.
                 outpak1124.WriteShort(seatPosition); // fall damage flag coming in, steed seat position going out

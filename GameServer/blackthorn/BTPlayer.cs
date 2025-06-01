@@ -25,6 +25,7 @@ using DOL.GS.Commands;
 using DOL.GS.Scripts.discord;
 using System.Text.RegularExpressions;
 using Blackthorn.GS;
+using System.Threading.Tasks;
 
 namespace DOL.GS
 {
@@ -70,8 +71,14 @@ namespace DOL.GS
         [StringValue("UseItem")]
         UseItem = 12,
 
-        [StringValue("WhisperToLiving")]
-        WhisperToLiving = 13,
+        [StringValue("WhisperToNPC")]
+        WhisperToNPC = 13,
+
+        [StringValue("GiveItemToNPC")]
+        GiveItemToNPC = 14,
+
+        [StringValue("GiveItemToNPCAutoDestroy")]
+        GiveItemToNPCAutoDestroy = 15,
     }
     public enum BTPlayerType : int
     {
@@ -212,9 +219,34 @@ namespace DOL.GS
             }
         };
         public List<BTUIMapMarker> GetMapMarkers()
-        {
+        { 
             List<BTUIMapMarker> markers = new List<BTUIMapMarker>();
+            List<BTUIMapMarker> regionMarkers = BTCache.GetOrUpdate<List<BTUIMapMarker>>($"1region_markers_{CurrentRegionID}", () =>
+            {
+                var tea = WorldMgr.GetNPCsByType(typeof(NPCArea_TownInfluence), this.CurrentRegionID);
+                return WorldMgr.GetNPCsByType(typeof(NPCArea_TownInfluence), this.CurrentRegionID).Select(npc =>
+                {
+                    return new BTUIMapMarker()
+                    {
+                        id = $"town_{npc.Name}",
+                        name = npc.Name,
+                        type = EMapMarkerType.Town.GetStringValue(),
+                        x = npc.X - (npc.CurrentZone.XOffset),
+                        y = npc.Y - (npc.CurrentZone.YOffset),
+                        z = npc.Z,
+                        zoneId = npc.CurrentZone.ID,
+                        metadata = new
+                        {
+                            townInfluence = 0
+                        }
+                    };
+                }).ToList();
+
+            }, 5);
+
+
             markers.AddRange(STATIC_MARKERS);
+            markers.AddRange(regionMarkers);
 
             // Data driven reward quests 
             lock (_dataQuestsLock)
@@ -253,7 +285,6 @@ namespace DOL.GS
                 //current quests
                 foreach (var quest in QuestList.Keys.Where(a => a is DQRewardQ).Select(a =>  a as  DQRewardQ))
                 {
-                    Console.WriteLine($"woop quest");
                     if (quest.CurrentGoal == null)
                     {
                         log.Info($"Quest {quest.DBDataQuest.ID} has no currentgoal for player {Name}");
@@ -267,7 +298,6 @@ namespace DOL.GS
 
                         }
                     }
-                    Console.WriteLine($"Quesat has {quest.CurrentGoal.Triggers.Count} triggers");
                     /*
                     foreach (Trigger trigger in quest.CurrentGoal.Triggers)
                     {
@@ -387,9 +417,9 @@ namespace DOL.GS
 
         public List<int> CurrentQuestStepIDs { get; set; } = new();
 
-        public void OnDoAction(EPlayerAction action, EventArgs eventArgs)
-        {
-            if (TriggerManager.Triggers == null) return;
+        public bool OnDoAction(EPlayerAction action, EventArgs eventArgs)
+        { 
+            if (TriggerManager.Triggers == null) return false;
 
             //List<int> questIds = QuestList.Keys.Where(a => a is DQRewardQ).Select(a => (a as DQRewardQ).ID).ToList();
             //List<int> questStepIds = QuestList.Keys.Where(a => a is DQRewardQ).SelectMany(a => (a as DQRewardQ).Goals.Select(a => a.DBStepID)).ToList();
@@ -403,13 +433,26 @@ namespace DOL.GS
             List<Trigger> triggers = TriggerManager.GetTriggers(ETriggerOwnerType.AllPlayers, action);
             triggers.AddRange(TriggerManager.GetTriggers(ETriggerOwnerType.QuestStep, action).Where(a => CurrentQuestStepIDs.Contains(a.OwnerIDInt)));
 
-            Console.WriteLine($"{action.GetStringValue()} has {triggers.Count} triggers to doo");
-            foreach (Trigger trigger in triggers)
+            if (eventArgs is ReceiveItemEventArgs re)
             {
-              //  if (trigger.DBTrigger.ObjectId != "455ba920-efa7-40e9-94ab-db7fc8eb9577") continue;
-               trigger.TryTrigger(this, eventArgs); 
+                Console.WriteLine($"InternalID: {re?.Target?.InternalID}");
+                Console.WriteLine($"Item_Idnb: {re?.Item.Id_nb}");
             }
 
+            Console.WriteLine($"{action.GetStringValue()} has {triggers.Count} triggers to doo steps: " + string.Join(',', CurrentQuestStepIDs));
+            bool anyTriggered = false;
+            foreach (Trigger trigger in triggers)
+            {
+                Console.WriteLine(trigger.DBTrigger.CustomActionPredicate);
+              //  if (trigger.DBTrigger.ObjectId != "455ba920-efa7-40e9-94ab-db7fc8eb9577") continue;
+               bool result = trigger.TryTrigger(this, eventArgs); 
+                if (result)
+                {
+                    anyTriggered = true;
+                }
+            }
+
+            /*
             //All of the below has been replaced w/ triggers
             switch (action)
             {
@@ -443,13 +486,8 @@ namespace DOL.GS
                 case EPlayerAction.LevelUp:
                     OnLevelUpEvent?.Invoke(this, eventArgs as LevelUpEventArgs);
                     break;
-            }
-        }
-
-        public override void LoadQuests()
-        {
-            base.LoadQuests();
-            OnQuestsChanged();
+            }*/
+            return anyTriggered;
         }
 
         public override void UseSlot(int slot, int type)
@@ -550,7 +588,7 @@ namespace DOL.GS
                 log.Error($"Dynamic quests can't find questId: {questId}");
                 return;
             }
-            CharacterXRewardQuest charQuest = DQRewardQ.GetCharacterQuest(this, questId, true);
+            DbCharacterXRewardQuest charQuest = DQRewardQ.GetCharacterQuest(this, questId, true);
             List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == questId).ToList();
             Console.WriteLine($"Accepted quest, has {steps.Count} steps for quest ID {questId}");
             DQRewardQ dq = new DQRewardQ(this, steps, null, dbQuest, charQuest);
@@ -572,7 +610,7 @@ namespace DOL.GS
         public void OnQuestsChanged()
         {
            // this.CurrentQuestStepIDs = QuestList.Keys.Where(a => a is DQRewardQ).SelectMany(a => (a as DQRewardQ).Goals.Select(a => a.DBStepID)).ToList();
-            this.CurrentQuestStepIDs = QuestList.Keys.Where(a => a is DQRewardQ).Select(a => (a as DQRewardQ).CurrentGoal.DBStepID).ToList();
+            this.CurrentQuestStepIDs = QuestList.Keys.Where(a => a is DQRewardQ q && q.CurrentGoal != null).Select(a => (a as DQRewardQ).CurrentGoal.DBStepID).ToList();
 
             this.WebSocket?.SendRefetchQuests();
 
@@ -848,6 +886,78 @@ namespace DOL.GS
             }
         }
 
+        private IList<DBPlayerEntityInfluence> m_entityInfluences;
+        public IList<DBPlayerEntityInfluence> EntityInfluences
+        {
+            get
+            {
+                if (m_entityInfluences == null)
+                {
+                    m_entityInfluences = GameServer.Database.SelectObjects<DBPlayerEntityInfluence>(DB.Column("PlayerID").IsEqualTo(InternalID)).ToList() ?? [];
+                }
+                return m_entityInfluences;
+            }
+            set
+            {
+                m_entityInfluences = value;
+            }
+        }
+        
+        /// <summary>
+        /// Gets the influence value for a specific entity
+        /// </summary>
+        /// <param name="entityName">The name of the entity</param>
+        /// <returns>The influence value, or 0 if not found</returns>
+        public int GetEntityInfluence(string entityName)
+        {
+            var influence = EntityInfluences.FirstOrDefault(i => i.EntityName == entityName);
+            return influence?.Value ?? 0;
+        }
+        
+        /// <summary>
+        /// Sets the influence value for a specific entity
+        /// </summary>
+        /// <param name="entityName">The name of the entity</param>
+        /// <param name="value">The influence value to set</param>
+        public void SetEntityInfluence(string entityName, int value)
+        {
+            var influence = EntityInfluences.FirstOrDefault(i => i.EntityName == entityName);
+            
+            if (influence == null)
+            {
+                influence = new DBPlayerEntityInfluence
+                {
+                    PlayerID = InternalID,
+                    EntityName = entityName,
+                    Value = value,
+                    CreatedAt = DateTime.Now
+                };
+                
+                EntityInfluences.Add(influence);
+                GameServer.Database.AddObject(influence);
+            }
+            else
+            {
+                influence.Value = value;
+                influence.Dirty = true;
+                GameServer.Database.SaveObject(influence);
+            }
+        }
+        
+        /// <summary>
+        /// Modifies the influence value for a specific entity by adding the specified amount
+        /// </summary>
+        /// <param name="entityName">The name of the entity</param>
+        /// <param name="amount">The amount to add (can be negative to decrease)</param>
+        /// <returns>The new influence value</returns>
+        public int IncreaseEntityInfluence(string entityName, int amount)
+        {
+            int currentValue = GetEntityInfluence(entityName);
+            int newValue = currentValue + amount;
+            SetEntityInfluence(entityName, newValue);
+            return newValue;
+        }
+
         private IList<DBSpec> _specs;
         public IList<DBSpec> Specs {
             get
@@ -1087,19 +1197,23 @@ namespace DOL.GS
         public List<Spell> SpellMacros = new List<Spell>();
         public MacroSpecialization MacroSpecialization = null;
         public List<DBCharacterXRealmHonorSkill> RealmHonorSkills = new List<DBCharacterXRealmHonorSkill>();
-        public override void LoadFromDatabase(DataObject obj)
+ 
+        public override async Task LoadFromDatabaseAsync(DataObject obj)
         {
-            base.LoadFromDatabase(obj);
 
+            await base.LoadFromDatabaseAsync(obj);
+
+            OnQuestsChanged();
+            /*
             Macros = GameServer.Database.SelectObjects<DBMacro>(DB.Column("PlayerID").IsEqualTo(ObjectId)).ToList();
             Console.WriteLine($"Loaded {Macros.Count} macros for {ObjectId}");
             LoadMacroData();
 
             RealmHonorSkills = GameServer.Database.SelectObjects<DBCharacterXRealmHonorSkill>(DB.Column("Character_ID").IsEqualTo(ObjectID)).ToList();
-
+            */
             ExploreList = GameServer.Database.SelectObjects<DBPlayerExplored>(DB.Column("PlayerID").IsEqualTo(this.DBCharacter.ObjectId)).Select(a => a.EntityID).ToList();
 
-        }
+        } 
         public int GetRealmHonorSkillTier(ERealmHonorSkills skill)
         {
             var realmHonorSkill = RealmHonorSkills.Where(a => a.Type == (int)skill).FirstOrDefault();

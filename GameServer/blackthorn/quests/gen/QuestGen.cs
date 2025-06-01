@@ -1,4 +1,4 @@
-﻿using DOL.Database;
+using DOL.Database;
 using DOL.GS;
 using DOL.GS.Quests;
 using DOL.GS.Scripts.discord;
@@ -82,23 +82,131 @@ namespace Blackthorn.GS
             stepCount = 2;
             List<QuestStepGen> steps = new();
             double expMult = 0;
-            for (int i = 0; i < stepCount; i++)
+            
+            // Randomly decide between a kill quest, delivery quest, or kill-loot-return quest
+            int questTypeRoll = Util.Random(1, 100);
+            bool isDeliveryQuest = questTypeRoll <= 40; // 40% chance for delivery quest
+            bool isKillLootReturnQuest = questTypeRoll > 40 && questTypeRoll <= 70; // 30% chance for kill-loot-return quest
+            /*
+            if (isDeliveryQuest)
             {
-                QuestStepGen_KillMob killMobStep = new QuestStepGen_KillMob(this);
-                DBRewardQuestStep dbStep = killMobStep.Generate(steps, potentialStepEnemies);
-                if (dbStep == null)
+                // Generate a delivery quest with 2 steps
+                QuestStepGen_DeliverItem deliveryStep = new QuestStepGen_DeliverItem(this);
+                DBRewardQuestStep firstStep = deliveryStep.Generate(steps, potentialStepEnemies, regionPotentialGiversNPCs);
+                if (firstStep == null)
                 {
-                    break;
+                    // Fall back to kill quest if delivery quest generation fails
+                    isDeliveryQuest = false;
                 }
-              //  this.AllDbSteps.Add(dbStep);
-                expMult += killMobStep.ExpMult;
-                steps.Add(killMobStep);
+                else
+                {
+                    // Add the first step
+                    steps.Add(deliveryStep);
+                    expMult += 1.5; // Delivery quests give slightly more experience
+                    
+                    // Generate and add the second step
+                    DBRewardQuestStep secondStep = deliveryStep.GenerateSecondStep();
+                    if (secondStep == null)
+                    {
+                        Error("Failed to generate second step of delivery quest");
+                        return null;
+                    }
+                    
+                    // Create a new QuestStepGen for the second step
+                    QuestStepGen secondStepGen = new QuestStepGen(this)
+                    {
+                        ActionType = EPlayerAction.GiveItemToNPC,
+                        DBStep = secondStep,
+                        DBTrigger = deliveryStep.DBTrigger,
+                        DBTriggerResults = deliveryStep.DBTriggerResults
+                    };
+                    
+                    steps.Add(secondStepGen);
+                    expMult += 1.5;
+                }
             }
+            */
+            // If it's a kill-loot-return quest
+            /*
+            if (isKillLootReturnQuest)
+            {
+                QuestStepGen_KillLootReturn killLootReturnQuest = new QuestStepGen_KillLootReturn(this);
+                DBRewardQuestStep firstStep = killLootReturnQuest.Generate(steps, potentialStepEnemies, regionPotentialGiversNPCs);
+                if (firstStep == null)
+                {
+                    // Fall back to kill quest if kill-loot-return quest generation fails
+                    isKillLootReturnQuest = false;
+                }
+                else
+                {
+                    // Add the first step - Kill the monster
+                    steps.Add(killLootReturnQuest);
+                    expMult += 1.5;
+                    
+                    // Generate and add the second step - Loot the skull
+                    DBRewardQuestStep secondStep = killLootReturnQuest.GenerateSecondStep();
+                    if (secondStep == null)
+                    {
+                        Error("Failed to generate second step of kill-loot-return quest");
+                        return null;
+                    }
+                    
+                    // Create a new QuestStepGen for the second step
+                    QuestStepGen secondStepGen = new QuestStepGen(this)
+                    {
+                        ActionType = EPlayerAction.UseItem,
+                        DBStep = secondStep,
+                        DBTrigger = killLootReturnQuest.DBTrigger,
+                        DBTriggerResults = killLootReturnQuest.DBTriggerResults
+                    };
+                    
+                    steps.Add(secondStepGen);
+                    expMult += 1.5;
+                    
+                    // Generate and add the third step - Return the skull to the questgiver
+                    DBRewardQuestStep thirdStep = killLootReturnQuest.GenerateThirdStep();
+                    if (thirdStep == null)
+                    {
+                        Error("Failed to generate third step of kill-loot-return quest");
+                        return null;
+                    }
+                    
+                    // Create a new QuestStepGen for the third step
+                    QuestStepGen thirdStepGen = new QuestStepGen(this)
+                    {
+                        ActionType = EPlayerAction.GiveItemToNPC,
+                        DBStep = thirdStep,
+                        DBTrigger = killLootReturnQuest.DBTrigger,
+                        DBTriggerResults = killLootReturnQuest.DBTriggerResults
+                    };
+                    
+                    steps.Add(thirdStepGen);
+                    expMult += 2.0; // Extra reward for completing all three steps
+                }
+            }
+            */
+            // If not a delivery quest or kill-loot-return quest, or if those generation failed, create a kill quest
+            if (true) //!isDeliveryQuest && !isKillLootReturnQuest)
+            {
+                for (int i = 0; i < stepCount; i++)
+                {
+                    QuestStepGen_KillMob killMobStep = new QuestStepGen_KillMob(this);
+                    DBRewardQuestStep dbStep = killMobStep.Generate(steps, potentialStepEnemies, regionPotentialGiversNPCs);
+                    if (dbStep == null)
+                    {
+                        break;
+                    }
+                    expMult += killMobStep.ExpMult;
+                    steps.Add(killMobStep);
+                }
+            }
+            
             if (steps.Count != stepCount)
             {
                 Error($"Something went wrong, we wanted {stepCount} but only got {steps.Count}");
                 return null;
             }
+            
             foreach (var step in steps)
             {
                 this.AllDbSteps.Add(step.DBStep);
@@ -142,6 +250,27 @@ namespace Blackthorn.GS
                 return null;
             }
             QuestGiver = QuestGiver;
+
+            foreach (var step in steps)
+            {
+                var townInfluence = DynamicQuestGenService.FindTownInfluenceController(QuestGiver.Region, QuestGiver.X, QuestGiver.Y, QuestGiver.Z);
+                if (townInfluence == null)
+                {
+                    log.Info($"cant find towninfluence for {QuestGiver.Name}");
+                    continue;
+                }
+                log.Info($"Found towninfluence for {QuestGiver.Name} {townInfluence.Name}");
+                if (step.DBTriggerXResults.Count > 0)
+                {
+                    log.Info($"inserting towninfluence for {QuestGiver.Name} {townInfluence.Name}");
+                    step.DBTriggerXResults.FirstOrDefault().Results.Add(new DBTriggerResult()
+                    {
+                        Type = ETriggerResult.GiveInfluence.GetStringValue(),
+                        Data = townInfluence.Name,
+                        Data2 = "10"
+                    });
+                }
+            }
             DbZone questGiverZone = GetZone(QuestGiver.Region, QuestGiver.X, QuestGiver.Y);
             if (questGiverZone == null)
             {
@@ -163,13 +292,10 @@ namespace Blackthorn.GS
                 MinLevel = MinLevel,
                 MaxLevel = MaxLevel,
                 FinishText = $"Quest complete!",
-                FinishType = (int)eQuestFinishType.Button,
-                FinalRewardItemTemplates = "",
+                FinishType = (int)eQuestFinishType.Button, 
                 FinishNPC = "",
                 StartQuestOnFinish = 0,
-                LastTimeRowUpdated = DateTime.UtcNow,
-                PlayerRequirement = null,
-                PlayerRequirementText = "",
+                LastTimeRowUpdated = DateTime.UtcNow, 
                 AcceptText = "",
                 StartTime = DateTime.UtcNow,
                 Metadata = new QuestMetadata()
@@ -210,12 +336,9 @@ namespace Blackthorn.GS
             }
 
             dbQuest.NumberOfOptionalRewards = 1;
-            List<DbItemTemplate> addedItems = GetQuestRewards(FirstStepTarget, potentialStepEnemies, alchemyIngredients);
-            dbQuest.OptionalRewardItemTemplates = string.Join('|', addedItems.Select(A => A.Id_nb).ToList());
-            if (addedItems.Count == 0)
-            {
-                dbQuest.OptionalRewardItemTemplates = "";
-            }
+            List<DbItemTemplate> optionalItems = GetQuestRewards(FirstStepTarget, potentialStepEnemies, alchemyIngredients);
+            
+
             dbQuest.StoryText = dbQuest.Summary;
 
             int questLevel = FirstStepTarget.Level;
@@ -241,7 +364,7 @@ namespace Blackthorn.GS
 
             //  Debug("Story " + dbQuest.StoryText);
 
-            int insertedQuestId = SaveQuestIntoDB(dbQuest, QuestGiver, steps.Select(A => A.DBStep).ToList());
+            int insertedQuestId = SaveQuestIntoDB(dbQuest, QuestGiver, steps.Select(A => A.DBStep).ToList(), optionalItems);
             if (insertedQuestId == 0)
             {
                 Error($"Failed to insert quest into db");
@@ -250,21 +373,28 @@ namespace Blackthorn.GS
             List<DBRewardQuestStep> insertedSteps = GameServer.Database.SelectObjectsRaw<DBRewardQuestStep>($"QuestID = {insertedQuestId}");
             foreach (var step in steps)
             {
-                if (step.DBTrigger != null)
+                foreach (DBTriggerXResults dbTriggerXResults in step.DBTriggerXResults)
                 {
+                    dbTriggerXResults.Trigger.ObjectId = System.Guid.NewGuid().ToString();
                     DBRewardQuestStep newDbStep = insertedSteps.FirstOrDefault(a => a.Description == step.DBStep.Description);
-                    step.DBTrigger.OwnerID = newDbStep.ID.ToString();
-                    GameServer.Database.AddObject(step.DBTrigger);
-                    DBTrigger insertedTrigger = GameServer.Database.SelectObjectsRaw<DBTrigger>($"`Target` = '{GameServer.Database.Escape(step.DBTrigger.Target)}' order by LastTimeRowUpdated desc limit 1").FirstOrDefault();
-                    foreach (var result in step.DBTriggerResults)
+                    dbTriggerXResults.Trigger.OwnerID = newDbStep.ID.ToString();
+
+                    GameServer.Database.AddObject(dbTriggerXResults.Trigger);
+
+                   // DBTrigger insertedTrigger = GameServer.Database.SelectObjectsRaw<DBTrigger>($"`Target` = '{GameServer.Database.Escape(step.DBTrigger.Target)}' order by LastTimeRowUpdated desc limit 1").FirstOrDefault();
+
+                    foreach (var result in dbTriggerXResults.Results)
                     {
-                        result.TriggerID = insertedTrigger.ObjectId;
-                        result.Data = newDbStep.ID.ToString();
+                        result.ObjectId = System.Guid.NewGuid().ToString();
+                        result.TriggerID = dbTriggerXResults.Trigger.ObjectId;
+                        if (result.Type == ETriggerResult.AdvanceQuestStep.GetStringValue())
+                        {
+                            result.Data = newDbStep.ID.ToString();
+                        }
                         GameServer.Database.AddObject(result);
                     }
 
-
-                    Trigger trigger = new Trigger(step.DBTrigger, step.DBTriggerResults);
+                    Trigger trigger = new Trigger(dbTriggerXResults.Trigger, dbTriggerXResults.Results);
                     trigger.Load();
                     TriggerManager.AddTrigger(trigger);
                 }
@@ -280,6 +410,10 @@ namespace Blackthorn.GS
 
 
 
+        public virtual void InsertIntoDatabase()
+        {
+
+        }
         public static List<DbItemTemplate> GetQuestRewards(DbMob killTarget, List<DbMob> potentialStepEnemies, List<DbItemTemplate> alchemyIngredients)
         {
             var lootList = LootGeneratorTemplateSets.GetLootTemplatesForName(killTarget.LootListID.ToLower());
@@ -348,12 +482,12 @@ namespace Blackthorn.GS
             return addedItems;
         }
 
-        static int SaveQuestIntoDB(DBRewardQuest dbQuest, DbMob questGiver, List<DBRewardQuestStep> questSteps)
+        static int SaveQuestIntoDB(DBRewardQuest dbQuest, DbMob questGiver, List<DBRewardQuestStep> questSteps, List<DbItemTemplate> optionalItems)
         {
             string uuid = System.Guid.NewGuid().ToString().Replace("-", "");
-            string sql = "insert into rewardquest (Name, StartObjectID, Summary, StoryText, AcceptText, MaxCount, MinLevel, MaxLevel, RewardMoney, RewardXP, FinishType, Type, StartTime, Metadata, UUID, OptionalRewardItemTemplates, NumberOfOptionalRewards) values (";
+            string sql = "insert into rewardquest (Name, StartObjectID, Summary, StoryText, AcceptText, MaxCount, MinLevel, MaxLevel, RewardMoney, RewardXP, FinishType, Type, StartTime, Metadata, UUID, NumberOfOptionalRewards) values (";
             sql += $"'{GameServer.Database.Escape(dbQuest.Name)}', '{GameServer.Database.Escape(dbQuest.StartObjectID)}', '{GameServer.Database.Escape(dbQuest.Summary)}', '{GameServer.Database.Escape(dbQuest.StoryText)}',  '{GameServer.Database.Escape(dbQuest.AcceptText)}',";
-            sql += $" {dbQuest.MaxCount}, {dbQuest.MinLevel}, {dbQuest.MaxLevel}, {dbQuest.RewardMoney}, {dbQuest.RewardXP}, {dbQuest.FinishType}, {(int)EQuestType.DynamicTimed}, now(), '{GameServer.Database.Escape(Newtonsoft.Json.JsonConvert.SerializeObject(dbQuest.Metadata))}', '{uuid}', '{GameServer.Database.Escape(dbQuest.OptionalRewardItemTemplates)}', {dbQuest.NumberOfOptionalRewards}";
+            sql += $" {dbQuest.MaxCount}, {dbQuest.MinLevel}, {dbQuest.MaxLevel}, {dbQuest.RewardMoney}, {dbQuest.RewardXP}, {dbQuest.FinishType}, {(int)EQuestType.DynamicTimed}, now(), '{GameServer.Database.Escape(Newtonsoft.Json.JsonConvert.SerializeObject(dbQuest.Metadata))}', '{uuid}', {dbQuest.NumberOfOptionalRewards}";
             sql += ");";
             Debug(sql);
             GameServer.Database.ExecuteNonQuery(sql);
@@ -371,6 +505,18 @@ namespace Blackthorn.GS
                 stepSql += ");";
                 Debug(stepSql);
                 GameServer.Database.ExecuteNonQuery(stepSql);
+            }
+
+            // Add the optional rewards to the DBRewardQuestReward table
+            foreach (var item in optionalItems)
+            {
+                var reward = new DBRewardQuestReward
+                {
+                    QuestID = insertedQuestId,
+                    ItemTemplateID = item.Id_nb,
+                    IsOptional = true
+                };
+                GameServer.Database.AddObject(reward);
             }
 
             return questInDb.ID;

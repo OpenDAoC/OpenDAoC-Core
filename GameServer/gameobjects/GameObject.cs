@@ -156,27 +156,19 @@ namespace DOL.GS
 			return base.IsWithinRadius(obj, radius, false);
         }
 
-		/// <summary>
-		/// determines wether a target object is front
-		/// in front is defined as north +- viewangle/2
-		/// </summary>
-		/// <param name="target"></param>
-		/// <param name="viewangle"></param>
-		/// <param name="rangeCheck"></param>
-		/// <returns></returns>
-		public virtual bool IsObjectInFront(GameObject target, double viewangle, int alwaysTrueRange = 32)
+		public virtual bool IsObjectInFront(GameObject target, double heading, int alwaysTrueRange = 32)
 		{
 			if (target == null)
 				return false;
-			float angle = this.GetAngle(target);
-			if (angle >= 360 - viewangle / 2 || angle < viewangle / 2)
+
+			float angle = GetAngle(target);
+
+			if (angle >= 360 - heading / 2 || angle < heading / 2)
 				return true;
-			// if target is closer than 32 units it is considered always in view
-			// tested and works this way for normal evade, parry, block (in 1.69)
-			if (alwaysTrueRange > 0)
-                return this.IsWithinRadius(target, alwaysTrueRange);
-			else
-                return false;
+
+			// If the target is closer than 32 units, it is considered always in view.
+			// Tested and works this way for normal evade, parry, block (in 1.69).
+			return IsWithinRadius(target, alwaysTrueRange);
 		}
 
 		/// <summary>
@@ -930,7 +922,7 @@ namespace DOL.GS
 		private readonly Lock _objectInRadiusCachesLock = new();
 		private readonly Dictionary<eGameObjectType, ObjectsInRadiusCache> _objectsInRadiusCaches = new();
 
-		private void ClearObjectsInRadiusCache()
+		public void ClearObjectsInRadiusCache()
 		{
 			lock (_objectInRadiusCachesLock)
 			{
@@ -1031,19 +1023,31 @@ namespace DOL.GS
 		/// <returns>true if the item was successfully received</returns>
 		public virtual bool ReceiveItem(GameLiving source, DbInventoryItem item)
 		{
-			/*
+            /*
 			foreach (DataQuest quest in DataQuestList)
 			{
 				quest.Notify(GameLivingEvent.ReceiveItem, this, new ReceiveItemEventArgs(source, this, item));
 			}*/
 
-			if (item == null || item.OwnerID == null)
+            bool triggerResult = false;
+            if (source is BTPlayer pl)
+            {
+                var eventArgs = new ReceiveItemEventArgs(source, this, item);
+                triggerResult = pl.OnDoAction(EPlayerAction.GiveItemToNPC, eventArgs);
+				
+                bool secondResult = pl.OnDoAction(EPlayerAction.GiveItemToNPCAutoDestroy, eventArgs);
+				if (!triggerResult && secondResult)
+				{
+					triggerResult = secondResult;
+				}
+            } 
+
+            if (item == null || item.OwnerID == null)
 			{
 				// item was taken
 				return true;
 			}
-
-			return false;
+			return triggerResult;
 		}
 
 		/// <summary>

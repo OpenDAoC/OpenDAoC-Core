@@ -1739,10 +1739,10 @@ namespace DOL.GS
 		/// <returns>true if this npc is the last step of one quest, false otherwise</returns>
 		public bool CanFinishOneQuest(GamePlayer player)
 		{
-			foreach (AbstractQuest quest in player.QuestList.Keys)
+			foreach (var pair in player.QuestList)
 			{
 				// Handle Data Reward Quest here. 
-                if (quest is DQRewardQ dqrQuest)
+                if (pair.Key is DQRewardQ dqrQuest)
                 { 
 
                     if (dqrQuest != null && dqrQuest.CheckGoalsCompleted() && dqrQuest.DBDataQuest.StartObjectID == InternalID)
@@ -2836,10 +2836,14 @@ namespace DOL.GS
 
 		public override bool ReceiveItem(GameLiving source, DbInventoryItem item)
 		{
-			foreach (var quest in DQRewardQList)
+			var eventArgs = new ReceiveItemEventArgs(source, this, item);
+
+
+            foreach (var quest in DQRewardQList)
 			{
-				quest.Notify(GameLivingEvent.ReceiveItem, this, new ReceiveItemEventArgs(source, this, item));
+				quest.Notify(GameLivingEvent.ReceiveItem, this, eventArgs);
 			}
+			
 			return base.ReceiveItem(source, item);
 		}
 

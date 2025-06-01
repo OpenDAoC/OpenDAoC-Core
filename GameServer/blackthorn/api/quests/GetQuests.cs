@@ -173,6 +173,7 @@ namespace DOL.GS
                 availableQuest.PlayerHas = false;
                 availableQuest.Category = availableQuest.Zone;
                 availableQuest.IsLocked = false;
+
                 foreach (var step in availableQuest.Steps)
                 {
                     step.Current = 0;
@@ -307,6 +308,18 @@ namespace DOL.GS
             set;
         }
     }
+    public class TownInfluenceReward
+    {
+        public string Name
+        {
+            get;set;
+        }
+        public int Value
+        {
+            get;
+            set;
+        }
+    }
     public class BTUIQuest
     {
         public BTUIQuest()
@@ -319,8 +332,7 @@ namespace DOL.GS
             Description = quest.Story;
             Steps = new List<BTUIQuestStep>();
             CurrentStepId = quest.CurrentGoal == null ? -1 :  quest.CurrentGoal.DBStepID;
-            IsLocked = quest.IsLocked;
-            PlayerRequirementText = quest.DBDataQuest.PlayerRequirementText;
+            IsLocked = quest.IsLocked; 
             ExpReward = quest.ExperiencePercent(playerLevel);
             MoneyReward = quest.DBDataQuest.RewardMoney;
             FinishType = quest.DBDataQuest.FinishType;
@@ -334,14 +346,25 @@ namespace DOL.GS
 
             foreach (var goal in quest.Goals)
             {
-                Steps.Add(new BTUIQuestStep()
+                var step = new BTUIQuestStep()
                 {
                     ID = goal.DBStepID,
                     Description = goal.DBGoal.Description,
                     Current = goal.Current,
                     Max = goal.Target,
                     isComplete = goal.Current >= goal.Target
-                });
+                }; 
+                step.TownInfluenceRewards = goal.Triggers.SelectMany(a => a.TriggerResults.Where(b => b.ResultType == ETriggerResult.GiveInfluence)).Select(a =>
+                {
+                    return new TownInfluenceReward()
+                    {
+                        Name = a.DBTriggerResult.Data,
+                        Value = int.Parse(a.DBTriggerResult.Data2)
+                    };
+                }).ToList();
+
+
+                Steps.Add(step);
             }
 
             Markers = quest.Markers.ToList();
@@ -466,6 +489,11 @@ namespace DOL.GS
             set;
         }
         public bool isComplete
+        {
+            get;
+            set;
+        }
+        public List<TownInfluenceReward> TownInfluenceRewards
         {
             get;
             set;

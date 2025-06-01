@@ -27,14 +27,16 @@ namespace DOL.GS.PacketHandler
 
         public override string ToString()
         {
-            return $"{base.ToString()} Size={Length - 5} ID=0x{Code:X2}";
+            return $"{base.ToString()}: Size={Length - 5} ID=0x{Code:X2}";
         }
 
         public static PooledObjectKey PooledObjectKey => PooledObjectKey.UdpOutPacket;
 
-        public static GSUDPPacketOut Rent(Action<GSUDPPacketOut> initializer)
+        public static GSUDPPacketOut GetForTick(Action<GSUDPPacketOut> initializer)
         {
-            return GameLoop.Rent(PooledObjectKey, initializer);
+            return GameLoop.GetForTick(PooledObjectKey, initializer);
         }
+
+        public long IssuedTimestamp { get; set;}
     }
 }

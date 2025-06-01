@@ -1,4 +1,5 @@
-﻿using Blackthorn.GS;
+using Blackthorn.GS;
+using Discord;
 using DOL.Database;
 using DOL.Database.Attributes;
 using DOL.Events;
@@ -9,6 +10,7 @@ using DOL.GS.Quests;
 using DOL.GS.Scripts.discord;
 using Microsoft.CodeAnalysis.CSharp.Scripting;
 using Microsoft.CodeAnalysis.Scripting;
+using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -31,6 +33,21 @@ namespace DOL.GS
     public class Trigger
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        
+        // Script options for player predicates - reused for better performance
+        private static readonly ScriptOptions PlayerPredicateScriptOptions = ScriptOptions.Default
+            .WithReferences(typeof(BTPlayer).Assembly)
+            .AddImports("System", "DOL.GS");
+            
+        // Script options for action predicates - reused for better performance
+        private static readonly ScriptOptions ActionPredicateScriptOptions = ScriptOptions.Default
+            .AddReferences(
+                typeof(BTPlayer).Assembly,
+                typeof(UseItemEventArgs).Assembly,
+                typeof(EnemyKilledEventArgs).Assembly,
+                typeof(EventArgs).Assembly
+            )
+            .AddImports("System", "DOL.Events");
         public DBTrigger DBTrigger { get; set; }
 
         public int OwnerIDInt
@@ -59,21 +76,7 @@ namespace DOL.GS
         public Func<BTPlayer, bool> PlayerPredicate = null;
         public Func<EventArgs, bool> ActionPredicate = null;
 
-        static Dictionary<EPlayerAction, Type> ACTIONxTYPE = new Dictionary<EPlayerAction, Type>
-        {
-            { EPlayerAction.UseAbility, typeof(UseAbilityEventArgs) },
-            { EPlayerAction.LevelUp, typeof(LevelUpEventArgs) },
-            { EPlayerAction.InteractWithNPC, typeof(InteractWithEventArgs) },
-            { EPlayerAction.WhisperToLiving, typeof(WhisperEventArgs) },
-            { EPlayerAction.ChangeRegion, typeof(MoveToEventArgs) },
-            { EPlayerAction.ChooseCraftSkill, typeof(ChooseCraftingSkillEventArgs) },
-            { EPlayerAction.CraftItem, typeof(ChooseCraftingSkillEventArgs) }, // Correct this if needed
-            { EPlayerAction.EnhanceItem, typeof(EnhanceEventArgs) },
-            { EPlayerAction.ItemAdded, typeof(ItemAddedArgs) },
-            { EPlayerAction.SalvageItem, typeof(SalvageEventArgs) },
-            { EPlayerAction.UseCommand, typeof(ExecuteCommandEventArgs) },
-            { EPlayerAction.UseItem, typeof(UseItemEventArgs) }
-        };
+        public EPlayerAction PlayerAction { get; set; }
 
         public void Load()
         {
@@ -88,6 +91,7 @@ namespace DOL.GS
             }*/
 
             this.TriggerResults = new List<TriggerResult>();
+            this.PlayerAction = BTUtils.PlayerActionFromString(DBTrigger.Type);
 
             foreach (var dbtrigger in DBTriggerResults)
             {
@@ -103,10 +107,11 @@ namespace DOL.GS
             {
                 if (!string.IsNullOrEmpty(DBTrigger.PlayerPredicate))
                 {
+                    // Use the optimized script options but don't cache the compiled predicate
                     PlayerPredicate = CSharpScript
                         .EvaluateAsync<Func<BTPlayer, bool>>(
                             DBTrigger.PlayerPredicate,
-                            ScriptOptions.Default.WithReferences(typeof(BTPlayer).Assembly)
+                            PlayerPredicateScriptOptions
                         )
                         .Result;
                 }
@@ -128,84 +133,62 @@ namespace DOL.GS
         public bool LoadedPredicate = false;
         public void LoadPredicate()
         {
-
             try
             {
                 if (!string.IsNullOrEmpty(DBTrigger.CustomActionPredicate))
                 {
                     Type eventArgsType = typeof(EventArgs);
-                    if (ACTIONxTYPE.ContainsKey(BTUtils.PlayerActionFromString(DBTrigger.Type)))
+                    if (TriggerManager.ACTIONxTYPE.ContainsKey(BTUtils.PlayerActionFromString(DBTrigger.Type)))
                     {
-                        eventArgsType = ACTIONxTYPE[BTUtils.PlayerActionFromString(DBTrigger.Type)];
+                        eventArgsType = TriggerManager.ACTIONxTYPE[BTUtils.PlayerActionFromString(DBTrigger.Type)];
                     }
-                    else if (string.IsNullOrEmpty(DBTrigger.Target))
+                    
+                    // Build the script string - using optimized script options but not caching the result
+                        string script =
+                            $@"
+                            new Func<EventArgs, bool>(args => 
+                            {{
+                                ";
+
+                    bool addedActionScript = false;
+                        foreach (var kvp in TriggerManager.ACTIONxTYPE)
+                        {
+                            if (kvp.Key == BTUtils.PlayerActionFromString(this.DBTrigger.Type))
+                            {
+                                if (string.IsNullOrEmpty(DBTrigger.CustomActionPredicate))
+                                    continue;
+
+                                addedActionScript = true;
+
+                                script +=
+                                        $@"
+                                    if (args is {kvp.Value.Name} {kvp.Key}Args)
+                                    {{
+                                        var x = {kvp.Key}Args as {kvp.Value.Name};
+                                        Func<{kvp.Value.Name}, bool> predicate = {DBTrigger.CustomActionPredicate};
+                                        return predicate(x);
+                                    }}";
+                            }
+                        }
+                        if (!addedActionScript)
                     {
-                        DisabledMessage = $"Disabled due to missing eventArgsType";
+                        DisabledMessage = $"Missing action script, is type in ACtionXType?";
+                        log.Error($"Failed to load trigger {DBTrigger.ObjectId} - {DisabledMessage}");
                         return;
                     }
-                    //  ActionPredicate = CSharpScript.EvaluateAsync<Func<EventArgs, bool>>(DBTrigger.ActionPredicate, ScriptOptions.Default.WithReferences(typeof(BTPlayer).Assembly)).Result;
-                    // ActionPredicate = CSharpScript.EvaluateAsync(DBTrigger.ActionPredicate, ScriptOptions.Default.WithReferences(typeof(BTPlayer).Assembly)).Result as Func<EventArgs, bool>;
-                    //   Console.WriteLine($"{DBTrigger.ObjectId} load 2");
+                        script +=
+                            $@"
+                            return false;
+                            }})";
 
-                    /*
-                    string script = $@"
-                            new Func<EventArgs, bool>(args =>
-                            {{
-                                if (args is UseItemEventArgs useItemArgs)
-                                {{
-                                    var x = useItemArgs;
-                                    Func<UseItemEventArgs, bool> predicate = {DBTrigger.ActionPredicate};
-                                    return predicate(x);
-                                }}
-                                return false;
-                            }})";*/
-                    string script =
-                        $@"
-                        new Func<EventArgs, bool>(args => 
-                        {{
-                            ";
-
-                    foreach (var kvp in TriggerManager.ACTIONxTYPE)
-                    {
-                        if (kvp.Key == BTUtils.PlayerActionFromString(this.DBTrigger.Type)) //what?
-                        {
-                            if (string.IsNullOrEmpty(DBTrigger.CustomActionPredicate))
-                                continue;
-
-                            script +=
-                                $@"
-                            if (args is {kvp.Value.Name} {kvp.Key}Args)
-                            {{
-                                var x = {kvp.Key}Args;
-                                Func<{kvp.Value.Name}, bool> predicate = {DBTrigger.CustomActionPredicate};
-                                return predicate(x);
-                            }}";
-                        }
-                    }
-                    script +=
-                        $@"
-                        return false;
-                        }})";
-
-                    //  Console.WriteLine(script);
-
-
-
-
-                    var scriptOptions = ScriptOptions.Default
-                        .AddReferences(
-                            typeof(BTPlayer).Assembly,
-                            typeof(UseItemEventArgs).Assembly,
-                            typeof(EventArgs).Assembly
-                        )
-                        .AddImports("System", "DOL.Events");
-                    // ActionPredicate = (CSharpScript.EvaluateAsync<Func<UseItemEventArgs, bool>>(DBTrigger.ActionPredicate, ScriptOptions.Default.WithReferences(typeof(BTPlayer).Assembly)).Result) as Func<EventArgs, bool>;
-                    ActionPredicate =
-                        (
-                            CSharpScript
-                                .EvaluateAsync<Func<UseItemEventArgs, bool>>(script, scriptOptions)
-                                .Result
-                        ) as Func<EventArgs, bool>;
+                    Console.WriteLine($"scrrript: " + script);
+                        // Compile the script using optimized script options
+                        ActionPredicate =
+                            (
+                                CSharpScript
+                                    .EvaluateAsync<Func<EventArgs, bool>>(script, ActionPredicateScriptOptions)
+                                    .Result
+                            ) as Func<EventArgs, bool>;
 
                     //var adsfa = (CSharpScript.EvaluateAsync(DBTrigger.ActionPredicate, ScriptOptions.Default.WithReferences(typeof(BTPlayer).Assembly)).Result);
                     // var dda = CSharpScript.EvaluateAsync<Func<UseItemEventArgs, bool>>(DBTrigger.ActionPredicate, ScriptOptions.Default.WithReferences(typeof(BTPlayer).Assembly)).Result;
@@ -237,6 +220,8 @@ namespace DOL.GS
 
         public bool TryTrigger(BTPlayer player, EventArgs eventArgs)
         {
+            DisabledMessage = "";
+            LoadedPredicate = false;
             if (IsDisabled)
             {
                 log.Info(
@@ -245,11 +230,22 @@ namespace DOL.GS
                 return false;
             }
             if (TriggerResults == null)
+            {
+                log.Info(
+                    $"Trigger {DBTrigger.ObjectId} has no triggerResults"
+                );
                 return false;
+            }
 
             if (!LoadedPredicate)
             {
                 LoadPredicate();
+            }
+            if (eventArgs is ReceiveItemEventArgs gg)
+            {
+                Console.WriteLine($"GG Id_nb: {gg.Item?.Id_nb}");
+                Console.WriteLine($"GG Target: {gg.Target?.InternalID}");
+
             }
             bool playerPredicateValid =
                 PlayerPredicate == null || PlayerPredicate(player);
@@ -265,9 +261,29 @@ namespace DOL.GS
             {
                 Console.WriteLine($"No action pred for " + DBTrigger.ObjectId);
             }
+            // Only log in debug mode or when needed for troubleshooting
+            if (log.IsDebugEnabled)
+            {
+                log.Debug($"TryTrigger for {DBTrigger.ObjectId} - actionPredicateValid: {actionPredicateValid}, playerPredicateValid: {playerPredicateValid}");
+                
+            }
             //Console.WriteLine($"Do action valid: {actionPredicateValid}");
             if (playerPredicateValid && actionPredicateValid)
             {
+                Console.WriteLine($"-----TryTrigger 3");
+                /*
+                if (PlayerAction == EPlayerAction.GiveItemToNPCAutoDestroy)
+                {
+                    Console.WriteLine($"Auto destroy");
+                    if (eventArgs is ReceiveItemEventArgs receiveArgs)
+                    {
+                        if (receiveArgs.Item.)
+                        player.Inventory.RemoveCountFromStack(receiveArgs.Item);
+                        Console.WriteLine($"Auto destroy complete");
+                    }
+
+                }*/
+
                 //Console.WriteLine($"Do action {action} 3 valid, firing results");
                 foreach (TriggerResult triggerResult in TriggerResults)
                 {
@@ -282,6 +298,39 @@ namespace DOL.GS
                             {
                                 WebhookMessage.LogError(
                                     $"Something went wrong giving quest {triggerResult.DBTriggerResult.Data}"
+                                );
+                            }
+                            break;
+                        case ETriggerResult.GiveItem:
+                            try
+                            {
+                                string idNb = triggerResult.DBTriggerResult.Data;
+                                DbItemTemplate itemTemplate = GameServer.Database.FindObjectByKey<DbItemTemplate>(idNb);
+                                if (itemTemplate != null)
+                                {
+                                    GameInventoryItem item = GameInventoryItem.Create(itemTemplate);
+                                    item.AllowAdd = true;
+                                    if (!player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, item))
+                                    {
+                                        player.CreateItemOnTheGround(item);
+                                        player.Out.SendMessage($"Your inventory is full, {itemTemplate.Name} has been placed on the ground.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                                    } else
+                                    {
+                                        player.Out.SendMessage($"You get {itemTemplate.Name} and put it in your backpack.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                    }
+                                    player.Inventory.CommitChanges();
+                                }
+                                else
+                                {
+                                    WebhookMessage.LogError(
+                                        $"Could not find item template with ID {idNb}"
+                                    );
+                                }
+                            }
+                            catch (Exception e)
+                            {
+                                WebhookMessage.LogError(
+                                    $"Something went wrong giving item {triggerResult.DBTriggerResult.Data}"
                                 );
                             }
                             break;
@@ -315,6 +364,12 @@ namespace DOL.GS
                                     );
                                     continue;
                                 }
+                                int countToDestroy = 1;
+                                Console.WriteLine($"Gonna destroy {countToDestroy}");
+                                if (int.TryParse(triggerResult.DBTriggerResult.Data2, out countToDestroy))
+                                {
+
+                                }
                                 var item = player.Inventory.GetFirstItemByID(
                                     triggerResult.DBTriggerResult.Data,
                                     eInventorySlot.FirstBackpack,
@@ -328,7 +383,15 @@ namespace DOL.GS
                                 }
                                 else
                                 {
-                                    player.Inventory.RemoveItem(item);
+                                    Console.WriteLine($"destroyed {countToDestroy}");
+                                    if (item.Count > 1)
+                                    {
+                                        player.Inventory.RemoveCountFromStack(item, countToDestroy);
+                                    } else
+                                    {
+                                        player.Inventory.RemoveItem(item);
+                                    }
+                                    player.Inventory.CommitChanges();
                                 }
                             }
                             catch (Exception e)
@@ -406,9 +469,86 @@ namespace DOL.GS
                                 if (eventArgs is WhisperEventArgs whisperArgs)
                                 {
                                     npc = whisperArgs.Target as GameNPC;
-                                } else if (eventArgs is InteractWithEventArgs interactArgs)
+                                }
+                                else if (eventArgs is ReceiveItemEventArgs receiveItem)
+                                {
+                                    npc = receiveItem.Target as GameNPC;
+                                }
+                                else if (eventArgs is InteractWithEventArgs interactArgs)
                                 {
                                     npc = interactArgs.Target as GameNPC; 
+                                }
+
+                                if (npc == null)
+                                {
+                                    log.Error($"[Trigger] {DBTrigger.ObjectId} trigger can not find npc from sourceArgs - {eventArgs.GetType().FullName}");
+                                    continue;
+                                }
+                                npc.SayTo(player, triggerResult.DBTriggerResult.Data);
+                            }
+                            catch (Exception e)
+                            {
+                                WebhookMessage.LogError(
+                                    $"Something went wrong with SAyToPlayer {triggerResult.DBTriggerResult.Data}"
+                                );
+                            }
+                            break;
+                        case ETriggerResult.GiveInfluence:
+                            try
+                            {
+                                if (string.IsNullOrEmpty(triggerResult.DBTriggerResult.Data))
+                                {
+                                    log.Error(
+                                        $"[Trigger] {DBTrigger.ObjectId} trigger has no entity influence name"
+                                    );
+                                    continue;
+                                }
+
+                                string entityName = triggerResult.DBTriggerResult.Data;
+                                int value = 0;
+                                
+                                if (!string.IsNullOrEmpty(triggerResult.DBTriggerResult.Data2) && 
+                                    int.TryParse(triggerResult.DBTriggerResult.Data2, out value))
+                                {
+                                    player.IncreaseEntityInfluence(entityName, value);
+                                    log.Info($"Trigger {DBTrigger.ObjectId} increased entity influence {entityName} by {value} for {player.Name}");
+                                }
+                                else
+                                {
+                                    log.Error($"[Trigger] {DBTrigger.ObjectId} has invalid influence value in Data2");
+                                }
+                            }
+                            catch (Exception e)
+                            {
+                                WebhookMessage.LogError(
+                                    $"Something went wrong with GiveInfluence {triggerResult.DBTriggerResult.Data}, {triggerResult.DBTriggerResult.Data2}: {e.Message}"
+                                );
+                            }
+                            break;
+                        case ETriggerResult.NPCSay:
+                            try
+                            {
+                                if (string.IsNullOrEmpty(triggerResult.DBTriggerResult.Data))
+                                {
+                                    log.Error(
+                                        $"[Trigger] {DBTrigger.ObjectId} trigger has no queststep data"
+                                    );
+                                    continue;
+                                }
+
+                                //get thenpc
+                                GameNPC npc = null;
+                                if (eventArgs is WhisperEventArgs whisperArgs)
+                                {
+                                    npc = whisperArgs.Target as GameNPC;
+                                }
+                                else if (eventArgs is ReceiveItemEventArgs receiveItem)
+                                {
+                                    npc = receiveItem.Target as GameNPC;
+                                }
+                                else if (eventArgs is InteractWithEventArgs interactArgs)
+                                {
+                                    npc = interactArgs.Target as GameNPC;
                                 }
 
                                 if (npc == null)
@@ -416,7 +556,7 @@ namespace DOL.GS
                                     log.Error($"[Trigger] {DBTrigger.ObjectId} trigger can not find npc from sourceArgs");
                                     continue;
                                 }
-                                npc.SayTo(player, triggerResult.DBTriggerResult.Data);
+                                npc.Say(triggerResult.DBTriggerResult.Data);
                             }
                             catch (Exception e)
                             {
@@ -482,5 +622,11 @@ namespace DOL.GS
 
         [StringValue("SayToPlayer")]
         SayToPlayer = 9,
+
+        [StringValue("GiveInfluence")]
+        GiveInfluence = 10,
+
+        [StringValue("NPCSay")]
+        NPCSay = 11,
     }
 }

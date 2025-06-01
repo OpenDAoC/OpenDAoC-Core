@@ -6,6 +6,7 @@ using System.Net.Http;
 using System.Threading.Tasks;
 using Blackthorn.GS;
 using DOL.Database;
+using DOL.GS.PacketHandler;
 using DOL.GS.Quests;
 using DOL.GS.Scripts.discord;
 using ECS.Debug;
@@ -426,7 +427,28 @@ namespace DOL.GS
 
         }
         static eRealm[] ALL_REALMS = { eRealm.Albion, eRealm.Midgard, eRealm.Hibernia };
-         
+
+
+        public static DbMob FindTownInfluenceController(int regionId, int sourceX, int sourceY, int sourceZ)
+        {
+            List<DbMob> townInfluenceMobs = GameServer.Database.SelectObjects<DbMob>(
+                DB.Column("ClassType").IsEqualTo("Blackthorn.GS.NPCArea_TownInfluence").And(DB.Column("Region").IsEqualTo(regionId))
+            ).ToList(); 
+            foreach (DbMob townMob in townInfluenceMobs)
+            {
+                // Calculate distance (squared) between the mobs
+                int deltaX = townMob.X - sourceX;
+                int deltaY = townMob.Y - sourceY;
+                int distanceSquared = (deltaX * deltaX) + (deltaY * deltaY);
+
+                if (townMob.GetDistanceTo(sourceX, sourceY, sourceZ) <= 10000)
+                {
+                    double distance = Math.Sqrt(distanceSquared);
+                    return townMob;
+                }
+            }
+            return null;
+        }
 
         //badly optimised, we should create a dict initially then just use that but im being lazy
         static Dictionary<int, List<DBRewardQuest>> GetZoneQuestsDict(List<DBRewardQuest> allDbQuests)

@@ -19,6 +19,7 @@ using DOL.GS.API;
 using Newtonsoft.Json;
 using System.Collections;
 using Blackthorn.GS;
+using System.Numerics;
 
 namespace DOL.GS.Quests
 {
@@ -32,7 +33,7 @@ namespace DOL.GS.Quests
 
         protected int m_step = 1;
         protected DBRewardQuest m_dataQuest = null;
-        protected CharacterXRewardQuest m_charQuest = null;
+        protected DbCharacterXRewardQuest m_charQuest = null;
         protected GameObject m_startObject = null;
         protected GameNPC m_startNPC = null;
         protected IDQRewardQStep m_customQuestStep = null;
@@ -68,30 +69,7 @@ namespace DOL.GS.Quests
             RewardQuest = 200,      // A reward quest, where reward dialog is given to player on quest offer and complete.  
             Unknown = 255
         }
-
-        /// <summary>
-        /// The type of each quest step
-        /// All quests with steps must end in a Finish step
-        /// </summary>
-        public enum eStepType : byte
-        {
-            Kill = 0,				// Kill the target to advance the quest.  Can set chance to drop on StepItemTemplate.
-            KillFinish = 1,         // Killing the target finishes the quest and gives the reward.  Can set chance to drop on StepItemTemplate.
-            Deliver = 2,            // Deliver an item to the target to advance the quest
-            DeliverFinish = 3,      // Deliver an item to the target to finish the quest
-            Interact = 4,           // Interact with the target to advance the step
-            InteractFinish = 5,     // Interact with the target to finish the quest.  This is required to end a RewardQuest
-            Whisper = 6,            // Whisper to the target to advance the quest
-            WhisperFinish = 7,		// Whisper to the target to finish the quest
-
-            Search = 8,				// Search in a specified location. Can set chance to drop on StepItemTemplate.
-            SearchFinish = 9,       // Search in a specified location to finish the quest. Can set chance to drop on StepItemTemplate.
-
-            Collect = 10,           // Player must give the target an item to advance the step
-            CollectFinish = 11,     // Player must give the target an item to finish the quest
-
-            Unknown = 255
-        }
+         
 
         /// <summary>
         /// A static list of every search area for all data quests
@@ -141,8 +119,7 @@ namespace DOL.GS.Quests
         protected List<string> m_sourceTexts = new List<string>();
         protected List<string> m_targetNames = new List<string>();
         protected List<ushort> m_targetRegions = new List<ushort>();
-        protected List<string> m_targetTexts = new List<string>();
-        protected List<eStepType> m_stepTypes = new List<eStepType>();
+        protected List<string> m_targetTexts = new List<string>(); 
         protected List<string> m_stepTexts = new List<string>();
         protected List<string> m_stepItemTemplates = new List<string>();
         protected List<long> m_rewardXPs = new List<long>();
@@ -230,6 +207,10 @@ namespace DOL.GS.Quests
         {
             get
             {
+
+                //reimplement this using the trigger stuff
+                return false;
+                /*
                 if (DBDataQuest.PlayerRequirement == null) return false;
                 if (m_questPlayer == null) return false;
 
@@ -247,7 +228,7 @@ namespace DOL.GS.Quests
                 if (questJson.ContainsKey("equalsOrUnder") && !DQRQuestGoal.CheckPropertiesPayload(m_questPlayer, questJson["equalsOrUnder"], eRequirementCheckType.EqualsOrUnder))
                     return true;
 
-                return false;
+                return false;*/
             }
         }
         /// <summary>
@@ -279,7 +260,7 @@ namespace DOL.GS.Quests
         /// <param name="questingPlayer"></param>
         /// <param name="dbQuest"></param>
         /// <param name="charQuest"></param>
-        public DQRewardQ(GamePlayer questingPlayer, List<DBRewardQuestStep> steps, GameObject sourceObject, DBRewardQuest dataQuest, CharacterXRewardQuest charQuest)
+        public DQRewardQ(GamePlayer questingPlayer, List<DBRewardQuestStep> steps, GameObject sourceObject, DBRewardQuest dataQuest, DbCharacterXRewardQuest charQuest)
         {
             m_questPlayer = questingPlayer;
             m_step = 1;
@@ -402,7 +383,11 @@ namespace DOL.GS.Quests
                     }
                     foreach (var kvp in TriggerManager.Triggers[ETriggerOwnerType.QuestStep].ToList())
                     {
-                        goal.Triggers.AddRange(kvp.Value.Where(a => a != null && a.OwnerIDInt == goal.DBStepID));
+                        log.Info($"Trying to get {kvp.Key}");
+                        var validTriggers = kvp.Value.Where(a => a != null && a.OwnerIDInt == goal.DBStepID).ToList();
+
+                        log.Info($"got for {kvp.Key}");
+                        goal.Triggers.AddRange(validTriggers);
                     }
                     
                     goal.MapMarkers = new List<BTUIMapMarker>();
@@ -438,52 +423,58 @@ namespace DOL.GS.Quests
                 lastParseType = "after steps";
 
 
-                // list of optional rewards for this quest
-                lastParse = m_dataQuest.OptionalRewardItemTemplates;
-                lastParseType = "OptionalRewardItemTemplates";
-                if (!string.IsNullOrEmpty(lastParse))
+                // list of optional rewards for this quest - load from DBRewardQuestReward table
+                lastParseType = "OptionalRewards";
+                m_numOptionalRewardsChoice = m_dataQuest.NumberOfOptionalRewards;
+                
+                // Get all optional rewards for this quest from the DBRewardQuestReward table
+                var optionalRewards = GameServer.Database.SelectObjects<DBRewardQuestReward>(DB.Column("QuestID").IsEqualTo(m_dataQuest.ID).And(DB.Column("IsOptional").IsEqualTo(1)));
+                if (optionalRewards != null && optionalRewards.Count > 0)
                 {
-                    m_numOptionalRewardsChoice = m_dataQuest.NumberOfOptionalRewards;
-                    parse1 = lastParse.Split('|');
-                    foreach (string str in parse1)
+                    foreach (var reward in optionalRewards)
                     {
-                        if (!string.IsNullOrEmpty(str))
+                        if (!string.IsNullOrEmpty(reward.ItemTemplateID))
                         {
-                            DbItemTemplate item = GameServer.Database.FindObjectByKey<DbItemTemplate>(str);
+                            DbItemTemplate item = GameServer.Database.FindObjectByKey<DbItemTemplate>(reward.ItemTemplateID);
                             if (item != null)
                             {
                                 m_optionalRewards.Add(item);
                             }
                             else
                             {
-                                string errorText = string.Format("DataQuest: Optional reward ItemTemplate not found: {0}", str);
+                                string errorText = string.Format("DataQuest: Optional reward ItemTemplate not found: {0}", reward.ItemTemplateID);
                                 log.Error(errorText);
                                 m_lastErrorText += " " + errorText;
                             }
                         }
                     }
                 }
-                // list of standard rewards for this quest
-                lastParse = m_dataQuest.FinalRewardItemTemplates;
-                lastParseType = "FinalRewardItemTemplates";
-                if (!string.IsNullOrEmpty(lastParse))
+                // list of standard rewards for this quest - load from DBRewardQuestReward table
+                lastParseType = "FinalRewards";
+                
+                // Get all final rewards for this quest from the DBRewardQuestReward table
+              //  var finalRewards = GameServer.Database.SelectObjects<DBRewardQuestReward>("QuestID = ? AND IsOptional = '0'", m_dataQuest.ID);
+                var finalRewards = GameServer.Database.SelectObjects<DBRewardQuestReward>(DB.Column("QuestID").IsEqualTo(m_dataQuest.ID).And(DB.Column("IsOptional").IsEqualTo(0)));
+                if (finalRewards != null && finalRewards.Count > 0)
                 {
-                    parse1 = lastParse.Split('|');
-                    foreach (string str in parse1)
+                    foreach (var reward in finalRewards)
                     {
-                        DbItemTemplate item = GameServer.Database.FindObjectByKey<DbItemTemplate>(str);
-                        if (item != null)
+                        if (!string.IsNullOrEmpty(reward.ItemTemplateID))
                         {
-                            m_finalRewards.Add(item);
-                        }
-                        else
-                        {
-                            string errorText = string.Format("DataQuest: Final reward ItemTemplate not found: {0}", str);
-                            log.Error(errorText);
-                            m_lastErrorText += " " + errorText;
+                            DbItemTemplate item = GameServer.Database.FindObjectByKey<DbItemTemplate>(reward.ItemTemplateID);
+                            if (item != null)
+                            {
+                                m_finalRewards.Add(item);
+                            }
+                            else
+                            {
+                                string errorText = string.Format("DataQuest: Final reward ItemTemplate not found: {0}", reward.ItemTemplateID);
+                                log.Error(errorText);
+                                m_lastErrorText += " " + errorText;
+                            }
                         }
                     }
-                }
+                } 
                 // quest dependency required to start this quest
                 lastParse = m_dataQuest.QuestDependency;
                 lastParseType = "QuestDependency";
@@ -586,6 +577,11 @@ namespace DOL.GS.Quests
                     }
                 }
                 m_questPlayer.Out.SendQuestListUpdate();
+
+                if (m_questPlayer is BTPlayer btp)
+                {
+                    btp.OnQuestsChanged();
+                }
                 m_questPlayer.Out.SendMessage("To see the next step, open your Journal", eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
                 m_questPlayer.Out.SendMessage("To see the next step, open your Journal", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 
@@ -710,7 +706,7 @@ namespace DOL.GS.Quests
         /// <summary>
         /// The CharacterXDQRewardQ entry for the player doing this quest
         /// </summary>
-        public virtual CharacterXRewardQuest CharDataQuest
+        public virtual DbCharacterXRewardQuest CharDataQuest
         {
             get { return m_charQuest; }
         }
@@ -873,13 +869,13 @@ namespace DOL.GS.Quests
         /// </summary>
         /// <param name="player"></param>
         /// <returns></returns>
-        public static CharacterXRewardQuest GetCharacterQuest(GamePlayer player, int ID, bool create)
+        public static DbCharacterXRewardQuest GetCharacterQuest(GamePlayer player, int ID, bool create)
         {
-            CharacterXRewardQuest charQuest = DOLDB<CharacterXRewardQuest>.SelectObject(DB.Column(nameof(CharacterXRewardQuest.Character_ID)).IsEqualTo(player.QuestPlayerID).And(DB.Column(nameof(CharacterXRewardQuest.DataQuestID)).IsEqualTo(ID)));
+            DbCharacterXRewardQuest charQuest = DOLDB<DbCharacterXRewardQuest>.SelectObject(DB.Column(nameof(DbCharacterXRewardQuest.Character_ID)).IsEqualTo(player.QuestPlayerID).And(DB.Column(nameof(DbCharacterXRewardQuest.DataQuestID)).IsEqualTo(ID)));
 
             if (charQuest == null && create)
             {
-                charQuest = new CharacterXRewardQuest(player.QuestPlayerID, ID);
+                charQuest = new DbCharacterXRewardQuest(player.QuestPlayerID, ID);
                 charQuest.Count = 0;
                 charQuest.Step = 0;
                 GameServer.Database.AddObject(charQuest);
@@ -899,8 +895,8 @@ namespace DOL.GS.Quests
             {
                 return false;
             }
-
-            if (DBDataQuest.EndTime.Year > 1 && DateTime.UtcNow.AddMinutes(2) > DBDataQuest.EndTime)
+             
+            if (DBDataQuest.Type == (int)EQuestType.DynamicTimed && DBDataQuest.EndTime.Year > 1 && DateTime.UtcNow.AddMinutes(2) > DBDataQuest.EndTime)
             {
                 return false;
             }
@@ -909,7 +905,7 @@ namespace DOL.GS.Quests
             {
                 log.Error($"Quest {DBDataQuest.ID} has no steps, player can not qualify");
                 return false;
-            }
+            } 
             if (m_allowedClasses.Count > 0)
             {
                 if (!m_allowedClasses.Contains((byte)player.CharacterClass.ID))
@@ -925,6 +921,7 @@ namespace DOL.GS.Quests
                     return false;  // player is currently doing this quest
                 }
             }
+            Console.WriteLine($"CheckQuestQualification 3");
 
             foreach (AbstractQuest q in player.GetFinishedQuests())
             {
@@ -1003,272 +1000,7 @@ namespace DOL.GS.Quests
                 }
             }
         }
-
-        /// <summary>
-        /// Target text for the current step
-        /// </summary>
-        protected string GoalTargetText
-        {
-            get
-            {
-                try
-                {
-                    return CurrentGoal != null ? CurrentGoal.TargetText : string.Empty;
-                    //return m_goalTargetText.Count > 0 ? m_goalTargetText[CurrentGoal.GoalIndex - 1] : string.Empty;
-                }
-                catch (Exception ex)
-                {
-                    log.Error("DataQuest [" + ID + "] TargetText error for Step " + Step, ex);
-                }
-
-                return "Error retrieving target text for step " + Step;
-            }
-        }
-
-        /// <summary>
-        /// Text needed to advance the step or end the quest for the current step
-        /// </summary>
-        public string AdvanceText
-        {
-            get
-            {
-                try
-                {
-                    if (CurrentGoal != null)
-                    {
-                        return CurrentGoal.AdvanceText;
-                    }
-                }
-                catch (Exception ex)
-                {
-                    log.Error("DataQuest [" + ID + "] AdvanceText error for Step " + Step, ex);
-                    if (QuestPlayer != null) ChatUtil.SendDebugMessage(QuestPlayer, "DataQuest [" + ID + "] AdvanceText error for Step " + Step);
-                }
-
-                return "";
-            }
-        }
-
-
-
-        /// <summary>
-        /// Source text for the current step
-        /// </summary>
-        protected string SourceText
-        {
-            get
-            {
-                try
-                {
-                    return m_sourceTexts[Step - 1];
-                }
-                catch (Exception ex)
-                {
-                    log.Error("DQRewardQ [" + ID + "] SourceText error for Step " + Step, ex);
-                }
-
-                return "Error retrieving source text for step " + Step;
-            }
-        }
-
-        /// <summary>
-        /// Target name for the current step
-        /// </summary>
-        public string TargetName
-        {
-            get
-            {
-                try
-                {
-                    if (m_targetNames.Count > 0)
-                    {
-                        return m_targetNames[Step - 1];
-                    }
-                }
-                catch (Exception ex)
-                {
-                    log.Error("DQRewardQ [" + ID + "] TargetName error for Step " + Step, ex);
-                }
-
-                return "";
-            }
-        }
-
-        /// <summary>
-        /// Target region for the current step
-        /// </summary>
-        public ushort TargetRegion
-        {
-            get
-            {
-                try
-                {
-                    if (m_targetRegions.Count > 0)
-                    {
-                        return m_targetRegions[Step - 1];
-                    }
-                }
-                catch (Exception ex)
-                {
-                    log.Error("DQRewardQ [" + ID + "] TargetRegion error for Step " + Step, ex);
-                }
-
-                return 0;
-            }
-        }
-
-        /// <summary>
-        /// Target text for the current step
-        /// </summary>
-        protected string TargetText
-        {
-            get
-            {
-                try
-                {
-                    if (m_targetTexts.Count > 0)
-                    {
-                        if (Step < 1)
-                        {
-                            return m_targetTexts[0];
-                        }
-                        return m_targetTexts[Step - 1];
-                    }
-                    else
-                    {
-                        return string.Empty;
-                    }
-                }
-                catch (Exception ex)
-                {
-                    log.Error("DQRewardQ [" + ID + "] TargetText error for Step " + Step, ex);
-                }
-
-                return "Error retrieving target text for step " + Step;
-            }
-        }
-
-        /// <summary>
-        /// Current step type
-        /// </summary>
-        public eStepType StepType
-        {
-            get
-            {
-                try
-                {
-                    return m_stepTypes[Step - 1];
-                }
-                catch (Exception ex)
-                {
-                    log.Error("DQRewardQ [" + ID + "] StepType error for Step " + Step, ex);
-                }
-
-                return eStepType.Unknown;
-            }
-        }
-
-        /// <summary>
-        /// Step description to show in quest log for the current step
-        /// </summary>
-        protected string StepText
-        {
-            get
-            {
-                try
-                {
-                    if (QuestPlayer != null && QuestPlayer.Client.Account.PrivLevel > 1)
-                    {
-                        string text = m_stepTexts[Step - 1];
-                        text += " [DEBUG] SType = " + StepType;
-                        if (StepType == eStepType.Collect || StepType == eStepType.CollectFinish)
-                        {
-                            text += ": cit: " + CollectItemTemplate;
-                            text += ", Trg: " + TargetName;
-                        }
-                        else if (StepType == eStepType.Deliver || StepType == eStepType.DeliverFinish || StepType == eStepType.Search)
-                        {
-                            text += ": sit: " + StepItemTemplate;
-                            text += " Trg: " + TargetName;
-                        }
-                        else if (StepType == eStepType.SearchFinish)
-                        {
-                            text += ": frit: " + FinalRewards;
-                        }
-                        else
-                        {
-                            if (StepType == eStepType.Whisper || StepType == eStepType.WhisperFinish)
-                            {
-                                text += ": [" + AdvanceText + "]";
-                            }
-
-                            text += ", Trg: " + TargetName;
-                        }
-
-                        return text;
-                    }
-
-                    return m_stepTexts[Step - 1];
-                }
-                catch (Exception ex)
-                {
-                    log.Error("DQRewardQ [" + ID + "] StepText error for Step " + Step, ex);
-                }
-
-                return "Error retrieving step text for step " + Step;
-            }
-        }
-
-        /// <summary>
-        /// An item template to give to the player for this step
-        /// </summary>
-        protected string StepItemTemplate
-        {
-            get
-            {
-                try
-                {
-                    if (m_stepItemTemplates.Count > 0)
-                    {
-                        return m_stepItemTemplates[Step - 1].Trim();
-                    }
-                }
-                catch (Exception ex)
-                {
-                    log.Error("DQRewardQ [" + ID + "] StepItemTemplate error for Step " + Step, ex);
-                    if (QuestPlayer != null) ChatUtil.SendDebugMessage(QuestPlayer, "DQRewardQ [" + ID + "] StepItemTemplate error for Step " + Step);
-                }
-
-                return "";
-            }
-        }
-
-        /// <summary>
-        /// The item template player needs to turn in to advance this quest.
-        /// </summary>
-        protected string CollectItemTemplate
-        {
-            get
-            {
-                try
-                {
-                    if (CurrentGoal != null)
-                    {
-                        return CurrentGoal.CollectionItemTemplate;
-                    }
-                }
-                catch (Exception ex)
-                {
-                    log.Error("DQRewardQ [" + ID + "] CollectItemTemplate error for Step " + Step, ex);
-                    if (QuestPlayer != null) ChatUtil.SendDebugMessage(QuestPlayer, "DQRewardQ [" + ID + "] CollectItemTemplate error for Step " + Step);
-                }
-
-                return "";
-            }
-        }
-
-
-
+         
         /// <summary>
         /// Any money reward for the current step
         /// </summary>
@@ -1429,16 +1161,7 @@ namespace DOL.GS.Quests
                 {
                     return false;
                 }
-            }
-            /*
-            ++Step;
-            // all current goals are completed, increase step so we can see if there are more Steps
-            if (Step <= Goals.Count)
-            {
-                AddNewGoals();
-                return false;
-            }
-            */
+            } 
             return true;
         }
 
@@ -1457,6 +1180,10 @@ namespace DOL.GS.Quests
                         m_questPlayer.Debug($"Now on step {goal.DBStepID}");
                         break;
                     }
+                }
+                if (m_questPlayer is BTPlayer btp)
+                {
+                    btp.OnQuestsChanged();
                 }
                 m_questPlayer.Out.SendQuestListUpdate();
             }
@@ -1510,32 +1237,18 @@ namespace DOL.GS.Quests
                             }
                         }
                         m_questPlayer.Out.SendQuestListUpdate();
+
                     }
                     m_questPlayer.OnProgressQuestStep(this, CurrentGoal);
+                    if (m_questPlayer is BTPlayer btp)
+                    {
+                        btp.OnQuestsChanged();
+                    }
                     foreach (GameNPC npc in m_questPlayer.GetNPCsInRadius(WorldMgr.VISIBILITY_DISTANCE))
                     {
                         UpdateQuestIndicator(npc, m_questPlayer);
                     }
-
-                    // Then say any source text for the new step
-                    /* TODO maybe put something here to support text after receiving a quest item or something
-					if (!string.IsNullOrEmpty(SourceText))
-					{
-						TryTurnTo(obj, _questPlayer);
-
-						if (obj != null)
-                        {
-                            if (obj.Realm == eRealm.None)
-                            {
-                                SendMessage(_questPlayer, SourceText, 0, eChatType.CT_Say, eChatLoc.CL_ChatWindow);
-                            }
-                            else
-                            {
-                                SendMessage(_questPlayer, SourceText, 0, eChatType.CT_System, eChatLoc.CL_PopupWindow);
-                            }
-                        }
-					}*/
-
+                     
                     return true;
                 }
             }
@@ -1629,6 +1342,7 @@ namespace DOL.GS.Quests
                     var a = args as InteractEventArgs;
                     var o = sender as GameObject;
                     var p = a.Source as GamePlayer;
+                    Console.WriteLine($"DQRQRQRQRQ INTERACT");
 
                     if (p != null && o != null)
                     {
@@ -1638,14 +1352,26 @@ namespace DOL.GS.Quests
                             {
                                 // m_questPlayer.AddQuest
 
+                                Console.WriteLine($"autocomplete yes?");
                                 p.Out.SendQuestRewardWindow(o, p, this);
                             }
                             else if (!DBDataQuest.Autocomplete)
                             {
-
+                                Console.WriteLine($"ChekcOffer?");
                                 CheckOfferQuest(p, o);
+                            } else
+                            {
+                                Console.WriteLine($"hmm?");
+
                             }
+                        } else
+                        {
+                            Console.WriteLine($"Player does not qualify"); 
+
                         }
+                    } else
+                    {
+                        Console.WriteLine($"Something here is null");
                     }
 
                     return;
@@ -1653,6 +1379,7 @@ namespace DOL.GS.Quests
                 BTPlayer player = sender as BTPlayer;
                 if (e == GameObjectEvent.InteractWith)
                 {
+                    Console.WriteLine($"DQRQRQRQRQ INTERACT wwith");
                     var a = args as InteractWithEventArgs;
 
                     if (player != null && a.Target != null && a.Target.InternalID == this.DBDataQuest.StartObjectID)
@@ -1709,88 +1436,9 @@ namespace DOL.GS.Quests
                     player.OnQuestsChanged();
                 }
                 return; 
+                 
 
-                if (player != null)
-                {
-                    
-                    foreach (AbstractQuest quest in player.QuestList.Keys)
-                    {
-                        // Handle Data Reward Quest here.
-
-                        DQRewardQ dqrQuest = null;
-                        if (quest is DQRewardQ)
-                        {
-                            dqrQuest = (DQRewardQ)quest;
-                            if (dqrQuest == null) continue;
-                            foreach (var goal in dqrQuest.Goals)
-                            {
-                                if (goal.IsAchieved) continue;
-                                
-                            }
-                            
-                        }
-                    }
-
-                }
-
-                
-
-
-                // Interact when already doing quest
-                if (e == GamePlayerEvent.InteractWith)
-                {
-                    var p = sender as GamePlayer;
-                    var a = args as InteractWithEventArgs;
-                    OnPlayerInteract(p, a.Target);
-
-                }
-
-                if (e == GamePlayerEvent.Whisper)
-                {
-                    WhisperEventArgs a = args as WhisperEventArgs;
-                    GamePlayer p = sender as GamePlayer;
-
-                    if (p != null)
-                    {
-                        OnPlayerWhisper(p, a.Target, a.Text);
-                    }
-                }
-
-                // Enemy of player with quest was killed, check quests and steps
-                if (e == GamePlayerEvent.EnemyKilled)
-                {
-                    var a = args as EnemyKilledEventArgs;
-                    GameLiving killed = a.Target;
-
-                    OnEnemyKilled(player, killed);
-                } 
-               
-
-                var remainingSteps = Goals.Where(a => a.IsAchieved == false).ToList();
-                if (remainingSteps.Count == 0)
-                {
-                    Console.WriteLine($"all steps complete!whats next! finishing the quest?");
-                    if (OptionalRewards.Count == 0)
-                    {
-                        FinishQuest(null);
-
-                    } else
-                    {
-                        log.Error($"Quest {DBDataQuest.ID} is completely finished, but there's optional rewards... that's an issue");
-                    }
-                }
-                
-
-                // Player completes a /search command in quest area
-                //if (e == GamePlayerEvent.SearchArea)
-                //{
-                //    var a = args as AreaEventArgs;
-                //    var player = sender as GamePlayer;
-                //    OnAreaSearched(player, a.Area as Area.Search);
-
-                //    return;
-                //}
-
+                   
                 
             }
             catch (Exception ex)
@@ -1817,7 +1465,7 @@ namespace DOL.GS.Quests
                     {
                         if ((quest.ID + DQREWARDQ_CLIENTOFFSET) == qargs.QuestID)
                         {
-                            CharacterXRewardQuest charQuest = GetCharacterQuest(player, quest.ID, true);
+                            DbCharacterXRewardQuest charQuest = GetCharacterQuest(player, quest.ID, true);
                             List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == quest.ID).ToList();
                             Console.WriteLine($"Accepted quest, has {steps.Count} steps for quest ID {quest.ID}");
                             var dq = new DQRewardQ(player, steps, giver, quest, charQuest);
@@ -2157,214 +1805,10 @@ namespace DOL.GS.Quests
             }
             return false;
         }
-
-
-        /// <summary>
-        /// Check if a target object is in players quest goals.
-        /// </summary>		
-        public bool CheckTargetToGoalList(GameObject target)
-        {
-            try
-            {
-                if (target == null)
-                {
-                    return false;
-                }
-
-                Console.WriteLine("Checking CheckTargetToGoalList with " + Goals.Count + " goals");
-                foreach (DQRQuestGoal goal in Goals)
-                {
-                    Console.WriteLine($"Goal -  IsAchieved:{goal.IsAchieved}  TargetObject:{goal.TargetObject} ZoneID1:{goal.ZoneID}");
-                    if (!goal.IsAchieved && goal.TargetObject.Equals(target.Name, StringComparison.OrdinalIgnoreCase) && goal.ZoneID == target.CurrentZone.ID)
-                    {
-                        Console.WriteLine("fits");
-                        CurrentGoal = goal;
-                        return true;
-                    } else
-                    {
-                        Console.WriteLine("nop! index is " + goal.GoalIndex);
-                    }
-                }
-                return false;
-            }
-            catch (Exception ex)
-            {
-                log.Error("error checking target to goal list", ex);
-            }
-            return false;
-        }
-
-
-        /// <summary>
-        /// A player with this quest has interacted with an object.
-        /// See if this object is part of the quest and respond accordingly
-        /// </summary>		
-        protected virtual void OnPlayerInteract(GamePlayer player, GameObject obj)
-        {
-            try
-            {
-                
-
-                if (CheckInteractPending(obj))
-                {
-                    if (CurrentGoal != null)
-                    {
-                        TryTurnTo(obj, player);
-                        if (!string.IsNullOrEmpty(GoalTargetText)) // TODO this might need to be changed to send a custommessage to allow for \n \r formatting
-                        {
-                            SendMessage(m_questPlayer, GoalTargetText, 0, eChatType.CT_System, eChatLoc.CL_PopupWindow);
-                        }
-                        if (CurrentGoal.Type == DQRQuestGoal.GoalType.Interact || CurrentGoal.Type == DQRQuestGoal.GoalType.InteractDeliver)
-                        {
-                            AdvanceQuestStep(obj);
-                            if (obj as GameNPC != null)
-                            {
-                                UpdateQuestIndicator(obj as GameNPC, m_questPlayer);
-                            }
-                            else
-                            {
-                                foreach (GamePlayer others in m_questPlayer.GetPlayersInRadius(1000))
-                                {
-                                    others.Out.SendEmoteAnimation(m_questPlayer, eEmote.PlayerPickup);
-                                }
-                            }
-                            return;
-                        }
-                        if (CurrentGoal.Type == DQRQuestGoal.GoalType.InteractFinish)
-                        {
-                            AdvanceQuestStep(obj);
-                        }
-                        return;
-                    }
-                }
-                if (GoalsCompleted() && obj as GameNPC != null && FinishName == obj.Name)
-                {
-                    player.Out.SendQuestRewardWindow(obj as GameNPC, player, this);
-                    return;
-                }
-            }
-            catch (Exception ex)
-            {
-                log.Error("error trying to interact", ex);
-            }
-        }
-
-
-
-
-
-        /// <summary>
-        /// A player doing this quest whispers something to a living //TODO interect step of a quest
-        /// </summary>		
-        public virtual void OnPlayerWhisper(GamePlayer p, GameObject obj, string text)
-        {
-            if (CurrentGoal != null && CurrentGoal.Type == DQRQuestGoal.GoalType.InteractWhisper && CurrentGoal.TargetObject == obj.Name && CurrentGoal.ZoneID == obj.CurrentZone.ID && text == CurrentGoal.AdvanceText)
-            {
-                AdvanceQuestStep(obj);
-            }
-        }
-
-
-
-        /// <summary>
-        /// Enemy of a player with a dqrewardq is killed, check for quest advancement
-        /// </summary>		
-        protected virtual void OnEnemyKilled(GamePlayer player, GameLiving living)
-        {
-            if (player != null)
-            {
-                if (CheckTargetToGoalList(living as GameObject))
-                {
-                    if (CurrentGoal.Type == DQRQuestGoal.GoalType.Kill)
-                    {
-                        if (!string.IsNullOrEmpty(GoalTargetText))
-                        {
-                            if (living.Realm == eRealm.None)
-                            {
-                                // mobs and other non realm objects send chat text and not popup text.
-                                SendMessage(m_questPlayer, GoalTargetText, 0, eChatType.CT_Say, eChatLoc.CL_ChatWindow);
-                            }
-                            else
-                            {
-                                SendMessage(m_questPlayer, GoalTargetText, 0, eChatType.CT_System, eChatLoc.CL_PopupWindow);
-                            }
-                        }
-                        AdvanceQuestStep(living);
-                    }
-                }
-            }
-        }
-
-
-
-        /// <summary>
-        /// Triggered from quest commands like /search
-        /// </summary>        
-        public override bool Command(GamePlayer player, AbstractQuest.eQuestCommand command, AbstractArea area)
-        {
-            if (player == null || area == null)
-            {
-                return false;
-            }
-
-            foreach (DQRQuestGoal goal in Goals)
-            {
-                if (!goal.IsAchieved && goal.Type == DQRQuestGoal.GoalType.Search)
-                {
-                    if (goal.TargetObject.ToLower() == area.Description.ToLower()) // we have the correct area
-                    {
-                        StartQuestActionTimer(player, command, 3, "You begin searching the area ...");
-                        foreach (GamePlayer others in player.GetPlayersInRadius(1000))
-                        {
-                            others.Out.SendEmoteAnimation(player, eEmote.PlayerPickup);
-                        }
-                        CurrentGoal = goal;
-                        return true;
-                    }
-                }
-            }
-
-            return false;
-        }
-
-
-
-        /// <summary>
-        /// A quest command like /search is completed, so do something // patchsearch
-        /// </summary>        
-        protected override void QuestCommandCompleted(AbstractQuest.eQuestCommand command, GamePlayer player)
-        {
-            if (QuestPlayer == player)
-            {
-                if (!AdvanceQuestStep(null))
-                {
-                    SendMessage(QuestPlayer, "You fail to find anything!", 0, eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                }
-            }
-        }
-
+         
+   
 
         #endregion Notification Handlers
-
-
-
-
-        /// <summary>
-        /// Replace special characters in an item string
-        /// Supported parsing:
-        /// %c = character class
-        /// </summary>
-        /// <param name="idnb"></param>
-        /// <param name="player"></param>
-        /// <returns></returns>
-        protected virtual string ParseItemString(string idnb, GamePlayer player)
-        {
-            string parsed = idnb;
-
-            parsed = parsed.Replace("%c", ((eCharacterClass)player.CharacterClass.ID).ToString());
-
-            return parsed;
-        }
 
 
 
@@ -2428,7 +1872,7 @@ namespace DOL.GS.Quests
         {
             if (m_charQuest == null || m_charQuest.IsPersisted == false) return;
 
-            CharacterXRewardQuest charQuest = GameServer.Database.FindObjectByKey<CharacterXRewardQuest>(m_charQuest.ID);
+            DbCharacterXRewardQuest charQuest = GameServer.Database.FindObjectByKey<DbCharacterXRewardQuest>(m_charQuest.ID);
             if (charQuest != null)
             {
                 GameServer.Database.DeleteObject(charQuest);

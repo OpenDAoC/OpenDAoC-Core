@@ -14,7 +14,7 @@ namespace Blackthorn.GS
         {
         }
 
-        public override DBRewardQuestStep Generate(List<QuestStepGen> currentSteps, List<DbMob> potentialStepEnemies)
+        public override DBRewardQuestStep Generate(List<QuestStepGen> currentSteps, List<DbMob> potentialStepEnemies, List<DbMob> regionPotentialGiversNPCs)
         {
             this.ActionType = EPlayerAction.KillMob;
             Debug($"Killstep has {potentialStepEnemies.Count} potentialStepEnemies");
@@ -79,24 +79,27 @@ namespace Blackthorn.GS
                 Dirty = true,
                 RepeatNo = (ushort)count
             };
-            DBTrigger = new DBTrigger()
+             
+            this.DBTriggerXResults.Add(new GS.DBTriggerXResults()
             {
-                 OwnerType = $"quest_step",
-                 OwnerID = "",
-                 Type = this.ActionType.GetStringValue(),
-                 CustomActionPredicate = $"args => args.Target.Name == \"{killTarget.Name}\"",
-                 Target = killTarget.Name,
-                 AllowAdd = true,
-            };
-            DBTriggerResults = new List<DBTriggerResult>()
-            {
-                new DBTriggerResult()
+                Trigger = new DBTrigger()
                 {
-                    TriggerID = "",
-                    Type = ETriggerResult.AdvanceQuestStep.ToString()
+                    OwnerType = $"quest_step",
+                    OwnerID = "",
+                    Type = this.ActionType.GetStringValue(),
+                    CustomActionPredicate = $"args => args.Target.Name == \"{killTarget.Name}\"",
+                    Target = killTarget.Name,
+                    AllowAdd = true,
+                },
+                Results = new List<DBTriggerResult>()
+                {
+                    new DBTriggerResult()
+                    {
+                        TriggerID = "",
+                        Type = ETriggerResult.AdvanceQuestStep.ToString()
+                    }
                 }
-            };
-            
+            }); 
             potentialStepEnemies = potentialStepEnemies.Where(a => a.Name != killTarget.Name).ToList();
             if (QuestGen.FirstStepTarget == null)
             {

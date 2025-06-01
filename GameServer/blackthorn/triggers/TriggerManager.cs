@@ -1,6 +1,7 @@
 ﻿using DOL.Database;
 using DOL.Events;
 using DOL.GS;
+using DOL.Logging;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -46,7 +47,10 @@ namespace Blackthorn.GS
             { EPlayerAction.SalvageItem, typeof(SalvageEventArgs) },
             { EPlayerAction.UseCommand, typeof(ExecuteCommandEventArgs) },
             { EPlayerAction.UseItem, typeof(UseItemEventArgs) },
-            { EPlayerAction.KillMob, typeof(EnemyKilledEventArgs) }
+            { EPlayerAction.KillMob, typeof(EnemyKilledEventArgs) },
+            { EPlayerAction.GiveItemToNPC, typeof(ReceiveItemEventArgs) },
+            { EPlayerAction.WhisperToNPC, typeof(WhisperEventArgs) },
+            { EPlayerAction.GiveItemToNPCAutoDestroy, typeof(ReceiveItemEventArgs) },
         };
 
         public static List<Trigger> GetTriggers(ETriggerOwnerType ownerType, EPlayerAction actionType)
@@ -98,7 +102,11 @@ namespace Blackthorn.GS
         public static void AddTrigger(Trigger trigger)
         {
             EPlayerAction action = BTUtils.PlayerActionFromString(trigger.DBTrigger.Type);
-
+            if (action == EPlayerAction.None)
+            {
+                Console.WriteLine($"Cant add trigger, no type found {trigger.DBTrigger.ObjectId}");
+                return;
+            }
             ETriggerOwnerType triggerOwnerType = BTUtils.TriggerOwnerTypeFromString(trigger.DBTrigger.OwnerType);
             if (!Triggers.ContainsKey(triggerOwnerType))
             {
