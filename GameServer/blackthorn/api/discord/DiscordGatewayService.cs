@@ -319,6 +319,9 @@ namespace DOL.GS
         {
             var timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 
+            if (!Properties.DISCORD_COMMANDS_ENABLED)
+                return;
+
             try
             {
                 // Ignore messages from bots (including our own bot)
@@ -431,29 +434,29 @@ namespace DOL.GS
                         int deathsThisWeek = character.CurrentWeekDeathsPvP;
                         int deathsLastWeek = character.LastWeekDeathsPvP;
                         int deathsThisMonth = character.CurrentMonthDeathsPvP;
-                        int deathsLastMonth= character.LastMonthDeathsPvP;            
-
+                        int deathsLastMonth= character.LastMonthDeathsPvP;                           
                         var embed = new EmbedBuilder()
                         .WithTitle($"{character.Name} {lastname}")
                         .WithThumbnailUrl("https://cdn.discordapp.com/attachments/1121162211453317181/1373389489967206481/Round_background_Tree.png?ex=68322522&is=6830d3a2&hm=86e7bfc8db0c3baf83b65c6d88f40e945f1c0e48ba804b73825951e0e250a697&")
                         .WithColor(realmColor)
                         .AddField("Player Statistics",
-                            $"Guild: {(string.IsNullOrEmpty(guildName) ? "" : $"<{guildName}>")}\n" +
+                            $"Guild: {(string.IsNullOrEmpty(guildName) ? "none" : $"<{guildName}>")}\n" +
                             $"Level: {level}\n" +
                             $"Class: {className}\n" +
                             $"Race: {raceName}\n" +
                             $"Realm: {realmName}\n" +
                             $"Realm Rank: {realmRank}\n" +
                             $"Total Realmpoints: {realmpoints}\n" +
-                            $"Total Deaths: {deathTotal}",
+                            //$"Total Deaths: {deathTotal}",
+                            $"Last Week RPs: {lastWeekRP}",
                             false)
-                        .AddField("\u200B", "────────────", false)
-                        .AddField("Last Week", $"Rps: {lastWeekRP}\nDeaths: {deathsLastWeek}", true)
-                        .AddField("Last Month", $"Rps: {lastMonthRP}\nDeaths: {deathsLastMonth}", true)
-                        .AddField("\u200B", "\u200B", true)
-                        .AddField("This Week", $"Rps: {currentRP}\nDeaths: {deathsThisWeek}", true)
-                        .AddField("This Month", $"Rps: {currentMonthRP}\nDeaths: {deathsThisMonth}", true)
-                        .AddField("\u200B", "\u200B", true)
+                        //.AddField("\u200B", "────────────", false)
+                        //.AddField("Last Week", $"Rps: {lastWeekRP}\nDeaths: {deathsLastWeek}", true)
+                        //.AddField("Last Month", $"Rps: {lastMonthRP}\nDeaths: {deathsLastMonth}", true)
+                        //.AddField("\u200B", "\u200B", true)
+                        //.AddField("This Week", $"Rps: {currentRP}\nDeaths: {deathsThisWeek}", true)
+                        //.AddField("This Month", $"Rps: {currentMonthRP}\nDeaths: {deathsThisMonth}", true)
+                        //.AddField("\u200B", "\u200B", true)
                         .Build();
 
                         await message.Channel.SendMessageAsync(embed: embed);
