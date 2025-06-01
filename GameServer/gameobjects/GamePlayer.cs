@@ -942,13 +942,7 @@ namespace DOL.GS
             set => movementComponent.LastPositionUpdatePacketReceivedTime = value;
         }
 
-        public long LastHeadingUpdatePacketReceivedTime
-        {
-            get => movementComponent.LastHeadingUpdatePacketReceivedTime;
-            set => movementComponent.LastHeadingUpdatePacketReceivedTime = value;
-        }
-
-        public bool OnPositionPacketReceivedStart()
+        public bool IsPositionUpdateFromPacketAllowed()
         {
             if (_linkDeathTimer == null)
                 return true;
@@ -960,9 +954,9 @@ namespace DOL.GS
             return false;
         }
 
-        public void OnPositionPacketReceivedEnd()
+        public void OnPositionUpdateFromPacket()
         {
-            movementComponent.OnPositionPacketReceivedEnd();
+            movementComponent.OnPositionUpdateFromPacket();
         }
 
         public void OnHeadingPacketReceived()
@@ -8608,7 +8602,6 @@ namespace DOL.GS
                 return false;
             }
 
-            IsJumping = false;
             m_invulnerabilityTick = 0;
             craftComponent = new CraftComponent(this);
 
@@ -8655,8 +8648,6 @@ namespace DOL.GS
 
             if (CurrentRegion.GetZone(X, Y) == null)
                 MoveToBind();
-
-            IsJumping = false;
 
             if (m_invulnerabilityTimer != null)
             {
@@ -8741,8 +8732,6 @@ namespace DOL.GS
             {
                 if (Steed != null)
                     DismountSteed(true);
-
-                IsJumping = true;
             }
 
             bool movePet = false;
@@ -8760,6 +8749,7 @@ namespace DOL.GS
             Z = z;
             Heading = heading;
             IsSitting = false;
+            movementComponent.OnTeleportOrRegionChange();
 
             if (regionID != CurrentRegionID)
             {
@@ -9115,7 +9105,6 @@ namespace DOL.GS
 
         public Zone LastPositionUpdateZone { get; set; }
         public long LastPlayerActivityTime { get; set; }
-        public Point3DFloat LastPositionUpdatePoint { get; set; } = new(0, 0, 0);
 
         /// <summary>
         /// Holds the players max Z for fall damage
@@ -14858,20 +14847,14 @@ namespace DOL.GS
             movementComponent ??= base.movementComponent as PlayerMovementComponent;
             styleComponent ??= base.styleComponent as PlayerStyleComponent;
 
-            IsJumping = false;
             m_steed = new WeakRef(null);
             m_client = client;
             m_dbCharacter = dbChar;
             m_controlledHorse = new ControlledHorse(this);
             m_lastUniqueLocations = new GameLocation[4];
-            m_canFly = false;
 
             CreateInventory();
 
-            m_enteredGame = false;
-            m_customDialogCallback = null;
-            m_sitting = false;
-            m_isWireframe = false;
             m_characterClass = new DefaultCharacterClass();
             m_groupIndex = 0xFF;
             m_saveInDB = true;
@@ -14934,7 +14917,6 @@ namespace DOL.GS
 
             return true;
         }
-
 
         /// <summary>
         /// Player is delving a spell

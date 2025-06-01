@@ -16,20 +16,22 @@ namespace DOL.GS
         private long _nextPositionBroadcast;
         private bool _needBroadcastPosition;
 
-        private long _lastHeadingUpdatePacketReceivedTime;
         private long _nextHeadingBroadcast;
         private bool _needBroadcastHeading;
 
+        private PlayerMovementMonitor _playerMovementMonitor;
         private bool _isEncumberedMessageSent;
+
+        private bool _validateMovementOnNextTick;
 
         public new GamePlayer Owner { get; }
         public int MaxSpeedPercent => MaxSpeed * 100 / GamePlayer.PLAYER_BASE_SPEED;
         public ref long LastPositionUpdatePacketReceivedTime => ref _lastPositionUpdatePacketReceivedTime;
-        public ref long LastHeadingUpdatePacketReceivedTime => ref _lastHeadingUpdatePacketReceivedTime;
 
         public PlayerMovementComponent(GameLiving owner) : base(owner)
         {
             Owner = owner as GamePlayer;
+            _playerMovementMonitor = new(Owner);
         }
 
         protected override void TickInternal()
@@ -44,6 +46,13 @@ namespace DOL.GS
                     // The link death timer will handle the position broadcast.
                     Owner.Client.OnLinkDeath(true);
                     return;
+                }
+
+                // Always validate movement, even if the next position broadcast is not due yet.
+                if (_validateMovementOnNextTick)
+                {
+                    _playerMovementMonitor.ValidateMovement();
+                    _validateMovementOnNextTick = false;
                 }
 
                 // Position and heading broadcasts are mutually exclusive.
@@ -74,10 +83,12 @@ namespace DOL.GS
             PlayerHeadingUpdateHandler.BroadcastHeading(Owner.Client);
         }
 
-        public void OnPositionPacketReceivedEnd()
+        public void OnPositionUpdateFromPacket()
         {
             _needBroadcastPosition = true;
+            _validateMovementOnNextTick = true;
             _lastPositionUpdatePacketReceivedTime = GameLoop.GameLoopTime;
+            Owner.LastPlayerActivityTime = GameLoop.GameLoopTime;
 
             if (Owner.IsEncumbered)
             {
@@ -85,7 +96,7 @@ namespace DOL.GS
                 {
                     if (!_isEncumberedMessageSent)
                     {
-                        SendEncumberedMessage();
+                        SendEncumberedMessage(Owner);
                         _isEncumberedMessageSent = true;
                     }
                 }
@@ -94,20 +105,26 @@ namespace DOL.GS
                     _isEncumberedMessageSent = false;
 
                     if (MaxSpeedPercent <= 0)
-                        SendEncumberedMessage(); // Allow it to be spammed.
+                        SendEncumberedMessage(Owner); // Allow it to be spammed.
                 }
             }
 
-            void SendEncumberedMessage()
+            _playerMovementMonitor.RecordPosition();
+
+            static void SendEncumberedMessage(GamePlayer player)
             {
-                Owner.Out.SendMessage(LanguageMgr.GetTranslation(Owner.Client.Account.Language, "PlayerMovementComponent.Encumbered"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "PlayerMovementComponent.Encumbered"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
         }
 
         public void OnHeadingPacketReceived()
         {
             _needBroadcastHeading = true;
-            _lastHeadingUpdatePacketReceivedTime = GameLoop.GameLoopTime;
+        }
+
+        public void OnTeleportOrRegionChange()
+        {
+            _playerMovementMonitor.OnTeleportOrRegionChange();
         }
     }
 }
