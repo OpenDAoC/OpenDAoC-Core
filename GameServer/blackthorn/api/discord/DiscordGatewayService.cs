@@ -91,7 +91,11 @@ namespace DOL.GS
             try
             {
                 if (sender is GamePlayer player)
-                {               
+                {
+                    // Admin/GM-Check
+                    if (player.Client?.Account?.PrivLevel > 1)
+                        return;
+
                     var levelUpArgs = new LevelUpEventArgs(player.Name, player.Level, player.Realm);
                     var service = new DiscordGatewayService();
 
@@ -113,6 +117,9 @@ namespace DOL.GS
         public async Task NotifyLevelUp(LevelUpEventArgs e)
         {
             if (!_isInitialized || _client == null)
+                return;
+
+            if (!Properties.DISCORD_ACTIVITY_CHANNEL_ENABLED)
                 return;
 
             string channelID = Properties.DISCORD_SERVER_ACTIVITY_CHANNEL_ID;
@@ -172,6 +179,11 @@ namespace DOL.GS
                         {
                             var service = new DiscordGatewayService();
                             GamePlayer killer = sender as GamePlayer;
+                            
+                            // Admin/GM-Check
+                            if (killer?.Client?.Account?.PrivLevel > 1)
+                                return;
+
                             if (killer != null)
                             {
                                 await service.NotifyDragonKill(dragon, killer);
@@ -194,6 +206,9 @@ namespace DOL.GS
         public async Task NotifyDragonKill(GameEpicBoss dragon, GamePlayer killer)
         {
             if (!_isInitialized || _client == null)
+                return;
+
+            if (!Properties.DISCORD_ACTIVITY_CHANNEL_ENABLED)
                 return;
 
             string channelID = Properties.DISCORD_SERVER_ACTIVITY_CHANNEL_ID;
