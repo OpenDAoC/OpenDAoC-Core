@@ -1,6 +1,9 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Numerics;
+using System.Reactive;
 using System.Threading;
 using System.Threading.Tasks; 
 using Discord;
@@ -9,14 +12,13 @@ using DOL.Database;
 using DOL.Events;
 using DOL.GS.API;
 using DOL.GS.Commands;
+using DOL.GS.Keeps;
 using DOL.GS.ServerProperties;
 using DOL.GS.Services;
 using JNogueira.Discord.Webhook.Client;
 using log4net;
 using log4net.Core;
 using static DOL.GS.Commands.HardcoreLadderCommandHandler;
-using System.Globalization;
-using System.Collections.Generic;
 
 namespace DOL.GS
 {
@@ -33,7 +35,11 @@ namespace DOL.GS
         private static bool _isInitialized = false;
         private static CancellationTokenSource _cancellationTokenSource;
         private static readonly HashSet<string> _processedDragonKills = new HashSet<string>();
+        private static readonly HashSet<string> _processedLordKills = new HashSet<string>();
         private static readonly object _lockObject = new object();
+        private static AbstractGameKeep m_keep;
+
+        public Dictionary<string, GameKeepGuard> Guards { get; }
 
         /// <summary>
         /// Initializes the Discord Gateway service
@@ -76,6 +82,7 @@ namespace DOL.GS
 
                 GameEventMgr.AddHandler(GamePlayerEvent.LevelUp, new DOLEventHandler(OnPlayerLevelUp));
                 GameEventMgr.AddHandler(GameLivingEvent.EnemyKilled, new DOLEventHandler(OnDragonKilled));
+                GameEventMgr.AddHandler(KeepEvent.KeepTaken, new DOLEventHandler(OnCapturedKeepsChanged));
             }
             catch (Exception ex)
             {
@@ -251,6 +258,135 @@ namespace DOL.GS
             }
         }
 
+        private static async void OnCapturedKeepsChanged(DOLEvent e, object sender, EventArgs args)
+        {
+            try
+            {
+                if (sender is GamePlayer player)
+                {
+                    // Admin/GM-Check
+                    if (player.Client?.Account?.PrivLevel > 1)
+                        return;
+
+                    var capturedArgs = args as KeepEventArgs;
+                    var service = new DiscordGatewayService();
+                    if (capturedArgs == null)
+                        return;
+
+                    await service.NotifyCapturedKeep(capturedArgs, player);
+
+                }
+                else
+                {
+                    log.Error("Sender is not GamePlayer");
+                }
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Discord Error handling capture keep event: {ex.Message}", ex);
+            }
+        }
+
+        /// <summary>
+        /// Notifies Discord about players captured a keep
+        /// </summary>
+        public async Task NotifyCapturedKeep(KeepEventArgs e, GamePlayer player)
+        {
+            log.Info("NotifyCapturedKeep called");
+            var timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+
+            // Check if the Discord service is initialized and the player is valid
+            if (!_isInitialized || _client == null || player == null)
+                return;
+
+            // Check if the Discord service is initialized and the player is valid
+            if (!Properties.DISCORD_ACTIVITY_CHANNEL_ENABLED)
+                return;
+
+            var keep = e.Keep;
+            var keepName = keep?.Name ?? "unknown keep";
+            var lord = keep?.Guards.Values.OfType<GuardLord>().FirstOrDefault();
+
+            int playerCount = 0;
+            List<GamePlayer> players = new();
+            if (lord != null)
+            {
+                // Collect all GamePlayers who gained XP from the lord
+                lock (lord.XpGainersLock)
+                {
+                    foreach (var pair in lord.XPGainers)
+                    {
+                        if (pair.Key is GamePlayer gp)
+                            players.Add(gp);
+                    }
+                    playerCount = lord.XPGainers.Keys.OfType<GamePlayer>().Count();
+                }
+            }
+
+            // Try to get the name of the battlegroup leader, if any
+            string bgLeaderName = null;
+            foreach (var bgplayer in players)
+            {
+                var bg = bgplayer.TempProperties.GetProperty<BattleGroup>(BattleGroup.BATTLEGROUP_PROPERTY);
+                if (bg != null && bg.Leader is GamePlayer leader)
+                {
+                    bgLeaderName = leader.Name;
+                    break;
+                }
+            }
+
+            // Fallback to the last killer's name or "Unknown"
+            string lastKillerName = players.LastOrDefault()?.Name;
+            string displayName = bgLeaderName ?? lastKillerName ?? "Unknown";
+
+            // Get the Discord channel ID from properties
+            string channelID = Properties.DISCORD_SERVER_ACTIVITY_CHANNEL_ID;
+            if (string.IsNullOrEmpty(channelID))
+            {
+                log.Error("Discord activity channel ID not configured");
+                return;
+            }
+            if (!ulong.TryParse(channelID, out ulong channelIdUlong))
+            {
+                log.Error("Discord activity channel ID is not a valid ulong: " + channelID);
+                return;
+            }
+
+            var channel = _client.GetChannel(channelIdUlong) as SocketTextChannel;
+            if (channel != null)
+            {
+                // Get the realm name and color for the embed
+                var (realmName, realmColor) = GetRealmNameAndColor(keep != null ? (int)keep.Realm : 0);
+
+                // Select a thumbnail image based on the realm
+                string thumbnailUrl = realmName switch
+                {
+                    "Hibernia" => "https://media.discordapp.net/attachments/1375210791082655804/1377746775615737959/hibernia_tree.webp?ex=683a162c&is=6838c4ac&hm=5056607faedf1cf714cdf3780fd890b0c764be8d4c2cab5940dc10889eb6cda6&=&format=webp",
+                    "Albion" => "https://media.discordapp.net/attachments/1375210791082655804/1377746776202678403/albion_cup.webp?ex=683a162c&is=6838c4ac&hm=c36ad7c6133326068f1ff06ff45ebbdc66b0d88c44772c331570867c517878a0&=&format=webp",
+                    "Midgard" => "https://media.discordapp.net/attachments/1375210791082655804/1377746775976444035/midgard_hammer.webp?ex=683a162c&is=6838c4ac&hm=4ff08b8f475e6b454e83ca07c9e8ce571138864e572dfa868eb8fecadfb09a0f&=&format=webp",
+                    _ => "https://cdn.discordapp.com/attachments/1121162211453317181/1373389489967206481/Round_background_Tree.png"
+                };
+
+                // Build the player text depending on the number of players
+                string playerText = playerCount == 1
+                    ? $"by **{displayName}** of the realm **{realmName}**."
+                    : $"by **{displayName}** and {playerCount} players of the realm **{realmName}**.";
+
+                var embed = new EmbedBuilder()
+                    .WithTitle($"<a:Big_Castle:1378782812190015568>  Keep Captured  <a:Big_Castle:1378782812190015568>")
+                    .WithDescription($"**{keepName}** was captured {playerText}")
+                    .WithThumbnailUrl(thumbnailUrl)
+                    .WithColor(realmColor)
+                    .AddField("\u200B", $"<t:{timestamp}:F>", true)
+                    .Build();
+                await channel.SendMessageAsync(embed: embed);
+            }
+            else
+            {
+                log.Error("Discord channel not found: " + channelID);
+            }
+        }
+
         /// <summary>
         /// Shuts down the Discord Gateway service
         /// </summary>
@@ -270,6 +406,7 @@ namespace DOL.GS
 
                 GameEventMgr.RemoveHandler(GamePlayerEvent.LevelUp, new DOLEventHandler(OnPlayerLevelUp));
                 GameEventMgr.RemoveHandler(GameLivingEvent.EnemyKilled, new DOLEventHandler(OnDragonKilled));
+                GameEventMgr.RemoveHandler(KeepEvent.KeepTaken, new DOLEventHandler(OnCapturedKeepsChanged));
             }
             catch (Exception ex)
             {
