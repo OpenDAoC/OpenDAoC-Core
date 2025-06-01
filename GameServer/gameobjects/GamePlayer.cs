@@ -11584,6 +11584,7 @@ namespace DOL.GS
             }
             void HandleCraftingSkills(DbAccountXCrafting craftingForRealm)
             {
+                CraftingPrimarySkill = (eCraftingSkill)DBCharacter.CraftingPrimarySkill;
                 lock (_craftingLock)
 				{
                     m_craftingSkills = new Dictionary<eCraftingSkill, int>();
@@ -11602,6 +11603,13 @@ namespace DOL.GS
                                 Console.WriteLine($"{character.Name} has {skill.Key} {skill.Value}!! overwrite");
                                 m_craftingSkills[skill.Key] = skill.Value;
                             }
+                        }
+                    }
+                    foreach (eCraftingSkill skill in Enum.GetValues(typeof(eCraftingSkill)))
+                    {
+                        if (!m_craftingSkills.ContainsKey(skill))
+                        {
+                            m_craftingSkills.Add(skill, 1);
                         }
                     }
 
