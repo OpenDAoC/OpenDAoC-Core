@@ -11,6 +11,7 @@ using DOL.AI;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
+using DOL.GS.Appeal;
 using DOL.GS.Commands;
 using DOL.GS.Effects;
 using DOL.GS.Housing;
@@ -942,13 +943,7 @@ namespace DOL.GS
             set => movementComponent.LastPositionUpdatePacketReceivedTime = value;
         }
 
-        public long LastHeadingUpdatePacketReceivedTime
-        {
-            get => movementComponent.LastHeadingUpdatePacketReceivedTime;
-            set => movementComponent.LastHeadingUpdatePacketReceivedTime = value;
-        }
-
-        public bool OnPositionPacketReceivedStart()
+        public bool IsPositionUpdateFromPacketAllowed()
         {
             if (_linkDeathTimer == null)
                 return true;
@@ -960,9 +955,9 @@ namespace DOL.GS
             return false;
         }
 
-        public void OnPositionPacketReceivedEnd()
+        public void OnPositionUpdateFromPacket()
         {
-            movementComponent.OnPositionPacketReceivedEnd();
+            movementComponent.OnPositionUpdateFromPacket();
         }
 
         public void OnHeadingPacketReceived()
@@ -8237,9 +8232,6 @@ namespace DOL.GS
 
             if (GameServer.ServerRules.IsAllowedToUnderstand(source, this))
             {
-                // If GM/Admin uses '/alert send on', receive audio alert for all sends
-                if (Client != source.Client && Client.Account.PrivLevel != 1 && TempProperties.GetProperty<bool>("SendAlert") == false)
-                    Out.SendSoundEffect(2567, 0, 0, 0, 0, 0); // 2567 = Cat_Meow_08.wav
                 if (source.Client.Account.PrivLevel > 1)
                     // Message: {0} [TEAM] sends, "{1}"
                     ChatUtil.SendGMMessage(Client, "Social.ReceiveMessage.Staff.SendsToYou", source.Name, str);
@@ -8608,7 +8600,6 @@ namespace DOL.GS
                 return false;
             }
 
-            IsJumping = false;
             m_invulnerabilityTick = 0;
             craftComponent = new CraftComponent(this);
 
@@ -8630,8 +8621,8 @@ namespace DOL.GS
                 SpecPointsOk = true;
             }
 
-            //Dinberg, instance change.
             (CurrentRegion as BaseInstance)?.OnPlayerEnterInstance(this);
+            AppealMgr.OnPlayerEnter(this);
             RefreshItemBonuses();
             LastPositionUpdatePacketReceivedTime = GameLoop.GameLoopTime;
             LastPlayerActivityTime = GameLoop.GameLoopTime;
@@ -8655,8 +8646,6 @@ namespace DOL.GS
 
             if (CurrentRegion.GetZone(X, Y) == null)
                 MoveToBind();
-
-            IsJumping = false;
 
             if (m_invulnerabilityTimer != null)
             {
@@ -8741,8 +8730,6 @@ namespace DOL.GS
             {
                 if (Steed != null)
                     DismountSteed(true);
-
-                IsJumping = true;
             }
 
             bool movePet = false;
@@ -8760,6 +8747,7 @@ namespace DOL.GS
             Z = z;
             Heading = heading;
             IsSitting = false;
+            movementComponent.OnTeleportOrRegionChange();
 
             if (regionID != CurrentRegionID)
             {
@@ -9115,7 +9103,6 @@ namespace DOL.GS
 
         public Zone LastPositionUpdateZone { get; set; }
         public long LastPlayerActivityTime { get; set; }
-        public Point3DFloat LastPositionUpdatePoint { get; set; } = new(0, 0, 0);
 
         /// <summary>
         /// Holds the players max Z for fall damage
@@ -14863,20 +14850,14 @@ namespace DOL.GS
             movementComponent ??= base.movementComponent as PlayerMovementComponent;
             styleComponent ??= base.styleComponent as PlayerStyleComponent;
 
-            IsJumping = false;
             m_steed = new WeakRef(null);
             m_client = client;
             m_dbCharacter = dbChar;
             m_controlledHorse = new ControlledHorse(this);
             m_lastUniqueLocations = new GameLocation[4];
-            m_canFly = false;
 
             CreateInventory();
 
-            m_enteredGame = false;
-            m_customDialogCallback = null;
-            m_sitting = false;
-            m_isWireframe = false;
             m_characterClass = new DefaultCharacterClass();
             m_groupIndex = 0xFF;
             m_saveInDB = true;
@@ -14939,7 +14920,6 @@ namespace DOL.GS
 
             return true;
         }
-
 
         /// <summary>
         /// Player is delving a spell
