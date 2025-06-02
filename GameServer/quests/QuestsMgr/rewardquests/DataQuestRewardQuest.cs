@@ -383,10 +383,8 @@ namespace DOL.GS.Quests
                     }
                     foreach (var kvp in TriggerManager.Triggers[ETriggerOwnerType.QuestStep].ToList())
                     {
-                        log.Info($"Trying to get {kvp.Key}");
                         var validTriggers = kvp.Value.Where(a => a != null && a.OwnerIDInt == goal.DBStepID).ToList();
 
-                        log.Info($"got for {kvp.Key}");
                         goal.Triggers.AddRange(validTriggers);
                     }
                     

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Net.Http;
+using System.Threading;
 using System.Threading.Tasks;
 using Blackthorn.GS;
 using DOL.Database;
@@ -442,6 +443,43 @@ namespace DOL.GS
                 int distanceSquared = (deltaX * deltaX) + (deltaY * deltaY);
 
                 if (townMob.GetDistanceTo(sourceX, sourceY, sourceZ) <= 10000)
+                {
+                    double distance = Math.Sqrt(distanceSquared);
+                    return townMob;
+                }
+            }
+            return null;
+        }
+
+        private static readonly Lock townnpcsLock = new();
+        static Dictionary<ushort, List<NPCArea_TownInfluence>> regionIdXTownNPCs = new Dictionary<ushort, List<NPCArea_TownInfluence>>();
+        public static NPCArea_TownInfluence FindTownInfluenceController(ushort regionId, int sourceX, int sourceY, int sourceZ)
+        {
+            lock (townnpcsLock)
+            {
+                if (!regionIdXTownNPCs.ContainsKey(regionId))
+                {
+                    regionIdXTownNPCs.Add(regionId, WorldMgr.GetNPCsByType(typeof(NPCArea_TownInfluence), regionId).Select(a => a as NPCArea_TownInfluence).ToList());
+                }
+            }
+            if (!regionIdXTownNPCs.ContainsKey(regionId))
+            {
+                return null;
+            }
+
+            List<NPCArea_TownInfluence> npcs = regionIdXTownNPCs[regionId];
+            if (npcs == null)
+            {
+                return null;
+            }
+            foreach (NPCArea_TownInfluence townMob in npcs)
+            {
+                // Calculate distance (squared) between the mobs
+                int deltaX = townMob.X - sourceX;
+                int deltaY = townMob.Y - sourceY;
+                int distanceSquared = (deltaX * deltaX) + (deltaY * deltaY);
+
+                if (townMob.GetDistanceTo(new Point3D(sourceX, sourceY, sourceZ)) <= 10000)
                 {
                     double distance = Math.Sqrt(distanceSquared);
                     return townMob;

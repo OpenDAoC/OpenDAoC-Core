@@ -1,4 +1,4 @@
-﻿using DOL.Database;
+using DOL.Database;
 using DOL.Events;
 using DOL.GS;
 using DOL.Logging;
@@ -51,6 +51,8 @@ namespace Blackthorn.GS
             { EPlayerAction.GiveItemToNPC, typeof(ReceiveItemEventArgs) },
             { EPlayerAction.WhisperToNPC, typeof(WhisperEventArgs) },
             { EPlayerAction.GiveItemToNPCAutoDestroy, typeof(ReceiveItemEventArgs) },
+            { EPlayerAction.EnterNPCArea, typeof(EnterNPCAreaEventArgs) },
+            { EPlayerAction.LeaveNPCArea, typeof(LeaveNPCAreaEventArgs) },
         };
 
         public static List<Trigger> GetTriggers(ETriggerOwnerType ownerType, EPlayerAction actionType)

@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Threading;
+using Blackthorn.GS;
 using DOL.AI;
 using DOL.AI.Brain;
 using DOL.Database;
@@ -4655,5 +4656,25 @@ namespace DOL.GS
             return false;
         }
 
+		bool searchedForLocalTown = false;
+		NPCArea_TownInfluence m_NPCArea_TownInfluence = null;
+
+        public NPCArea_TownInfluence LocalTownController
+		{
+			get
+			{
+				if (m_NPCArea_TownInfluence == null && !searchedForLocalTown)
+				{
+					m_NPCArea_TownInfluence = DynamicQuestGenService.FindTownInfluenceController(this.CurrentRegionID, this.X, this.Y, this.Z);
+                }
+				return m_NPCArea_TownInfluence;
+
+            }
+			set
+			{
+				m_NPCArea_TownInfluence = value;
+			}
+		} 
     }
+
 }

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Reflection;
 using System.Threading;
+using Blackthorn.GS;
 using DOL.GS.ServerProperties;
 
 namespace DOL.GS
@@ -159,6 +160,13 @@ namespace DOL.GS
                 //DailyQuestService.Tick();
                 //WeeklyQuestService.Tick();
                 BountyService.Tick();
+                // Blackthorn services
+                BattleGuardianService.Tick();
+                // Process API requests through the gameloop
+                if (Properties.ATLAS_API)
+                {
+                    DOL.GS.API.ApiService.Tick();
+                }
                 GameLoopService.EndTick();
                 _threadPool.PrepareForNextTick();
 

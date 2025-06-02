@@ -1,4 +1,4 @@
-﻿using DOL.AI.Brain;
+using DOL.AI.Brain;
 using DOL.Database;
 using DOL.GS;
 using DOL.GS.API;
@@ -44,12 +44,18 @@ namespace Blackthorn.GS
                 if (DOL.GS.ServerProperties.Properties.DISPLAY_AREA_ENTER_SCREEN_DESC)
                     player.Out.SendMessage(DisplayMessage, eChatType.CT_ScreenCenterSmaller, eChatLoc.CL_SystemWindow);
             }
+            
+            // Trigger the EnterNPCArea action
+            player.OnDoAction(EPlayerAction.EnterNPCArea, new EnterNPCAreaEventArgs(this));
         }
         public virtual void OnLeaveArea(BTPlayer player)
         {
             if (!string.IsNullOrEmpty(DisplayMessage))
                 player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "AbstractArea.Left", DisplayMessage),
                 eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            
+            // Trigger the LeaveNPCArea action
+            player.OnDoAction(EPlayerAction.LeaveNPCArea, new LeaveNPCAreaEventArgs(this));
         }
     }
 

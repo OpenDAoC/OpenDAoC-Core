@@ -565,6 +565,60 @@ namespace DOL.GS
                                 );
                             }
                             break;
+                        case ETriggerResult.RemoveQuest:
+                            try
+                            {
+                                if (string.IsNullOrEmpty(triggerResult.DBTriggerResult.Data))
+                                {
+                                    log.Error(
+                                        $"[Trigger] {DBTrigger.ObjectId} trigger has no quest ID to remove"
+                                    );
+                                    continue;
+                                }
+
+                                int questId = 0;
+                                if (
+                                    !int.TryParse(
+                                        triggerResult.DBTriggerResult.Data,
+                                        out questId
+                                    )
+                                )
+                                {
+                                    log.Error(
+                                        $"[Trigger] {DBTrigger.ObjectId} has invalid quest ID"
+                                    );
+                                    player.Out.SendMessage(
+                                        $"A problem occurred parsing the trigger, triggerId: {DBTrigger.ObjectId}",
+                                        eChatType.CT_Advise,
+                                        eChatLoc.CL_ChatWindow
+                                    );
+                                    continue;
+                                }
+
+                                List<DQRewardQ> quests = player.QuestList.Keys
+                                    .Where(A => A is DQRewardQ)
+                                    .Select(a => a as DQRewardQ)
+                                    .ToList();
+                                
+                                foreach (DQRewardQ quest in quests)
+                                {
+                                    if (quest.DBDataQuest.ID == questId)
+                                    {
+                                        quest.AbortQuest();
+                                        log.Info(
+                                            $"Trigger {DBTrigger.ObjectId} removed quest {questId} for {player.Name}"
+                                        );
+                                        break;
+                                    }
+                                }
+                            }
+                            catch (Exception e)
+                            {
+                                WebhookMessage.LogError(
+                                    $"Something went wrong removing quest {triggerResult.DBTriggerResult.Data}: {e.Message}"
+                                );
+                            }
+                            break;
                         default:
                             log.Error($"Unsupported resulttype {triggerResult.ResultType}");
                             break;
@@ -628,5 +682,8 @@ namespace DOL.GS
 
         [StringValue("NPCSay")]
         NPCSay = 11,
+
+        [StringValue("RemoveQuest")]
+        RemoveQuest = 12,
     }
 }
