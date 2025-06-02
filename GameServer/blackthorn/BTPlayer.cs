@@ -79,6 +79,12 @@ namespace DOL.GS
 
         [StringValue("GiveItemToNPCAutoDestroy")]
         GiveItemToNPCAutoDestroy = 15,
+
+        [StringValue("EnterNPCArea")]
+        EnterNPCArea = 16,
+
+        [StringValue("LeaveNPCArea")]
+        LeaveNPCArea = 17,
     }
     public enum BTPlayerType : int
     {
@@ -576,6 +582,8 @@ namespace DOL.GS
 
             if (enemy is GameNPC)
             {
+                Console.WriteLine($"KILLLLLLLLLMOB");
+                Out.SendMessage($"Killmob sent", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                 this.OnDoAction(EPlayerAction.KillMob, new EnemyKilledEventArgs(enemy));
             }
             base.EnemyKilled(enemy);
