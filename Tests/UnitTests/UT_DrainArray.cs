@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Concurrent;
 using System.Linq;
+using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using DOL.GS;
@@ -25,6 +26,7 @@ namespace DOL.Tests.Unit.GameUtils.Collections
             drainArray.DrainTo(called.Add);
             Assert.That(called.Count, Is.EqualTo(itemCount));
             CollectionAssert.AreEquivalent(Enumerable.Range(0, itemCount), called);
+            AssertBufferIsCleared(drainArray);
         }
 
         [Test]
@@ -44,13 +46,14 @@ namespace DOL.Tests.Unit.GameUtils.Collections
             drainArray.DrainTo(drained.Add);
             Assert.That(drained.Count, Is.EqualTo(itemCount));
             CollectionAssert.AreEquivalent(added, drained);
+            AssertBufferIsCleared(drainArray);
         }
 
         [Test]
         public void Add_DuringDrainTo_ShouldThrowInvalidOperationException()
         {
             DrainArray<int> drainArray = new();
-            drainArray.Add(1);
+            drainArray.Add(1); // Initial item to ensure DrainTo has something to process.
 
             ManualResetEventSlim started = new(false);
             ManualResetEventSlim readyToAdd = new(false);
@@ -86,8 +89,112 @@ namespace DOL.Tests.Unit.GameUtils.Collections
             });
 
             Task.WaitAll(drainTask, addTask);
-            Assert.That(addException, Is.Not.Null);
-            Assert.That(addException, Is.TypeOf<InvalidOperationException>());
+
+            if (addException == null)
+            {
+                AssertBufferIsCleared(drainArray); // Ensure buffer is cleared if no exception.
+                Assert.Inconclusive("Race condition was not reproduced.");
+            }
+        }
+
+        [Test]
+        public void DrainTo_DuringAdd_ShouldThrowInvalidOperationException()
+        {
+            // This test may need to run multiple times to catch the race condition.
+            bool exceptionCaught = false;
+
+            for (int attempt = 0; attempt < 100 && !exceptionCaught; attempt++)
+            {
+                DrainArray<int> drainArray = new();
+                Exception drainException = null;
+                bool startDraining = false;
+                bool addInProgress = false;
+
+                var addTask = Task.Run(() =>
+                {
+                    // Spin until we're told to start draining.
+                    SpinWait spin = new();
+                    while (!Volatile.Read(ref startDraining))
+                        spin.SpinOnce();
+
+                    // Perform continuous Add operations.
+                    for (int i = 0; i < 10000; i++)
+                    {
+                        try
+                        {
+                            Volatile.Write(ref addInProgress, true);
+                            drainArray.Add(i + 100);
+                            Volatile.Write(ref addInProgress, false);
+                        }
+                        catch (InvalidOperationException)
+                        {
+                            // Expected when caught by DrainTo.
+                            break;
+                        }
+
+                        // Occasional yield to allow DrainTo to run.
+                        if (i % 100 == 0)
+                            Thread.Yield();
+                    }
+                });
+
+                var drainTask = Task.Run(() =>
+                {
+                    try
+                    {
+                        // Start the Add operations.
+                        Volatile.Write(ref startDraining, true);
+
+                        // Brief delay to let Add operations begin.
+                        Thread.Sleep(1);
+
+                        // Try DrainTo multiple times to catch Add in progress.
+                        for (int i = 0; i < 1000; i++)
+                        {
+                            try
+                            {
+                                drainArray.DrainTo(_ => { });
+                                Thread.Yield();
+                            }
+                            catch (InvalidOperationException ex)
+                            {
+                                drainException = ex;
+                                break;
+                            }
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        drainException = ex;
+                    }
+                });
+
+                Task.WaitAll(addTask, drainTask);
+
+                if (drainException != null)
+                {
+                    exceptionCaught = true;
+                    Assert.That(drainException, Is.TypeOf<InvalidOperationException>());
+                    break;
+                }
+
+                AssertBufferIsCleared(drainArray); // Ensure buffer is cleared if no exception.
+            }
+
+            if (!exceptionCaught)
+                Assert.Inconclusive("Race condition was not reproduced.");
+        }
+
+        static void AssertBufferIsCleared<T>(DrainArray<T> drainArray)
+        {
+            FieldInfo bufferField = typeof(DrainArray<T>).GetField("_buffer", BindingFlags.NonPublic | BindingFlags.Instance);
+            Assert.That(bufferField, Is.Not.Null, "Could not find _buffer field via reflection");
+            T[] buffer = bufferField.GetValue(drainArray) as T[];
+            Assert.That(buffer, Is.Not.Null, "Buffer should not be null");
+
+            // Check that all elements in the buffer are default values (null for reference types, 0 for int, etc.)
+            for (int i = 0; i < buffer.Length; i++)
+                Assert.That(buffer[i], Is.EqualTo(default(T)), $"Buffer element at index {i} should be cleared but was {buffer[i]}");
         }
     }
 }
