@@ -11605,13 +11605,6 @@ namespace DOL.GS
                             }
                         }
                     }
-                    foreach (eCraftingSkill skill in Enum.GetValues(typeof(eCraftingSkill)))
-                    {
-                        if (!m_craftingSkills.ContainsKey(skill))
-                        {
-                            m_craftingSkills.Add(skill, 1);
-                        }
-                    }
 
                 }
                 /*
@@ -12797,6 +12790,10 @@ namespace DOL.GS
                 AbstractCraftingSkill craftingSkill = CraftingMgr.getSkillbyEnum(skill);
                 if (craftingSkill != null && count >0)
                 {
+                    if (!m_craftingSkills.ContainsKey(skill))
+                    {
+                        m_craftingSkills.Add(skill, 1);
+                    }
                     m_craftingSkills[skill] = count + m_craftingSkills[skill];
                     if (Client.Account.Name != "gesh") {
                         Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainCraftingSkill.GainSkill", count, craftingSkill.Name, m_craftingSkills[skill]), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
