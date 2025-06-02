@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using DOL.AI.Brain;
 using DOL.Database;
+using DOL.Events;
 using DOL.GS.PacketHandler;
 using DOL.GS.PlayerClass;
 using DOL.GS.ServerProperties;
@@ -221,6 +222,7 @@ namespace DOL.GS.Keeps
             {
                 GameServer.ServerRules.ResetKeep(this, killer);
             }
+            GameEventMgr.Notify(KeepEvent.KeepTaken, killer as GamePlayer, new KeepEventArgs(Component.Keep));
         }
 
         /// <summary>
