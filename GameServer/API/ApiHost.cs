@@ -155,175 +155,15 @@ namespace DOL.GS.API
 
             api.Map("/", async c => { c.Response.Redirect("/docs"); });
 
+            // Load and register all API routes using the attribute-based system
+            APIRouteMgr.LoadAPIRoutes();
+            APIRouteMgr.RegisterRoutes(api);
+            
+            if (log.IsInfoEnabled)
+                log.Info("API routes registered successfully");
+
             #endregion
-
-            api.MapPost("/login", async c =>
-            {
-                using var reader = new StreamReader(c.Request.Body);
-                var body = await reader.ReadToEndAsync();
-
-                // As well as a bound model
-                dynamic request = JsonConvert.DeserializeObject<ExpandoObject>(body);
-                string username = request.username;
-                username = username.ToLower();
-                string password = request.password;
-                string version = "";
-
-
-                bool creatingCharacter = false;
-                try
-                {
-                    version = request.version;
-                    creatingCharacter = request.creatingCharacter;
-
-                }
-                catch (Exception e)
-                {
-
-                }
-
-                const int MINIMUM_VERSION = 45;
-                Console.WriteLine($"creatingCharacter: {creatingCharacter}");
-                if (string.IsNullOrEmpty(version))
-                {
-                    version = "0.0.0";
-                }
-                //0.3.8
-                //38
-
-
-                //1.2.3
-                //123
-
-                int numberVersion = int.Parse(version.Replace("0.", "").Replace(".", ""));
-                if (numberVersion < MINIMUM_VERSION)
-                {
-                    await c.Response.WriteAsJsonAsync(new
-                    {
-                        success = false,
-                        error = $"You need the latest launcher, download it at https://blackthorn-daoc.com/launcher"
-                    });
-                    return;
-                }
-                 
-                if (string.IsNullOrEmpty(username) || string.IsNullOrEmpty(password))
-                {
-                    log.Info($"API Login Attempt - invalid fields {username}");
-                    await c.Response.WriteAsJsonAsync(new
-                    {
-                        success = false,
-                        error = "Enter a username & password",
-                    });
-                    return;
-
-                }
-                if (password.Length > 20)
-                {
-                    log.Info($"API Login Attempt - password too long");
-                    await c.Response.WriteAsJsonAsync(new
-                    {
-                        success = false,
-                        error = "Your password is too long for the game to handle!",
-                    });
-                    return;
-                }
-                List<char> invalidCharacters = new List<char>()
-                {
-                    '@', '~', '%'
-                };
-                char invalidPasswordChar = password.ToCharArray().Where(a => invalidCharacters.Contains(a)).FirstOrDefault();
-                if (invalidPasswordChar != default(char))
-                {
-                    log.Info($"API Login Attempt - invalid character {invalidPasswordChar}");
-                    await c.Response.WriteAsJsonAsync(new
-                    {
-                        success = false,
-                        error = $"Your password contains an invalid character '{invalidPasswordChar}'"
-                    });
-                    return;
-                }
-                log.Info($"API Login Attempt from {username}");
-
-                var token = JwtBuilder.Create()
-                     .WithAlgorithm(algorithm)
-                     .AddClaim("exp", DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeSeconds())
-                     .AddClaim("account", username)
-                     .AddClaim("version", version)
-                     .Encode();
-
-                Launcher.UpdateAccountVersion(username, version);
-
-                BlackthornWebSocket.AccountTokens.AddOrUpdate(username.ToLower(), token, (key, oldValue) => token);
-
-                Random rand = new Random();
-                int number = rand.Next(1000, 9999);
-
-                BTCache.Set($"{username.ToLower()}_otp", () => number.ToString(), 60);
-
-                DbAccount playerAccount = GameServer.Database.FindObjectByKey<DbAccount>(username);
-                if (playerAccount == null)
-                {
-                    log.Info($"API Login Attempt - New account {username}");
-                    await c.Response.WriteAsJsonAsync(new {
-                        success = true,
-                        newAcccount = true,
-                        token
-                    });
-                    return;
-                }
-                else if (!LoginRequestHandler.CryptPassword(password).Equals(playerAccount.Password))
-                {
-                    log.Info($"API Login Attempt - Invalid password {username}");
-                    await c.Response.WriteAsJsonAsync(new
-                    {
-                        success = false,
-                        error = "Your password is incorrect",
-                    });
-                    return;
-                }
-
-                DbCoreCharacter charCreationCharacter = null;
-                if (creatingCharacter)
-                {
-                    Console.WriteLine("Creatnig fake character");
-                    charCreationCharacter = new DbCoreCharacter()
-                    {
-                        Name = $"{System.Guid.NewGuid().ToString().Replace("-", "").Substring(0, 10)}",
-                        AccountName = playerAccount.Name,
-                        Realm = 1,
-                        Race = (int)eRace.Briton,
-                        CreationModel = 32,
-                        CurrentModel = 32,
-                        MaxSpeed =  0,
-                        Dirty = true,
-                        Level= 1,
-                        AccountSlot = 100,
-                        Gender = (int)eGender.Male,
-                        CreationDate = DateTime.UtcNow,
-                        Region = 1,
-                        Xpos = 566021,
-                        Ypos = 512041,
-                        Zpos = 2337,
-                    };
-                    charCreationCharacter.AccountSlot = 0 + charCreationCharacter.Realm * 100;
-                    Console.WriteLine(" ");
-                    Console.WriteLine($"name: {charCreationCharacter.Name}");
-                    Console.WriteLine(" ");
-                    Console.WriteLine(" ");
-                    Console.WriteLine(" ");
-                    GameServer.Database.AddObject(charCreationCharacter);
-                }
-               
-   
-                await c.Response.WriteAsJsonAsync(new
-                {
-                    success = true,
-                    token,
-                    createdCharacter = charCreationCharacter?.Name,
-                    createdCharacterRealm = charCreationCharacter?.Realm,
-                    otp = number
-                });
-            });
+             
             api.MapPost("/searchmarket", async c =>
             {
                 using var reader = new StreamReader(c.Request.Body);
@@ -959,6 +799,24 @@ namespace DOL.GS.API
             #endregion
             
 
+            // Create middleware to route all requests through the gameloop
+            api.Use(async (context, next) => {
+                // Skip static files and documentation
+                if (context.Request.Path.StartsWithSegments("/docs") || 
+                    context.Request.Path == "/" ||
+                    context.Request.Path == "")
+                {
+                    await next();
+                    return;
+                }
+                
+                // Process the request through the gameloop
+                await ApiService.EnqueueRequest(context, async (ctx) => {
+                    await next();
+                });
+            });
+            
+            // Start the API server
             api.Run();
         } 
         public class DelveItemDto
