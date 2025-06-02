@@ -29,7 +29,7 @@ namespace DOL.GS.RealmAbilities
                 case 7: return 350;
                 case 8: return 400;
                 case 9: return 450;
-                default: return 450;
+                default: return 0;
             }
         }
 
