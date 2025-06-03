@@ -65,12 +65,7 @@ namespace DOL.GS
 		public virtual eObjectState ObjectState
 		{
 			get { return m_ObjectState; }
-			set
-			{
-				if (log.IsDebugEnabled)
-					log.Debug("ObjectState: OID" + ObjectID + " " + Name + " " + m_ObjectState + " => " + value);
-				m_ObjectState = value;
-			}
+			set { m_ObjectState = value; }
 		}
 
 		public abstract eGameObjectType GameObjectType { get; }
@@ -585,12 +580,7 @@ namespace DOL.GS
 		public int ObjectID
 		{
 			get { return m_ObjectID; }
-			set
-			{
-				if (log.IsDebugEnabled)
-					log.Debug("ObjectID: " + Name + " " + m_ObjectID + " => " + value);
-				m_ObjectID = value;
-			}
+			set { m_ObjectID = value; }
 		}
 
 		/// <summary>
@@ -695,13 +685,6 @@ namespace DOL.GS
 			Notify(GameObjectEvent.AddToWorld, this);
 			ObjectState = eObjectState.Active;
 			m_spawnTick = GameLoop.GameLoopTime;
-
-			if (m_isDataQuestsLoaded == false)
-			{
-                LoadDQRewardQs();
-                m_isDataQuestsLoaded = true;
-			}
-
 			return true;
 		}
 
@@ -801,17 +784,105 @@ namespace DOL.GS
 		#region Quests
 
 		protected readonly Lock _dataQuestsLock = new();
+        protected static Dictionary<string, List<DBRewardQuest>> _dataQuestCache = null;
+        protected static List<DBRewardQuestStep> m_dqRewardQStepsCache = null;
+
+        /// <summary>
+        /// Fill the data quest cache with all DBDataQuest objects
+        /// </summary>
+        public static void FillDataQuestCache()
+		{
+			Dictionary<string, List<DBRewardQuest>> newCache = new();
+			int count = 0;
+
+			foreach (DBRewardQuest quest in GameServer.Database.SelectAllObjects<DBRewardQuest>())
+			{
+				if (!newCache.TryGetValue(quest.StartObjectID, out List<DBRewardQuest> list))
+				{
+					list = new();
+					newCache[quest.StartObjectID] = list;
+				}
+
+				list.Add(quest);
+				count++;
+			}
+
+			_dataQuestCache = newCache;
+
+			if (log.IsInfoEnabled)
+				log.Info($"Data quest cache initialized with {count} quests for {newCache.Count} regions");
+
+
+            m_dqRewardQStepsCache = GameServer.Database.SelectAllObjects<DBRewardQuestStep>().ToList();
+        }
 
 		/// <summary>
-		/// Flag to prevent loading quests on every respawn
+		/// Get a preloaded list of all data quests
 		/// </summary>
-		protected bool m_isDataQuestsLoaded = false;
+		public static List<DBRewardQuest> DataQuestCache => _dataQuestCache.SelectMany(k => k.Value).ToList();
+        public static IList<DBRewardQuestStep> DQRewardStepsCache
+        {
+            get { return m_dqRewardQStepsCache; }
+        }
+
+        /// <summary>
+        /// Load any data driven quests for this object
+        /// </summary>
+        public void LoadDataQuests(GamePlayer loader = null)
+		{
+            m_dqRewardQs.Clear();
+			Dictionary<string, List<DBRewardQuest>> cacheSnapshot = _dataQuestCache; // Thread-safe read.
+
+			if (cacheSnapshot.TryGetValue(InternalID, out var regionQuests))
+			{
+				foreach (DBRewardQuest quest in regionQuests)
+					LoadQuest(this, quest, loader);
+			}
+
+			/*
+			if (cacheSnapshot.TryGetValue(0, out var globalQuests))
+			{
+				foreach (DBRewardQuest quest in globalQuests)
+					LoadQuest(this, quest, loader);
+			}*/
+
+			static void LoadQuest(GameObject obj, DBRewardQuest quest, GamePlayer loader)
+			{
+				if (quest.StartObjectID != obj.InternalID)
+					return;
+
+                List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == quest.ID).ToList();
+                
+                DQRewardQ dq = new DQRewardQ(quest, steps, obj);
+                DataQuestManager.Quests.AddOrUpdate(quest.ID, key => dq, (key, existingQuest) => dq);
+
+                obj.AddDQRewardq(dq);
+                AllRewardQuests.Add(dq); 
+
+				if (loader != null && !string.IsNullOrEmpty(dq.LastErrorText))
+					ChatUtil.SendErrorMessage(loader, dq.LastErrorText);
+			}
+		}
+
+		public void AddDataQuest(DQRewardQ quest)
+		{
+			if (m_dqRewardQs.Contains(quest) == false)
+                m_dqRewardQs.Add(quest);
+		}
+
+		public void RemoveDataQuest(DQRewardQ quest)
+		{
+			if (m_dqRewardQs.Contains(quest))
+                m_dqRewardQs.Remove(quest);
+		}
 
 		/// <summary>
-		/// Fill the data quest cache with all DBDataQuest objects
+		/// All the data driven quests for this object
 		/// </summary>
-
-
+		public List<DQRewardQ> RewardQuestList
+		{
+			get { return m_dqRewardQs; }
+		}
 
 		#endregion Quests
 
@@ -1155,6 +1226,11 @@ namespace DOL.GS
             set { }
         }
 
+		static GameObject()
+		{
+			FillDataQuestCache();
+		}
+
 		/// <summary>
 		/// Constructs a new empty GameObject
 		/// </summary>
@@ -1191,8 +1267,7 @@ namespace DOL.GS
         /// A cache of every DBDataQuest object
         /// </summary>
       //  protected static ILookup<ushort, DBRewardQuest> m_dqRewardQCache = null;
-        protected static Dictionary<string, List<DBRewardQuest>> m_dqRewardQCache = null;
-        protected static List<DBRewardQuestStep> m_dqRewardQStepsCache = null;
+     //   protected static Dictionary<string, List<DBRewardQuest>> m_dqRewardQCache = null;
 
 
         /// <summary>
@@ -1208,29 +1283,9 @@ namespace DOL.GS
         /// <summary>
         /// Fill the data quest cache with all DBDataQuest objects
         /// </summary>
-        public static void FillDQRewardQCache()
-        {
-            if (m_dqRewardQCache != null)
-            {
-                m_dqRewardQCache = null;
-            }
+		/// 
 
-			m_dqRewardQCache = GameServer.Database.SelectAllObjects<DBRewardQuest>().GroupBy(a => a.StartObjectID).ToDictionary(a => a.Key, a => a.ToList());
-
-            m_dqRewardQStepsCache = GameServer.Database.SelectAllObjects<DBRewardQuestStep>().ToList();
-        }
-
-        /// <summary>
-        /// Get a preloaded list of all data quests
-        /// </summary>
-        public static IList<DBRewardQuest> DQRewardCache
-        {
-            get { return m_dqRewardQCache.Values.SelectMany(A => A).ToList(); }
-        }
-        public static IList<DBRewardQuestStep> DQRewardStepsCache
-        {
-            get { return m_dqRewardQStepsCache; }
-        }
+	
 
 
 		//this whole system is so bad. we should move this to a questmanager or something
@@ -1242,77 +1297,6 @@ namespace DOL.GS
         /// <summary>
         /// Load any data driven quests for this object
         /// </summary>
-        public void LoadDQRewardQs(GamePlayer player = null)
-        {
-            if (m_dqRewardQCache == null)
-            {
-                FillDQRewardQCache();
-            }
-
-            m_dqRewardQs.Clear();
-
-            try
-            {
-				if (!string.IsNullOrEmpty(InternalID) && m_dqRewardQCache.ContainsKey(InternalID))
-				{
-					Console.WriteLine($"Loading DQs, has {m_dqRewardQCache[this.InternalID].Count} quests");
-					foreach (DBRewardQuest quest in m_dqRewardQCache[this.InternalID])
-					{
-						if (quest.StartObjectID == Name || quest.StartObjectID == InternalID)
-						{
-							List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == quest.ID).ToList();
-							DQRewardQ dq = new DQRewardQ(quest, steps, this);
-							DataQuestManager.Quests.AddOrUpdate(quest.ID, key => dq, (key, existingQuest) => dq);
-
-                            AddDQRewardq(dq);
-							AllRewardQuests.Add(dq);
-                            /*
-										 * 
-						unLock.AddOrUpdate(
-							this.GuildName,
-							_ => new HashSet<UnlockTeleporter> { this as UnlockTeleporter },
-							(key, existingSet) =>
-							{
-								existingSet.Add(this as UnlockTeleporter);
-								return existingSet;
-							}
-						);
-							*/
-                            // if a player forced the reload report any errors
-                            if (player != null && dq.LastErrorText != "")
-							{
-								ChatUtil.SendErrorMessage(player, dq.LastErrorText);
-							}
-						}
-					}
-				}
-            }
-            catch
-            {
-            }
-			/*
-            try
-            {
-                foreach (DBRewardQuest quest in m_dqRewardQCache[0])
-                {
-                    if (quest.StartObjectID == Name || quest.StartObjectID == InternalID)
-                    {
-                        List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == quest.ID).ToList();
-                        DQRewardQ dq = new DQRewardQ(quest, steps, this);
-                        AddDQRewardq(dq);
-
-                        // if a player forced the reload report any errors
-                        if (player != null && dq.LastErrorText != "")
-                        {
-                            ChatUtil.SendErrorMessage(player, dq.LastErrorText);
-                        }
-                    }
-                }
-            }
-            catch
-            {
-            }*/
-                        }
 
         public void AddDQRewardq(DQRewardQ quest)
         {
