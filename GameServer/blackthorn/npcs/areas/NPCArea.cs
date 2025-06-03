@@ -29,6 +29,11 @@ namespace Blackthorn.GS
                 return !string.IsNullOrEmpty(PackageID) ? PackageID : Name ;
             }
         }
+        public override void OnAfterAddToWorld()
+        {
+            base.OnAfterAddToWorld();
+
+        }
         public virtual bool CanEnterArea(BTPlayer player)
         {
             return true;
@@ -68,6 +73,10 @@ namespace Blackthorn.GS
         HashSet<BTPlayer> entitiesInArea = new HashSet<BTPlayer>();
         public override void Think()
         {
+            if (!Body.AfterAddToWorldHook)
+            {
+                Body.OnAfterAddToWorld();
+            }
             NPCArea npcAreaBody = this.Body as NPCArea;
             IEnumerable<BTPlayer> newEntitiesInArea = this.Body.GetPlayersInRadius((ushort)this.AggroRange, true).Select(p => p as BTPlayer).Where(p => npcAreaBody.CanEnterArea(p));
             

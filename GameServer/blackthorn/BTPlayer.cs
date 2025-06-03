@@ -427,72 +427,20 @@ namespace DOL.GS
         { 
             if (TriggerManager.Triggers == null) return false;
 
-            //List<int> questIds = QuestList.Keys.Where(a => a is DQRewardQ).Select(a => (a as DQRewardQ).ID).ToList();
-            //List<int> questStepIds = QuestList.Keys.Where(a => a is DQRewardQ).SelectMany(a => (a as DQRewardQ).Goals.Select(a => a.DBStepID)).ToList();
-
-            Console.WriteLine($"Player has {CurrentQuestStepIDs.Count} CurrentQuestStepIDs");
-
-            // Using HashSet for better performance when adding items later
-            //List<Trigger> triggers = new List<Trigger>(TriggerManager.Triggers.Where(a => a.DBTrigger.Type == action.GetStringValue() &&
-            // (a.DBTrigger.OwnerType == "all_players")));
 
             List<Trigger> triggers = TriggerManager.GetTriggers(ETriggerOwnerType.AllPlayers, action);
             triggers.AddRange(TriggerManager.GetTriggers(ETriggerOwnerType.QuestStep, action).Where(a => CurrentQuestStepIDs.Contains(a.OwnerIDInt)));
 
-            if (eventArgs is ReceiveItemEventArgs re)
-            {
-                Console.WriteLine($"InternalID: {re?.Target?.InternalID}");
-                Console.WriteLine($"Item_Idnb: {re?.Item.Id_nb}");
-            }
-
-            Console.WriteLine($"{action.GetStringValue()} has {triggers.Count} triggers to doo steps: " + string.Join(',', CurrentQuestStepIDs));
             bool anyTriggered = false;
             foreach (Trigger trigger in triggers)
             {
-                Console.WriteLine(trigger.DBTrigger.CustomActionPredicate);
-              //  if (trigger.DBTrigger.ObjectId != "455ba920-efa7-40e9-94ab-db7fc8eb9577") continue;
-               bool result = trigger.TryTrigger(this, eventArgs); 
+                bool result = trigger.TryTrigger(this, eventArgs); 
                 if (result)
                 {
                     anyTriggered = true;
                 }
             }
 
-            /*
-            //All of the below has been replaced w/ triggers
-            switch (action)
-            {
-                case EPlayerAction.SalvageItem:
-                    OnItemSalvaged?.Invoke(this, eventArgs as SalvageEventArgs);
-                    break;
-                case EPlayerAction.UseCommand:
-                    OnUseCommand?.Invoke(this, eventArgs as ExecuteCommandEventArgs);
-                    break;
-                case EPlayerAction.UseAbility:
-                    OnUseAbility?.Invoke(this, eventArgs as UseAbilityEventArgs);
-                    break;
-                case EPlayerAction.ChooseCraftSkill:
-                    OnChooseCraftSkill?.Invoke(this, eventArgs as UseAbilityEventArgs);
-                    break;
-                case EPlayerAction.ItemAdded:
-                    OnItemAdded?.Invoke(this, eventArgs as ItemAddedArgs);
-                    break;
-                case EPlayerAction.ChangeRegion:
-                    OnChangedRegion?.Invoke(this, eventArgs as MoveToEventArgs);
-                    break;
-                case EPlayerAction.EnhanceItem:
-                    OnEnhanceItem?.Invoke(this, eventArgs as EnhanceEventArgs);
-                    break;
-                case EPlayerAction.InteractWithNPC:
-                    OnInteractWithNPC?.Invoke(this, eventArgs as InteractWithEventArgs);
-                    break;
-                case EPlayerAction.KillMob:
-                    OnEnemyKilled?.Invoke(this, eventArgs as EnemyKilledEventArgs);
-                    break;
-                case EPlayerAction.LevelUp:
-                    OnLevelUpEvent?.Invoke(this, eventArgs as LevelUpEventArgs);
-                    break;
-            }*/
             return anyTriggered;
         }
 
@@ -908,6 +856,47 @@ namespace DOL.GS
             set
             {
                 m_entityInfluences = value;
+            }
+        }
+        
+        /// <summary>
+        /// Override of the CraftingSpeed property to add town influence bonus
+        /// </summary>
+        public override double CraftingSpeed
+        {
+            get
+            {
+                // Get the base crafting speed from the parent class
+                double speed = base.CraftingSpeed;
+                
+                // Check if the player is in a town using DynamicQuestGenService.FindTownInfluenceController
+                NPCArea_TownInfluence townController = DynamicQuestGenService.FindTownInfluenceController(
+                    this.CurrentRegionID, this.X, this.Y, this.Z);
+                
+                if (townController != null)
+                {
+                    // Get the player's influence in this town
+                    int influence = GetEntityInfluence(townController.Name);
+                    
+                    if (influence > 0)
+                    {
+                        // Calculate bonus based on influence
+                        // For example: 1% bonus per 100 influence points, capped at 50%
+                        double influenceBonus = Math.Min(influence / 100.0 * 0.01, 0.5);
+                        
+                        // Apply the bonus
+                        speed *= (1.0 + influenceBonus);
+                        
+                        // Inform the player about the bonus when they start crafting
+                        if (IsCrafting)
+                        {
+                            this.Out.SendMessage($"Your influence in {townController.Name} grants you a {Math.Round(influenceBonus * 100)}% crafting speed bonus!", 
+                                eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                        }
+                    }
+                }
+                
+                return speed;
             }
         }
         

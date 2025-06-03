@@ -8,11 +8,13 @@ using DOL.GS.Behaviour;
 using DOL.GS.PacketHandler;
 using DOL.GS.Quests;
 using DOL.GS.Scripts.discord;
+using log4net;
 using Microsoft.CodeAnalysis.CSharp.Scripting;
 using Microsoft.CodeAnalysis.Scripting;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.Tracing;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -29,6 +31,9 @@ namespace DOL.GS
 
         [StringValue("quest_step")]
         QuestStep = 2,
+
+        [StringValue("npc")]
+        NPC = 3,
     }
     public class Trigger
     {
@@ -284,12 +289,18 @@ namespace DOL.GS
 
                 }*/
 
+                string requiresPlayerMessage = $"This trigger result requires a player! triggerId:{DBTrigger.ObjectId}";
                 //Console.WriteLine($"Do action {action} 3 valid, firing results");
                 foreach (TriggerResult triggerResult in TriggerResults)
                 {
                     switch (triggerResult.ResultType)
                     {
                         case ETriggerResult.GiveQuest:
+                            if (player == null)
+                            {
+                                log.Info($"Trigger - {requiresPlayerMessage}");
+                                return false;
+                            }
                             try
                             {
                                 player.GiveQuest(int.Parse(triggerResult.DBTriggerResult.Data));
@@ -302,6 +313,11 @@ namespace DOL.GS
                             }
                             break;
                         case ETriggerResult.GiveItem:
+                            if (player == null)
+                            {
+                                log.Info($"Trigger - {requiresPlayerMessage}");
+                                return false;
+                            }
                             try
                             {
                                 string idNb = triggerResult.DBTriggerResult.Data;
@@ -335,6 +351,11 @@ namespace DOL.GS
                             }
                             break;
                         case ETriggerResult.GiveRealmPoints:
+                            if (player == null)
+                            {
+                                log.Info($"Trigger - {requiresPlayerMessage}");
+                                return false;
+                            }
                             try
                             {
                                 player.GainRealmPoints(
@@ -355,6 +376,11 @@ namespace DOL.GS
                             }
                             break;
                         case ETriggerResult.DestroyItem:
+                            if (player == null)
+                            {
+                                log.Info($"Trigger - {requiresPlayerMessage}");
+                                return false;
+                            }
                             try
                             {
                                 if (string.IsNullOrEmpty(triggerResult.DBTriggerResult.Data))
@@ -402,6 +428,11 @@ namespace DOL.GS
                             }
                             break;
                         case ETriggerResult.AdvanceQuestStep:
+                            if (player == null)
+                            {
+                                log.Info($"Trigger - {requiresPlayerMessage}");
+                                return false;
+                            }
                             try
                             {
                                 if (string.IsNullOrEmpty(triggerResult.DBTriggerResult.Data))
@@ -454,6 +485,11 @@ namespace DOL.GS
                             break;
 
                         case ETriggerResult.SayToPlayer:
+                            if (player == null)
+                            {
+                                log.Info($"Trigger - {requiresPlayerMessage}");
+                                return false;
+                            }
                             try
                             {
                                 if (string.IsNullOrEmpty(triggerResult.DBTriggerResult.Data))
@@ -465,19 +501,7 @@ namespace DOL.GS
                                 }
 
                                 //get thenpc
-                                GameNPC npc = null;
-                                if (eventArgs is WhisperEventArgs whisperArgs)
-                                {
-                                    npc = whisperArgs.Target as GameNPC;
-                                }
-                                else if (eventArgs is ReceiveItemEventArgs receiveItem)
-                                {
-                                    npc = receiveItem.Target as GameNPC;
-                                }
-                                else if (eventArgs is InteractWithEventArgs interactArgs)
-                                {
-                                    npc = interactArgs.Target as GameNPC; 
-                                }
+                                GameNPC npc = NPCFromEventArgs(eventArgs);
 
                                 if (npc == null)
                                 {
@@ -494,6 +518,11 @@ namespace DOL.GS
                             }
                             break;
                         case ETriggerResult.GiveInfluence:
+                            if (player == null)
+                            {
+                                log.Info($"Trigger - {requiresPlayerMessage}");
+                                return false;
+                            }
                             try
                             {
                                 if (string.IsNullOrEmpty(triggerResult.DBTriggerResult.Data))
@@ -537,19 +566,7 @@ namespace DOL.GS
                                 }
 
                                 //get thenpc
-                                GameNPC npc = null;
-                                if (eventArgs is WhisperEventArgs whisperArgs)
-                                {
-                                    npc = whisperArgs.Target as GameNPC;
-                                }
-                                else if (eventArgs is ReceiveItemEventArgs receiveItem)
-                                {
-                                    npc = receiveItem.Target as GameNPC;
-                                }
-                                else if (eventArgs is InteractWithEventArgs interactArgs)
-                                {
-                                    npc = interactArgs.Target as GameNPC;
-                                }
+                                GameNPC npc = NPCFromEventArgs(eventArgs);
 
                                 if (npc == null)
                                 {
@@ -566,6 +583,11 @@ namespace DOL.GS
                             }
                             break;
                         case ETriggerResult.RemoveQuest:
+                            if (player == null)
+                            {
+                                log.Info($"Trigger - {requiresPlayerMessage}");
+                                return false;
+                            }
                             try
                             {
                                 if (string.IsNullOrEmpty(triggerResult.DBTriggerResult.Data))
@@ -619,6 +641,39 @@ namespace DOL.GS
                                 );
                             }
                             break;
+                        case ETriggerResult.CustomClass:
+                            try
+                            {
+                                if (string.IsNullOrEmpty(triggerResult.DBTriggerResult.Data))
+                                {
+                                    log.Error(
+                                        $"[Trigger] {DBTrigger.ObjectId} trigger has no class type in Data"
+                                    );
+                                    continue;
+                                }
+
+                                string classType = triggerResult.DBTriggerResult.Data;
+                                
+                                // Get handler from cache or create new instance
+                                TriggerResultHandler handler = TriggerResultHandler.GetHandler(classType);
+
+                                if (handler == null)
+                                {
+                                    log.Error($"[Trigger] {DBTrigger.ObjectId} failed to create instance of TriggerResultHandler {classType}");
+                                    continue;
+                                }
+
+                                // Call the Handle method on the handler
+                                handler.Handle(player, this, eventArgs, triggerResult.DBTriggerResult.Data2);
+                                log.Info($"[Trigger] {DBTrigger.ObjectId} successfully executed TriggerResultHandler {classType}");
+                            }
+                            catch (Exception e)
+                            {
+                                WebhookMessage.LogError(
+                                    $"Something went wrong with CustomClass trigger {triggerResult.DBTriggerResult.Data}: {e.Message}"
+                                );
+                            }
+                            break;
                         default:
                             log.Error($"Unsupported resulttype {triggerResult.ResultType}");
                             break;
@@ -637,7 +692,41 @@ namespace DOL.GS
             }
             return false;
         }
+        public static GameNPC NPCFromEventArgs(EventArgs eventArgs)
+        {
+            if (eventArgs is WhisperEventArgs whisperArgs)
+            {
+                 return  whisperArgs.Target as GameNPC;
+            }
+            else if (eventArgs is ReceiveItemEventArgs receiveItem)
+            {
+                return receiveItem.Target as GameNPC;
+            }
+            else if (eventArgs is InteractWithEventArgs interactArgs)
+            {
+                return interactArgs.Target as GameNPC;
+            }
+            return null;
+        }
+        //some of this stuff could blow up
+        public static BTPlayer PlayerFromEventArgs(EventArgs eventArgs)
+        {
+            if (eventArgs is WhisperEventArgs whisperArgs)
+            {
+                return whisperArgs.Source as BTPlayer;
+            }
+            else if (eventArgs is ReceiveItemEventArgs receiveItem)
+            {
+                return receiveItem.Source as BTPlayer;
+            }
+            else if (eventArgs is InteractWithEventArgs interactArgs)
+            {
+                return interactArgs.Source as BTPlayer;
+            }
+            return null;
+        }
     }
+
 
     public class TriggerResult
     {
@@ -685,5 +774,8 @@ namespace DOL.GS
 
         [StringValue("RemoveQuest")]
         RemoveQuest = 12,
+
+        [StringValue("CustomClass")]
+        CustomClass = 13,
     }
 }

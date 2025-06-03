@@ -840,7 +840,7 @@ namespace DOL.GS
 			}
 
 			Notify(GameObjectEvent.Interact, this, new InteractEventArgs(player));
-			player.Notify(GameObjectEvent.InteractWith, player, new InteractWithEventArgs(this));
+			player.Notify(GameObjectEvent.InteractWith, player, new InteractWithEventArgs(this, player));
 
             foreach (DQRewardQ q in DQRewardQList)
             {

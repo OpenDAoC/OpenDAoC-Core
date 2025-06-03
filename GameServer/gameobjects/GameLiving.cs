@@ -3087,7 +3087,7 @@ namespace DOL.GS
 				return false;
 			}
 
-			WhisperEventArgs whisperArgs = new WhisperEventArgs(target, str);
+			WhisperEventArgs whisperArgs = new WhisperEventArgs(target,this, str);
 			if (this is BTPlayer btp)
 			{
 				btp.OnDoAction(EPlayerAction.WhisperToNPC, whisperArgs);

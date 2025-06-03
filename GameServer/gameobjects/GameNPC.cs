@@ -2731,8 +2731,12 @@ namespace DOL.GS
 
 			if (player is BTPlayer pp)
 			{
-				pp.OnDoAction(EPlayerAction.InteractWithNPC, new InteractWithEventArgs(this));
-				if (pp.FindNPC == this.Name)
+				var args = new InteractWithEventArgs(this, player);
+
+
+                pp.OnDoAction(EPlayerAction.InteractWithNPC, args);
+                this.OnDoAction(EPlayerAction.InteractWithNPC, args);
+                if (pp.FindNPC == this.Name)
 				{
 					pp.FindNPC = "";
 					foreach (GameNPC npc in GetNPCsInRadius(WorldMgr.VISIBILITY_DISTANCE))
@@ -3998,7 +4002,7 @@ namespace DOL.GS
 			if (m_styles == null)
 				return;
 
-			foreach (Style s in m_styles)
+			foreach (Style s in m_styles.ToList())
 			{
 				if (s == null)
 				{

@@ -55,7 +55,7 @@ namespace DOL.GS
         public override bool Interact(GamePlayer player)
         {
             Notify(GameObjectEvent.Interact, this, new InteractEventArgs(player));
-            player.Notify(GameObjectEvent.InteractWith, player, new InteractWithEventArgs(this));
+            player.Notify(GameObjectEvent.InteractWith, player, new InteractWithEventArgs(this, player));
             return true;
         }
 

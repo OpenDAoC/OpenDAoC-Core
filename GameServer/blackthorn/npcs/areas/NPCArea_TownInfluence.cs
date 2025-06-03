@@ -28,7 +28,7 @@ namespace Blackthorn.GS
                 if (!string.IsNullOrEmpty(_name))
                 {
                     var entityInfluence = GameServer.Database.FindObjectByKey<DBEntityInfluence>(_name);
-                    
+           
                     // If it doesn't exist, create it
                     if (entityInfluence == null)
                     {
@@ -41,6 +41,40 @@ namespace Blackthorn.GS
                         Console.WriteLine($"Created new DBEntityInfluence record for '{_name}'");
                     }
                 }
+            }
+        }
+
+        public override void OnAfterAddToWorld()
+        {
+            base.OnAfterAddToWorld();
+
+            foreach (GameNPC npc in this.GetNPCsInRadius(10000))
+            {
+                if (npc.Realm == eRealm.None) continue;
+                if (npc.Flags.HasFlag(eFlags.CANTTARGET)) continue;
+                if (npc.Flags.HasFlag(eFlags.DONTSHOWNAME)) continue;
+
+
+                Trigger trigger = new Trigger(
+                    new DBTrigger()
+                    {
+                        ObjectId = $"temp_town_{npc.InternalID}",
+                        Type = EPlayerAction.InteractWithNPC.GetStringValue(),
+                        CustomActionPredicate = null,
+                        OwnerType = ETriggerOwnerType.NPC.GetStringValue(),
+                        OwnerID = npc.InternalID,
+                    },
+                    new List<DBTriggerResult>()
+                    {
+                        new DBTriggerResult() {
+                            Type = ETriggerResult.CustomClass.GetStringValue(),
+                            Data = typeof(TriggerResult_TownInteractionHandler).FullName,
+                            TriggerID = $"temp_town_{npc.InternalID}",
+                        }
+                    }
+                );
+                trigger.Load();
+                TriggerManager.AddTrigger(trigger);
             }
         }
 
