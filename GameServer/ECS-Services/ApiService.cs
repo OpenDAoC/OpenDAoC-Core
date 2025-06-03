@@ -5,6 +5,7 @@ using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Collections.Generic;
+using System.Linq;
 using ECS.Debug;
 using Microsoft.AspNetCore.Http;
 
@@ -31,6 +32,7 @@ namespace DOL.GS.API
         // Global cancellation token source for shutdown scenarios
         private static CancellationTokenSource _globalCts = new CancellationTokenSource();
 
+        static Stopwatch stopwatch = new Stopwatch();
         /// <summary>
         /// Processes API requests in the gameloop using TPL
         /// </summary>
@@ -46,14 +48,13 @@ namespace DOL.GS.API
                 log.Debug($"Processing up to {requestCount} API requests in this tick");
             }
 
-            var stopwatch = new Stopwatch();
-            stopwatch.Start();
+            stopwatch.Restart();
             int processedCount = 0;
             int deferredCount = 0;
 
             // Create a list to hold all the requests we'll process in this batch
             var batchRequests = new List<ApiRequest>(requestCount);
-            var deferredRequests = new List<ApiRequest>();
+            var deferredRequests = new ConcurrentBag<ApiRequest>();
             
             // Dequeue all requests for this batch at once to minimize time in the queue
             for (int i = 0; i < requestCount; i++)
@@ -75,9 +76,6 @@ namespace DOL.GS.API
             if (batchRequests.Count == 0)
                 return; // Nothing to process
                 
-            // Process all requests in parallel with a shared timeout
-            Task[] tasks = new Task[batchRequests.Count];
-                
             // Create a single cancellation token for the entire batch
             // This is more efficient than creating one per request
             using (var batchTimeoutCts = new CancellationTokenSource(MAX_REQUEST_TIME_MS))
@@ -85,60 +83,77 @@ namespace DOL.GS.API
             {
                 var cancellationToken = batchCts.Token;
                 
-                for (int i = 0; i < batchRequests.Count; i++)
+                try
                 {
-                    var request = batchRequests[i];
-                    var requestIndex = i; // Capture for closure
+                    // Create a list to store tasks for each request
+                    var tasks = new ConcurrentBag<Task>();
                     
-                    // Start processing each request
-                    tasks[i] = Task.Run(async () =>
+                    // Configure parallel options
+                    var parallelOptions = new ParallelOptions
                     {
-                        try 
+                        MaxDegreeOfParallelism = Environment.ProcessorCount,
+                        CancellationToken = cancellationToken
+                    };
+                    
+                    // Use Parallel.ForEach as requested
+                    Parallel.ForEach(batchRequests, parallelOptions, (request) =>
+                    {
+                        // Create a task for this request and add it to our collection
+                        var requestTask = Task.Run(async () =>
                         {
-                            bool completed = await ProcessRequestAsync(request, cancellationToken);
-                            if (!completed)
+                            try
                             {
-                                lock (deferredRequests)
+                                bool completed = await ProcessRequestAsync(request, cancellationToken);
+                                if (!completed)
                                 {
                                     deferredRequests.Add(request);
                                 }
+                                else
+                                {
+                                    Interlocked.Increment(ref processedCount);
+                                }
                             }
-                            else
+                            catch (Exception ex) when (!(ex is OperationCanceledException))
                             {
+                                if (log.IsErrorEnabled)
+                                    log.Error($"Error processing API request: {ex}");
+                                    
+                                // Complete with error but count as processed
+                                request.CompleteWithError(ex);
                                 Interlocked.Increment(ref processedCount);
                             }
-                        }
-                        catch (Exception ex) when (!(ex is OperationCanceledException))
-                        {
-                            if (log.IsErrorEnabled)
-                                log.Error($"Error processing API request: {ex}");
-                                
-                            // Complete with error but count as processed
-                            request.CompleteWithError(ex);
-                            Interlocked.Increment(ref processedCount);
-                        }
-                    }, cancellationToken);
+                        }, cancellationToken);
+                        
+                        tasks.Add(requestTask);
+                    });
+                    
+                    // Wait for all tasks to complete with a timeout
+                    if (!Task.WaitAll(tasks.ToArray(), MAX_REQUEST_TIME_MS, cancellationToken))
+                    {
+                        if (log.IsDebugEnabled)
+                            log.Debug("Some API requests did not complete within the time limit and will be deferred");
+                    }
                 }
-            }
-
-            // Wait for all tasks to complete, but with a timeout for the whole batch
-            try
-            {
-                Task.WaitAll(tasks, MAX_REQUEST_TIME_MS);
-            }
-            catch (AggregateException ae)
-            {
-                foreach (var ex in ae.InnerExceptions)
+                catch (OperationCanceledException)
                 {
-                    // Only log non-cancellation exceptions
-                    if (!(ex is OperationCanceledException) && log.IsErrorEnabled)
-                        log.Error($"Error in API request batch processing: {ex}");
+                    // This is expected if the batch times out
+                    if (log.IsDebugEnabled)
+                        log.Debug("API request batch processing was cancelled due to timeout");
                 }
-            }
-            catch (Exception e)
-            {
-                if (log.IsErrorEnabled)
-                    log.Error($"Unexpected error in API batch processing: {e}");
+                catch (AggregateException ae)
+                {
+                    foreach (var ex in ae.Flatten().InnerExceptions)
+                    {
+                        // Only log non-cancellation exceptions
+                        if (!(ex is OperationCanceledException) && log.IsErrorEnabled)
+                            log.Error($"Error in API request batch processing: {ex}");
+                    }
+                }
+                catch (Exception e)
+                {
+                    if (log.IsErrorEnabled)
+                        log.Error($"Unexpected error in API batch processing: {e}");
+                }
             }
 
             // Re-queue any deferred requests
@@ -325,18 +340,30 @@ namespace DOL.GS.API
                         throw new InvalidOperationException("No handler available for API request");
                     }
 
-                    // Create a task that will complete when either the handler completes or cancellation is requested
-                    var completedTask = await Task.WhenAny(task, Task.Delay(-1, cancellationToken));
-                    
-                    if (completedTask == task)
+                    if (cancellationToken.CanBeCanceled)
                     {
-                        // Handler completed normally
-                        await ProcessTaskResult(task);
+                        // Create a task that will complete when either the handler completes or cancellation is requested
+                        var delayTask = Task.Delay(Timeout.Infinite, cancellationToken);
+                        var completedTask = await Task.WhenAny(task, delayTask).ConfigureAwait(false);
+                        
+                        if (completedTask == task)
+                        {
+                            // Handler completed normally
+                            // Make sure to await the task to propagate any exceptions
+                            await task.ConfigureAwait(false);
+                            _completionSource.TrySetResult(true);
+                        }
+                        else
+                        {
+                            // Cancellation was requested
+                            throw new OperationCanceledException(cancellationToken);
+                        }
                     }
                     else
                     {
-                        // Cancellation was requested
-                        throw new OperationCanceledException(cancellationToken);
+                        // No cancellation token, just await the task directly
+                        await task.ConfigureAwait(false);
+                        _completionSource.TrySetResult(true);
                     }
                 }
                 catch (Exception ex)
@@ -355,6 +382,10 @@ namespace DOL.GS.API
             /// <summary>
             /// Process the result of a task and update the completion source accordingly
             /// </summary>
+            /// <remarks>
+            /// This method is kept for backward compatibility but is no longer used directly by ExecuteHandlerWithCancellation.
+            /// The logic has been inlined in ExecuteHandlerWithCancellation for better control of task completion.
+            /// </remarks>
             private async Task ProcessTaskResult(Task task)
             {
                 try
