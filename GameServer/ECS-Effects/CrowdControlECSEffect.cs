@@ -24,7 +24,7 @@ namespace DOL.GS
 
         protected bool OnHardCCStart()
         {
-            if (Owner.effectListComponent.GetAllEffects().FirstOrDefault(x => x.GetType() == typeof(SpeedOfSoundECSEffect)) != null) return false;
+            if (Owner.effectListComponent.GetEffects().FirstOrDefault(x => x.GetType() == typeof(SpeedOfSoundECSEffect)) != null) return false;
             Owner.attackComponent.StopAttack();
             Owner.StopCurrentSpellcast();
             Owner.DisableTurning(true);
@@ -32,6 +32,7 @@ namespace DOL.GS
                 npc.StopMoving();
             if(Owner.effectListComponent.GetEffects().FirstOrDefault(x => x.GetType() == typeof(SpeedOfSoundECSEffect)) == null)
                 UpdatePlayerStatus();
+            return true;
         }
 
         protected void OnHardCCStop()

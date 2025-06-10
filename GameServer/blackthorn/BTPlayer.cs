@@ -1327,8 +1327,8 @@ namespace DOL.GS
                 RefreshWorld();*/
 
 
-               
-                foreach (ECSGameEffect effect in this.effectListComponent.GetAllEffects())
+
+                foreach (ECSGameEffect effect in this.effectListComponent.GetEffects())
                 {
                     if (effect is Blackthorn_BGBolsterECSEffect) continue;
                     effect.Stop();
@@ -1339,7 +1339,7 @@ namespace DOL.GS
                 //Porting out of thid, remove all buffs
                 if (CurrentRegionID == 238 && newRegionId != 238)
                 {
-                    foreach (ECSGameEffect effect in this.effectListComponent.GetAllEffects())
+                    foreach (ECSGameEffect effect in this.effectListComponent.GetEffects())
                     {
                         if (effect is Blackthorn_BGBolsterECSEffect) continue;
                         effect.Stop();

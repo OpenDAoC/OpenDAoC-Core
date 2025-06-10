@@ -493,7 +493,7 @@ namespace DOL.GS
                     // [BT] Allow effects from abilities to be disabled.
                     if (effect is ECSGameAbilityEffect newAbilityEffect)
                     {
-                        if (Effects.TryGetValue(effect.EffectType, out List<ECSGameEffect> existingEffects))
+                        if (_effects.TryGetValue(effect.EffectType, out List<ECSGameEffect> existingEffects))
                         {
                             ECSGameAbilityEffect existingAbilityEffect = existingEffects
                                 .OfType<ECSGameAbilityEffect>()

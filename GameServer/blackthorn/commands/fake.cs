@@ -375,7 +375,7 @@ namespace DOL.GS.Commands
                 msg += $"Body: {LinkedPlayer.GetModified(eProperty.Resist_Body)}\n";
                 msg += $"\n\n{LinkedPlayer.EffectList.Count} Effects:\n";
           
-                foreach (var effect in LinkedPlayer.effectListComponent.GetAllEffects())
+                foreach (var effect in LinkedPlayer.effectListComponent.GetEffects())
                 {
                     msg += $"{effect.Name}\n";
                 }

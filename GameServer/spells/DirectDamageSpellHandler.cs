@@ -144,7 +144,7 @@ namespace DOL.GS.Spells
 			DamageTarget(ad, true);
 
 			// [BT] Don't always interrupt + GTAoE immunity.
-			if (Spell.Target.ToString().ToLower() == "area" && target.effectListComponent.GetAllEffects().FirstOrDefault(effect => effect is GTAoEInterruptImmunityECSEffect) != null)
+			if (Spell.Target.ToString().ToLower() == "area" && target.effectListComponent.GetEffects().FirstOrDefault(effect => effect is GTAoEInterruptImmunityECSEffect) != null)
 			{
 				//do not interrupt
 			}

@@ -1719,8 +1719,14 @@ namespace DOL.GS
 				}
             }
 
-            if (isAttacker && effectListComponent.Effects.ContainsKey(eEffect.SpeedOfSound))
-				effectListComponent.GetAllEffects().FirstOrDefault(x => x.EffectType is eEffect.SpeedOfSound)?.Stop();
+			if (isAttacker && effectListComponent.ContainsEffectForEffectType(eEffect.SpeedOfSound))
+			{
+                var sosEffect = effectListComponent.GetSpellEffects(eEffect.SpeedOfSound);
+				if (sosEffect.Count > 0)
+				{
+					sosEffect.FirstOrDefault().Stop();
+                }
+            }
 
 			if (this is GameNPC npc && npc.Brain is ControlledMobBrain || this is GameSummonedPet)
             {

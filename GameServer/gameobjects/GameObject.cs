@@ -783,11 +783,12 @@ namespace DOL.GS
 			set { m_spawnTick = value; }
 		}
 
-		#endregion
+        #endregion
 
-		#region Quests
+        #region Quests
 
-		protected readonly Lock _dataQuestsLock = new();
+        protected static Dictionary<string, List<DBRewardQuest>> _dataQuestCache = null;
+        protected readonly Lock _dataQuestsLock = new();
 		private bool _isDataQuestsLoaded;
 		protected static List<DBRewardQuestStep> m_dqRewardQStepsCache = null;
 
@@ -853,7 +854,7 @@ namespace DOL.GS
 			}*/
             _isDataQuestsLoaded = true;
 
-			static void LoadQuest(GameObject obj, DbDataQuest quest, GamePlayer loader)
+			static void LoadQuest(GameObject obj, DBRewardQuest quest, GamePlayer loader)
 			{
 				if (quest.StartObjectID != obj.InternalID)
 					return;

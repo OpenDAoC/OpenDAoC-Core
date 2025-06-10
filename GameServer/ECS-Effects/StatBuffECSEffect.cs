@@ -10,8 +10,8 @@ namespace DOL.GS
         {
             base.OnStartEffect();
 
-            if (OwnerPlayer != null && GamePlayer.SelfBuffChargeIDs.Contains(SpellHandler.Spell.ID))
-                OwnerPlayer.ActiveBuffCharges++;
+            //if (OwnerPlayer != null && GamePlayer.SelfBuffChargeIDs.Contains(SpellHandler.Spell.ID))
+           //     OwnerPlayer.ActiveBuffCharges++;
 
             if (EffectType is eEffect.MovementSpeedBuff)
             {
@@ -47,8 +47,8 @@ namespace DOL.GS
         {
             base.OnStopEffect();
 
-            if (OwnerPlayer != null && GamePlayer.SelfBuffChargeIDs.Contains(SpellHandler.Spell.ID))
-                OwnerPlayer.ActiveBuffCharges--;
+            //if (OwnerPlayer != null && GamePlayer.SelfBuffChargeIDs.Contains(SpellHandler.Spell.ID))
+            //    OwnerPlayer.ActiveBuffCharges--;
 
             if (EffectType is eEffect.MovementSpeedBuff)
             {
