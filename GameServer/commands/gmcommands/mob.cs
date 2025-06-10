@@ -1623,7 +1623,7 @@ namespace DOL.GS.Commands
 			{
                 // dataquest reward quests
                 GameObject.FillDQRewardQCache();
-                targetMob.LoadDQRewardQs(client.Player);
+                //targetMob.LoadDQRewardQs(client.Player);
                 foreach (GamePlayer player in targetMob.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
                 {
                     player.Out.SendNPCsQuestEffect(targetMob, targetMob.GetQuestIndicator(player));

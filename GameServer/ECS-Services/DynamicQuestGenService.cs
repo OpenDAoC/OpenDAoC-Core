@@ -404,7 +404,7 @@ namespace DOL.GS
                     if (npc != null)
                     {
                         Console.WriteLine($"Found npc {npc.DQRewardQList.Count} existing -- newQuests: {newQuests.Count}");
-                        npc.LoadDQRewardQs(null);
+                        //npc.LoadDQRewardQs(null);
 
                         newRewardQuests.AddRange(npc.DQRewardQList.Where(a => newQuests.Exists(b => b.Summary == a.Story)).ToList());
                     }
