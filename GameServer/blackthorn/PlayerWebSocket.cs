@@ -1,8 +1,10 @@
 using Blackthorn.GS;
 using BlackthornLauncher;
+using DOL.Database;
 using DOL.GS;
 using DOL.GS.API;
 using DOL.GS.Quests;
+using DOL.GS.SalvageCalc;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -32,6 +34,8 @@ namespace DOL.GS
             BTWebSocketServer.SendTo(token, str);
 
         }
+        SalvageCalculator calc = new SalvageCalculator();
+        TrashLootSalvageCalculator trashCalc = new TrashLootSalvageCalculator();
         public void SendUpdateInventorySlots(ICollection<eInventorySlot> slots)
         {
             // WriteItemData(pak, m_gameClient.Player.Inventory.GetItem((eInventorySlot)(updatedSlot)));
@@ -42,10 +46,36 @@ namespace DOL.GS
                 foreach (eInventorySlot slot in slots)
                 {
                     var item = player.Inventory.GetItem(slot);
+                    AppInventoryItem appItem = null;
+                    if (item != null)
+                    {
+                        appItem = new AppInventoryItem(item);
+                        appItem.slot = (int)slot;
+
+                        var salvageReturn = calc.GetSalvage(player, item, false);
+                        if (appItem.isTrash)
+                        {
+                            salvageReturn = trashCalc.GetSalvage(player, item);
+                        }
+                        if (!string.IsNullOrEmpty(salvageReturn.ID) && salvageReturn.Count >= 1)
+                        {
+                            DbItemTemplate materialItem = GameServer.Database.FindObjectByKey<DbItemTemplate>(salvageReturn.ID);
+                            if (materialItem == null) continue;
+                            appItem.salvage = new AppInventoryItemSalvageReturn()
+                            {
+                                count = salvageReturn.Count,
+                                id_nb = salvageReturn.ID,
+                                model = materialItem.Model,
+                                name = materialItem.Name,
+                                craftSkill = CraftingMgr.GetSkillFriendlyName(TrashLootSalvageCalculator.GetCraftSkillForLoot(item))
+                            };
+                        }
+                    }
+
                     itemSlots.Add(new
                     {
                         slot = (int)slot,
-                        item = item == null ? null : new AppInventoryItem(item)
+                        item = item == null ? null : appItem
                     });
                 }
             }
