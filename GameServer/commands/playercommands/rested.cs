@@ -1,0 +1,42 @@
+using System;
+using DOL.GS;
+using DOL.GS.PacketHandler;
+using DOL.Database;
+using DOL.GS.Commands;
+
+namespace DOL.GS.PlayerCommands
+{
+    [Cmd(
+        "&rested",
+        ePrivLevel.Player,
+        "/rested",
+        "Shows your current rested experience and related information.")]
+    public class RestedCommandHandler : ICommandHandler
+    {
+        public void OnCommand(GameClient client, string[] args)
+        {
+            GamePlayer player = client.Player;
+            var rested = player.RestedExperience;
+
+            player.Out.SendMessage($"Rested Buffer: {rested.RestedBuffer:N0} / {RestedExperienceUtil.MAX_RESTED_BUFFER:N0}", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+
+            if (rested.RestedBuffer > 0)
+            {
+                long xpPerKill = RestedExperienceUtil.GetXpForLevel(player.Level);
+                long estXP = (long)(rested.RestedBuffer / ((double)RestedExperienceUtil.MAX_RESTED_BUFFER / (xpPerKill * 50)));
+                long estRP = (long)(rested.RestedBuffer / ((double)RestedExperienceUtil.MAX_RESTED_BUFFER / (1000 * 5)));
+                long estBP = (long)(rested.RestedBuffer / ((double)RestedExperienceUtil.MAX_RESTED_BUFFER / (100 * 50)));
+                long estCraft = (long)(rested.RestedBuffer / ((double)RestedExperienceUtil.MAX_RESTED_BUFFER / 125));
+                
+                string breakdown = "This is worth approximately:";
+                breakdown += $"\n  XP: {estXP:N0}";
+                breakdown += $"\n  RP: {estRP:N0}";
+                breakdown += $"\n  BP: {estBP:N0}";
+                breakdown += $"\n  Crafting: {estCraft:N0}";
+                player.Out.SendMessage(breakdown, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
+
+            player.Out.SendMessage($"Last Logout: {(rested.LastLogoutTime == DateTime.MinValue ? "Never" : rested.LastLogoutTime.ToString("g"))}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+        }
+    }
+} 
