@@ -1283,12 +1283,33 @@ namespace DOL.GS
         /// <summary>
         /// Fill the data quest cache with all DBDataQuest objects
         /// </summary>
-		/// 
+        /// 
 
-	
+        public static void FillDQRewardQuests()
+        {
+            
+        }
+
+        public static List<DBRewardQuest> DQRewardCache
+        {
+            get
+            {
+                if (_dataQuestCache == null)
+                {
+                    FillDataQuestCache();
+                }
+                return _dataQuestCache?.SelectMany(k => k.Value).ToList();
+            }
+        }
+
+        public static void FillDQRewardQCache()
+        {
+            
+        }
 
 
-		//this whole system is so bad. we should move this to a questmanager or something
+
+        //this whole system is so bad. we should move this to a questmanager or something
 		public static List<DQRewardQ> AllRewardQuests
 		{
 			get;

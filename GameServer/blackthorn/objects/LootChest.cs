@@ -105,6 +105,12 @@ namespace DOL.GS
             } 
             return false;
         }
+
+        public void LoadDQRewardQs(GamePlayer player)
+        {
+            
+        }
+        
         public override bool Interact(GamePlayer p)
         {
             BTPlayer player = p as BTPlayer;
