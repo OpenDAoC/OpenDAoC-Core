@@ -1,0 +1,95 @@
+﻿using DOL.GS;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Blackthorn.GS
+{
+    public class BTUIMapMarker
+    {
+        public string id
+        {
+            get;
+            set;
+        }
+        public string name
+        {
+            get;
+            set;
+        }
+
+        public string type
+        {
+            get;
+            set;
+        }
+
+        public int x {
+            get;
+            set;
+        }
+        public int y
+        {
+            get;
+            set;
+        }
+        public int z
+        {
+            get;
+            set;
+        }
+        public int zoneId
+        {
+            get;
+            set;
+        }
+        public object metadata
+        {
+            get;
+            set;
+        }
+        public int questId
+        {
+            get;
+            set;
+        }
+        public int questStepId
+        {
+            get;
+            set;
+        }
+    }
+    public enum EMapMarkerType : int
+    {
+        [StringValue("None")]
+        None = 0,
+
+        [StringValue("Boss")]
+        Boss = 1,
+
+        [StringValue("QuestAccept")]
+        QuestAccept = 2,
+
+        [StringValue("QuestFinish")]
+        QuestFinish = 3,
+        [StringValue("MainPlayer")]
+        MainPlayer = 4,
+
+        [StringValue("QuestCurrent")]
+        QuestCurrent = 5,
+
+        [StringValue("QuestStepGoal")]
+        QuestStepGoal = 6,
+
+        [StringValue("Town")]
+        Town = 7,
+
+        [StringValue("Keep")]
+        Keep = 8,
+
+        [StringValue("Dungeon")]
+        Dungeon = 9,
+    }
+}

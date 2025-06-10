@@ -2,7 +2,6 @@
 using System.Collections.Generic;
 using System.Reflection;
 using System.Threading;
-using System.Threading.Tasks;
 using ECS.Debug;
 
 namespace DOL.GS
@@ -18,8 +17,8 @@ namespace DOL.GS
         {
             GameLoop.CurrentServiceTick = SERVICE_NAME;
             Diagnostics.StartPerfCounter(SERVICE_NAME);
-            _list = EntityManager.UpdateAndGetAll<AttackComponent>(EntityManager.EntityType.AttackComponent, out int lastValidIndex);
-            Parallel.For(0, lastValidIndex + 1, TickInternal);
+            _list = ServiceObjectStore.UpdateAndGetAll<AttackComponent>(ServiceObjectType.AttackComponent, out int lastValidIndex);
+            GameLoop.ExecuteWork(lastValidIndex + 1, TickInternal);
 
             if (Diagnostics.CheckEntityCounts)
                 Diagnostics.PrintEntityCount(SERVICE_NAME, ref _entityCount, _list.Count);
@@ -29,16 +28,14 @@ namespace DOL.GS
 
         private static void TickInternal(int index)
         {
-            AttackComponent attackComponent = _list[index];
+            AttackComponent attackComponent = null;
 
             try
             {
-                if (attackComponent?.EntityManagerId.IsSet != true)
-                    return;
-
                 if (Diagnostics.CheckEntityCounts)
                     Interlocked.Increment(ref _entityCount);
 
+                attackComponent = _list[index];
                 long startTick = GameLoop.GetCurrentTime();
                 attackComponent.Tick();
                 long stopTick = GameLoop.GetCurrentTime();

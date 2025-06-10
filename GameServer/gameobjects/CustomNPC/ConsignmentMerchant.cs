@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Threading;
@@ -103,7 +104,7 @@ namespace DOL.GS
                     player.MoveTo(destination);
                     player.Inventory.RemoveItem(item);
                     InventoryLogging.LogInventoryAction(player, this, eInventoryActionType.Merchant, item.Template, item.Count);
-                    player.SaveIntoDatabase();
+                    //player.SaveIntoDatabase();
                     return true;
                 }
             }
@@ -495,6 +496,9 @@ namespace DOL.GS
                     if (ServerProperties.Properties.MARKET_ENABLE_LOG)
                         log.Debug($"CM: {player.Name}:{player.Client.Account.Name} purchased '{item.Name}' for {purchasePrice} from consignment merchant on lot {HouseNumber}.");
 
+                    // Send Discord notification to the item owner if they have linked their Discord account
+                    SendDiscordNotificationToOwner(item, player, purchasePrice);
+
                     var updatedItems = GameInventoryObjectExtensions.MoveItem(this, player, fromClientSlot, toClientSlot, (ushort) item.Count);
 
                     if (updatedItems.Count > 0)
@@ -702,6 +706,46 @@ namespace DOL.GS
                     cloak.Emblem = emblem;
                     BroadcastLivingEquipmentUpdate();
                 }
+            }
+        }
+
+        /// <summary>
+        /// Sends a Discord notification to the owner of an item when it is sold
+        /// </summary>
+        /// <param name="item">The item that was sold</param>
+        /// <param name="buyer">The player who bought the item</param>
+        /// <param name="price">The price the item was sold for</param>
+        protected virtual void SendDiscordNotificationToOwner(DbInventoryItem item, GamePlayer buyer, int price)
+        {
+            try
+            {
+                if (item == null || string.IsNullOrEmpty(item.OwnerID))
+                    return;
+
+                // Get the house and owner information
+                House house = HouseMgr.GetHouse(HouseNumber);
+                if (house == null)
+                    return;
+
+                // Get the account settings for the item owner to check for Discord link
+                var accountSettings = GameServer.Database.FindObjectByKey<DBAccountSettings>(item.OwnerID);
+                if (accountSettings == null || string.IsNullOrEmpty(accountSettings.DiscordID))
+                    return;
+
+                // Format the message
+                string currencyType = ServerProperties.Properties.CONSIGNMENT_USE_BP ? "Bounty Points" : "gold";
+                string message = $"Your item **{item.Name}** has been sold to {buyer.Name} for {price} {currencyType}!\n" +
+                                 $"You can collect your earnings from your consignment merchant in your house.";
+
+                // Send the message via Discord
+                _ = DiscordGatewayService.SendDirectMessage(accountSettings.DiscordID, message);
+
+                if (ServerProperties.Properties.MARKET_ENABLE_LOG)
+                    log.Debug($"Sent Discord notification to {item.OwnerID} about sale of {item.Name} for {price} {currencyType}");
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Error sending Discord notification for item sale: {ex.Message}", ex);
             }
         }
     }

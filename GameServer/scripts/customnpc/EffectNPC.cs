@@ -1275,7 +1275,6 @@ namespace DOL.GS
             }
 
             int playerOrbs = player.Inventory.CountItemTemplate(_currencyID, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
-            log.Info("Player Orbs:" + playerOrbs);
 
             if (playerOrbs < price)
             {
@@ -1362,7 +1361,6 @@ namespace DOL.GS
             if (!UsePatternOverride)
             {
                 int playerOrbs = player.Inventory.CountItemTemplate(_currencyID, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
-                log.Info("Player Orbs:" + playerOrbs);
 
                 if (playerOrbs < price)
                 {

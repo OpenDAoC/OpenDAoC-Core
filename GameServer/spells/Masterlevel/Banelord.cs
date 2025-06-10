@@ -106,7 +106,7 @@ namespace DOL.GS.Spells
     [SpellHandler(eSpellType.Oppression)]
     public class OppressionSpellHandler : MasterlevelHandling
     {
-        public override bool IsOverwritable(ECSGameSpellEffect compare)
+        public override bool IsOverwritable(ECSGameEffect compare)
         {
             return true;
         }
@@ -302,7 +302,7 @@ namespace DOL.GS.Spells
             return Spell.Duration;
         }
 
-        public override bool IsOverwritable(ECSGameSpellEffect compare)
+        public override bool IsOverwritable(ECSGameEffect compare)
         {
             if (Spell.EffectGroup != 0 || compare.SpellHandler.Spell.EffectGroup != 0)
                 return Spell.EffectGroup == compare.SpellHandler.Spell.EffectGroup;
@@ -428,10 +428,10 @@ namespace DOL.GS.PropertyCalc
         public override int CalcValue(GameLiving living, eProperty property)
         {
             return (int)(
-                +living.BaseBuffBonusCategory[(int)property]
-                + living.SpecBuffBonusCategory[(int)property]
-                - living.DebuffCategory[(int)property]
-                + living.OtherBonus[(int)property]);
+                +living.BaseBuffBonusCategory[property]
+                + living.SpecBuffBonusCategory[property]
+                - living.DebuffCategory[property]
+                + living.OtherBonus[property]);
         }
     }
 }

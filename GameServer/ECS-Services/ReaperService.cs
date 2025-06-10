@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Threading;
-using System.Threading.Tasks;
 using ECS.Debug;
 
 namespace DOL.GS
@@ -18,8 +17,8 @@ namespace DOL.GS
         {
             GameLoop.CurrentServiceTick = SERVICE_NAME;
             Diagnostics.StartPerfCounter(SERVICE_NAME);
-            _list = EntityManager.UpdateAndGetAll<LivingBeingKilled>(EntityManager.EntityType.LivingBeingKilled, out int lastValidIndex);
-            Parallel.For(0, lastValidIndex + 1, TickInternal);
+            _list = ServiceObjectStore.UpdateAndGetAll<LivingBeingKilled>(ServiceObjectType.LivingBeingKilled, out int lastValidIndex);
+            GameLoop.ExecuteWork(lastValidIndex + 1, TickInternal);
 
             if (Diagnostics.CheckEntityCounts)
                 Diagnostics.PrintEntityCount(SERVICE_NAME, ref _entityCount, _list.Count);
@@ -29,22 +28,31 @@ namespace DOL.GS
 
         private static void TickInternal(int index)
         {
-            LivingBeingKilled livingBeingKilled = _list[index];
-
-            if (livingBeingKilled?.EntityManagerId.IsSet != true)
-                return;
-
-            if (Diagnostics.CheckEntityCounts)
-                Interlocked.Increment(ref _entityCount);
+            LivingBeingKilled livingBeingKilled = null;
 
             try
             {
+                if (Diagnostics.CheckEntityCounts)
+                    Interlocked.Increment(ref _entityCount);
+
+                livingBeingKilled = _list[index];
+                long startTick = GameLoop.GetCurrentTime();
                 livingBeingKilled.Killed.ProcessDeath(livingBeingKilled.Killer);
-                EntityManager.Remove(livingBeingKilled);
+                long stopTick = GameLoop.GetCurrentTime();
+
+                if (stopTick - startTick > Diagnostics.LongTickThreshold)
+                    log.Warn($"Long {SERVICE_NAME}.{nameof(Tick)} for {livingBeingKilled} Time: {stopTick - startTick}ms");
+
+                ServiceObjectStore.Remove(livingBeingKilled);
             }
             catch (Exception e)
             {
                 ServiceUtils.HandleServiceException(e, SERVICE_NAME, livingBeingKilled, livingBeingKilled.Killed);
+            }
+            finally
+            {
+                if (livingBeingKilled != null)
+                    ServiceObjectStore.Remove(livingBeingKilled);
             }
         }
 
@@ -54,31 +62,23 @@ namespace DOL.GS
         }
     }
 
-    // Temporary objects to be added to 'EntityManager' and consumed by 'ReaperService', representing a living object being killed and waiting to be processed.
-    public class LivingBeingKilled : IManagedEntity
+    // Temporary objects to be added to `ServiceObjectStore` and consumed by `ReaperService`, representing a living object being killed and waiting to be processed.
+    public class LivingBeingKilled : IServiceObject
     {
         public GameLiving Killed { get; private set; }
         public GameObject Killer { get; private set; }
-        public EntityManagerId EntityManagerId { get; set; }
+        public ServiceObjectId ServiceObjectId { get; set; }
 
         private LivingBeingKilled(GameLiving killed, GameObject killer)
         {
             Initialize(killed, killer);
-            EntityManagerId = new EntityManagerId(EntityManager.EntityType.LivingBeingKilled, CleanUp);
+            ServiceObjectId = new ServiceObjectId(ServiceObjectType.LivingBeingKilled);
         }
 
         public static void Create(GameLiving killed, GameObject killer)
         {
-            if (EntityManager.TryReuse(EntityManager.EntityType.LivingBeingKilled, out LivingBeingKilled livingBeingKilled, out int index))
-            {
-                livingBeingKilled.Initialize(killed, killer);
-                livingBeingKilled.EntityManagerId.Value = index;
-            }
-            else
-            {
-                livingBeingKilled = new LivingBeingKilled(killed, killer);
-                EntityManager.Add(livingBeingKilled);
-            }
+            LivingBeingKilled livingBeingKilled = new(killed, killer);
+            ServiceObjectStore.Add(livingBeingKilled);
         }
 
         private void Initialize(GameLiving killed, GameObject killer)
@@ -87,10 +87,9 @@ namespace DOL.GS
             Killer = killer;
         }
 
-        private void CleanUp()
+        public override string ToString()
         {
-            Killed = null;
-            Killer = null;
+            return $"(Killed: {Killed}) (Killer: {Killer})";
         }
     }
 }

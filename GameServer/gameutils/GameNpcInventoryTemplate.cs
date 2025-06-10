@@ -5,6 +5,7 @@ using System.Linq;
 using System.Reflection;
 using System.Text;
 using System.Threading;
+using System.Threading.Tasks;
 using DOL.Database;
 
 namespace DOL.GS
@@ -29,7 +30,7 @@ namespace DOL.GS
 		protected static readonly Lock _usedInventoryTemplates = new();
 
 		/// <summary>
-		/// Holds an empty invenotory template instance
+		/// Holds an empty inventory template instance
 		/// </summary>
 		public static readonly GameNpcInventoryTemplate EmptyTemplate;
 
@@ -44,11 +45,40 @@ namespace DOL.GS
 		}
 
 		public override ICollection<DbInventoryItem> AllItems => m_items.Values;
+		/// <summary>
+		/// Create the hash table
+		/// </summary>
+		public static bool Init()
+		{
+			try
+			{
+				m_npcEquipmentCache = new Dictionary<string, List<DbNpcEquipment>>(1000);
 
-        /// <summary>
-        /// Holds the closed flag, if true template cannot be modified
-        /// </summary>
-        protected bool m_isClosed;
+				foreach (DbNpcEquipment equip in GameServer.Database.SelectAllObjects<DbNpcEquipment>())
+				{
+					if (!m_npcEquipmentCache.TryGetValue(equip.TemplateID, out List<DbNpcEquipment> npcEquipment))
+					{
+						npcEquipment = [];
+						m_npcEquipmentCache[equip.TemplateID] = npcEquipment;
+					}
+
+					npcEquipment.Add(equip);
+				}
+
+				return true;
+			}
+			catch (Exception e)
+			{
+				log.Error(e);
+			}
+
+			return false;
+		}
+
+		/// <summary>
+		/// Holds the closed flag, if true template cannot be modified
+		/// </summary>
+		protected bool m_isClosed;
 
 		/// <summary>
 		/// Gets the closed flag
@@ -272,21 +302,23 @@ namespace DOL.GS
 		/// </summary>
 		protected static Dictionary<string, List<DbNpcEquipment>> m_npcEquipmentCache = null;
 
-		/// <summary>
-		/// Loads the inventory template from the Database
-		/// </summary>
-		/// <returns>success</returns>
-		public override bool LoadFromDatabase(string templateID)
+		public override bool LoadFromDatabase(string templateId)
 		{
-			if (string.IsNullOrEmpty(templateID))
+			if (string.IsNullOrEmpty(templateId))
 				return false;
 
-			lock (Lock)
-			{
-				if (!m_npcEquipmentCache.TryGetValue(templateID, out List<DbNpcEquipment> npcEquip))
-					npcEquip = DOLDB<DbNpcEquipment>.SelectObjects(DB.Column("templateID").IsEqualTo(templateID)).ToList();
+			if (!m_npcEquipmentCache.TryGetValue(templateId, out List<DbNpcEquipment> items))
+				items = DOLDB<DbNpcEquipment>.SelectObjects(DB.Column("templateID").IsEqualTo(templateId)).ToList();
 
-				if (npcEquip == null || npcEquip.Count == 0)
+			if (items == null || items.Count == 0)
+			{
+				if (log.IsWarnEnabled)
+					log.Warn($"Failed loading NPC inventory template: {templateId}");
+
+				return false;
+			}
+			/*
+			if (npcEquip == null || npcEquip.Count == 0)
 				{
 					//if (log.IsWarnEnabled)
 					//	log.Warn(string.Format("Failed loading NPC inventory template: {0}", templateID));
@@ -302,54 +334,43 @@ namespace DOL.GS
 						//	log.Warn("Error adding NPC equipment for templateID " + templateID + ", ModelID=" + npcItem.Model + ", slot=" + npcItem.Slot);
 					}
 				}
-			}
+				*/
+			LoadInventory(templateId, items);
 			return true;
 		}
 
-		/// <summary>
-		/// Create the hash table
-		/// </summary>
-		public static bool Init()
+		public override Task<IList> StartLoadFromDatabaseTask(string templateId)
 		{
-			try
-			{
-				m_npcEquipmentCache = new Dictionary<string, List<DbNpcEquipment>>(1000);
-
-				foreach (DbNpcEquipment equip in GameServer.Database.SelectAllObjects<DbNpcEquipment>())
-				{
-					if (!m_npcEquipmentCache.TryGetValue(equip.TemplateID, out List<DbNpcEquipment> npcEquipment))
-					{
-						npcEquipment = [];
-						m_npcEquipmentCache[equip.TemplateID] = npcEquipment;
-					}
-
-					npcEquipment.Add(equip);
-				}
-
-				return true;
-			}
-			catch (Exception e)
-			{
-				log.Error(e);
-			}
-
-			return false;
+			throw new NotImplementedException();
 		}
 
-		/// <summary>
-		/// Save the inventory template to Database
-		/// </summary>
-		/// <returns>success</returns>
-		public override bool SaveIntoDatabase(string templateID)
+		public override bool LoadInventory(string templateId, IList items)
+		{
+			lock (Lock)
+			{
+				foreach (DbNpcEquipment npcItem in items)
+				{
+					if (!AddNPCEquipment((eInventorySlot) npcItem.Slot, npcItem.Model, npcItem.Color, npcItem.Effect, npcItem.Extension, npcItem.Emblem))
+					{
+						if (log.IsWarnEnabled)
+							log.Warn($"Error adding NPC equipment for templateID {templateId}, ModelID={npcItem.Model}, slot={npcItem.Slot}");
+					}
+				}
+			}
+
+			return true;
+		}
+
+		public override bool SaveIntoDatabase(string templateId)
 		{
 			lock (Lock)
 			{
 				try
 				{
-					if (templateID == null)
+					if (templateId == null)
 						throw new ArgumentNullException("templateID");
 
-					var npcEquipment = DOLDB<DbNpcEquipment>.SelectObjects(DB.Column("templateID").IsEqualTo(templateID));
+					var npcEquipment = DOLDB<DbNpcEquipment>.SelectObjects(DB.Column("templateID").IsEqualTo(templateId));
 
 					// delete removed item templates
 					foreach (DbNpcEquipment npcItem in npcEquipment)
@@ -389,7 +410,7 @@ namespace DOL.GS
 							npcItem.Model = item.Model;
 							npcItem.Color = item.Color;
 							npcItem.Effect = item.Effect;
-							npcItem.TemplateID = templateID;
+							npcItem.TemplateID = templateId;
 							npcItem.Extension = item.Extension;
 							npcItem.Emblem = item.Emblem;
 							GameServer.Database.AddObject(npcItem);
@@ -401,7 +422,7 @@ namespace DOL.GS
 				catch (Exception e)
 				{
 					if (log.IsErrorEnabled)
-						log.Error("Error saving NPC inventory template, templateID=" + templateID, e);
+						log.Error("Error saving NPC inventory template, templateID=" + templateId, e);
 
 					return false;
 				}

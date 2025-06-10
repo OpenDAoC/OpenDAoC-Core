@@ -65,12 +65,7 @@ namespace DOL.GS
 		public virtual eObjectState ObjectState
 		{
 			get { return m_ObjectState; }
-			set
-			{
-				if (log.IsDebugEnabled)
-					log.Debug("ObjectState: OID" + ObjectID + " " + Name + " " + m_ObjectState + " => " + value);
-				m_ObjectState = value;
-			}
+			set { m_ObjectState = value; }
 		}
 
 		public abstract eGameObjectType GameObjectType { get; }
@@ -90,7 +85,7 @@ namespace DOL.GS
 			set => CurrentRegion = WorldMgr.GetRegion(value);
 		}
 		public Zone CurrentZone => CurrentRegion?.GetZone(X, Y);
-		public SubZoneObject SubZoneObject { get; set; }
+		public SubZoneObject SubZoneObject { get; set; } // Used for subzone management.
 		public virtual ushort Heading
 		{
 			get => (ushort) (_rawHeading & 0xFFF);
@@ -156,27 +151,19 @@ namespace DOL.GS
 			return base.IsWithinRadius(obj, radius, false);
         }
 
-		/// <summary>
-		/// determines wether a target object is front
-		/// in front is defined as north +- viewangle/2
-		/// </summary>
-		/// <param name="target"></param>
-		/// <param name="viewangle"></param>
-		/// <param name="rangeCheck"></param>
-		/// <returns></returns>
-		public virtual bool IsObjectInFront(GameObject target, double viewangle, int alwaysTrueRange = 32)
+		public virtual bool IsObjectInFront(GameObject target, double heading, int alwaysTrueRange = 32)
 		{
 			if (target == null)
 				return false;
-			float angle = this.GetAngle(target);
-			if (angle >= 360 - viewangle / 2 || angle < viewangle / 2)
+
+			float angle = GetAngle(target);
+
+			if (angle >= 360 - heading / 2 || angle < heading / 2)
 				return true;
-			// if target is closer than 32 units it is considered always in view
-			// tested and works this way for normal evade, parry, block (in 1.69)
-			if (alwaysTrueRange > 0)
-                return this.IsWithinRadius(target, alwaysTrueRange);
-			else
-                return false;
+
+			// If the target is closer than 32 units, it is considered always in view.
+			// Tested and works this way for normal evade, parry, block (in 1.69).
+			return IsWithinRadius(target, alwaysTrueRange);
 		}
 
 		/// <summary>
@@ -593,12 +580,7 @@ namespace DOL.GS
 		public int ObjectID
 		{
 			get { return m_ObjectID; }
-			set
-			{
-				if (log.IsDebugEnabled)
-					log.Debug("ObjectID: " + Name + " " + m_ObjectID + " => " + value);
-				m_ObjectID = value;
-			}
+			set { m_ObjectID = value; }
 		}
 
 		/// <summary>
@@ -703,13 +685,6 @@ namespace DOL.GS
 			Notify(GameObjectEvent.AddToWorld, this);
 			ObjectState = eObjectState.Active;
 			m_spawnTick = GameLoop.GameLoopTime;
-
-			if (m_isDataQuestsLoaded == false)
-			{
-                LoadDQRewardQs();
-                m_isDataQuestsLoaded = true;
-			}
-
 			return true;
 		}
 
@@ -809,17 +784,105 @@ namespace DOL.GS
 		#region Quests
 
 		protected readonly Lock _dataQuestsLock = new();
+        protected static Dictionary<string, List<DBRewardQuest>> _dataQuestCache = null;
+        protected static List<DBRewardQuestStep> m_dqRewardQStepsCache = null;
+
+        /// <summary>
+        /// Fill the data quest cache with all DBDataQuest objects
+        /// </summary>
+        public static void FillDataQuestCache()
+		{
+			Dictionary<string, List<DBRewardQuest>> newCache = new();
+			int count = 0;
+
+			foreach (DBRewardQuest quest in GameServer.Database.SelectAllObjects<DBRewardQuest>())
+			{
+				if (!newCache.TryGetValue(quest.StartObjectID, out List<DBRewardQuest> list))
+				{
+					list = new();
+					newCache[quest.StartObjectID] = list;
+				}
+
+				list.Add(quest);
+				count++;
+			}
+
+			_dataQuestCache = newCache;
+
+			if (log.IsInfoEnabled)
+				log.Info($"Data quest cache initialized with {count} quests for {newCache.Count} regions");
+
+
+            m_dqRewardQStepsCache = GameServer.Database.SelectAllObjects<DBRewardQuestStep>().ToList();
+        }
 
 		/// <summary>
-		/// Flag to prevent loading quests on every respawn
+		/// Get a preloaded list of all data quests
 		/// </summary>
-		protected bool m_isDataQuestsLoaded = false;
+		public static List<DBRewardQuest> DataQuestCache => _dataQuestCache.SelectMany(k => k.Value).ToList();
+        public static IList<DBRewardQuestStep> DQRewardStepsCache
+        {
+            get { return m_dqRewardQStepsCache; }
+        }
+
+        /// <summary>
+        /// Load any data driven quests for this object
+        /// </summary>
+        public void LoadDataQuests(GamePlayer loader = null)
+		{
+            m_dqRewardQs.Clear();
+			Dictionary<string, List<DBRewardQuest>> cacheSnapshot = _dataQuestCache; // Thread-safe read.
+
+			if (cacheSnapshot.TryGetValue(InternalID, out var regionQuests))
+			{
+				foreach (DBRewardQuest quest in regionQuests)
+					LoadQuest(this, quest, loader);
+			}
+
+			/*
+			if (cacheSnapshot.TryGetValue(0, out var globalQuests))
+			{
+				foreach (DBRewardQuest quest in globalQuests)
+					LoadQuest(this, quest, loader);
+			}*/
+
+			static void LoadQuest(GameObject obj, DBRewardQuest quest, GamePlayer loader)
+			{
+				if (quest.StartObjectID != obj.InternalID)
+					return;
+
+                List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == quest.ID).ToList();
+                
+                DQRewardQ dq = new DQRewardQ(quest, steps, obj);
+                DataQuestManager.Quests.AddOrUpdate(quest.ID, key => dq, (key, existingQuest) => dq);
+
+                obj.AddDQRewardq(dq);
+                AllRewardQuests.Add(dq); 
+
+				if (loader != null && !string.IsNullOrEmpty(dq.LastErrorText))
+					ChatUtil.SendErrorMessage(loader, dq.LastErrorText);
+			}
+		}
+
+		public void AddDataQuest(DQRewardQ quest)
+		{
+			if (m_dqRewardQs.Contains(quest) == false)
+                m_dqRewardQs.Add(quest);
+		}
+
+		public void RemoveDataQuest(DQRewardQ quest)
+		{
+			if (m_dqRewardQs.Contains(quest))
+                m_dqRewardQs.Remove(quest);
+		}
 
 		/// <summary>
-		/// Fill the data quest cache with all DBDataQuest objects
+		/// All the data driven quests for this object
 		/// </summary>
-
-
+		public List<DQRewardQ> RewardQuestList
+		{
+			get { return m_dqRewardQs; }
+		}
 
 		#endregion Quests
 
@@ -848,7 +911,7 @@ namespace DOL.GS
 			}
 
 			Notify(GameObjectEvent.Interact, this, new InteractEventArgs(player));
-			player.Notify(GameObjectEvent.InteractWith, player, new InteractWithEventArgs(this));
+			player.Notify(GameObjectEvent.InteractWith, player, new InteractWithEventArgs(this, player));
 
             foreach (DQRewardQ q in DQRewardQList)
             {
@@ -927,119 +990,60 @@ namespace DOL.GS
 
 		#region ObjectsInRadius
 
-		public Dictionary<eGameObjectType, (object, ushort, long)> _objectsInRadiusCache;
+		private readonly Lock _objectInRadiusCachesLock = new();
+		private readonly Dictionary<eGameObjectType, ObjectsInRadiusCache> _objectsInRadiusCaches = new();
 
-		private void ClearObjectsInRadiusCache()
+		public void ClearObjectsInRadiusCache()
 		{
-			_objectsInRadiusCache = new()
+			lock (_objectInRadiusCachesLock)
 			{
-				{ eGameObjectType.PLAYER, (null, 0, 0) },
-				{ eGameObjectType.NPC, (null, 0, 0) },
-				{ eGameObjectType.ITEM, (null, 0, 0) },
-				{ eGameObjectType.DOOR, (null, 0, 0) }
-			};
+				_objectsInRadiusCaches.Clear();
+			}
 		}
 
-        public List<T> GetObjectsInRadiusdebug<T>(eGameObjectType objectType, ushort radiusToCheck) where T : GameObject
-        {
-            List<T> result = new();
-
-            if (CurrentRegion == null)
-                return result;
-
-            // Avoids server freeze.
-            if (CurrentRegion.GetZone(X, Y) == null)
-            {
-                if (this is GamePlayer player && !player.TempProperties.GetProperty("isbeingbanned", false))
-                {
-                    player.TempProperties.SetProperty("isbeingbanned", true);
-                    player.MoveToBind();
-                }
-
-                return result;
-            }
-
-            var cachedValues = _objectsInRadiusCache[objectType];
-
-            if (cachedValues.Item3 >= GameLoop.GameLoopTime)
-            {
-                if (cachedValues.Item2 <= radiusToCheck)
-                {
-                    if (cachedValues.Item2 == radiusToCheck)
-                    {
-                        /*if (this is GamePlayer player1)
-                            player1.Out.SendMessage($"Returning from cache 1 for radius {radiusToCheck}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);*/
-                        return cachedValues.Item1 as List<T>;
-                    }
-                }
-                else
-                {
-                    foreach (T @object in cachedValues.Item1 as List<T>)
-                    {
-                        if (IsWithinRadius(@object, radiusToCheck))
-                            result.Add(@object);
-                    }
-
-                    /*if (this is GamePlayer player2)
-                        player2.Out.SendMessage($"Returning from cache 2", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);*/
-                    return result;
-                }
-            }
-
-            result = CurrentRegion.GetInRadius<T>(this, objectType, radiusToCheck);
-            _objectsInRadiusCache[objectType] = (result, radiusToCheck, GameLoop.GameLoopTime + 500);
-            /*if (this is GamePlayer player3)
-                //player3.Out.SendMessage($"refreshed", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);*/
-            return result;
-        }
-        public List<T> GetObjectsInRadius<T>(eGameObjectType objectType, ushort radiusToCheck, bool ignoreCache = false)  where T : GameObject
+		public List<T> GetObjectsInRadius<T>(eGameObjectType objectType, ushort radiusToCheck, bool ignoreCache = false) where T : GameObject
 		{
-            List<T> result = new();
-
 			if (CurrentRegion == null)
-				return result;
+				return []; // Should never happen.
 
-			// Avoids server freeze.
-			if (CurrentRegion.GetZone(X, Y) == null)
+			lock (_objectInRadiusCachesLock)
 			{
-				if (this is GamePlayer player && !player.TempProperties.GetProperty<bool>("isbeingbanned"))
+				if (!_objectsInRadiusCaches.TryGetValue(objectType, out ObjectsInRadiusCache cache))
 				{
-					player.TempProperties.SetProperty("isbeingbanned", true);
-					player.MoveToBind();
+					cache = new(new List<T>(), 0, 0);
+					_objectsInRadiusCaches[objectType] = cache;
 				}
 
-				return result;
-			}
-
-			var cachedValues = _objectsInRadiusCache[objectType];
-
-			if (!ignoreCache && cachedValues.Item3 >= GameLoop.GameLoopTime)
-			{
-				if (cachedValues.Item2 <= radiusToCheck)
+				if (cache.ExpireTime >= GameLoop.GameLoopTime)
 				{
-					if (cachedValues.Item2 == radiusToCheck)
+					if (cache.Radius > radiusToCheck)
 					{
-						return cachedValues.Item1 as List<T>;
-					}
-				}
-				else
-				{
-					foreach (T @object in cachedValues.Item1 as List<T>)
-					{
-						if (IsWithinRadius(@object, radiusToCheck))
-							result.Add(@object);
-					}
+						List<T> filtered = new();
 
-                    return result;
+						// While this saves a call to `CurrentRegion.GetInRadius<T>`, it could still be a bit slow.
+						// The alternative would be to sort the cached list by distance and use binary search to find the first object within the radius.
+						// But whether that would be faster or not is debatable, and would depend on how often the cache is hit with a smaller radius.
+						foreach (T obj in cache.List)
+						{
+							if (IsWithinRadius(obj, radiusToCheck))
+								filtered.Add(obj);
+						}
+
+						return filtered;
+					}
+					else if (cache.Radius == radiusToCheck)
+						return cache.List as List<T>;
 				}
+
+				// Build fresh list and swap cache
+				List<T> newList = new();
+				CurrentRegion.GetInRadius<T>(this, objectType, radiusToCheck, newList);
+				_objectsInRadiusCaches[objectType].Set(newList, radiusToCheck, GameLoop.GameLoopTime + 500);
+				return newList;
 			}
-
-			result = CurrentRegion.GetInRadius<T>(this, objectType, radiusToCheck);
-			_objectsInRadiusCache[objectType] = (result, radiusToCheck, GameLoop.GameLoopTime + 500);
-            return result;
 		}
 
-        public List<GamePlayer> GetPlayersInRadius(ushort radiusToCheck, bool ignoreCache = false)
+		public List<GamePlayer> GetPlayersInRadius(ushort radiusToCheck, bool ignoreCache = false)
 		{
 			return GetObjectsInRadius<GamePlayer>(eGameObjectType.PLAYER, radiusToCheck, ignoreCache);
 		}
@@ -1059,6 +1063,25 @@ namespace DOL.GS
 			return GetObjectsInRadius<GameDoorBase>(eGameObjectType.DOOR, radiusToCheck);
 		}
 
+		private class ObjectsInRadiusCache
+		{
+			public IList List { get; set; }
+			public ushort Radius { get; set; }
+			public long ExpireTime { get; set; }
+
+			public ObjectsInRadiusCache(IList list, ushort radius, long expireTime)
+			{
+				Set(list, radius, expireTime);
+			}
+
+			public void Set(IList list, ushort radius, long expireTime)
+			{
+				List = list;
+				Radius = radius;
+				ExpireTime = expireTime;
+			}
+		}
+
 		#endregion
 
 		#region Item/Money
@@ -1071,19 +1094,31 @@ namespace DOL.GS
 		/// <returns>true if the item was successfully received</returns>
 		public virtual bool ReceiveItem(GameLiving source, DbInventoryItem item)
 		{
-			/*
+            /*
 			foreach (DataQuest quest in DataQuestList)
 			{
 				quest.Notify(GameLivingEvent.ReceiveItem, this, new ReceiveItemEventArgs(source, this, item));
 			}*/
 
-			if (item == null || item.OwnerID == null)
+            bool triggerResult = false;
+            if (source is BTPlayer pl)
+            {
+                var eventArgs = new ReceiveItemEventArgs(source, this, item);
+                triggerResult = pl.OnDoAction(EPlayerAction.GiveItemToNPC, eventArgs);
+				
+                bool secondResult = pl.OnDoAction(EPlayerAction.GiveItemToNPCAutoDestroy, eventArgs);
+				if (!triggerResult && secondResult)
+				{
+					triggerResult = secondResult;
+				}
+            } 
+
+            if (item == null || item.OwnerID == null)
 			{
 				// item was taken
 				return true;
 			}
-
-			return false;
+			return triggerResult;
 		}
 
 		/// <summary>
@@ -1191,6 +1226,11 @@ namespace DOL.GS
             set { }
         }
 
+		static GameObject()
+		{
+			FillDataQuestCache();
+		}
+
 		/// <summary>
 		/// Constructs a new empty GameObject
 		/// </summary>
@@ -1202,9 +1242,10 @@ namespace DOL.GS
 			m_saveInDB = false;
 			m_name = string.Empty;
 			m_ObjectState = eObjectState.Inactive;
-			m_boat_ownerid = string.Empty;;
-			ClearObjectsInRadiusCache();
+			m_boat_ownerid = string.Empty;
+			SubZoneObject = new(this);
 		}
+
 		public static bool PlayerHasItem(GamePlayer player, string str)
 		{
 			DbInventoryItem item = player.Inventory.GetFirstItemByID(str, eInventorySlot.Min_Inv, eInventorySlot.Max_Inv);
@@ -1226,8 +1267,7 @@ namespace DOL.GS
         /// A cache of every DBDataQuest object
         /// </summary>
       //  protected static ILookup<ushort, DBRewardQuest> m_dqRewardQCache = null;
-        protected static Dictionary<string, List<DBRewardQuest>> m_dqRewardQCache = null;
-        protected static List<DBRewardQuestStep> m_dqRewardQStepsCache = null;
+     //   protected static Dictionary<string, List<DBRewardQuest>> m_dqRewardQCache = null;
 
 
         /// <summary>
@@ -1243,89 +1283,20 @@ namespace DOL.GS
         /// <summary>
         /// Fill the data quest cache with all DBDataQuest objects
         /// </summary>
-        public static void FillDQRewardQCache()
-        {
-            if (m_dqRewardQCache != null)
-            {
-                m_dqRewardQCache = null;
-            }
+		/// 
 
-			m_dqRewardQCache = GameServer.Database.SelectAllObjects<DBRewardQuest>().GroupBy(a => a.StartObjectID).ToDictionary(a => a.Key, a => a.ToList());
+	
 
-            m_dqRewardQStepsCache = GameServer.Database.SelectAllObjects<DBRewardQuestStep>().ToList();
-        }
 
-        /// <summary>
-        /// Get a preloaded list of all data quests
-        /// </summary>
-        public static IList<DBRewardQuest> DQRewardCache
-        {
-            get { return m_dqRewardQCache.Values.SelectMany(A => A).ToList(); }
-        }
-        public static IList<DBRewardQuestStep> DQRewardStepsCache
-        {
-            get { return m_dqRewardQStepsCache; }
-        }
-
+		//this whole system is so bad. we should move this to a questmanager or something
+		public static List<DQRewardQ> AllRewardQuests
+		{
+			get;
+			set;
+		} = new List<DQRewardQ>();
         /// <summary>
         /// Load any data driven quests for this object
         /// </summary>
-        public void LoadDQRewardQs(GamePlayer player = null)
-        {
-            if (m_dqRewardQCache == null)
-            {
-                FillDQRewardQCache();
-            }
-
-            m_dqRewardQs.Clear();
-
-            try
-            {
-				if (!string.IsNullOrEmpty(InternalID) && m_dqRewardQCache.ContainsKey(InternalID))
-				{
-					foreach (DBRewardQuest quest in m_dqRewardQCache[this.InternalID])
-					{
-						if (quest.StartObjectID == Name || quest.StartObjectID == InternalID)
-						{
-							List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == quest.ID).ToList();
-							DQRewardQ dq = new DQRewardQ(quest, steps, this);
-							AddDQRewardq(dq);
-
-							// if a player forced the reload report any errors
-							if (player != null && dq.LastErrorText != "")
-							{
-								ChatUtil.SendErrorMessage(player, dq.LastErrorText);
-							}
-						}
-					}
-				}
-            }
-            catch
-            {
-            }
-			/*
-            try
-            {
-                foreach (DBRewardQuest quest in m_dqRewardQCache[0])
-                {
-                    if (quest.StartObjectID == Name || quest.StartObjectID == InternalID)
-                    {
-                        List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == quest.ID).ToList();
-                        DQRewardQ dq = new DQRewardQ(quest, steps, this);
-                        AddDQRewardq(dq);
-
-                        // if a player forced the reload report any errors
-                        if (player != null && dq.LastErrorText != "")
-                        {
-                            ChatUtil.SendErrorMessage(player, dq.LastErrorText);
-                        }
-                    }
-                }
-            }
-            catch
-            {
-            }*/
-        }
 
         public void AddDQRewardq(DQRewardQ quest)
         {

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Net;
 using System.Net.WebSockets;
 using System.Text;
@@ -75,7 +75,8 @@ namespace DOL.GS
         public static ConcurrentDictionary<string, WebSocket> AllOpenSockets = new ConcurrentDictionary<string, WebSocket>();
         static Dictionary<BTWebSocketMessageType, WebSocketMessageHandler> handlers = new Dictionary<BTWebSocketMessageType, WebSocketMessageHandler>()
         {
-            { BTWebSocketMessageType.Login, new WebSocketMessageHandler_Login() }
+            { BTWebSocketMessageType.Login, new WebSocketMessageHandler_Login() },
+            { BTWebSocketMessageType.Dialog, new DialogResponseHandler() },
         };
         static async Task HandleWebSocketCommunication(CustomWebSocketState state)
         {
@@ -108,7 +109,6 @@ namespace DOL.GS
                                 }
                                 else if (toSend != null)
                                 {
-                                    Console.WriteLine($"Sending to user: {toSend}");
                                     //Send(toSend);
                                     byte[] bytesToSend = Encoding.UTF8.GetBytes(toSend);
                                     await webSocket.SendAsync(new ArraySegment<byte>(bytesToSend, 0, bytesToSend.Length), WebSocketMessageType.Text, true, CancellationToken.None);
@@ -174,7 +174,6 @@ namespace DOL.GS
                 return false;
             }
             byte[] buffer = Encoding.UTF8.GetBytes(jsonStr);
-            Console.WriteLine($"Sending to {token}");
             await webSocket.SendAsync(new ArraySegment<byte>(buffer), WebSocketMessageType.Text, true, CancellationToken.None);
             return true;
         }

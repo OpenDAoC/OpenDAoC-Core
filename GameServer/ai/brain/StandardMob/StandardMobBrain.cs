@@ -5,7 +5,6 @@ using System.Linq;
 using System.Threading;
 using DOL.Database;
 using DOL.GS;
-using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
 using DOL.GS.SkillHandler;
@@ -243,7 +242,7 @@ namespace DOL.AI.Brain
 
         private ConcurrentDictionary<GameLiving, AggroAmount> _tempAggroList = new();
         protected ConcurrentDictionary<GameLiving, AggroAmount> AggroList { get; private set; } = new();
-        protected List<(GameLiving, long)> OrderedAggroList { get; private set; } = [];
+        protected List<OrderedAggroListElement> OrderedAggroList { get; private set; } = new();
         protected readonly Lock _orderedAggroListLock = new();
         public GameLiving LastHighestThreatInAttackRange { get; private set; }
 
@@ -364,13 +363,13 @@ namespace DOL.AI.Brain
             AggroList.TryRemove(living, out _);
         }
 
-        public List<(GameLiving, long)> GetOrderedAggroList()
+        public List<OrderedAggroListElement> GetOrderedAggroList()
         {
             // Potentially slow, so we cache the result.
             lock (_orderedAggroListLock)
             {
-                if (!OrderedAggroList.Any())
-                    OrderedAggroList = AggroList.OrderByDescending(x => x.Value.Effective).Select(x => (x.Key, x.Value.Effective)).ToList();
+                if (OrderedAggroList.Count == 0)
+                    OrderedAggroList = AggroList.OrderByDescending(x => x.Value.Effective).Select(x => new OrderedAggroListElement(x.Key, x.Value.Effective)).ToList();
 
                 return OrderedAggroList.ToList();
             }
@@ -1233,33 +1232,16 @@ namespace DOL.AI.Brain
 
         #endregion
 
-        #region DetectDoor
-
-        public virtual void DetectDoor()
+        public class OrderedAggroListElement
         {
-            ushort range = (ushort) (ThinkInterval / 800 * Body.CurrentWaypoint.MaxSpeed);
+            public GameLiving Living { get; }
+            public long AggroAmount { get; }
 
-            foreach (GameDoorBase door in Body.CurrentRegion.GetDoorsInRadius(Body, range))
+            public OrderedAggroListElement(GameLiving living, long aggroAmount)
             {
-                if (door is GameKeepDoor)
-                {
-                    if (Body.Realm != door.Realm)
-                        return;
-
-                    door.Open();
-                    //Body.Say("GameKeep Door is near by");
-                    //somebody can insert here another action for GameKeep Doors
-                    return;
-                }
-                else
-                {
-                    door.Open();
-                    return;
-                }
+                Living = living;
+                AggroAmount = aggroAmount;
             }
-
-            return;
         }
-        #endregion
     }
 }

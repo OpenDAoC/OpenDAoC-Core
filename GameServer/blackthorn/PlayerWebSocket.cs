@@ -1,4 +1,5 @@
-﻿using BlackthornLauncher;
+using Blackthorn.GS;
+using BlackthornLauncher;
 using DOL.GS;
 using DOL.GS.API;
 using DOL.GS.Quests;
@@ -74,6 +75,48 @@ namespace DOL.GS
             string str = JsonConvert.SerializeObject(msg);
             BTWebSocketServer.SendTo(token, str);
         }
+        public void SendPlayerInfo()
+        {
+
+            string token = BlackthornWebSocket.GetPlayerToken(player);
+            if (token == null) return;
+            dynamic msg = new
+            {
+                Type = BTWebSocketMessageType.PlayerInfo,
+                Data = player.GetBTPlayerInfo()
+            };
+            string str = JsonConvert.SerializeObject(msg);
+            BTWebSocketServer.SendTo(token, str);
+        }
+        public void SendAllMapObjects()
+        {
+
+            string token = BlackthornWebSocket.GetPlayerToken(player);
+            if (token == null) return;
+
+            List<BTUIMapMarker> mapMarkers = player.GetMapMarkers();
+            dynamic msg = new
+            {
+                Type = BTWebSocketMessageType.AllMapObjects,
+                Data = mapMarkers
+            };
+            string str = JsonConvert.SerializeObject(msg);
+            BTWebSocketServer.SendTo(token, str);
+        }
+
+        public void SendUpdateMapObjects(List<BTUIMapMarker> updatedMarkers)
+        {
+            string token = BlackthornWebSocket.GetPlayerToken(player);
+            if (token == null) return;
+
+            dynamic msg = new
+            {
+                Type = BTWebSocketMessageType.UpdateMapObjects,
+                Data = updatedMarkers
+            };
+            string str = JsonConvert.SerializeObject(msg);
+            BTWebSocketServer.SendTo(token, str);
+        }
         public void SendUpdateQuestProgress(DQRewardQ quest)
         {
             string token = BlackthornWebSocket.GetPlayerToken(player);
@@ -114,6 +157,39 @@ namespace DOL.GS
             string str = JsonConvert.SerializeObject(msg);
             BTWebSocketServer.SendTo(token, str);
 
+        }
+        
+        /// <summary>
+        /// Sends a dialog to the player via WebSocket
+        /// </summary>
+        /// <param name="dialog">The dialog to send</param>
+        /// <returns>True if the dialog was sent successfully, false otherwise</returns>
+        public bool SendDialog(DialogBase dialog)
+        {
+            if (dialog == null)
+            {
+                return false;
+            }
+            
+            string token = BlackthornWebSocket.GetPlayerToken(player);
+            if (string.IsNullOrEmpty(token))
+            {
+                return false;
+            }
+            
+            WebSocketMessageDto_Dialog dialogDto = new WebSocketMessageDto_Dialog
+            {
+                Dialog = dialog
+            };
+            
+            dynamic msg = new
+            {
+                Type = BTWebSocketMessageType.Dialog,
+                Data = JsonConvert.SerializeObject(dialogDto)
+            };
+            
+            string str = JsonConvert.SerializeObject(msg);
+            return BTWebSocketServer.SendTo(token, str).Result;
         }
     }
 }

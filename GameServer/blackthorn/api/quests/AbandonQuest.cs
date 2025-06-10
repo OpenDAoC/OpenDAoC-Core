@@ -48,7 +48,7 @@ namespace DOL.GS
             if (quest == null)
             {
 
-                player.WebSocket.SendRefetchQuests();
+                player.OnQuestsChanged();
                 await c.Response.WriteAsJsonAsync(new
                 {
                     success = false,
@@ -58,7 +58,7 @@ namespace DOL.GS
             }
             if (quest.GoalsCompleted())
             {
-                player.WebSocket.SendRefetchQuests();
+                player.OnQuestsChanged();
                 await c.Response.WriteAsJsonAsync(new
                 {
                     success = false,

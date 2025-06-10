@@ -1,0 +1,100 @@
+/*
+ * DAWN OF LIGHT - The first free open source DAoC server emulator
+ *
+ * This program is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU General Public License
+ * as published by the Free Software Foundation; either version 2
+ * of the License, or (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program; if not, write to the Free Software
+ * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
+ *
+ */
+
+using System;
+using Newtonsoft.Json;
+using BlackthornLauncher;
+using DOL.GS;
+
+namespace DOL.Database
+{
+    /// <summary>
+    /// Class for storing ticket metadata in a structured format
+    /// </summary>
+    public class DBTicketMetadata
+    {
+        /// <summary>
+        /// The character class ID
+        /// </summary>
+        [JsonProperty("ClassID")]
+        public int ClassID { get; set; }
+
+        /// <summary>
+        /// The realm ID
+        /// </summary>
+        [JsonProperty("RealmID")]
+        public int RealmID { get; set; }
+
+        /// <summary>
+        /// The character level
+        /// </summary>
+        [JsonProperty("Level")]
+        public int Level { get; set; }
+
+        /// <summary>
+        /// Creates a new DBTicketMetadata instance
+        /// </summary>
+        public DBTicketMetadata()
+        {
+        }
+
+        /// <summary>
+        /// Creates a new DBTicketMetadata instance from a player
+        /// </summary>
+        /// <param name="player">The player to create metadata from</param>
+        public DBTicketMetadata(BTPlayer player)
+        {
+            if (player != null)
+            {
+                ClassID = player.CharacterClass?.ID ?? 0;
+                RealmID = (int)player.Realm;
+                Level = player.Level;
+            }
+        }
+
+        /// <summary>
+        /// Serializes this metadata object to JSON
+        /// </summary>
+        /// <returns>JSON string representation of this metadata</returns>
+        public string ToJson()
+        {
+            return JsonConvert.SerializeObject(this);
+        }
+
+        /// <summary>
+        /// Deserializes a JSON string to a DBTicketMetadata object
+        /// </summary>
+        /// <param name="json">The JSON string to deserialize</param>
+        /// <returns>A DBTicketMetadata object, or null if deserialization fails</returns>
+        public static DBTicketMetadata FromJson(string json)
+        {
+            if (string.IsNullOrEmpty(json))
+                return null;
+
+            try
+            {
+                return JsonConvert.DeserializeObject<DBTicketMetadata>(json);
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+    }
+}

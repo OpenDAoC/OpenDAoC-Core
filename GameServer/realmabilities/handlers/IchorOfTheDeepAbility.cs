@@ -213,7 +213,7 @@ namespace DOL.GS.RealmAbilities
 
 			#region Resists and Determination
 			var primaryResistModifier = target.GetResist(eDamageType.Spirit);
-			var secondaryResistModifier = target.SpecBuffBonusCategory[(int)eProperty.Resist_Spirit];
+			var secondaryResistModifier = target.SpecBuffBonusCategory[eProperty.Resist_Spirit];
 			var rootdet = ((target.GetModified(eProperty.SpeedDecreaseDurationReduction) - 100) * -1);
 
 			var resistModifier = 0;
@@ -243,11 +243,8 @@ namespace DOL.GS.RealmAbilities
 			if (!GameServer.ServerRules.IsAllowedToAttack(caster, target, true))
 				return;
 
-			//GameSpellEffect mez = SpellHandler.FindEffectOnTarget(aeplayer, "Mesmerize");
 			ECSGameEffect mez = EffectListService.GetEffectOnTarget(target, eEffect.Mez);
-			if (mez != null)
-				EffectService.RequestCancelEffect(mez);
-				//mez.Cancel(false);
+			mez?.Stop();
 
 			// Falloff damage
 			int dmgWithFalloff = CalculateDamageWithFalloff(dmgValue, living, target);

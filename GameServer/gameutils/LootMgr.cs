@@ -399,6 +399,7 @@ namespace DOL.GS
 			{
 				foreach (ILootGenerator gen in m_globalGenerators)
 				{
+					if (gen == null) continue;
 					gen.Refresh(mob);
 				}
 			}
@@ -426,7 +427,7 @@ namespace DOL.GS
 					if (loot != null)
 					{
 						allLoot.AddRange(loot);
-					}
+                    }
 					else
 					{
 						oldSystemLootLists.Add(lootList);
@@ -446,7 +447,7 @@ namespace DOL.GS
 				//Console.WriteLine($"Chest {chest.Name} ");
 				if (chest is LootChest lootChest && lootChest.keyItem != null)
 				{
-					allLoot.Add(lootChest.keyItem); 
+				//	allLoot.Add(lootChest.keyItem); 
                 }
 			}
 			if (oldSystemLootLists.Count == 0) return allLoot;
@@ -454,7 +455,8 @@ namespace DOL.GS
 
             foreach (var list in oldSystemLootLists)
 			{
-				allLoot.AddRange(list.GetLoot());
+				var oldSystemLoot = list.GetLoot();
+				allLoot.AddRange(oldSystemLoot);
             }
 			return allLoot;
 		}

@@ -3,6 +3,7 @@ using System.Linq;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.GS.Keeps;
+using Blackthorn.GS;
 
 namespace DOL.GS.ServerRules
 {
@@ -52,6 +53,17 @@ namespace DOL.GS.ServerRules
 				// allow confused mobs to attack same realm
 				if (attacker is GameNPC && (attacker as GameNPC).IsConfused)
 					return true;
+					
+				// Allow GameGuards to attack players who have recently failed a theft attempt
+				if (attacker is GameGuard && defender is GamePlayer)
+				{
+					// Check if the player has the theft failed property
+					BTPlayer player = defender as BTPlayer;
+					if (player != null && player.TempProperties.GetProperty<long>(	TownTheftSystem.THEFT_FAILED_PROPERTY, 0) > 0)
+					{
+						return true;
+					}
+				}
 
 				if (attacker.Realm == 0)
 				{

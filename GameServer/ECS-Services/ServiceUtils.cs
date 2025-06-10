@@ -55,9 +55,11 @@ namespace DOL.GS
             return tickTime - GameLoop.GameLoopTime;
         }
 
-        public static void HandleServiceException<T>(Exception exception, string serviceName, T entity, GameObject entityOwner) where T : class, IManagedEntity
+        public static void HandleServiceException<T>(Exception exception, string serviceName, T entity, GameObject entityOwner) where T : class, IServiceObject
         {
-            EntityManager.Remove(entity);
+            if (entity != null)
+                ServiceObjectStore.Remove(entity);
+
             List<string> logMessages = [$"Critical error encountered in {serviceName}: {exception}"];
 
             // Define the actions and log messages.
@@ -65,15 +67,15 @@ namespace DOL.GS
             {
                 GamePlayer player => () =>
                 {
-                    logMessages.Add($"Calling {nameof(KickPlayerToCharScreen)} with (entityOwner: {player})");
+                    logMessages.Add($"Calling {nameof(KickPlayerToCharScreen)} with ({nameof(entityOwner)}: {player})");
                     KickPlayerToCharScreen(player);
                 },
                 not null => () =>
                 {
-                    logMessages.Add($"Calling {nameof(entityOwner.RemoveFromWorld)} with (entityOwner: {entityOwner})");
+                    logMessages.Add($"Calling {nameof(entityOwner.RemoveFromWorld)} with ({nameof(entityOwner)}: {entityOwner})");
                     entityOwner.RemoveFromWorld();
                 },
-                _ => () => logMessages.Add($"No other action performed (entityOwner: null)")
+                _ => () => logMessages.Add($"No other action performed ({nameof(entityOwner)}: null)")
             };
 
             // Log error messages before executing the action (if any).
@@ -93,7 +95,7 @@ namespace DOL.GS
 
         public static void KickPlayerToCharScreen(GamePlayer player)
         {
-            if (player.Client.ClientState != GameClient.eClientState.Playing)
+            if (player.Client.ClientState is not GameClient.eClientState.Playing)
                 return;
 
             player.Client.ClientState = GameClient.eClientState.CharScreen;

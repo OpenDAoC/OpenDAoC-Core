@@ -70,7 +70,10 @@ namespace DOL.GS.ServerRules
             if (objs.Count > 0)
             {
                 client.Out.SendLoginDenied(eLoginError.AccountIsBannedFromThisServerType);
-                log.Debug("IsAllowedToConnect deny access to username " + username);
+
+                if (log.IsDebugEnabled)
+                    log.Debug("IsAllowedToConnect deny access to username " + username);
+
                 client.IsConnected = false;
                 return false;
             }
@@ -81,7 +84,10 @@ namespace DOL.GS.ServerRules
             if (objs.Count > 0)
             {
                 client.Out.SendLoginDenied(eLoginError.AccountIsBannedFromThisServerType);
-                log.Debug("IsAllowedToConnect deny access to IP " + accip);
+
+                if (log.IsDebugEnabled)
+                    log.Debug("IsAllowedToConnect deny access to IP " + accip);
+
                 client.IsConnected = false;
                 return false;
             }
@@ -90,7 +96,10 @@ namespace DOL.GS.ServerRules
             if (min != GameClient.eClientVersion.VersionNotChecked && client.Version < min)
             {
                 client.Out.SendLoginDenied(eLoginError.ClientVersionTooLow);
-                log.Debug("IsAllowedToConnect deny access to client version (too low) " + client.Version);
+
+                if (log.IsDebugEnabled)
+                    log.Debug("IsAllowedToConnect deny access to client version (too low) " + client.Version);
+
                 client.IsConnected = false;
                 return false;
             }
@@ -99,7 +108,10 @@ namespace DOL.GS.ServerRules
             if (max != GameClient.eClientVersion.VersionNotChecked && client.Version > max)
             {
                 client.Out.SendLoginDenied(eLoginError.NotAuthorizedToUseExpansionVersion);
-                log.Debug("IsAllowedToConnect deny access to client version (too high) " + client.Version);
+
+                if (log.IsDebugEnabled)
+                    log.Debug("IsAllowedToConnect deny access to client version (too high) " + client.Version);
+
                 client.IsConnected = false;
                 return false;
             }
@@ -110,7 +122,10 @@ namespace DOL.GS.ServerRules
                 if ((int)client.ClientType > (int)type)
                 {
                     client.Out.SendLoginDenied(eLoginError.ExpansionPacketNotAllowed);
-                    log.Debug("IsAllowedToConnect deny access to expansion pack.");
+
+                    if (log.IsDebugEnabled)
+                        log.Debug("IsAllowedToConnect deny access to expansion pack.");
+
                     client.IsConnected = false;
                     return false;
                 }
@@ -152,7 +167,10 @@ namespace DOL.GS.ServerRules
                     {
                         // Normal Players will not be allowed over the max
                         client.Out.SendLoginDenied(eLoginError.TooManyPlayersLoggedIn);
-                        log.Debug("IsAllowedToConnect deny access due to too many players.");
+
+                        if (log.IsDebugEnabled)
+                            log.Debug("IsAllowedToConnect deny access due to too many players.");
+
                         client.IsConnected = false;
                         return false;
                     }
@@ -167,7 +185,10 @@ namespace DOL.GS.ServerRules
                     // GMs are still allowed to enter server
                     // Normal Players will not be allowed to Log in
                     client.Out.SendLoginDenied(eLoginError.GameCurrentlyClosed);
-                    log.Debug("IsAllowedToConnect deny access; staff only login");
+
+                    if (log.IsDebugEnabled)
+                        log.Debug("IsAllowedToConnect deny access; staff only login");
+
                     client.IsConnected = false;
                     return false;
                 }
@@ -180,7 +201,10 @@ namespace DOL.GS.ServerRules
                     // Admins and Testers are still allowed to enter server
                     // Normal Players will not be allowed to Log in
                     client.Out.SendLoginDenied(eLoginError.GameCurrentlyClosed);
-                    log.Debug("IsAllowedToConnect deny access; tester and staff only login");
+
+                    if (log.IsDebugEnabled)
+                        log.Debug("IsAllowedToConnect deny access; tester and staff only login");
+
                     client.IsConnected = false;
                     return false;
                 }
@@ -193,7 +217,10 @@ namespace DOL.GS.ServerRules
                     // GMs are still allowed to enter server
                     // Normal Players will not be allowed to Log in unless they have linked their Discord
                     client.Out.SendLoginDenied(eLoginError.AccountNoAccessThisGame);
-                    log.Debug("Denied access, account is not linked to Discord");
+
+                    if (log.IsDebugEnabled)
+                        log.Debug("Denied access, account is not linked to Discord");
+
                     client.IsConnected = false;
                     return false;
                 }
@@ -208,7 +235,10 @@ namespace DOL.GS.ServerRules
                     if (otherClient != null)
                     {
                         client.Out.SendLoginDenied(eLoginError.AccountAlreadyLoggedIntoOtherServer);
-                        log.Debug("IsAllowedToConnect deny access; dual login not allowed");
+
+                        if (log.IsDebugEnabled)
+                            log.Debug("IsAllowedToConnect deny access; dual login not allowed");
+
                         client.IsConnected = false;
                         return false;
                     }
@@ -1076,19 +1106,18 @@ namespace DOL.GS.ServerRules
 
             if (killedNpc.CanDropLoot)
             {
-                // The set is ordered from the highest damage amount to the lowest.
-                // When total damage is identical between two owner, the first one that was added will be prioritized.
-                // Find who did the most damage between the highest damaging player, group, and battlegroup (descending order).
-                // When total damage is identical between two owner, the first one that was added will be prioritized.
-                // This is used so that we can fallback to another owner if auto pick up fails or isn't handled, if we wants to.
+                // The set contains potential item owners (entities able to pick the item up). They are the battlegroup, group, and player that did the most damage.
+                // The set is ordered from the highest damaging entity to the lowest. If two entities did the same amount of damage, the first that's added to the set is prioritized.
+                // The item will typically go to the first entity in the set, but if it can't pick it up, the next one will be tried.
                 SortedSet<ItemOwnerTotalDamagePair> itemOwners = new(_gameStaticItemOwnerDamageComparer);
 
-                // We prioritize 
                 if (mostDamagingBattlegroup != null)
                     itemOwners.Add(mostDamagingBattlegroup);
-                else if (mostDamagingGroup != null)
+
+                if (mostDamagingGroup != null)
                     itemOwners.Add(mostDamagingGroup);
-                else if (mostDamagingPlayer != null)
+
+                if (mostDamagingPlayer != null)
                     itemOwners.Add(mostDamagingPlayer);
 
                 DropLoot(killedNpc, killer, itemOwners);
@@ -1188,7 +1217,7 @@ namespace DOL.GS.ServerRules
                         entityDamage[entity] = new(1, totalDamage, player);
                     }
 
-                    if (totalDamage > mostDamagingEntity.Damage)
+                    if (mostDamagingEntity.Damage == 0 || totalDamage > mostDamagingEntity.Damage)
                     {
                         if (entity != mostDamagingEntity.Owner)
                             mostDamagingEntity.Owner = entity;
@@ -1211,16 +1240,7 @@ namespace DOL.GS.ServerRules
             BattleGroup battlegroup = playerToAward.TempProperties.GetProperty<BattleGroup>(BattleGroup.BATTLEGROUP_PROPERTY);
             long baseXpReward;
 
-            if (battlegroup != null)
-            {
-                battlegroupCountAndDamage.TryGetValue(battlegroup, out entityCountTotalDamagePair);
-
-                if (entityCountTotalDamagePair == null)
-                    return;
-
-                baseXpReward = CalculateNpcExperienceModifiedByGroupOrBattlegroup(entityCountTotalDamagePair);
-            }
-            else if (playerToAward.Group != null)
+            if (playerToAward.Group != null)
             {
                 groupCountAndDamage.TryGetValue(playerToAward.Group, out entityCountTotalDamagePair);
 
@@ -1283,17 +1303,16 @@ namespace DOL.GS.ServerRules
             void RewardRealmPoints()
             {
                 int npcRpValue = killedNpc.RealmPointsValue;
-                int rpCap = playerToAward.RealmPointsValue * 2;
                 int realmPoints;
 
-                // Keep and Tower captures reward full RP and BP value to each player.
+                // Keeps and tower captures reward full RP and BP.
                 if (killedNpc is GuardLord)
                     realmPoints = npcRpValue;
                 else
-                    realmPoints = (int) (npcRpValue * damagePercent);
-
-                if (realmPoints > rpCap && killedNpc is not Doppelganger)
-                    realmPoints = rpCap;
+                {
+                    int rpCap = playerToAward.RealmPointsValue * 2;
+                    realmPoints = Math.Min(rpCap, (int) (npcRpValue * damagePercent));
+                }
 
                 if (realmPoints > 0)
                     playerToAward.GainRealmPoints(realmPoints);
@@ -1354,10 +1373,9 @@ namespace DOL.GS.ServerRules
                 if (killedNpc is GuardLord)
                     bountyPoints = npcBpValue;
                 else
-                    bountyPoints = (int) (npcBpValue * damagePercent);
-
-                if (bountyPoints > bpCap && killedNpc is not Doppelganger)
-                    bountyPoints = bpCap;
+                {
+                    bountyPoints = Math.Min(bpCap, (int) (npcBpValue * damagePercent));
+                }
 
                 // [BT]
                 if (bountyPoints > 0)
@@ -1610,12 +1628,19 @@ namespace DOL.GS.ServerRules
         {
             List<GamePlayer> playersInRadius = killedNpc.GetPlayersInRadius(WorldMgr.INFO_DISTANCE);
 
+            List<WorldInventoryItem> worldLootDrops = new List<WorldInventoryItem>();
             foreach (DbItemTemplate itemTemplate in LootMgr.GetLoot(killedNpc, killer))
             {
                 if (GameMoney.IsItemMoney(itemTemplate.Name))
                     CreateMoney(killedNpc, itemTemplate, itemOwners, playersInRadius);
                 else
-                    CreateItem(killedNpc, itemTemplate, itemOwners, playersInRadius);
+                    worldLootDrops.Add(CreateItem(killedNpc, itemTemplate, itemOwners, playersInRadius));
+            }
+            foreach (var grp in worldLootDrops.GroupBy(a => a.Item.Id_nb))
+            {
+
+                int count = grp.ToList().Count;
+                NotifyNearbyPlayersOfLootMultiple(killedNpc, count, grp.ToList().FirstOrDefault(), playersInRadius);
             }
 
             static void CreateMoney(GameNPC killedNpc, DbItemTemplate itemTemplate, SortedSet<ItemOwnerTotalDamagePair> itemOwners, List<GamePlayer> playersInRadius)
@@ -1627,20 +1652,18 @@ namespace DOL.GS.ServerRules
                 };
 
                 NotifyNearbyPlayers(killedNpc, money, playersInRadius);
-
+                money.AddToWorld();
                 // Attempt auto pick up.
                 foreach (ItemOwnerTotalDamagePair itemOwner in itemOwners)
                 {
                     money.AddOwner(itemOwner.Owner);
 
-                    if (itemOwner.Owner.TryAutoPickUpMoney(money))
+                    if (money.TryAutoPickUp(itemOwner.Owner))
                         return;
                 }
-
-                money.AddToWorld();
             }
 
-            static void CreateItem(GameNPC killedNpc, DbItemTemplate itemTemplate, SortedSet<ItemOwnerTotalDamagePair> itemOwners, List<GamePlayer> nearbyPlayers)
+            static WorldInventoryItem CreateItem(GameNPC killedNpc, DbItemTemplate itemTemplate, SortedSet<ItemOwnerTotalDamagePair> itemOwners, List<GamePlayer> nearbyPlayers)
             {
                 GameInventoryItem inventoryItem;
 
@@ -1673,21 +1696,42 @@ namespace DOL.GS.ServerRules
                     CurrentRegion = killedNpc.CurrentRegion
                 };
 
-                NotifyNearbyPlayers(killedNpc, item, nearbyPlayers);
+               // NotifyNearbyPlayersOfLoot(killedNpc, item, nearbyPlayers);
+                item.AddToWorld();
 
                 // Attempt auto pick up.
                 foreach (ItemOwnerTotalDamagePair itemOwner in itemOwners)
                 {
                     item.AddOwner(itemOwner.Owner);
 
-                    if (itemOwner.Owner.TryAutoPickUpItem(item))
-                        return;
+                    if (item.TryAutoPickUp(itemOwner.Owner))
+                        return item;
                 }
-
-                // Don't bother spawning the item if it was picked up.
-                item.AddToWorld();
+                return item;
             }
 
+            static void NotifyNearbyPlayersOfLootMultiple(GameNPC killedNpc, int count, WorldInventoryItem item, List<GamePlayer> nearbyPlayers)
+            {
+                //GameNPC.DropLoot.Drops:						{0} drops {1}.
+
+                string name = item.Name; //item.GetName(1, false);
+                if (count > 1)
+                {
+                    name = $"{count} {name}s";
+                }
+
+                foreach (GamePlayer player in nearbyPlayers)
+                {
+
+                    player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameNPC.DropLoot.Drops", killedNpc.GetName(0, true, player.Client.Account.Language, killedNpc), name)), eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+                }
+            }
+            static void NotifyNearbyPlayersOfLoot(GameNPC killedNpc, WorldInventoryItem item, List<GamePlayer> nearbyPlayers)
+            {
+                //GameNPC.DropLoot.Drops:						{0} drops {1}.
+                foreach (GamePlayer player in nearbyPlayers)
+                    player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameNPC.DropLoot.Drops", killedNpc.GetName(0, true, player.Client.Account.Language, killedNpc), item.GetName(1, false))), eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+            }
             static void NotifyNearbyPlayers(GameNPC killedNpc, GameStaticItemTimed item, List<GamePlayer> nearbyPlayers)
             {
                 foreach (GamePlayer player in nearbyPlayers)
@@ -1774,7 +1818,7 @@ namespace DOL.GS.ServerRules
                         entityDamage[entity] = new(1, totalDamage, player);
                     }
 
-                    if (totalDamage > mostDamagingEntity.Damage)
+                    if (mostDamagingEntity.Damage == 0 || totalDamage > mostDamagingEntity.Damage)
                     {
                         if (entity != mostDamagingEntity.Owner)
                             mostDamagingEntity.Owner = entity;
@@ -2424,22 +2468,24 @@ namespace DOL.GS.ServerRules
             return 1.0;
         }
 
-        /// <summary>
-        /// Realm points a keep is worth when captured
-        /// </summary>
-        /// <param name="keep"></param>
-        /// <returns></returns>
         public virtual int GetRealmPointsForKeep(AbstractGameKeep keep)
         {
-            int value = 0;
-            
+            int rpBase;
+            int rpMultiplier;
+
             if (keep is GameKeep)
             {
-                value = Properties.KEEP_RP_BASE + (keep.BaseLevel - 50) * Properties.KEEP_RP_MULTIPLIER;
+                rpBase = Properties.KEEP_RP_BASE;
+                rpMultiplier = Properties.KEEP_RP_MULTIPLIER;
+            }
+            else
+            {
+                rpBase = Properties.TOWER_RP_BASE;
+                rpMultiplier = Properties.TOWER_RP_CLAIM_MULTIPLIER;
             }
 
-            value += ((keep.Level - Properties.STARTING_KEEP_LEVEL) * Properties.UPGRADE_MULTIPLIER);
-
+            int value = rpBase + (keep.BaseLevel - 50) * rpMultiplier;
+            value += (keep.Level - Properties.STARTING_KEEP_LEVEL) * Properties.UPGRADE_MULTIPLIER;
             return value;
         }
 
@@ -2499,7 +2545,6 @@ namespace DOL.GS.ServerRules
         {
             return target.GuildName;
         }
-
 
         /// <summary>
         /// Get the items (merchant) list name for a lot marker in the specified region
@@ -2716,7 +2761,8 @@ namespace DOL.GS.ServerRules
 
                 if (npcTemplate == null || string.IsNullOrEmpty(npcTemplate.ClassType))
                 {
-                    log.Warn("[Housing] null classtype in hookpoint attachment, using GAMENPC_DEFAULT_CLASSTYPE instead");
+                    if (log.IsWarnEnabled)
+                        log.Warn("[Housing] null classtype in hookpoint attachment, using GAMENPC_DEFAULT_CLASSTYPE instead");
                 }
                 else
                 {
@@ -2735,7 +2781,9 @@ namespace DOL.GS.ServerRules
 
                 if (npc == null)
                 {
-                    HouseMgr.log.Error("[Housing] Can't create instance of type: " + defaultClassType);
+                    if (log.IsErrorEnabled)
+                        log.Error("[Housing] Can't create instance of type: " + defaultClassType);
+
                     return null;
                 }
 
@@ -2790,7 +2838,8 @@ namespace DOL.GS.ServerRules
             }
             catch (Exception ex)
             {
-                log.Error("Error filling housing hookpoint using npc template ID " + item.Bonus, ex);
+                if (log.IsErrorEnabled)
+                    log.Error("Error filling housing hookpoint using npc template ID " + item.Bonus, ex);
             }
 
             return null;

@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -309,19 +308,9 @@ namespace DOL.GS
 
             SubZoneObject subZoneObject = gameObject.SubZoneObject;
 
-            // It's possible for the object to already have a `subZoneObject` at this point (a NPC respawning for example).
             if (subZoneObject != null)
             {
                 if (subZoneObject.CurrentSubZone != subZone && subZoneObject.StartSubZoneChange)
-                    ObjectChangingSubZone.Create(subZoneObject, this, subZone);
-            }
-            else
-            {
-                LinkedListNode<GameObject> node = new(gameObject);
-                subZoneObject = new(node, null);
-                gameObject.SubZoneObject = subZoneObject;
-
-                if (subZoneObject.StartSubZoneChange)
                     ObjectChangingSubZone.Create(subZoneObject, this, subZone);
             }
 
@@ -330,20 +319,20 @@ namespace DOL.GS
 
         /// <summary>
         /// Gets the lists of objects, located in the current Zone and of the given type, that are at most at a 'radius' distance from an observer.
-        /// The found objects are appended to the given 'partialList'.
+        /// The found objects are appended to the given list.
         /// </summary>
-        /// <param name="partialList">a non-null list</param>
-        public void GetObjectsInRadius<T>(Point3D point, eGameObjectType objectType, ushort radius, List<T> partialList) where T : GameObject
+        /// <param name="listToAppendTo">a non-null list</param>
+        public void GetObjectsInRadius<T>(Point3D point, eGameObjectType objectType, ushort radius, List<T> listToAppendTo) where T : GameObject
         {
-            GetObjectsInRadius(point.X, point.Y, point.Z, objectType, radius, partialList);
+            GetObjectsInRadius<T>(point.X, point.Y, point.Z, objectType, radius, listToAppendTo);
         }
 
         /// <summary>
         /// Gets the lists of objects, located in the current Zone and of the given type, that are at most at a 'radius' distance from an observer.
-        /// The found objects are appended to the given 'partialList'.
+        /// The found objects are appended to the given list.
         /// </summary>
-        /// <param name="partialList">a non-null list</param>
-        public void GetObjectsInRadius<T>(int x, int y, int z, eGameObjectType objectType, ushort radius, List<T> partialList) where T : GameObject
+        /// <param name="listToAppendTo">a non-null list</param>
+        public void GetObjectsInRadius<T>(int x, int y, int z, eGameObjectType objectType, ushort radius, List<T> listToAppendTo) where T : GameObject
         {
             uint sqRadius = (uint) radius * radius;
             int referenceSubZoneIndex = GetSubZoneIndex(x, y);
@@ -382,7 +371,7 @@ namespace DOL.GS
                     subZoneIndex = GetSubZoneOffset(line, column);
                     subZone = _subZones[subZoneIndex];
 
-                    if (!subZone[objectType].Any)
+                    if (subZone[objectType].Count == 0)
                         continue;
 
                     if (subZoneIndex != referenceSubZoneIndex)
@@ -417,7 +406,7 @@ namespace DOL.GS
                         }
 
                         if (ignoreDistance || IsWithinSquaredRadius(x, y, z, gameObject.X, gameObject.Y, gameObject.Z, sqRadius))
-                            partialList.Add(gameObject as T);
+                            listToAppendTo.Add(gameObject as T);
                     }
                 }
             }
@@ -594,17 +583,17 @@ namespace DOL.GS
         /// <summary>
         /// Convenient method for Region.GetAreasOfZone(), since zone.Region.getAreasOfZone(zone,x,y,z) is a bit confusing.
         /// </summary>
-        public IList<IArea> GetAreasOfSpot(IPoint3D spot)
+        public List<IArea> GetAreasOfSpot(IPoint3D spot)
         {
             return GetAreasOfSpot(spot, true);
         }
 
-        public IList<IArea> GetAreasOfSpot(int x, int y, int z)
+        public List<IArea> GetAreasOfSpot(int x, int y, int z)
         {
             return ZoneRegion.GetAreasOfZone(this, x, y, z);
         }
 
-        public IList<IArea> GetAreasOfSpot(IPoint3D spot, bool checkZ)
+        public List<IArea> GetAreasOfSpot(IPoint3D spot, bool checkZ)
         {
             return ZoneRegion.GetAreasOfZone(this, spot, checkZ);
         }

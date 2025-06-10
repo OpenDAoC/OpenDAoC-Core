@@ -7,6 +7,7 @@ using System.Net.Sockets;
 using System.Reflection;
 using System.Text;
 using System.Threading;
+using System.Threading.Tasks;
 using BlackthornLauncher;
 using DOL.Database;
 using DOL.Events;
@@ -17,7 +18,7 @@ using Newtonsoft.Json;
 
 namespace DOL.GS
 {
-    public class GameClient : BaseClient, ICustomParamsValuable, IManagedEntity
+    public class GameClient : BaseClient, ICustomParamsValuable, IServiceObject
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
@@ -75,7 +76,7 @@ namespace DOL.GS
                     {
                         ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(Player, eEffect.BGBolster);
                         if (bolsterEffect != null)
-                            EffectService.RequestCancelEffect(bolsterEffect);
+                            bolsterEffect.Stop();
                     }
                 }
 
@@ -135,12 +136,11 @@ namespace DOL.GS
         }
 
         public bool IsPlaying => _clientState is eClientState.Playing or eClientState.Linkdead;
-        public int SessionID => EntityManagerId.Value + 1;
-        public EntityManagerId EntityManagerId { get; set; } = new(EntityManager.EntityType.Client);
+        public ushort SessionID => SessionId.Value;
+        public ServiceObjectId ServiceObjectId { get; set; } = new(ServiceObjectType.Client);
         public bool HasSeenPatchNotes { get; set; }
         public List<Tuple<Specialization, List<Tuple<int, int, Skill>>>> TrainerSkillCache { get; set; }
         public long LinkDeathTime { get; set; }
-        public GSPacketIn LastPositionUpdatePacketReceived { get; set; }
         public bool IsConnected { get; set; } = true;
         public int ActiveCharIndex { get; set; } = -1;
         public virtual long PingTime { get; set; } = GameLoop.GameLoopTime;
@@ -172,8 +172,7 @@ namespace DOL.GS
             return true;
         }
 
-        // [BT] stuff
-        public void SendUpdateClientState(eClientState state)
+          public void SendUpdateClientState(eClientState state)
         {
             string token = BlackthornWebSocket.GetClientToken(this);
             if (token == null) return;
@@ -189,26 +188,13 @@ namespace DOL.GS
             BTWebSocketServer.SendTo(token, str);
         }
 
-        public void LoadPlayer(int accountIndex)
-        {
-            LoadPlayer(accountIndex, Properties.PLAYER_CLASS);
-        }
 
-        public void LoadPlayer(DbCoreCharacter dolChar)
+        public async Task LoadPlayer(int accountIndex)
         {
-            LoadPlayer(dolChar, Properties.PLAYER_CLASS);
-        }
-
-        public void LoadPlayer(int accountIndex, string playerClass)
-        {
-            GameServer.Database.FillObjectRelations(_account);
+            await DOLDB<DbAccount>.FillObjectRelationsAsync(_account);
             DbCoreCharacter dolChar = _account.Characters[accountIndex];
-            LoadPlayer(dolChar, playerClass);
-        }
-
-        public void LoadPlayer(DbCoreCharacter dolChar, string playerClass)
-        {
             ActiveCharIndex = 0;
+
             foreach (var ch in Account.Characters)
             {
                 if (ch.ObjectId == dolChar.ObjectId)
@@ -216,12 +202,12 @@ namespace DOL.GS
                 ActiveCharIndex++;
             }
 
-            Assembly gasm = Assembly.GetAssembly(typeof(GameServer));
+            Assembly gameServerAssembly = Assembly.GetAssembly(typeof(GameServer));
+            object playerObject = null;
 
-            GamePlayer player = null;
             try
             {
-                player = (GamePlayer)gasm.CreateInstance(playerClass, false, BindingFlags.CreateInstance, null, new object[] { this, dolChar }, null, null);
+                playerObject = gameServerAssembly.CreateInstance(Properties.PLAYER_CLASS, false, BindingFlags.CreateInstance, null, [this, dolChar], null, null);
             }
             catch (Exception e)
             {
@@ -229,34 +215,36 @@ namespace DOL.GS
                     log.Error(e);
             }
 
-            if (player == null)
+            if (playerObject == null)
             {
-                foreach (Assembly asm in ScriptMgr.Scripts)
+                foreach (Assembly assembly in ScriptMgr.Scripts)
                 {
                     try
                     {
-                        player = (GamePlayer)asm.CreateInstance(playerClass, false, BindingFlags.CreateInstance, null, new object[] { this, dolChar }, null, null);
+                        playerObject = assembly.CreateInstance(Properties.PLAYER_CLASS, false, BindingFlags.CreateInstance, null, [this, dolChar], null, null);
                     }
                     catch (Exception e)
                     {
                         if (log.IsErrorEnabled)
                             log.Error( e);
                     }
-                    if (player != null)
+
+                    if (playerObject != null)
                         break;
                 }
             }
 
-            if (player == null)
+            GamePlayer player = playerObject as GamePlayer;
+
+            if (playerObject is null)
             {
                 if (log.IsErrorEnabled)
-                    log.Error($"Could not instantiate player class '{playerClass}', using GamePlayer instead!");
+                    log.Error($"Could not instantiate player class '{Properties.PLAYER_CLASS}', using '{nameof(GamePlayer)}' instead!");
 
-                player = new GamePlayer(this, dolChar);
+                player = new(this, dolChar);
             }
 
-            Thread.MemoryBarrier();
-
+            await player.LoadFromDatabaseAsync(dolChar);
             Player = player;
         }
 
@@ -336,6 +324,7 @@ namespace DOL.GS
                 }
 
                 ClientState = eClientState.Disconnected;
+                PacketProcessor?.Dispose();
                 ClientService.OnClientDisconnect(this);
                 GameEventMgr.Notify(GameClientEvent.Disconnected, this);
 
@@ -420,7 +409,9 @@ namespace DOL.GS
                 }
                 else
                 {
-                    log.Info($"Incoming connection from {TcpEndpointAddress} using client version {version}");
+                    if (log.IsInfoEnabled)
+                        log.Info($"Incoming connection from {TcpEndpointAddress} using client version {version}");
+
                     Version = ver;
                     Out = packetLib;
                     PacketProcessor = new PacketProcessor(this);
@@ -464,26 +455,26 @@ namespace DOL.GS
                         if (log.IsWarnEnabled)
                             log.Warn($"Bad TCP packet checksum (packet:0x{pakCheck:X4} calculated:0x{calcCheck:X4}) -> disconnecting\nclient: {this}\ncurOffset={currentOffset}; packetLength={packetLength}");
 
-                        if (log.IsInfoEnabled)
+                        if (log.IsDebugEnabled)
                         {
                             if (Properties.SAVE_PACKETS)
                             {
-                                log.Info("Last client sent/received packets (from older to newer):");
+                                log.Debug("Last client sent/received packets (from older to newer):");
 
                                 foreach (IPacket prevPak in PacketProcessor.GetLastPackets())
-                                    log.Info(prevPak.ToHumanReadable());
+                                    log.Debug(prevPak.ToHumanReadable());
                             }
                             else
-                                log.Info($"Enable the server property {nameof(Properties.SAVE_PACKETS)} to see the last few sent/received packets.");
+                                log.Debug($"Enable the server property {nameof(Properties.SAVE_PACKETS)} to see the last few sent/received packets.");
 
-                            log.Info(Marshal.ToHexDump("Last received bytes: ", buffer));
+                            log.Debug(Marshal.ToHexDump("Last received bytes: ", buffer));
                         }
 
                         Disconnect();
                         return;
                     }
 
-                    GSPacketIn packet = new(packetLength - GSPacketIn.HDR_SIZE);
+                    GSPacketIn packet = GSPacketIn.GetForTick(p => p.Init());
                     packet.Load(buffer, currentOffset, packetLength);
 
                     try
@@ -495,7 +486,7 @@ namespace DOL.GS
                         if (log.IsErrorEnabled)
                             log.Error(e);
                     }
-
+                    
                     currentOffset += packetLength;
                 } while (endPosition - 1 > currentOffset);
 
@@ -509,47 +500,61 @@ namespace DOL.GS
 
         protected override void OnDisconnect()
         {
-            lock (_disconnectLock)
+            if (ClientState is eClientState.Disconnected)
+                return;
+
+            // Posting the disconnect logic to the game loop isn't necessary in most cases.
+            // However, this can sometimes be called outside the game loop, for example if a client fails to connect properly.
+            GameLoopService.PostBeforeTick(static state =>
             {
-                if (ClientState == eClientState.Disconnected)
-                    return;
-
-                if (SessionID == 0 || Player == null)
+                lock (state._disconnectLock)
                 {
-                    Quit();
-                    return;
-                }
+                    if (state.ClientState is eClientState.Disconnected)
+                       return;
 
-                try
-                {
-                    if (ClientState == eClientState.Playing)
+                    if (state.SessionID == 0 || state.Player == null)
                     {
-                        if (!Player.IsLinkDeathTimerRunning)
-                            OnLinkDeath(false);
-
+                        state.Quit();
                         return;
                     }
-                    else if (ClientState == eClientState.WorldEnter)
-                        Player.SaveIntoDatabase();
+
+                    try
+                    {
+                        if (state.ClientState is eClientState.Playing)
+                        {
+                            if (!state.Player.IsLinkDeathTimerRunning)
+                                state.OnLinkDeath(false);
+
+                            return;
+                        }
+                        else if (state.ClientState is eClientState.WorldEnter)
+                            state.Player.SaveIntoDatabase();
+                    }
+                    catch (Exception e)
+                    {
+                        if (log.IsErrorEnabled)
+                            log.Error(e);
+                    }
+                    finally
+                    {
+                        // Make sure the client is disconnected even on errors, but only if there is no link death timer running.
+                        if (!state.Player.IsLinkDeathTimerRunning)
+                            state.Quit();
+                    }
                 }
-                catch (Exception e)
-                {
-                    if (log.IsErrorEnabled)
-                        log.Error(e);
-                }
-                finally
-                {
-                    // Make sure the client is disconnected even on errors, but only if there is no link death timer running.
-                    if (!Player.IsLinkDeathTimerRunning)
-                        Quit();
-                }
-            }
+            }, this);
         }
 
-        public override void OnConnect()
+        public override void OnConnect(SessionId sessionId)
         {
-            ClientService.OnClientConnect(this);
-            GameEventMgr.Notify(GameClientEvent.Connected, this);
+            base.OnConnect(sessionId);
+
+            // `OnConnect` is exclusively called from outside the game loop.
+            GameLoopService.PostBeforeTick(static state =>
+            {
+                ClientService.OnClientConnect(state);
+                GameEventMgr.Notify(GameClientEvent.Connected, state);
+            }, this);
         }
 
         public override string ToString()

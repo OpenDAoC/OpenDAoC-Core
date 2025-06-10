@@ -1,4 +1,4 @@
-﻿/*
+/*
  * DAWN OF LIGHT - The first free open source DAoC server emulator
  * 
  * This program is free software; you can redistribute it and/or
@@ -98,12 +98,12 @@ namespace DOL.GS.Commands
 
                     string optional = string.Join('|', validDrops.OrderBy(a => System.Guid.NewGuid()).Take(Util.Random(3, 7)).Select(a => a.Id_nb).ToList());
 
-                    DBRewardQuest quest = new DBRewardQuest()
+                    var quest = new DBRewardQuest
                     {
-                        Name = $"Treasure Chest",
-                        StartObjectID = chest.InternalID,
-                        StoryText = "",
-                        Summary = "Pick an item from this chest!",
+                        Name = $"Chest {npc.Name}",
+                        StartObjectID = $"{npc.Name}",
+                        Summary = $"Open the chest to get a reward",
+                        StoryText = $"Open the chest to get a reward",
                         AcceptText = "",
                         MaxCount = 1,
                         MinLevel = 1,
@@ -112,12 +112,30 @@ namespace DOL.GS.Commands
                         NumberOfOptionalRewards = 1,
                         Autocomplete = true,
                         AllowAdd = true,
-                        OptionalRewardItemTemplates = optional,
                         FinishText = "",
                         FinishNPC = "",
 
                     };
                     GameServer.Database.AddObject(quest);
+                    
+                    // Add the optional rewards to the DBRewardQuestReward table
+                    if (!string.IsNullOrEmpty(optional))
+                    {
+                        string[] items = optional.Split('|');
+                        foreach (string itemId in items)
+                        {
+                            if (!string.IsNullOrEmpty(itemId))
+                            {
+                                var reward = new DBRewardQuestReward
+                                {
+                                    QuestID = quest.ID,
+                                    ItemTemplateID = itemId,
+                                    IsOptional = true
+                                };
+                                GameServer.Database.AddObject(reward);
+                            }
+                        }
+                    }
 
 
                     GameObject.FillDQRewardQCache();

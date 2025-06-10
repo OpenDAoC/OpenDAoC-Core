@@ -2,7 +2,6 @@
 using System.Collections.Generic;
 using System.Reflection;
 using System.Threading;
-using System.Threading.Tasks;
 using DOL.AI;
 using ECS.Debug;
 
@@ -19,8 +18,8 @@ namespace DOL.GS
         {
             GameLoop.CurrentServiceTick = SERVICE_NAME;
             Diagnostics.StartPerfCounter(SERVICE_NAME);
-            _list = EntityManager.UpdateAndGetAll<ABrain>(EntityManager.EntityType.Brain, out int lastValidIndex);
-            Parallel.For(0, lastValidIndex + 1, TickInternal);
+            _list = ServiceObjectStore.UpdateAndGetAll<ABrain>(ServiceObjectType.Brain, out int lastValidIndex);
+            GameLoop.ExecuteWork(lastValidIndex + 1, TickInternal);
 
             if (Diagnostics.CheckEntityCounts)
                 Diagnostics.PrintEntityCount(SERVICE_NAME, ref _entityCount, _list.Count);
@@ -30,16 +29,14 @@ namespace DOL.GS
 
         private static void TickInternal(int index)
         {
-            ABrain brain = _list[index];
-
-            if (brain?.EntityManagerId.IsSet != true)
-                return;
-
-            if (Diagnostics.CheckEntityCounts)
-                Interlocked.Increment(ref _entityCount);
+            ABrain brain = null;
 
             try
             {
+                if (Diagnostics.CheckEntityCounts)
+                    Interlocked.Increment(ref _entityCount);
+
+                brain = _list[index];
                 GameNPC npc = brain.Body;
 
                 if (ServiceUtils.ShouldTickAdjust(ref brain.NextThinkTick))

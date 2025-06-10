@@ -14,7 +14,7 @@ namespace DOL.GS.Effects
 	{
 		public FungalUnionEffect(ECSGameEffectInitParams initParams) : base(initParams)
 		{
-			EffectService.RequestStartEffect(this);
+			Start();
 		}
 		public override void OnStartEffect()
 		{

@@ -1,41 +1,125 @@
-﻿using DOL.Database;
-using DOL.Events; 
+using DOL.Database;
+using DOL.Events;
+using DOL.GS;
+using DOL.Logging;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace DOL.GS.Blackhtorn
+namespace Blackthorn.GS
 {
     public class TriggerManager
     {
+        public static bool Loaded = false;
+
         [ScriptLoadedEvent]
         public static void OnScriptCompiled(DOLEvent e, object sender, EventArgs args)
         {
+
             Load();
+            Loaded = true;
         }
 
-        public static List<Trigger> Triggers
+        public static HashSet<Trigger> Triggersdeprec
         {
             get;
             set;
-        }
+        } = new HashSet<Trigger>();
+         
+        public static Dictionary<ETriggerOwnerType, Dictionary<EPlayerAction, List<Trigger>>> Triggers
+        {
+            get;
+            set;
+        } = new Dictionary<ETriggerOwnerType, Dictionary<EPlayerAction, List<Trigger>>>();
 
+        public static Dictionary<EPlayerAction, Type> ACTIONxTYPE = new Dictionary<EPlayerAction, Type>
+        {
+            { EPlayerAction.UseAbility, typeof(UseAbilityEventArgs) },
+            { EPlayerAction.LevelUp, typeof(LevelUpEventArgs) },
+            { EPlayerAction.InteractWithNPC, typeof(InteractWithEventArgs) },
+            { EPlayerAction.ChangeRegion, typeof(MoveToEventArgs) },
+            { EPlayerAction.ChooseCraftSkill, typeof(ChooseCraftingSkillEventArgs) },
+            { EPlayerAction.CraftItem, typeof(ChooseCraftingSkillEventArgs) }, // Correct this if needed
+            { EPlayerAction.EnhanceItem, typeof(EnhanceEventArgs) },
+            { EPlayerAction.ItemAdded, typeof(ItemAddedArgs) },
+            { EPlayerAction.SalvageItem, typeof(SalvageEventArgs) },
+            { EPlayerAction.UseCommand, typeof(ExecuteCommandEventArgs) },
+            { EPlayerAction.UseItem, typeof(UseItemEventArgs) },
+            { EPlayerAction.KillMob, typeof(EnemyKilledEventArgs) },
+            { EPlayerAction.GiveItemToNPC, typeof(ReceiveItemEventArgs) },
+            { EPlayerAction.WhisperToNPC, typeof(WhisperEventArgs) },
+            { EPlayerAction.GiveItemToNPCAutoDestroy, typeof(ReceiveItemEventArgs) },
+            { EPlayerAction.EnterNPCArea, typeof(EnterNPCAreaEventArgs) },
+            { EPlayerAction.LeaveNPCArea, typeof(LeaveNPCAreaEventArgs) },
+        };
+
+        public static List<Trigger> GetTriggers(ETriggerOwnerType ownerType, EPlayerAction actionType)
+        {
+            if (!Triggers.ContainsKey(ownerType)) return new List<Trigger>();
+            if (!Triggers[ownerType].ContainsKey(actionType)) return new List<Trigger>();
+            return Triggers[ownerType][actionType];
+        }
         public static void Load()
         {
-            Triggers = new List<Trigger>();
+            if (Loaded) return;
+
+            Triggers = new Dictionary<ETriggerOwnerType, Dictionary<EPlayerAction, List<Trigger>>>();
             var dbTriggers = GameServer.Database.SelectAllObjects<DBTrigger>();
+            var dbTriggerResults = GameServer.Database.SelectAllObjects<DBTriggerResult>();
             foreach (DBTrigger dbTrigger in dbTriggers)
             {
-                Trigger trigger = new Trigger(dbTrigger);
+                List<DBTriggerResult> results = dbTriggerResults.Where(a => a.TriggerID == dbTrigger.ObjectId).ToList();
+
+                /*
+                
+                Type genericType = typeof(Trigger<>);
+                Type[] typeArgs = { ACTIONxTYPE[BTUtils.PlayerActionFromString(dbTrigger.Type)] };
+                Type closedGenericType = genericType.MakeGenericType(typeArgs);
+                var trigger = Activator.CreateInstance(closedGenericType) as Trigger<ge>;
+                */
+                Trigger trigger = new Trigger(dbTrigger, results);
                 trigger.Load();
-                Triggers.Add(trigger);
+                AddTrigger(trigger);
+
+                /*
+
+                EPlayerAction action = BTUtils.PlayerActionFromString(dbTrigger.Type);
+                switch (action)
+                {
+                    case EPlayerAction.UseItem:
+                        Triggers.Add(new Trigger<UseItemEventArgs>(dbTrigger, results) as Trigger<object>);
+                        break;
+                }
+                 
+                Trigger<UseItemEventArgs> trigger = new Trigger<UseItemEventArgs>(dbTrigger, results);*/
+
             }
 
 
 
 
+        }
+        public static void AddTrigger(Trigger trigger)
+        {
+            EPlayerAction action = BTUtils.PlayerActionFromString(trigger.DBTrigger.Type);
+            if (action == EPlayerAction.None)
+            {
+                Console.WriteLine($"Cant add trigger, no type found {trigger.DBTrigger.ObjectId}");
+                return;
+            }
+            ETriggerOwnerType triggerOwnerType = BTUtils.TriggerOwnerTypeFromString(trigger.DBTrigger.OwnerType);
+            if (!Triggers.ContainsKey(triggerOwnerType))
+            {
+                Triggers.Add(triggerOwnerType, new Dictionary<EPlayerAction, List<Trigger>>());
+            }
+            if (!Triggers[triggerOwnerType].ContainsKey(action))
+            {
+                Triggers[triggerOwnerType].Add(action, new List<Trigger>());
+            }
+
+            Triggers[triggerOwnerType][action].Add(trigger);
         }
     }
 }

@@ -581,7 +581,7 @@ namespace DOL.GS
                 Rank = player.GuildRank.RankLevel.ToString();
                 GroupSize = player.Group == null ? "1" : "2";
                 Note = player.GuildNote;
-                ZoneOrOnline = player.CurrentZone.Description;
+                ZoneOrOnline = player.CurrentZone?.Description;
             }
 
             public enum eSocialWindowSort : int

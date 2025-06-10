@@ -25,6 +25,7 @@ namespace DOL.GS
         private static SimpleDisposableLock _lock = new(LockRecursionPolicy.SupportsRecursion);
         private static int _lastValidIndex;
         private static int _clientCount;
+        private static GameClient[] _clientsBySessionId = new GameClient[ushort.MaxValue]; // Fast lookup by session ID.
 
         public static int ClientCount => _clientCount; // `_clients` contains null objects.
         public static List<GameClient> FakeClientsToAddToWorld = new();
@@ -37,7 +38,7 @@ namespace DOL.GS
             using (_lock)
             {
                 _lock.EnterWriteLock();
-                _clients = EntityManager.UpdateAndGetAll<GameClient>(EntityManager.EntityType.Client, out _lastValidIndex);
+                _clients = ServiceObjectStore.UpdateAndGetAll<GameClient>(ServiceObjectType.Client, out _lastValidIndex);
 
                 /*
                 if (FakeClientsToAddToWorld.Count > 0)
@@ -72,7 +73,7 @@ namespace DOL.GS
                 }*/
             }
 
-            Parallel.For(0, _lastValidIndex + 1, BeginTickInternal);
+            GameLoop.ExecuteWork(_lastValidIndex + 1, BeginTickInternal);
             Diagnostics.StopPerfCounter(SERVICE_NAME);
         }
 
@@ -80,7 +81,7 @@ namespace DOL.GS
         {
             GameLoop.CurrentServiceTick = SERVICE_NAME;
             Diagnostics.StartPerfCounter(SERVICE_NAME);
-            Parallel.For(0, _lastValidIndex + 1, EndTickInternal);
+            GameLoop.ExecuteWork(_lastValidIndex + 1, EndTickInternal);
 
             if (Diagnostics.CheckEntityCounts)
                 Diagnostics.PrintEntityCount(SERVICE_NAME, ref _entityCount, _clients.Count);
@@ -90,13 +91,12 @@ namespace DOL.GS
 
         private static void BeginTickInternal(int index)
         {
-            GameClient client = _clients[index];
-
-            if (client?.EntityManagerId.IsSet != true)
-                return;
+            GameClient client = null;
 
             try
             {
+                client = _clients[index];
+
                 switch (client.ClientState)
                 {
                     case GameClient.eClientState.NotConnected:
@@ -143,16 +143,15 @@ namespace DOL.GS
 
         private static void EndTickInternal(int index)
         {
-            GameClient client = _clients[index];
-
-            if (client?.EntityManagerId.IsSet != true)
-                return;
-
-            if (Diagnostics.CheckEntityCounts)
-                Interlocked.Increment(ref _entityCount);
+            GameClient client = null;
 
             try
             {
+                if (Diagnostics.CheckEntityCounts)
+                    Interlocked.Increment(ref _entityCount);
+
+                client = _clients[index];
+
                 switch (client.ClientState)
                 {
                     case GameClient.eClientState.Connecting:
@@ -195,32 +194,51 @@ namespace DOL.GS
 
         public static void OnClientConnect(GameClient client)
         {
-            if (EntityManager.Add(client))
+            GameClient registeredClient = _clientsBySessionId[client.SessionId.Value];
+
+            if (registeredClient != null && log.IsWarnEnabled)
+            {
+                log.Warn($"A client with the same session ID ({client.SessionId.Value}) was already registered." +
+                            $"(Client: {client})" +
+                            $"(Existing Client: {registeredClient})");
+            }
+
+            // Let's just overwrite the existing client. Most likely `OnClientDisconnect` was not called for some reason.
+            _clientsBySessionId[client.SessionId.Value] = client;
+
+            if (ServiceObjectStore.Add(client))
                 Interlocked.Increment(ref _clientCount);
             else if (log.IsWarnEnabled)
             {
-                EntityManagerId entityManagerId = client.EntityManagerId;
+                ServiceObjectId serviceObjectId = client.ServiceObjectId;
                 log.Warn($"{nameof(OnClientConnect)} was called but the client couldn't be added to the entity manager." +
                          $"(Client: {client})" +
-                         $"(IsIdSet: {entityManagerId.IsSet})" +
-                         $"(IsPendingAddition: {entityManagerId.IsPendingAddition})" +
-                         $"(IsPendingRemoval: {entityManagerId.IsPendingAddition})" +
+                         $"(IsIdSet: {serviceObjectId.IsSet})" +
+                         $"(IsPendingAddition: {serviceObjectId.IsPendingAddition})" +
+                         $"(IsPendingRemoval: {serviceObjectId.IsPendingAddition})" +
                          $"\n{Environment.StackTrace}");
             }
         }
 
         public static void OnClientDisconnect(GameClient client)
         {
-            if (EntityManager.Remove(client))
+            GameClient registeredClient = _clientsBySessionId[client.SessionId.Value];
+
+            if (registeredClient == null && log.IsWarnEnabled)
+                log.Warn($"A client with the session ID ({client.SessionId.Value}) was not registered. (Client: {client})");
+
+            _clientsBySessionId[client.SessionId.Value] = null;
+
+            if (ServiceObjectStore.Remove(client))
                 Interlocked.Decrement(ref _clientCount);
             else if (log.IsWarnEnabled)
             {
-                EntityManagerId entityManagerId = client.EntityManagerId;
+                ServiceObjectId serviceObjectId = client.ServiceObjectId;
                 log.Warn($"{nameof(OnClientDisconnect)} was called but the client couldn't be removed from the entity manager." +
                          $"(Client: {client})" +
-                         $"(IsIdSet: {entityManagerId.IsSet})" +
-                         $"(IsPendingAddition: {entityManagerId.IsPendingAddition})" +
-                         $"(IsPendingRemoval: {entityManagerId.IsPendingAddition})" +
+                         $"(IsIdSet: {serviceObjectId.IsSet})" +
+                         $"(IsPendingAddition: {serviceObjectId.IsPendingAddition})" +
+                         $"(IsPendingRemoval: {serviceObjectId.IsPendingAddition})" +
                          $"\n{Environment.StackTrace}");
             }
         }
@@ -271,14 +289,10 @@ namespace DOL.GS
 
                 foreach (GameClient client in _clients)
                 {
-                    if (client == null)
+                    if (client == null || !client.IsPlaying)
                         continue;
 
                     GamePlayer player = client.Player;
-
-                    // Apparently 'Client.IsPlaying' can in sone cases be true even if it has no player. Need to figure out why.
-                    if (player == null)
-                        continue;
 
                     if (action?.Invoke(player, actionArgument) != false)
                         players.Add(player);
@@ -395,21 +409,41 @@ namespace DOL.GS
 
         public static List<GamePlayer> GetNonGmPlayers()
         {
-            return GetPlayers<object>(Predicate, default);
+            return GetNonGmPlayers<object>(null, default);
+        }
 
-            static bool Predicate(GamePlayer player, object unused)
+        public static List<GamePlayer> GetNonGmPlayers<T>(CheckPlayerAction<T> action)
+        {
+            return GetNonGmPlayers(action, default);
+        }
+
+        public static List<GamePlayer> GetNonGmPlayers<T>(CheckPlayerAction<T> action, T actionArgument)
+        {
+            return GetPlayers(Predicate, (action, actionArgument));
+
+            static bool Predicate(GamePlayer player, (CheckPlayerAction<T> action, T actionArgument) args)
             {
-                return player.Client.Account.PrivLevel == (uint) ePrivLevel.Player;
+                return (ePrivLevel) player.Client.Account.PrivLevel == ePrivLevel.Player && args.action?.Invoke(player, args.actionArgument) != false;
             }
         }
 
         public static List<GamePlayer> GetGmPlayers()
         {
-            return GetPlayers<object>(Predicate, default);
+            return GetGmPlayers<object>(null, default);
+        }
 
-            static bool Predicate(GamePlayer player, object unused)
+        public static List<GamePlayer> GetGmPlayers<T>(CheckPlayerAction<T> action)
+        {
+            return GetGmPlayers(action, default);
+        }
+
+        public static List<GamePlayer> GetGmPlayers<T>(CheckPlayerAction<T> action, T actionArgument)
+        {
+            return GetPlayers(Predicate, (action, actionArgument));
+
+            static bool Predicate(GamePlayer player, (CheckPlayerAction<T> action, T actionArgument) args)
             {
-                return player.Client.Account.PrivLevel > (uint) ePrivLevel.Player;
+                return (ePrivLevel) player.Client.Account.PrivLevel > ePrivLevel.Player && args.action?.Invoke(player, args.actionArgument) != false;
             }
         }
 
@@ -484,16 +518,9 @@ namespace DOL.GS
             }
         }
 
-        public static GameClient GetClientFromId(int id)
+        public static GameClient GetClientBySessionId(int id)
         {
-            if (--id < 0)
-                return null;
-
-            using (_lock)
-            {
-                _lock.EnterReadLock();
-                return id < _clients.Count ? _clients[id] : null;
-            }
+            return id < 1 || id >= _clientsBySessionId.Length ? null : _clientsBySessionId[id];
         }
 
         public static GameClient GetClientFromAccount(DbAccount account)
@@ -522,7 +549,7 @@ namespace DOL.GS
 
             static bool Predicate(GameClient client, GameClient otherClient)
             {
-                return client.Account != null && client.Account.PrivLevel <= (uint) ePrivLevel.Player && client.TcpEndpointAddress.Equals(otherClient.TcpEndpointAddress) && client != otherClient;
+                return client.Account != null && (ePrivLevel) client.Account.PrivLevel <= ePrivLevel.Player && client.TcpEndpointAddress.Equals(otherClient.TcpEndpointAddress) && client != otherClient;
             }
         }
 
@@ -536,7 +563,7 @@ namespace DOL.GS
 
                 Parallel.ForEach(_clients, client =>
                 {
-                    if (client?.EntityManagerId.IsSet != true)
+                    if (client?.ServiceObjectId.IsSet != true)
                         return;
 
                     client.SavePlayer();
@@ -551,16 +578,16 @@ namespace DOL.GS
         {
             if (player.NpcUpdateCache.TryGetValue(npc, out CachedNpcValues cachedNpcValues))
             {
-                cachedNpcValues.Time = GameLoop.GameLoopTime;
-                cachedNpcValues.HealthPercent = npc.HealthPercent;
+                cachedNpcValues.LastUpdateTime = GameLoop.GameLoopTime;
+                cachedNpcValues.HealthPercent =  npc.HealthPercent;
             }
             else
-                player.NpcUpdateCache[npc] = new CachedNpcValues(GameLoop.GameLoopTime, npc.HealthPercent);
+                player.NpcUpdateCache[npc] = new(GameLoop.GameLoopTime, npc.HealthPercent);
         }
 
         private static void AddItemToPlayerCache(GamePlayer player, GameStaticItem item)
         {
-            player.ItemUpdateCache[item] = (GameLoop.GameLoopTime, false);
+            player.ItemUpdateCache[item] = new(GameLoop.GameLoopTime, false);
         }
 
         private static void AddDoorToPlayerCache(GamePlayer player, GameDoorBase door)
@@ -766,9 +793,9 @@ namespace DOL.GS
 
                 if (!npcUpdateCache.TryGetValue(npcInRange, out CachedNpcValues cachedNpcValues))
                     CreateNpcForPlayerInternal(player, npcInRange);
-                else if (ServiceUtils.ShouldTick(cachedNpcValues.Time + Properties.WORLD_NPC_UPDATE_INTERVAL))
+                else if (ServiceUtils.ShouldTick(cachedNpcValues.LastUpdateTime + Properties.WORLD_NPC_UPDATE_INTERVAL))
                     UpdateObjectForPlayerInternal(player, npcInRange, false);
-                else if (ServiceUtils.ShouldTick(cachedNpcValues.Time + 250))
+                else if (ServiceUtils.ShouldTick(cachedNpcValues.LastUpdateTime + 250))
                 {
                     // `GameNPC.HealthPercent` is a bit of an expensive call. Do it last.
                     if (npcInRange == targetObject)
@@ -805,7 +832,7 @@ namespace DOL.GS
             // If the client forgets about the object at <`VISIBILITY_DISTANCE` but >`STATIC_OBJECT_UPDATE_MIN_DISTANCE`, then it will take up to `WORLD_OBJECT_UPDATE_INTERVAL` for it to reappear.
             // We assume the client cannot forget about the object when <`STATIC_OBJECT_UPDATE_MIN_DISTANCE`. If it does, the object won't reappear.
 
-            ConcurrentDictionary<GameStaticItem, (long, bool)> itemUpdateCache = player.ItemUpdateCache;
+            ConcurrentDictionary<GameStaticItem, CachedItemValues> itemUpdateCache = player.ItemUpdateCache;
 
             foreach (var itemInCache in itemUpdateCache)
             {
@@ -814,7 +841,7 @@ namespace DOL.GS
                 if (!item.IsWithinRadius(player, WorldMgr.VISIBILITY_DISTANCE) || item.ObjectState is not GameObject.eObjectState.Active || !item.IsVisibleTo(player))
                     itemUpdateCache.Remove(item, out _);
                 else if (!item.IsWithinRadius(player, STATIC_OBJECT_UPDATE_MIN_DISTANCE))
-                    itemUpdateCache[item] = (itemUpdateCache[item].Item1, true);
+                    itemUpdateCache[item].AllowFurtherUpdate = true;
             }
 
             List<GameStaticItem> itemsInRange = player.GetObjectsInRadius<GameStaticItem>(eGameObjectType.ITEM, WorldMgr.VISIBILITY_DISTANCE);
@@ -824,8 +851,8 @@ namespace DOL.GS
                 if (itemInRange.ObjectState is not GameObject.eObjectState.Active || !itemInRange.IsVisibleTo(player))
                     continue;
 
-                if (!itemUpdateCache.TryGetValue(itemInRange, out (long lastUpdate, bool allowFurtherUpdates) value) ||
-                    (value.allowFurtherUpdates && ServiceUtils.ShouldTick(value.lastUpdate + Properties.WORLD_OBJECT_UPDATE_INTERVAL)))
+                if (!itemUpdateCache.TryGetValue(itemInRange, out CachedItemValues cachedItemValues) ||
+                    (cachedItemValues.AllowFurtherUpdate && ServiceUtils.ShouldTick(cachedItemValues.LastUpdateTime + Properties.WORLD_OBJECT_UPDATE_INTERVAL)))
                 {
                     CreateObjectForPlayerInternal(player, itemInRange);
                 }
@@ -894,7 +921,6 @@ namespace DOL.GS
             }
         }
 
-        // Arguments are used to allow the use of more performant static delegates (avoids closures completely).
         public delegate bool CheckPlayerAction<T>(GamePlayer player, T argument);
         public delegate bool CheckClientAction<T>(GameClient client, T argument);
 
@@ -908,13 +934,25 @@ namespace DOL.GS
 
         public class CachedNpcValues
         {
-            public long Time { get; set; }
+            public long LastUpdateTime { get; set; }
             public byte HealthPercent { get; set; }
 
             public CachedNpcValues(long time, byte healthPercent)
             {
-                Time = time;
+                LastUpdateTime = time;
                 HealthPercent = healthPercent;
+            }
+        }
+
+        public class CachedItemValues
+        {
+            public long LastUpdateTime { get; set; }
+            public bool AllowFurtherUpdate { get; set; }
+
+            public CachedItemValues(long lastUpdate, bool allowFurtherUpdate)
+            {
+                LastUpdateTime = lastUpdate;
+                AllowFurtherUpdate = allowFurtherUpdate;
             }
         }
     }

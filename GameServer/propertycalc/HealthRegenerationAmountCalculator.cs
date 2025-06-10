@@ -30,12 +30,12 @@ namespace DOL.GS.PropertyCalc
 
             // [BT] Regen rates increased from 1.65.
             double regen = 5 + living.LevelToUse * 0.5;
-            int debuff = living.SpecBuffBonusCategory[(int) property];
+            int debuff = living.SpecBuffBonusCategory[property];
 
             if (debuff < 0)
                 debuff = -debuff;
 
-            regen += living.BaseBuffBonusCategory[(int) property] + living.AbilityBonus[(int) property] + living.ItemBonus[(int)property] - debuff;
+            regen += living.BaseBuffBonusCategory[property] + living.AbilityBonus[property] + living.ItemBonus[property] - debuff;
 
             if (living is GameNPC npc)
             {

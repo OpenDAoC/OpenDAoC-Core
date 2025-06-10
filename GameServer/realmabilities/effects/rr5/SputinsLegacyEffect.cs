@@ -35,7 +35,7 @@ namespace DOL.GS.Effects
 
 		public SputinsLegacyEffect(ECSGameEffectInitParams initParams) : base(initParams)
 		{
-			EffectService.RequestStartEffect(this);
+			Start();
 
 		}
 		public override void OnStartEffect()
@@ -74,7 +74,7 @@ namespace DOL.GS.Effects
 		{
 			AllowWhileDead = true;
 			EffectType = eEffect.SputinsLegacyRezz;
-			EffectService.RequestStartEffect(this);
+			Start();
 		}
 		public override void OnStartEffect()
 		{
@@ -118,7 +118,7 @@ namespace DOL.GS.Effects
 			OwnerPlayer.Out.SendStatusUpdate();
 			OwnerPlayer.Out.SendMessage($"You have been resurrected by Sputin's Legacy!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			OwnerPlayer.Notify(GamePlayerEvent.Revive, OwnerPlayer);
-			EffectService.RequestCancelEffect(this);
+			Stop();
 		}
 	}
 }

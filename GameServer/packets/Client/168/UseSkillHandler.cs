@@ -18,13 +18,20 @@ namespace DOL.GS.PacketHandler.Client.v168
 
         public void HandlePacket(GameClient client, GSPacketIn packet)
         {
+            if (client.Player.ObjectState is not GameObject.eObjectState.Active || client.ClientState is not GameClient.eClientState.Playing)
+                return;
+
             if (client.Version >= GameClient.eClientVersion.Version1124)
             {
-                client.Player.X = (int)packet.ReadFloatLowEndian();
-                client.Player.Y = (int)packet.ReadFloatLowEndian();
-                client.Player.Z = (int)packet.ReadFloatLowEndian();
-                client.Player.CurrentSpeed = (short)packet.ReadFloatLowEndian();
-                client.Player.Heading = packet.ReadShort();
+                if (client.Player.IsPositionUpdateFromPacketAllowed())
+                {
+                    client.Player.X = (int)packet.ReadFloatLowEndian();
+                    client.Player.Y = (int)packet.ReadFloatLowEndian();
+                    client.Player.Z = (int)packet.ReadFloatLowEndian();
+                    client.Player.CurrentSpeed = (short)packet.ReadFloatLowEndian();
+                    client.Player.Heading = packet.ReadShort();
+                    client.Player.OnPositionUpdateFromPacket();
+                }
             }
 
             int flagSpeedData = packet.ReadShort();
@@ -94,12 +101,16 @@ namespace DOL.GS.PacketHandler.Client.v168
                 if (sk is Spell spell && spell.IsPulsing && player.ActivePulseSpells.ContainsKey(spell.SpellType))
                 {
                     ECSPulseEffect effect = EffectListService.GetPulseEffectOnTarget(player, spell);
-                    EffectService.RequestCancelConcEffect(effect);
 
-                    if (spell.InstrumentRequirement == 0)
-                        player.Out.SendMessage("You cancel your effect.", eChatType.CT_Spell, eChatLoc.CL_SystemWindow);
-                    else
-                        player.Out.SendMessage("You stop playing your song.", eChatType.CT_Spell, eChatLoc.CL_SystemWindow);
+                    if (effect != null)
+                    {
+                        effect.Stop();
+
+                        if (spell.InstrumentRequirement == 0)
+                            player.Out.SendMessage("You cancel your effect.", eChatType.CT_Spell, eChatLoc.CL_SystemWindow);
+                        else
+                            player.Out.SendMessage("You stop playing your song.", eChatType.CT_Spell, eChatLoc.CL_SystemWindow);
+                    }
                 }
                 else
                     player.Out.SendMessage(string.Format("You must wait {0} seconds to use this ability!", reuseTime / 1000 + 1), eChatType.CT_System, eChatLoc.CL_SystemWindow);

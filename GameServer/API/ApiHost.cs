@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Dynamic;
 using System.IdentityModel.Tokens.Jwt;
@@ -11,6 +11,8 @@ using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 using BlackthornLauncher;
 using DOL.Database;
+using DOL.GS.API.RateLimiting;
+using DOL.GS.Metrics.Meters;
 using DOL.GS.PacketHandler.Client.v168;
 using DOL.GS.SalvageCalc;
 using DOL.GS.ServerProperties;
@@ -87,6 +89,33 @@ namespace DOL.GS.API
             var webRoot = Path.Combine(contentRoot, "wwwroot", "docs");
 
             builder.Services.AddSpaStaticFiles(configuration => { configuration.RootPath = webRoot; });
+            
+            // Configure rate limiting
+            builder.Services.AddRateLimiting(options =>
+            {
+                // Default limits: 60 requests per minute
+                options.DefaultLimit = 10;
+                options.DefaultTimeWindowSeconds = 60;
+                
+                // Exclude certain paths from rate limiting
+                options.ExcludedPaths.Add("/stats");
+                options.ExcludedPaths.Add("/realm");
+                options.ExcludedPaths.Add("/guild");
+                options.ExcludedPaths.Add("/admin");
+                options.ExcludedPaths.Add("/map/request-dynamic");
+
+                // Configure endpoint-specific limits
+                options.EndpointLimits["/market"] = new EndpointRateLimit(30, 60); // 30 requests per minute
+                options.EndpointLimits["/searchmarket"] = new EndpointRateLimit(10, 30); // 10 requests per 30 seconds
+                options.EndpointLimits["/delveItem"] = new EndpointRateLimit(20, 30); // 20 requests per 30 seconds
+                options.EndpointLimits["/backpackItems"] = new EndpointRateLimit(20, 30); // 20 requests per 30 seconds
+                options.EndpointLimits["/player-info"] = new EndpointRateLimit(30, 60); // 30 requests per minute
+                options.EndpointLimits["/enhance"] = new EndpointRateLimit(10, 30); // 10 requests per 30 seconds
+                options.EndpointLimits["/craft"] = new EndpointRateLimit(20, 60); // 20 requests per minute
+                options.EndpointLimits["/quests"] = new EndpointRateLimit(20, 60); // 20 requests per minute
+                options.EndpointLimits["/map"] = new EndpointRateLimit(10, 30); // 10 requests per 30 seconds
+                options.EndpointLimits["/mail"] = new EndpointRateLimit(20, 60); // 20 requests per minute
+            });
 
             var api = builder.Build();
             var _player = new Player();
@@ -101,6 +130,13 @@ namespace DOL.GS.API
             #region API Docs
 
             api.UseCors("AllowAll");
+            
+            // Add API metrics middleware to measure response times
+            api.Use(ApiResponseMeterProvider.MeasureApiResponseTime());
+            
+            // Add rate limiting middleware
+            api.UseRateLimiting();
+            
             api.UseStaticFiles();
 
             api.UseStaticFiles(new StaticFileOptions()
@@ -119,176 +155,15 @@ namespace DOL.GS.API
 
             api.Map("/", async c => { c.Response.Redirect("/docs"); });
 
+            // Load and register all API routes using the attribute-based system
+            APIRouteMgr.LoadAPIRoutes();
+            APIRouteMgr.RegisterRoutes(api);
+            
+            if (log.IsInfoEnabled)
+                log.Info("API routes registered successfully");
+
             #endregion
-
-            api.MapPost("/login", async c =>
-            {
-                using var reader = new StreamReader(c.Request.Body);
-                var body = await reader.ReadToEndAsync();
-
-                // As well as a bound model
-                dynamic request = JsonConvert.DeserializeObject<ExpandoObject>(body);
-                string username = request.username;
-                username = username.ToLower();
-                string password = request.password;
-                string version = "";
-
-
-                bool creatingCharacter = false;
-                try
-                {
-                    version = request.version;
-                    creatingCharacter = request.creatingCharacter;
-
-                }
-                catch (Exception e)
-                {
-
-                }
-
-                const int MINIMUM_VERSION = 45;
-                Console.WriteLine($"creatingCharacter: {creatingCharacter}");
-                if (string.IsNullOrEmpty(version))
-                {
-                    version = "0.0.0";
-                }
-                //0.3.8
-                //38
-
-
-                //1.2.3
-                //123
-
-                int numberVersion = int.Parse(version.Replace("0.", "").Replace(".", ""));
-                if (numberVersion < MINIMUM_VERSION)
-                {
-                    await c.Response.WriteAsJsonAsync(new
-                    {
-                        success = false,
-                        error = $"You need the latest launcher, download it at https://blackthorn-daoc.com/launcher"
-                    });
-                    return;
-                }
-                 
-                if (string.IsNullOrEmpty(username) || string.IsNullOrEmpty(password))
-                {
-                    log.Info($"API Login Attempt - invalid fields {username}");
-                    await c.Response.WriteAsJsonAsync(new
-                    {
-                        success = false,
-                        error = "Enter a username & password",
-                    });
-                    return;
-
-                }
-                if (password.Length > 20)
-                {
-                    log.Info($"API Login Attempt - password too long");
-                    await c.Response.WriteAsJsonAsync(new
-                    {
-                        success = false,
-                        error = "Your password is too long for the game to handle!",
-                    });
-                    return;
-                }
-                List<char> invalidCharacters = new List<char>()
-                {
-                    '@', '~', '%'
-                };
-                char invalidPasswordChar = password.ToCharArray().Where(a => invalidCharacters.Contains(a)).FirstOrDefault();
-                if (invalidPasswordChar != default(char))
-                {
-                    log.Info($"API Login Attempt - invalid character {invalidPasswordChar}");
-                    await c.Response.WriteAsJsonAsync(new
-                    {
-                        success = false,
-                        error = $"Your password contains an invalid character '{invalidPasswordChar}'"
-                    });
-                    return;
-                }
-                log.Info($"API Login Attempt from {username}");
-                System.Diagnostics.Debug.WriteLine($"{request.username} logged in with password {request.password}");
-
-                var token = JwtBuilder.Create()
-                     .WithAlgorithm(algorithm)
-                     .AddClaim("exp", DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeSeconds())
-                     .AddClaim("account", username)
-                     .AddClaim("version", version)
-                     .Encode();
-
-                Launcher.UpdateAccountVersion(username, version);
-
-                BlackthornWebSocket.AccountTokens.AddOrUpdate(username.ToLower(), token, (key, oldValue) => token);
-
-                Random rand = new Random();
-                int number = rand.Next(1000, 9999);
-
-                BTCache.Set($"{username.ToLower()}_otp", () => number.ToString(), 60);
-
-                DbAccount playerAccount = GameServer.Database.FindObjectByKey<DbAccount>(username);
-                if (playerAccount == null)
-                {
-                    log.Info($"API Login Attempt - New account {username}");
-                    await c.Response.WriteAsJsonAsync(new {
-                        success = true,
-                        newAcccount = true,
-                        token
-                    });
-                    return;
-                }
-                else if (!LoginRequestHandler.CryptPassword(password).Equals(playerAccount.Password))
-                {
-                    log.Info($"API Login Attempt - Invalid password {username}");
-                    await c.Response.WriteAsJsonAsync(new
-                    {
-                        success = false,
-                        error = "Your password is incorrect",
-                    });
-                    return;
-                }
-
-                DbCoreCharacter charCreationCharacter = null;
-                if (creatingCharacter)
-                {
-                    Console.WriteLine("Creatnig fake character");
-                    charCreationCharacter = new DbCoreCharacter()
-                    {
-                        Name = $"{System.Guid.NewGuid().ToString().Replace("-", "").Substring(0, 10)}",
-                        AccountName = playerAccount.Name,
-                        Realm = 1,
-                        Race = (int)eRace.Briton,
-                        CreationModel = 32,
-                        CurrentModel = 32,
-                        MaxSpeed =  0,
-                        Dirty = true,
-                        Level= 1,
-                        AccountSlot = 100,
-                        Gender = (int)eGender.Male,
-                        CreationDate = DateTime.UtcNow,
-                        Region = 1,
-                        Xpos = 566021,
-                        Ypos = 512041,
-                        Zpos = 2337,
-                    };
-                    charCreationCharacter.AccountSlot = 0 + charCreationCharacter.Realm * 100;
-                    Console.WriteLine(" ");
-                    Console.WriteLine($"name: {charCreationCharacter.Name}");
-                    Console.WriteLine(" ");
-                    Console.WriteLine(" ");
-                    Console.WriteLine(" ");
-                    GameServer.Database.AddObject(charCreationCharacter);
-                }
-               
-   
-                await c.Response.WriteAsJsonAsync(new
-                {
-                    success = true,
-                    token,
-                    createdCharacter = charCreationCharacter?.Name,
-                    createdCharacterRealm = charCreationCharacter?.Realm,
-                    otp = number
-                });
-            });
+             
             api.MapPost("/searchmarket", async c =>
             {
                 using var reader = new StreamReader(c.Request.Body);
@@ -439,19 +314,17 @@ namespace DOL.GS.API
             api.MapPost("/enhance/preview", async c => await EnhancePreview.Handle(c));
             api.MapPost("/enhance/complete", async c => await EnhanceComplete.Handle(c));
 
+            api.MapPost("/craft/recipes", async c => await GetRecipes.Handle(c));
 
+            api.MapPost("/map/request-dynamic", async c => await RequestDynamicMapPositions.Handle(c));
+   
             api.MapGet("/quests/get", async c => await GetQuests.Handle(c));
             api.MapPost("/quests/finish", async c => await FinishQuest.Handle(c));
             api.MapPost("/quests/abandon", async c => await AbandonQuest.Handle(c));
             api.MapPost("/quests/share", async c => await ShareQuest.Handle(c));
-
-            api.MapPost("/craft/recipes", async c => await GetRecipes.Handle(c));
-
-
-            api.MapGet("/realmhonor/all-skills", async c => await GetAllSKills.Handle(c));
-            api.MapGet("/realmhonor/player-skills", async c => await PlayerSkills.Handle(c));
-            api.MapPost("/realmhonor/purchase-skill", async c => await PurchaseSkill.Handle(c));
-
+            
+            api.MapGet("/player/entity-influences", async c => await EntityInfluence.Handle(c));
+             
             api.MapGet("/player/{name}/gold-sources", async c =>
             {
 
@@ -681,6 +554,19 @@ namespace DOL.GS.API
             api.MapGet("/admin/zoneitems", async c => await ZoneItems.Handle(c));
             api.MapPost("/admin/giveitem", async c => await AdminGiveItem.Handle(c));
 
+
+            api.MapGet("/bugs/{bugId}", async c => await GetBug.Handle(c));
+            api.MapGet("/bugs/user", async c => await GetUserBugs.Handle(c));
+            api.MapPost("/bugs/report", async c => await ReportBug.Handle(c));
+            api.MapPost("/bugs/find-related", async c => await FindRelated.Handle(c));
+            api.MapPost("/bugs/recreate-collection", async c => await RecreateCollection.Handle(c));
+            api.MapPost("/bugs/{ticketId}/vote", async c => await VoteOnTicket.Handle(c));
+            api.MapPost("/bugs/{ticketId}/comment", async c => await CommentOnTicket.Handle(c));
+            api.MapPost("/bugs/{bugId}/edit", async c => await EditBug.Handle(c));
+            
+            // Discord webhook endpoint for thread messages
+            // Discord webhook endpoint removed - now using Discord Gateway API instead
+            
             api.MapGet("/admin/gameloop", async c =>
             {
                 await c.Response.WriteAsJsonAsync(new
@@ -868,9 +754,69 @@ namespace DOL.GS.API
             
             api.MapGet("/utils/discordrequired", async c =>
                 await c.Response.WriteAsync(_utils.IsDiscordRequired()));
+            
+            // Test endpoint for API metrics
+            api.MapGet("/metrics/test", async c =>
+            {
+                // Simulate some processing time
+                int delay = 0;
+                if (c.Request.Query.TryGetValue("delay", out var delayValue) && int.TryParse(delayValue, out delay))
+                {
+                    // Allow simulating different response times
+                    await Task.Delay(delay);
+                }
+                
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = true,
+                    message = "API metrics test endpoint",
+                    timestamp = DateTime.UtcNow,
+                    delay = delay
+                });
+            });
+            
+            // Endpoint to view rate limiting metrics
+            api.MapGet("/admin/rate-limit-metrics", async c =>
+            {
+                string password = c.Request.Query["password"];
+                if (!_passwordVerification.VerifyAPIPassword(password))
+                {
+                    await c.Response.WriteAsJsonAsync(new
+                    {
+                        success = false,
+                        error = "Unauthorized"
+                    });
+                    return;
+                }
+                
+                var metrics = ApiRateLimitMeter.GetAllMetrics();
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = true,
+                    metrics = metrics.Values
+                });
+            });
             #endregion
             
 
+            // Create middleware to route all requests through the gameloop
+            api.Use(async (context, next) => {
+                // Skip static files and documentation
+                if (context.Request.Path.StartsWithSegments("/docs") || 
+                    context.Request.Path == "/" ||
+                    context.Request.Path == "")
+                {
+                    await next();
+                    return;
+                }
+                
+                // Process the request through the gameloop
+                await ApiService.EnqueueRequest(context, async (ctx) => {
+                    await next();
+                });
+            });
+            
+            // Start the API server
             api.Run();
         } 
         public class DelveItemDto
