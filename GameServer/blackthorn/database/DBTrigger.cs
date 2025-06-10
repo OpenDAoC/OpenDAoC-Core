@@ -78,6 +78,13 @@ namespace DOL.Database
             get;
             set;
         }
+
+        [DataElement(AllowDbNull = true)]
+        public int Chance
+        {
+            get;
+            set;
+        } = 0;
         [ScriptLoadedEvent]
         public static void OnScriptCompiled(DOLEvent e, object sender, EventArgs args)
         {

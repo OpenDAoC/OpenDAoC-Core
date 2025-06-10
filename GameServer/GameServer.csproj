@@ -78,6 +78,7 @@
         <Content Include="API\docs\swagger-ui.js" />
     </ItemGroup>
     <ItemGroup>
+      <Folder Include="blackthorn\areas\" />
       <Folder Include="blackthorn\triggers\results\" />
     </ItemGroup>
     <Target Name="CopyFiles" AfterTargets="AfterBuild">

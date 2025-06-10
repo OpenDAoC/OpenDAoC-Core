@@ -24,7 +24,7 @@ namespace DOL.GS.API.Routes
             set;
         }
          
-        public virtual async Task HandleRequest(HttpContext c)
+        public virtual async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
         {
             Player = await GetPlayer(c);
             if (Player == null)

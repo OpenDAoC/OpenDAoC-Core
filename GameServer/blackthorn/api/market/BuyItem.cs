@@ -5,16 +5,19 @@ using System.Reflection;
 using System.Threading.Tasks;
 using BlackthornLauncher;
 using DOL.Database;
+using DOL.GS.API;
+using DOL.GS.API.Routes;
 using log4net;
 using Microsoft.AspNetCore.Http;
 using Newtonsoft.Json;
 
 namespace DOL.GS
 {
-    public class BuyItem
+    [APIRoute(APIMethod.POST, "/market/buy", "Buy from market", runOnGameLoop: true)]
+    public class BuyItem : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
-        public static async Task Handle(HttpContext c)
+        public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
         {
             using var reader = new StreamReader(c.Request.Body);
             var body = await reader.ReadToEndAsync();

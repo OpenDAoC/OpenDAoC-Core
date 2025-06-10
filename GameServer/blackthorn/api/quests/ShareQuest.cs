@@ -1,23 +1,25 @@
-﻿using System.IO;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using BlackthornLauncher;
 using DOL.Database;
+using DOL.GS.API;
+using DOL.GS.API.Routes;
+using DOL.GS.Quests;
 using log4net;
 using Microsoft.AspNetCore.Http;
 using Newtonsoft.Json;
-using DOL.GS.API;
-using DOL.GS.Quests;
 
 namespace DOL.GS
 {
-    public class ShareQuest
+    [APIRoute(APIMethod.POST, "/quests/share", "Share a quest with another player", runOnGameLoop: true)]
+    public class ShareQuest : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
-        public static async Task Handle(HttpContext c)
+        public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
         {
             using var reader = new StreamReader(c.Request.Body);
             var body = await reader.ReadToEndAsync();

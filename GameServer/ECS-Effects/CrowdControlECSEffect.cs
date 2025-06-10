@@ -24,13 +24,14 @@ namespace DOL.GS
 
         protected bool OnHardCCStart()
         {
-            if (Owner.effectListComponent.GetAllEffects().FirstOrDefault(x => x.GetType() == typeof(SpeedOfSoundECSEffect)) != null) return false;
+            if (Owner.effectListComponent.GetEffects().FirstOrDefault(x => x.GetType() == typeof(SpeedOfSoundECSEffect)) != null) return false;
             Owner.attackComponent.StopAttack();
             Owner.StopCurrentSpellcast();
             Owner.DisableTurning(true);
             if (Owner is GameNPC npc)
                 npc.StopMoving();
-            UpdatePlayerStatus();
+            if(Owner.effectListComponent.GetEffects().FirstOrDefault(x => x.GetType() == typeof(SpeedOfSoundECSEffect)) == null)
+                UpdatePlayerStatus();
             return true;
         }
 
@@ -104,7 +105,7 @@ namespace DOL.GS
     }
 
     // [BT] Semi-adaptive Stun immunity:
-    // Minimum melee stun immunity is 30 seconds. 7, 8, 9 and 10s stun immunities have 6x adaptive scaling. ÅÀ 7s stun = 42s immunity, 8s stun = 48s immunity, 9s stun = 54s immunity, 10s stun = 60s immunity
+    // Minimum melee stun immunity is 30 seconds. 7, 8, 9 and 10s stun immunities have 6x adaptive scaling. ÔøΩÔøΩ 7s stun = 42s immunity, 8s stun = 48s immunity, 9s stun = 54s immunity, 10s stun = 60s immunity
     public class MeleeStunECSGameEffect : StunECSGameEffect
     {
         public MeleeStunECSGameEffect(ECSGameEffectInitParams initParams) : base(initParams)

@@ -9,6 +9,7 @@ using DOL.Events;
 using DOL.GS.PacketHandler;
 using DOL.Language;
 using static DOL.GS.GameObject;
+using Blackthorn.GS;
 
 namespace DOL.GS
 {
@@ -707,6 +708,12 @@ namespace DOL.GS
 
 			if (!GiveItemToRandomEligibleMember(eligibleMembers, item.Item, out GamePlayer eligibleMember))
 				return TryPickUpResult.FAILED;
+
+			// Only trigger for items that came from mobs
+			if (eligibleMember is BTPlayer btPlayer && !string.IsNullOrEmpty(item.Item.Creator) && !item.Item.IsCrafted)
+			{
+				btPlayer.OnDoAction(EPlayerAction.LootItem, new LootItemEventArgs(item.Item));
+			}
 
 			Message.SystemToOthers(source, LanguageMgr.GetTranslation(source.Client.Account.Language, "GamePlayer.PickupObject.GroupMemberPicksUp", Name, item.Item.GetName(1, false)), eChatType.CT_System);
 			SendMessageToGroupMembers(LanguageMgr.GetTranslation(source.Client.Account.Language, "GamePlayer.PickupObject.Autosplit", item.Item.GetName(1, true), eligibleMember.Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);

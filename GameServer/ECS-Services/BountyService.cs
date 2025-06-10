@@ -15,7 +15,7 @@ namespace DOL.GS
             GameLoop.CurrentServiceTick = SERVICE_NAME;
             Diagnostics.StartPerfCounter(SERVICE_NAME);
 
-            if (ServiceUtils.ShouldTickAdjust(ref _nextUpdate))
+            if (ServiceUtils.ShouldTick(_nextUpdate))
             {
                 _nextUpdate += _updateInterval;
                 BountyManager.CheckExpiringBounty();

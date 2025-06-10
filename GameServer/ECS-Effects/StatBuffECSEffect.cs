@@ -10,6 +10,9 @@ namespace DOL.GS
         {
             base.OnStartEffect();
 
+            //if (OwnerPlayer != null && GamePlayer.SelfBuffChargeIDs.Contains(SpellHandler.Spell.ID))
+           //     OwnerPlayer.ActiveBuffCharges++;
+
             if (EffectType is eEffect.MovementSpeedBuff)
             {
                 if (!Owner.IsStealthed)
@@ -43,6 +46,9 @@ namespace DOL.GS
         public override void OnStopEffect()
         {
             base.OnStopEffect();
+
+            //if (OwnerPlayer != null && GamePlayer.SelfBuffChargeIDs.Contains(SpellHandler.Spell.ID))
+            //    OwnerPlayer.ActiveBuffCharges--;
 
             if (EffectType is eEffect.MovementSpeedBuff)
             {

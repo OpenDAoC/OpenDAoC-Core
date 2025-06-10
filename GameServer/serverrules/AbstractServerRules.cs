@@ -413,6 +413,28 @@ namespace DOL.GS.ServerRules
                 }
             }
 
+            if (attacker is BattleGuardianNPC)
+            {
+                if (defender is GamePlayer)
+                    return false; //cant attack players
+
+                if (defender is GameNPC)
+                    return true; //can attack gamenpcs
+            }
+            if (defender is BattleGuardianNPC)
+            {
+                if (attacker is GamePlayer)
+                    return false; //cant attack players
+
+                if (attacker is GameNPC)
+                    return true; //can attack gamenpcs
+            }
+            if (attacker is BattleGuardianNPC && defender is GameNPC)
+            {
+                return true;
+            }
+
+
             // GMs can't be attacked
             if (playerDefender != null && playerDefender.Client.Account.PrivLevel > 1)
                 return false;
@@ -1705,7 +1727,14 @@ namespace DOL.GS.ServerRules
                     item.AddOwner(itemOwner.Owner);
 
                     if (item.TryAutoPickUp(itemOwner.Owner))
+                    {
+                        // Trigger LootItem action for auto-picked up items from mobs
+                        if (itemOwner.Owner is GamePlayer player && player is BTPlayer btPlayer)
+                        {
+                            btPlayer.OnDoAction(EPlayerAction.LootItem, new LootItemEventArgs(inventoryItem));
+                        }
                         return item;
+                    }
                 }
                 return item;
             }

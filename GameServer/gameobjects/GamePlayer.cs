@@ -30,6 +30,7 @@ using DOL.GS.Styles;
 using DOL.GS.Utils;
 using DOL.Language;
 using JNogueira.Discord.Webhook.Client;
+using Blackthorn.GS;
 
 namespace DOL.GS
 {
@@ -1103,7 +1104,7 @@ namespace DOL.GS
             try
             {
                 EffectService.SaveAllEffects(this);
-                CancelAllConcentrationEffects(false);
+                CancelAllConcentrationEffects();
                 EffectList.CancelAll();
             }
             catch (Exception e)
@@ -8628,6 +8629,7 @@ namespace DOL.GS
             RefreshItemBonuses();
             LastPositionUpdatePacketReceivedTime = GameLoop.GameLoopTime;
             LastPlayerActivityTime = GameLoop.GameLoopTime;
+            ClientService.OnPlayerJoin(this);
             return true;
         }
 
@@ -8666,6 +8668,7 @@ namespace DOL.GS
             AutoGroupService.DequeuePlayer(this);
 
             Duel?.Stop();
+            ClientService.OnPlayerLeave(this);
             return true;
         }
 
@@ -9141,18 +9144,11 @@ namespace DOL.GS
             set
             {
                 base.Heading = value;
-                if (DBCharacter != null) DBCharacter.Direction = value;
 
-                if (attackComponent.AttackState && ActiveWeaponSlot != eActiveWeaponSlot.Distance)
-                {
-                    AttackData ad = attackComponent.attackAction.LastAttackData;
+                if (DBCharacter != null)
+                    DBCharacter.Direction = value;
 
-                    if (ad != null && ad.IsMeleeAttack && (ad.AttackResult == eAttackResult.TargetNotVisible || ad.AttackResult == eAttackResult.OutOfRange))
-                    {
-                        if (ad.Target != null && IsObjectInFront(ad.Target, 120) && IsWithinRadius(ad.Target, attackComponent.AttackRange))
-                            attackComponent.attackAction.OnEnterMeleeRange();
-                    }
-                }
+                attackComponent.attackAction.OnHeadingUpdate();
             }
         }
 
@@ -9517,7 +9513,7 @@ namespace DOL.GS
                     if (ad != null && ad.IsMeleeAttack && (ad.AttackResult == eAttackResult.TargetNotVisible || ad.AttackResult == eAttackResult.OutOfRange))
                     {
                         if (ad.Target != null && IsObjectInFront(ad.Target, 120) && IsWithinRadius(ad.Target, attackComponent.AttackRange))
-                            attackComponent.attackAction.OnEnterMeleeRange();
+                            attackComponent.attackAction.OnHeadingUpdate();
                     }
                 }
             }
@@ -9908,11 +9904,11 @@ namespace DOL.GS
             _statsSenderOnEquipmentChange ??= new(this, OnStatsSendCompletionAfterEquipmentChange);
         }
 
-        public int ActiveMainBuffCharges => effectListComponent.Effects.Values.SelectMany(e => e).OfType<ECSGameSpellEffect>().Count(e => StatBuffChargeIDs.Contains(e.SpellHandler.Spell.ID)) 
-                                            + (effectListComponent.Effects.Values.SelectMany(e => e).OfType<ECSGameSpellEffect>().Any(e => SubsistenceSpellIds.Contains(e.SpellHandler.Spell.ID)) ? 1 : 0); // Subsistence spells count as 1 main buff if any are found
-        public int ActiveSecondaryBuffCharges => effectListComponent.Effects.Values.SelectMany(e => e).OfType<ECSGameSpellEffect>().Count(e => SecondaryBuffChargeIDs.Contains(((ECSGameSpellEffect)e).SpellHandler.Spell.ID));
+        public int ActiveMainBuffCharges => effectListComponent.GetSpellEffects().Select(e => e).Count(e => StatBuffChargeIDs.Contains(e.SpellHandler.Spell.ID)) 
+                                            + (effectListComponent.GetSpellEffects().Select(e => e).Any(e => SubsistenceSpellIds.Contains(e.SpellHandler.Spell.ID)) ? 1 : 0); // Subsistence spells count as 1 main buff if any are found
+        public int ActiveSecondaryBuffCharges => effectListComponent.GetSpellEffects().Select(e => e).Count(e => SecondaryBuffChargeIDs.Contains(((ECSGameSpellEffect)e).SpellHandler.Spell.ID));
 
-        public bool HasSubsistenceActive => (effectListComponent.Effects.Values.SelectMany(e => e).OfType<ECSGameSpellEffect>().Any(e => SubsistenceSpellIds.Contains(e.SpellHandler.Spell.ID)));
+        public bool HasSubsistenceActive => (effectListComponent.GetSpellEffects().Select(e => e).Any(e => SubsistenceSpellIds.Contains(e.SpellHandler.Spell.ID)));
 
         private List<int> m_subsistenceSpellIds;
         
@@ -10023,6 +10019,14 @@ namespace DOL.GS
                 return m_selfBuffIds;
             }
         }
+
+        public static List<int> SelfBuffChargeIDs { get; } =
+            [
+                31133, // Strength/Constitution Charge
+                31132, // Dexterity/Quickness Charge
+                31131, // Acuity Charge
+                31130  // AF Charge
+            ];
 
         private List<int> m_secondaryBuffIds;
         
@@ -10776,6 +10780,12 @@ namespace DOL.GS
             {
                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.PickupObject.BackpackFull"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return TryPickUpResult.FAILED;
+            }
+
+            // Trigger LootItem action for quest system - only for items that came from mobs
+            if (this is BTPlayer btPlayer && !string.IsNullOrEmpty(item.Item.Creator) && !item.Item.IsCrafted)
+            {
+                btPlayer.OnDoAction(EPlayerAction.LootItem, new LootItemEventArgs(item.Item));
             }
 
             string itemName = item.Name;
@@ -12666,7 +12676,7 @@ namespace DOL.GS
             {
                 Console.WriteLine("Tryna auto give quest");
                 QuestRewardChosenEventArgs qargs = args as QuestRewardChosenEventArgs;
-                foreach (DBRewardQuest quest in GameObject.DQRewardCache)
+                foreach (DBRewardQuest quest in GameObject.DataQuestCache)
                 {
                     if (quest.Autocomplete && (quest.ID + DQRewardQ.DQREWARDQ_CLIENTOFFSET) == qargs.QuestID && qargs.CountChosen > 0)
                     {

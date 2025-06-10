@@ -1,22 +1,24 @@
-﻿using System.IO;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using BlackthornLauncher;
 using DOL.Database;
-using log4net;
-using Microsoft.AspNetCore.Http;
-using Newtonsoft.Json;
 using DOL.GS.API;
+using DOL.GS.API.Routes;
 using DOL.GS.Quests;
 using System;
 using Microsoft.CodeAnalysis;
 using Blackthorn.GS;
+using log4net;
+using Microsoft.AspNetCore.Http;
+using Newtonsoft.Json;
 
 namespace DOL.GS
 {
-    public class GetQuests
+    [APIRoute(APIMethod.GET, "/quests/get", "Get player quests", runOnGameLoop: true)]
+    public class GetQuests : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
@@ -236,7 +238,7 @@ namespace DOL.GS
             }
             return availableQuests;
         }
-        public static async Task Handle(HttpContext c)
+        public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
         {
             using var reader = new StreamReader(c.Request.Body);
            

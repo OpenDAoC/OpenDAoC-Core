@@ -64,13 +64,29 @@ namespace DOL.GS
         public string DisabledMessage { get; set; }
         public bool IsDisabled
         {
-            get { return !string.IsNullOrEmpty(DisabledMessage); }
+            get 
+            { 
+                // Check if disabled by message
+                if (!string.IsNullOrEmpty(DisabledMessage))
+                    return true;
+                    
+                // Check if disabled by cooldown
+                if (CooldownExpiresAt > 0 && GameLoop.GameLoopTime < CooldownExpiresAt)
+                    return true;
+                    
+                return false;
+            }
         }
 
         public List<TriggerResult> TriggerResults { get; set; }
 
         //Mostly used for conditionals
         public List<Trigger> Children { get; set; }
+
+        /// <summary>
+        /// The time when the cooldown expires (in GameLoop.GameLoopTime)
+        /// </summary>
+        private long CooldownExpiresAt { get; set; } = 0;
 
         public Trigger(DBTrigger dbtrigger, List<DBTriggerResult> dbresults)
         {
@@ -82,7 +98,7 @@ namespace DOL.GS
         public Func<EventArgs, bool> ActionPredicate = null;
 
         public EPlayerAction PlayerAction { get; set; }
-
+         
         public void Load()
         {
             if (DBTrigger == null)
@@ -138,6 +154,7 @@ namespace DOL.GS
         public bool LoadedPredicate = false;
         public void LoadPredicate()
         {
+            log.Info($"LoadPredicate - {DBTrigger.ObjectId}");
             try
             {
                 if (!string.IsNullOrEmpty(DBTrigger.CustomActionPredicate))
@@ -241,16 +258,11 @@ namespace DOL.GS
                 );
                 return false;
             }
+            log.Info($"TryTrigger - {DBTrigger.ObjectId}");
 
             if (!LoadedPredicate)
             {
                 LoadPredicate();
-            }
-            if (eventArgs is ReceiveItemEventArgs gg)
-            {
-                Console.WriteLine($"GG Id_nb: {gg.Item?.Id_nb}");
-                Console.WriteLine($"GG Target: {gg.Target?.InternalID}");
-
             }
             bool playerPredicateValid =
                 PlayerPredicate == null || PlayerPredicate(player);
@@ -275,6 +287,19 @@ namespace DOL.GS
             //Console.WriteLine($"Do action valid: {actionPredicateValid}");
             if (playerPredicateValid && actionPredicateValid)
             {
+                // Check chance if it's specified
+                if (DBTrigger.Chance > 0)
+                {
+                    if (!Util.Chance(DBTrigger.Chance))
+                    {
+                        if (log.IsDebugEnabled)
+                        {
+                            log.Debug($"Trigger {DBTrigger.ObjectId} failed chance check ({DBTrigger.Chance}%)");
+                        }
+                        return false;
+                    }
+                }
+
                 Console.WriteLine($"-----TryTrigger 3");
                 /*
                 if (PlayerAction == EPlayerAction.GiveItemToNPCAutoDestroy)
@@ -535,7 +560,8 @@ namespace DOL.GS
 
                                 string entityName = triggerResult.DBTriggerResult.Data;
                                 int value = 0;
-                                
+
+                                player.Out.SendMessage($"Giving influence {this.DBTrigger.CustomActionPredicate}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                                 if (!string.IsNullOrEmpty(triggerResult.DBTriggerResult.Data2) && 
                                     int.TryParse(triggerResult.DBTriggerResult.Data2, out value))
                                 {
@@ -674,6 +700,41 @@ namespace DOL.GS
                                 );
                             }
                             break;
+                        case ETriggerResult.CooldownTrigger:
+                            try
+                            {
+                                if (string.IsNullOrEmpty(triggerResult.DBTriggerResult.Data))
+                                {
+                                    log.Error(
+                                        $"[Trigger] {DBTrigger.ObjectId} trigger has no cooldown duration in Data"
+                                    );
+                                    continue;
+                                }
+
+                                int cooldownSeconds = 0;
+                                if (!int.TryParse(triggerResult.DBTriggerResult.Data, out cooldownSeconds))
+                                {
+                                    log.Error(
+                                        $"[Trigger] {DBTrigger.ObjectId} has invalid cooldown duration: {triggerResult.DBTriggerResult.Data}"
+                                    );
+                                    continue;
+                                }
+
+                                // Set the cooldown expiration time
+                                CooldownExpiresAt = GameLoop.GameLoopTime + (cooldownSeconds * 1000);
+                                
+                                if (log.IsDebugEnabled)
+                                {
+                                    log.Debug($"[Trigger] {DBTrigger.ObjectId} set cooldown for {cooldownSeconds} seconds (expires at {CooldownExpiresAt})");
+                                }
+                            }
+                            catch (Exception e)
+                            {
+                                WebhookMessage.LogError(
+                                    $"Something went wrong with CooldownTrigger {triggerResult.DBTriggerResult.Data}: {e.Message}"
+                                );
+                            }
+                            break;
                         default:
                             log.Error($"Unsupported resulttype {triggerResult.ResultType}");
                             break;
@@ -705,6 +766,9 @@ namespace DOL.GS
             else if (eventArgs is InteractWithEventArgs interactArgs)
             {
                 return interactArgs.Target as GameNPC;
+            } else if (eventArgs is DamageEnemyEventArgs damageArgs)
+            {
+                if (damageArgs.Target is GameNPC tN) return tN;
             }
             return null;
         }
@@ -777,5 +841,8 @@ namespace DOL.GS
 
         [StringValue("CustomClass")]
         CustomClass = 13,
+
+        [StringValue("CooldownTrigger")]
+        CooldownTrigger = 14,
     }
 }

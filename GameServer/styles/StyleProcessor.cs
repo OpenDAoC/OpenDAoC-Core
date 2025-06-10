@@ -92,6 +92,7 @@ namespace DOL.GS.Styles
 						{
 							case Style.eOpeningPosition.Back:
 							{
+								// Back Styles. 60 degree since 1.62.
 								if (!(angle > 142 && angle < 218))
 									return false;
 
@@ -99,6 +100,7 @@ namespace DOL.GS.Styles
 							}
 							case Style.eOpeningPosition.Side:
 							{
+								// Side Styles. 105 degree since 1.62.
 								if (!(angle >= 38 && angle <= 142) && !(angle >= 218 && angle <= 322))
 									return false;
 
@@ -106,6 +108,7 @@ namespace DOL.GS.Styles
 							}
 							case Style.eOpeningPosition.Front:
 							{
+								// Front Styles. 90 degrees.
 								if (!(angle > 322 || angle < 38))
 									return false;
 
@@ -341,9 +344,7 @@ namespace DOL.GS.Styles
 					{
 						int skillBonus = btp.BolsterLevel / 5 + 1;
 						spec = btp.BolsterLevel + skillBonus;
-
                     }
-
 					// Stealth openers are unaffected by weapon speed.
 					if (style.StealthRequirement)
 					{
@@ -389,10 +390,6 @@ namespace DOL.GS.Styles
 						double attackSpeed = living.attackComponent.AttackSpeed(weapon) * 0.001;
 						double modifiedGrowthRate = growthRate * spec * attackSpeed / unstyledDamageCap;
 						styleDamage = modifiedGrowthRate * unstyledDamage;
-
-
-
-
 						styleDamageCap = modifiedGrowthRate * unstyledDamageCap;
 
 						// Force styles do at least 1 damage to make level 2 styles actually do something.
@@ -404,8 +401,7 @@ namespace DOL.GS.Styles
 						}
 					}
 
-
-                    if (player != null)
+					if (player != null)
 						styleDamage = styleDamage * player.GetModified(eProperty.StyleDamage) * 0.01;
 
 					// Style absorb bonus.

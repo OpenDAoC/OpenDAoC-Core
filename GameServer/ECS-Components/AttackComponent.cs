@@ -259,12 +259,14 @@ namespace DOL.GS
                                     break; // Flight +25%
                             }
 
+                        // 1.70m: The maximum range bonus given to archery attacks from elevation has been set to 500.
                         if (target != null)
-                            range += Math.Min((player.Z - target.Z) / 2.0, 500);
+                            range += (player.Z - target.Z) / 2.0;
+
                         if (range < 32)
                             range = 32;
 
-                        return (int)range;
+                        return (int) range;
                     }
 
                     return owner.MeleeAttackRange;
@@ -783,7 +785,12 @@ namespace DOL.GS
                 owner.CancelEngageEffect();
 
             if (owner.ActiveWeaponSlot is eActiveWeaponSlot.Distance)
+            {
+                if (owner.rangeAttackComponent.RangedAttackState is not eRangedAttackState.Aim && attackAction.CheckInterruptTimer())
+                    return false;
+
                 owner.rangeAttackComponent.AttackStartTime = GameLoop.GameLoopTime;
+            }
 
             AttackState = true;
             return true;
@@ -856,17 +863,9 @@ namespace DOL.GS
                             player.Out.SendInterruptAnimation(owner);
                     }
                 }
-
-                RangeAttackComponent rangeAttackComponent = owner.rangeAttackComponent;
-                rangeAttackComponent.RangedAttackType = eRangedAttackType.Normal;
-
-                if (rangeAttackComponent.RangedAttackState is not eRangedAttackState.None)
-                {
-                    attackAction.OnRangedAttackStop();
-                    rangeAttackComponent.RangedAttackState = eRangedAttackState.None;
-                }
             }
 
+            attackAction.OnStopAttack();
             bool oldAttackState = AttackState;
             AttackState = false;
             owner.CancelEngageEffect();
@@ -1808,7 +1807,7 @@ namespace DOL.GS
 
         public bool CheckGuard(AttackData ad, bool stealthStyle)
         {
-            foreach (GuardECSGameEffect guard in owner.effectListComponent.GetAbilityEffects().Where(e => e.EffectType is eEffect.Guard))
+            foreach (GuardECSGameEffect guard in owner.effectListComponent.GetAbilityEffects(eEffect.Guard))
             {
                 if (guard.Target != owner)
                     continue;
@@ -2017,7 +2016,7 @@ namespace DOL.GS
                 defenseDisabled = true;
 
             // We check if interceptor can intercept.
-            foreach (InterceptECSGameEffect inter in owner.effectListComponent.GetAbilityEffects().Where(e => e is InterceptECSGameEffect))
+            foreach (InterceptECSGameEffect inter in owner.effectListComponent.GetAbilityEffects(eEffect.Intercept))
             {
                 if (inter.Target == owner && !inter.Source.IsIncapacitated && !inter.Source.IsSitting && owner.IsWithinRadius(inter.Source, InterceptAbilityHandler.INTERCEPT_DISTANCE))
                 {
@@ -2225,7 +2224,9 @@ namespace DOL.GS
              * levels of the players involved into account.
              */
 
-            if (EffectListService.GetSpellEffectOnTarget(owner, eEffect.Bladeturn) is BladeturnECSGameEffect bladeturn)
+            ECSGameEffect bladeturn = EffectListService.GetEffectOnTarget(owner, eEffect.Bladeturn);
+
+            if (bladeturn != null)
             {
                 bool penetrate = false;
 
@@ -2270,7 +2271,7 @@ namespace DOL.GS
 
             return eAttackResult.HitUnstyled;
 
-            double CheckEffectivenessAgainstBladeturn(ECSGameSpellEffect bladeturn)
+            double CheckEffectivenessAgainstBladeturn(ECSGameEffect bladeturn)
             {
                 // 1.62: Longshot and Volley always penetrate.
                 if (action.RangedAttackType is eRangedAttackType.Long or eRangedAttackType.Volley)
