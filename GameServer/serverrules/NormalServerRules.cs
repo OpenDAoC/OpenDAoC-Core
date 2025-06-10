@@ -59,10 +59,10 @@ namespace DOL.GS.ServerRules
 				{
 					// Check if the player has the theft failed property
 					BTPlayer player = defender as BTPlayer;
-					//if (player != null && player.TempProperties.GetProperty<long>(	TownTheftSystem.THEFT_FAILED_PROPERTY, 0) > 0)
-					//{
-					//	return true;
-					//}
+					if (player != null && player.TempProperties.GetProperty<long>(	TownTheftSystem.THEFT_FAILED_PROPERTY, 0) > 0)
+					{
+						return true;
+					}
 				}
 
 				if (attacker.Realm == 0)
