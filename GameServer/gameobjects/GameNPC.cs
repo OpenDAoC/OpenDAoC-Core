@@ -1720,7 +1720,7 @@ namespace DOL.GS
             // Data driven reward quests 
             lock (_dataQuestsLock)
             {
-                foreach (DQRewardQ quest in DQRewardQList)
+                foreach (DQRewardQ quest in RewardQuestList)
                 {
                     if (quest.CheckQuestQualification(player))
                     {
@@ -1749,6 +1749,23 @@ namespace DOL.GS
                     if (dqrQuest != null && dqrQuest.CheckGoalsCompleted() && dqrQuest.DBDataQuest.StartObjectID == InternalID)
                     {
                         return true;
+                    }
+
+                    // Check if this is the last goal and has a trigger with AdvanceQuestStep result
+                    if (dqrQuest != null && dqrQuest.CurrentGoal != null)
+                    {
+                        var allGoals = dqrQuest.Goals.OrderBy(g => g.GoalIndex).ToList();
+                        var currentGoalIndex = allGoals.FindIndex(g => g.DBStepID == dqrQuest.CurrentGoal.DBStepID);
+                        
+                        // Check if this is the last goal
+                        if (currentGoalIndex >= 0 && currentGoalIndex == allGoals.Count - 1)
+                        {
+                            // Check if the current goal has triggers with AdvanceQuestStep result
+                            if (dqrQuest.CanFinishQuestAtNPC(this))
+                            {
+								return true;
+                            }
+                        }
                     }
                 }
             }
@@ -2844,7 +2861,7 @@ namespace DOL.GS
 			var eventArgs = new ReceiveItemEventArgs(source, this, item);
 
 
-            foreach (var quest in DQRewardQList)
+            foreach (var quest in RewardQuestList)
 			{
 				quest.Notify(GameLivingEvent.ReceiveItem, this, eventArgs);
 			}

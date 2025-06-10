@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.Linq;
 using ECS.Debug;
 using Microsoft.AspNetCore.Http;
+using OpenTelemetry;
 
 namespace DOL.GS.API
 {
@@ -75,9 +76,7 @@ namespace DOL.GS.API
             
             if (batchRequests.Count == 0)
                 return; // Nothing to process
-                
-            // Create a single cancellation token for the entire batch
-            // This is more efficient than creating one per request
+                 
             using (var batchTimeoutCts = new CancellationTokenSource(MAX_REQUEST_TIME_MS))
             using (var batchCts = CancellationTokenSource.CreateLinkedTokenSource(_globalCts.Token, batchTimeoutCts.Token))
             {
@@ -94,45 +93,25 @@ namespace DOL.GS.API
                         MaxDegreeOfParallelism = Environment.ProcessorCount,
                         CancellationToken = cancellationToken
                     };
-                    
-                    // Use Parallel.ForEach as requested
-                    Parallel.ForEach(batchRequests, parallelOptions, (request) =>
+
+                    // Create all tasks
+                    foreach (var request in batchRequests)
                     {
-                        // Create a task for this request and add it to our collection
-                        var requestTask = Task.Run(async () =>
-                        {
-                            try
-                            {
-                                bool completed = await ProcessRequestAsync(request, cancellationToken);
-                                if (!completed)
-                                {
-                                    deferredRequests.Add(request);
-                                }
-                                else
-                                {
-                                    Interlocked.Increment(ref processedCount);
-                                }
-                            }
-                            catch (Exception ex) when (!(ex is OperationCanceledException))
-                            {
-                                if (log.IsErrorEnabled)
-                                    log.Error($"Error processing API request: {ex}");
-                                    
-                                // Complete with error but count as processed
-                                request.CompleteWithError(ex);
-                                Interlocked.Increment(ref processedCount);
-                            }
-                        }, cancellationToken);
-                        
+                        var requestTask = ProcessRequestAsync(request, cancellationToken);
                         tasks.Add(requestTask);
-                    });
-                    
-                    // Wait for all tasks to complete with a timeout
-                    if (!Task.WaitAll(tasks.ToArray(), MAX_REQUEST_TIME_MS, cancellationToken))
-                    {
-                        if (log.IsDebugEnabled)
-                            log.Debug("Some API requests did not complete within the time limit and will be deferred");
                     }
+
+                    // Wait for all tasks with timeout
+                    var timeoutTask = Task.Delay(MAX_REQUEST_TIME_MS, cancellationToken);
+                    var completedTask = Task.WhenAny(Task.WhenAll(tasks), timeoutTask).Result;
+
+                    if (completedTask == timeoutTask)
+                    {
+                        // Timeout occurred
+                        if (log.IsDebugEnabled)
+                            log.Debug("Some API requests did not complete within the time limit and will be deferredddddddd");
+                    }
+
                 }
                 catch (OperationCanceledException)
                 {

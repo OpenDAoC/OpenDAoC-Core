@@ -444,10 +444,10 @@ namespace DOL.GS
 			//Console.WriteLine($"{chests.Count} chests");
 			foreach (var chest in chests)
 			{
-				//Console.WriteLine($"Chest {chest.Name} ");
+				Console.WriteLine($"Chest {chest.Name} ");
 				if (chest is LootChest lootChest && lootChest.keyItem != null)
 				{
-				//	allLoot.Add(lootChest.keyItem); 
+					//allLoot.Add(lootChest.keyItem); 
                 }
 			}
 			if (oldSystemLootLists.Count == 0) return allLoot;

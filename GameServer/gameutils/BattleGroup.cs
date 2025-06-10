@@ -5,9 +5,11 @@ using System.Collections.Specialized;
 using System.Linq;
 using System.Threading;
 using DOL.Database;
+using DOL.Events;
 using DOL.GS.PacketHandler;
 using DOL.Language;
 using static DOL.GS.IGameStaticItemOwner;
+using Blackthorn.GS;
 
 namespace DOL.GS
 {
@@ -325,6 +327,12 @@ namespace DOL.GS
 			{
 				battlegroupTreasurer.Out.SendMessage(LanguageMgr.GetTranslation(battlegroupTreasurer.Client.Account.Language, "GamePlayer.PickupObject.BackpackFull"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return TryPickUpResult.FAILED;
+			}
+
+			// Trigger LootItem action for quest system - only for items that came from mobs
+			if (battlegroupTreasurer is BTPlayer btPlayer && !string.IsNullOrEmpty(item.Item.Creator) && !item.Item.IsCrafted)
+			{
+				btPlayer.OnDoAction(EPlayerAction.LootItem, new LootItemEventArgs(item.Item));
 			}
 
 			battlegroupTreasurer.Out.SendMessage(LanguageMgr.GetTranslation(battlegroupTreasurer.Client.Account.Language, "GamePlayer.PickupObject.YouGet", item.Item.GetName(1, false)), eChatType.CT_System, eChatLoc.CL_SystemWindow);

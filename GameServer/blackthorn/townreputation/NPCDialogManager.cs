@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Blackthorn.GS
 {
@@ -8,7 +9,7 @@ namespace Blackthorn.GS
         private static List<(int min, int max, List<(string dialogue, string emote)> dialogues)> albionDialogues =
             new List<(int, int, List<(string, string)>)>
             {
-                (-100, -49, new List<(string, string)>
+                (-100, -1, new List<(string, string)>
     {
         ("Your name is a shadow upon Albion’s halls.", "no"),
         ("The knights turn their backs to thee.", "no"),
@@ -29,10 +30,7 @@ namespace Blackthorn.GS
         ("The realm’s heart turns cold in thy presence.", "no"),
         ("Thy deeds are spoken of in anger and sorrow.", "no"),
         ("The old oaks refuse to bow to thee.", "no"),
-        ("May the realm find healing from thy harm.", "no")
-    }),
-    (-50, -1, new List<(string, string)>
-    {
+        ("May the realm find healing from thy harm.", "no"),
         ("The court speaks thy name with wary lips.", "no"),
         ("The villagers eye thee with suspicion.", "no"),
         ("The knights regard thee with caution.", "no"),
@@ -54,7 +52,7 @@ namespace Blackthorn.GS
         ("The realm grants no trust to the unproven.", "no"),
         ("Prove thy worth, or leave this hall.", "no")
     }),
-            (0, 50, new List<(string, string)>
+            (0, 49, new List<(string, string)>
             {
                 ("Hail, traveler. Tread softly upon Albion’s soil.", "wave"),
                 ("What wind brings thee to this fabled land?", "smile"),
@@ -77,7 +75,7 @@ namespace Blackthorn.GS
                 ("These isles have tested many a soul.", "no"),
                 ("May thy story find roots here.", "smile")
             }),
-            (51, 100, new List<(string, string)>
+            (50, 99, new List<(string, string)>
             {
                 ("Ah, thou returnest, with steps more sure.", "wave"),
                 ("The whispers of the realm carry thy name.", "clap"),
@@ -100,7 +98,7 @@ namespace Blackthorn.GS
                 ("Trust is not given, but earned.", "bow"),
                 ("May thy tale find a place in our legend.", "bow")
             }),
-            (101, 150, new List<(string, string)>
+            (100, 149, new List<(string, string)>
             {
                 ("No longer a stranger, thou art known to us.", "cheer"),
                 ("Thy deeds echo softly in Albion’s halls.", "smile"),
@@ -123,7 +121,7 @@ namespace Blackthorn.GS
                 ("Walk with purpose, and the land shall smile upon thee.", "wave"),
                 ("May thy name be woven into Albion’s tapestry.", "cheer")
             }),
-            (151, 200, new List<(string, string)>
+            (150, 199, new List<(string, string)>
             {
                 ("Thy name is spoken with reverence in these halls.", "wave"),
                 ("The realm itself bends to listen to thy voice.", "clap"),
@@ -146,7 +144,7 @@ namespace Blackthorn.GS
                 ("The kingdom itself stands taller for thy works.", "bow"),
                 ("Thou art counted among Albion’s finest.", "cheer")
             }),
-            (201, 250, new List<(string, string)>
+            (200, 249, new List<(string, string)>
             {
                 ("Thy name is woven into Albion’s ballads.", "cheer"),
                 ("The bards sing of thy noble deeds.", "worship"),
@@ -169,7 +167,7 @@ namespace Blackthorn.GS
                 ("May fortune and honor walk beside thee.", "cheer"),
                 ("Albion’s soul sings in thy presence.", "cheer")
             }),
-            (251, 300, new List<(string, string)>
+            (250, 300, new List<(string, string)>
             {
                 ("Thou art a living legend of Albion.", "worship"),
                 ("Thy deeds shall echo through the ages.", "cheer"),
@@ -197,7 +195,7 @@ namespace Blackthorn.GS
         private static List<(int min, int max, List<(string dialogue, string emote)> dialogues)> midgardDialogues =
         new List<(int, int, List<(string, string)>)>
     {
-            (-100, -49, new List<(string, string)>
+            (-100, -1, new List<(string, string)>
     {
         ("Your name is spoken with venom.", "no"),
         ("The village shuns your presence.", "dismiss"),
@@ -218,10 +216,7 @@ namespace Blackthorn.GS
         ("The gods have judged you unworthy.", "no"),
         ("You are a curse upon these lands.", "no"),
         ("The fjords will not sing of your name.", "no"),
-        ("Your shadow poisons the earth you walk upon.", "no")
-    }),
-    (-50, -1, new List<(string, string)>
-    {
+        ("Your shadow poisons the earth you walk upon.", "no"),
         ("You walk a path of ill repute.", "no"),
         ("The village whispers in your wake.", "no"),
         ("Trust is a bridge you have burned.", "no"),
@@ -243,7 +238,7 @@ namespace Blackthorn.GS
         ("Your name is not one of honor here.", "no"),
         ("The gods watch you with narrowed eyes.", "no")
     }),
-        (0, 50, new List<(string, string)>
+        (0, 49, new List<(string, string)>
         {
             ("A stranger walks among us. State your purpose.", "no"),
             ("Keep your hands where I can see them.", "brandish"),
@@ -266,7 +261,7 @@ namespace Blackthorn.GS
             ("Even the smallest ember can ignite a blaze.", "no"),
             ("The Norns weave, but your thread is thin.", "no")
         }),
-        (51, 100, new List<(string, string)>
+        (50, 99, new List<(string, string)>
         {
             ("You've returned. That's something.", "wave"),
             ("The village speaks your name in passing.", "smile"),
@@ -289,7 +284,7 @@ namespace Blackthorn.GS
             ("Your journey is acknowledged.", "wave"),
             ("The ice thaws, slowly.", "smile")
         }),
-        (101, 150, new List<(string, string)>
+        (100, 149, new List<(string, string)>
         {
             ("Ah, a familiar face returns.", "cheer"),
             ("Your deeds have not gone unnoticed.", "clap"),
@@ -312,7 +307,7 @@ namespace Blackthorn.GS
             ("The Norns weave favorably for you.", "smile"),
             ("You've earned your place among us.", "clap")
         }),
-        (151, 200, new List<(string, string)>
+        (150, 199, new List<(string, string)>
         {
             ("Your legend grows with each passing day.", "cheer"),
             ("The mead hall sings of your victories.", "clap"),
@@ -335,7 +330,7 @@ namespace Blackthorn.GS
             ("You've earned our unwavering respect.", "clap"),
             ("The village stands taller with you among us.", "smile")
         }),
-        (201, 250, new List<(string, string)>
+        (200, 249, new List<(string, string)>
         {
             ("Your name is carved into the stones of Midgard.", "worship"),
             ("The bards sing of your heroic deeds.", "clap"),
@@ -358,7 +353,7 @@ namespace Blackthorn.GS
             ("The mead hall raises a toast to you.", "cheer"),
             ("You've become the heart of Midgard.", "smile")
         }),
-        (251, 300, new List<(string, string)>
+        (250, 300, new List<(string, string)>
         {
             ("You are the stuff of legends.", "worship"),
             ("The gods envy your valor.", "cheer"),
@@ -386,7 +381,7 @@ namespace Blackthorn.GS
         private static List<(int min, int max, List<(string dialogue, string emote)> dialogues)> hiberniaDialogues =
     new List<(int, int, List<(string, string)>)>
 {
-        (-100, -49, new List<(string, string)>
+        (-100, -1, new List<(string, string)>
     {
         ("The forest shuns your footsteps.", "no"),
         ("The spirits turn their gaze away.", "no"),
@@ -407,10 +402,7 @@ namespace Blackthorn.GS
         ("The druids see no honor in your ways.", "no"),
         ("The sidhe turn their faces from you.", "no"),
         ("You are a blight upon this land.", "no"),
-        ("The spirits speak of you with sorrow.", "no")
-    }),
-    (-50, -1, new List<(string, string)>
-    {
+        ("The spirits speak of you with sorrow.", "no"),
         ("The forest grows quiet at your passing.", "no"),
         ("The druids watch you with wary eyes.", "no"),
         ("The glens remember your misdeeds.", "no"),
@@ -432,7 +424,7 @@ namespace Blackthorn.GS
         ("The spirits sigh when you pass.", "no"),
         ("Trust is a seed you have yet to plant.", "no")
     }),
-    (0, 50, new List<(string, string)>
+    (0, 49, new List<(string, string)>
     {
         ("The mists greet you, wanderer.", "wave"),
         ("Who steps softly in Hibernia’s glades?", "smile"),
@@ -455,7 +447,7 @@ namespace Blackthorn.GS
         ("Your name is yet unknown to the glens.", "no"),
         ("Let your deeds earn your welcome.", "smile")
     }),
-    (51, 100, new List<(string, string)>
+    (50, 99, new List<(string, string)>
     {
         ("The forest no longer hides from you.", "wave"),
         ("Your name is spoken in passing among the druids.", "smile"),
@@ -478,7 +470,7 @@ namespace Blackthorn.GS
         ("Your presence is part of the forest’s song.", "bow"),
         ("The spirits do not turn their gaze away.", "bow")
     }),
-    (101, 150, new List<(string, string)>
+    (100, 149, new List<(string, string)>
     {
         ("You are no longer a stranger to these glens.", "cheer"),
         ("The druids have spoken of your deeds.", "smile"),
@@ -501,7 +493,7 @@ namespace Blackthorn.GS
         ("May your path be ever green and fair.", "wave"),
         ("You’ve earned your place in the story of Hibernia.", "cheer")
     }),
-    (151, 200, new List<(string, string)>
+    (150, 199, new List<(string, string)>
     {
         ("Your name is sung in the druid circles.", "wave"),
         ("The forest hums with your spirit.", "clap"),
@@ -524,7 +516,7 @@ namespace Blackthorn.GS
         ("You’ve earned the trust of the wild.", "clap"),
         ("Hibernia stands taller for your spirit.", "smile")
     }),
-    (201, 250, new List<(string, string)>
+    (200, 249, new List<(string, string)>
     {
         ("Your name is carved into the heartwood of the forest.", "worship"),
         ("The druids sing of your wisdom and strength.", "clap"),
@@ -547,7 +539,7 @@ namespace Blackthorn.GS
         ("You are woven into the green tapestry of Hibernia.", "cheer"),
         ("May your story never fade from these lands.", "smile")
     }),
-    (251, 300, new List<(string, string)>
+    (250, 300, new List<(string, string)>
     {
         ("You are a living legend of Hibernia.", "worship"),
         ("The druids sing your name to the stars.", "cheer"),
@@ -574,9 +566,9 @@ namespace Blackthorn.GS
 
         public static List<(string dialogue, string emote)> GetAlbionDialogues(int reputation)
         {
-            foreach (var tier in albionDialogues)
+            foreach (var tier in albionDialogues.OrderByDescending(t => t.min))
             {
-                if (reputation >= tier.min && reputation <= tier.max)
+                if (reputation >= tier.min)
                 {
                     return tier.dialogues;
                 }
@@ -585,9 +577,9 @@ namespace Blackthorn.GS
         }
         public static List<(string dialogue, string emote)> GetMidgardDialogues(int reputation)
         {
-            foreach (var tier in midgardDialogues)
+            foreach (var tier in midgardDialogues.OrderByDescending(t => t.min))
             {
-                if (reputation >= tier.min && reputation <= tier.max)
+                if (reputation >= tier.min)
                 {
                     return tier.dialogues;
                 }
@@ -596,9 +588,9 @@ namespace Blackthorn.GS
         }
         public static List<(string dialogue, string emote)> GetHiberniaDialogues(int reputation)
         {
-            foreach (var tier in hiberniaDialogues)
+            foreach (var tier in hiberniaDialogues.OrderByDescending(t => t.min))
             {
-                if (reputation >= tier.min && reputation <= tier.max)
+                if (reputation >= tier.min)
                 {
                     return tier.dialogues;
                 }

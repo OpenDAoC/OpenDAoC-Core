@@ -10,6 +10,7 @@ using System.Reflection;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using Blackthorn.GS;
 using DOL.Config;
 using DOL.Database;
 using DOL.Database.Attributes;
@@ -495,6 +496,11 @@ namespace DOL.GS
 				}
 				else if (log.IsInfoEnabled)
 					log.InfoFormat("Not Loading Quest Manager : Obeying Server Property <load_quests> - {0}", Properties.LOAD_QUESTS);
+
+				//---------------------------------------------------------------
+				//Initialize global quest generation mob tracking
+				if (!InitComponent(() => QuestGen.InitializeGlobalUsedMobs(), "Quest Generation Mob Tracking"))
+					return false;
 
 				//---------------------------------------------------------------
 				//Notify our scripts that everything went fine!
@@ -1060,7 +1066,7 @@ namespace DOL.GS
 			WorldMgr.StopRegionMgrs();
 
 			SaveTimerProc(null);
-
+		
 			WorldMgr.Exit();
 			GameLoop.Exit();
 

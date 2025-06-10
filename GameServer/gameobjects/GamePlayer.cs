@@ -30,6 +30,7 @@ using DOL.GS.Styles;
 using DOL.GS.Utils;
 using DOL.Language;
 using JNogueira.Discord.Webhook.Client;
+using Blackthorn.GS;
 
 namespace DOL.GS
 {
@@ -10776,6 +10777,12 @@ namespace DOL.GS
                 return TryPickUpResult.FAILED;
             }
 
+            // Trigger LootItem action for quest system - only for items that came from mobs
+            if (this is BTPlayer btPlayer && !string.IsNullOrEmpty(item.Item.Creator) && !item.Item.IsCrafted)
+            {
+                btPlayer.OnDoAction(EPlayerAction.LootItem, new LootItemEventArgs(item.Item));
+            }
+
             string itemName = item.Name;
             string msg = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.PickupObject.YouGet", itemName);
             if (item.Item.PackSize > 1)
@@ -12664,7 +12671,7 @@ namespace DOL.GS
             {
                 Console.WriteLine("Tryna auto give quest");
                 QuestRewardChosenEventArgs qargs = args as QuestRewardChosenEventArgs;
-                foreach (DBRewardQuest quest in GameObject.DQRewardCache)
+                foreach (DBRewardQuest quest in GameObject.DataQuestCache)
                 {
                     if (quest.Autocomplete && (quest.ID + DQRewardQ.DQREWARDQ_CLIENTOFFSET) == qargs.QuestID && qargs.CountChosen > 0)
                     {

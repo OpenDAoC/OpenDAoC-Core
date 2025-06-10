@@ -43,7 +43,7 @@ namespace DOL.GS.PacketHandler.Client
             {
                 // Stop the stopwatch and record the time
                 stopwatch.Stop();
-                PacketHandlerMeterProvider.RecordPacketHandlerTime(_packetType, stopwatch.ElapsedMilliseconds);
+                PacketHandlerMeterProvider.RecordPacketHandlerTime(_packetType, (long)stopwatch.Elapsed.TotalMicroseconds);
             }
         }
     }

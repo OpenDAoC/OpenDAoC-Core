@@ -1,0 +1,103 @@
+using System;
+using System.Collections;
+using Blackthorn.GS;
+using DOL.AI.Brain;
+using DOL.Database;
+using DOL.Events;
+using DOL.GS.PacketHandler;
+using DOL.Language;
+using Microsoft.AspNetCore.Mvc;
+
+namespace DOL.GS;
+
+public class ExploratonAreaControllerNPC : ExplorationAreaControllerNPC
+{
+
+}
+public class ExplorationAreaControllerNPC : NPCArea
+{ 
+    public override bool AddToWorld()
+    {
+        bool added = base.AddToWorld();
+        if (added)
+        {
+        } 
+        return added;
+    }
+    public override bool IsVisibleTo(GameObject checkObject)
+    {
+        if (checkObject is GamePlayer)
+        {
+            GamePlayer check = (GamePlayer)checkObject;
+            return check.Client.Account.PrivLevel >= (uint)ePrivLevel.GM;
+        }
+        return base.IsVisibleTo(checkObject);
+    }
+
+    public override void OnEnterArea(BTPlayer player)
+    {
+        if (player.IsRiding || player.IsOnHorse) return;
+        base.OnEnterArea(player);
+
+        if (!player.ExploreList.Contains(this.InternalID))
+        {
+            DBPlayerExplored dbEntity = new DBPlayerExplored()
+            {
+                PlayerID = player.DBCharacter.ObjectId,
+                EntityID = this.InternalID,
+                Type = "area",
+                Dirty = true
+            };
+            GameServer.Database.AddObject(dbEntity);
+            player.ExploreList.Add(this.InternalID);
+            player.Out.SendMessage($"You have discovered {this.Name}", PacketHandler.eChatType.CT_ScreenCenter, PacketHandler.eChatLoc.CL_SystemWindow);
+
+
+            int mult = 1; ;
+            if (player.Level <= 5)
+            {
+                mult = 2;
+            }
+            else if (player.Level <= 10)
+            {
+                mult = 3;
+            }
+            else if (player.Level <= 20)
+            {
+                mult = 5;
+            }
+            else if (player.Level <= 50)
+            {
+                mult = 10;
+            }
+
+            long currentLevelExp = player.ExperienceForNextLevel - player.ExperienceForCurrentLevel;
+            long xp = GameServer.ServerRules.GetExperienceForLiving(player.Level) * mult;
+            long maxEnhanceExpThisLevel = currentLevelExp / 2;
+            if (player.Settings.ExplorationExpThisLevel + xp > maxEnhanceExpThisLevel)
+            {
+                xp = maxEnhanceExpThisLevel - player.Settings.ExplorationExpThisLevel;
+                player.Out.SendMessage($"You have reached the maximum amount of experience you can gain from exploring for this level!", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
+            }
+            /*
+            player.Out.SendMessage($"Exploration xp this lvl: {player.Settings.ExplorationExpThisLevel.ToString("N0")}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+            player.Out.SendMessage($"maxEnhanceExpThisLevel: {maxEnhanceExpThisLevel.ToString("N0")}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+            player.Out.SendMessage($"currentLevelExp: {currentLevelExp.ToString("N0")}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+            player.Out.SendMessage($"GAINED: {(player.Experience - player.ExperienceForCurrentLevel).ToString("N0")}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);*/
+            if (xp > 0)
+            {
+                player.GainExperience(eXPSource.Exploration, xp);
+            }
+
+        }
+    }
+
+    public override IList GetExamineMessages(GamePlayer player)
+    {
+        var defau = base.GetExamineMessages(player);
+        StandardMobBrain brain = this.Brain as StandardMobBrain;
+
+        defau.Add($"This Exploration area has a range of {brain.AggroRange}");
+        return defau;
+    }  
+}

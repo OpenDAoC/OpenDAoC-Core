@@ -167,11 +167,7 @@ namespace DOL.GS.Quests
             m_startObject = startingObject;
             m_lastErrorText = "";
             //ParseSearchAreas();
-            Stopwatch watch = new Stopwatch();
-            watch.Start();
             ParseQuestData(null, steps);
-            watch.Stop();
-            Console.WriteLine($"Parsing {dataQuest.ID} took {watch.ElapsedMilliseconds}ms");
             if (Goals.Count > 0)
             {
                 CurrentGoal = Goals[0];

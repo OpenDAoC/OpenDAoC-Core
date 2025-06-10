@@ -205,5 +205,7 @@ namespace DOL.GS
             }
             return base.WhisperReceive(source, text);
         }
+
+        public override bool IsVisibleToPlayers => base.IsVisibleToPlayers;
     }
 }

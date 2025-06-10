@@ -620,9 +620,9 @@ namespace DOL.GS.GameEvents
 
             if (System.IO.Directory.Exists("D:\\Projects\\React\\daoc-shard-player-explorer\\data"))
             {
-                System.IO.File.WriteAllText($"D:\\Projects\\React\\daoc-shard-player-explorer\\data\\property_data.json", Newtonsoft.Json.JsonConvert.SerializeObject(propertyNames));
-                System.IO.File.WriteAllText($"D:\\Projects\\React\\daoc-shard-player-explorer\\data\\ra_data.json", Newtonsoft.Json.JsonConvert.SerializeObject(output));
-                System.IO.File.WriteAllText($"D:\\Projects\\React\\daoc-shard-player-explorer\\data\\class_data.json", Newtonsoft.Json.JsonConvert.SerializeObject(classData));
+                System.IO.File.WriteAllText($"D:\\Projects\\React\\blackthorn-website\\data\\property_data.json", Newtonsoft.Json.JsonConvert.SerializeObject(propertyNames));
+                System.IO.File.WriteAllText($"D:\\Projects\\React\\blackthorn-website\\data\\ra_data.json", Newtonsoft.Json.JsonConvert.SerializeObject(output));
+                System.IO.File.WriteAllText($"D:\\Projects\\React\\blackthorn-website\\data\\class_data.json", Newtonsoft.Json.JsonConvert.SerializeObject(classData));
             }
             List<object> salvageOutput = new List<object>();
 

@@ -1622,8 +1622,8 @@ namespace DOL.GS.Commands
 			try
 			{
                 // dataquest reward quests
-                GameObject.FillDQRewardQCache();
-                targetMob.LoadDQRewardQs(client.Player);
+                GameObject.FillDataQuestCache();
+                targetMob.LoadDataQuests(client.Player);
                 foreach (GamePlayer player in targetMob.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
                 {
                     player.Out.SendNPCsQuestEffect(targetMob, targetMob.GetQuestIndicator(player));

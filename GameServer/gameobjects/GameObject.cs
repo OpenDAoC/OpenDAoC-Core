@@ -685,7 +685,9 @@ namespace DOL.GS
 			Notify(GameObjectEvent.AddToWorld, this);
 			ObjectState = eObjectState.Active;
 			m_spawnTick = GameLoop.GameLoopTime;
-			return true;
+
+            if (!_isDataQuestsLoaded) LoadDataQuests();
+            return true;
 		}
 
 		/// <summary>
@@ -784,6 +786,7 @@ namespace DOL.GS
 		#region Quests
 
 		protected readonly Lock _dataQuestsLock = new();
+        private bool _isDataQuestsLoaded;
         protected static Dictionary<string, List<DBRewardQuest>> _dataQuestCache = null;
         protected static List<DBRewardQuestStep> m_dqRewardQStepsCache = null;
 
@@ -831,22 +834,25 @@ namespace DOL.GS
         public void LoadDataQuests(GamePlayer loader = null)
 		{
             m_dqRewardQs.Clear();
+			if (string.IsNullOrEmpty(InternalID)) return;
+
 			Dictionary<string, List<DBRewardQuest>> cacheSnapshot = _dataQuestCache; // Thread-safe read.
 
-			if (cacheSnapshot.TryGetValue(InternalID, out var regionQuests))
+			if (cacheSnapshot.TryGetValue(InternalID, out var objQuests))
 			{
-				foreach (DBRewardQuest quest in regionQuests)
+				foreach (DBRewardQuest quest in objQuests)
 					LoadQuest(this, quest, loader);
 			}
 
-			/*
+            /*
 			if (cacheSnapshot.TryGetValue(0, out var globalQuests))
 			{
 				foreach (DBRewardQuest quest in globalQuests)
 					LoadQuest(this, quest, loader);
 			}*/
+            _isDataQuestsLoaded = true;
 
-			static void LoadQuest(GameObject obj, DBRewardQuest quest, GamePlayer loader)
+            static void LoadQuest(GameObject obj, DBRewardQuest quest, GamePlayer loader)
 			{
 				if (quest.StartObjectID != obj.InternalID)
 					return;
@@ -1244,7 +1250,7 @@ namespace DOL.GS
 			m_ObjectState = eObjectState.Inactive;
 			m_boat_ownerid = string.Empty;
 			SubZoneObject = new(this);
-		}
+        }
 
 		public static bool PlayerHasItem(GamePlayer player, string str)
 		{
@@ -1309,6 +1315,7 @@ namespace DOL.GS
             if (m_dqRewardQs.Contains(quest))
                 m_dqRewardQs.Remove(quest);
         }
+
 
         /// <summary>
         /// All the data driven quests for this object
