@@ -18,7 +18,8 @@ namespace DOL.GS.PlayerCommands
             GamePlayer player = client.Player;
             var rested = player.RestedExperience;
 
-            player.Out.SendMessage($"Rested Buffer: {rested.RestedBuffer:N0} / {RestedExperienceUtil.MAX_RESTED_BUFFER:N0}", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            double percentage = (rested.RestedBuffer / (double)RestedExperienceUtil.MAX_RESTED_BUFFER) * 100;
+            player.Out.SendMessage($"Rested Buffer: {percentage:F1}% full", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 
             if (rested.RestedBuffer > 0)
             {
