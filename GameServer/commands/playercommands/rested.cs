@@ -19,7 +19,7 @@ namespace DOL.GS.PlayerCommands
             var rested = player.RestedExperience;
 
             double percentage = (rested.RestedBuffer / (double)RestedExperienceUtil.MAX_RESTED_BUFFER) * 100;
-            player.Out.SendMessage($"Rested Buffer: {percentage:F1}% full", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage($"Rested Buffer: {percentage:F1}% remaining", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 
             if (rested.RestedBuffer > 0)
             {
