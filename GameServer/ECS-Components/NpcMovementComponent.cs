@@ -84,12 +84,12 @@ namespace DOL.GS
 
             if (IsFlagSet(MovementState.FOLLOW))
             {
-                if (ServiceUtils.ShouldTickAdjust(ref _nextFollowTick))
+                if (ServiceUtils.ShouldTick(_nextFollowTick))
                 {
                     _followTickInterval = FollowTick();
 
                     if (_followTickInterval != 0)
-                        _nextFollowTick += _followTickInterval;
+                        _nextFollowTick = GameLoop.GameLoopTime + _followTickInterval;
                     else
                         UnsetFlag(MovementState.WALK_TO);
                 }
@@ -124,6 +124,9 @@ namespace DOL.GS
                     ClientService.UpdateNpcForPlayers(Owner);
                     _needsBroadcastUpdate = false;
                 }
+
+                if (_movementState is MovementState.NONE)
+                    RemoveFromServiceObjectStore();
             }
         }
 
@@ -133,6 +136,7 @@ namespace DOL.GS
             destination = new Point3D(destination.X, destination.Y, destination.Z);
             _movementRequest = new(destination, speed, WalkToInternal);
             SetFlag(MovementState.REQUEST);
+            AddToServiceObjectStore();
         }
 
         public void PathTo(Point3D destination, short speed)
@@ -141,6 +145,7 @@ namespace DOL.GS
             destination = new Point3D(destination.X, destination.Y, destination.Z);
             _movementRequest = new(destination, speed, PathToInternal);
             SetFlag(MovementState.REQUEST);
+            AddToServiceObjectStore();
         }
 
         public void StopMoving()
@@ -166,6 +171,7 @@ namespace DOL.GS
             FollowMinDistance = minDistance;
             FollowMaxDistance = maxDistance;
             SetFlag(MovementState.FOLLOW);
+            AddToServiceObjectStore();
         }
 
         public void StopFollowing()
@@ -331,6 +337,7 @@ namespace DOL.GS
 
             _needsBroadcastUpdate = true;
             Owner.Heading = heading;
+            AddToServiceObjectStore();
         }
 
         public override void DisableTurning(bool add)

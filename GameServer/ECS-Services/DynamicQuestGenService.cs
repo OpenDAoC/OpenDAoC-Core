@@ -66,7 +66,7 @@ namespace DOL.GS
 
         public static void Debug(string msg)
         {
-            if (QuestGen.ENABLE_DEBUG)
+            if (QuestGenBase.ENABLE_DEBUG)
             {
                 Console.WriteLine(msg);
             }
@@ -242,7 +242,9 @@ namespace DOL.GS
                 allDbZones = GameServer.Database.SelectAllObjects<DbZone>().ToList();
                 allDbRegions = GameServer.Database.SelectAllObjects<DbRegion>().ToList();
             }
-             
+
+            // Initialize global used mob tracking
+            QuestGen.InitializeGlobalUsedMobs();
 
             List<DBRewardQuestStep> allDbSteps = GameServer.Database.SelectAllObjects<DBRewardQuestStep>().ToList();
             List<DBRewardQuest> allDbQuests = GameServer.Database.SelectAllObjects<DBRewardQuest>().ToList();
@@ -261,16 +263,8 @@ namespace DOL.GS
             int hmms = 0;
             int wrongs = 0;
 
+            Debug($"Starting quest generation with {QuestGen.GetGlobalUsedMobCount()} globally used mobs");
 
-            List<string> currentKillTargets = new List<string>();
-            List<DBTrigger> questTriggers = GameServer.Database.SelectObjects<DBTrigger>(DB.Column("OwnerType").IsEqualTo("quest")).ToList();
-            questTriggers = questTriggers.Where(a => allDbQuests.Exists(quest => quest.ID.ToString() == a.OwnerID)).ToList();
-
-            currentKillTargets = questTriggers.Select(a => a.Target).ToList(); 
-            Debug($"Currently got {currentKillTargets.Count} currentKillTargets");
-
-            List<int> zoneIgnoreList = allDbZones.Where(a => a.InGame == false).Select(A => A.ZoneID).ToList();
-            zoneIgnoreList.Add(120);
             bool finish = false;
 
 
@@ -347,15 +341,15 @@ namespace DOL.GS
                         Debug($"Trying to get enemies for {questGenZone.Name} - {levelrange.Min}>{levelrange.Max}");
                         Stopwatch potentialStepEnemiesWatch = new Stopwatch();
                         potentialStepEnemiesWatch.Start();
-                        potentialStepEnemies = GameServer.Database.SelectObjectsRaw<DbMob>($"Region = {zone.RegionID} and Realm = 0 and X >= {minX} and X <= {maxX} and Y >= {minY} and Y <= {maxY}  ORDER BY RAND() LIMIT 200").Where(a => QuestGen.IsQuestStepOk(a)).ToList();
+                        potentialStepEnemies = GameServer.Database.SelectObjectsRaw<DbMob>($"Region = {zone.RegionID} and Realm = 0 and X >= {minX} and X <= {maxX} and Y >= {minY} and Y <= {maxY}  ORDER BY RAND() LIMIT 200").Where(a => QuestGenBase.IsQuestStepOk(a)).ToList();
                         potentialStepEnemiesWatch.Stop();
 
                     }
-                    potentialStepEnemies = potentialStepEnemies.Where(a => !currentKillTargets.Contains(a.Name)).ToList();
+                                         potentialStepEnemies = potentialStepEnemies.Where(a => !QuestGenBase.IsMobNameUsed(a.Name)).ToList();
                     potentialStepEnemies.Shuffle();
                     if (regionPotentialGiversNPCs.Count == 0)
                     {
-                        regionPotentialGiversNPCs = GameServer.Database.SelectObjectsRaw<DbMob>($"Region = {zone.RegionID} and Realm > 0 ORDER BY RAND() LIMIT 100").Where(a => QuestGen.IsQuestGiverOk(a)).ToList();
+                        regionPotentialGiversNPCs = GameServer.Database.SelectObjectsRaw<DbMob>($"Region = {zone.RegionID} and Realm > 0 ORDER BY RAND() LIMIT 100").Where(a => QuestGenBase.IsQuestGiverOk(a)).ToList();
                     }
                          
                     
@@ -394,7 +388,7 @@ namespace DOL.GS
             {
                 newQuestRegionIds.Add(player.CurrentRegionID);
             }
-            GameObject.FillDQRewardQCache();
+            GameObject.FillDataQuestCache();
             foreach (var quest in newQuests)
             {
                 foreach (var region in WorldMgr.GetAllRegions())
@@ -404,7 +398,7 @@ namespace DOL.GS
                     if (npc != null)
                     {
                         Console.WriteLine($"Found npc {npc.DQRewardQList.Count} existing -- newQuests: {newQuests.Count}");
-                        npc.LoadDQRewardQs(null);
+                        npc.LoadDataQuests(null);
 
                         newRewardQuests.AddRange(npc.DQRewardQList.Where(a => newQuests.Exists(b => b.Summary == a.Story)).ToList());
                     }
@@ -486,6 +480,65 @@ namespace DOL.GS
                 }
             }
             return null;
+        }
+
+        public static NPCArea_TownInfluence FindNearestTownInfluenceController(ushort regionId, int sourceX, int sourceY, int sourceZ)
+        {
+            lock (townnpcsLock)
+            {
+                if (!regionIdXTownNPCs.ContainsKey(regionId))
+                {
+                    regionIdXTownNPCs.Add(regionId, WorldMgr.GetNPCsByType(typeof(NPCArea_TownInfluence), regionId).Select(a => a as NPCArea_TownInfluence).ToList());
+                }
+            }
+            if (!regionIdXTownNPCs.ContainsKey(regionId))
+            {
+                return null;
+            }
+
+            List<NPCArea_TownInfluence> npcs = regionIdXTownNPCs[regionId];
+            if (npcs == null || npcs.Count == 0)
+            {
+                return null;
+            }
+
+            NPCArea_TownInfluence nearestTown = null;
+            double nearestDistance = double.MaxValue;
+
+            foreach (NPCArea_TownInfluence townMob in npcs)
+            {
+                double distance = townMob.GetDistanceTo(new Point3D(sourceX, sourceY, sourceZ));
+                if (distance < nearestDistance)
+                {
+                    nearestDistance = distance;
+                    nearestTown = townMob;
+                }
+            }
+
+            return nearestTown;
+        }
+
+        public static string GetDirectionFromHeading(ushort heading)
+        {
+            if (heading < 0)
+                heading += 4096;
+            if (heading >= 3840 || heading <= 256)
+                return "south";
+            else if (heading > 256 && heading < 768)
+                return "southwest";
+            else if (heading >= 768 && heading <= 1280)
+                return "west";
+            else if (heading > 1280 && heading < 1792)
+                return "northwest";
+            else if (heading >= 1792 && heading <= 2304)
+                return "north";
+            else if (heading > 2304 && heading < 2816)
+                return "northeast";
+            else if (heading >= 2816 && heading <= 3328)
+                return "east";
+            else if (heading > 3328 && heading < 3840)
+                return "southeast";
+            return "";
         }
 
         //badly optimised, we should create a dict initially then just use that but im being lazy

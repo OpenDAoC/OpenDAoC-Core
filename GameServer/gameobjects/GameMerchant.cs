@@ -18,6 +18,33 @@ namespace DOL.GS
 		#region GetExamineMessages / Interact
 
 		/// <summary>
+		/// Random messages merchants say when buying trashloot from players
+		/// </summary>
+		private static readonly List<string> TrashlootBuyMessages = new List<string>
+		{
+			"Ah, one person's trash is another's treasure! This will fetch a fair price.",
+			"Thank you for bringing this to me. The local craftsmen can make use of such materials.",
+			"I always have buyers for items like these. Well done bringing them here.",
+			"These oddments and curiosities are exactly what I need for my collection.",
+			"You'd be surprised how valuable these trinkets are to the right people.",
+			"The locals appreciate merchants who deal in all manner of goods. This helps everyone.",
+			"Excellent! I have contacts who specifically seek items of this nature.",
+			"These may seem like mere baubles, but they hold value to those who know their worth.",
+			"I'm always pleased to purchase such items from reliable suppliers like yourself.",
+			"The town benefits when travelers like you bring in diverse goods to trade.",
+			"Ah yes, these will sell well to collectors and crafters alike.",
+			"You have a good eye for what's worthwhile. These items are quite useful.",
+			"The local economy thrives when merchants like myself can offer variety to customers.",
+			"I've been hoping someone would bring items like these to my shop.",
+			"These curiosities will find eager buyers among the townspeople.",
+			"You're doing the community a service by keeping such goods in circulation.",
+			"Splendid! Items like these are the lifeblood of any respectable trading post.",
+			"I appreciate dealing with someone who understands the value in overlooked items.",
+			"The crafters in town will be delighted when I offer these materials for sale.",
+			"You've brought exactly the sort of goods that keep my business prosperous."
+		};
+
+		/// <summary>
 		/// Adds messages to ArrayList which are sent when object is targeted
 		/// </summary>
 		/// <param name="player">GamePlayer that is examining this object</param>
@@ -294,6 +321,42 @@ namespace DOL.GS
 				}, itemValue, message, eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
 				InventoryLogging.LogInventoryAction(player, this, eInventoryActionType.Merchant, item.Template, item.Count);
 				InventoryLogging.LogInventoryAction(this, player, eInventoryActionType.Merchant, itemValue);
+				
+				// Check if the item is trashloot and the merchant is in a town
+				if (item.PackageID == "trashloot" && player is BTPlayer btPlayer)
+				{
+					// Find the town influence controller for this merchant's location
+					var townController = DOL.GS.DynamicQuestGenService.FindTownInfluenceController(
+						(ushort)this.CurrentRegionID, this.X, this.Y, this.Z);
+						
+					if (townController != null)
+					{
+						// Calculate influence gain based on item level/tier
+						int influenceGain  = item.Count;
+						
+						// Award town influence
+						btPlayer.IncreaseEntityInfluence(townController.Name, influenceGain);
+						
+						// Say a random trashloot purchase message
+						if (TrashlootBuyMessages.Count > 0)
+						{
+							int randomIndex = Util.Random(0, TrashlootBuyMessages.Count - 1);
+							string randomMessage = TrashlootBuyMessages[randomIndex];
+							SayTo(player, randomMessage);
+						}
+					}
+					else
+					{
+						// If not in a town, just give a generic message
+						if (TrashlootBuyMessages.Count > 0)
+						{
+							int randomIndex = Util.Random(0, TrashlootBuyMessages.Count - 1);
+							string randomMessage = TrashlootBuyMessages[randomIndex];
+							SayTo(player, randomMessage);
+						}
+					}
+				}
+				
 				return;
 			}
 			else

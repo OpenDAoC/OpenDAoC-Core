@@ -85,6 +85,21 @@ namespace DOL.GS
 
         [StringValue("LeaveNPCArea")]
         LeaveNPCArea = 17,
+
+        [StringValue("CollectFromStaticItem")]
+        CollectFromStaticItem = 18,
+
+        [StringValue("InteractWithObject")]
+        InteractWithObject = 19,
+
+        [StringValue("LootItem")]
+        LootItem = 20,
+
+        [StringValue("DamageEnemy")]
+        DamageEnemy = 21,
+
+        [StringValue("GiveQuest")]
+        GiveQuest = 22,
     }
     public enum BTPlayerType : int
     {
@@ -259,7 +274,7 @@ namespace DOL.GS
             {
                 //available quests, currently broken
 
-                var questsWhichCanBeAccepted = GameObject.DQRewardCache.Where(A => A.EndTime.Year == 1 || DateTime.UtcNow < A.EndTime).ToList();
+                var questsWhichCanBeAccepted = GameObject.DataQuestCache.Where(A => A.EndTime.Year == 1 || DateTime.UtcNow < A.EndTime).ToList();
                 Console.WriteLine($"GameObject.AllRewardQuests {GameObject.AllRewardQuests.Count}");
                 foreach (DQRewardQ quest in GameObject.AllRewardQuests)
                 {
@@ -434,6 +449,7 @@ namespace DOL.GS
             bool anyTriggered = false;
             foreach (Trigger trigger in triggers)
             {
+                log.Info($"ondoaction - {trigger.DBTrigger.ObjectId}");
                 bool result = trigger.TryTrigger(this, eventArgs); 
                 if (result)
                 {
@@ -530,15 +546,25 @@ namespace DOL.GS
 
             if (enemy is GameNPC)
             {
-                Console.WriteLine($"KILLLLLLLLLMOB");
-                Out.SendMessage($"Killmob sent", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                 this.OnDoAction(EPlayerAction.KillMob, new EnemyKilledEventArgs(enemy));
             }
             base.EnemyKilled(enemy);
         }
+
+        public override void DealDamage(AttackData ad)
+        {
+            base.DealDamage(ad);
+
+            // Only trigger for enemies (GameNPC or other GameLiving that are not this player)
+            if (ad.Target is GameLiving enemy && enemy != this && ad.Damage > 0)
+            {
+                this.OnDoAction(EPlayerAction.DamageEnemy, new DamageEnemyEventArgs(enemy, ad.DamageType, ad.Damage, ad.CriticalDamage));
+            }
+        }
+
         public void GiveQuest(int questId, bool isSilent = false)
         {
-            DBRewardQuest dbQuest = GameObject.DQRewardCache.Where(a => a.ID == questId).FirstOrDefault();
+            DBRewardQuest dbQuest = GameObject.DataQuestCache.Where(a => a.ID == questId).FirstOrDefault();
             if (dbQuest == null)
             {
                 log.Error($"Dynamic quests can't find questId: {questId}");
@@ -556,6 +582,8 @@ namespace DOL.GS
                 this.Out.SendMessage("You have acquired the quest: " + dq.Name, eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
             }
             
+            // Fire the GiveQuest action for triggers
+            OnDoAction(EPlayerAction.GiveQuest, new GiveQuestEventArgs(questId, null, isSilent));
 
             this.OnQuestsChanged();
         }
@@ -730,13 +758,26 @@ namespace DOL.GS
             }
         }
 
+        public bool IsYetToStartQuest(int id)
+        {
+            if (HasCompletedDQuest(id)) return false;
+            foreach (var quest in this.QuestList.Keys)
+            {
+                if (quest is DQRewardQ rquest && rquest.ID == id) return false;
+            }
+            return true;
+        }
         public bool HasCompletedDQuest(DQRewardQ quest)
+        {
+            return HasCompletedDQuest(quest.ID);
+        }
+        public bool HasCompletedDQuest(int questId)
         {
             foreach (AbstractQuest q in this.GetFinishedQuests())
             {
-                if (q is DQRewardQ && (q as DQRewardQ).ID == quest.ID)
+                if (q is DQRewardQ dq && (q as DQRewardQ).ID == questId)
                 {
-                    if (q.IsDoingQuest() || (q as DQRewardQ).Count >= quest.MaxQuestCount)
+                    if (q.IsDoingQuest() || (q as DQRewardQ).Count >= dq.MaxQuestCount)
                     {
                         return false; // player has done this quest the max number of times
                     }
@@ -952,6 +993,12 @@ namespace DOL.GS
             int currentValue = GetEntityInfluence(entityName);
             int newValue = currentValue + amount;
             SetEntityInfluence(entityName, newValue);
+            string msg = $"You gain +{amount} reputation in {entityName}!";
+            if (amount < 0)
+            {
+                msg = $"You lose {Math.Abs(amount)} reputation in {entityName}!";
+            }
+            Out.SendMessage(msg, eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
             return newValue;
         }
 
@@ -1280,8 +1327,8 @@ namespace DOL.GS
                 RefreshWorld();*/
 
 
-               
-                foreach (ECSGameEffect effect in this.effectListComponent.GetAllEffects())
+
+                foreach (ECSGameEffect effect in this.effectListComponent.GetEffects())
                 {
                     if (effect is Blackthorn_BGBolsterECSEffect) continue;
                     effect.Stop();
@@ -1292,7 +1339,7 @@ namespace DOL.GS
                 //Porting out of thid, remove all buffs
                 if (CurrentRegionID == 238 && newRegionId != 238)
                 {
-                    foreach (ECSGameEffect effect in this.effectListComponent.GetAllEffects())
+                    foreach (ECSGameEffect effect in this.effectListComponent.GetEffects())
                     {
                         if (effect is Blackthorn_BGBolsterECSEffect) continue;
                         effect.Stop();

@@ -13,6 +13,6 @@ namespace DOL.GS.API
         /// </summary>
         /// <param name="context">The HTTP context for the request</param>
         /// <returns>A task representing the asynchronous operation</returns>
-        Task HandleRequest(HttpContext context);
+        Task HandleRequest(HttpContext context, TaskCompletionSource taskCompletionSource);
     }
 }

@@ -1,18 +1,21 @@
-﻿using System.IO;
+using System.IO;
 using System.Reflection;
 using System.Threading.Tasks;
 using BlackthornLauncher;
 using DOL.Database;
+using DOL.GS.API;
+using DOL.GS.API.Routes;
 using log4net;
 using Microsoft.AspNetCore.Http;
 using Newtonsoft.Json;
 
 namespace DOL.GS
 {
-    public class UnlistItem
+    [APIRoute(APIMethod.POST, "/market/unlist", "Unlist item from market", runOnGameLoop: true)]
+    public class UnlistItem : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
-        public static async Task Handle(HttpContext c)
+        public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
         {
             using var reader = new StreamReader(c.Request.Body);
             var body = await reader.ReadToEndAsync();
@@ -40,7 +43,7 @@ namespace DOL.GS
                 });
                 return;
             }
-            GamePlayer player = BlackthornWebSocket.GetPlayerFromToken(btToken);
+            BTPlayer player = BlackthornWebSocket.GetPlayerFromToken(btToken);
             if (player == null)
             {
                 await c.Response.WriteAsJsonAsync(new

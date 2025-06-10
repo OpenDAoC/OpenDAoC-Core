@@ -25,7 +25,7 @@ namespace DOL.GS
         public override string Name { get { return LanguageMgr.GetTranslation(OwnerPlayer.Client, "Thidranki Bolster"); } }
 
         public override bool HasPositiveEffect { get { return true; } }
-
+        
         public override List<string> DelveInfo()
         {
             if (OwnerPlayer == null)
@@ -44,7 +44,7 @@ namespace DOL.GS
             }
             return lis;
         }
-
+        
         List<eProperty> statProperties = new List<eProperty>()
         {
             eProperty.Strength,

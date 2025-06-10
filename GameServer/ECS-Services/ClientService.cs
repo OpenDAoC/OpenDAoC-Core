@@ -16,7 +16,8 @@ namespace DOL.GS
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
         private const string SERVICE_NAME = nameof(ClientService);
-        private const int PING_TIMEOUT = 60000;
+        private const string SERVICE_NAME_BEGIN = $"{SERVICE_NAME}_Begin";
+        private const string SERVICE_NAME_END = $"{SERVICE_NAME}_End";
         private const int HARD_TIMEOUT = 150000;
         private const int STATIC_OBJECT_UPDATE_MIN_DISTANCE = 4000;
 
@@ -26,14 +27,15 @@ namespace DOL.GS
         private static int _lastValidIndex;
         private static int _clientCount;
         private static GameClient[] _clientsBySessionId = new GameClient[ushort.MaxValue]; // Fast lookup by session ID.
+        private static Trie<GamePlayer> _playerNameTrie = new();
 
         public static int ClientCount => _clientCount; // `_clients` contains null objects.
         public static List<GameClient> FakeClientsToAddToWorld = new();
 
         public static void BeginTick()
         {
-            GameLoop.CurrentServiceTick = SERVICE_NAME;
-            Diagnostics.StartPerfCounter(SERVICE_NAME);
+            GameLoop.CurrentServiceTick = SERVICE_NAME_BEGIN;
+            Diagnostics.StartPerfCounter(SERVICE_NAME_BEGIN);
 
             using (_lock)
             {
@@ -74,19 +76,19 @@ namespace DOL.GS
             }
 
             GameLoop.ExecuteWork(_lastValidIndex + 1, BeginTickInternal);
-            Diagnostics.StopPerfCounter(SERVICE_NAME);
+            Diagnostics.StopPerfCounter(SERVICE_NAME_BEGIN);
         }
 
         public static void EndTick()
         {
-            GameLoop.CurrentServiceTick = SERVICE_NAME;
-            Diagnostics.StartPerfCounter(SERVICE_NAME);
+            GameLoop.CurrentServiceTick = SERVICE_NAME_END;
+            Diagnostics.StartPerfCounter(SERVICE_NAME_END);
             GameLoop.ExecuteWork(_lastValidIndex + 1, EndTickInternal);
 
             if (Diagnostics.CheckEntityCounts)
                 Diagnostics.PrintEntityCount(SERVICE_NAME, ref _entityCount, _clients.Count);
 
-            Diagnostics.StopPerfCounter(SERVICE_NAME);
+            Diagnostics.StopPerfCounter(SERVICE_NAME_END);
         }
 
         private static void BeginTickInternal(int index)
@@ -105,30 +107,31 @@ namespace DOL.GS
                     case GameClient.eClientState.WorldEnter:
                     {
                         Receive(client);
-                        CheckHardTimeout(client);
+                        CheckPingTimeout(client);
                         break;
                     }
                     case GameClient.eClientState.Playing:
                     {
                         Receive(client);
-                        CheckHardTimeout(client);
+                        CheckPingTimeout(client);
 
                         GamePlayer player = client.Player;
 
                         if (player == null)
                             break;
 
-                        CheckInGameTimeout(client);
+                        CheckInGameActivityTimeout(client);
 
                         // The client state might have been modified by an inbound packet.
                         if (client.ClientState is not GameClient.eClientState.Playing || player.ObjectState is not GameObject.eObjectState.Active)
                             break;
 
                         if (ServiceUtils.ShouldTick(player.LastWorldUpdate + Properties.WORLD_PLAYER_UPDATE_INTERVAL))
+                        {
                             UpdateWorld(player);
+                            player.LastWorldUpdate = GameLoop.GameLoopTime + Properties.WORLD_PLAYER_UPDATE_INTERVAL;
+                        }
 
-                        player.effectListComponent.Tick();
-                        player.movementComponent.Tick();
                         break;
                     }
                     default:
@@ -137,7 +140,7 @@ namespace DOL.GS
             }
             catch (Exception e)
             {
-                ServiceUtils.HandleServiceException(e, SERVICE_NAME, client, client.Player);
+                ServiceUtils.HandleServiceException(e, SERVICE_NAME_BEGIN, client, client.Player);
             }
         }
 
@@ -168,28 +171,28 @@ namespace DOL.GS
             }
             catch (Exception e)
             {
-                ServiceUtils.HandleServiceException(e, SERVICE_NAME, client, client.Player);
+                ServiceUtils.HandleServiceException(e, SERVICE_NAME_END, client, client.Player);
             }
         }
 
         private static void Receive(GameClient client)
         {
-            long startTick = GameLoop.GetCurrentTime();
+            long startTick = GameLoop.GetRealTime();
             client.Receive();
-            long stopTick = GameLoop.GetCurrentTime();
+            long stopTick = GameLoop.GetRealTime();
 
             if (stopTick - startTick > Diagnostics.LongTickThreshold)
-                log.Warn($"Long {SERVICE_NAME}.{nameof(Receive)} for {client.Account?.Name}({client.SessionID}) Time: {stopTick - startTick}ms");
+                log.Warn($"Long {SERVICE_NAME_BEGIN}.{nameof(Receive)} for {client.Account?.Name}({client.SessionID}) Time: {stopTick - startTick}ms");
         }
 
         private static void Send(GameClient client)
         {
-            long startTick = GameLoop.GetCurrentTime();
-            client.PacketProcessor?.SendPendingPackets();
-            long stopTick = GameLoop.GetCurrentTime();
+            long startTick = GameLoop.GetRealTime();
+            client.PacketProcessor.SendPendingPackets();
+            long stopTick = GameLoop.GetRealTime();
 
             if (stopTick - startTick > Diagnostics.LongTickThreshold)
-                log.Warn($"Long {SERVICE_NAME}.{nameof(Send)} for {client.Account.Name}({client.SessionID}) Time: {stopTick - startTick}ms");
+                log.Warn($"Long {SERVICE_NAME_END}.{nameof(Send)} for {client.Account.Name}({client.SessionID}) Time: {stopTick - startTick}ms");
         }
 
         public static void OnClientConnect(GameClient client)
@@ -241,6 +244,16 @@ namespace DOL.GS
                          $"(IsPendingRemoval: {serviceObjectId.IsPendingAddition})" +
                          $"\n{Environment.StackTrace}");
             }
+        }
+
+        public static void OnPlayerJoin(GamePlayer player)
+        {
+            _playerNameTrie.Insert(player.Name, player);
+        }
+
+        public static void OnPlayerLeave(GamePlayer player)
+        {
+            _playerNameTrie.Remove(player.Name, player);
         }
 
         public static GamePlayer GetPlayer<T>(CheckPlayerAction<T> action)
@@ -359,51 +372,66 @@ namespace DOL.GS
 
         public static GamePlayer GetPlayerByExactName(string playerName)
         {
-            return GetPlayer(Predicate, playerName);
+            GamePlayer player = _playerNameTrie.FindExact(playerName);
 
-            static bool Predicate(GamePlayer player, string playerName)
+            if (!player.Client.IsPlaying || player.ObjectState is not GameObject.eObjectState.Active)
             {
-                if (!player.Client.IsPlaying || player.ObjectState is not GameObject.eObjectState.Active)
-                    return false;
+                if (log.IsErrorEnabled)
+                    log.Error($"Player was found in the trie, but is not playing or is not active. Removing from trie. (Player: {player})");
 
-                if (player.Name.Equals(playerName, StringComparison.OrdinalIgnoreCase))
-                    return true;
-
-                return false;
+                _playerNameTrie.Remove(playerName, player);
+                return null;
             }
+
+            return player;
         }
 
         public static GamePlayer GetPlayerByPartialName(string playerName, out PlayerGuessResult result)
         {
-            List<GamePlayer> partialMatches = new();
-            GamePlayer targetPlayer = GetPlayer(Predicate, (playerName, partialMatches));
+            List<GamePlayer> matches = _playerNameTrie.FindByPrefix(playerName);
 
-            if (targetPlayer != null)
-                result = PlayerGuessResult.FOUND_EXACT;
-            else if (partialMatches.Count < 1)
-                result = PlayerGuessResult.NOT_FOUND;
-            else if (partialMatches.Count > 1)
-                result = PlayerGuessResult.FOUND_MULTIPLE;
-            else
+            if (matches.Count == 0)
             {
-                result = PlayerGuessResult.FOUND_PARTIAL;
-                targetPlayer = partialMatches[0];
+                result = PlayerGuessResult.NOT_FOUND;
+                return null;
             }
 
-            return targetPlayer;
+            GamePlayer player = matches[0];
 
-            static bool Predicate(GamePlayer player, (string playerName, List<GamePlayer> partialList) args)
+            // The first element may be an exact match.
+            if (player.Name.Length == playerName.Length)
             {
-                if (!player.Client.IsPlaying || player.ObjectState is not GameObject.eObjectState.Active)
+                if (ValidateAndRemoveIfInactive(player))
+                    return GetPlayerByPartialName(playerName, out result);
+
+                result = PlayerGuessResult.FOUND_EXACT;
+                return player;
+            }
+
+            // Partial match found.
+            if (matches.Count == 1)
+            {
+                if (ValidateAndRemoveIfInactive(player))
+                    return GetPlayerByPartialName(playerName, out result);
+
+                result = PlayerGuessResult.FOUND_PARTIAL;
+                return player;
+            }
+
+            // Multiple matches found.
+            result = PlayerGuessResult.FOUND_MULTIPLE;
+            return null;
+
+            bool ValidateAndRemoveIfInactive(GamePlayer player)
+            {
+                if (player.Client.IsPlaying && player.ObjectState is GameObject.eObjectState.Active)
                     return false;
 
-                if (player.Name.Equals(args.playerName, StringComparison.OrdinalIgnoreCase))
-                    return true;
+                if (log.IsErrorEnabled)
+                    log.Error($"Player was found in the trie, but is not playing or is not active. Removing from trie. (Player: {player})");
 
-                if (player.Name.StartsWith(args.playerName, StringComparison.OrdinalIgnoreCase))
-                    args.partialList.Add(player);
-
-                return false;
+                _playerNameTrie.Remove(playerName, player);
+                return true;
             }
         }
 
@@ -711,20 +739,9 @@ namespace DOL.GS
                 CreateObjectForPlayer(player, gameObject);
         }
 
-        private static void CheckCharScreenTimeout(GameClient client)
+        private static void CheckPingTimeout(GameClient client)
         {
-            if (ServiceUtils.ShouldTickNoEarly(client.PingTime + PING_TIMEOUT))
-            {
-                if (log.IsInfoEnabled)
-                    log.Info($"Ping timeout on client. Disconnecting. ({client})");
-
-                client.Disconnect();
-            }
-        }
-
-        private static void CheckHardTimeout(GameClient client)
-        {
-            if (ServiceUtils.ShouldTickNoEarly(client.PingTime + HARD_TIMEOUT))
+            if (ServiceUtils.ShouldTick(client.PingTime + HARD_TIMEOUT))
             {
                 if (log.IsWarnEnabled)
                     log.Warn($"Hard timeout on client. Disconnecting. ({client})");
@@ -733,10 +750,10 @@ namespace DOL.GS
             }
         }
 
-        private static void CheckInGameTimeout(GameClient client)
+        private static void CheckInGameActivityTimeout(GameClient client)
         {
             if (Properties.KICK_IDLE_PLAYER_STATUS &&
-                ServiceUtils.ShouldTickNoEarly(client.Player.LastPlayerActivityTime + Properties.KICK_IDLE_PLAYER_TIME * 60000) &&
+                ServiceUtils.ShouldTick(client.Player.LastPlayerActivityTime + Properties.KICK_IDLE_PLAYER_TIME * 60000) &&
                 client.Account.PrivLevel == 1)
             {
                 if (log.IsInfoEnabled)
@@ -749,16 +766,15 @@ namespace DOL.GS
         private static void UpdateWorld(GamePlayer player)
         {
             // Players aren't updated here on purpose.
-            long startTick = GameLoop.GetCurrentTime();
+            long startTick = GameLoop.GetRealTime();
             UpdateNpcs(player);
             UpdateItems(player);
             UpdateDoors(player);
             UpdateHouses(player);
-            player.LastWorldUpdate = GameLoop.GameLoopTime;
-            long stopTick = GameLoop.GetCurrentTime();
+            long stopTick = GameLoop.GetRealTime();
 
             if (stopTick - startTick > Diagnostics.LongTickThreshold)
-                log.Warn($"Long {SERVICE_NAME}.{nameof(UpdateWorld)} for {player.Name}({player.ObjectID}) Time: {stopTick - startTick}ms");
+                log.Warn($"Long {SERVICE_NAME_BEGIN}.{nameof(UpdateWorld)} for {player.Name}({player.ObjectID}) Time: {stopTick - startTick}ms");
         }
 
         private static void UpdateNpcs(GamePlayer player)

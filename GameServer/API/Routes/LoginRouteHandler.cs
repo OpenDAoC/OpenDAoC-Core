@@ -17,7 +17,7 @@ namespace DOL.GS.API.Routes
     /// <summary>
     /// Handles the /login API route
     /// </summary>
-    [APIRoute(APIMethod.POST, "/login", "Authenticates a user and returns a JWT token", runOnGameLoop: true)]
+    [APIRoute(APIMethod.POST, "/login", "Authenticates a user and returns a JWT token", runOnGameLoop: false)]
     public class LoginRouteHandler : IAPIRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
@@ -25,13 +25,12 @@ namespace DOL.GS.API.Routes
         /// <summary>
         /// Handles the login request
         /// </summary>
-        public async Task HandleRequest(HttpContext c)
+        public async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
         {
             try
             {
                 using var reader = new StreamReader(c.Request.Body);
-                var body = await reader.ReadToEndAsync();
-
+                var body = await reader.ReadToEndAsync(); 
                 // As well as a bound model
                 dynamic request = JsonConvert.DeserializeObject<ExpandoObject>(body);
                 string username = request.username;

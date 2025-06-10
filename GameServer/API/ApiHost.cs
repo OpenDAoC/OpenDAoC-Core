@@ -164,396 +164,19 @@ namespace DOL.GS.API
 
             #endregion
              
-            api.MapPost("/searchmarket", async c =>
-            {
-                using var reader = new StreamReader(c.Request.Body);
-                var body = await reader.ReadToEndAsync();
-
-                // As well as a bound model
-                MarketSearchDto request = JsonConvert.DeserializeObject<MarketSearchDto>(body);
-                string searchTerm = request.searchTerm;
-                string searchTypeStr = request.searchType;
-
-                string btToken = c.Request.Headers["BT"];
-                if (string.IsNullOrEmpty(btToken))
-                {
-                    await c.Response.WriteAsJsonAsync(new
-                    {
-                        success = false,
-                        error = "no auth"
-                    });
-                    return;
-                }
-                GamePlayer player = BlackthornWebSocket.GetPlayerFromToken(btToken);
-                if (player == null)
-                {
-                    await c.Response.WriteAsJsonAsync(new
-                    {
-                        success = false,
-                        error = "no player"
-                    });
-                    return;
-
-                }
-
-                log.Info($"API search Attempt");
-                try
-                {
-                    var dbItems = BlackthornMarketSearch.SearchMarket(player, request);
-                    var items = dbItems.Select(A => new AppInventoryItem(A)).ToList();
-
-
-                    if (player != null)
-                    {
-                        player.TempProperties.SetProperty("MARKET_SEARCH_RESULTS", dbItems);
-                    }
-                    log.Info($"Got {items.Count} items for market");
-                    await c.Response.WriteAsJsonAsync(new
-                    {
-                        success = true,
-                        items
-                    });
-                }
-                catch (Exception ex)
-                {
-                    await c.Response.WriteAsJsonAsync(new
-                    {
-                        success = false,
-                        items = new List<AppInventoryItem>()
-                    });
-                }
-            });
-            api.MapPost("/delveItem", async c =>
-            {
-                using var reader = new StreamReader(c.Request.Body);
-                var body = await reader.ReadToEndAsync();
-
-                string btToken = c.Request.Headers["BT"];
-                if (string.IsNullOrEmpty(btToken))
-                {
-                    await c.Response.WriteAsJsonAsync(new
-                    {
-                        success = false,
-                        error = "no auth"
-                    });
-                    return;
-                }
-
-                // As well as a bound model
-                DelveItemDto dto = JsonConvert.DeserializeObject<DelveItemDto>(body);
-
-                log.Info($"API delve item");
-                if (string.IsNullOrEmpty(dto.objectId))
-                {
-                    log.Info($"No dto objectId");
-                    await c.Response.WriteAsJsonAsync(new
-                    {
-                        success = false,
-                        error = "no objectid"
-                    });
-                    return;
-                }
-                GamePlayer player = BlackthornWebSocket.GetPlayerFromToken(btToken);
-                if (player == null)
-                {
-                    log.Info($"No player");
-                    await c.Response.WriteAsJsonAsync(new
-                    {
-                        success = false,
-                        error = "no player found"
-                    });
-                    return;
-                }
-                List<DbInventoryItem> items = player.TempProperties.GetProperty<List<DbInventoryItem>>("MARKET_SEARCH_RESULTS");
-                if (items == null)
-                {
-                    log.Info($"No market search results");
-                    await c.Response.WriteAsJsonAsync(new
-                    {
-                        success = false,
-                        error = "no market results"
-                    });
-                    return;
-                }
-                log.Info($"Got {items.Count} items for market");
-                DbInventoryItem item = items.Where(A => A.ObjectId == dto.objectId).FirstOrDefault();
-                if (item == null)
-                {
-                    log.Info($"No item");
-                    await c.Response.WriteAsJsonAsync(new
-                    {
-                        success = false,
-                        error = "no item found"
-                    });
-                    return;
-                }
-                List<string> delveList = new List<string>();
-                player.DelveItem(item, delveList);
-                if (delveList.Count > 0)
-                    player.Out.SendCustomTextWindow(item.Name, delveList);
-                await c.Response.WriteAsJsonAsync(new
-                {
-                    success = true,
-                });
-            });
-
-            api.MapPost("/choose-craft-skill", async c => await ChooseCraftSkill.Handle(c));
-            api.MapPost("/merchant/buy-ingredients", async c => await BuyCraftIngredients.Handle(c));
-            api.MapPost("/craft-item", async c => await CraftItem.Handle(c));
-            api.MapPost("/salvage-items", async c => await SalvageItems.Handle(c));
-
-            api.MapGet("/player-info", async c => await PlayerInfo.Handle(c));
-
-            api.MapPost("/market/buy", async c => await BuyItem.Handle(c));
-            api.MapPost("/market/unlist", async c => await UnlistItem.Handle(c));
-            api.MapGet("/market/sold-items", async c => await SoldItems.Handle(c));
-            api.MapPost("/mail/claim", async c => await ClaimMail.Handle(c));
-            api.MapPost("/mail/claim-all", async c => await ClaimAllMail.Handle(c));
-
-            api.MapGet("/enhance/get-players", async c => await EnhanceGetPlayers.Handle(c));
-            api.MapPost("/enhance/preview", async c => await EnhancePreview.Handle(c));
-            api.MapPost("/enhance/complete", async c => await EnhanceComplete.Handle(c));
-
-            api.MapPost("/craft/recipes", async c => await GetRecipes.Handle(c));
-
-            api.MapPost("/map/request-dynamic", async c => await RequestDynamicMapPositions.Handle(c));
-   
-            api.MapGet("/quests/get", async c => await GetQuests.Handle(c));
-            api.MapPost("/quests/finish", async c => await FinishQuest.Handle(c));
-            api.MapPost("/quests/abandon", async c => await AbandonQuest.Handle(c));
-            api.MapPost("/quests/share", async c => await ShareQuest.Handle(c));
-            
-            api.MapGet("/player/entity-influences", async c => await EntityInfluence.Handle(c));
+            // Market routes moved to handlers
              
-            api.MapGet("/player/{name}/gold-sources", async c =>
-            {
 
-                string name = c.Request.RouteValues["name"].ToString();
-                GamePlayer player = ClientService.GetPlayerByExactName(name);
-                if (player == null)
-                {
-                    await c.Response.WriteAsJsonAsync(new
-                    {
-                        error = "player not found"
-                    });
-                    return;
-                }
-                await c.Response.WriteAsJsonAsync(new
-                {
-                    events = player.GoldEvents
-                });
-            });
+            // Player-info route moved to handler
+            
+            // Player gold-sources route moved to handler
 
-            api.MapPost("/market/list", async c =>
-            {
-                using var reader = new StreamReader(c.Request.Body);
-                var body = await reader.ReadToEndAsync();
-
-                string btToken = c.Request.Headers["BT"];
-                if (string.IsNullOrEmpty(btToken))
-                {
-                    await c.Response.WriteAsJsonAsync(new
-                    {
-                        success = false,
-                        error = "no auth"
-                    });
-                    return;
-                }
-
-                // As well as a bound model
-                ListItemForSaleDto dto = JsonConvert.DeserializeObject<ListItemForSaleDto>(body);
-
-                log.Info($"API list item {dto.objectId} for {dto.price}");
-                if (string.IsNullOrEmpty(dto.objectId) || dto.price <= 0)
-                {
-                    await c.Response.WriteAsJsonAsync(new
-                    {
-                        success = false,
-                        error = "no objectid"
-                    });
-                    return;
-                }
-                GamePlayer player = BlackthornWebSocket.GetPlayerFromToken(btToken);
-                if (player == null)
-                {
-                    await c.Response.WriteAsJsonAsync(new
-                    {
-                        success = false,
-                        error = "no player found"
-                    });
-                    return;
-                }
-                Console.WriteLine("Trying to buy " + dto.objectId);
-
-                DbInventoryItem item = player.Inventory.AllItems.Where(a => a.ObjectId == dto.objectId).FirstOrDefault();
-                if (item == null)
-                {
-                    await c.Response.WriteAsJsonAsync(new
-                    {
-                        success = false,
-                        error = $"Item not found",
-                    });
-                    return;
-                }
-                if (!item.IsTradable)
-                {
-                    await c.Response.WriteAsJsonAsync(new
-                    {
-                        success = false,
-                        error = $"This is not sellable",
-                    });
-                    return;
-                }
-                if (item.OwnerID != player.ObjectId)
-                {
-                    await c.Response.WriteAsJsonAsync(new
-                    {
-                        success = false,
-                        error = $"This is not your item",
-                    });
-                    return;
-                }
-                
-                if (!player.Inventory.RemoveItemWithoutDbDeletion(item))
-                {
-                    await c.Response.WriteAsJsonAsync(new
-                    {
-                        success = false,
-                        error = $"Something went werong"
-                    });
-                    return;
-                }
-                item.SlotPosition = (int)eInventorySlot.Consignment_First;
-                item.OwnerID = player.ObjectId + "-forsale";
-                item.ListedTime =DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-                item.Dirty = true;
-                item.SellPrice = dto.price;
-                Console.WriteLine($"Listed item for sale {item.ObjectId}");
-
-                MarketCache.AddItem(item);
-                player.Inventory.SaveIntoDatabase(player.InternalID);
-
-                item.Dirty = true;
-                GameServer.Database.SaveObject(item);
-                await c.Response.WriteAsJsonAsync(new
-                {
-                    success = true,
-                });
-            });
+            // Market list route moved to handler
 
 
-            api.MapGet("/itemsForSale", async c =>
-            {
-                using var reader = new StreamReader(c.Request.Body);
-
-                string btToken = c.Request.Headers["BT"];
-                if (string.IsNullOrEmpty(btToken))
-                {
-                    await c.Response.WriteAsJsonAsync(new
-                    {
-                        success = false,
-                        error = "no auth"
-                    });
-                    return;
-                }
-
-
-                log.Info($"items for sale");
-                GamePlayer player = BlackthornWebSocket.GetPlayerFromToken(btToken);
-                if (player == null)
-                {
-                    await c.Response.WriteAsJsonAsync(new
-                    {
-                        success = false,
-                        error = "no player found"
-                    });
-                    return;
-                }
-                Console.WriteLine("MarketCache.Items " + MarketCache.Items.Count);
-         
-                List<AppInventoryItem> items = MarketCache.Items.Where(A => A.OwnerID == player.ObjectId + "-forsale").Select(A => new AppInventoryItem(A)).OrderBy(a => a.secondsSinceList).ToList();
-                
-
-
-                log.Info($"Got {items.Count} items for sale by player");
-                await c.Response.WriteAsJsonAsync(new
-                {
-                    success = true,
-                    items
-                });
-            });
-
-            api.MapGet("/backpackItems", async c =>
-            {
-                using var reader = new StreamReader(c.Request.Body);
-
-                string btToken = c.Request.Headers["BT"];
-                if (string.IsNullOrEmpty(btToken))
-                {
-                    await c.Response.WriteAsJsonAsync(new
-                    {
-                        success = false,
-                        error = "no auth"
-                    });
-                    return;
-                }
-                GamePlayer player = BlackthornWebSocket.GetPlayerFromToken(btToken);
-                if (player == null)
-                {
-                    Console.WriteLine($"BlackthornWebSocket.AccountTokens {BlackthornWebSocket.AccountTokens.Count}");
-                    foreach (var token in BlackthornWebSocket.AccountTokens)
-                    {
-                        Console.WriteLine($"{token.Key}");
-                        Console.WriteLine($"        {token.Value}");
-                    }
-                    await c.Response.WriteAsJsonAsync(new
-                    {
-                        success = false,
-                        error = "no player found"
-                    });
-                    return;
-                }
-                SalvageCalculator calc = new SalvageCalculator();
-                TrashLootSalvageCalculator trashCalc = new TrashLootSalvageCalculator();
-                List<AppInventoryItem> items = new List<AppInventoryItem>();
-                foreach (var item in player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
-                {
-                    AppInventoryItem appItem = new AppInventoryItem(item);
-
-                    var salvageReturn = calc.GetSalvage(player, item, false);
-                    if (appItem.isTrash)
-                    {
-                        salvageReturn = trashCalc.GetSalvage(player, item);
-                    }
-                    if (!string.IsNullOrEmpty(salvageReturn.ID) && salvageReturn.Count >= 1)
-                    {
-                        DbItemTemplate materialItem = GameServer.Database.FindObjectByKey < DbItemTemplate>(salvageReturn.ID);
-                        if (materialItem == null) continue;
-                        appItem.salvage = new AppInventoryItemSalvageReturn()
-                        {
-                            count = salvageReturn.Count,
-                            id_nb = salvageReturn.ID,
-                            model = materialItem.Model,
-                            name = materialItem.Name,
-                            craftSkill = CraftingMgr.GetSkillFriendlyName(TrashLootSalvageCalculator.GetCraftSkillForLoot(item))
-                        };
-                    }
-                    items.Add(appItem);
-                }
-                await c.Response.WriteAsJsonAsync(new
-                {
-                    success = true,
-                    items
-                });
-            });
-
-
-            api.MapGet("/macros/get", async c => await GetRecipes.Handle(c));
+            // ItemsForSale route moved to handler
+             
             api.MapPost("/macros/create", async c => await CreateMacro.Handle(c));
-            api.MapPost("/admin/searchdb", async c => await SearchDB.Handle(c));
-            api.MapGet("/admin/zoneitems", async c => await ZoneItems.Handle(c));
-            api.MapPost("/admin/giveitem", async c => await AdminGiveItem.Handle(c));
-
 
             api.MapGet("/bugs/{bugId}", async c => await GetBug.Handle(c));
             api.MapGet("/bugs/user", async c => await GetUserBugs.Handle(c));
@@ -594,208 +217,49 @@ namespace DOL.GS.API
                 await c.Response.WriteAsJsonAsync(AtlasROGManager.GetROG(false, (byte)level, realm, (eCharacterClass)classid));
             });
 
+            // Utils/discordstatus route moved to handler
+            // Utils/query_clients route moved to handler
 
- 
-            #region Stats
-
-            api.MapGet("/stats", async c =>
-                await c.Response.WriteAsync(_utils.GetPlayerCount()));
-            api.MapGet("/stats/rp", (string guildName) =>
-            {
-                var TopRpPlayers = _utils.GetTopRP();
-
-                return TopRpPlayers == null ? Results.NotFound() : Results.Ok(TopRpPlayers);
-            });
             api.MapGet("/stats/uptime", async c =>
                 await c.Response.WriteAsJsonAsync(_utils.GetUptime(GameServer.Instance.StartupTime)));
-
-            #endregion
-
+             
             #region Player
-
-            api.MapGet("/player", () => "Usage /player/{playerName}");
-            api.MapGet("/player/{playerName}", (string playerName) =>
-            {
-                var playerInfo = _player.GetPlayerInfo(playerName);
-
-                return playerInfo == null ? Results.NotFound("Not found") : Results.Ok(playerInfo);
-            });
-            api.MapGet("/player/{playerName}/specs", async c => await c.Response.WriteAsJsonAsync(_player.GetPlayerSpec(c.Request.RouteValues["playerName"].ToString())));
-
-            api.MapGet("/player/{playerName}/tradeskills", async c => await c.Response.WriteAsJsonAsync(_player.GetPlayerTradeSkills(c.Request.RouteValues["playerName"].ToString())));
-
-            api.MapGet("/player/getAll", async c => await c.Response.WriteAsJsonAsync(_player.GetAllPlayers()));
-
+            // Player routes moved to handlers
             #endregion
 
             #region Guild
-
-            api.MapGet("/guild", () => "Usage /guild/{guildName}");
-            api.MapGet("/guild/{guildName}", (string guildName) =>
-            {
-                var guildInfo = _guild.GetGuildInfo(guildName);
-
-                if (guildInfo == null)
-                {
-                    return Results.NotFound($"Guild {guildName} not found");
-                }
-
-                return Results.Ok(guildInfo);
-            });
-            api.MapGet("/guild/{guildName}/members", (string guildName) =>
-            {
-                var guildMembers = _player.GetPlayersByGuild(guildName);
-
-                return guildMembers == null ? Results.NotFound() : Results.Ok(guildMembers);
-            });
-            api.MapGet("/guild/getAll", async c => await c.Response.WriteAsJsonAsync(_guild.GetAllGuilds()));
-            api.MapGet("/guild/topRP", async c => await c.Response.WriteAsJsonAsync(_guild.GetTopRPGuilds()));
-
+            // Guild routes moved to handlers
             #endregion
 
             #region Realm
-
-            api.MapGet("/realm", () => "Usage /realm/{realmName}");
-            api.MapGet("/realm/df", async c =>
-                await c.Response.WriteAsJsonAsync(_realm.GetDFOwner()));
-            api.MapGet("/realm/bg", async c =>
-                await c.Response.WriteAsJsonAsync(_realm.GetBGStatus()));
-            api.MapGet("/realm/{realmName}", (string realmName) =>
-            {
-                if (realmName == null)
-                {
-                    return Results.NotFound();
-                }
-
-                eRealm realm = eRealm.None;
-                switch (realmName.ToLower())
-                {
-                    case "alb":
-                    case "albion":
-                        realm = eRealm.Albion;
-                        break;
-                    case "mid":
-                    case "midgard":
-                        realm = eRealm.Midgard;
-                        break;
-                    case "hib":
-                    case "hibernia":
-                        realm = eRealm.Hibernia;
-                        break;
-                }
-
-                List<Realm.KeepInfo> realmInfo = _realm.GetKeepsByRealm(realm);
-
-                return realmInfo == null ? Results.NotFound($"Realm {realmName} not found") : Results.Ok(realmInfo);
-            });
-
+            // Realm routes moved to handlers
             #endregion
 
             #region Relic
-            api.MapGet("/relic", async c =>
-                await c.Response.WriteAsJsonAsync(_realm.GetAllRelics()));
+            // Relic routes moved to handlers
             #endregion
 
             #region News
-            api.MapGet("/news/all", async c => await c.Response.WriteAsJsonAsync(_news.GetAllNews()));
-
-            api.MapGet("/news/realm/{realm}", (string realm) =>
-            {
-                var realmNews = _news.GetRealmNews(realm);
-                return Results.Ok(realmNews);
-            });
-
-            api.MapGet("/news/type/{type}", (string type) =>
-            {
-                var typeNews = _news.GetTypeNews(type);
-                return Results.Ok(typeNews);
-            });
-
+            // News routes moved to handlers
             #endregion
 
             #region Misc
 
-            api.MapGet("/bread", () => Properties.BREAD);
-
-            api.MapGet("/utils/discordstatus/{accountName}", (string accountName) =>
-            {
-                var discordStatus = Player.GetDiscord(accountName);
-                return Results.Ok(discordStatus);
-            });
-
-            api.MapGet("/utils/query_max_cap", () =>
-            {
-                var dict = new Dictionary<string, int>()
-                {
-                    { "max_players", Properties.MAX_PLAYERS }
-                };
-                return Results.Ok(dict);
-            });
-
-            api.MapGet("/utils/query_clients/{password}", (string password) =>
-            {
-                if (!_passwordVerification.VerifyAPIPassword(password))
-                {
-                    return Results.Problem("No bread for you!", null, 401);
-                }
-                var activePlayers = _utils.GetAllClientStatuses();
-                return Results.Ok(activePlayers);
-            });
-
-            api.MapGet("/utils/shutdown/{password}", (string password) =>
-            {
-                if (!_passwordVerification.VerifyAPIPassword(password))
-                {
-                    return Results.Problem("No bread for you!", null, 401);
-                }
-                var shutdownStatus = _shutdown.ShutdownServer();
-                return Results.Ok(shutdownStatus);
-            });
+            // Bread route moved to handler
             
-            api.MapGet("/utils/discordrequired", async c =>
-                await c.Response.WriteAsync(_utils.IsDiscordRequired()));
+            // Discord status route moved to handler
             
-            // Test endpoint for API metrics
-            api.MapGet("/metrics/test", async c =>
-            {
-                // Simulate some processing time
-                int delay = 0;
-                if (c.Request.Query.TryGetValue("delay", out var delayValue) && int.TryParse(delayValue, out delay))
-                {
-                    // Allow simulating different response times
-                    await Task.Delay(delay);
-                }
-                
-                await c.Response.WriteAsJsonAsync(new
-                {
-                    success = true,
-                    message = "API metrics test endpoint",
-                    timestamp = DateTime.UtcNow,
-                    delay = delay
-                });
-            });
+            // Max cap route moved to handler
+
+            // Utils/query_clients route moved to handler
             
-            // Endpoint to view rate limiting metrics
-            api.MapGet("/admin/rate-limit-metrics", async c =>
-            {
-                string password = c.Request.Query["password"];
-                if (!_passwordVerification.VerifyAPIPassword(password))
-                {
-                    await c.Response.WriteAsJsonAsync(new
-                    {
-                        success = false,
-                        error = "Unauthorized"
-                    });
-                    return;
-                }
-                
-                var metrics = ApiRateLimitMeter.GetAllMetrics();
-                await c.Response.WriteAsJsonAsync(new
-                {
-                    success = true,
-                    metrics = metrics.Values
-                });
-            });
+            // Utils/shutdown route moved to handler
+            
+            // Utils/discordrequired route moved to handler
+            
+            // Metrics/test route moved to handler
+            
+            // Admin/rate-limit-metrics route moved to handler
             #endregion
             
 
@@ -809,11 +273,14 @@ namespace DOL.GS.API
                     await next();
                     return;
                 }
-                
+                await next();
+                /*
                 // Process the request through the gameloop
+                
+
                 await ApiService.EnqueueRequest(context, async (ctx) => {
                     await next();
-                });
+                });*/
             });
             
             // Start the API server
@@ -876,6 +343,10 @@ namespace DOL.GS.API
         {
             get;
             set;
+        }
+        public int slot
+        {
+            get;set;
         }
         public string name
         {

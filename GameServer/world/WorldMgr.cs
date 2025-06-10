@@ -862,6 +862,11 @@ namespace DOL.GS
 			return m_regions.Values.Select(r => r.Objects.OfType<GameNPC>().Where(npc => npc.Realm == realm && npc.GuildName == guild))
 				.SelectMany(objs => objs).ToList();
 		}
+        public static List<GameNPC> GetAllNPCs()
+        {
+            return m_regions.Values.Select(r => r.Objects.OfType<GameNPC>())
+                .SelectMany(objs => objs).ToList();
+        }
 
         public static List<GameNPC> GetNPCsByTemplateId(int templateId)
         {
@@ -882,7 +887,7 @@ namespace DOL.GS
         }
         public static List<GameNPC> GetNPCsByType(Type type, ushort region)
         {
-            return m_regions.Values.Select(r => r.Objects.OfType<GameNPC>().Where(npc => type.IsInstanceOfType(npc)))
+            return m_regions.Values.Select(r => r.Objects.OfType<GameNPC>().Where(npc => npc.CurrentRegionID == region && type.IsInstanceOfType(npc)))
                 .SelectMany(objs => objs).ToList();
         }
 

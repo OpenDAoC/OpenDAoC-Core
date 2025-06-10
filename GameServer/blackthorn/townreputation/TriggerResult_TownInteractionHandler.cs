@@ -32,8 +32,23 @@ namespace Blackthorn.GS
             int playerInfluence = player.GetEntityInfluence(npc.LocalTownController.Name);
             player.Out.SendMessage($"You currently have {playerInfluence} influence in this place", DOL.GS.PacketHandler.eChatType.CT_Advise, DOL.GS.PacketHandler.eChatLoc.CL_ChatWindow);
 
-
-            List<(string message, string emote)> dialogues = NPCDialogueManager.GetMidgardDialogues(playerInfluence);
+            // Get dialogues based on player's realm
+            List<(string message, string emote)> dialogues;
+            switch (player.Realm)
+            {
+                case DOL.GS.eRealm.Albion:
+                    dialogues = NPCDialogueManager.GetAlbionDialogues(playerInfluence);
+                    break;
+                case DOL.GS.eRealm.Midgard:
+                    dialogues = NPCDialogueManager.GetMidgardDialogues(playerInfluence);
+                    break;
+                case DOL.GS.eRealm.Hibernia:
+                    dialogues = NPCDialogueManager.GetHiberniaDialogues(playerInfluence);
+                    break;
+                default:
+                    dialogues = NPCDialogueManager.GetMidgardDialogues(playerInfluence); // Default fallback
+                    break;
+            }
 
             (string message, string emote) random = dialogues[Util.Random(0, dialogues.Count - 1)];
             

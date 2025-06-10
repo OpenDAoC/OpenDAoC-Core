@@ -20,6 +20,7 @@ using Newtonsoft.Json;
 using System.Collections;
 using Blackthorn.GS;
 using System.Numerics;
+using System.Diagnostics;
 
 namespace DOL.GS.Quests
 {
@@ -377,28 +378,30 @@ namespace DOL.GS.Quests
                     goal.ZoneID = step.ZoneID;
 
                     goal.Triggers = new List<Trigger>();
-                    if (!TriggerManager.Loaded)
-                    {
-                        TriggerManager.Load();
-                    }
+
+                     
+
                     foreach (var kvp in TriggerManager.Triggers[ETriggerOwnerType.QuestStep].ToList())
                     {
                         var validTriggers = kvp.Value.Where(a => a != null && a.OwnerIDInt == goal.DBStepID).ToList();
 
                         goal.Triggers.AddRange(validTriggers);
-                    }
-                    
+                    } 
+                     
+                    List<GameNPC> worldNPCs = WorldMgr.GetAllNPCs();
                     goal.MapMarkers = new List<BTUIMapMarker>();
                     m_goals.Add(goal);
                     foreach (Trigger trigger in goal.Triggers)
                     {
-                        if (trigger.DBTrigger.Type == EPlayerAction.KillMob.GetStringValue())
+                        if (trigger.DBTrigger.Type == EPlayerAction.KillMob.GetStringValue()
+                            || trigger.DBTrigger.Type == EPlayerAction.LootItem.GetStringValue())
                         {
                             string cacheKey = $"mapmarkers_{trigger.DBTrigger.Target},{step.ID}";
                             List<BTUIMapMarker> cachedMarkers = BTCache.Get<List<BTUIMapMarker>>(cacheKey);
                             if (cachedMarkers == null)
                             {
-                                var npcs = WorldMgr.GetNPCsByName(trigger.DBTrigger.Target);
+                                //var npcs = WorldMgr.GetNPCsByName(trigger.DBTrigger.Target);
+                                var npcs = worldNPCs.Where(a => a.Name == trigger.DBTrigger.Target);
                                 List<BTUIMapMarker> npcMarkers = npcs.Select(npc => new BTUIMapMarker()
                                 {
                                     id = $"quest_step_goal_{step.ID}",
@@ -416,7 +419,7 @@ namespace DOL.GS.Quests
                             goal.MapMarkers.AddRange(cachedMarkers);
                         }
 
-                    }
+                    } 
                 }
                 lastParseType = "after steps";
 
@@ -424,7 +427,7 @@ namespace DOL.GS.Quests
                 // list of optional rewards for this quest - load from DBRewardQuestReward table
                 lastParseType = "OptionalRewards";
                 m_numOptionalRewardsChoice = m_dataQuest.NumberOfOptionalRewards;
-                
+                 
                 // Get all optional rewards for this quest from the DBRewardQuestReward table
                 var optionalRewards = GameServer.Database.SelectObjects<DBRewardQuestReward>(DB.Column("QuestID").IsEqualTo(m_dataQuest.ID).And(DB.Column("IsOptional").IsEqualTo(1)));
                 if (optionalRewards != null && optionalRewards.Count > 0)
@@ -473,6 +476,7 @@ namespace DOL.GS.Quests
                         }
                     }
                 } 
+
                 // quest dependency required to start this quest
                 lastParse = m_dataQuest.QuestDependency;
                 lastParseType = "QuestDependency";
@@ -1380,7 +1384,13 @@ namespace DOL.GS.Quests
                     Console.WriteLine($"DQRQRQRQRQ INTERACT wwith");
                     var a = args as InteractWithEventArgs;
 
-                    if (player != null && a.Target != null && a.Target.InternalID == this.DBDataQuest.StartObjectID)
+                    bool canFinish = player != null && a.Target != null && a.Target.InternalID == this.DBDataQuest.StartObjectID;
+                    if (!canFinish)
+                    {
+                        canFinish = player != null && a.Target != null && a.Target is GameNPC n && a.Source is BTPlayer p && n.CanFinishOneQuest(p);
+                    }
+
+                    if (canFinish)
                     {
                         if (this.GoalsCompleted())
                         {
@@ -1446,6 +1456,27 @@ namespace DOL.GS.Quests
             }
         }
 
+        public bool CanFinishQuestAtNPC(GameNPC npc)
+        {
+            if (CurrentGoal.Triggers != null)
+            {
+                foreach (var trigger in CurrentGoal.Triggers)
+                {
+                    if (trigger.TriggerResults != null && trigger.DBTrigger.Target == this.Name)
+                    {
+                        foreach (var triggerResult in trigger.TriggerResults)
+                        {
+                            if (triggerResult.ResultType == ETriggerResult.AdvanceQuestStep)
+                            {
+                                return true;
+                            }
+                        }
+                    }
+                }
+            }
+            return false;
+        }
+
         public static void DQRewardQuestNotify(DOLEvent e, object sender, EventArgs args)
         {
             try
@@ -1459,7 +1490,7 @@ namespace DOL.GS.Quests
                     GamePlayer player = qargs.Player;
                     GameLiving giver = qargs.Source;
 
-                    foreach (DBRewardQuest quest in GameObject.DQRewardCache)
+                    foreach (DBRewardQuest quest in GameObject.DataQuestCache)
                     {
                         if ((quest.ID + DQREWARDQ_CLIENTOFFSET) == qargs.QuestID)
                         {

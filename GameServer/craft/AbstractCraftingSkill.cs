@@ -397,16 +397,17 @@ namespace DOL.GS
 
 					foreach (DbInventoryItem item in player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
 					{
+						if (dataSlots.ContainsKey(item.SlotPosition))
+						{
+							//dupe ingredients fix
+							result = true;
+							break; 
+						}
 						if (item != null && item.Name == template.Name)
 						{
 							if (item.Count >= count)
 							{
-								if (dataSlots.ContainsKey(item.SlotPosition))
-								{
-									//dupe ingredients fix
-									result = true;
-									break; 
-								}
+								
 								if (item.Count == count)
 								{
 									dataSlots.Add(item.SlotPosition, null);

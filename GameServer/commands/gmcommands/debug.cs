@@ -17,7 +17,9 @@
  *
  */
 
+using Blackthorn.GS;
 using DOL.Language;
+using System.Linq;
 
 namespace DOL.GS.Commands
 {
@@ -62,6 +64,70 @@ namespace DOL.GS.Commands
 				client.Out.SendDebugMode(false);
 				client.Player.IsAllowedToFly = false;
 				DisplayMessage(client, LanguageMgr.GetTranslation(client.Account.Language, "GMCommands.Debug.ModeOFF"));
+			}
+			else
+			{
+				switch (args[1].ToLower())
+				{
+					case "questgen":
+					{
+						if (args.Length < 3)
+						{
+							DisplayMessage(client, "Usage: /debug questgen <status|clear|remove> [mobname]");
+							return;
+						}
+
+						string subcommand = args[2].ToLower();
+						switch (subcommand)
+						{
+							case "status":
+								int usedMobCount = QuestGen.GetGlobalUsedMobCount();
+								DisplayMessage(client, $"Quest generation mob tracking: {usedMobCount} mobs currently tracked as used");
+								if (usedMobCount > 0)
+								{
+									var usedMobs = QuestGen.GetGlobalUsedMobNames();
+									DisplayMessage(client, $"Used mobs: {string.Join(", ", usedMobs.Take(10))}");
+									if (usedMobs.Count > 10)
+									{
+										DisplayMessage(client, $"... and {usedMobs.Count - 10} more mobs");
+									}
+								}
+								break;
+
+							case "clear":
+								QuestGen.ClearGlobalUsedMobs();
+								DisplayMessage(client, "Cleared all globally used mob tracking");
+								break;
+
+							case "remove":
+								if (args.Length < 4)
+								{
+									DisplayMessage(client, "Usage: /debug questgen remove <mobname>");
+									return;
+								}
+								string mobName = args[3];
+								bool removed = QuestGen.RemoveUsedMobName(mobName);
+								if (removed)
+								{
+									DisplayMessage(client, $"Removed '{mobName}' from global used mob tracking");
+								}
+								else
+								{
+									DisplayMessage(client, $"'{mobName}' was not found in global used mob tracking");
+								}
+								break;
+
+							default:
+								DisplayMessage(client, "Usage: /debug questgen <status|clear|remove> [mobname]");
+								break;
+						}
+						break;
+					}
+
+					default:
+						DisplaySyntax(client);
+						break;
+				}
 			}
 		}
 	}

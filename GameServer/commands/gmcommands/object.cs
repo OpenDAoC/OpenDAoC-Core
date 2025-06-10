@@ -347,8 +347,8 @@ namespace DOL.GS.Commands
                     {
 						try
 						{
-							GameObject.FillDQRewardQCache();
-							client.Player.TargetObject.LoadDQRewardQs();
+							GameObject.FillDataQuestCache();
+							client.Player.TargetObject.LoadDataQuests();
 
 							if (client.Player.TargetObject is GameNPC)
 							{

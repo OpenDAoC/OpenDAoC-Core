@@ -10,6 +10,7 @@ using System.Reflection;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using Blackthorn.GS;
 using DOL.Config;
 using DOL.Database;
 using DOL.Database.Attributes;
@@ -495,6 +496,11 @@ namespace DOL.GS
 				}
 				else if (log.IsInfoEnabled)
 					log.InfoFormat("Not Loading Quest Manager : Obeying Server Property <load_quests> - {0}", Properties.LOAD_QUESTS);
+
+				//---------------------------------------------------------------
+				//Initialize global quest generation mob tracking
+				if (!InitComponent(() => QuestGen.InitializeGlobalUsedMobs(), "Quest Generation Mob Tracking"))
+					return false;
 
 				//---------------------------------------------------------------
 				//Notify our scripts that everything went fine!
@@ -1060,7 +1066,7 @@ namespace DOL.GS
 			WorldMgr.StopRegionMgrs();
 
 			SaveTimerProc(null);
-
+		
 			WorldMgr.Exit();
 			GameLoop.Exit();
 
@@ -1268,7 +1274,7 @@ namespace DOL.GS
 
 			try
 			{
-				long startTick = GameLoop.GetCurrentTime();
+				long startTick = GameLoop.GetRealTime();
 
 				if (log.IsInfoEnabled)
 					log.Info("Saving database...");
@@ -1293,7 +1299,7 @@ namespace DOL.GS
 					Save(AppealMgr.Save, ref appeals);
 				}
 
-				startTick = GameLoop.GetCurrentTime() - startTick;
+				startTick = GameLoop.GetRealTime() - startTick;
 
 				if (log.IsInfoEnabled)
 				{
@@ -1324,9 +1330,9 @@ namespace DOL.GS
 
 			static void Save(Func<int> save, ref (int count, long elapsed) result)
 			{
-				result.elapsed = GameLoop.GetCurrentTime();
+				result.elapsed = GameLoop.GetRealTime();
 				result.count = save();
-				result.elapsed = GameLoop.GetCurrentTime() - result.elapsed;
+				result.elapsed = GameLoop.GetRealTime() - result.elapsed;
 			}
 		}
 

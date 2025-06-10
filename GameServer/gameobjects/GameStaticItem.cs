@@ -244,5 +244,20 @@ namespace DOL.GS
 
             return 0;
         }
+
+        public override bool Interact(GamePlayer player)
+        {
+            // Call base interaction first
+            if (!base.Interact(player))
+                return false;
+
+            // Trigger generic interaction action for BTPlayer instances
+            if (player is BTPlayer btPlayer)
+            {
+                btPlayer.OnDoAction(EPlayerAction.InteractWithObject, new DOL.Events.InteractEventArgs(player));
+            }
+
+            return true;
+        }
     }
 }

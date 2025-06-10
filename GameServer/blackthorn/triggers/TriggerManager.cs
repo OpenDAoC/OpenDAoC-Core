@@ -14,13 +14,13 @@ namespace Blackthorn.GS
     {
         public static bool Loaded = false;
 
-        [ScriptLoadedEvent]
-        public static void OnScriptCompiled(DOLEvent e, object sender, EventArgs args)
+        static TriggerManager()
         {
 
             Load();
             Loaded = true;
         }
+         
 
         public static HashSet<Trigger> Triggersdeprec
         {
@@ -53,6 +53,11 @@ namespace Blackthorn.GS
             { EPlayerAction.GiveItemToNPCAutoDestroy, typeof(ReceiveItemEventArgs) },
             { EPlayerAction.EnterNPCArea, typeof(EnterNPCAreaEventArgs) },
             { EPlayerAction.LeaveNPCArea, typeof(LeaveNPCAreaEventArgs) },
+            { EPlayerAction.CollectFromStaticItem, typeof(CollectFromStaticItemEventArgs) },
+            { EPlayerAction.InteractWithObject, typeof(InteractEventArgs) },
+            { EPlayerAction.LootItem, typeof(LootItemEventArgs) },
+            { EPlayerAction.DamageEnemy, typeof(DamageEnemyEventArgs) },
+            { EPlayerAction.GiveQuest, typeof(GiveQuestEventArgs) },
         };
 
         public static List<Trigger> GetTriggers(ETriggerOwnerType ownerType, EPlayerAction actionType)
@@ -109,17 +114,24 @@ namespace Blackthorn.GS
                 Console.WriteLine($"Cant add trigger, no type found {trigger.DBTrigger.ObjectId}");
                 return;
             }
+            
             ETriggerOwnerType triggerOwnerType = BTUtils.TriggerOwnerTypeFromString(trigger.DBTrigger.OwnerType);
-            if (!Triggers.ContainsKey(triggerOwnerType))
+            
+            // Get or create the owner type dictionary
+            if (!Triggers.TryGetValue(triggerOwnerType, out var ownerActions))
             {
-                Triggers.Add(triggerOwnerType, new Dictionary<EPlayerAction, List<Trigger>>());
+                ownerActions = new Dictionary<EPlayerAction, List<Trigger>>();
+                Triggers[triggerOwnerType] = ownerActions;
             }
-            if (!Triggers[triggerOwnerType].ContainsKey(action))
+            
+            // Get or create the action list
+            if (!ownerActions.TryGetValue(action, out var actionTriggers))
             {
-                Triggers[triggerOwnerType].Add(action, new List<Trigger>());
+                actionTriggers = new List<Trigger>();
+                ownerActions[action] = actionTriggers;
             }
-
-            Triggers[triggerOwnerType][action].Add(trigger);
+            
+            actionTriggers.Add(trigger);
         }
     }
 }
