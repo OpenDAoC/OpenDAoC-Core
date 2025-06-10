@@ -137,19 +137,8 @@ namespace DOL.GS.API
 
                 try
                 {
-                    if (routeInfo.RunOnGameLoop)
-                    {
-                        // Handle the request through the API service to ensure it runs in the game loop
-                        await ApiService.EnqueueRequest(context, async (ctx) =>
-                        {
-                            await routeInfo.Handler.HandleRequest(ctx);
-                        });
-                    }
-                    else
-                    {
-                        // Handle the request directly without going through the game loop
-                        await routeInfo.Handler.HandleRequest(context);
-                    }
+                    var tcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                    await routeInfo.Handler.HandleRequest(context, tcs);
                 }
                 catch (Exception ex)
                 {

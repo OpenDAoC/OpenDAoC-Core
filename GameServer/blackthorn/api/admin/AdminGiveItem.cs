@@ -7,6 +7,7 @@ using System.Reflection;
 using System.Threading.Tasks;
 using BlackthornLauncher;
 using DOL.Database;
+using DOL.GS.API;
 using log4net;
 using Microsoft.AspNetCore.Http;
 using Newtonsoft.Json;
@@ -18,6 +19,7 @@ namespace DOL.GS
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         static Dictionary<string, object> cache = new();
+        private readonly PasswordVerification _passwordVerification;
         public static async Task Handle(HttpContext c)
         {
             using var reader = new StreamReader(c.Request.Body);
