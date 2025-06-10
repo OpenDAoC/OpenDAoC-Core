@@ -1,12 +1,9 @@
-﻿using System.Reflection;
-using System.Threading;
-using ECS.Debug;
+﻿using System.Threading;
 
 namespace DOL.GS
 {
-    public class MovementComponent
+    public class MovementComponent : IServiceObject
     {
-        private static readonly Logging.Logger log = Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
         private const int SUBZONE_RELOCATION_CHECK_INTERVAL = 500;
 
         private long _nextSubZoneRelocationCheckTick;
@@ -19,6 +16,7 @@ namespace DOL.GS
         public virtual short MaxSpeed => (short) Owner.GetModified(eProperty.MaxSpeed);
         public bool IsMoving => CurrentSpeed != 0;
         public bool IsTurningDisabled => Interlocked.CompareExchange(ref _turningDisabledCount, 0, 0) > 0 && !Owner.effectListComponent.ContainsEffectForEffectType(eEffect.SpeedOfSound);
+        public ServiceObjectId ServiceObjectId { get; set; } = new(ServiceObjectType.MovementComponent);
 
         protected MovementComponent(GameLiving owner)
         {
@@ -37,23 +35,13 @@ namespace DOL.GS
 
         public void Tick()
         {
-            long startTick = GameLoop.GetCurrentTime();
-            TickInternal();
-            long stopTick = GameLoop.GetCurrentTime();
-
-            if (stopTick - startTick > Diagnostics.LongTickThreshold)
-                log.Warn($"Long {nameof(MovementComponent)}.{nameof(TickInternal)} for {Owner.Name}({Owner.ObjectID}) Time: {stopTick - startTick}ms");
-        }
-
-        protected virtual void TickInternal()
-        {
-            // Only check for subzone relocation if we moved.
-            if (!Owner.IsSamePosition(_positionDuringLastSubZoneRelocationCheck) && ServiceUtils.ShouldTickAdjust(ref _nextSubZoneRelocationCheckTick))
+            if (Owner.ObjectState is GameObject.eObjectState.Deleted)
             {
-                _nextSubZoneRelocationCheckTick += SUBZONE_RELOCATION_CHECK_INTERVAL;
-                _positionDuringLastSubZoneRelocationCheck = new Point2D(Owner.X, Owner.Y);
-                Owner.SubZoneObject.CheckForRelocation();
+                RemoveFromServiceObjectStore();
+                return;
             }
+
+            TickInternal();
         }
 
         public virtual void DisableTurning(bool add)
@@ -62,6 +50,27 @@ namespace DOL.GS
                 Interlocked.Increment(ref _turningDisabledCount);
             else
                 Interlocked.Decrement(ref _turningDisabledCount);
+        }
+
+        protected virtual void TickInternal()
+        {
+            // Only check for subzone relocation if we moved.
+            if (!Owner.IsSamePosition(_positionDuringLastSubZoneRelocationCheck) && ServiceUtils.ShouldTick(_nextSubZoneRelocationCheckTick))
+            {
+                _nextSubZoneRelocationCheckTick = GameLoop.GameLoopTime + SUBZONE_RELOCATION_CHECK_INTERVAL;
+                _positionDuringLastSubZoneRelocationCheck = new Point2D(Owner.X, Owner.Y);
+                Owner.SubZoneObject.CheckForRelocation();
+            }
+        }
+
+        protected void AddToServiceObjectStore()
+        {
+            ServiceObjectStore.Add(this);
+        }
+
+        protected void RemoveFromServiceObjectStore()
+        {
+            ServiceObjectStore.Remove(this);
         }
     }
 }

@@ -1,7 +1,6 @@
 using System.Collections.Generic;
-using DOL.GS.PacketHandler;
 using DOL.Database;
-using DOL.GS.Spells;
+using DOL.GS.PacketHandler;
 
 namespace DOL.GS.RealmAbilities
 {
