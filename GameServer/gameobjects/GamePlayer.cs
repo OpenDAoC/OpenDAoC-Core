@@ -245,6 +245,35 @@ namespace DOL.GS
         }
 
         private eXPLogState m_xplogstate = 0;
+        
+        private DbRestedExperience _restedExperience;
+        
+        public DbRestedExperience RestedExperience
+        {
+            get
+            {
+                if (_restedExperience == null)
+                {
+                    // Try to load the rested experience object from the database for this character
+                    _restedExperience = GameServer.Database.SelectObject<DbRestedExperience>(
+                        DB.Column("CharacterId").IsEqualTo(this.InternalID)
+                    );
+
+                    // If it's not found in the database, create a new one
+                    if (_restedExperience == null)
+                    {
+                        _restedExperience = new DbRestedExperience
+                        {
+                            CharacterId = this.InternalID,
+                            LastLogoutTime = DateTime.Now, // Initialize with a default value
+                            RestedBuffer = 0,                   // Initialize with zero buffer
+                        };
+                        GameServer.Database.AddObject(_restedExperience); // Add the new object to the database
+                    }
+                }
+                return _restedExperience;
+            }
+        }
 
         public bool ReplaceTurret = false;
 
@@ -4178,12 +4207,10 @@ namespace DOL.GS
 
             if (modify)
             {
-                //rp rate modifier
                 double modifier = ServerProperties.Properties.RP_RATE;
                 if (modifier != -1)
                     amount = (long)(amount * modifier);
 
-                //[StephenxPimente]: Zone Bonus Support
                 if (ServerProperties.Properties.ENABLE_ZONE_BONUSES)
                 {
                     int zoneBonus = (((int)amount * ZoneBonus.GetRPBonus(this)) / 100);
@@ -4195,7 +4222,6 @@ namespace DOL.GS
                     }
                 }
 
-                //[Freya] Nidel: ToA Rp Bonus
                 long rpBonus = GetModified(eProperty.RealmPoints);
                 if (rpBonus > 0)
                 {
@@ -4203,17 +4229,47 @@ namespace DOL.GS
                 }
             }
 
-            if (notify)
-                base.GainRealmPoints(amount);
+            long bonusRP = 0;
+            if (RestedExperience.RestedBuffer > 0 && amount > 0)
+            {
+                bonusRP = amount / 2; // 50% bonus
+                long drain = RestedExperienceUtil.CalculateRPDrain(bonusRP);
 
-            RealmPoints += amount;
-            m_statistics.AddToTotalRealmPointsEarned((uint) amount);
+                if (drain > RestedExperience.RestedBuffer)
+                {
+                    double percentage = (double)RestedExperience.RestedBuffer / drain;
+                    bonusRP = (long)(bonusRP * percentage);
+                    drain = RestedExperience.RestedBuffer;
+                }
+
+                if (drain > 0)
+                {
+                    RestedExperience.RestedBuffer -= drain;
+                }
+            }
+            
+            long finalAmount = amount + bonusRP;
+
+            if (notify)
+                base.GainRealmPoints(finalAmount);
+
+            RealmPoints += finalAmount;
+            m_statistics.AddToTotalRealmPointsEarned((uint) finalAmount);
 
             if (m_guild != null && Client.Account.PrivLevel == 1)
-                m_guild.RealmPoints += amount;
+                m_guild.RealmPoints += finalAmount;
 
-            if (sendMessage == true && amount > 0)
+            if (sendMessage && amount > 0)
                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainRealmPoints.YouGet", amount.ToString()), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            
+            if (sendMessage && bonusRP > 0)
+            {
+                Out.SendMessage($"You receive an additional {bonusRP:N0} realm points from your rested bonus!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                if (RestedExperience.RestedBuffer == 0)
+                {
+                    Out.SendMessage("Your rested realm point bonus has been depleted.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                }
+            }
 
             while (RealmPoints >= CalculateRPsFromRealmLevel(RealmLevel + 1) && RealmLevel < ( REALMPOINTS_FOR_LEVEL.Length - 1 ) )
             {
@@ -4339,12 +4395,10 @@ namespace DOL.GS
         {
             if (modify)
             {
-                //bp rate modifier
                 double modifier = ServerProperties.Properties.BP_RATE;
                 if (modifier != -1)
                     amount = (long)(amount * modifier);
 
-                //[StephenxPimente]: Zone Bonus Support
                 if (ServerProperties.Properties.ENABLE_ZONE_BONUSES)
                 {
                     int zoneBonus = (((int)amount * ZoneBonus.GetBPBonus(this)) / 100);
@@ -4356,33 +4410,60 @@ namespace DOL.GS
                     }
                 }
 
-                //[Freya] Nidel: ToA Bp Bonus
                 long bpBonus = GetModified(eProperty.BountyPoints);
-
                 if (bpBonus > 0)
                 {
                     amount += (amount * bpBonus) / 100;
                 }
             }
 
+            long bonusBP = 0;
+            if (RestedExperience.RestedBuffer > 0 && amount > 0)
+            {
+                bonusBP = amount / 2; // 50% bonus
+                long drain = RestedExperienceUtil.CalculateBPDrain(bonusBP);
+
+                if (drain > RestedExperience.RestedBuffer)
+                {
+                    double percentage = (double)RestedExperience.RestedBuffer / drain;
+                    bonusBP = (long)(bonusBP * percentage);
+                    drain = RestedExperience.RestedBuffer;
+                }
+                
+                if (drain > 0)
+                {
+                    RestedExperience.RestedBuffer -= drain;
+                }
+            }
+
+            long finalAmount = amount + bonusBP;
+
             if (notify)
-                base.GainBountyPoints(amount);
+                base.GainBountyPoints(finalAmount);
 
             if(this is BTPlayer {FrontierParticipant: not null} btPlayer)
             {
-                var BPAmount = (long)Math.Round(amount * 0.25);
+                var BPAmount = (long)Math.Round(finalAmount * 0.25);
                 btPlayer.FrontierParticipant.PersonalBountyPool += BPAmount;
                 btPlayer.FrontierParticipant.StealableBountyPool += BPAmount;
             }
 
-            BountyPoints += amount;
+            BountyPoints += finalAmount;
 
             if (m_guild != null && Client.Account.PrivLevel == 1)
-                m_guild.BountyPoints += amount;
+                m_guild.BountyPoints += finalAmount;
 
-            if(sendMessage == true)
+            if(sendMessage && amount > 0)
                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainBountyPoints.YouGet", amount.ToString()), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-
+            
+            if (sendMessage && bonusBP > 0)
+            {
+                Out.SendMessage($"You receive an additional {bonusBP:N0} bounty points from your rested bonus!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                if (RestedExperience.RestedBuffer == 0)
+                {
+                    Out.SendMessage("Your rested bounty point bonus has been depleted.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                }
+            }
             Out.SendUpdatePoints();
         }
 
@@ -4874,6 +4955,7 @@ namespace DOL.GS
         public override void GainExperience(GainedExperienceEventArgs arguments, bool notify = true)
         {
             long expTotal = arguments.ExpTotal;
+            long bonusXP = 0;
 
             if (!GainXP && expTotal > 0)
                 return;
@@ -4893,13 +4975,11 @@ namespace DOL.GS
 
             if (arguments.AllowMultiply)
             {
-                // Recalculate base experience.
                 expTotal -= baseXp;
 
                 if (Properties.ENABLE_ZONE_BONUSES)
                 {
                     long zoneBonus = baseXp * ZoneBonus.GetXPBonus(this) / 100;
-
                     if (zoneBonus > 0)
                     {
                         zoneBonus = (long) (zoneBonus * Properties.XP_RATE);
@@ -4914,62 +4994,93 @@ namespace DOL.GS
                     baseXp = (long) (baseXp * Properties.XP_RATE);
 
                 long xpBonus = GetModified(eProperty.XpPoints);
-
                 if (xpBonus != 0)
                     baseXp += baseXp * xpBonus / 100;
 
                 expTotal += baseXp;
             }
 
-            // Get Champion Experience too
-            // GainChampionExperience(expTotal);
+            if (expTotal > 0)
+            {
+               if (RestedExperience.RestedBuffer > 0)
+                {
+                    bonusXP = expTotal / 2; // 50% bonus
+                    long drain = 0;
+
+                    if (arguments.XPSource == eXPSource.Crafting)
+                    {
+                        drain = RestedExperienceUtil.CalculateCraftingDrain(bonusXP);
+                    }
+                    else
+                    {
+                        drain = RestedExperienceUtil.CalculateXPDrain(this, bonusXP);
+                    }
+
+                    if (drain > RestedExperience.RestedBuffer)
+                    {
+                        // Adjust bonusXP to what can be afforded
+                        double percentage = (double)RestedExperience.RestedBuffer / drain;
+                        bonusXP = (long)(bonusXP * percentage);
+                        drain = RestedExperience.RestedBuffer;
+                    }
+
+                    if (drain > 0)
+                    {
+                        RestedExperience.RestedBuffer -= drain;
+                    }
+                }
+            }
 
             if (IsLevelSecondStage)
             {
-                if (Experience + expTotal < ExperienceForCurrentLevelSecondStage)
+                if (Experience + expTotal + bonusXP < ExperienceForCurrentLevelSecondStage)
                 {
                     expTotal = ExperienceForCurrentLevelSecondStage - Experience;
                 }
             }
-            else if (Experience + expTotal < ExperienceForCurrentLevel)
+            else if (Experience + expTotal + bonusXP < ExperienceForCurrentLevel)
             {
                 expTotal = ExperienceForCurrentLevel - Experience;
             }
 
-            if (arguments.SendMessage && expTotal > 0)
+            if (arguments.SendMessage && (expTotal > 0 || bonusXP > 0))
             {
                 System.Globalization.NumberFormatInfo format = System.Globalization.NumberFormatInfo.InvariantInfo;
-                string totalExpStr = expTotal.ToString("N0", format);
+                string totalExpStr = (expTotal + bonusXP).ToString("N0", format);
                 string expCampBonusStr = string.Empty;
                 string expGroupBonusStr = string.Empty;
                 string expGuildBonusStr = string.Empty;
                 string expBafBonusStr = string.Empty;
                 string expOutpostBonusStr = string.Empty;
+                string expRestedBonusStr = string.Empty;
+
+                if (bonusXP > 0)
+                {
+                    expRestedBonusStr = $"({bonusXP:N0} rested bonus) ";
+                    if ((arguments.XPSource == eXPSource.Crafting && RestedExperience.RestedBuffer == 0) || (arguments.XPSource != eXPSource.Crafting && RestedExperience.RestedBuffer == 0))
+                    {
+                        Out.SendMessage("Your rested bonus has been depleted.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    }
+                }
 
                 if (arguments.ExpCampBonus > 0)
                     expCampBonusStr = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainExperience.CampBonus", arguments.ExpCampBonus.ToString("N0", format)) + " ";
-
                 if (arguments.ExpGroupBonus > 0)
                     expGroupBonusStr = "("+ arguments.ExpGroupBonus.ToString("N0", format) + " blackthorn bonus) ";
-
                 if (arguments.ExpGuildBonus > 0)
                     expGuildBonusStr = "("+ arguments.ExpGuildBonus.ToString("N0", format) + " guild bonus) ";
-
                 if (arguments.ExpBafBonus > 0)
                     expBafBonusStr = "("+ arguments.ExpBafBonus.ToString("N0", format) + " baf bonus) ";
-
                 if (arguments.ExpOutpostBonus > 0)
                     expOutpostBonusStr = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainExperience.OutpostBonus", arguments.ExpOutpostBonus.ToString("N0", format)) + " ";
-
-                string message = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainExperience.YouGet", totalExpStr) + " " + expCampBonusStr + expGroupBonusStr + expGuildBonusStr + expBafBonusStr + expOutpostBonusStr;
+                string message = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainExperience.YouGet", totalExpStr) + " " + expCampBonusStr + expGroupBonusStr + expGuildBonusStr + expBafBonusStr + expOutpostBonusStr + expRestedBonusStr;
                 Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
             }
 
-            Experience += expTotal;
+            Experience += expTotal + bonusXP;
 
-            if (expTotal >= 0)
+            if (expTotal + bonusXP >= 0)
             {
-                //Level up
                 if (Level >= 5 && !CharacterClass.HasAdvancedFromBaseClass())
                 {
                     if (expTotal > 0)
@@ -4988,7 +5099,6 @@ namespace DOL.GS
                     Level++; 
                 }
             }
-
             Out.SendUpdatePoints();
         }
 
@@ -11865,6 +11975,7 @@ namespace DOL.GS
 
                 SaveCraftingSkills();
                 GameServer.Database.SaveObject(DBCharacter);
+                GameServer.Database.SaveObject(RestedExperience);
                 Inventory.SaveIntoDatabase(InternalID);
 
                 DbCoreCharacter cachedCharacter = null;
@@ -12844,10 +12955,7 @@ namespace DOL.GS
             {
                 double speed = Properties.CRAFTING_SPEED;
                 var craftSpeedBonus = false;
-                ushort[] keepIDs = {50, 75, 100, 57, 111, 198}; // beno bled crauch and the strength relic keeps in each realm
-
-                ushort[] strRelicKeepIDs = {};
-
+                ushort[] keepIDs = {50, 75, 100, 57, 111, 198};
 
                 if (speed <= 0)
                     speed = 1.0;
@@ -12859,7 +12967,7 @@ namespace DOL.GS
 
                 if (CurrentRegion.IsCapitalCity && Properties.CAPITAL_CITY_CRAFTING_SPEED_BONUS > 0)
                 {
-                    return speed * Properties.CAPITAL_CITY_CRAFTING_SPEED_BONUS;
+                    speed *= Properties.CAPITAL_CITY_CRAFTING_SPEED_BONUS;
                 } 
                 else if (CurrentZone.IsOF && m_currentAreas.Count > 0)
                 {
@@ -12879,7 +12987,23 @@ namespace DOL.GS
                         speed = speed * Properties.KEEP_CRAFTING_SPEED_BONUS;
                     }
                 }
-                //log.Warn($"Crafting speed bonus {craftSpeedBonus} for {Name} in {CurrentZone.Description} - crafting speed {Math.Round(speed*100)}%");
+                
+                if (RestedExperience.RestedBuffer > 0)
+                {
+                    bool hasSub1000Skill = false;
+                    foreach (var skill in m_craftingSkills)
+                    {
+                        if (skill.Value < 1000)
+                        {
+                            hasSub1000Skill = true;
+                            break;
+                        }
+                    }
+                    if (hasSub1000Skill)
+                    {
+                        speed *= 1.5; // 50% speed increase
+                    }
+                }
 
                 return speed;
             }

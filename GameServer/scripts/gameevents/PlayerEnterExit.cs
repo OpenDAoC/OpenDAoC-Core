@@ -38,7 +38,13 @@ namespace DOL.GS.GameEvents
 		/// <param name="arguments"></param>
 		private static void PlayerEntered(DOLEvent e, object sender, EventArgs arguments)
 		{
-			if (!ServerProperties.Properties.SHOW_LOGINS || sender is not GamePlayer player || player.IsAnonymous)
+			GamePlayer player = sender as GamePlayer;
+			if (player == null)
+				return;
+
+			RestedExperienceUtil.ApplyRestedExperience(player);
+
+			if (!ServerProperties.Properties.SHOW_LOGINS || player.IsAnonymous)
 				return;
 
 			foreach (GamePlayer otherPlayer in ClientService.GetPlayers())
@@ -79,11 +85,15 @@ namespace DOL.GS.GameEvents
 		/// <param name="arguments"></param>
 		private static void PlayerQuit(DOLEvent e, object sender, EventArgs arguments)
 		{
+			GamePlayer player = sender as GamePlayer;
+			if (player == null)
+				return;
+				
+			player.RestedExperience.LastLogoutTime = DateTime.Now;
+
 			if (ServerProperties.Properties.SHOW_LOGINS == false)
 				return;
 
-			GamePlayer player = sender as GamePlayer;
-			if (player == null) return;
 			if (player.IsAnonymous) return;
 
 			foreach (GamePlayer otherPlayer in ClientService.GetPlayers())
