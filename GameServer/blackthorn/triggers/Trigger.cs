@@ -234,7 +234,7 @@ namespace DOL.GS
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"actionpred: {DBTrigger.ObjectId} - " + ex.Message);
+                log.Error($"Failed loading predicate: {DBTrigger.ObjectId} - " + ex.Message);
                 DisabledMessage = $"Something went wrong - {ex.Message}";
                 //    WebhookMessage.LogError($"Failed to load ActionPredicate for dbtrigger {DBTrigger.ObjectId}");
             }
@@ -242,8 +242,8 @@ namespace DOL.GS
 
         public bool TryTrigger(BTPlayer player, EventArgs eventArgs)
         {
-            DisabledMessage = "";
-            LoadedPredicate = false;
+           //DisabledMessage = "";
+            //LoadedPredicate = false;
             if (IsDisabled)
             {
                 log.Info(
