@@ -1864,7 +1864,8 @@ namespace DOL.GS
 					TaskmasterService.HandleNpcKilled(playerKiller, npcVictim);
 				}
 			}
-			ProcessDeath(killer);
+            IsBeingHandledByReaperService = true;
+            ReaperService.KillLiving(this, killer);
 		}
 
 		public virtual void ProcessDeath(GameObject killer)
