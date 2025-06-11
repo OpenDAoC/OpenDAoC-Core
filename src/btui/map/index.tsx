@@ -1,6 +1,5 @@
 import './../shared.css'
 import './../components/tooltip.css';
-import { useEntityInfluences } from '../../hooks/useEntityInfluences';
 import regionData from '../../data/region_data.json';
 import staticMapMarkers from '../../data/static_map_markers.json';
 
@@ -13,7 +12,7 @@ import { useGetQuests } from '../../hooks/useGetQuests';
 import { MessageType } from '../../websockets/MessageType';
 import DetailedQuest from '../components/DetailedQuest';
 import { usePlayerInventory } from '../../hooks/usePlayerInventory';
-import { getConLevel, getRealmName, WindowType } from '../../util';
+import { getConLevel, WindowType } from '../../util';
 import { QuestCategory } from '../journal';
 import { usePlayerInfo } from '../../hooks/usePlayerInfo';
 import { MapZone } from '../../models/MapZone';
@@ -21,7 +20,7 @@ import { Menu, Transition } from '@headlessui/react';
 import UIMapMarker, { MapMarkerType } from '../components/MapMarker';
 import { MapMarker, Quest, QuestStep } from '../../models/Quest';
 import { useInterval } from '../../hooks/useInterval';
-import { requestDynamicMapUpdate } from '../api/player';
+import { EntityInfluence, requestDynamicMapUpdate } from '../api/player';
 import { useListen } from '../../hooks/useListen';
 import SelectedMapMarker from '../components/SelectedMapMarker';
 import { findCentralZone } from '../utils/findCentralZone';
@@ -101,11 +100,13 @@ const ONLY_MAP_SIZE = {
 }
 function Map() {
   const { quests, refetchQuests } = useGetQuests();
-  const { setEntityInfluences, getInfluence, refetchEntityInfluences } = useEntityInfluences();
-  // Fetch entity influences data when component loads
-  useEffect(() => {
-    refetchEntityInfluences();
-  }, []);
+
+
+  const getInfluence = (entityName: string): EntityInfluence | undefined => {
+    return playerInfo?.reputation.find((influence) => influence.entityName === entityName);
+  }
+
+ 
 
   const [selectedQuestId, setSelectedQuestId] = useState<number>(-1);
   const [showRealmOverview, setShowRealmOverview] = useState(false);
@@ -455,8 +456,8 @@ function Map() {
   const realmXZones: MapZone[] = useMemo(() => {
     const zones: MapZone[] = [];
 
-    const addZone = (realm: number, zoneId: number, name: string, minLevel: number) => {
-      //const zoneIdStr = zoneId.toString().padStart(3, "0");
+    const addZone = (realm: number, regionId: number, zoneId: number, name: string, minLevel: number) => {
+      //const zoneIdStr = zoneId.toString().padStart(3, 241, "0");
       // const mapPath = `wwwroot/client/maps/zone${zoneIdStr}_2048.jpg`;
 
       let color = "";
@@ -483,6 +484,7 @@ function Map() {
       const zone: MapZone = {
         name,
         id: zoneId,
+        regionId,
         realm: realm,
         color,
         hasMapFile: true, // Simulated value, can be adjusted
@@ -492,53 +494,53 @@ function Map() {
     };
 
     // Realm 1
-    addZone(1, 9, "Avalon Marsh", 1);
-    addZone(1, 3, "Black Mtns. North", 4);
-    addZone(1, 2, "Black Mtns. South", 1);
-    addZone(1, 0, "Camelot Hills", 1);
-    addZone(1, 8, "Campacorentin Forest", 1);
-    addZone(1, 6, "Cornwall", 12);
-    addZone(1, 4, "Dartmoor", 36);
-    addZone(1, 11, "Forest Sauvage", 13);
-    addZone(1, 15, "Hadrian's Wall", 33);
-    addZone(1, 7, "Llyn Barfog", 18);
-    addZone(1, 10, "Lyonesse", 32);
-    addZone(1, 14, "Pennine Mountains", 37);
-    addZone(1, 1, "Salisbury Plains", 5);
-    addZone(1, 12, "Snowdonia", 24);
+    addZone(1, 239, 9, "Avalon Marsh", 1);
+    addZone(1, 239, 3, "Black Mtns. North", 4);
+    addZone(1, 239, 2, "Black Mtns. South", 1);
+    addZone(1, 239, 0, "Camelot Hills", 1);
+    addZone(1, 239, 8, "Campacorentin Forest", 1);
+    addZone(1, 239, 6, "Cornwall", 12);
+    addZone(1, 239, 4, "Dartmoor", 36);
+    addZone(1, 239, 11, "Forest Sauvage", 13);
+    addZone(1, 239, 15, "Hadrian's Wall", 33);
+    addZone(1, 239, 7, "Llyn Barfog", 18);
+    addZone(1, 239, 10, "Lyonesse", 32);
+    addZone(1, 239, 14, "Pennine Mountains", 37);
+    addZone(1, 239, 1, "Salisbury Plains", 5);
+    addZone(1, 239, 12, "Snowdonia", 24);
 
     // Realm 2
-    addZone(2, 101, "East Svealand", 1);
-    addZone(2, 103, "Gotar", 1);
-    addZone(2, 113, "Jamtland Mountains", 28);
-    addZone(2, 120, "Jordheim", 1);
-    addZone(2, 116, "Malmohus", 40);
-    addZone(2, 104, "Muspelheim", 20);
-    addZone(2, 105, "Myrkwood Forest", 15);
-    addZone(2, 115, "Odin's Gate", 25);
-    addZone(2, 108, "Raumarik", 43);
-    addZone(2, 106, "Skona Ravine", 40);
-    addZone(2, 111, "Uppland", 21);
-    addZone(2, 100, "Vale of Mularn", 1);
-    addZone(2, 107, "Vanern Swamp", 35);
-    addZone(2, 102, "West Svealand", 10);
-    addZone(2, 112, "Yggdra Forest", 23);
+    addZone(2, 240, 101, "East Svealand", 1);
+    addZone(2, 240, 103, "Gotar", 1);
+    addZone(2, 240, 113, "Jamtland Mountains", 28);
+    addZone(2, 240, 120, "Jordheim", 1);
+    addZone(2, 240, 116, "Malmohus", 40);
+    addZone(2, 240, 104, "Muspelheim", 20);
+    addZone(2, 240, 105, "Myrkwood Forest", 15);
+    addZone(2, 240, 115, "Odin's Gate", 25);
+    addZone(2, 240, 108, "Raumarik", 43);
+    addZone(2, 240, 106, "Skona Ravine", 40);
+    addZone(2, 240, 111, "Uppland", 21);
+    addZone(2, 240, 100, "Vale of Mularn", 1);
+    addZone(2, 240, 107, "Vanern Swamp", 35);
+    addZone(2, 240, 102, "West Svealand", 10);
+    addZone(2, 240, 112, "Yggdra Forest", 23);
 
     // Realm 3
-    addZone(3, 205, "Bog of Cullen", 21);
-    addZone(3, 212, "Breifine", 41);
-    addZone(3, 203, "Cliffs of Moher", 15);
-    addZone(3, 207, "Connacht", 1);
-    addZone(3, 211, "Cruachan Gorge", 20);
-    addZone(3, 208, "Cursed Forest", 49);
-    addZone(3, 214, "Emain Macha", 1);
-    addZone(3, 200, "Lough Derg", 1);
-    addZone(3, 204, "Lough Gur", 16);
-    addZone(3, 210, "Mount Collory", 21);
-    addZone(3, 202, "Shannon Estuary", 1);
-    addZone(3, 216, "Sheeroe Hills", 39);
-    addZone(3, 201, "Silvermine Mts.", 2);
-    addZone(3, 206, "Valley of Bri Leith", 10);
+    addZone(3, 241, 205, "Bog of Cullen", 21);
+    addZone(3, 241, 212, "Breifine", 41);
+    addZone(3, 241, 203, "Cliffs of Moher", 15);
+    addZone(3, 241, 207, "Connacht", 1);
+    addZone(3, 241, 211, "Cruachan Gorge", 20);
+    addZone(3, 241, 208, "Cursed Forest", 49);
+    addZone(3, 241, 214, "Emain Macha", 1);
+    addZone(3, 241, 200, "Lough Derg", 1);
+    addZone(3, 241, 204, "Lough Gur", 16);
+    addZone(3, 241, 210, "Mount Collory", 21);
+    addZone(3, 241, 202, "Shannon Estuary", 1);
+    addZone(3, 241, 216, "Sheeroe Hills", 39);
+    addZone(3, 241, 201, "Silvermine Mts.", 2);
+    addZone(3, 241, 206, "Valley of Bri Leith", 10);
 
     console.log("Got maps again");
     return zones;
@@ -686,7 +688,7 @@ function Map() {
   }
 
   const playerZones = useMemo(() => {
-    return realmXZones.filter(a => a.realm === playerInfo?.realm)
+    return realmXZones.filter(a => a.regionId === playerInfo?.regionId)
   }, [playerInfo?.realm, realmXZones]);
 
   // Use effect to track component mount state
@@ -775,10 +777,7 @@ function Map() {
         console.log("AllMapObjects - newStateMarkers", newStateMarkers);
         return newStateMarkers;
       });
-    } else if (message.Type == MessageType.EntityInfluences) {
-      console.log("EntityInfluences", message.Data);
-      setEntityInfluences(message.Data);
-    }
+    } 
   };
   useListen('btwebsocketmessage', handlebtwebsocketmessage);
 
@@ -954,7 +953,7 @@ function Map() {
 
                     // Only trigger zone selection if the drag distance is small (indicating a click, not a drag)
                     if (dragDistance < 5) {
-                      onSelectMap({ id: zone.ZoneID, name: zone.ZoneName, realm: playerInfo?.realm || 0, hasMapFile: true, color: '#FFFFFF' });
+                      onSelectMap({ id: zone.ZoneID, name: zone.ZoneName, realm: playerInfo?.realm || 0, regionId: playerInfo?.regionId || 0, hasMapFile: true, color: '#FFFFFF' });
                     }
                   }}
                 >
@@ -1081,7 +1080,7 @@ function Map() {
                 <div className="text-center ysabeauBold text-lg ">Map - {mapMarkersToDraw?.length} markers</div>
                 */}
                 <div className="flex justify-start items-center gap-2">
-                  <button className="ysabeauBold" onClick={() => setShowRealmOverview(true)}>{getRealmName(playerInfo?.realm ?? 0)}</button>
+                  <button className="ysabeauBold" onClick={() => setShowRealmOverview(true)}>{playerInfo?.regionName}</button>
                   <div>&gt;</div>
                   <button className="f">{currentMap?.name}</button>
                 </div>

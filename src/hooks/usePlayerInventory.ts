@@ -54,7 +54,7 @@ export function usePlayerInventory() {
         } else {
           // Add or update the item
           // Find if we already have this item by its objectId (if available)
-          if (newItem.objectId) {
+          if (newItem?.objectId) {
             const existingItemIndex = updatedItems.findIndex(item => item.objectId === newItem.objectId);
 
             if (existingItemIndex !== -1) {

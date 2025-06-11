@@ -439,8 +439,8 @@ useEffect(() => {
     setSearchItemsToShow(toShow);
   }
 
-  if (!playerInfo) return (<></>)
-  if (parentCraftCategories?.length === 0) return (<></>)
+  if (!playerInfo) return (<div>No player info</div>)
+  if (parentCraftCategories?.length === 0) return (<div>No parent craft categories</div>)
 
 
   const totalIngredientsPrice = selectedRecipe?.ingredients.filter(a => a.needed > a.currentCount).reduce((acc, a) => acc + (a.info?.price || 0) * (a.needed - a.currentCount), 0);

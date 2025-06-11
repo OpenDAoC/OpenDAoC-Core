@@ -124,6 +124,9 @@ export const openWindow = async (dto: Dto) => {
         }
 
 
+        // Get the main window as parent
+        const mainWindow = getCurrentWindow();
+        
         const d = new WebviewWindow(url, {
             url: `${url}?windowScale=${windowScale}`,
             "title": `BTUI - ${dto.WindowName}`,
@@ -139,9 +142,7 @@ export const openWindow = async (dto: Dto) => {
             shadow: false,
             x: pos.x,
             y: pos.y,
-
-
-
+            parent: mainWindow, // This establishes the parent-child relationship
         })
         openWindows.push({
             webViewWindow: d,
