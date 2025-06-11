@@ -7,6 +7,7 @@ using DOL.Events;
 using DOL.GS.PacketHandler;
 using DOL.GS.Quests;
 using DOL.Language;
+using static System.Net.WebRequestMethods;
 
 namespace DOL.GS
 {
@@ -336,9 +337,10 @@ namespace DOL.GS
 						
 						// Award town influence
 						btPlayer.IncreaseEntityInfluence(townController.Name, influenceGain);
-						
-						// Say a random trashloot purchase message
-						if (TrashlootBuyMessages.Count > 0)
+
+                        btPlayer.WebSocket.SendPlayerInfo();
+                        // Say a random trashloot purchase message
+                        if (TrashlootBuyMessages.Count > 0)
 						{
 							int randomIndex = Util.Random(0, TrashlootBuyMessages.Count - 1);
 							string randomMessage = TrashlootBuyMessages[randomIndex];

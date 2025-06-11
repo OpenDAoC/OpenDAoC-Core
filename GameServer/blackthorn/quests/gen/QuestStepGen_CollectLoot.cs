@@ -54,7 +54,7 @@ namespace Blackthorn.GS
             }
 
             // Set experience multiplier for collection step
-            ExpMult = 1.5; // Collection is more challenging than simple kill
+            ExpMult = 5; // Collection is more challenging than simple kill
 
             byte questLevel = SourceMob.Level;
 

@@ -10,6 +10,16 @@ namespace Blackthorn.GS
 {
     public  class TriggerResult_TownInteractionHandler : TriggerResultHandler
     {
+        /// <summary>
+        /// The property key used to track the last time this NPC spoke to a specific player
+        /// </summary>
+        private const string LAST_INTERACTION_PROPERTY = "LastTownInteraction_";
+        
+        /// <summary>
+        /// Cooldown time in milliseconds (30 seconds)
+        /// </summary>
+        private const int INTERACTION_COOLDOWN = 30 * 1000;
+
         public override void Handle(BTPlayer player, Trigger trigger, EventArgs args, string data)
         {
             GameNPC npc = Trigger.NPCFromEventArgs(args);
@@ -28,9 +38,19 @@ namespace Blackthorn.GS
                 return;
             }
 
+            // Check cooldown - create unique property key combining NPC ID and Player ID
+            string cooldownKey = LAST_INTERACTION_PROPERTY + npc.InternalID;
+            long lastInteractionTime = player.TempProperties.GetProperty<long>(cooldownKey, 0);
+            long currentTime = GameLoop.GameLoopTime;
+            
+            // If the cooldown hasn't expired, don't interact
+            if (lastInteractionTime > 0 && (currentTime - lastInteractionTime) < INTERACTION_COOLDOWN)
+            {
+                return;
+            }
 
             int playerInfluence = player.GetEntityInfluence(npc.LocalTownController.Name);
-            player.Out.SendMessage($"You currently have {playerInfluence} influence in this place", DOL.GS.PacketHandler.eChatType.CT_Advise, DOL.GS.PacketHandler.eChatLoc.CL_ChatWindow);
+            //player.Out.SendMessage($"You currently have {playerInfluence} influence in this place", DOL.GS.PacketHandler.eChatType.CT_Advise, DOL.GS.PacketHandler.eChatLoc.CL_ChatWindow);
 
             // Get dialogues based on player's realm
             List<(string message, string emote)> dialogues;
@@ -63,6 +83,9 @@ namespace Blackthorn.GS
 
             // Say the message
             npc.Say(random.message);// + $"{dialogues.Count} dialogues");
+
+            // Update the last interaction time for this player-NPC combination
+            player.TempProperties.SetProperty(cooldownKey, currentTime);
 
             //Trigger, type = npc, ownerid = npc_id
             //result = custom

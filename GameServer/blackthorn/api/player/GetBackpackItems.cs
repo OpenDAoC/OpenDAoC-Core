@@ -20,69 +20,56 @@ namespace DOL.GS
         
         public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
         {
+            base.HandleRequest(c, taskCompletionSource);
             using var reader = new StreamReader(c.Request.Body);
-
-            string btToken = c.Request.Headers["BT"];
-            if (string.IsNullOrEmpty(btToken))
-            {
-                await c.Response.WriteAsJsonAsync(new
-                {
-                    success = false,
-                    error = "no auth"
-                });
-                return;
-            }
-            
-            GamePlayer player = BlackthornWebSocket.GetPlayerFromToken(btToken);
+            BTPlayer player = Player;
             if (player == null)
             {
-                Console.WriteLine($"BlackthornWebSocket.AccountTokens {BlackthornWebSocket.AccountTokens.Count}");
-                foreach (var token in BlackthornWebSocket.AccountTokens)
-                {
-                    Console.WriteLine($"{token.Key}");
-                    Console.WriteLine($"        {token.Value}");
-                }
-                await c.Response.WriteAsJsonAsync(new
-                {
-                    success = false,
-                    error = "no player found"
-                });
+                Console.WriteLine($"No player");
                 return;
             }
-            
-            SalvageCalculator calc = new SalvageCalculator();
-            TrashLootSalvageCalculator trashCalc = new TrashLootSalvageCalculator();
-            List<AppInventoryItem> items = new List<AppInventoryItem>();
-            foreach (var item in player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
+
+
+            GameLoopService.PostBeforeTick(static async state =>
             {
-                AppInventoryItem appItem = new AppInventoryItem(item);
-                appItem.slot = item.SlotPosition;
-                var salvageReturn = calc.GetSalvage(player, item, false);
-                if (appItem.isTrash)
+                Console.WriteLine($"Postbeforetick");
+                var (context, player, taskCompletionSource) = state;
+                SalvageCalculator calc = new SalvageCalculator();
+                TrashLootSalvageCalculator trashCalc = new TrashLootSalvageCalculator();
+                List<AppInventoryItem> items = new List<AppInventoryItem>();
+                foreach (var item in player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
                 {
-                    salvageReturn = trashCalc.GetSalvage(player, item);
-                }
-                if (!string.IsNullOrEmpty(salvageReturn.ID) && salvageReturn.Count >= 1)
-                {
-                    DbItemTemplate materialItem = GameServer.Database.FindObjectByKey<DbItemTemplate>(salvageReturn.ID);
-                    if (materialItem == null) continue;
-                    appItem.salvage = new AppInventoryItemSalvageReturn()
+                    AppInventoryItem appItem = new AppInventoryItem(item);
+                    appItem.slot = item.SlotPosition;
+                    var salvageReturn = calc.GetSalvage(player, item, false);
+                    if (appItem.isTrash)
                     {
-                        count = salvageReturn.Count,
-                        id_nb = salvageReturn.ID,
-                        model = materialItem.Model,
-                        name = materialItem.Name,
-                        craftSkill = CraftingMgr.GetSkillFriendlyName(TrashLootSalvageCalculator.GetCraftSkillForLoot(item))
-                    };
+                        salvageReturn = trashCalc.GetSalvage(player, item);
+                    }
+                    if (!string.IsNullOrEmpty(salvageReturn.ID) && salvageReturn.Count >= 1)
+                    {
+                        DbItemTemplate materialItem = GameServer.Database.FindObjectByKey<DbItemTemplate>(salvageReturn.ID);
+                        if (materialItem == null) continue;
+                        appItem.salvage = new AppInventoryItemSalvageReturn()
+                        {
+                            count = salvageReturn.Count,
+                            id_nb = salvageReturn.ID,
+                            model = materialItem.Model,
+                            name = materialItem.Name,
+                            craftSkill = CraftingMgr.GetSkillFriendlyName(TrashLootSalvageCalculator.GetCraftSkillForLoot(item))
+                        };
+                    }
+                    items.Add(appItem);
                 }
-                items.Add(appItem);
-            }
-            
-            await c.Response.WriteAsJsonAsync(new
-            {
-                success = true,
-                items
-            });
+
+                await context.Response.WriteAsJsonAsync(new
+                {
+                    success = true,
+                    items
+                });
+                taskCompletionSource.SetResult();
+            }, (context: c, Player, taskCompletionSource));
+            await taskCompletionSource.Task;
         }
     }
 }

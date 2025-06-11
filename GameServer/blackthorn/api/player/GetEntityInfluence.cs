@@ -19,10 +19,10 @@ namespace DOL.GS
         
         public class EntityInfluenceDto
         {
-            public string EntityName { get; set; }
-            public int Value { get; set; }
-            public string Tier { get; set; }
-            public int TierValue { get; set; }
+            public string entityName { get; set; }
+            public int value { get; set; }
+            public string tier { get; set; }
+            public int tierValue { get; set; }
         }
 
         public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
@@ -58,10 +58,10 @@ namespace DOL.GS
                 var tier = TownInfluenceInteractions.GetPlayerReputationTier(player, influence.EntityName);
                 return new EntityInfluenceDto
                 {
-                    EntityName = influence.EntityName,
-                    Value = influence.Value,
-                    Tier = tier.ToString(),
-                    TierValue = (int)tier
+                    entityName = influence.EntityName,
+                    value = influence.Value,
+                    tier = tier.ToString(),
+                    tierValue = (int)tier
                 };
             }).ToList();
 
