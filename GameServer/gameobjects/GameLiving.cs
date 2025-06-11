@@ -1881,8 +1881,18 @@ namespace DOL.GS
 		/// </summary>
 		public virtual void Die(GameObject killer)
 		{
-			IsBeingHandledByReaperService = true;
-			ReaperService.KillLiving(this, killer);
+			if (killer is GamePlayer playerKiller)
+			{
+				if (this is GamePlayer playerVictim)
+				{
+					TaskmasterService.HandlePlayerKilled(playerKiller, playerVictim);
+				}
+				else if (this is GameNPC npcVictim)
+				{
+					TaskmasterService.HandleNpcKilled(playerKiller, npcVictim);
+				}
+			}
+			ProcessDeath(killer);
 		}
 
 		public virtual void ProcessDeath(GameObject killer)

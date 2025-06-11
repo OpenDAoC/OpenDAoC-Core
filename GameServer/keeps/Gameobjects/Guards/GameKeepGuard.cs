@@ -303,12 +303,26 @@ namespace DOL.GS.Keeps
 
         public override bool WhisperReceive(GameLiving source, string text)
         {
-            if(source is BTPlayer btPlayer)
+            if (source is BTPlayer btPlayer)
             {
-                if (text == "cash in bounty" && IsValidCashInGuard(btPlayer))
+                if (text.ToLower() == "cash in bounty")
                 {
-                    CashInBountyForPlayer(btPlayer);
-                    return true;
+                    if (TaskmasterService.IsTaskmasterActive)
+                    {
+                        SayTo(btPlayer, "Bounty points must be cashed in with the Taskmaster while they are present in the frontiers.");
+                        return true;
+                    }
+                    if (IsValidCashInGuard(btPlayer))
+                    {
+                        CashInBountyForPlayer(btPlayer);
+                        return true;
+                    }
+                    else
+                    {
+                        // Optional: Message if IsValidCashInGuard is false but Taskmaster isn't active
+                        SayTo(btPlayer, "You cannot cash in bounty points with me at this time or location.");
+                        return true;
+                    }
                 }
             }
             return base.WhisperReceive(source, text);
@@ -323,7 +337,11 @@ namespace DOL.GS.Keeps
                 && Component.Keep.Realm == player.Realm
                 && Component.Keep.Name != null)
             {
-                if (IsValidCashInGuard(player))
+                if (TaskmasterService.IsTaskmasterActive)
+                {
+                    SayTo(player, "The Taskmaster is currently managing all bounty point exchanges. Seek them out in the frontiers.");
+                }
+                else if (IsValidCashInGuard(player))
                     SayTo(player, $"You currently have {btplayer.FrontierParticipant.PersonalBountyPool} bounty points. To cash in your bounty, whisper me [cash in bounty].");
             }
 
@@ -339,36 +357,21 @@ namespace DOL.GS.Keeps
 
         private bool IsValidCashInGuard(GamePlayer player)
         {
-            var primaryActive = new Dictionary<eRealm, bool>
-            {
-                { eRealm.Albion, FrontierPortalService.AlbPrimaryActive },
-                { eRealm.Hibernia, FrontierPortalService.HibPrimaryActive },
-                { eRealm.Midgard, FrontierPortalService.MidPrimaryActive }
-            };
+            if (player.Realm != this.Realm) return false;
+            
+            // If taskmaster is active, he is the only cash-in point.
+            if (TaskmasterService.IsTaskmasterActive) return false;
 
-            var secondaryActive = new Dictionary<eRealm, bool>
+            // Must be in a primary zone keep
+            if(KeepNames.TryGetValue(player.Realm, out var keepNames))
             {
-                { eRealm.Albion, FrontierPortalService.AlbSecondaryActive },
-                { eRealm.Hibernia, FrontierPortalService.HibSecondaryActive },
-                { eRealm.Midgard, FrontierPortalService.MidSecondaryActive }
-            };
-
-            if (primaryActive[Realm] && !KeepNames[Realm].Take(2).Contains(Component.Keep.Name))
-            {
-                string keepToSay = IsKeepOwnedByRealm(GameServer.KeepManager.GetKeepByShortName(KeepNames[Realm][0]).KeepID, Realm) 
-                    ? KeepNames[Realm][0] 
-                    : KeepNames[Realm][1];
-                SayTo(player, $"You cannot cash in your bounty here. You must find a friendly guard of {keepToSay}, or reclaim the keep if none exist.");
-                return false;
+                if(keepNames.Contains(this.Component.Keep.Name))
+                {
+                    // Only active if no secondary zones are open
+                    return !(FrontierPortalService.AlbSecondaryActive || FrontierPortalService.MidSecondaryActive || FrontierPortalService.HibSecondaryActive);
+                }
             }
-
-            if (secondaryActive[Realm] && !primaryActive[Realm] && KeepNames[Realm].Skip(2).Contains(Component.Keep.Name))
-            {
-                SayTo(player, "You cannot cash in your bounty here. You must venture further into the realm and find a friendly guard, or reclaim keeps if none exist.");
-                return false;
-            }
-
-            return true;
+            return false;
         }
 
         public bool IsKeepOwnedByRealm(int keepID, eRealm realm)
@@ -379,13 +382,17 @@ namespace DOL.GS.Keeps
 
         private void CashInBountyForPlayer(BTPlayer player)
         {
-            if (player.FrontierParticipant.PersonalBountyPool > 0)
+            if (player.FrontierParticipant != null && player.FrontierParticipant.PersonalBountyPool > 0)
             {
                 var bountyToAward = player.FrontierParticipant.PersonalBountyPool;
-                SayTo(player, $"You have cashed in your bounty for {bountyToAward} bounty points.");
-                player.GainBountyPoints(bountyToAward, false);
-                player.FrontierParticipant.ResetBountyPool();
-                FrontierParticipationService.PlayerBountyCashIn(player, bountyToAward);
+                SayTo(player, $"You have cashed in your bounty and received {bountyToAward} Bounty Points on your character.");
+                player.GainBountyPoints(bountyToAward, false); // This makes the pooled BPs liquid.
+                player.FrontierParticipant.ResetBountyPool(); // Clears PersonalBountyPool.
+                FrontierParticipationService.PlayerBountyCashIn(player, bountyToAward); // Updates TotalEffort.
+            }
+            else
+            {
+                SayTo(player, "You have no bounty points in your personal pool to cash in.");
             }
         }
 
