@@ -149,7 +149,7 @@ namespace Blackthorn.GS
                     OwnerID = "",
                     Type = this.ActionType.GetStringValue(),
                     CustomActionPredicate = $"args => args.Item.Id_nb == \"{LootItem.Id_nb}\"",
-                    Target = LootItem.Name,
+                    Target = SourceMob.Name,
                     AllowAdd = true,
                 },
                 Results = new List<DBTriggerResult>()
