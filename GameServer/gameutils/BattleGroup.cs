@@ -1,12 +1,15 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.Linq;
 using System.Threading;
 using DOL.Database;
+using DOL.Events;
 using DOL.GS.PacketHandler;
 using DOL.Language;
 using static DOL.GS.IGameStaticItemOwner;
+using Blackthorn.GS;
 
 namespace DOL.GS
 {
@@ -292,34 +295,44 @@ namespace DOL.GS
 
 		public bool TryAutoPickUpMoney(GameMoney money)
 		{
-			return TryPickUpMoney(Leader as GamePlayer, money) is not TryPickUpResult.CANNOT_HANDLE;
+			return TryPickUpMoney(Leader as GamePlayer, money) is not TryPickUpResult.DOES_NOT_HANDLE;
 		}
 
 		public bool TryAutoPickUpItem(WorldInventoryItem worldItem)
 		{
 			// We don't care if players have auto loot enabled, or if they can see the item (the item isn't added to the world yet anyway), or who attacked last, etc.
 			// This is especially important for battlegroups since can have an illimited amount of players.
-			return TryPickUpItem(battlegroupTreasurer, worldItem) is not TryPickUpResult.CANNOT_HANDLE;
+			return TryPickUpItem(battlegroupTreasurer, worldItem) is not TryPickUpResult.DOES_NOT_HANDLE;
 		}
 
 		public TryPickUpResult TryPickUpMoney(GamePlayer source, GameMoney money)
 		{
+			money.AssertLockAcquisition();
+
 			// Splitting money in a battlegroup could cause performance issues. Let it fallback to group then solo logic.
-			return TryPickUpResult.CANNOT_HANDLE;
+			return TryPickUpResult.DOES_NOT_HANDLE;
 		}
 
 		public TryPickUpResult TryPickUpItem(GamePlayer source, WorldInventoryItem item)
 		{
+			item.AssertLockAcquisition();
+
 			// A battlegroup is only able to pick up items if it has a treasurer, otherwise it's supposed to fallback to group then solo logic.
 			// There is no range check. If you're in a BG, every item goes to the treasurer or stay on the ground.
 			// If his inventory is full, the item should simply stay on the ground until he makes some room, or another treasurer is appointed.
 			if (!GetBGLootType() || battlegroupTreasurer == null)
-				return TryPickUpResult.CANNOT_HANDLE;
+				return TryPickUpResult.DOES_NOT_HANDLE;
 
 			if (!GiveItem(battlegroupTreasurer, item.Item))
 			{
 				battlegroupTreasurer.Out.SendMessage(LanguageMgr.GetTranslation(battlegroupTreasurer.Client.Account.Language, "GamePlayer.PickupObject.BackpackFull"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return TryPickUpResult.FAILED;
+			}
+
+			// Trigger LootItem action for quest system - only for items that came from mobs
+			if (battlegroupTreasurer is BTPlayer btPlayer && !string.IsNullOrEmpty(item.Item.Creator) && !item.Item.IsCrafted)
+			{
+				btPlayer.OnDoAction(EPlayerAction.LootItem, new LootItemEventArgs(item.Item));
 			}
 
 			battlegroupTreasurer.Out.SendMessage(LanguageMgr.GetTranslation(battlegroupTreasurer.Client.Account.Language, "GamePlayer.PickupObject.YouGet", item.Item.GetName(1, false)), eChatType.CT_System, eChatLoc.CL_SystemWindow);

@@ -66,10 +66,8 @@ namespace DOL.GS
             // 1.88
             //- Monsters, pets and Non-Player Characters (NPCs) will now halt their pursuit when the character being chased stealths.
 
-            _isDualWieldAttack = IsDualWieldAttack(_attackWeapon, _leftWeapon, _owner);
-
-            if (_isDualWieldAttack)
-                _leftHandSwingCount = _owner.attackComponent.CalculateLeftHandSwingCount(_attackWeapon, _leftWeapon);
+            _isDualWieldAttack = IsDualWieldAttack(_attackWeapon, _leftWeapon, _owner); // Should be false for H2H.
+            _leftHandSwingCount = _owner.attackComponent.CalculateLeftHandSwingCount(_attackWeapon, _leftWeapon);
 
             if (!MakeMainHandAttack(_attackWeapon, _leftWeapon, _combatStyle, _effectiveness, out AttackData mainHandAttackData))
                 return;
@@ -372,7 +370,7 @@ namespace DOL.GS
             // 1 - Apply the DmgAdds that are unaffected by stacking (usually RA-based DmgAdds, EffectGroup 99999) first regardless of their damage.
             foreach (ECSGameSpellEffect damageAdd in damageAddEffects)
             {
-                if (damageAdd.SpellHandler.Spell.EffectGroup == 99999)
+                if (damageAdd.IsActive && damageAdd.SpellHandler.Spell.EffectGroup == 99999)
                 {
                     damageAddsUnaffectedByStacking.Add(damageAdd);
                     (damageAdd.SpellHandler as DamageAddSpellHandler).Handle(ad, 1);
@@ -385,7 +383,7 @@ namespace DOL.GS
 
             foreach (ECSGameSpellEffect damageAdd in damageAddEffects.Except(damageAddsUnaffectedByStacking).OrderByDescending(e => e.SpellHandler.Spell.Damage))
             {
-                if (damageAdd.IsBuffActive)
+                if (damageAdd.IsActive)
                 {
                     (damageAdd.SpellHandler as DamageAddSpellHandler).Handle(ad, numRegularDmgAddsApplied > 0 ? 0.5 : 1.0);
                     numRegularDmgAddsApplied++;

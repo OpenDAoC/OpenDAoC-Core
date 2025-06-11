@@ -167,21 +167,23 @@ namespace DOL.GS
                         if (r != null)
                         {
                             // Success with requested classtype
-                            log.InfoFormat("Created Region {0} using ClassType '{1}'", r.ID, data.ClassType);
+                            if (log.IsInfoEnabled)
+                                log.InfoFormat("Created Region {0} using ClassType '{1}'", r.ID, data.ClassType);
+
                             return r;
                         }
 
-                        log.ErrorFormat("Failed to Invoke Region {0} using ClassType '{1}'", r.ID, data.ClassType);
+                        if (log.IsErrorEnabled)
+                            log.ErrorFormat("Failed to Invoke Region {0} using ClassType '{1}'", r.ID, data.ClassType);
                     }
-                    else
-                    {
+                    else if (log.IsErrorEnabled)
                         log.ErrorFormat("Failed to find ClassType '{0}' for region {1}!", data.ClassType, data.Id);
-                    }
                 }
             }
             catch (Exception ex)
             {
-                log.ErrorFormat("Failed to start region {0} with requested classtype: {1}.  Exception: {2}!", data.Id, data.ClassType, ex.Message);
+                if (log.IsErrorEnabled)
+                    log.ErrorFormat("Failed to start region {0} with requested classtype: {1}.  Exception: {2}!", data.Id, data.ClassType, ex.Message);
             }
 
             // Create region using default type
@@ -431,7 +433,7 @@ namespace DOL.GS
         /// <summary>
         /// An ArrayList of all Zones within this Region
         /// </summary>
-        public IList<Zone> Zones
+        public List<Zone> Zones
         {
             get { return m_zones; }
         }
@@ -851,8 +853,6 @@ namespace DOL.GS
 
                     myItem.LoadFromDatabase(item);
                     myItem.AddToWorld();
-                    //						if (!myItem.AddToWorld())
-                    //							log.ErrorFormat("Failed to add the item to the world: {0}", myItem.ToString());
                 });
             }
 
@@ -865,9 +865,10 @@ namespace DOL.GS
                 if (log.IsInfoEnabled)
                     log.Info(string.Format("Region: {0} ({1}) loaded {2} mobs, {3} merchants, {4} items {5} bindpoints", Description, ID, myMobCount, myMerchantCount, myItemCount, myBindCount));
 
-                log.Debug("Used Memory: " + GC.GetTotalMemory(false) / 1024 / 1024 + "MB");
+                if (log.IsDebugEnabled)
+                    log.Debug("Used Memory: " + GC.GetTotalMemory(false) / 1024 / 1024 + "MB");
 
-                if (allErrors != string.Empty)
+                if (allErrors != string.Empty && log.IsErrorEnabled)
                     log.Error("Error loading the following NPC ClassType(s), GameNPC used instead:" + allErrors.TrimEnd(','));
             }
 
@@ -1080,20 +1081,29 @@ namespace DOL.GS
                 GameObject inPlace = m_objects[obj.ObjectID - 1];
                 if (inPlace == null)
                 {
-                    log.Error("RemoveObject conflict! OID" + obj.ObjectID + " " + obj.Name + "(" + obj.CurrentRegionID + ") but there was no object at that slot");
-                    log.Error(new StackTrace().ToString());
+                    if (log.IsErrorEnabled)
+                    {
+                        log.Error("RemoveObject conflict! OID" + obj.ObjectID + " " + obj.Name + "(" + obj.CurrentRegionID + ") but there was no object at that slot");
+                        log.Error(new StackTrace().ToString());
+                    }
+
                     return;
                 }
                 if (obj != inPlace)
                 {
-                    log.Error("RemoveObject conflict! OID" + obj.ObjectID + " " + obj.Name + "(" + obj.CurrentRegionID + ") but there was another object already " + inPlace.Name + " region:" + inPlace.CurrentRegionID + " state:" + inPlace.ObjectState);
-                    log.Error(new StackTrace().ToString());
+                    if (log.IsErrorEnabled)
+                    {
+                        log.Error("RemoveObject conflict! OID" + obj.ObjectID + " " + obj.Name + "(" + obj.CurrentRegionID + ") but there was another object already " + inPlace.Name + " region:" + inPlace.CurrentRegionID + " state:" + inPlace.ObjectState);
+                        log.Error(new StackTrace().ToString());
+                    }
+
                     return;
                 }
 
                 if (m_objects[index] != obj)
                 {
-                    log.Error("Object OID is already used by another object! (used by:" + m_objects[index].ToString() + ")");
+                    if (log.IsErrorEnabled)
+                        log.Error("Object OID is already used by another object! (used by:" + m_objects[index].ToString() + ")");
                 }
                 else
                 {
@@ -1310,7 +1320,7 @@ namespace DOL.GS
         /// Gets the areas for given location,
         /// less performant than getAreasOfZone so use other on if possible
         /// </summary>
-        public virtual IList<IArea> GetAreasOfSpot(IPoint3D point)
+        public virtual List<IArea> GetAreasOfSpot(IPoint3D point)
         {
             Zone zone = GetZone(point.X, point.Y);
             return GetAreasOfZone(zone, point);
@@ -1320,14 +1330,14 @@ namespace DOL.GS
         /// Gets the areas for a certain spot,
         /// less performant than getAreasOfZone so use other on if possible
         /// </summary>
-        public virtual IList<IArea> GetAreasOfSpot(int x, int y, int z)
+        public virtual List<IArea> GetAreasOfSpot(int x, int y, int z)
         {
             Zone zone = GetZone(x, y);
             Point3D p = new Point3D(x, y, z);
             return GetAreasOfZone(zone, p);
         }
 
-        public virtual IList<IArea> GetAreasOfZone(Zone zone, IPoint3D p)
+        public virtual List<IArea> GetAreasOfZone(Zone zone, IPoint3D p)
         {
             return GetAreasOfZone(zone, p, true);
         }
@@ -1339,7 +1349,7 @@ namespace DOL.GS
         /// <param name="p"></param>
         /// <param name="checkZ"></param>
         /// <returns></returns>
-        public virtual IList<IArea> GetAreasOfZone(Zone zone, IPoint3D p, bool checkZ)
+        public virtual List<IArea> GetAreasOfZone(Zone zone, IPoint3D p, bool checkZ)
         {
             lock (_lockAreas)
             {
@@ -1365,14 +1375,17 @@ namespace DOL.GS
                     }
                     catch (Exception e)
                     {
-                        log.Error("GetArea exception");
-                        log.Error($"m_ZoneAreasCount: {m_ZoneAreasCount.Length}");
-                        log.Error($"m_ZoneAreasCount[zoneIndex]: {m_ZoneAreasCount[zoneIndex]}");
-                        log.Error($"zoneIndex: {zoneIndex}, zoneId: {zone.ID}, regionId: {zone.ZoneRegion}  p: {p.ToString()}");
-                        log.Error("Exception", e);
-                        log.Error(" ");
-                        log.Error(" ");
-                        log.Error(" ");
+                        if (log.IsErrorEnabled)
+                        {
+                            log.Error("GetArea exception");
+                            log.Error($"m_ZoneAreasCount: {m_ZoneAreasCount.Length}");
+                            log.Error($"m_ZoneAreasCount[zoneIndex]: {m_ZoneAreasCount[zoneIndex]}");
+                            log.Error($"zoneIndex: {zoneIndex}, zoneId: {zone.ID}, regionId: {zone.ZoneRegion}  p: {p.ToString()}");
+                            log.Error("Exception", e);
+                            log.Error(" ");
+                            log.Error(" ");
+                            log.Error(" ");
+                        }
                     }
                 }
 
@@ -1380,7 +1393,7 @@ namespace DOL.GS
             }
         }
 
-        public virtual IList<IArea> GetAreasOfZone(Zone zone, int x, int y, int z)
+        public virtual List<IArea> GetAreasOfZone(Zone zone, int x, int y, int z)
         {
             lock (_lockAreas)
             {
@@ -1393,17 +1406,20 @@ namespace DOL.GS
                     {
                         for (int i = 0; i < m_ZoneAreasCount[zoneIndex]; i++)
                         {
-                            IArea area = (IArea)m_Areas[m_ZoneAreas[zoneIndex][i]];
+                            IArea area = m_Areas[m_ZoneAreas[zoneIndex][i]];
                             if (area.IsContaining(x, y, z))
                                 areas.Add(area);
                         }
                     }
                     catch (Exception e)
                     {
-                        log.Error("Onea GetArea exception.Area count " + m_ZoneAreasCount[zoneIndex], e);
-                        log.Error($"zoneIndex: {zoneIndex}, zoneId: {zone.ID}, regionId: {zone.ZoneRegion}, m_ZoneAreas.length {m_ZoneAreas.Length}");
-                        log.Error($"m_ZoneAreas[zoneIndex] {m_ZoneAreas[zoneIndex].Length}");
-                        log.Error(" ");
+                        if (log.IsErrorEnabled)
+                        {
+                            log.Error("Onea GetArea exception.Area count " + m_ZoneAreasCount[zoneIndex], e);
+                            log.Error($"zoneIndex: {zoneIndex}, zoneId: {zone.ID}, regionId: {zone.ZoneRegion}, m_ZoneAreas.length {m_ZoneAreas.Length}");
+                            log.Error($"m_ZoneAreas[zoneIndex] {m_ZoneAreas[zoneIndex].Length}");
+                            log.Error(" ");
+                        }
                     }
                 }
                 
@@ -1439,31 +1455,28 @@ namespace DOL.GS
 
         #region Get in radius
 
-        public List<T> GetInRadius<T>(Point3D point, eGameObjectType objectType, ushort radius) where T : GameObject
+        public void GetInRadius<T>(Point3D point, eGameObjectType objectType, ushort radius, List<T> list) where T : GameObject
         {
-            // Check if we are around borders of a zone.
+            if (list.Count > 0)
+            {
+                if (log.IsErrorEnabled)
+                    log.Error($"GetInRadius: list is not empty, clearing it.{Environment.NewLine}{Environment.StackTrace}");
+
+                list.Clear();
+            }
+
             Zone startingZone = GetZone(point.X, point.Y);
 
-            if (startingZone != null)
+            if (startingZone == null)
+                return;
+
+            startingZone.GetObjectsInRadius(point, objectType, radius, list);
+            uint sqRadius = (uint) radius * radius;
+
+            foreach (Zone currentZone in m_zones)
             {
-                List<T> list = new();
-                startingZone.GetObjectsInRadius(point, objectType, radius, list);
-                uint sqRadius = (uint) radius * radius;
-
-                foreach (Zone currentZone in m_zones)
-                {
-                    if (currentZone != startingZone && currentZone.ObjectCount > 0 && CheckShortestDistance(currentZone, point.X, point.Y, sqRadius))
-                        currentZone.GetObjectsInRadius(point, objectType, radius, list);
-                }
-
-                return list;
-            }
-            else
-            {
-                if (log.IsDebugEnabled)
-                    log.Error("GetInRadius starting zone is null for (" + objectType + ", " + point.X + ", " + point.Y + ", " + point.Z + ", " + radius + ") in Region ID=" + ID);
-
-                return new();
+                if (currentZone != startingZone && currentZone.ObjectCount > 0 && CheckShortestDistance(currentZone, point.X, point.Y, sqRadius))
+                    currentZone.GetObjectsInRadius(point, objectType, radius, list);
             }
         }
 
@@ -1507,24 +1520,36 @@ namespace DOL.GS
             return (distance <= squareRadius);
         }
 
+        [Obsolete("Deprecated. Use GetInRadius<T>(Point3D point, eGameObjectType objectType, ushort radius, List<T> list) instead.")]
         public List<GameStaticItem> GetItemsInRadius(Point3D point, ushort radius)
         {
-            return GetInRadius<GameStaticItem>(point, eGameObjectType.ITEM, radius);
+            List<GameStaticItem> result = new();
+            GetInRadius<GameStaticItem>(point, eGameObjectType.ITEM, radius, result);
+            return result;
         }
 
+        [Obsolete("Deprecated. Use GetInRadius<T>(Point3D point, eGameObjectType objectType, ushort radius, List<T> list) instead.")]
         public List<GameNPC> GetNPCsInRadius(Point3D point, ushort radius)
         {
-            return GetInRadius<GameNPC>(point, eGameObjectType.NPC, radius);
+            List<GameNPC> result = new();
+            GetInRadius<GameNPC>(point, eGameObjectType.NPC, radius, result);
+            return result;
         }
 
+        [Obsolete("Deprecated. Use GetInRadius<T>(Point3D point, eGameObjectType objectType, ushort radius, List<T> list) instead.")]
         public List<GamePlayer> GetPlayersInRadius(Point3D point, ushort radius)
         {
-            return GetInRadius<GamePlayer>(point, eGameObjectType.PLAYER, radius);
+            List<GamePlayer> result = new();
+            GetInRadius<GamePlayer>(point, eGameObjectType.PLAYER, radius, result);
+            return result;
         }
 
+        [Obsolete("Deprecated. Use GetInRadius<T>(Point3D point, eGameObjectType objectType, ushort radius, List<T> list) instead.")]
         public List<GameDoorBase> GetDoorsInRadius(Point3D point, ushort radius)
         {
-            return GetInRadius<GameDoorBase>(point, eGameObjectType.DOOR, radius);
+            List<GameDoorBase> result = new();
+            GetInRadius<GameDoorBase>(point, eGameObjectType.DOOR, radius, result);
+            return result;
         }
 
         #endregion

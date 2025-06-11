@@ -1,4 +1,4 @@
-﻿
+
 using DOL.Database;
 using DOL.GS;
 using DOL.GS.API;
@@ -33,7 +33,6 @@ namespace BlackthornLauncher
         };
         public static string GetAccountToken(string accountName)
         {
-            Console.WriteLine($"AccountTokens {AccountTokens.Count}");
             AccountTokens.TryGetValue(accountName.ToLower(), out string token);
             return token;
         }
@@ -53,12 +52,11 @@ namespace BlackthornLauncher
             TokenXPlayer.TryGetValue(token, out tokenPlayer);
             if (tokenPlayer != null)
             {
-                if (tokenPlayer.Client == null || tokenPlayer.Client.ClientState != GameClient.eClientState.Playing)
+                if (tokenPlayer.Client == null || tokenPlayer.Client.ClientState != GameClient.eClientState.Playing || tokenPlayer.Client.Player.ObjectId != tokenPlayer.ObjectId)
                 {
                     TokenXPlayer.TryRemove(token, out tokenPlayer);
                 } else
                 {
-                    Console.WriteLine($"Returning player from cache");
                     return tokenPlayer;
                 }
             }
@@ -130,7 +128,7 @@ namespace BlackthornLauncher
 
             Dictionary<BTWebSocketMessageType, WebSocketMessageHandler> handlers = new Dictionary<BTWebSocketMessageType, WebSocketMessageHandler>()
             {
-                { BTWebSocketMessageType.Login, new WebSocketMessageHandler_Login() }
+                { BTWebSocketMessageType.Login, new WebSocketMessageHandler_Login() }, 
             };
 
             Console.WriteLine($"received message from id {this.ID}    {e.Data}");
@@ -196,6 +194,10 @@ namespace BlackthornLauncher
         RefetchQuests = 8,
         OpenLink = 9,
         PartialInventoryUpdate = 10,
+        AllMapObjects = 11,
+        UpdateMapObjects = 12,
+        PlayerInfo = 13,
+        Dialog = 14
     }
     public class WebSocketBaseMessage
     {

@@ -46,7 +46,7 @@ namespace DOL.GS.Commands
         {
             client.Player.Out.SendMessage($"  ", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
             int count = 0;
-            foreach (GameNPC npc in client.Player.GetObjectsInRadiusdebug<GameNPC>(eGameObjectType.NPC, 6000))
+            foreach (GameNPC npc in client.Player.GetObjectsInRadius<GameNPC>(eGameObjectType.NPC, 6000))
             {
                 if (npc.ObjectState != GameObject.eObjectState.Active)
                     client.Player.Out.SendMessage($"whats going on with {npc.Name}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);

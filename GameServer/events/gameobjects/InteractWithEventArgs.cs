@@ -28,9 +28,10 @@ namespace DOL.Events
 	{
 		private GameObject m_target;
 
-		public InteractWithEventArgs(GameObject target)
+		public InteractWithEventArgs(GameObject target, GameObject source)
 		{
 			this.m_target = target;
+			this.Source = source;
 		}
 
 		/// <summary>
@@ -40,6 +41,11 @@ namespace DOL.Events
 		{
 			get { return m_target; }
 		}
+        public virtual GameObject Source
+        {
+			get;
+			set;
+        }
 
-	}
+    }
 }

@@ -10,14 +10,17 @@ using System.Reflection;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using Blackthorn.GS;
 using DOL.Config;
 using DOL.Database;
 using DOL.Database.Attributes;
 using DOL.Events;
+using DOL.GS.Appeal;
 using DOL.GS.Behaviour;
 using DOL.GS.DatabaseUpdate;
 using DOL.GS.Housing;
 using DOL.GS.Keeps;
+using DOL.GS.Metrics;
 using DOL.GS.PacketHandler;
 using DOL.GS.PlayerTitles;
 using DOL.GS.Quests;
@@ -28,9 +31,6 @@ using DOL.Logging;
 using DOL.Mail;
 using DOL.Network;
 using JNogueira.Discord.Webhook.Client;
-using OpenTelemetry;
-using OpenTelemetry.Metrics;
-using OpenTelemetry.Resources;
 
 namespace DOL.GS
 {
@@ -296,20 +296,22 @@ namespace DOL.GS
 				//Manually set ThreadPool min thread count.
 				ThreadPool.GetMinThreads(out int minWorkerThreads, out int minIOCThreads);
 				ThreadPool.GetMaxThreads(out int maxWorkerThreads, out int maxIOCThreads);
-				log.Info($"Default ThreadPool minworkthreads {minWorkerThreads} minIOCThreads {minIOCThreads} maxworkthreads {maxWorkerThreads} maxIOCThreads {maxIOCThreads}");
 
 				if (log.IsDebugEnabled)
+				{
+					log.Debug($"Default ThreadPool minworkthreads {minWorkerThreads} minIOCThreads {minIOCThreads} maxworkthreads {maxWorkerThreads} maxIOCThreads {maxIOCThreads}");
 					log.DebugFormat("Starting Server, Memory is {0}MB", GC.GetTotalMemory(false) / 1024 / 1024);
+				}
 
 				m_status = EGameServerStatus.GSS_Closed;
 				Thread.CurrentThread.Priority = ThreadPriority.Normal;
 
 				AppDomain.CurrentDomain.UnhandledException += CurrentDomain_UnhandledException;
 
-                // -----------------------------------------------------------
-                // Init Metrics
-                if (!InitComponent(InitMetrics(), "Setup Metric Server"))
-                    log.Error("Can't setup Metric Server");
+				// -----------------------------------------------------------
+				// Init Metrics
+				if (!InitComponent(InitMetrics(), "Setup Metric Server"))
+					log.Error("Can't setup Metric Server");
 
 				//---------------------------------------------------------------
 				//Try to compile the Scripts
@@ -477,6 +479,11 @@ namespace DOL.GS
 					return false;
 
 				//---------------------------------------------------------------
+				//Load player titles manager
+				if (!InitComponent(AppealMgr.Init(), "Appeal Manager"))
+					return false;
+
+				//---------------------------------------------------------------
 				//Load behaviour manager
 				if (!InitComponent(BehaviourMgr.Init(), "Behaviour Manager"))
 					return false;
@@ -487,10 +494,13 @@ namespace DOL.GS
 					if (!InitComponent(QuestMgr.Init(), "Quest Manager"))
 						return false;
 				}
-				else
-				{
+				else if (log.IsInfoEnabled)
 					log.InfoFormat("Not Loading Quest Manager : Obeying Server Property <load_quests> - {0}", Properties.LOAD_QUESTS);
-				}
+
+				//---------------------------------------------------------------
+				//Initialize global quest generation mob tracking
+				if (!InitComponent(() => QuestGen.InitializeGlobalUsedMobs(), "Quest Generation Mob Tracking"))
+					return false;
 
 				//---------------------------------------------------------------
 				//Notify our scripts that everything went fine!
@@ -517,16 +527,27 @@ namespace DOL.GS
 
 				GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced);
 
-				log.Info($"GarbageCollection IsServerGC: {System.Runtime.GCSettings.IsServerGC}" );
+				if (log.IsInfoEnabled)
+					log.Info($"GarbageCollection IsServerGC: {System.Runtime.GCSettings.IsServerGC}" );
 
 				//---------------------------------------------------------------
-				//Open the server, players can now connect if webhook, inform Discord!
+				//Open the server, players can now connect
 				m_status = EGameServerStatus.GSS_Open;
 				StartupTime = DateTime.Now;
 
-				if (Properties.DISCORD_ACTIVE && (!string.IsNullOrEmpty(Properties.DISCORD_WEBHOOK_ID)))
+				// Initialize Discord Gateway service
+				if (!string.IsNullOrEmpty(Properties.DISCORD_BOT_TOKEN))
 				{
-
+					Task.Run(async () => await DOL.GS.Services.DiscordService.Initialize())
+						.ContinueWith(t => {
+							if (t.IsFaulted)
+								log.Error($"Failed to initialize Discord Gateway service: {t.Exception?.InnerException?.Message}", t.Exception);
+						});
+					log.Info("Discord Gateway service initialization started");
+				}
+				else if (Properties.DISCORD_ACTIVE && (!string.IsNullOrEmpty(Properties.DISCORD_WEBHOOK_ID)))
+				{
+					// Fallback to webhook for server status notifications if Gateway is not configured
 					var client = new DiscordWebhookClient(Properties.DISCORD_WEBHOOK_ID);
 
  					var message = new DiscordMessage(
@@ -605,24 +626,9 @@ namespace DOL.GS
             try
             {
                 if (!Instance.Configuration.MetricsEnabled)
-                {
                     return true;
-                }
 
-                var meterProivder = Sdk.CreateMeterProviderBuilder()
-                    .ConfigureResource(resource => resource.AddService("GameServer"))
-                    .AddMeter(MetricsCollector.METER_NAME)
-                    .AddRuntimeInstrumentation()
-                    .AddOtlpExporter((options, readerOptions) =>
-                    {
-                        options.Endpoint = Instance.Configuration.OtlpEndpoint;
-                        readerOptions.PeriodicExportingMetricReaderOptions.ExportIntervalMilliseconds = Instance.Configuration.MetricsExportInterval;
-                    })
-                    .Build();
-
-                MetricsCollector.StartCollecting();
-                meterProivder.ForceFlush();
-
+                MeterRegistry.RegisterMeterProviders();
                 return true;
             }
             catch (Exception e)
@@ -680,7 +686,8 @@ namespace DOL.GS
 			// Check if Configuration Forces to use Pre-Compiled Game Server Scripts Assembly
 			if (!Configuration.EnableCompilation)
 			{
-				log.Info("Script Compilation Disabled in Server Configuration, Loading pre-compiled Assembly...");
+				if (log.IsInfoEnabled)
+					log.Info("Script Compilation Disabled in Server Configuration, Loading pre-compiled Assembly...");
 
 				if (File.Exists(Configuration.ScriptCompilationTarget))
 				{
@@ -688,7 +695,8 @@ namespace DOL.GS
 				}
 				else
 				{
-					log.WarnFormat("Compilation Disabled - Could not find pre-compiled Assembly : {0} - Server starting without Scripts Assembly!", Configuration.ScriptCompilationTarget);
+					if (log.IsWarnEnabled)
+						log.WarnFormat("Compilation Disabled - Could not find pre-compiled Assembly : {0} - Server starting without Scripts Assembly!", Configuration.ScriptCompilationTarget);
 				}
 
 				compiled = true;
@@ -876,11 +884,14 @@ namespace DOL.GS
 
 				if (m_keepManager != null)
 				{
-					log.Warn("No Keep manager found, using " + m_keepManager.GetType().FullName);
+					if (log.IsWarnEnabled)
+						log.Warn("No Keep manager found, using " + m_keepManager.GetType().FullName);
 				}
 				else
 				{
-					log.Error("Cannot create Keep manager!");
+					if (log.IsErrorEnabled)
+						log.Error("Cannot create Keep manager!");
+
 					return false;
 				}
 			}
@@ -897,7 +908,8 @@ namespace DOL.GS
 			bool result = true;
 			try
 			{
-				log.Info("Checking database for updates ...");
+				if (log.IsInfoEnabled)
+					log.Info("Checking database for updates ...");
 
 				foreach (Assembly asm in ScriptMgr.GameServerScripts)
 				{
@@ -930,11 +942,15 @@ namespace DOL.GS
 			}
 			catch (Exception e)
 			{
-				log.Error("Error checking/updating database: ", e);
+				if (log.IsErrorEnabled)
+					log.Error("Error checking/updating database: ", e);
+
 				return false;
 			}
 
-			log.Info("Database update complete.");
+			if (log.IsInfoEnabled)
+				log.Info("Database update complete.");
+
 			return result;
 		}
 
@@ -1012,7 +1028,19 @@ namespace DOL.GS
 			//Stop new clients from logging in
 			m_status = EGameServerStatus.GSS_Closed;
 
-			log.Info("GameServer.Stop() - enter method");
+			if (log.IsInfoEnabled)
+				log.Info("GameServer.Stop() - enter method");
+
+			// Shutdown Discord Gateway service
+			if (!string.IsNullOrEmpty(Properties.DISCORD_BOT_TOKEN))
+			{
+				Task.Run(async () => await DOL.GS.Services.DiscordService.Shutdown())
+					.ContinueWith(t => {
+						if (t.IsFaulted)
+							log.Error($"Failed to shutdown Discord Gateway service: {t.Exception?.InnerException?.Message}", t.Exception);
+					});
+				log.Info("Discord Gateway service shutdown initiated");
+			}
 
 			//Notify our scripthandlers
 			GameEventMgr.Notify(ScriptEvent.Unloaded);
@@ -1037,19 +1065,10 @@ namespace DOL.GS
 			//Stop all mobMgrs
 			WorldMgr.StopRegionMgrs();
 
-			//Stop the WorldMgr, save all players
-			//WorldMgr.SaveToDatabase();
 			SaveTimerProc(null);
-
+		
 			WorldMgr.Exit();
 			GameLoop.Exit();
-
-			//Save the database
-			// 2008-01-29 Kakuri - Obsolete
-			/*if ( m_database != null )
-				{
-					m_database.WriteDatabaseTables();
-				}*/
 
 			m_serverRules = null;
 
@@ -1064,6 +1083,7 @@ namespace DOL.GS
 				log.Info("Server Stopped");
 
 			LoggerManager.Stop();
+			Environment.Exit(0);
 		}
 
 		#endregion
@@ -1109,28 +1129,44 @@ namespace DOL.GS
 				return;
 			}
 
-			GSPacketIn packet = new(endPosition - GSPacketIn.HDR_SIZE);
-			packet.Load(buffer, offset, size);
-			GameClient client = ClientService.GetClientFromId(packet.SessionID);
-
-			if (client == null)
+			// Post the packet to the game loop for processing.
+			GameLoopService.PostBeforeTick(static state =>
 			{
-				if (log.IsWarnEnabled)
-					log.Warn($"Got an UDP packet from invalid client ID or IP (id: {packet.SessionID}) (ip: {endPoint}) (code: {packet.ID:x2})");
+				GSPacketIn packet = GSPacketIn.GetForTick(p => p.Init());
+				packet.Load(state.Buffer, state.Offset, state.Size);
+				GameClient client = ClientService.GetClientBySessionId(packet.SessionID);
 
-				return;
-			}
+				if (client == null)
+				{
+					if (log.IsWarnEnabled)
+						log.Warn($"Got an UDP packet from invalid client ID or IP (id: {packet.SessionID}) (ip: {state.EndPoint}) (code: {packet.Code:x2})");
 
-			// If this is the first message from this client, we save the endpoint.
-			if (client.UdpEndPoint == null)
+					return;
+				}
+
+				if (client.UdpEndPoint == null)
+				{
+					client.UdpEndPoint = state.EndPoint as IPEndPoint;
+					client.UdpConfirm = false;
+				}
+
+				if (client.UdpEndPoint.Equals(state.EndPoint))
+					client.PacketProcessor.ProcessInboundPacket(packet);
+			}, new
 			{
-				client.UdpEndPoint = endPoint as IPEndPoint;
-				client.UdpConfirm = false;
-			}
+				Buffer = buffer,
+				Offset = offset,
+				Size = size,
+				EndPoint = endPoint
+			});
+		}
 
-			// Only handle the packet if it comes from a valid client.
-			if (client.UdpEndPoint.Equals(endPoint))
-				client.PacketProcessor.ProcessInboundPacket(packet);
+		private class UdpPacketState
+		{
+			public byte[] Buffer { get; init; }
+			public int Offset { get; init; }
+			public int Size { get; init; }
+			public EndPoint EndPoint { get; init; }
 		}
 
 		#endregion
@@ -1206,9 +1242,7 @@ namespace DOL.GS
 							if (attrib.Any())
 							{
 								if (log.IsInfoEnabled)
-								{
 									log.InfoFormat("Registering table: {0}", type.FullName);
-								}
 
 								m_database.RegisterDataObject(type);
 							}
@@ -1219,11 +1253,14 @@ namespace DOL.GS
 				{
 					if (log.IsErrorEnabled)
 						log.Error("Error registering Tables", e);
+
 					return false;
 				}
 			}
+
 			if (log.IsInfoEnabled)
 				log.Info("Database Initialization: true");
+
 			return true;
 		}
 
@@ -1237,8 +1274,7 @@ namespace DOL.GS
 
 			try
 			{
-				long startTick = GameLoop.GetCurrentTime();
-				long startTick2 = GameLoop.GetCurrentTime();
+				long startTick = GameLoop.GetRealTime();
 
 				if (log.IsInfoEnabled)
 					log.Info("Saving database...");
@@ -1249,22 +1285,21 @@ namespace DOL.GS
 				(int count, long elapsed) boats = (0, 0);
 				(int count, long elapsed) factions = (0, 0);
 				(int count, long elapsed) crafting = (0, 0);
+				(int count, long elapsed) appeals = (0, 0);
 
 				if (m_database != null)
 				{
 					Thread.CurrentThread.Priority = ThreadPriority.Lowest;
-
-					// The following line goes through EACH region and EACH object is tested for savability. A real waste of time, so it is commented out.
-					// Only save players instead.
-					//WorldMgr.SaveToDatabase();
 					Save(ClientService.SavePlayers, ref players);
 					Save(DoorMgr.SaveKeepDoors, ref keepDoors);
 					Save(GuildMgr.SaveAllGuilds, ref guilds);
 					Save(BoatMgr.SaveAllBoats, ref boats);
 					Save(FactionMgr.SaveAllAggroToFaction, ref factions);
+					// Save(CraftingProgressMgr.Save, ref crafting); [BT] Unused.
+					Save(AppealMgr.Save, ref appeals);
 				}
 
-				startTick = GameLoop.GetCurrentTime() - startTick;
+				startTick = GameLoop.GetRealTime() - startTick;
 
 				if (log.IsInfoEnabled)
 				{
@@ -1275,9 +1310,11 @@ namespace DOL.GS
 					stringBuilder.Append($"    {nameof(guilds)}: {guilds.count} in {guilds.elapsed}ms\n");
 					stringBuilder.Append($"     {nameof(boats)}: {boats.count} in {boats.elapsed}ms\n");
 					stringBuilder.Append($"  {nameof(factions)}: {factions.count} in {factions.elapsed}ms\n");
-					stringBuilder.Append($"  {nameof(crafting)}: {crafting.count} in {crafting.elapsed}ms");
+					stringBuilder.Append($"  {nameof(crafting)}: {crafting.count} in {crafting.elapsed}ms\n");
+					stringBuilder.Append($"   {nameof(appeals)}: {appeals.count} in {appeals.elapsed}ms");
 
-					log.Info(stringBuilder.ToString());
+					if (log.IsInfoEnabled)
+						log.Info(stringBuilder.ToString());
 				}
 			}
 			catch (Exception e)
@@ -1293,9 +1330,9 @@ namespace DOL.GS
 
 			static void Save(Func<int> save, ref (int count, long elapsed) result)
 			{
-				result.elapsed = GameLoop.GetCurrentTime();
+				result.elapsed = GameLoop.GetRealTime();
 				result.count = save();
-				result.elapsed = GameLoop.GetCurrentTime() - result.elapsed;
+				result.elapsed = GameLoop.GetRealTime() - result.elapsed;
 			}
 		}
 

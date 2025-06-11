@@ -735,7 +735,7 @@ namespace DOL.Database
                                 cmd.Prepare();
                             }
 
-                            using (var reader = cmd.ExecuteReader())
+                            using ( var reader = cmd.ExecuteReader())
                             {
                                 try
                                 {

@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Threading;
-using System.Threading.Tasks;
 using ECS.Debug;
 
 namespace DOL.GS
@@ -18,8 +17,8 @@ namespace DOL.GS
         {
             GameLoop.CurrentServiceTick = SERVICE_NAME;
             Diagnostics.StartPerfCounter(SERVICE_NAME);
-            _list = EntityManager.UpdateAndGetAll<CastingComponent>(EntityManager.EntityType.CastingComponent, out int lastValidIndex);
-            Parallel.For(0, lastValidIndex + 1, TickInternal);
+            _list = ServiceObjectStore.UpdateAndGetAll<CastingComponent>(ServiceObjectType.CastingComponent, out int lastValidIndex);
+            GameLoop.ExecuteWork(lastValidIndex + 1, TickInternal);
 
             if (Diagnostics.CheckEntityCounts)
                 Diagnostics.PrintEntityCount(SERVICE_NAME, ref _entityCount, _list.Count);
@@ -29,19 +28,17 @@ namespace DOL.GS
 
         private static void TickInternal(int index)
         {
-            CastingComponent castingComponent = _list[index];
+            CastingComponent castingComponent = null;
 
             try
             {
-                if (castingComponent?.EntityManagerId.IsSet != true)
-                    return;
-
                 if (Diagnostics.CheckEntityCounts)
                     Interlocked.Increment(ref _entityCount);
 
-                long startTick = GameLoop.GetCurrentTime();
+                castingComponent = _list[index];
+                long startTick = GameLoop.GetRealTime();
                 castingComponent.Tick();
-                long stopTick = GameLoop.GetCurrentTime();
+                long stopTick = GameLoop.GetRealTime();
 
                 if (stopTick - startTick > Diagnostics.LongTickThreshold)
                     log.Warn($"Long {SERVICE_NAME}.{nameof(Tick)} for: {castingComponent.Owner.Name}({castingComponent.Owner.ObjectID}) Spell: {castingComponent.SpellHandler?.Spell?.Name} Time: {stopTick - startTick}ms");

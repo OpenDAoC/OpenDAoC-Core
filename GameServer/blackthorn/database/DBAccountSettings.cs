@@ -1,0 +1,98 @@
+/*
+ * DAWN OF LIGHT - The first free open source DAoC server emulator
+ *
+ * This program is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU General Public License
+ * as published by the Free Software Foundation; either version 2
+ * of the License, or (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program; if not, write to the Free Software
+ * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
+ *
+ */
+
+using System;
+using DOL.Database;
+using DOL.Database.Attributes;
+using DOL.Events;
+using DOL.GS;
+
+namespace DOL.Database
+{
+    /// <summary>
+    /// Account settings table
+    /// </summary>
+    [DataTable(TableName = "account_settings")]
+    public class DBAccountSettings : DataObject
+    {
+        private string m_accountName;
+        private string m_discordID;
+        private string m_discordUsername;
+        private DateTime m_creationDate;
+
+        [DataElement(AllowDbNull = false, Index = true)]
+        [PrimaryKey]
+        public string AccountName
+        {
+            get
+            {
+                return m_accountName;
+            }
+            set
+            {
+                m_accountName = value;
+            }
+        }
+
+        [DataElement(AllowDbNull = true, Index = true)]
+        public string DiscordID
+        {
+            get
+            {
+                return m_discordID;
+            }
+            set
+            {
+                m_discordID = value;
+            }
+        }
+
+        [DataElement(AllowDbNull = true)]
+        public string DiscordUsername
+        {
+            get
+            {
+                return m_discordUsername;
+            }
+            set
+            {
+                m_discordUsername = value;
+            }
+        }
+
+        [DataElement(AllowDbNull = false)]
+        public DateTime CreatedAt
+        {
+            get { return m_creationDate; }
+            set
+            {
+                Dirty = true;
+                m_creationDate = value;
+            }
+        }
+
+        [ScriptLoadedEvent]
+        public static void OnScriptCompiled(DOLEvent e, object sender, EventArgs args)
+        {
+            GameServer.Database.RegisterDataObject(typeof(DBAccountSettings));
+
+            Console.WriteLine("DBAccountSettings DB registered!");
+        }
+    }
+}

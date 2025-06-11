@@ -9,12 +9,15 @@ using log4net;
 using Microsoft.AspNetCore.Http;
 using Newtonsoft.Json;
 using System.Collections.Generic;
+using DOL.GS.API;
+using DOL.GS.API.Routes;
 namespace DOL.GS
 {
-    public class SoldItems
+    [APIRoute(APIMethod.GET, "/market/sold-items", "market", runOnGameLoop: true)]
+    public class SoldItems : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
-        public static async Task Handle(HttpContext c)
+        public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
         {
             using var reader = new StreamReader(c.Request.Body);
 

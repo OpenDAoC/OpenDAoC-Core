@@ -184,12 +184,30 @@ namespace DOL.GS
 
                 if (lootCandidates.Count > 0)
                 {
+                    /*
                     for (int i = 0; (i < DropCount && lootCandidates.Count != 0); i++)
                     {
                         int tmpidx = Util.Random(lootCandidates.Count - 1);
                         loot.Add(lootCandidates[tmpidx].ItemTemplate);
                         if (--(lootCandidates[tmpidx].Count) <= 0)
                             lootCandidates.RemoveAt(tmpidx);
+                    }*/
+                    for (int i = 0; (i < lootCandidates.Count); i++)
+                    {
+                        int tmpidx = Util.Random(lootCandidates.Count - 1);
+
+                       
+                        for (int count = 1; count <= lootCandidates[tmpidx].Count; count++)
+                        {
+                            loot.Add(lootCandidates[tmpidx].ItemTemplate);
+                        }
+                        lootCandidates.RemoveAt(tmpidx);
+                        /*
+                        if (--(lootCandidates[tmpidx].Count) <= 0)
+                        {
+                            lootCandidates.RemoveAt(tmpidx);
+                            Console.WriteLine($"none left, lets remove at {i}");
+                        }*/
                     }
 
                 }

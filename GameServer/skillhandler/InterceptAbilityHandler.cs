@@ -1,4 +1,3 @@
-using System.Linq;
 using System.Reflection;
 using DOL.GS.PacketHandler;
 using DOL.GS.PlayerClass;
@@ -26,10 +25,10 @@ namespace DOL.GS.SkillHandler
 
             if (player.TargetObject is not GameLiving target)
             {
-                foreach (InterceptECSGameEffect intercept in player.effectListComponent.GetAbilityEffects().Where(e => e.EffectType is eEffect.Intercept))
+                foreach (InterceptECSGameEffect intercept in player.effectListComponent.GetAbilityEffects(eEffect.Intercept))
                 {
                     if (intercept.Source == player)
-                        EffectService.RequestCancelEffect(intercept);
+                        intercept.Stop();
                 }
 
                 player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "Skill.Ability.Intercept.CancelTargetNull"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -77,14 +76,14 @@ namespace DOL.GS.SkillHandler
             foundOurEffect = false;
             effectFromAnotherSource = null;
 
-            foreach (InterceptECSGameEffect intercept in target.effectListComponent.GetAbilityEffects().Where(e => e.EffectType is eEffect.Intercept))
+            foreach (InterceptECSGameEffect intercept in target.effectListComponent.GetAbilityEffects(eEffect.Intercept))
             {
                 if (intercept.Source == source)
                 {
                     foundOurEffect = true;
 
                     if (cancelOurs)
-                        EffectService.RequestCancelEffect(intercept);
+                        intercept.Stop();
                 }
 
                 if (intercept.Target == target)
@@ -94,10 +93,10 @@ namespace DOL.GS.SkillHandler
 
         public static void CancelOurEffectThenAddOnTarget(GameLiving source, GameLiving target)
         {
-            foreach (InterceptECSGameEffect intercept in source.effectListComponent.GetAbilityEffects().Where(e => e.EffectType is eEffect.Intercept))
+            foreach (InterceptECSGameEffect intercept in source.effectListComponent.GetAbilityEffects(eEffect.Intercept))
             {
                 if (intercept.Source == source)
-                    EffectService.RequestCancelEffect(intercept);
+                    intercept.Stop();
             }
 
             new InterceptECSGameEffect(new ECSGameEffectInitParams(source, 0, 1, null), source, target);

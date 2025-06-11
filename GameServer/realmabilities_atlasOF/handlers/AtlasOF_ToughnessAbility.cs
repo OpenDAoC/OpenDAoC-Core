@@ -3,13 +3,15 @@ using DOL.Database;
 namespace DOL.GS.RealmAbilities
 {
     /// <summary>
-    /// Toughness : Increases maximum hit points by 3% per level of this ability.
+    /// Toughness : Increases maximum hit points by the listed amount.
     /// </summary>
     public class AtlasOF_ToughnessAbility : RAPropertyEnhancer
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         public AtlasOF_ToughnessAbility(DbAbility dba, int level) : base(dba, level, eProperty.MaxHealth) { }
+
+        public override int MaxLevel => 9;
 
         public override int CostForUpgrade(int level) { return AtlasRAHelpers.GetNNFUpgradeCostFor9LevelRA(level); }
 
@@ -27,7 +29,7 @@ namespace DOL.GS.RealmAbilities
                 case 7: return 350;
                 case 8: return 400;
                 case 9: return 450;
-                default: return 15;
+                default: return 0;
             }
         }
 

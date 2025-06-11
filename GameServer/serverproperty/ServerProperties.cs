@@ -248,36 +248,6 @@ namespace DOL.GS.ServerProperties
 		public static int MAX_ITEMS_PER_PACKET;
 
 		/// <summary>
-		/// Number of times speed hack detected before banning.  Must be multiples of 5 (20, 25, 30, etc)
-		/// </summary>
-		[ServerProperty("system", "speedhack_tolerance", "Number of times speed hack detected before banning.  Multiples of 5 (20, 25, 30, etc)", 20)]
-		public static int SPEEDHACK_TOLERANCE;
-
-		/// <summary>
-		/// Turn on move detect
-		/// </summary>
-		[ServerProperty("system", "enable_movedetect", "Should the move detect code be enabled to kick possible movement hackers?", false)]
-		public static bool ENABLE_MOVEDETECT;
-
-		/// <summary>
-		/// Coords per second tolerance before player is identified as a hacker?
-		/// </summary>
-		[ServerProperty("system", "cps_tolerance", "Coords per second tolerance before player is identified as a hacker?", 1000)]
-		public static int CPS_TOLERANCE;
-
-		/// <summary>
-		/// Time tolerance before player is identified as move hacker
-		/// </summary>
-		[ServerProperty("system", "cps_time_tolerance", "Time tolerance for CPS before player is identified as a move hacker?", 200)]
-		public static int CPS_TIME_TOLERANCE;
-
-		/// <summary>
-		/// Z distance tolerance before player is identified as a jump hacker
-		/// </summary>
-		[ServerProperty("system", "jump_tolerance", "Z distance tolerance before player is identified as a jump hacker?", 200)]
-		public static int JUMP_TOLERANCE;
-
-		/// <summary>
 		/// Display centered screen messages if a player enters an area.
 		/// </summary>
 		[ServerProperty("system", "display_area_enter_screen_desc", "Display centered screen messages if a player enters an area.", false)]
@@ -307,7 +277,7 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("system", "save_packets", "Save packets and print the last sent/received ones when a client crashes. For debugging purpose.", false)]
 		public static bool SAVE_PACKETS;
 
-		[ServerProperty("system", "game_loop_tick_rate", "Minimum amount of milliseconds that must pass since the current tick started before starting the next onek. Higher values reduce CPU usage but make the game less responsive.", 30)]
+		[ServerProperty("system", "game_loop_tick_rate", "Minimum amount of milliseconds that must pass since the current tick started before starting the next one. Higher values reduce CPU usage but make the game less responsive.", 30)]
 		public static int GAME_LOOP_TICK_RATE;
 
 		#endregion
@@ -1562,13 +1532,13 @@ namespace DOL.GS.ServerProperties
 		/// <summary>
 		/// Base RP value of a keep
 		/// </summary>
-		[ServerProperty("keeps", "keep_rp_base", "Base RP value of a keep", 4500)]
+		[ServerProperty("keeps", "keep_rp_base", "Base RP value of a keep", 0)] // Previously 4500.
 		public static int KEEP_RP_BASE;
 
 		/// <summary>
 		/// Base RP value of a tower
 		/// </summary>
-		[ServerProperty("keeps", "tower_rp_base", "Base RP value of a tower", 500)]
+		[ServerProperty("keeps", "tower_rp_base", "Base RP value of a tower", 0)] // Previously 500.
 		public static int TOWER_RP_BASE;
 
 		/// <summary>
@@ -1580,7 +1550,7 @@ namespace DOL.GS.ServerProperties
 		/// <summary>
 		/// Multiplier used to add or subtract RP worth based on keep level difference from 50.
 		/// </summary>
-		[ServerProperty("keeps", "keep_rp_multiplier", "Integer multiplier used to increase/decrease RP worth based on keep level difference from 50.", 50)]
+		[ServerProperty("keeps", "keep_rp_multiplier", "Integer multiplier used to increase/decrease RP worth based on keep level difference from 50.", 0)] // Previously 50.
 		public static int KEEP_RP_MULTIPLIER;
 		
 		/// <summary>
@@ -1592,7 +1562,7 @@ namespace DOL.GS.ServerProperties
 		/// <summary>
 		/// Multiplier used to add or subtract RP worth based on tower level difference from 50.
 		/// </summary>
-		[ServerProperty("keeps", "tower_rp_multiplier", "Integer multiplier used to increase/decrease RP worth based on tower level difference from 50.", 50)]
+		[ServerProperty("keeps", "tower_rp_multiplier", "Integer multiplier used to increase/decrease RP worth based on tower level difference from 50.", 0)] // Previously 50.
 		public static int TOWER_RP_MULTIPLIER;
 
 		/// <summary>
@@ -2692,6 +2662,39 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "group_size_xp_bonus", "Group bonus values for different member counts (1,2,3,4,5,6,7,8)", "0.5,0.35,0.20,0.10,0.05,0.025,0.01,0.01")]
         public static string GROUP_SIZE_XP_BONUS;
         
+		  // Server property for bug reports channel ID
+        [ServerProperty("blackthorn", "discord_bug_reports_channel_id", "Discord channel ID for bug reports", "")]
+        public static string DISCORD_BUG_REPORTS_CHANNEL_ID;
+
+		// Server property for Discord link channel ID
+		[ServerProperty("blackthorn", "discord_link_channel_id", "Discord channel ID for account linking", "")]
+		public static string DISCORD_LINK_CHANNEL_ID;
+
+        // Server property for Discord Server acitivity channel ID
+        [ServerProperty("blackthorn", "discord_server_activity_channel_id", "Discord channel ID for Server Activity Information", "1377735771351548004")]
+        public static string DISCORD_SERVER_ACTIVITY_CHANNEL_ID;
+
+        // Server property for Enabling or Disabling the Server Activity Channel
+        [ServerProperty("blackthorn", "discord_activity_channel_enabled", "Enable or Disable the Server Activity Channel", false)]
+        public static bool DISCORD_ACTIVITY_CHANNEL_ENABLED;
+
+        // Server property for Enabling or Disabling the Discord Commands
+        [ServerProperty("blackthorn", "discord_commands_enabled", "Enable or Disable the Discord Commands", false)]
+        public static bool DISCORD_COMMANDS_ENABLED;
+
+        // Server property for Discord guild ID
+        [ServerProperty("blackthorn", "discord_guild_id", "Discord guild (server) ID", "")]
+        public static string DISCORD_GUILD_ID;
+        
+        // Server property for Discord bot token
+        [ServerProperty("blackthorn", "discord_bot_token", "Discord bot token for API access", "")]
+        public static string DISCORD_BOT_TOKEN;
+
+		// Server property for Discord webhook verification token
+        [ServerProperty("blackthorn", "discord_webhook_verification_token", "Discord webhook verification token", "")]
+        public static string DISCORD_WEBHOOK_VERIFICATION_TOKEN;
+
+
         #region RANDOM OBJECT GENERATION
 
         [ServerProperty("atlas_rog", "rog_toa_item_chance", "chance of generating an object with TOA stats (in %)", 0)]
@@ -2842,14 +2845,17 @@ namespace DOL.GS.ServerProperties
 			if (!prop.IsPersisted)
 			{
 				GameServer.Database.AddObject(prop);
-				log.DebugFormat("Cannot find server property {0} creating it", key);
+
+				if (log.IsDebugEnabled)
+					log.DebugFormat("Cannot find server property {0} creating it", key);
 			}
 			
-			log.DebugFormat("Loading {0} Value is {1}", key, prop.Value);
+			if (log.IsDebugEnabled)
+				log.DebugFormat("Loading {0} Value is {1}", key, prop.Value);
 			
 			try
 			{
-				if (field.IsInitOnly)
+				if (field.IsInitOnly && log.IsWarnEnabled)
 					log.WarnFormat("Property {0} is ReadOnly, Value won't be changed - {1} !", key, field.GetValue(null));
 				
 				//we do this because we need "1.0" to be considered double sometimes its "1,0" in other countries
@@ -2859,8 +2865,11 @@ namespace DOL.GS.ServerProperties
 			}
 			catch (Exception e)
 			{
-				log.ErrorFormat("Exception in ServerProperties Load: {0}", e);
-				log.ErrorFormat("Trying to load {0} value is {1}", key, prop.Value);
+				if (log.IsErrorEnabled)
+				{
+					log.ErrorFormat("Exception in ServerProperties Load: {0}", e);
+					log.ErrorFormat("Trying to load {0} value is {1}", key, prop.Value);
+				}
 			}
 		}
 
@@ -2869,7 +2878,9 @@ namespace DOL.GS.ServerProperties
 		/// </summary>
 		public static void Refresh()
 		{
-			log.Info("Refreshing server properties...");
+			if (log.IsInfoEnabled)
+				log.Info("Refreshing server properties...");
+
 			InitProperties();
 		}
 
@@ -2910,11 +2921,14 @@ namespace DOL.GS.ServerProperties
 				try
 				{
 					GameServer.Database.DeleteObject(dbProperty);
-					log.Info($"Removed rogue property: {dbProperty.Key} ({dbProperty.Value}).");
+
+					if (log.IsInfoEnabled)
+						log.Info($"Removed rogue property: {dbProperty.Key} ({dbProperty.Value}).");
 				}
 				catch
 				{
-					log.Error($"Couldn't remove rogue property: {dbProperty.Key} ({dbProperty.Value}).");
+					if (log.IsErrorEnabled)
+						log.Error($"Couldn't remove rogue property: {dbProperty.Key} ({dbProperty.Value}).");
 				}
 			}
 		}

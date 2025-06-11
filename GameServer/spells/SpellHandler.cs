@@ -268,40 +268,15 @@ namespace DOL.GS.Spells
 		/// <returns>true if any spells were canceled</returns>
 		public virtual bool CancelPulsingSpell(GameLiving living, eSpellType spellType)
 		{
-			//lock (living.ConcentrationEffects)
-			//{
-			//	for (int i = 0; i < living.ConcentrationEffects.Count; i++)
-			//	{
-			//		PulsingSpellEffect effect = living.ConcentrationEffects[i] as PulsingSpellEffect;
-			//		if (effect == null)
-			//			continue;
-			//		if (effect.SpellHandler.Spell.SpellType == spellType)
-			//		{
-			//			effect.Cancel(false);
-			//			return true;
-			//		}
-			//	}
-			//}
-
-			lock (living.effectListComponent.EffectsLock)
+			foreach (ECSPulseEffect effect in living.effectListComponent.GetPulseEffects())
 			{
-				var effects = living.effectListComponent.GetAllPulseEffects();
-
-				for (int i = 0; i < effects.Count; i++)
+				if (effect.SpellHandler.Spell.SpellType == spellType)
 				{
-					ECSPulseEffect effect = effects[i];
-					if (effect == null)
-						continue;
-
-					if (effect == null)
-						continue;
-					if (effect.SpellHandler.Spell.SpellType == spellType)
-					{
-						EffectService.RequestCancelConcEffect(effect);
-						return true;
-					}
+					effect.Stop();
+					return true;
 				}
 			}
+
 			return false;
 		}
 
@@ -315,7 +290,7 @@ namespace DOL.GS.Spells
 		public virtual ECSPulseEffect CreateECSPulseEffect(GameLiving target, double effectiveness)
 		{
 			int freq = Spell != null ? Spell.Frequency : 0;
-			return new ECSPulseEffect(target, this, CalculateEffectDuration(target), freq, effectiveness, Spell.Icon);
+			return new ECSPulseEffect(target, this, CalculateEffectDuration(target), freq, effectiveness);
 		}
 
 		/// <summary>
@@ -478,7 +453,7 @@ namespace DOL.GS.Spells
 			{
 				ECSPulseEffect effect = EffectListService.GetPulseEffectOnTarget(m_caster, m_spell);
 
-				if (EffectService.RequestCancelConcEffect(effect))
+				if (effect != null && effect.Stop())
 				{
 					if (m_spell.InstrumentRequirement == 0)
 						MessageToCaster("You cancel your effect.", eChatType.CT_Spell);
@@ -817,13 +792,13 @@ namespace DOL.GS.Spells
 			int maxConc = MAX_CONC_SPELLS;
 
 			// Self buff charge IDs should not count against conc cap
-			maxConc += playerCaster.effectListComponent.ConcentrationEffects.Count(concentrationEffect =>
+			maxConc += playerCaster.effectListComponent.GetConcentrationEffects().Count(concentrationEffect =>
 			{
 				// [BT] Changed to StatBuffChargeIDs
 				return concentrationEffect.SpellHandler?.Spell?.ID != null && playerCaster.StatBuffChargeIDs.Contains(concentrationEffect.SpellHandler.Spell.ID);
 			});
 
-			if (m_caster.effectListComponent.ConcentrationEffects.Count >= maxConc)
+			if (m_caster.effectListComponent.GetConcentrationEffects().Count >= maxConc)
 			{
 				if (!quiet)
 					MessageToCaster($"You can only cast up to {MAX_CONC_SPELLS} simultaneous concentration spells!", eChatType.CT_SpellResisted);
@@ -1421,10 +1396,10 @@ namespace DOL.GS.Spells
 			{
 				if (!PulseSpellGroupsIgnoringOtherPulseSpells.Contains(m_spell.Group))
 				{
-					IEnumerable<ECSPulseEffect> effects = m_caster.effectListComponent.GetAllPulseEffects().Where(x => !PulseSpellGroupsIgnoringOtherPulseSpells.Contains(x.SpellHandler.Spell.Group));
+					IEnumerable<ECSPulseEffect> effects = m_caster.effectListComponent.GetPulseEffects().Where(x => !PulseSpellGroupsIgnoringOtherPulseSpells.Contains(x.SpellHandler.Spell.Group));
 
 					foreach (ECSPulseEffect effect in effects)
-						EffectService.RequestCancelConcEffect(effect);
+						effect.Stop();
 				}
 
 				// Prevent `EffectListService` from pulsing flute mez, since it won't handle it correctly.
@@ -2152,10 +2127,7 @@ namespace DOL.GS.Spells
 
 		protected virtual double CalculateDamageEffectiveness()
 		{
-			if (Caster is GamePlayer playerCaster)
-				return CasterEffectiveness * 1 + playerCaster.GetModified(eProperty.SpellDamage) * 0.01;
-			else
-				return CasterEffectiveness;
+			return CasterEffectiveness * 1 + Caster.GetModified(eProperty.SpellDamage) * 0.01;
 		}
 
 		protected virtual double CalculateBuffDebuffEffectiveness()
@@ -2283,7 +2255,7 @@ namespace DOL.GS.Spells
 		/// </summary>
 		/// <param name="compare"></param>
 		/// <returns></returns>
-		public virtual bool IsOverwritable(ECSGameSpellEffect compare)
+		public virtual bool IsOverwritable(ECSGameEffect compare)
 		{
 			if (Spell.EffectGroup != 0 || compare.SpellHandler.Spell.EffectGroup != 0)
 				return Spell.EffectGroup == compare.SpellHandler.Spell.EffectGroup;
@@ -2454,7 +2426,7 @@ namespace DOL.GS.Spells
 			}
 
 			GameLiving casterToUse = playerCaster ?? m_caster;
-			List<ECSGameEffect> effects = casterToUse.effectListComponent.GetAllEffects();
+			List<ECSGameEffect> effects = casterToUse.effectListComponent.GetEffects();
 			ECSGameEffect piercingMagic = effects.FirstOrDefault(e => e.EffectType is eEffect.PiercingMagic);
 
 			if (piercingMagic != null)
@@ -2646,7 +2618,7 @@ namespace DOL.GS.Spells
 				if (!pulseSpell.SpellHandler.Spell.IsFocus)
 					continue;
 
-				if (EffectService.RequestCancelEffect(pulseSpell))
+				if (pulseSpell.Stop())
 					cancelled = true;
 			}
 
@@ -2911,27 +2883,6 @@ namespace DOL.GS.Spells
 			return null;
 		}
 
-		/// <summary>
-		/// Find pulsing spell by spell handler
-		/// </summary>
-		/// <param name="living"></param>
-		/// <param name="handler"></param>
-		/// <returns>first occurance of spellhandler in targets' conc list or null</returns>
-		public static PulsingSpellEffect FindPulsingSpellOnTarget(GameLiving living, ISpellHandler handler)
-		{
-			lock (living.effectListComponent.ConcentrationEffectsLock)
-			{
-				foreach (IConcentrationEffect concEffect in living.effectListComponent.ConcentrationEffects)
-				{
-					PulsingSpellEffect pulsingSpell = concEffect as PulsingSpellEffect;
-					if (pulsingSpell == null) continue;
-					if (pulsingSpell.SpellHandler == handler)
-						return pulsingSpell;
-				}
-				return null;
-			}
-		}
-
 		#region various helpers
 
 		public virtual double CalculateDamageVarianceOffsetFromLevelDifference(GameLiving caster, GameLiving target)
@@ -3189,7 +3140,7 @@ namespace DOL.GS.Spells
 			eDamageType damageType = DetermineSpellDamageType();
 			eProperty property = ad.Target.GetResistTypeForDamage(damageType);
 			int primaryResistModifier = ad.Target.GetResist(damageType);
-			int secondaryResistModifier = Math.Min(80, ad.Target.SpecBuffBonusCategory[(int) property]);
+			int secondaryResistModifier = Math.Min(80, ad.Target.SpecBuffBonusCategory[property]);
 
 			// Resist Pierce is a special bonus which has been introduced with ToA.
 			// It reduces the resistance that the victim receives through items by the specified percentage.
@@ -3198,7 +3149,7 @@ namespace DOL.GS.Spells
 
 			// Subtract max ItemBonus of property of target, but at least 0.
 			if (resistPierce > 0 && Spell.SpellType != eSpellType.Archery)
-				primaryResistModifier -= Math.Max(0, Math.Min(ad.Target.ItemBonus[(int) property], resistPierce));
+				primaryResistModifier -= Math.Max(0, Math.Min(ad.Target.ItemBonus[property], resistPierce));
 
 			double resistModifier = damage * primaryResistModifier * -0.01;
 			resistModifier += (damage + resistModifier) * secondaryResistModifier * -0.01;

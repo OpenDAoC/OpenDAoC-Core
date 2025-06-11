@@ -15,8 +15,7 @@ using DOL.GS.Housing;
 using DOL.GS.Movement;
 using DOL.GS.PacketHandler;
 using DOL.GS.Quests;
-using log4net;
-using Microsoft.Extensions.Logging.Abstractions;
+using static DOL.AI.Brain.StandardMobBrain;
 
 namespace DOL.GS.Commands
 {
@@ -1623,14 +1622,21 @@ namespace DOL.GS.Commands
 			try
 			{
                 // dataquest reward quests
-                GameObject.FillDQRewardQCache();
-                targetMob.LoadDQRewardQs(client.Player);
+                GameObject.FillDataQuestCache();
+                targetMob.LoadDataQuests(client.Player);
                 foreach (GamePlayer player in targetMob.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
                 {
                     player.Out.SendNPCsQuestEffect(targetMob, targetMob.GetQuestIndicator(player));
                 }
 
                 client.Out.SendMessage(targetMob.DQRewardQList.Count + " DQRewardsQs loaded for this mob.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				string questsStr = "";
+				foreach (var quest in targetMob.DQRewardQList)
+				{
+					questsStr += $"({quest.Level}-{quest.MaxLevel}) {quest.Name}\n";
+
+                }
+                client.Out.SendMessage(questsStr, eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
 			catch (Exception ex)
 			{
@@ -2370,7 +2376,9 @@ namespace DOL.GS.Commands
 
                             double lootChanceMult = LootGeneratorTemplateSets.GetLootChanceMult(client.Player, targetMob);
 							double newChance = (int)((double)lootTemplate.Chance * lootChanceMult);
-                            text.Add($"  Count: {lootTemplate.Count} Chance: {lootTemplate.Chance}% (modified: {newChance}%)");
+							text.Add($"  Realm: {drop.Realm}");
+
+							text.Add($"  Count: {lootTemplate.Count} Chance: {lootTemplate.Chance}% (modified: {newChance}%)");
 							text.Add(" ");
 						}
 
@@ -3380,15 +3388,15 @@ namespace DOL.GS.Commands
 				if (pendingLosCheckCount != 0)
 					text.Add($"PendingLosCheckCount: {pendingLosCheckCount}");
 
-				List<(GameLiving, long)> aggroList = standardBrain.GetOrderedAggroList();
+				List<OrderedAggroListElement> aggroList = standardBrain.GetOrderedAggroList();
 
 				if (aggroList.Count > 0)
 				{
 					text.Add("");
 					text.Add("Aggro List:");
 
-					foreach ((GameLiving, long) pair in aggroList)
-						text.Add($"{pair.Item1.Name}: {pair.Item2}");
+					foreach (OrderedAggroListElement orderedAggroListElement in aggroList)
+						text.Add($"{orderedAggroListElement.Living.Name}: {orderedAggroListElement.AggroAmount}");
 				}
 			}
 
@@ -3401,7 +3409,7 @@ namespace DOL.GS.Commands
 					text.Add(attacker.Name);
 			}
 
-			List<ECSGameEffect> allEffects = targetMob.effectListComponent.GetAllEffects();
+			List<ECSGameEffect> allEffects = targetMob.effectListComponent.GetEffects();
 
 			if (allEffects.Count > 0)
 			{

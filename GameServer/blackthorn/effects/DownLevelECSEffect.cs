@@ -17,9 +17,10 @@ namespace DOL.GS
             : base(initParams)
         {
             EffectType = eEffect.DownLevel;
-            EffectService.RequestStartEffect(this);
+            Start();
         }
 
+        
         public override List<string> DelveInfo()
         {
             if (OwnerPlayer == null)
@@ -39,7 +40,7 @@ namespace DOL.GS
             }
             return lis;
         }
-
+        
         public override ushort Icon { get { return 2045; } }
         public override string Name { get { return LanguageMgr.GetTranslation(OwnerPlayer.Client, "Level Reduced"); } }
 

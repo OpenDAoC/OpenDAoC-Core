@@ -337,7 +337,8 @@ namespace DOL.GS.PacketHandler.Client.v168
 							}
 							else // Data quest support, check for RewardQuest type
 							{
-                                DQRewardQ dqrq = null;
+								DQRewardQ dqrq = GameObject.AllRewardQuests.FirstOrDefault(a => a.ID == questID - DQRewardQ.DQREWARDQ_CLIENTOFFSET);
+								/*
                                 foreach (DBRewardQuest d in GameObject.DQRewardCache)
                                 {
                                     if (d.ID == questID - DQRewardQ.DQREWARDQ_CLIENTOFFSET)
@@ -346,7 +347,7 @@ namespace DOL.GS.PacketHandler.Client.v168
                                         dqrq = new DQRewardQ(d, steps);
                                         break;
                                     }
-                                }
+                                }*/
                                 log.Error($"NewQuestSystem: Something went wrong error: 4H8SFH");
                                 /*
 
@@ -457,26 +458,16 @@ namespace DOL.GS.PacketHandler.Client.v168
 							{
 								dqrq = rec.Key as DQRewardQ;
                             }
-							if (dqrq == null)
-							{
-								foreach (DBRewardQuest d in GameObject.DQRewardCache)
-								{
-									//ChatUtil.SendDebugMessage(client, $"Quest id: {d.ID} v {questID} {extraId} - {objectId} {(objectId >> 4)}  index:{index}");
-									//if (d.ID == questID - DQRewardQ.DQREWARDQ_CLIENTOFFSET)
-									if (d.ID == questID)
-									{
-										List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == d.ID).ToList();
-										dqrq = new DQRewardQ(d, steps);
-										break;
-									}
-								}
-							}
 							//ugly workaround
-							if (dqrq == null && client.Player.TargetObject is GameObject tobj) {
-								dqrq = tobj.DataQuestList.FirstOrDefault();
+							if (dqrq == null && client.Player.TargetObject is GameObject tobj)
+                            {
+ 
+								dqrq = tobj.DataQuestList.Where(a => a.CheckQuestQualification(client.Player)).FirstOrDefault(); 
+
 
                             }
-                            if (dqrq != null)
+
+							if (dqrq != null)
                             {
                                 List<DbItemTemplate> rewards = null;
                                 if (index < 8)
@@ -2133,16 +2124,16 @@ namespace DOL.GS.PacketHandler.Client.v168
                 //.Value("FollowupStyle",style.DelveFollowUpStyles,!string.IsNullOrEmpty(style.DelveFollowUpStyles))
                 if (style.Procs != null && style.Procs.Count > 0)
                 {
-                    foreach ((Spell, int, int) proc in style.Procs)
+                    foreach (StyleProcInfo proc in style.Procs)
                     {
-                        if (clt.Player.CharacterClass.ID == proc.Item2)
+                        if (clt.Player.CharacterClass.ID == proc.ClassId)
                         {
-                            dw.AddKeyValuePair("SpecialNumber", proc.Item1.InternalID);
+                            dw.AddKeyValuePair("SpecialNumber", proc.Spell.InternalID);
                             dw.AddKeyValuePair("SpecialType", 1);
                         }
-                        else if (proc.Item2 == 0 && !dw.Values.ContainsKey("SpecialNumber"))
+                        else if (proc.ClassId == 0 && !dw.Values.ContainsKey("SpecialNumber"))
                         {
-                            dw.AddKeyValuePair("SpecialNumber", proc.Item1.InternalID);
+                            dw.AddKeyValuePair("SpecialNumber", proc.Spell.InternalID);
                             dw.AddKeyValuePair("SpecialType", 1);
                         }
                     }

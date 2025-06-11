@@ -1,4 +1,3 @@
-
 namespace DOL.GS.Effects
 {
     public class SoldiersBarricadeECSEffect : ECSGameAbilityEffect
@@ -7,7 +6,7 @@ namespace DOL.GS.Effects
             : base(initParams)
         {
             EffectType = eEffect.SoldiersBarricade;
-            EffectService.RequestStartEffect(this);
+            Start();
         }
 
         public override ushort Icon { get { return 4241; } }
@@ -19,7 +18,7 @@ namespace DOL.GS.Effects
             if (OwnerPlayer == null)
                 return;
 
-            OwnerPlayer.OtherBonus[(int)eProperty.ArmorFactor] += (int)Effectiveness;
+            OwnerPlayer.OtherBonus[eProperty.ArmorFactor] += (int)Effectiveness;
             OwnerPlayer.Out.SendUpdateWeaponAndArmorStats();
         }
 
@@ -28,7 +27,7 @@ namespace DOL.GS.Effects
             if (OwnerPlayer == null)
                 return;
 
-            OwnerPlayer.OtherBonus[(int)eProperty.ArmorFactor] -= (int)Effectiveness;
+            OwnerPlayer.OtherBonus[eProperty.ArmorFactor] -= (int)Effectiveness;
             OwnerPlayer.Out.SendUpdateWeaponAndArmorStats();
         }
     }

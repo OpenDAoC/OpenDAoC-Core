@@ -21,10 +21,11 @@ using System.Runtime;
 using log4net.Core;
 using DOL.GS.PropertyCalc;
 using System.Collections.Concurrent;
-using DOL.GS.Commands;
-using DOL.GS.Blackhtorn;
+using DOL.GS.Commands; 
 using DOL.GS.Scripts.discord;
 using System.Text.RegularExpressions;
+using Blackthorn.GS;
+using System.Threading.Tasks;
 
 namespace DOL.GS
 {
@@ -65,7 +66,40 @@ namespace DOL.GS
         ChangeRegion = 10,
 
         [StringValue("LevelUp")]
-        LevelUp = 11
+        LevelUp = 11,
+
+        [StringValue("UseItem")]
+        UseItem = 12,
+
+        [StringValue("WhisperToNPC")]
+        WhisperToNPC = 13,
+
+        [StringValue("GiveItemToNPC")]
+        GiveItemToNPC = 14,
+
+        [StringValue("GiveItemToNPCAutoDestroy")]
+        GiveItemToNPCAutoDestroy = 15,
+
+        [StringValue("EnterNPCArea")]
+        EnterNPCArea = 16,
+
+        [StringValue("LeaveNPCArea")]
+        LeaveNPCArea = 17,
+
+        [StringValue("CollectFromStaticItem")]
+        CollectFromStaticItem = 18,
+
+        [StringValue("InteractWithObject")]
+        InteractWithObject = 19,
+
+        [StringValue("LootItem")]
+        LootItem = 20,
+
+        [StringValue("DamageEnemy")]
+        DamageEnemy = 21,
+
+        [StringValue("GiveQuest")]
+        GiveQuest = 22,
     }
     public enum BTPlayerType : int
     {
@@ -113,6 +147,22 @@ namespace DOL.GS
             FrontierParticipant = new FrontierParticipant(this);
         }
 
+        public override bool DelveItem<T>(T item, List<string> delveInfo)
+        {
+            bool result = base.DelveItem(item, delveInfo);
+            
+            // If the item is an inventory item, compare it with equipped items
+            if (item is DbInventoryItem inventoryItem)
+            {
+                List<string> btInfo = new List<string>();
+                ItemComparison.CompareWithEquippedItem(this, inventoryItem, btInfo);
+                delveInfo.InsertRange(0, btInfo);
+            }
+            
+            return result;
+        }
+        
+
         private MaxStatsIndexer m_MaxStatsIndexer = new MaxStatsIndexer();
         public override IPropertyIndexer ItemBonus
         {
@@ -154,6 +204,191 @@ namespace DOL.GS
             base.Debug(msg);
         }
 
+        //Info sent to the launcher
+        public object GetBTPlayerInfo()
+        {
+            return new
+            {
+                level = Level,
+                realm = (int)Realm,
+                craftSkillType = (int)CraftingPrimarySkill,
+                craftSkill = CraftingMgr.GetSkillFriendlyName(CraftingPrimarySkill),
+                craftSkillValue = GetCraftingSkillValue(CraftingPrimarySkill),
+                metalworking = GetCraftingSkillValue(eCraftingSkill.MetalWorking),
+                clothworking = GetCraftingSkillValue(eCraftingSkill.ClothWorking),
+                woodworking = GetCraftingSkillValue(eCraftingSkill.WoodWorking),
+                craftSkills = CraftingSkills,
+                zoneId = CurrentZone?.ID,
+            };
+        }
+
+        static List<BTUIMapMarker> STATIC_MARKERS = new()
+        {
+            new BTUIMapMarker()
+            {
+                id = $"town_cotswold",
+                name = $"Cotswold Village",
+                type = EMapMarkerType.Town.GetStringValue(),
+                x =10588,
+                y = 28560,
+                z = 2280,
+                zoneId = 0,
+                metadata = new
+                {
+                    townInfluence = 300
+                }
+            }
+        };
+        public List<BTUIMapMarker> GetMapMarkers()
+        { 
+            List<BTUIMapMarker> markers = new List<BTUIMapMarker>();
+            List<BTUIMapMarker> regionMarkers = BTCache.GetOrUpdate<List<BTUIMapMarker>>($"1region_markers_{CurrentRegionID}", () =>
+            {
+                var tea = WorldMgr.GetNPCsByType(typeof(NPCArea_TownInfluence), this.CurrentRegionID);
+                return WorldMgr.GetNPCsByType(typeof(NPCArea_TownInfluence), this.CurrentRegionID).Select(npc =>
+                {
+                    return new BTUIMapMarker()
+                    {
+                        id = $"town_{npc.Name}",
+                        name = npc.Name,
+                        type = EMapMarkerType.Town.GetStringValue(),
+                        x = npc.X - (npc.CurrentZone.XOffset),
+                        y = npc.Y - (npc.CurrentZone.YOffset),
+                        z = npc.Z,
+                        zoneId = npc.CurrentZone.ID,
+                        metadata = new
+                        {
+                            townInfluence = 0
+                        }
+                    };
+                }).ToList();
+
+            }, 5);
+
+
+            markers.AddRange(STATIC_MARKERS);
+            markers.AddRange(regionMarkers);
+
+            // Data driven reward quests 
+            lock (_dataQuestsLock)
+            {
+                //available quests, currently broken
+
+                var questsWhichCanBeAccepted = GameObject.DataQuestCache.Where(A => A.EndTime.Year == 1 || DateTime.UtcNow < A.EndTime).ToList();
+                Console.WriteLine($"GameObject.AllRewardQuests {GameObject.AllRewardQuests.Count}");
+                foreach (DQRewardQ quest in GameObject.AllRewardQuests)
+                {
+                    /*
+                    if (quest.CheckQuestQualification(this))
+                    {
+                        if (quest.StartObject == null)
+                        {
+                            quest.StartObject = WorldMgr.GetNPCByInternalID(quest.DBDataQuest.StartObjectID);
+                        }
+                        if (quest.StartObject == null)
+                        {
+                            log.Info($"quest.startObject still null? {quest.DBDataQuest.ID}, objId: {quest.DBDataQuest.StartObjectID}");
+                            continue;
+                        }
+                        markers.Add(new BTUIMapMarker()
+                        {
+                            id = $"quest_{quest.ID}",
+                            name = $"{quest.Name}",
+                            type = EMapMarkerType.QuestAccept.GetStringValue(),
+                            x = quest.StartObject.X - (quest.StartObject.CurrentZone.XOffset),
+                            y = quest.StartObject.Y - (quest.StartObject.CurrentZone.YOffset),
+                            z = quest.StartObject.Z,
+                            zoneId = quest.StartObject.CurrentZone.ID
+                        });
+                        Console.WriteLine($"Quest to accept!");
+                    }*/
+                }
+                //current quests
+                foreach (var quest in QuestList.Keys.Where(a => a is DQRewardQ).Select(a =>  a as  DQRewardQ))
+                {
+                    if (quest.CurrentGoal == null)
+                    {
+                        log.Info($"Quest {quest.DBDataQuest.ID} has no currentgoal for player {Name}");
+                        continue;
+                    }
+
+                    foreach (var step in quest.Goals)
+                    {
+                        foreach (var trigger in step.Triggers)
+                        {
+
+                        }
+                    }
+                    /*
+                    foreach (Trigger trigger in quest.CurrentGoal.Triggers)
+                    {
+                        if (trigger.DBTrigger.Type == EPlayerAction.KillMob.GetStringValue())
+                        {
+                            string cacheKey = $"mapmarkers_{trigger.DBTrigger.Target}"; 
+                            Console.WriteLine($"Cachekey {cacheKey}");
+                            List<BTUIMapMarker> cachedMarkers = BTCache.Get<List<BTUIMapMarker>>(cacheKey);
+                            if (cachedMarkers == null)
+                            { 
+                                var npcs = WorldMgr.GetNPCsByName(trigger.DBTrigger.Target);
+                                List<BTUIMapMarker> npcMarkers = npcs.Select(npc => new BTUIMapMarker()
+                                {
+                                    id = $"quest_step_goal_{quest.CurrentGoal.DBStepID}",
+                                    name = $"{quest.CurrentGoal.Description}",
+                                    type = EMapMarkerType.QuestStepGoal.GetStringValue(),
+                                    x = npc.X - (npc.CurrentZone.XOffset),
+                                    y = npc.Y - (npc.CurrentZone.YOffset),
+                                    z = npc.Z,
+                                    zoneId = npc.CurrentZone.ID,
+                                }).ToList();
+                                BTCache.Set(cacheKey, () => npcMarkers, 600);
+                                cachedMarkers = npcMarkers;
+
+                            }
+                            Console.WriteLine($"npcMarkers {cachedMarkers.Count} for {trigger.DBTrigger.Target}");
+                            if (trigger.DBTrigger.Target == "rock imp")
+                            {
+                                foreach (var market in cachedMarkers)
+                                {
+                                    Console.WriteLine($"Markr {market.zoneId} - {market.x}, {market.y} id: {market.id}");
+                                }
+                            }
+                            Console.WriteLine($"cachedMarkers {cachedMarkers.Count} for {quest.Name}");
+                            markers.AddRange(cachedMarkers);
+                        }
+
+                    } */
+                }
+            }
+            Console.WriteLine($"Got {markers.Count} markers");
+            List<GameNPC> trash = new List<GameNPC>();
+            foreach (GameNPC npc in GetNPCsInRadius(60000))
+            {
+                if (npc.Name.Contains("Glasan")) //npc.IsNamed || (markers.Count < 10 && !trash.Exists(b => b.GetDistanceTo(npc) < 5000)))
+                {
+                    Console.WriteLine($"MArker {npc.Name}");
+                    if (markers.Count == 0)
+                    {
+                        Console.WriteLine($"test: {npc.CurrentZone.XOffset * npc.CurrentZone.Width}, npc.CurrentZone.XOffset: {npc.CurrentZone.XOffset}, width: {npc.CurrentZone.Width}");
+
+                    } 
+                    trash.Add(npc);
+
+                    markers.Add(new BTUIMapMarker()
+                    {
+                        id = $"boss_{npc.InternalID}",
+                        name = npc.Name,
+                        type = EMapMarkerType.Boss.GetStringValue(),
+                        x = npc.X - (npc.CurrentZone.XOffset),
+                        y = npc.Y - (npc.CurrentZone.YOffset),
+                        z = npc.Z,
+                        zoneId = npc.CurrentZone.ID
+                    });
+                }
+            }
+         //   Console.WriteLine($"Marker at {markers[markers.Count - 1].x}, {markers[markers.Count - 1].y}, {markers[markers.Count - 1].z}");
+            return markers;
+        }
+
         public override bool MoveTo(ushort regionID, int x, int y, int z, ushort heading)
         {
             if (base.MoveTo(regionID, x, y, z, heading))
@@ -162,6 +397,31 @@ namespace DOL.GS
                 return true;
             }
             return false;
+        }
+
+        // this is for the BT Launcher Map, this is updated every 2-3s by the launcher, then we check below if it has been updated in the last 5s, if so we send the players position to the launcher!
+        public long LastTrackPositionChangeTime = 0;
+        public void HandlePlayerPositionChange()
+        {
+            //Console.WriteLine($"HandlePlayerPositionChange {GameLoop.GameLoopTime}");
+            if (GameLoop.GameLoopTime >= LastTrackPositionChangeTime - 5000)
+            {
+                List<BTUIMapMarker> markers = new List<BTUIMapMarker>();
+                markers.Add(new BTUIMapMarker()
+                {
+                    id = $"main_player",
+                    name = this.Name,
+                    type = EMapMarkerType.MainPlayer.GetStringValue(),
+                    x = X - (CurrentZone.XOffset),
+                    y = Y - (CurrentZone.YOffset),
+                    z = Z,
+                    zoneId = CurrentZone.ID
+                });
+
+                WebSocket.SendUpdateMapObjects(markers);
+                //Console.WriteLine($"Sending {markers.Count} dynamic markers");
+
+            }
         }
 
         //public event EventHandler<CraftItemEventArgs> OnItemCrafted;
@@ -176,70 +436,44 @@ namespace DOL.GS
         public event EventHandler<EnemyKilledEventArgs> OnEnemyKilled;
         public event EventHandler<LevelUpEventArgs> OnLevelUpEvent;
 
-        public void OnDoAction(EPlayerAction action, EventArgs eventArgs)
-        {
-            if (TriggerManager.Triggers == null) return;
-            List<Trigger> triggers = TriggerManager.Triggers.Where(a => a.DBTrigger.Type == action.GetStringValue() && a.DBTrigger.OwnerType == "all_players").ToList();
-            //Console.WriteLine($"{action.GetStringValue()} has {triggers.Count} triggers to doo");
+        public List<int> CurrentQuestStepIDs { get; set; } = new();
+
+        public bool OnDoAction(EPlayerAction action, EventArgs eventArgs)
+        { 
+            if (TriggerManager.Triggers == null) return false;
+
+
+            List<Trigger> triggers = TriggerManager.GetTriggers(ETriggerOwnerType.AllPlayers, action);
+            triggers.AddRange(TriggerManager.GetTriggers(ETriggerOwnerType.QuestStep, action).Where(a => CurrentQuestStepIDs.Contains(a.OwnerIDInt)));
+
+            bool anyTriggered = false;
             foreach (Trigger trigger in triggers)
             {
-                bool playerPredicateValid = trigger.PlayerPredicate == null || trigger.PlayerPredicate(this);
-                bool actionPredicateValid = trigger.ActionPredicate == null || trigger.ActionPredicate(eventArgs);
-
-                if (playerPredicateValid && actionPredicateValid)
+                log.Info($"ondoaction - {trigger.DBTrigger.ObjectId}");
+                bool result = trigger.TryTrigger(this, eventArgs); 
+                if (result)
                 {
-                    switch (trigger.ResultType)
-                    {
-                        case ETriggerResult.GiveQuest:
-                            try
-                            {
-                                GiveQuest(int.Parse(trigger.DBTrigger.ResultData));
-                            }
-                            catch (Exception e)
-                            {
-                                WebhookMessage.LogError($"Something went wrong giving quest {trigger.DBTrigger.ResultData}");
-                            }
-                            break;
-                    }
-                } else
-                {
+                    anyTriggered = true;
                 }
             }
-            switch (action)
+
+            return anyTriggered;
+        }
+
+        public override void UseSlot(int slot, int type)
+        {
+            base.UseSlot(slot, type);
+
+            lock (Inventory.Lock)
             {
-                case EPlayerAction.SalvageItem:
-                    OnItemSalvaged?.Invoke(this, eventArgs as SalvageEventArgs);
-                    break;
-                case EPlayerAction.UseCommand:
-                    OnUseCommand?.Invoke(this, eventArgs as ExecuteCommandEventArgs);
-                    break;
-                case EPlayerAction.UseAbility:
-                    OnUseAbility?.Invoke(this, eventArgs as UseAbilityEventArgs);
-                    break;
-                case EPlayerAction.ChooseCraftSkill:
-                    OnChooseCraftSkill?.Invoke(this, eventArgs as UseAbilityEventArgs);
-                    break;
-                case EPlayerAction.ItemAdded:
-                    OnItemAdded?.Invoke(this, eventArgs as ItemAddedArgs);
-                    break;
-                case EPlayerAction.ChangeRegion:
-                    OnChangedRegion?.Invoke(this, eventArgs as MoveToEventArgs);
-                    break;
-                case EPlayerAction.EnhanceItem:
-                    OnEnhanceItem?.Invoke(this, eventArgs as EnhanceEventArgs);
-                    break;
-                case EPlayerAction.InteractWithNPC:
-                    OnInteractWithNPC?.Invoke(this, eventArgs as InteractWithEventArgs);
-                    break;
-                case EPlayerAction.KillMob:
-                    OnEnemyKilled?.Invoke(this, eventArgs as EnemyKilledEventArgs);
-                    break;
-                case EPlayerAction.LevelUp:
-                    OnLevelUpEvent?.Invoke(this, eventArgs as LevelUpEventArgs);
-                    break;
+                DbInventoryItem useItem = Inventory.GetItem((eInventorySlot)slot);
+
+                if (useItem != null)
+                {
+                    OnDoAction(EPlayerAction.UseItem, new UseItemEventArgs(useItem));
+                }
             }
         }
-        
         public override void Notify(DOLEvent e, object sender, EventArgs args)
         {
             base.Notify(e, sender, args);
@@ -316,18 +550,30 @@ namespace DOL.GS
             }
             base.EnemyKilled(enemy);
         }
+
+        public override void DealDamage(AttackData ad)
+        {
+            base.DealDamage(ad);
+
+            // Only trigger for enemies (GameNPC or other GameLiving that are not this player)
+            if (ad.Target is GameLiving enemy && enemy != this && ad.Damage > 0)
+            {
+                this.OnDoAction(EPlayerAction.DamageEnemy, new DamageEnemyEventArgs(enemy, ad.DamageType, ad.Damage, ad.CriticalDamage));
+            }
+        }
+
         public void GiveQuest(int questId, bool isSilent = false)
         {
-            DBRewardQuest dbQuest = GameObject.DQRewardCache.Where(a => a.ID == questId).FirstOrDefault();
+            DBRewardQuest dbQuest = GameObject.DataQuestCache.Where(a => a.ID == questId).FirstOrDefault();
             if (dbQuest == null)
             {
                 log.Error($"Dynamic quests can't find questId: {questId}");
                 return;
             }
-            CharacterXRewardQuest charQuest = DQRewardQ.GetCharacterQuest(this, questId, true);
+            DbCharacterXRewardQuest charQuest = DQRewardQ.GetCharacterQuest(this, questId, true);
             List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == questId).ToList();
             Console.WriteLine($"Accepted quest, has {steps.Count} steps for quest ID {questId}");
-            DQRewardQ dq = new DQRewardQ(this, steps, dbQuest, charQuest);
+            DQRewardQ dq = new DQRewardQ(this, steps, null, dbQuest, charQuest);
             dq.Step = 1;
             this.AddQuest(dq);
             if (!isSilent)
@@ -336,10 +582,24 @@ namespace DOL.GS
                 this.Out.SendMessage("You have acquired the quest: " + dq.Name, eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
             }
             
+            // Fire the GiveQuest action for triggers
+            OnDoAction(EPlayerAction.GiveQuest, new GiveQuestEventArgs(questId, null, isSilent));
 
-            this.WebSocket.SendRefetchQuests();
+            this.OnQuestsChanged();
         }
-        public override void Die(GameObject killer)
+
+        /// <summary>
+        /// Called whenever anything to do with the players quests change (New quest, abandon quest, current goal changes)
+        /// </summary>
+        public void OnQuestsChanged()
+        {
+           // this.CurrentQuestStepIDs = QuestList.Keys.Where(a => a is DQRewardQ).SelectMany(a => (a as DQRewardQ).Goals.Select(a => a.DBStepID)).ToList();
+            this.CurrentQuestStepIDs = QuestList.Keys.Where(a => a is DQRewardQ q && q.CurrentGoal != null).Select(a => (a as DQRewardQ).CurrentGoal.DBStepID).ToList();
+
+            this.WebSocket?.SendRefetchQuests();
+
+        }
+        public override void Die(GameObject killer) 
         {
             base.Die(killer);
 
@@ -420,7 +680,7 @@ namespace DOL.GS
                     {
                         ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(this, eEffect.BGBolster);
                         if (bolsterEffect != null)
-                            EffectService.RequestCancelEffect(bolsterEffect);
+                            bolsterEffect.Stop();
 
                         IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler("Blackthorn_Bolster");
                         if (handler != null)
@@ -445,7 +705,7 @@ namespace DOL.GS
         {
             ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(this, eEffect.DownLevel);
             if (bolsterEffect != null)
-                EffectService.RequestCancelEffect(bolsterEffect);
+                bolsterEffect.Stop();
 
             IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler(Abilities.Blackthorn_DownLevel);
             if (handler != null)
@@ -498,13 +758,26 @@ namespace DOL.GS
             }
         }
 
+        public bool IsYetToStartQuest(int id)
+        {
+            if (HasCompletedDQuest(id)) return false;
+            foreach (var quest in this.QuestList.Keys)
+            {
+                if (quest is DQRewardQ rquest && rquest.ID == id) return false;
+            }
+            return true;
+        }
         public bool HasCompletedDQuest(DQRewardQ quest)
+        {
+            return HasCompletedDQuest(quest.ID);
+        }
+        public bool HasCompletedDQuest(int questId)
         {
             foreach (AbstractQuest q in this.GetFinishedQuests())
             {
-                if (q is DQRewardQ && (q as DQRewardQ).ID == quest.ID)
+                if (q is DQRewardQ dq && (q as DQRewardQ).ID == questId)
                 {
-                    if (q.IsDoingQuest() || (q as DQRewardQ).Count >= quest.MaxQuestCount)
+                    if (q.IsDoingQuest() || (q as DQRewardQ).Count >= dq.MaxQuestCount)
                     {
                         return false; // player has done this quest the max number of times
                     }
@@ -580,6 +853,153 @@ namespace DOL.GS
             {
                 m_settings = value;
             }
+        }
+
+        DBAccountSettings m_accountSettings;
+        public DBAccountSettings AccountSettings
+        {
+            get
+            {
+                if (m_accountSettings == null && Client != null && Client.Account != null)
+                {
+                    m_accountSettings = GameServer.Database.FindObjectByKey<DBAccountSettings>(Client.Account.Name);
+                    
+                    // Create account settings if they don't exist
+                    if (m_accountSettings == null)
+                    {
+                        m_accountSettings = new DBAccountSettings
+                        {
+                            AccountName = Client.Account.Name,
+                            CreatedAt = DateTime.Now
+                        };
+                        GameServer.Database.AddObject(m_accountSettings);
+                    }
+                }
+                return m_accountSettings;
+            }
+            set
+            {
+                m_accountSettings = value;
+            }
+        }
+
+        private IList<DBPlayerEntityInfluence> m_entityInfluences;
+        public IList<DBPlayerEntityInfluence> EntityInfluences
+        {
+            get
+            {
+                if (m_entityInfluences == null)
+                {
+                    m_entityInfluences = GameServer.Database.SelectObjects<DBPlayerEntityInfluence>(DB.Column("PlayerID").IsEqualTo(InternalID)).ToList() ?? [];
+                }
+                return m_entityInfluences;
+            }
+            set
+            {
+                m_entityInfluences = value;
+            }
+        }
+        
+        /// <summary>
+        /// Override of the CraftingSpeed property to add town influence bonus
+        /// </summary>
+        public override double CraftingSpeed
+        {
+            get
+            {
+                // Get the base crafting speed from the parent class
+                double speed = base.CraftingSpeed;
+                
+                // Check if the player is in a town using DynamicQuestGenService.FindTownInfluenceController
+                NPCArea_TownInfluence townController = DynamicQuestGenService.FindTownInfluenceController(
+                    this.CurrentRegionID, this.X, this.Y, this.Z);
+                
+                if (townController != null)
+                {
+                    // Get the player's influence in this town
+                    int influence = GetEntityInfluence(townController.Name);
+                    
+                    if (influence > 0)
+                    {
+                        // Calculate bonus based on influence
+                        // For example: 1% bonus per 100 influence points, capped at 50%
+                        double influenceBonus = Math.Min(influence / 100.0 * 0.01, 0.5);
+                        
+                        // Apply the bonus
+                        speed *= (1.0 + influenceBonus);
+                        
+                        // Inform the player about the bonus when they start crafting
+                        if (IsCrafting)
+                        {
+                            this.Out.SendMessage($"Your influence in {townController.Name} grants you a {Math.Round(influenceBonus * 100)}% crafting speed bonus!", 
+                                eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                        }
+                    }
+                }
+                
+                return speed;
+            }
+        }
+        
+        /// <summary>
+        /// Gets the influence value for a specific entity
+        /// </summary>
+        /// <param name="entityName">The name of the entity</param>
+        /// <returns>The influence value, or 0 if not found</returns>
+        public int GetEntityInfluence(string entityName)
+        {
+            var influence = EntityInfluences.FirstOrDefault(i => i.EntityName == entityName);
+            return influence?.Value ?? 0;
+        }
+        
+        /// <summary>
+        /// Sets the influence value for a specific entity
+        /// </summary>
+        /// <param name="entityName">The name of the entity</param>
+        /// <param name="value">The influence value to set</param>
+        public void SetEntityInfluence(string entityName, int value)
+        {
+            var influence = EntityInfluences.FirstOrDefault(i => i.EntityName == entityName);
+            
+            if (influence == null)
+            {
+                influence = new DBPlayerEntityInfluence
+                {
+                    PlayerID = InternalID,
+                    EntityName = entityName,
+                    Value = value,
+                    CreatedAt = DateTime.Now
+                };
+                
+                EntityInfluences.Add(influence);
+                GameServer.Database.AddObject(influence);
+            }
+            else
+            {
+                influence.Value = value;
+                influence.Dirty = true;
+                GameServer.Database.SaveObject(influence);
+            }
+        }
+        
+        /// <summary>
+        /// Modifies the influence value for a specific entity by adding the specified amount
+        /// </summary>
+        /// <param name="entityName">The name of the entity</param>
+        /// <param name="amount">The amount to add (can be negative to decrease)</param>
+        /// <returns>The new influence value</returns>
+        public int IncreaseEntityInfluence(string entityName, int amount)
+        {
+            int currentValue = GetEntityInfluence(entityName);
+            int newValue = currentValue + amount;
+            SetEntityInfluence(entityName, newValue);
+            string msg = $"You gain +{amount} reputation in {entityName}!";
+            if (amount < 0)
+            {
+                msg = $"You lose {Math.Abs(amount)} reputation in {entityName}!";
+            }
+            Out.SendMessage(msg, eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+            return newValue;
         }
 
         private IList<DBSpec> _specs;
@@ -724,10 +1144,12 @@ namespace DOL.GS
 
                     Out.SendMessage($"For more details , please visit https://www.blackthorn-daoc.com/wiki", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                     Out.SendMessage($"We hope you enjoy your time on Blackthorn!", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    Out.SendMessage($"Patch: 1st March 2025:", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    Out.SendMessage($"Fixed issue with loot dropping from other realms", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    Out.SendMessage($"Fixed many different issues with quests, please read more in Discord.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                     string accountVersion = Launcher.GetAccountVersion(Client.Account.Name);
 
-                    string latestLauncher = Launcher.GetLatestLauncherVersion().Result;
-                    Console.WriteLine("latestLauncher" + latestLauncher);
+                    string latestLauncher = Launcher.GetLatestLauncherVersion().Result; 
                   //  Out.SendMessage($"Latest launcher version: {latestLauncher}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
 
                     if (latestLauncher != accountVersion)
@@ -777,7 +1199,7 @@ namespace DOL.GS
         {
             base.OnLevelUp(previouslevel);
 
-            OnDoAction(EPlayerAction.LevelUp, new LevelUpEventArgs(Level));
+            OnDoAction(EPlayerAction.LevelUp, new LevelUpEventArgs(Name, Level, Realm));
 
             if (Bolstered)
             {
@@ -819,22 +1241,25 @@ namespace DOL.GS
         public List<Spell> SpellMacros = new List<Spell>();
         public MacroSpecialization MacroSpecialization = null;
         public List<DBCharacterXRealmHonorSkill> RealmHonorSkills = new List<DBCharacterXRealmHonorSkill>();
-        public override void LoadFromDatabase(DataObject obj)
+ 
+        public override async Task LoadFromDatabaseAsync(DataObject obj)
         {
-            base.LoadFromDatabase(obj);
 
+            await base.LoadFromDatabaseAsync(obj);
+
+            OnQuestsChanged();
+            /*
             Macros = GameServer.Database.SelectObjects<DBMacro>(DB.Column("PlayerID").IsEqualTo(ObjectId)).ToList();
             Console.WriteLine($"Loaded {Macros.Count} macros for {ObjectId}");
             LoadMacroData();
 
             RealmHonorSkills = GameServer.Database.SelectObjects<DBCharacterXRealmHonorSkill>(DB.Column("Character_ID").IsEqualTo(ObjectID)).ToList();
-
+            */
             ExploreList = GameServer.Database.SelectObjects<DBPlayerExplored>(DB.Column("PlayerID").IsEqualTo(this.DBCharacter.ObjectId)).Select(a => a.EntityID).ToList();
 
-        }
+        } 
         public int GetRealmHonorSkillTier(ERealmHonorSkills skill)
         {
-            Console.WriteLine($"Skill anme is {skill.ToString()}");
             var realmHonorSkill = RealmHonorSkills.Where(a => a.Type == (int)skill).FirstOrDefault();
             if (realmHonorSkill == null) return 0;
             return realmHonorSkill.Tier;
@@ -902,11 +1327,11 @@ namespace DOL.GS
                 RefreshWorld();*/
 
 
-               
-                foreach (ECSGameEffect effect in this.effectListComponent.GetAllEffects())
+
+                foreach (ECSGameEffect effect in this.effectListComponent.GetEffects())
                 {
                     if (effect is Blackthorn_BGBolsterECSEffect) continue;
-                    EffectService.RequestCancelEffect(effect);
+                    effect.Stop();
                 }
             }
             else
@@ -914,15 +1339,15 @@ namespace DOL.GS
                 //Porting out of thid, remove all buffs
                 if (CurrentRegionID == 238 && newRegionId != 238)
                 {
-                    foreach (ECSGameEffect effect in this.effectListComponent.GetAllEffects())
+                    foreach (ECSGameEffect effect in this.effectListComponent.GetEffects())
                     {
                         if (effect is Blackthorn_BGBolsterECSEffect) continue;
-                        EffectService.RequestCancelEffect(effect);
+                        effect.Stop();
                     }
 
                     ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(this, eEffect.BGBolster);
                     if (bolsterEffect != null)
-                        EffectService.RequestCancelEffect(bolsterEffect);
+                        bolsterEffect.Stop();
                 }
             }
         }
@@ -999,5 +1424,7 @@ namespace DOL.GS
 
             }
         }
+
+        public void Clear() { }
     }
 }

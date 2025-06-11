@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Threading;
+using Blackthorn.GS;
 using DOL.AI;
 using DOL.AI.Brain;
 using DOL.Database;
@@ -1089,7 +1090,8 @@ namespace DOL.GS
 				}
 				catch
 				{
-					log.Error($"GameNPC error in LoadFromDatabase: can not instantiate brain of type {dbMob.Brain} for npc {dbMob.ClassType}, name {dbMob.Name}.");
+					if (log.IsErrorEnabled)
+						log.Error($"GameNPC error in LoadFromDatabase: can not instantiate brain of type {dbMob.Brain} for npc {dbMob.ClassType}, name {dbMob.Name}.");
 				}
 			}
 
@@ -1653,7 +1655,7 @@ namespace DOL.GS
 		{
 			if (CanShowOneQuest(player)) return eQuestIndicator.Available;
 			if (player.HasFinishedQuest(questType) > 0) return eQuestIndicator.Finish;
-			return eQuestIndicator.None;
+            return eQuestIndicator.None;
 		}
 
 		protected GameNPC m_teleporterIndicator = null;
@@ -1718,7 +1720,7 @@ namespace DOL.GS
             // Data driven reward quests 
             lock (_dataQuestsLock)
             {
-                foreach (DQRewardQ quest in DQRewardQList)
+                foreach (DQRewardQ quest in RewardQuestList)
                 {
                     if (quest.CheckQuestQualification(player))
                     {
@@ -1738,18 +1740,32 @@ namespace DOL.GS
 		/// <returns>true if this npc is the last step of one quest, false otherwise</returns>
 		public bool CanFinishOneQuest(GamePlayer player)
 		{
-			foreach (AbstractQuest quest in player.QuestList.Keys)
+			foreach (var pair in player.QuestList)
 			{
-                // Handle Data Reward Quest here.
+				// Handle Data Reward Quest here. 
+                if (pair.Key is DQRewardQ dqrQuest)
+                { 
 
-                DQRewardQ dqrQuest = null;
-                if (quest is DQRewardQ)
-                {
-                    dqrQuest = (DQRewardQ)quest;
-
-                    if (dqrQuest != null && dqrQuest.CheckGoalsCompleted() && dqrQuest.FinishName == Name)
+                    if (dqrQuest != null && dqrQuest.CheckGoalsCompleted() && dqrQuest.DBDataQuest.StartObjectID == InternalID)
                     {
                         return true;
+                    }
+
+                    // Check if this is the last goal and has a trigger with AdvanceQuestStep result
+                    if (dqrQuest != null && dqrQuest.CurrentGoal != null)
+                    {
+                        var allGoals = dqrQuest.Goals.OrderBy(g => g.GoalIndex).ToList();
+                        var currentGoalIndex = allGoals.FindIndex(g => g.DBStepID == dqrQuest.CurrentGoal.DBStepID);
+                        
+                        // Check if this is the last goal
+                        if (currentGoalIndex >= 0 && currentGoalIndex == allGoals.Count - 1)
+                        {
+                            // Check if the current goal has triggers with AdvanceQuestStep result
+                            if (dqrQuest.CanFinishQuestAtNPC(this))
+                            {
+								return true;
+                            }
+                        }
                     }
                 }
             }
@@ -1976,7 +1992,7 @@ namespace DOL.GS
 		{
 			m_lastVisibleToPlayerTick = GameLoop.GameLoopTime;
 
-			if (Brain != null && !Brain.EntityManagerId.IsSet)
+			if (Brain != null && !Brain.ServiceObjectId.IsSet)
 				Brain.Start();
 		}
 
@@ -2007,12 +2023,17 @@ namespace DOL.GS
 
 			if (m_houseNumber > 0 && this is not GameConsignmentMerchant)
 			{
-				log.Info("NPC '" + Name + "' added to house " + m_houseNumber);
+				if (log.IsInfoEnabled)
+					log.Info("NPC '" + Name + "' added to house " + m_houseNumber);
+
 				CurrentHouse = HouseMgr.GetHouse(m_houseNumber);
 
 				if (CurrentHouse == null)
-					log.Warn("House " + CurrentHouse + " for NPC " + Name + " doesn't exist");
-				else
+				{
+					if (log.IsWarnEnabled)
+						log.Warn("House " + CurrentHouse + " for NPC " + Name + " doesn't exist");
+				}
+				else if (log.IsInfoEnabled)
 					log.Info("Confirmed number: " + CurrentHouse.HouseNumber.ToString());
 			}
 
@@ -2727,8 +2748,12 @@ namespace DOL.GS
 
 			if (player is BTPlayer pp)
 			{
-				pp.OnDoAction(EPlayerAction.InteractWithNPC, new InteractWithEventArgs(this));
-				if (pp.FindNPC == this.Name)
+				var args = new InteractWithEventArgs(this, player);
+
+
+                pp.OnDoAction(EPlayerAction.InteractWithNPC, args);
+                this.OnDoAction(EPlayerAction.InteractWithNPC, args);
+                if (pp.FindNPC == this.Name)
 				{
 					pp.FindNPC = "";
 					foreach (GameNPC npc in GetNPCsInRadius(WorldMgr.VISIBILITY_DISTANCE))
@@ -2833,10 +2858,14 @@ namespace DOL.GS
 
 		public override bool ReceiveItem(GameLiving source, DbInventoryItem item)
 		{
-			foreach (var quest in DQRewardQList)
+			var eventArgs = new ReceiveItemEventArgs(source, this, item);
+
+
+            foreach (var quest in RewardQuestList)
 			{
-				quest.Notify(GameLivingEvent.ReceiveItem, this, new ReceiveItemEventArgs(source, this, item));
+				quest.Notify(GameLivingEvent.ReceiveItem, this, eventArgs);
 			}
+			
 			return base.ReceiveItem(source, item);
 		}
 
@@ -3586,12 +3615,12 @@ namespace DOL.GS
 		public bool CanCastInstantMiscSpells => InstantMiscSpells != null && InstantMiscSpells.Count > 0;
 
 		private long _nextInstantHarmfulSpell;
-		public virtual bool IsInstantHarmfulSpellCastingLocked => !ServiceUtils.ShouldTickAdjust(ref _nextInstantHarmfulSpell);
+		public virtual bool IsInstantHarmfulSpellCastingLocked => !ServiceUtils.ShouldTick(_nextInstantHarmfulSpell);
 
 		public virtual void ApplyInstantHarmfulSpellDelay()
 		{
 			// Delay the next spell by 1~6 seconds (triangular distribution).
-			_nextInstantHarmfulSpell += 1000 + Util.Random(2500) + Util.Random(2500);;
+			_nextInstantHarmfulSpell = GameLoop.GameLoopTime + 1000 + Util.Random(2500) + Util.Random(2500);
 		}
 
 		/// <summary>
@@ -3990,7 +4019,7 @@ namespace DOL.GS
 			if (m_styles == null)
 				return;
 
-			foreach (Style s in m_styles)
+			foreach (Style s in m_styles.ToList())
 			{
 				if (s == null)
 				{
@@ -4032,7 +4061,9 @@ namespace DOL.GS
 								StylesFront.Add(s);
 								break;
 							default:
-								log.Warn($"GameNPC.SortStyles(): Invalid OpeningRequirementValue for positional style {s.Name }, ID {s.ID}, ClassId {s.ClassID}");
+								if (log.IsWarnEnabled)
+									log.Warn($"GameNPC.SortStyles(): Invalid OpeningRequirementValue for positional style {s.Name }, ID {s.ID}, ClassId {s.ClassID}");
+
 								break;
 						}
 						break;
@@ -4063,9 +4094,9 @@ namespace DOL.GS
 		{
 			if (TargetObject is GameLiving living && style.Procs.Count > 0)
 			{
-				foreach ((Spell, int, int) t in style.Procs)
+				foreach (StyleProcInfo t in style.Procs)
 				{
-					if (t.Item1.SpellType == eSpellType.StyleStun && living.HasEffect(t.Item1))
+					if (t.Spell.SpellType == eSpellType.StyleStun && living.HasEffect(t.Spell))
 						return false;
 				}
 			}
@@ -4500,7 +4531,9 @@ namespace DOL.GS
 
 			if (brain == null)
 			{
-				log.Warn("GameNPC.Copy():  Unable to create brain:  " + Brain.GetType().FullName + ", using StandardMobBrain.");
+				if (log.IsWarnEnabled)
+					log.Warn("GameNPC.Copy():  Unable to create brain:  " + Brain.GetType().FullName + ", using StandardMobBrain.");
+
 				brain = new StandardMobBrain();
 			}
 
@@ -4644,5 +4677,25 @@ namespace DOL.GS
             return false;
         }
 
+		bool searchedForLocalTown = false;
+		NPCArea_TownInfluence m_NPCArea_TownInfluence = null;
+
+        public NPCArea_TownInfluence LocalTownController
+		{
+			get
+			{
+				if (m_NPCArea_TownInfluence == null && !searchedForLocalTown)
+				{
+					m_NPCArea_TownInfluence = DynamicQuestGenService.FindTownInfluenceController(this.CurrentRegionID, this.X, this.Y, this.Z);
+                }
+				return m_NPCArea_TownInfluence;
+
+            }
+			set
+			{
+				m_NPCArea_TownInfluence = value;
+			}
+		} 
     }
+
 }

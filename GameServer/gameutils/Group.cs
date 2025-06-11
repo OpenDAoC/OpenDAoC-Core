@@ -9,7 +9,7 @@ using DOL.Events;
 using DOL.GS.PacketHandler;
 using DOL.Language;
 using static DOL.GS.GameObject;
-using static DOL.GS.IGameStaticItemOwner;
+using Blackthorn.GS;
 
 namespace DOL.GS
 {
@@ -303,7 +303,7 @@ namespace DOL.GS
 							if (abilityEffect is GuardECSGameEffect guard)
 							{
 								if (guard.Source is GamePlayer && guard.Target is GamePlayer)
-									EffectService.RequestCancelEffect(guard);
+									guard.Stop();
 							}
 
 							continue;
@@ -313,7 +313,7 @@ namespace DOL.GS
 							if (abilityEffect is ProtectECSGameEffect protect)
 							{
 								if (protect.Source is GamePlayer && protect.Target is GamePlayer)
-									EffectService.RequestCancelEffect(protect);
+									protect.Stop();
 							}
 
 							continue;
@@ -323,7 +323,7 @@ namespace DOL.GS
 							if (abilityEffect is InterceptECSGameEffect intercept)
 							{
 								if (intercept.Source is GamePlayer && intercept.Target is GamePlayer)
-									EffectService.RequestCancelEffect(intercept);
+									intercept.Stop();
 							}
 
 							continue;
@@ -632,19 +632,21 @@ namespace DOL.GS
 
 		public bool TryAutoPickUpMoney(GameMoney money)
 		{
-			return TryPickUpMoney(Leader, money) is not TryPickUpResult.CANNOT_HANDLE;
+			return TryPickUpMoney(Leader, money) is not TryPickUpResult.DOES_NOT_HANDLE;
 		}
 
 		public bool TryAutoPickUpItem(WorldInventoryItem inventoryItem)
 		{
 			// We don't care if players have auto loot enabled, or if they can see the item (the item isn't added to the world yet anyway), or who attacked last, etc.
-			return TryPickUpItem(Leader, inventoryItem) is not TryPickUpResult.CANNOT_HANDLE;
+			return TryPickUpItem(Leader, inventoryItem) is not TryPickUpResult.DOES_NOT_HANDLE;
 		}
 
 		public TryPickUpResult TryPickUpMoney(GamePlayer source, GameMoney money)
 		{
+			money.AssertLockAcquisition();
+
 			if (!AutosplitCoins)
-				return TryPickUpResult.CANNOT_HANDLE;
+				return TryPickUpResult.DOES_NOT_HANDLE;
 
 			List<GamePlayer> eligibleMembers = new(8);
 
@@ -668,7 +670,7 @@ namespace DOL.GS
 
 			static void SplitMoneyBetweenEligibleMembers(List<GamePlayer> eligibleMembers, GameMoney money)
 			{
-				long splitMoney = (long) Math.Ceiling((double) money.TotalCopper / eligibleMembers.Count);
+				long splitMoney = (long) Math.Ceiling((double) money.Value / eligibleMembers.Count);
 				long moneyToPlayer;
 
 				foreach (GamePlayer eligibleMember in eligibleMembers)
@@ -686,12 +688,14 @@ namespace DOL.GS
 
 		public TryPickUpResult TryPickUpItem(GamePlayer source, WorldInventoryItem item)
 		{
+			item.AssertLockAcquisition();
+
 			// A group is only able to pick up items if auto split is enabled. Otherwise, solo logic should apply.
 			// Group members are filtered to exclude far away players or players with auto split solo enabled.
 			// A player with enough room in his inventory is chosen randomly.
 			// If there is none, the item should simply stays on the ground.
 			if (!AutosplitLoot)
-				return TryPickUpResult.CANNOT_HANDLE;
+				return TryPickUpResult.DOES_NOT_HANDLE;
 
 			List<GamePlayer> eligibleMembers = new(8);
 
@@ -710,6 +714,12 @@ namespace DOL.GS
 
 			if (!GiveItemToRandomEligibleMember(eligibleMembers, item.Item, out GamePlayer eligibleMember))
 				return TryPickUpResult.FAILED;
+
+			// Only trigger for items that came from mobs
+			if (eligibleMember is BTPlayer btPlayer && !string.IsNullOrEmpty(item.Item.Creator) && !item.Item.IsCrafted)
+			{
+				btPlayer.OnDoAction(EPlayerAction.LootItem, new LootItemEventArgs(item.Item));
+			}
 
 			Message.SystemToOthers(source, LanguageMgr.GetTranslation(source.Client.Account.Language, "GamePlayer.PickupObject.GroupMemberPicksUp", Name, item.Item.GetName(1, false)), eChatType.CT_System);
 			SendMessageToGroupMembers(LanguageMgr.GetTranslation(source.Client.Account.Language, "GamePlayer.PickupObject.Autosplit", item.Item.GetName(1, true), eligibleMember.Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);

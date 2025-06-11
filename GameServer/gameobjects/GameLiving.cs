@@ -967,15 +967,13 @@ namespace DOL.GS
 		/// </summary>
 		protected virtual void StartWeaponMagicalEffect(DbInventoryItem weapon, AttackData ad, SpellLine spellLine, int spellID, bool ignoreLevel)
 		{
-			if (weapon == null)
+			if (weapon == null || ad == null)
 				return;
 
 			if (spellLine == null)
-			{
 				spellLine = SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects);
-			}
 
-			if (spellLine != null && ad != null && weapon != null)
+			if (spellLine != null)
 			{
 				Spell procSpell = SkillBase.FindSpell(spellID, spellLine);
 
@@ -1413,44 +1411,34 @@ namespace DOL.GS
 
 		private readonly Lock _dieLock = new();
 
-		/// <summary>
-		/// Called on the attacker when attacking an enemy.
-		/// </summary>
-		public virtual void OnAttackEnemy(AttackData ad)
+        /// <summary>
+        /// Called on the attacker when attacking an enemy.
+        /// </summary>
+        public virtual void OnAttackEnemy(AttackData ad)
         {
-			// Note that this function is called whenever an attack is made, regardless of whether that attack was successful.
-			// i.e. missed melee swings and resisted spells still trigger this.
-			
-			if (effectListComponent is null)
+            // Note that this function is called whenever an attack is made, regardless of whether that attack was successful.
+            // i.e. missed melee swings and resisted spells still trigger this.
+
+            if (ad == null)
                 return;
 
-			if (this is GamePlayer player)
-				player.Stealth(false);
+            if (this is GamePlayer player)
+                player.Stealth(false);
 
-			//Cancel SpeedOfTheRealm (Hastener Speed) 
-			if (effectListComponent.Effects.ContainsKey(eEffect.MovementSpeedBuff))
-			{
-				var effects = effectListComponent.GetSpellEffects(eEffect.MovementSpeedBuff);
-
-				for (int i = 0; i < effects.Count; i++)
-				{
-					if (effects[i] is null)
-						continue;
-
-					var spellEffect = effects[i] as ECSGameSpellEffect;
-					if (spellEffect != null && spellEffect.Name.ToLower().Equals("speed of the realm"))
-					{
-						EffectService.RequestCancelEffect(effects[i]);
-					}
-				}
+            // Cancel SpeedOfTheRealm (Hastener Speed)
+            foreach (ECSGameSpellEffect effect in effectListComponent.GetSpellEffects(eEffect.MovementSpeedBuff))
+            {
+                if (effect.SpellHandler.Spell.ID is 2430)
+                    effect.Stop();
             }
 
-			if(ad != null)
-				TryCancelMovementSpeedBuffs(true);
+            // [BT] No damage check.
+            //if (ad.Damage > 0)
+            TryCancelMovementSpeedBuffs(true);
 
-			var oProcEffects = effectListComponent.GetSpellEffects(eEffect.OffensiveProc);
+            var oProcEffects = effectListComponent.GetSpellEffects(eEffect.OffensiveProc);
             //OffensiveProcs
-            if (ad != null && ad.Attacker == this && oProcEffects != null && ad.AttackType != AttackData.eAttackType.Spell && ad.AttackResult != eAttackResult.Missed)
+            if (ad.Attacker == this && oProcEffects != null && ad.AttackType != AttackData.eAttackType.Spell && ad.AttackResult != eAttackResult.Missed)
             {
                 for (int i = 0; i < oProcEffects.Count; i++)
                 {
@@ -1459,48 +1447,39 @@ namespace DOL.GS
                     (oProcEffect.SpellHandler as OffensiveProcSpellHandler).EventHandler(ad);
                 }
             }
-			DirtyTricksECSGameEffect dt = (DirtyTricksECSGameEffect)EffectListService.GetAbilityEffectOnTarget(this, eEffect.DirtyTricks);
-			if (dt != null)
+
+            DirtyTricksECSGameEffect dt = EffectListService.GetAbilityEffectOnTarget(this, eEffect.DirtyTricks) as DirtyTricksECSGameEffect;
+            dt?.EventHandler(ad);
+
+            TripleWieldECSGameEffect tw = EffectListService.GetAbilityEffectOnTarget(this, eEffect.TripleWield) as TripleWieldECSGameEffect;
+            tw?.EventHandler(ad);
+
+            if (ad.Target is GamePlayer && ad.Target != this)
+                LastAttackTickPvP = GameLoop.GameLoopTime;
+            else
+                LastAttackTickPvE = GameLoop.GameLoopTime;
+
+            if (this is GameNPC npc)
             {
-				dt.EventHandler(ad);
+                if (npc.Brain is ControlledMobBrain brain)
+                {
+                    if (ad.Target is GamePlayer)
+                    {
+                        LastAttackTickPvP = GameLoop.GameLoopTime;
+                        brain.Owner.LastAttackedByEnemyTickPvP = GameLoop.GameLoopTime;
+                    }
+                    else
+                    {
+                        LastAttackTickPvE = GameLoop.GameLoopTime;
+                        brain.Owner.LastAttackedByEnemyTickPvE = GameLoop.GameLoopTime;
+                    }
+                }
             }
-			TripleWieldECSGameEffect tw = (TripleWieldECSGameEffect)EffectListService.GetAbilityEffectOnTarget(this, eEffect.TripleWield);
-			if (tw != null)
-            {
-				tw.EventHandler(ad);
-            }
 
-			if (ad.Target is GamePlayer && ad.Target != this)
-			{
-				LastAttackTickPvP = GameLoop.GameLoopTime;
-			}
-			else
-			{
-				LastAttackTickPvE = GameLoop.GameLoopTime;
-			}
-
-			if (this is GameNPC npc)
-			{
-				var brain = npc.Brain as ControlledMobBrain;
-
-                if (ad.Target is GamePlayer)
-				{
-					LastAttackTickPvP = GameLoop.GameLoopTime;
-					if (brain != null)
-						brain.Owner.LastAttackedByEnemyTickPvP = GameLoop.GameLoopTime;
-				}
-				else
-				{
-					LastAttackTickPvE = GameLoop.GameLoopTime;
-					if (brain != null)
-						brain.Owner.LastAttackedByEnemyTickPvE = GameLoop.GameLoopTime;
-				}
-			}
-
-			// Don't cancel offensive focus spell
-			if (ad.AttackType != eAttackType.Spell)
-				castingComponent.CancelFocusSpells(false);
-		}
+            // Don't cancel offensive focus spell
+            if (ad.AttackType != eAttackType.Spell)
+                castingComponent.CancelFocusSpells(false);
+        }
 
 		/// <summary>
 		/// This method is called at the end of the attack sequence to
@@ -1571,14 +1550,14 @@ namespace DOL.GS
 
 						(effect.SpellHandler as AblativeArmorSpellHandler).OnDamageAbsorbed(ad, damageAbsorbed);
 
-						if (ad.Target is GamePlayer)
-							(ad.Target as GamePlayer).Out.SendMessage(LanguageMgr.GetTranslation((ad.Target as GamePlayer).Client, "AblativeArmor.Target", damageAbsorbed), eChatType.CT_Spell, eChatLoc.CL_SystemWindow);
+						if (ad.Target is GamePlayer playerTarget)
+							playerTarget.Out.SendMessage(LanguageMgr.GetTranslation(playerTarget.Client, "AblativeArmor.Target", damageAbsorbed), eChatType.CT_Spell, eChatLoc.CL_SystemWindow);
 
-						if (ad.Attacker is GamePlayer)
-							(ad.Attacker as GamePlayer).Out.SendMessage(LanguageMgr.GetTranslation((ad.Attacker as GamePlayer).Client, "AblativeArmor.Attacker", damageAbsorbed), eChatType.CT_Spell, eChatLoc.CL_SystemWindow);
+						if (ad.Attacker is GamePlayer playerAttacker)
+							playerAttacker.Out.SendMessage(LanguageMgr.GetTranslation(playerAttacker.Client, "AblativeArmor.Attacker", damageAbsorbed), eChatType.CT_Spell, eChatLoc.CL_SystemWindow);
 
 						if (ablativeHp <= 0)
-							EffectService.RequestCancelEffect(effect);
+							effect.Stop();
 						else
 							effect.RemainingValue = ablativeHp;
 					}
@@ -1587,7 +1566,7 @@ namespace DOL.GS
 				// Handle DefensiveProcs.
 				List<ECSGameSpellEffect> dProcEffects = effectListComponent.GetSpellEffects(eEffect.DefensiveProc);
 
-				if (ad != null && ad.Target == this && dProcEffects != null && ad.AttackType != eAttackType.Spell)
+				if (ad.Target == this && dProcEffects != null && ad.AttackType != eAttackType.Spell)
 				{
 					for (int i = 0; i < dProcEffects.Count; i++)
 						(dProcEffects[i].SpellHandler as DefensiveProcSpellHandler).EventHandler(ad);
@@ -1602,7 +1581,7 @@ namespace DOL.GS
 		/// </summary>
 		public virtual bool HandleCrowdControlOnAttacked(AttackData ad)
 		{
-			if (effectListComponent == null || ad == null || !ad.IsHit)
+			if (ad == null || !ad.IsHit)
 				return false;
 
 			bool removeMez = false;
@@ -1667,18 +1646,14 @@ namespace DOL.GS
 			if (removeMez)
 			{
 				effect = EffectListService.GetEffectOnTarget(this, eEffect.Mez);
-
-				if (effect != null)
-					EffectService.RequestCancelEffect(effect);
+				effect?.Stop();
 			}
 
 			// Remove Snare/Root
 			if (removeSnare)
 			{
 				effect = EffectListService.GetEffectOnTarget(this, eEffect.Snare);
-
-				if (effect != null)
-					EffectService.RequestCancelEffect(effect);
+				effect?.Stop();
 			}
 
 			// Remove MovementSpeedDebuff
@@ -1687,12 +1662,10 @@ namespace DOL.GS
 				effect = EffectListService.GetEffectOnTarget(this, eEffect.MovementSpeedDebuff);
 
 				if (effect != null && effect is ECSGameSpellEffect spellEffect && spellEffect.SpellHandler.Spell.SpellType != eSpellType.UnbreakableSpeedDecrease)
-					EffectService.RequestCancelEffect(effect);
+					effect.Stop();
 
 				effect = EffectListService.GetEffectOnTarget(this, eEffect.Ichor);
-
-				if (effect != null)
-					EffectService.RequestCancelEffect(effect);
+				effect?.Stop();
 			}
 
 			return removeMez || removeSnare || removeMovementSpeedDebuff;
@@ -1700,36 +1673,28 @@ namespace DOL.GS
 
         public virtual void HandleMovementSpeedEffectsOnAttacked(AttackData ad)
         {
-            if (effectListComponent == null || ad == null)
+            if (ad == null)
                 return;
 
-			//Cancel SpeedOfTheRealm (Hastener Speed) 
-			if (effectListComponent.Effects.ContainsKey(eEffect.MovementSpeedBuff))
-			{
-				var effects = effectListComponent.GetSpellEffects(eEffect.MovementSpeedBuff);
-
-				for (int i = 0; i < effects.Count; i++)
-				{
-					if (effects[i] is null)
-						continue;
-
-					var spellEffect = effects[i];
-					if (spellEffect != null && spellEffect.SpellHandler.Spell.ID is 2430) // Speed of the Realm
-						EffectService.RequestCancelEffect(effects[i]);
-				}
+            // Cancel SpeedOfTheRealm (Hastener Speed)
+            foreach (ECSGameSpellEffect effect in effectListComponent.GetSpellEffects(eEffect.MovementSpeedBuff))
+            {
+                if (effect.SpellHandler.Spell.ID is 2430)
+                    effect.Stop();
             }
 
             // Cancel movement speed buffs when attacked only if damaged
-			if (ad != null)
-				TryCancelMovementSpeedBuffs(false);
-		}
+            // [BT] No damage check
+            //if (ad.Damage > 0)
+            TryCancelMovementSpeedBuffs(false);
+        }
 
         public virtual void TryCancelMovementSpeedBuffs(bool isAttacker)
         {
             if (effectListComponent == null)
                 return;
 
-            if (effectListComponent.Effects.ContainsKey(eEffect.MovementSpeedBuff))
+            if (effectListComponent.ContainsEffectForEffectType(eEffect.MovementSpeedBuff))
 			{
 				var effects = effectListComponent.GetSpellEffects(eEffect.MovementSpeedBuff);
 
@@ -1750,11 +1715,18 @@ namespace DOL.GS
 					if (spellEffect.SpellHandler.Spell.ID == ChargeAbility.SPELL_ID)
 						continue;
 					
-					EffectService.RequestCancelEffect(effects[i]);
+					effects[i].Stop();
 				}
             }
 
-            if (isAttacker && effectListComponent.Effects.ContainsKey(eEffect.SpeedOfSound)) EffectService.RequestCancelEffect(effectListComponent.GetAllEffects().FirstOrDefault(x => x.EffectType is eEffect.SpeedOfSound));
+			if (isAttacker && effectListComponent.ContainsEffectForEffectType(eEffect.SpeedOfSound))
+			{
+                var sosEffect = effectListComponent.GetSpellEffects(eEffect.SpeedOfSound);
+				if (sosEffect.Count > 0)
+				{
+					sosEffect.FirstOrDefault().Stop();
+                }
+            }
 
 			if (this is GameNPC npc && npc.Brain is ControlledMobBrain || this is GameSummonedPet)
             {
@@ -1770,7 +1742,7 @@ namespace DOL.GS
 				for (int i = 0; i < ownerEffects.Count; i++)
 				{
 					if (isAttacker || ownerEffects[i] is not ECSGameSpellEffect spellEffect || spellEffect.SpellHandler.Spell.Target != eSpellTarget.SELF)
-						EffectService.RequestCancelEffect(ownerEffects[i]);
+						ownerEffects[i].Stop();
 				}				
             }
         }
@@ -2189,21 +2161,21 @@ namespace DOL.GS
 
 		#region Property/Bonus/Buff/PropertyCalculator fields
 
-		public PropertyIndexer BaseBuffBonusCategory { get; protected set; } = new();
-		public PropertyIndexer SpecBuffBonusCategory { get; protected set; } = new();
-		public virtual IPropertyIndexer ItemBonus { get; protected set; } = new PropertyIndexer(); // [BT] Made virtual for `BTPlayer`.
-		public PropertyIndexer AbilityBonus { get; protected set; } = new();
-		public PropertyIndexer OtherBonus { get; protected set; } = new();
-		public MultiplicativePropertiesHybrid BuffBonusMultCategory1 { get; protected set; } = new();
-		public PropertyIndexer DebuffCategory { get; protected set; } = new();
-		public PropertyIndexer SpecDebuffCategory { get; protected set; } = new();
-		public IPropertyIndexer BlackthornCategory { get; protected set; } = new PropertyIndexer(); // [BT] Custom category.
+		public PropertyIndexer BaseBuffBonusCategory { get; } = new();
+		public PropertyIndexer SpecBuffBonusCategory { get; } = new();
+		public virtual IPropertyIndexer ItemBonus { get; } = new PropertyIndexer(); // [BT] Made virtual for `BTPlayer`.
+		public PropertyIndexer AbilityBonus { get; } = new();
+		public PropertyIndexer OtherBonus { get; } = new();
+		public MultiplicativePropertiesHybrid BuffBonusMultCategory1 { get; } = new();
+		public PropertyIndexer DebuffCategory { get; } = new();
+		public PropertyIndexer SpecDebuffCategory { get; } = new();
+		public IPropertyIndexer BlackthornCategory { get; } = new PropertyIndexer(); // [BT] Custom category.
 
 		/// <summary>
 		/// property calculators for each property
 		/// look at PropertyCalculator class for more description
 		/// </summary>
-		internal static readonly IPropertyCalculator[] m_propertyCalc = new IPropertyCalculator[(int)eProperty.MaxProperty+1];
+		internal static readonly IPropertyCalculator[] m_propertyCalc = new IPropertyCalculator[(int) eProperty.MaxProperty + 1];
 
 		/// <summary>
 		/// retrieve a property value of that living
@@ -2765,55 +2737,18 @@ namespace DOL.GS
 			}
 		}
 
-		
-
 		/// <summary>
 		/// Cancels all concentration effects by this living and on this living
 		/// </summary>
-		public void CancelAllConcentrationEffects(bool updateplayer = true)
+		public void CancelAllConcentrationEffects()
 		{
-			CancelAllConcentrationEffects(false, updateplayer);
+			// Cancel conc spells.
+			effectListComponent.StopConcentrationEffects(false);
+
+			// Cancel all active conc spell effects from other casters.
+			foreach (ECSGameSpellEffect effect in effectListComponent.GetSpellEffects().Where(e => e.IsConcentrationEffect()))
+				effect.Stop(false);
 		}
-
-		/// <summary>
-		/// Cancels all concentration effects by this living and on this living
-		/// </summary>
-		public void CancelAllConcentrationEffects(bool leaveSelf, bool updateplayer)
-		{
-			// cancel conc spells
-			for (int i = 0; i < effectListComponent.ConcentrationEffects.Count; i++)
-            {
-				EffectService.RequestCancelConcEffect(effectListComponent.ConcentrationEffects[i]);
-            }
-
-			//cancel all active conc spell effects from other casters
-			if (effectListComponent != null)
-			{
-				foreach (var effect in effectListComponent.GetSpellEffects().Where(e => e.IsConcentrationEffect()))
-				{
-					if (!leaveSelf || (leaveSelf && effect.SpellHandler.Caster != this))
-						EffectService.RequestCancelConcEffect((IConcentrationEffect)effect, false);
-				}
-			}
-        }
-
-        // 			ArrayList concEffects = new ArrayList();
-        // 			lock (EffectList.Lock)
-        // 			{
-        // 				foreach (IGameEffect effect in EffectList)
-        // 				{
-        // 					if (effect is GameSpellEffect && ((GameSpellEffect)effect).Spell.Concentration > 0)
-        // 					{
-        // 						if (!leaveSelf || leaveSelf && ((GameSpellEffect)effect).SpellHandler.Caster != this)
-        // 							concEffects.Add(effect);
-        // 					}
-        // 				}
-        // 			}
-        // 			foreach (GameSpellEffect effect in concEffects)
-        // 			{
-        // 				effect.Cancel(false);
-        // 			}
-        // 		}
 
         #endregion
         #region Speed/Heading/Target/GroundTarget/GuildName/SitState/Level
@@ -3132,8 +3067,14 @@ namespace DOL.GS
 			{
 				return false;
 			}
-			
-			Notify(GameLivingEvent.Whisper, this, new WhisperEventArgs(target, str));
+
+			WhisperEventArgs whisperArgs = new WhisperEventArgs(target,this, str);
+			if (this is BTPlayer btp)
+			{
+				btp.OnDoAction(EPlayerAction.WhisperToNPC, whisperArgs);
+			}
+
+            Notify(GameLivingEvent.Whisper, this, whisperArgs);
 			
 			if (target is GameLiving)
 			{
@@ -3645,8 +3586,6 @@ namespace DOL.GS
 		/// <summary>
 		/// Returns true if the living has the spell effect, else false.
 		/// </summary>
-		/// <param name="spell"></param>
-		/// <returns></returns>
 		public override bool HasEffect(Spell spell)
 		{
 			lock (EffectList.Lock)
@@ -3670,9 +3609,6 @@ namespace DOL.GS
 		/// <summary>
 		/// Checks if the target has a type of effect
 		/// </summary>
-		/// <param name="target"></param>
-		/// <param name="spell"></param>
-		/// <returns></returns>
 		public override bool HasEffect(Type effectType)
 		{
 			lock (EffectList.Lock)

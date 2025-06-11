@@ -266,6 +266,48 @@ namespace DOL.GS.GameEvents
         {
             log.Info("Generating static data");
 
+            Dictionary<int, Dictionary<int, string>> realmXZones = new Dictionary<int, Dictionary<int, string>>()
+            {
+                { 1, new Dictionary<int, string>() },
+                { 2, new Dictionary<int, string>() },
+                { 3, new Dictionary<int, string>() },
+            };
+            List<DbZone> allDbZones = GameServer.Database.SelectAllObjects<DbZone>().ToList();
+
+            foreach (DbZone zone in allDbZones)
+            {
+                if (zone.Name == "Wilton" || zone.Name == "Molvik" || zone.Name == "Leirvik") continue;
+                int realm = 0;
+                switch (zone.RegionID)
+                {
+                    case 239:
+                    case 26:
+                        realm = 1;
+                        break;
+                    case 101:   
+                    case 240:
+                        realm = 2;
+                        break;
+                    case 241:
+                    case 209:
+                        realm = 3;
+                        break;
+                }
+                if (realm > 0)
+                {
+                    realmXZones[realm].Add(zone.ZoneID, zone.Name);
+                }
+            }
+            string mapsOutput = "";
+            foreach (var kvp in realmXZones)
+            {
+                foreach (var kvpkvp in kvp.Value.OrderBy(a => a.Value))
+                {
+                    var zoneGen = DynamicQuestGenService.QuestGenZones.FirstOrDefault(a => a.ZoneID == kvpkvp.Key); 
+                    mapsOutput += $"state.RealmXZones[{kvp.Key}].Add({kvpkvp.Key}, new Zone(\"{kvpkvp.Value}\", {(zoneGen != null ? zoneGen.MinLevel : 1)}));\n";
+                }
+            }
+            File.WriteAllText($"zonesdata.txt", mapsOutput);
 
             //FixBrokenStaffs();
             FixBrokenWeapons();
@@ -578,9 +620,9 @@ namespace DOL.GS.GameEvents
 
             if (System.IO.Directory.Exists("D:\\Projects\\React\\daoc-shard-player-explorer\\data"))
             {
-                System.IO.File.WriteAllText($"D:\\Projects\\React\\daoc-shard-player-explorer\\data\\property_data.json", Newtonsoft.Json.JsonConvert.SerializeObject(propertyNames));
-                System.IO.File.WriteAllText($"D:\\Projects\\React\\daoc-shard-player-explorer\\data\\ra_data.json", Newtonsoft.Json.JsonConvert.SerializeObject(output));
-                System.IO.File.WriteAllText($"D:\\Projects\\React\\daoc-shard-player-explorer\\data\\class_data.json", Newtonsoft.Json.JsonConvert.SerializeObject(classData));
+                System.IO.File.WriteAllText($"D:\\Projects\\React\\blackthorn-website\\data\\property_data.json", Newtonsoft.Json.JsonConvert.SerializeObject(propertyNames));
+                System.IO.File.WriteAllText($"D:\\Projects\\React\\blackthorn-website\\data\\ra_data.json", Newtonsoft.Json.JsonConvert.SerializeObject(output));
+                System.IO.File.WriteAllText($"D:\\Projects\\React\\blackthorn-website\\data\\class_data.json", Newtonsoft.Json.JsonConvert.SerializeObject(classData));
             }
             List<object> salvageOutput = new List<object>();
 

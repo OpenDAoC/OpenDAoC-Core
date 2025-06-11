@@ -261,45 +261,34 @@ namespace DOL.GS.Keeps
 			}
 		}
 
-        /// <summary>
-        /// Because of Spell issues, we will always return this true
-        /// </summary>
-        /// <param name="target"></param>
-        /// <param name="viewangle"></param>
-        /// <returns></returns>
-        public override bool IsObjectInFront(GameObject target, double viewangle, int alwaysTrueRange = 32)
-        {
-            return true;
-        }
-
-        /// <summary>
-        /// Static archers attack with melee the closest if being engaged in melee
-        /// </summary>
-        /// <param name="ad"></param>
-        public override void OnAttackedByEnemy(AttackData ad)
-        {
-            //this is for static archers only
-            if (MaxSpeedBase == 0)
-            {
-                //if we are currently fighting in melee
-                if (ActiveWeaponSlot == eActiveWeaponSlot.Standard || ActiveWeaponSlot == eActiveWeaponSlot.TwoHanded)
-                {
-                    //if we are targeting something, and the distance to the target object is greater than the attack range
-                    if (TargetObject != null && !IsWithinRadius(TargetObject, attackComponent.AttackRange))
-                    {
-                        //stop the attack
-                        attackComponent.StopAttack();
-                        //if the distance to the attacker is less than the attack range
-                        if (IsWithinRadius(ad.Attacker, attackComponent.AttackRange))
-                        {
-                            //attack it
-                            StartAttack(ad.Attacker);
-                        }
-                    }
-                }
-            }
-            base.OnAttackedByEnemy(ad);
-        }
+		/// <summary>
+		/// Static archers attack with melee the closest if being engaged in melee
+		/// </summary>
+		/// <param name="ad"></param>
+		public override void OnAttackedByEnemy(AttackData ad)
+		{
+			//this is for static archers only
+			if (MaxSpeedBase == 0)
+			{
+				//if we are currently fighting in melee
+				if (ActiveWeaponSlot == eActiveWeaponSlot.Standard || ActiveWeaponSlot == eActiveWeaponSlot.TwoHanded)
+				{
+					//if we are targeting something, and the distance to the target object is greater than the attack range
+					if (TargetObject != null && !IsWithinRadius(TargetObject, attackComponent.AttackRange))
+					{
+						//stop the attack
+						attackComponent.StopAttack();
+						//if the distance to the attacker is less than the attack range
+						if (IsWithinRadius(ad.Attacker, attackComponent.AttackRange))
+						{
+							//attack it
+							StartAttack(ad.Attacker);
+						}
+					}
+				}
+			}
+			base.OnAttackedByEnemy(ad);
+		}
 
         public override bool WhisperReceive(GameLiving source, string text)
         {
@@ -892,19 +881,19 @@ namespace DOL.GS.Keeps
 
 		private void SetResists()
 		{
-			for (int i = (int)eProperty.Resist_First; i <= (int)eProperty.Resist_Last; i++)
+			for (eProperty property = eProperty.Resist_First; property <= eProperty.Resist_Last; property++)
 			{
 				if (this is GuardLord)
 				{
-					BaseBuffBonusCategory[i] = 40;
+					BaseBuffBonusCategory[property] = 40;
 				}
 				else if (Level < 50)
 				{
-					BaseBuffBonusCategory[i] = Level / 2 + 1;
+					BaseBuffBonusCategory[property] = Level / 2 + 1;
 				}
 				else
 				{
-					BaseBuffBonusCategory[i] = 26;
+					BaseBuffBonusCategory[property] = 26;
 				}
 			}
 		}

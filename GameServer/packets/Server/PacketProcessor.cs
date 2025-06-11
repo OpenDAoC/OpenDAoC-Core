@@ -9,6 +9,7 @@ using DOL.GS.ServerProperties;
 using DOL.Network;
 using ECS.Debug;
 using static DOL.GS.GameClient;
+using static DOL.GS.PacketHandler.IPacketLib;
 
 namespace DOL.GS.PacketHandler
 {
@@ -27,13 +28,13 @@ namespace DOL.GS.PacketHandler
         private Queue<IPacket> _savedPackets = new(SAVED_PACKETS_COUNT);
         private readonly Lock _savedPacketsLock = new();
 
-        private ConcurrentQueue<GSTCPPacketOut> _tcpPacketQueue = [];
-        private ConcurrentQueue<GSUDPPacketOut> _udpToTcpPacketQueue = [];
+        private DrainArray<GSTCPPacketOut> _tcpPacketQueue = new();
+        private DrainArray<GSUDPPacketOut> _udpToTcpPacketQueue = new();
         private ConcurrentQueue<SocketAsyncEventArgs> _tcpSendArgsPool = [];
         private SocketAsyncEventArgs _tcpSendArgs;
         private int _tcpSendBufferPosition;
 
-        private ConcurrentQueue<GSUDPPacketOut> _udpPacketQueue = [];
+        private DrainArray<GSUDPPacketOut> _udpPacketQueue = new();
         private ConcurrentQueue<SocketAsyncEventArgs> _udpSendArgsPool = [];
         private SocketAsyncEventArgs _udpSendArgs;
         private int _udpSendBufferPosition;
@@ -95,7 +96,9 @@ namespace DOL.GS.PacketHandler
                 }
 
                 _cachedPreprocessorSearchResults.TryGetValue(version, out List<PacketHandlerAttribute> attributes);
-                log.Info($"Loaded {attributes.Count} preprocessors from cache for {version}");
+
+                if (log.IsInfoEnabled)
+                    log.Info($"Loaded {attributes.Count} preprocessors from cache for {version}");
 
                 foreach (PacketHandlerAttribute attribute in attributes)
                     _packetPreprocessor.RegisterPacketDefinition(attribute.Code, attribute.PreprocessorID);
@@ -123,8 +126,21 @@ namespace DOL.GS.PacketHandler
                             int packetCode = packetHandlerAttributes[0].Code;
                             IPacketHandler handler = Activator.CreateInstance(type) as IPacketHandler;
 
-                            if (packetHandlers[packetCode] != null)
-                                log.Info($"Overwriting Client Packet Code {packetCode}, with handler {handler.GetType().FullName}");
+                            if (log.IsDebugEnabled)
+                            {
+                                if (packetHandlers[packetCode] != null)
+                                    log.Debug($"Overwriting Client Packet Code {packetCode}, with handler {handler.GetType().FullName}");
+                            }
+
+                            // Wrap the handler with our telemetry wrapper
+                            if (packetCode < 256)
+                            {
+                                eClientPackets packetType = (eClientPackets)packetCode;
+                                handler = new Client.PacketHandlerTelemetry(handler, packetType);
+                                
+                                if (log.IsDebugEnabled)
+                                    log.Debug($"Wrapped handler for {packetType} with telemetry");
+                            }
 
                             packetHandlers[packetCode] = handler;
 
@@ -153,18 +169,9 @@ namespace DOL.GS.PacketHandler
             }
         }
 
-        public void ClearPendingOutboundPackets()
-        {
-            _tcpPacketQueue.Clear();
-            _udpPacketQueue.Clear();
-            _udpToTcpPacketQueue.Clear();
-            _tcpSendBufferPosition = 0;
-            _udpSendBufferPosition = 0;
-        }
-
         public void ProcessInboundPacket(GSPacketIn packet)
         {
-            int code = packet.ID;
+            int code = packet.Code;
             SavePacket(packet);
 
             if (code >= _packetHandlers.Length)
@@ -187,18 +194,23 @@ namespace DOL.GS.PacketHandler
 
             if (!_packetPreprocessor.CanProcessPacket(_client, packet))
             {
-                log.Info($"Preprocessor prevents handling of a packet with packet.ID={packet.ID}");
+                if (log.IsInfoEnabled)
+                    log.Info($"Preprocessor prevents handling of a packet with packet.ID={packet.Code}");
+
                 return;
             }
 
             try
             {
-                long startTick = GameLoop.GetCurrentTime();
+                long startTick = GameLoop.GetRealTime();
                 packetHandler.HandlePacket(_client, packet);
-                long stopTick = GameLoop.GetCurrentTime();
+                long stopTick = GameLoop.GetRealTime();
 
-                if (stopTick - startTick > Diagnostics.LongTickThreshold)
-                    log.Warn($"Long {nameof(PacketProcessor)}.{nameof(ProcessInboundPacket)} (code: 0x{packet.ID:X}) for {_client.Player?.Name}({_client.Player?.ObjectID}) Time: {stopTick - startTick}ms");
+                if (log.IsWarnEnabled)
+                {
+                    if (stopTick - startTick > Diagnostics.LongTickThreshold)
+                        log.Warn($"Long {nameof(PacketProcessor)}.{nameof(ProcessInboundPacket)} (code: 0x{packet.Code:X}) for {_client.Player?.Name}({_client.Player?.ObjectID}) Time: {stopTick - startTick}ms");
+                }
             }
             catch (Exception e)
             {
@@ -219,7 +231,7 @@ namespace DOL.GS.PacketHandler
             if (!packet.IsSizeSet)
                 packet.WritePacketLength();
 
-            _tcpPacketQueue.Enqueue(packet);
+            _tcpPacketQueue.Add(packet);
         }
 
         public void QueuePacket(GSUDPPacketOut packet, bool forced)
@@ -240,217 +252,265 @@ namespace DOL.GS.PacketHandler
 
             // If UDP is unavailable, send via TCP instead.
             if (_udpSendArgs.RemoteEndPoint != null && (forced || _client.UdpConfirm))
-                _udpPacketQueue.Enqueue(packet);
+                _udpPacketQueue.Add(packet);
             else
-                _udpToTcpPacketQueue.Enqueue(packet);
+                _udpToTcpPacketQueue.Add(packet);
         }
 
         public void SendPendingPackets()
         {
-            while (_tcpPacketQueue.TryDequeue(out GSTCPPacketOut packet))
-                AppendTcpPacketToTcpSendBuffer(packet);
-
-            while (_udpToTcpPacketQueue.TryDequeue(out GSUDPPacketOut packet))
-                AppendUdpPacketToTcpSendBuffer(packet);
-
+            _tcpPacketQueue.DrainTo(static (packet, processor) => processor.AppendTcpPacketToTcpSendBuffer(packet), this);
+            _udpToTcpPacketQueue.DrainTo(static (packet, processor) => processor.AppendUdpPacketToTcpSendBuffer(packet), this);
             SendTcp();
-
-            while (_udpPacketQueue.TryDequeue(out GSUDPPacketOut packet))
-                AppendUdpPacketToUdpSendBuffer(packet);
-
+            _udpPacketQueue.DrainTo(static (packet, processor) => processor.AppendUdpPacketToUdpSendBuffer(packet), this);
             SendUdp();
+        }
 
-            void AppendTcpPacketToTcpSendBuffer(GSTCPPacketOut packet)
+        public void ClearPendingOutboundPackets()
+        {
+            _tcpSendBufferPosition = 0;
+            _udpSendBufferPosition = 0;
+        }
+
+        public void Dispose()
+        {
+            while (_tcpSendArgsPool.TryDequeue(out SocketAsyncEventArgs tcpSendArgs))
+                tcpSendArgs.Dispose();
+
+            _tcpSendArgs?.Dispose();
+
+            while (_udpSendArgsPool.TryDequeue(out SocketAsyncEventArgs udpSendArgs))
+                udpSendArgs.Dispose();
+
+            _udpSendArgs?.Dispose();
+
+            // Drain all pending packets on the next game loop tick to avoid concurrent modification issues.
+            GameLoopService.PostAfterTick(static (state) =>
             {
-                byte[] packetBuffer = packet.GetBuffer();
-                int packetSize = (int) packet.Length;
+                state._tcpPacketQueue.DrainTo(static state => { });
+                state._udpToTcpPacketQueue.DrainTo(static state => { });
+                state._udpPacketQueue.DrainTo(static state => { });
+            }, this);
+        }
 
-                if (!ValidatePacketSize(packetBuffer, packetSize))
+        private void AppendTcpPacketToTcpSendBuffer(GSTCPPacketOut packet)
+        {
+            if (!ValidatePacketIssuedTimestamp(packet))
+                return;
+
+            byte[] packetBuffer = packet.GetBuffer();
+            int packetSize = (int) packet.Length;
+
+            if (!ValidatePacketSize(packetBuffer, packetSize))
+                return;
+
+            if (_tcpSendArgs.Buffer == null)
+                return;
+
+            SavePacket(packet);
+            int nextPosition = _tcpSendBufferPosition + packetSize;
+
+            // If the send buffer is full, send whatever we have.
+            if (nextPosition > _tcpSendArgs.Buffer.Length)
+            {
+                if (!SendTcp())
                     return;
 
-                if (_tcpSendArgs.Buffer == null)
-                    return;
+                nextPosition = _tcpSendBufferPosition + packetSize;
 
-                SavePacket(packet);
-                int nextPosition = _tcpSendBufferPosition + packetSize;
-
-                // If the send buffer is full, send whatever we have.
+                // If there still isn't enough room, we'll have to discard the packet.
                 if (nextPosition > _tcpSendArgs.Buffer.Length)
-                {
-                    if (!SendTcp())
-                        return;
+                    return;
 
-                    nextPosition = _tcpSendBufferPosition + packetSize;
-
-                    // If there still isn't enough room, we'll have to discard the packet.
-                    if (nextPosition > _tcpSendArgs.Buffer.Length)
-                        return;
-
-                    nextPosition = packetSize;
-                }
-
-                Buffer.BlockCopy(packetBuffer, 0, _tcpSendArgs.Buffer, _tcpSendBufferPosition, packetSize);
-                _tcpSendBufferPosition = nextPosition;
+                nextPosition = packetSize;
             }
 
-            void AppendUdpPacketToTcpSendBuffer(GSUDPPacketOut packet)
+            Buffer.BlockCopy(packetBuffer, 0, _tcpSendArgs.Buffer, _tcpSendBufferPosition, packetSize);
+            _tcpSendBufferPosition = nextPosition;
+        }
+
+        private void AppendUdpPacketToTcpSendBuffer(GSUDPPacketOut packet)
+        {
+            if (!ValidatePacketIssuedTimestamp(packet))
+                return;
+
+            byte[] packetBuffer = packet.GetBuffer();
+            int packetSize = (int) packet.Length - 2;
+
+            if (!ValidatePacketSize(packetBuffer, packetSize))
+                return;
+
+            if (_tcpSendArgs.Buffer == null)
+                return;
+
+            SavePacket(packet);
+            int nextPosition = _tcpSendBufferPosition + packetSize;
+
+            // If the send buffer is full, send whatever we have.
+            if (nextPosition > _tcpSendArgs.Buffer.Length)
             {
-                byte[] packetBuffer = packet.GetBuffer();
-                int packetSize = (int) packet.Length - 2;
-
-                if (!ValidatePacketSize(packetBuffer, packetSize))
+                if (!SendTcp())
                     return;
 
-                if (_tcpSendArgs.Buffer == null)
-                    return;
+                nextPosition = _tcpSendBufferPosition + packetSize;
 
-                SavePacket(packet);
-                int nextPosition = _tcpSendBufferPosition + packetSize;
-
-                // If the send buffer is full, send whatever we have.
+                // If there still isn't enough room, we'll have to discard the packet.
                 if (nextPosition > _tcpSendArgs.Buffer.Length)
-                {
-                    if (!SendTcp())
-                        return;
+                    return;
 
-                    nextPosition = _tcpSendBufferPosition + packetSize;
-
-                    // If there still isn't enough room, we'll have to discard the packet.
-                    if (nextPosition > _tcpSendArgs.Buffer.Length)
-                        return;
-
-                    nextPosition = packetSize;
-                }
-
-                // Transform the UDP packet into a TCP one.
-                Buffer.BlockCopy(packetBuffer, 4, _tcpSendArgs.Buffer, _tcpSendBufferPosition + 2, packetSize - 2);
-                _tcpSendArgs.Buffer[_tcpSendBufferPosition] = packetBuffer[0];
-                _tcpSendArgs.Buffer[_tcpSendBufferPosition + 1] = packetBuffer[1];
-                _tcpSendBufferPosition = nextPosition;
+                nextPosition = packetSize;
             }
 
-            void AppendUdpPacketToUdpSendBuffer(GSUDPPacketOut packet)
+            // Transform the UDP packet into a TCP one.
+            Buffer.BlockCopy(packetBuffer, 4, _tcpSendArgs.Buffer, _tcpSendBufferPosition + 2, packetSize - 2);
+            _tcpSendArgs.Buffer[_tcpSendBufferPosition] = packetBuffer[0];
+            _tcpSendArgs.Buffer[_tcpSendBufferPosition + 1] = packetBuffer[1];
+            _tcpSendBufferPosition = nextPosition;
+        }
+
+        private void AppendUdpPacketToUdpSendBuffer(GSUDPPacketOut packet)
+        {
+            if (!ValidatePacketIssuedTimestamp(packet))
+                return;
+
+            byte[] packetBuffer = packet.GetBuffer();
+            int packetSize = (int) packet.Length;
+
+            if (!ValidatePacketSize(packetBuffer, packetSize))
+                return;
+
+            if (_udpSendArgs.Buffer == null)
+                return;
+
+            SavePacket(packet);
+            int nextPosition = _udpSendBufferPosition + packetSize;
+
+            // If the send buffer is full, send whatever we have.
+            if (nextPosition > _udpSendArgs.Buffer.Length)
             {
-                byte[] packetBuffer = packet.GetBuffer();
-                int packetSize = (int) packet.Length;
-
-                if (!ValidatePacketSize(packetBuffer, packetSize))
+                if (!SendUdp())
                     return;
 
-                if (_udpSendArgs.Buffer == null)
-                    return;
+                nextPosition = _udpSendBufferPosition + packetSize;
 
-                SavePacket(packet);
-                int nextPosition = _udpSendBufferPosition + packetSize;
-
-                // If the send buffer is full, send whatever we have.
+                // If there still isn't enough room, we'll have to discard the packet.
                 if (nextPosition > _udpSendArgs.Buffer.Length)
-                {
-                    if (!SendUdp())
-                        return;
+                    return;
 
-                    nextPosition = _udpSendBufferPosition + packetSize;
-
-                    // If there still isn't enough room, we'll have to discard the packet.
-                    if (nextPosition > _udpSendArgs.Buffer.Length)
-                        return;
-
-                    nextPosition = packetSize;
-                }
-
-                // Add `_udpCounter` to the packet's content.
-                Buffer.BlockCopy(packetBuffer, 0, _udpSendArgs.Buffer, _udpSendBufferPosition, packetSize);
-                _udpCounter++; // Let it overflow.
-                _udpSendArgs.Buffer[_udpSendBufferPosition + 2] = (byte) (_udpCounter >> 8);
-                _udpSendArgs.Buffer[_udpSendBufferPosition + 3] = (byte) _udpCounter;
-                _udpSendBufferPosition = nextPosition;
+                nextPosition = packetSize;
             }
 
-            bool ValidatePacketSize(byte[] packetBuffer, int packetSize)
-            {
-                if (packetSize <= 2048)
-                    return true;
+            // Add `_udpCounter` to the packet's content.
+            Buffer.BlockCopy(packetBuffer, 0, _udpSendArgs.Buffer, _udpSendBufferPosition, packetSize);
+            _udpCounter++; // Let it overflow.
+            _udpSendArgs.Buffer[_udpSendBufferPosition + 2] = (byte) (_udpCounter >> 8);
+            _udpSendArgs.Buffer[_udpSendBufferPosition + 3] = (byte) _udpCounter;
+            _udpSendBufferPosition = nextPosition;
+        }
 
+        private static bool ValidatePacketIssuedTimestamp<T>(T packet) where T : PacketOut, IPooledObject<T>
+        {
+            if (!packet.IsValidForTick())
+            {
+                if (packet.IssuedTimestamp != 0)
+                {
+                    if (log.IsErrorEnabled)
+                        log.Error($"Packet was not issued in the current game loop time (Code: 0x{packet.Code:X2}) (Issued at: {packet.IssuedTimestamp}) (Current time: {GameLoop.GameLoopTime})");
+
+                    return false;
+                }
+
+                if (log.IsDebugEnabled)
+                    log.Debug($"Packet was issued outside the game loop (Code: 0x{packet.Code:X2}) (Current time: {GameLoop.GameLoopTime})");
+            }
+
+            return true;
+        }
+
+        private bool ValidatePacketSize(byte[] packetBuffer, int packetSize)
+        {
+            if (packetSize <= 2048)
+                return true;
+
+            if (log.IsErrorEnabled)
+            {
+                string account = _client.Account != null ? _client.Account.Name : _client.TcpEndpointAddress;
+                string description = $"Discarding oversized packet. Packet code: 0x{packetBuffer[2]:X2}, account: {account}, packet size: {packetSize}.";
+                log.Error($"{Marshal.ToHexDump(description, packetBuffer)}\n{Environment.StackTrace}");
+            }
+
+            _client.Out.SendMessage($"Oversized packet detected and discarded (code: 0x{packetBuffer[2]:X2}) (size: {packetSize}). Please report this issue!", eChatType.CT_Staff, eChatLoc.CL_SystemWindow);
+            return false;
+        }
+
+        private bool SendTcp()
+        {
+            if (!_client.Socket.Connected)
+                return false;
+
+            try
+            {
+                if (_tcpSendBufferPosition > 0)
+                {
+                    _tcpSendArgs.SetBuffer(0, _tcpSendBufferPosition);
+
+                    if (_client.SendAsync(_tcpSendArgs))
+                        GetAvailableTcpSendArgs();
+
+                    _tcpSendBufferPosition = 0;
+                }
+
+                return true;
+            }
+            catch (ObjectDisposedException) { }
+            catch (SocketException e)
+            {
+                if (log.IsDebugEnabled)
+                    log.Debug($"Socket exception on TCP send (Client: {_client}) (Code: {e.SocketErrorCode})");
+            }
+            catch (Exception e)
+            {
                 if (log.IsErrorEnabled)
-                {
-                    string account = _client.Account != null ? _client.Account.Name : _client.TcpEndpointAddress;
-                    string description = $"Discarding oversized packet. Packet code: 0x{packetBuffer[2]:X2}, account: {account}, packet size: {packetSize}.";
-                    log.Error($"{Marshal.ToHexDump(description, packetBuffer)}\n{Environment.StackTrace}");
-                }
-
-                _client.Out.SendMessage($"Oversized packet detected and discarded (code: 0x{packetBuffer[2]:X2}) (size: {packetSize}). Please report this issue!", eChatType.CT_Staff, eChatLoc.CL_SystemWindow);
-                return false;
+                    log.Error($"Unhandled exception on TCP send (Client: {_client}): {e}");
             }
 
-            bool SendTcp()
+            return false;
+        }
+
+        private bool SendUdp()
+        {
+            // Not technically needed to send UDP.
+            if (!_client.Socket.Connected)
+                return false;
+
+            try
             {
-                if (!_client.Socket.Connected)
-                    return false;
-
-                try
+                if (_udpSendBufferPosition > 0)
                 {
-                    if (_tcpSendBufferPosition > 0)
-                    {
-                        _tcpSendArgs.SetBuffer(0, _tcpSendBufferPosition);
+                    _udpSendArgs.SetBuffer(0, _udpSendBufferPosition);
 
-                        if (_client.SendAsync(_tcpSendArgs))
-                            GetAvailableTcpSendArgs();
+                    if (GameServer.Instance.SendUdp(_udpSendArgs))
+                        GetAvailableUdpSendArgs();
 
-                        _tcpSendBufferPosition = 0;
-                    }
-
-                    return true;
-                }
-                catch (ObjectDisposedException) { }
-                catch (SocketException e)
-                {
-                    if (log.IsDebugEnabled)
-                        log.Debug($"Socket exception on TCP send (Client: {_client}) (Code: {e.SocketErrorCode})");
-                }
-                catch (Exception e)
-                {
-                    if (log.IsErrorEnabled)
-                        log.Error($"Unhandled exception on TCP send (Client: {_client}): {e}");
+                    _udpSendBufferPosition = 0;
                 }
 
-                return false;
+                return true;
             }
-
-            bool SendUdp()
+            catch (ObjectDisposedException) { }
+            catch (SocketException e)
             {
-                // Not technically needed to send UDP.
-                if (!_client.Socket.Connected)
-                    return false;
-
-                try
-                {
-                    if (_udpSendBufferPosition > 0)
-                    {
-                        _udpSendArgs.SetBuffer(0, _udpSendBufferPosition);
-
-                        if (GameServer.Instance.SendUdp(_udpSendArgs))
-                            GetAvailableUdpSendArgs();
-
-                        _udpSendBufferPosition = 0;
-                    }
-
-                    return true;
-                }
-                catch (ObjectDisposedException) { }
-                catch (SocketException e)
-                {
-                    if (log.IsDebugEnabled)
-                        log.Debug($"Socket exception on UDP send (Client: {_client}) (Code: {e.SocketErrorCode})");
-                }
-                catch (Exception e)
-                {
-                    if (log.IsErrorEnabled)
-                        log.Error($"Unhandled exception on UDP send (Client: {_client}): {e}");
-                }
-
-                _client.UdpConfirm = false;
-                return false;
+                if (log.IsDebugEnabled)
+                    log.Debug($"Socket exception on UDP send (Client: {_client}) (Code: {e.SocketErrorCode})");
             }
+            catch (Exception e)
+            {
+                if (log.IsErrorEnabled)
+                    log.Error($"Unhandled exception on UDP send (Client: {_client}): {e}");
+            }
+
+            _client.UdpConfirm = false;
+            return false;
         }
 
         public static ushort CalculateChecksum(byte[] packet, int dataOffset, int dataSize)

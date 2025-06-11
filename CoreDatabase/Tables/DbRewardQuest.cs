@@ -1,4 +1,4 @@
-﻿/*
+/*
  * DAWN OF LIGHT - The first free open source DAoC server emulator
  * 
  * This program is free software; you can redistribute it and/or
@@ -43,7 +43,7 @@ namespace DOL.Database
         private long m_rewardCLXP;
         private long m_rewardRP;
         private long m_rewardBP;
-        private string m_optionalRewardItemTemplates;
+        // OptionalRewardItemTemplates removed - now using DBRewardQuestReward table
         private string m_finalRewardItemTemplates;
         private string m_finishText;
         private string m_questDependency;
@@ -217,28 +217,8 @@ namespace DOL.Database
         {
             get { return m_numberOfOptionalRewards; }
             set { m_numberOfOptionalRewards = value; Dirty = true; }
-        }
-        /// <summary>
-        /// The ItemTemplate id_nb(s) to give as a optional rewards
-        /// Format:  #id_nb1|id_nb2 with first character being the number of choices
-        /// </summary>
-        [DataElement(AllowDbNull = true)]
-        public string OptionalRewardItemTemplates
-        {
-            get { return m_optionalRewardItemTemplates; }
-            set { m_optionalRewardItemTemplates = value; Dirty = true; }
-        }
-
-        /// <summary>
-        /// The ItemTemplate id_nb(s) to give as a final reward
-        /// Format:  id_nb1|id_nb2
-        /// </summary>
-        [DataElement(AllowDbNull = true)]
-        public string FinalRewardItemTemplates
-        {
-            get { return m_finalRewardItemTemplates; }
-            set { m_finalRewardItemTemplates = value; Dirty = true; }
-        }
+        } 
+         
 
         /// <summary>
         /// Text to show the user once the quest is finished.
@@ -303,29 +283,7 @@ namespace DOL.Database
 
         [DataElement(AllowDbNull = true)]
         public bool Autocomplete { get; set; }
-
-
-
-        [DataElement(AllowDbNull = true)]
-        public object PlayerRequirement
-        {
-            get { return m_playerRequirement; }
-            set { m_playerRequirement = value; Dirty = true; }
-        }
-
-        [DataElement(AllowDbNull = true)]
-        public string PlayerRequirementText
-        {
-            get
-            {
-                return m_playerRequirementText;
-            }
-            set
-            {
-                m_playerRequirementText = value;
-            }
-        }
-
+         
 
         [DataElement(AllowDbNull = true)]
         public int FinishType
@@ -334,6 +292,7 @@ namespace DOL.Database
             set;
         }
 
+        //position in journal,used for prioritsation?
         [DataElement(AllowDbNull = true)]
         public int Position
         {
@@ -368,7 +327,7 @@ namespace DOL.Database
             get;
             set;
         }
-        [DataElement(AllowDbNull = true)]
+        [DataElement(AllowDbNull = true, Unique =true)] 
         public string UUID
         {
             get;

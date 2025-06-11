@@ -46,7 +46,8 @@ namespace DOL.GS.Spells
                 return false;
             }
 
-            return base.CheckBeginCast(selectedTarget);
+            // always use self as target
+            return base.CheckBeginCast(player); 
         }
 
         public override bool CheckEndCast(GameLiving target)
@@ -82,7 +83,7 @@ namespace DOL.GS.Spells
         /// </summary>
         public override void ApplyEffectOnTarget(GameLiving target)
         {
-            if (target is not GamePlayer player)
+            if (Caster is not GamePlayer player)
                 return;
 
             SendEffectAnimation(player, 0, false, 1);

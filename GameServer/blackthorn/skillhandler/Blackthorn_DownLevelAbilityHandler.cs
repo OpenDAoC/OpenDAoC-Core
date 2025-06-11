@@ -57,7 +57,7 @@ namespace DOL.GS.SkillHandler
 
             ECSGameEffect bolster = EffectListService.GetEffectOnTarget(player, eEffect.DownLevel);
             if (bolster != null)
-                EffectService.RequestCancelEffect(bolster);
+                bolster.Stop();
 
 
             //new BerserkEffect().Start(player);

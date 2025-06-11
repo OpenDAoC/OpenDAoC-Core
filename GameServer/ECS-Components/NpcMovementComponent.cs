@@ -15,7 +15,6 @@ namespace DOL.GS
         public const short DEFAULT_WALK_SPEED = 70;
         public const int MIN_ALLOWED_FOLLOW_DISTANCE = 100;
         public const int MIN_ALLOWED_PET_FOLLOW_DISTANCE = 90;
-        private const double FOLLOW_SPEED_SCALAR = 2.5;
 
         private MovementState _movementState;
         private long _nextFollowTick;
@@ -29,6 +28,7 @@ namespace DOL.GS
         private Point3D _positionForUpdatePackets;
         private bool _needsBroadcastUpdate;
         private short _currentMovementDesiredSpeed;
+        private PathVisualization _pathVisualization;
 
         public new GameNPC Owner { get; }
         public Vector3 Velocity { get; private set; }
@@ -84,12 +84,12 @@ namespace DOL.GS
 
             if (IsFlagSet(MovementState.FOLLOW))
             {
-                if (ServiceUtils.ShouldTickAdjust(ref _nextFollowTick))
+                if (ServiceUtils.ShouldTick(_nextFollowTick))
                 {
                     _followTickInterval = FollowTick();
 
                     if (_followTickInterval != 0)
-                        _nextFollowTick += _followTickInterval;
+                        _nextFollowTick = GameLoop.GameLoopTime + _followTickInterval;
                     else
                         UnsetFlag(MovementState.WALK_TO);
                 }
@@ -124,6 +124,9 @@ namespace DOL.GS
                     ClientService.UpdateNpcForPlayers(Owner);
                     _needsBroadcastUpdate = false;
                 }
+
+                if (_movementState is MovementState.NONE)
+                    RemoveFromServiceObjectStore();
             }
         }
 
@@ -133,6 +136,7 @@ namespace DOL.GS
             destination = new Point3D(destination.X, destination.Y, destination.Z);
             _movementRequest = new(destination, speed, WalkToInternal);
             SetFlag(MovementState.REQUEST);
+            AddToServiceObjectStore();
         }
 
         public void PathTo(Point3D destination, short speed)
@@ -141,6 +145,7 @@ namespace DOL.GS
             destination = new Point3D(destination.X, destination.Y, destination.Z);
             _movementRequest = new(destination, speed, PathToInternal);
             SetFlag(MovementState.REQUEST);
+            AddToServiceObjectStore();
         }
 
         public void StopMoving()
@@ -166,6 +171,7 @@ namespace DOL.GS
             FollowMinDistance = minDistance;
             FollowMaxDistance = maxDistance;
             SetFlag(MovementState.FOLLOW);
+            AddToServiceObjectStore();
         }
 
         public void StopFollowing()
@@ -185,7 +191,9 @@ namespace DOL.GS
             {
                 if (PathID == null)
                 {
-                    log.Error($"Called {nameof(MoveOnPath)} but PathID is null (NPC: {Owner})");
+                    if (log.IsErrorEnabled)
+                        log.Error($"Called {nameof(MoveOnPath)} but PathID is null (NPC: {Owner})");
+
                     return;
                 }
 
@@ -193,7 +201,9 @@ namespace DOL.GS
 
                 if (CurrentWaypoint == null)
                 {
-                    log.Error($"Called {nameof(MoveOnPath)} but LoadPath returned null (PathID: {PathID}) (NPC: {Owner})");
+                    if (log.IsErrorEnabled)
+                        log.Error($"Called {nameof(MoveOnPath)} but LoadPath returned null (PathID: {PathID}) (NPC: {Owner})");
+
                     return;
                 }
 
@@ -221,7 +231,7 @@ namespace DOL.GS
 
                 PathTo(CurrentWaypoint, Owner.MaxSpeed);
             }
-            else
+            else if (log.IsErrorEnabled)
                 log.Error($"Called {nameof(MoveOnPath)} but both CurrentWaypoint and ON_PATH are already set. (NPC: {Owner})");
         }
 
@@ -327,6 +337,7 @@ namespace DOL.GS
 
             _needsBroadcastUpdate = true;
             Owner.Heading = heading;
+            AddToServiceObjectStore();
         }
 
         public override void DisableTurning(bool add)
@@ -335,6 +346,25 @@ namespace DOL.GS
             // May technically be only necessary if the count is going from 0 to 1 or 1 to 0, but we're skipping that because it would needs to be thread safe.
             _needsBroadcastUpdate = true;
             base.DisableTurning(add);
+        }
+
+        public void TogglePathVisualization()
+        {
+            // Toggle both visualization for `PathCalculator` (pathfinding) and `PathPoint` (patrols, horse routes).
+
+            _pathCalculator.ToggleVisualization();
+
+            if (_pathVisualization != null)
+            {
+                _pathVisualization.CleanUp();
+                _pathVisualization = null;
+                return;
+            }
+
+            _pathVisualization = new();
+
+            if (CurrentWaypoint != null)
+                _pathVisualization.Visualize(MovementMgr.FindFirstPathPoint(CurrentWaypoint), Owner.CurrentRegion);
         }
 
         private void UpdateVelocity(double distanceToTarget)
@@ -422,20 +452,29 @@ namespace DOL.GS
                 return;
             }
 
-            Tuple<Vector3?, NoPathReason> res = _pathCalculator.CalculateNextTarget(destinationForPathCalculator);
-            Vector3? nextNode = res.Item1;
-            //NoPathReason noPathReason = res.Item2;
-            //bool shouldUseAirPath = noPathReason == NoPathReason.RECAST_FOUND_NO_PATH;
-            //bool didFindPath = PathCalculator.DidFindPath;
+            Vector3? nextNode = _pathCalculator.CalculateNextTarget(destinationForPathCalculator, out ENoPathReason noPathReason);
 
-            if (!nextNode.HasValue)
+            // Fall back to normal walking method if no path is found.
+            if (noPathReason is ENoPathReason.NoPath or ENoPathReason.End)
             {
                 UnsetFlag(MovementState.PATHING);
                 WalkToInternal(destination, speed);
                 return;
             }
 
-            // Do the actual pathing bit: Walk towards the next pathing node
+            // Pause movement and turn toward the destination the path contains a closed door.
+            if (noPathReason is ENoPathReason.ClosedDoor)
+            {
+                TurnTo(destination.X, destination.Y);
+                UnsetFlag(MovementState.PATHING);
+
+                if (IsMoving)
+                    UpdateMovement(null, 0.0, 0);
+
+                return;
+            }
+
+            // Walk towards the next pathing node.
             _movementRequest = new(destination, speed, PathToInternal);
             SetFlag(MovementState.PATHING);
             WalkToInternal(new Point3D(nextNode.Value.X, nextNode.Value.Y, nextNode.Value.Z), speed);
@@ -613,7 +652,7 @@ namespace DOL.GS
             oldPathPoint.FiredFlag = !oldPathPoint.FiredFlag;
 
             if (CurrentWaypoint != null)
-                WalkToInternal(CurrentWaypoint, Math.Min(_moveOnPathSpeed, CurrentWaypoint.MaxSpeed));
+                PathToInternal(CurrentWaypoint, Math.Min(_moveOnPathSpeed, CurrentWaypoint.MaxSpeed));
             else
                 StopMovingOnPath();
         }

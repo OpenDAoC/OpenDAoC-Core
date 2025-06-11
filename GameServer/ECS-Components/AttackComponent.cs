@@ -20,7 +20,7 @@ using static DOL.GS.GameObject;
 
 namespace DOL.GS
 {
-    public class AttackComponent : IManagedEntity
+    public class AttackComponent : IServiceObject
     {
         public const int CHECK_ATTACKERS_INTERVAL = 1000;
         public const double INHERENT_WEAPON_SKILL = 15.0;
@@ -29,7 +29,7 @@ namespace DOL.GS
         public GameLiving owner;
         public WeaponAction weaponAction; // This represents the current weapon action, which may become outdated when resolving ranged attacks.
         public AttackAction attackAction;
-        public EntityManagerId EntityManagerId { get; set; } = new(EntityManager.EntityType.AttackComponent);
+        public ServiceObjectId ServiceObjectId { get; set; } = new(ServiceObjectType.AttackComponent);
 
         /// <summary>
         /// Returns the list of attackers
@@ -101,7 +101,7 @@ namespace DOL.GS
             if (owner.ObjectState is not eObjectState.Active)
             {
                 attackAction.CleanUp();
-                EntityManager.Remove(this);
+                ServiceObjectStore.Remove(this);
                 return;
             }
 
@@ -112,7 +112,7 @@ namespace DOL.GS
             }
 
             if (!attackAction.Tick())
-                EntityManager.Remove(this);
+                ServiceObjectStore.Remove(this);
         }
 
         /// <summary>
@@ -259,12 +259,14 @@ namespace DOL.GS
                                     break; // Flight +25%
                             }
 
+                        // 1.70m: The maximum range bonus given to archery attacks from elevation has been set to 500.
                         if (target != null)
-                            range += Math.Min((player.Z - target.Z) / 2.0, 500);
+                            range += (player.Z - target.Z) / 2.0;
+
                         if (range < 32)
                             range = 32;
 
-                        return (int)range;
+                        return (int) range;
                     }
 
                     return owner.MeleeAttackRange;
@@ -546,7 +548,7 @@ namespace DOL.GS
         {
             _startAttackTarget = attackTarget ?? owner.TargetObject;
             StartAttackRequested = true;
-            EntityManager.Add(this);
+            ServiceObjectStore.Add(this);
         }
 
         private void StartAttack()
@@ -709,9 +711,9 @@ namespace DOL.GS
                         if (player.IsStealthed)
                             new ECSGameTimer(player, Unstealth, 1);
 
-                        int Unstealth(ECSGameTimer timer)
+                        static int Unstealth(ECSGameTimer timer)
                         {
-                            player.Stealth(false);
+                            (timer.Owner as GamePlayer).Stealth(false);
                             return 0;
                         }
                     }
@@ -861,17 +863,9 @@ namespace DOL.GS
                             player.Out.SendInterruptAnimation(owner);
                     }
                 }
-
-                RangeAttackComponent rangeAttackComponent = owner.rangeAttackComponent;
-                rangeAttackComponent.RangedAttackType = eRangedAttackType.Normal;
-
-                if (rangeAttackComponent.RangedAttackState is not eRangedAttackState.None)
-                {
-                    attackAction.OnRangedAttackStop();
-                    rangeAttackComponent.RangedAttackState = eRangedAttackState.None;
-                }
             }
 
+            attackAction.OnStopAttack();
             bool oldAttackState = AttackState;
             AttackState = false;
             owner.CancelEngageEffect();
@@ -1081,8 +1075,8 @@ namespace DOL.GS
             };
 
             // Asp style range add.
-            IEnumerable<(Spell, int, int)> rangeProc = style?.Procs.Where(x => x.Item1.SpellType is eSpellType.StyleRange);
-            int addRange = rangeProc?.Any() == true ? (int) (rangeProc.First().Item1.Value - AttackRange) : 0;
+            IEnumerable<StyleProcInfo> rangeProc = style?.Procs.Where(x => x.Spell.SpellType is eSpellType.StyleRange);
+            int addRange = rangeProc?.Any() == true ? (int) (rangeProc.First().Spell.Value - AttackRange) : 0;
             ad.AttackType = AttackData.GetAttackType(weapon, dualWield, ad.Attacker);
 
             // No target.
@@ -1813,7 +1807,7 @@ namespace DOL.GS
 
         public bool CheckGuard(AttackData ad, bool stealthStyle)
         {
-            foreach (GuardECSGameEffect guard in owner.effectListComponent.GetAbilityEffects().Where(e => e.EffectType is eEffect.Guard))
+            foreach (GuardECSGameEffect guard in owner.effectListComponent.GetAbilityEffects(eEffect.Guard))
             {
                 if (guard.Target != owner)
                     continue;
@@ -2022,7 +2016,7 @@ namespace DOL.GS
                 defenseDisabled = true;
 
             // We check if interceptor can intercept.
-            foreach (InterceptECSGameEffect inter in owner.effectListComponent.GetAbilityEffects().Where(e => e is InterceptECSGameEffect))
+            foreach (InterceptECSGameEffect inter in owner.effectListComponent.GetAbilityEffects(eEffect.Intercept))
             {
                 if (inter.Target == owner && !inter.Source.IsIncapacitated && !inter.Source.IsSitting && owner.IsWithinRadius(inter.Source, InterceptAbilityHandler.INTERCEPT_DISTANCE))
                 {
@@ -2093,7 +2087,7 @@ namespace DOL.GS
 
             if (intercept != null && !stealthStyle)
             {
-                if (intercept.Source is not GamePlayer || EffectService.RequestCancelEffect(intercept))
+                if (intercept.Source is not GamePlayer || intercept.Stop())
                 {
                     ad.Target = intercept.Source;
                     return eAttackResult.HitUnstyled;
@@ -2230,7 +2224,9 @@ namespace DOL.GS
              * levels of the players involved into account.
              */
 
-            if (EffectListService.GetSpellEffectOnTarget(owner, eEffect.Bladeturn) is BladeturnECSGameEffect bladeturn)
+            ECSGameEffect bladeturn = EffectListService.GetEffectOnTarget(owner, eEffect.Bladeturn);
+
+            if (bladeturn != null)
             {
                 bool penetrate = false;
 
@@ -2251,7 +2247,7 @@ namespace DOL.GS
                 else if (ad.IsMeleeAttack && !Util.ChanceDouble(bladeturn.SpellHandler.Caster.LevelToUse / (double) ad.Attacker.LevelToUse))
                     penetrate = true;
 
-                if (EffectService.RequestCancelEffect(bladeturn))
+                if (bladeturn.Stop())
                 {
                     if (penetrate)
                         playerOwner?.Out.SendMessage(LanguageMgr.GetTranslation(playerOwner.Client.Account.Language, "GameLiving.CalculateEnemyAttackResult.BlowPenetrated"), eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
@@ -2275,7 +2271,7 @@ namespace DOL.GS
 
             return eAttackResult.HitUnstyled;
 
-            double CheckEffectivenessAgainstBladeturn(ECSGameSpellEffect bladeturn)
+            double CheckEffectivenessAgainstBladeturn(ECSGameEffect bladeturn)
             {
                 // 1.62: Longshot and Volley always penetrate.
                 if (action.RangedAttackType is eRangedAttackType.Long or eRangedAttackType.Volley)

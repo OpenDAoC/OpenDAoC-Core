@@ -11,78 +11,55 @@ namespace DOL.GS
 
         public static bool ShouldTick(long tickTime)
         {
-            return GetDelta(tickTime) - HalfTickRate <= 0;
+            // This method checks if the current game loop time is within the range of the tick time.
+            // It allows for a half-tick rate tolerance to ensure that ticks are processed the closest to the intended time.
+            // If this is a recurring tick, the tick time will need to be updated by the service that uses it. There are two ways to do this:
+            // 1. Increment the tick time by the tick interval (prevents drifting).
+            // 2. Set the tick time to the current game loop time then add the tick interval (prevents issues if tick time isn't initialized properly).
+            // For most services, drifting is inconsequential, so the second option is preferred.
+            return tickTime - GameLoop.GameLoopTime - HalfTickRate <= 0;
         }
 
-        public static bool ShouldTickNoEarly(long tickTime)
+        public static void HandleServiceException<T>(Exception exception, string serviceName, T entity, GameObject entityOwner) where T : class, IServiceObject
         {
-            return GetDelta(tickTime) <= 0;
-        }
+            if (entity != null)
+                ServiceObjectStore.Remove(entity);
 
-        public static bool ShouldTickAdjust(ref long tickTime)
-        {
-            long delta = GetDelta(tickTime);
-
-            // Consider ticks to be late if the game loop can't keep up with its tick rate.
-            // This is used to adjust services' tick time, allowing them to catch up.
-            if (delta < -GameLoop.TickRate)
-            {
-                tickTime = GameLoop.GameLoopTime;
-                return true;
-            }
-
-            return delta - HalfTickRate <= 0;
-        }
-
-        public static bool ShouldTickAdjustNoEarly(ref long tickTime)
-        {
-            long delta = GetDelta(tickTime);
-
-            // Consider ticks to be late if the game loop can't keep up with its tick rate.
-            // This is used to adjust services' tick time, allowing them to catch up.
-            if (delta < -GameLoop.TickRate)
-            {
-                tickTime = GameLoop.GameLoopTime;
-                return true;
-            }
-
-            return delta <= 0;
-        }
-
-        private static long GetDelta(long tickTime)
-        {
-            // Positive if we're checking early, negative otherwise.
-            return tickTime - GameLoop.GameLoopTime;
-        }
-
-        public static void HandleServiceException<T>(Exception exception, string serviceName, T entity, GameObject entityOwner) where T : class, IManagedEntity
-        {
-            EntityManager.Remove(entity);
             List<string> logMessages = [$"Critical error encountered in {serviceName}: {exception}"];
 
-            // Define the actions and log messages.
-            Action action = entityOwner switch
-            {
-                GamePlayer player => () =>
-                {
-                    logMessages.Add($"Calling {nameof(KickPlayerToCharScreen)} with (entityOwner: {player})");
-                    KickPlayerToCharScreen(player);
-                },
-                not null => () =>
-                {
-                    logMessages.Add($"Calling {nameof(entityOwner.RemoveFromWorld)} with (entityOwner: {entityOwner})");
-                    entityOwner.RemoveFromWorld();
-                },
-                _ => () => logMessages.Add($"No other action performed (entityOwner: null)")
-            };
+            Action action;
+            string actionMessage;
 
-            // Log error messages before executing the action (if any).
+            switch (entityOwner)
+            {
+                case GamePlayer player:
+                {
+                    action = () => KickPlayerToCharScreen(player);
+                    actionMessage = $"Calling {nameof(KickPlayerToCharScreen)} with ({nameof(entityOwner)}: {player})";
+                    break;
+                }
+                case not null:
+                {
+                    action = () => entityOwner.RemoveFromWorld();
+                    actionMessage = $"Calling {nameof(entityOwner.RemoveFromWorld)} with ({nameof(entityOwner)}: {entityOwner})";
+                    break;
+                }
+                default:
+                {
+                    action = static () => { }; // No-op
+                    actionMessage = $"No other action performed ({nameof(entityOwner)}: null)";
+                    break;
+                }
+            }
+
+            logMessages.Add(actionMessage);
+
             if (log.IsErrorEnabled)
                 log.Error(string.Join(Environment.NewLine, logMessages));
 
             try
             {
-                action?.Invoke();
+                action();
             }
             catch (Exception e)
             {
@@ -93,7 +70,7 @@ namespace DOL.GS
 
         public static void KickPlayerToCharScreen(GamePlayer player)
         {
-            if (player.Client.ClientState != GameClient.eClientState.Playing)
+            if (player.Client.ClientState is not GameClient.eClientState.Playing)
                 return;
 
             player.Client.ClientState = GameClient.eClientState.CharScreen;

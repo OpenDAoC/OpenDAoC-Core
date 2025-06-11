@@ -208,6 +208,7 @@ namespace DOL.GS
         SummonMerchant,
         BeadRegen,
         SummonVaultkeeper,
+        SummonAccountVaultkeeper,
         OffhandDamage,
         OffhandChance,
         SummonSiegeRam,

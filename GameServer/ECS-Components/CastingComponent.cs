@@ -14,15 +14,15 @@ using static DOL.GS.GameObject;
 
 namespace DOL.GS
 {
-    public class CastingComponent : IManagedEntity
+    public class CastingComponent : IServiceObject
     {
-        protected ConcurrentQueue<StartSkillRequest> _startSkillRequests = new(); // This isn't the actual spell queue. Also contains abilities.
+        protected Queue<StartSkillRequest> _startSkillRequests = new(); // This isn't the actual spell queue. Also contains abilities.
 
         public GameLiving Owner { get; }
         public SpellHandler SpellHandler { get; protected set; }
         public SpellHandler QueuedSpellHandler { get; private set; }
         public SpellHandler DoubleQueuedSpellHandler { get; private set; }
-        public EntityManagerId EntityManagerId { get; set; } = new(EntityManager.EntityType.CastingComponent);
+        public ServiceObjectId ServiceObjectId { get; set; } = new(ServiceObjectType.CastingComponent);
         public bool IsCasting => SpellHandler != null; // May not be actually casting yet.
         public bool IsUsingSequence => _currentSequence.Count > 0;
         public bool SuccessfullyHardcastedSequenceSpell = false;
@@ -51,15 +51,15 @@ namespace DOL.GS
         {
             if (Owner.ObjectState is not eObjectState.Active)
             {
-                EntityManager.Remove(this);
+                ServiceObjectStore.Remove(this);
                 return;
             }
 
             SpellHandler?.Tick();
             ProcessStartSkillRequests();
 
-            if (SpellHandler == null && QueuedSpellHandler == null && _startSkillRequests.IsEmpty)
-                EntityManager.Remove(this);
+            if (SpellHandler == null && QueuedSpellHandler == null && _startSkillRequests.Count == 0)
+                ServiceObjectStore.Remove(this);
         }
 
         public void HandleBinding(Skill skill, Skill skillLine)
@@ -105,7 +105,7 @@ namespace DOL.GS
         {
             if (RequestStartCastSpellInternal(new StartCastSpellRequest(this, spell, spellLine, spellCastingAbilityHandler, target)))
             {
-                EntityManager.Add(this);
+                ServiceObjectStore.Add(this);
                 return true;
             }
 
@@ -172,7 +172,7 @@ namespace DOL.GS
         {
             // Always allowed. The handler will check if the ability can be used or not.
             _startSkillRequests.Enqueue(new StartUseAbilityRequest(this, ability));
-            EntityManager.Add(this);
+            ServiceObjectStore.Add(this);
         }
 
         protected virtual void ProcessStartSkillRequests()
@@ -183,18 +183,16 @@ namespace DOL.GS
 
         public void InterruptCasting(bool moving)
         {
-            if (SpellHandler != null)
+            // A race condition can occur here.
+            if (SpellHandler?.IsInCastingPhase == true)
             {
-                if (SpellHandler.IsInCastingPhase)
-                {
-                    foreach (GamePlayer player in Owner.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
-                        player.Out.SendInterruptAnimation(Owner);
-                }
+                foreach (GamePlayer player in Owner.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+                    player.Out.SendInterruptAnimation(Owner);
 
                 CancelFocusSpells(moving);
             }
 
-            ClearUpSpellHandlers();
+            ClearSpellHandlers();
         }
 
         public void CancelFocusSpells(bool moving)
@@ -202,7 +200,7 @@ namespace DOL.GS
             SpellHandler?.CancelFocusSpells(moving);
         }
 
-        public virtual void ClearUpSpellHandlers()
+        public virtual void ClearSpellHandlers()
         {
             DoubleQueuedSpellHandler = null;
             QueuedSpellHandler = null;

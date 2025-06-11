@@ -116,7 +116,7 @@ namespace DOL.AI.Brain
 
         public override void Think()
         {
-            if (_brain.Body.IsCrowdControlled || EffectListService.GetSpellEffectOnTarget(_brain.Body, eEffect.MovementSpeedDebuff)?.SpellHandler.Spell.Value == 99)
+            if (_brain.Body.IsCrowdControlled || EffectListService.GetEffectOnTarget(_brain.Body, eEffect.MovementSpeedDebuff)?.SpellHandler.Spell.Value == 99)
                 _aggroEndTime = GameLoop.GameLoopTime + LEAVE_WHEN_OUT_OF_COMBAT_FOR;
             else if (!_brain.Body.InCombatInLast(LEAVE_WHEN_OUT_OF_COMBAT_FOR) && ServiceUtils.ShouldTick(_aggroEndTime))
             {
@@ -170,10 +170,10 @@ namespace DOL.AI.Brain
                 if (!_nextRoamingTickSet)
                 {
                     _nextRoamingTickSet = true;
-                    _nextRoamingTick += Util.Random(MinCooldown, MaxCooldown) * 1000;
+                    _nextRoamingTick = GameLoop.GameLoopTime + Util.Random(MinCooldown, MaxCooldown) * 1000;
                 }
 
-                if (ServiceUtils.ShouldTickAdjust(ref _nextRoamingTick))
+                if (ServiceUtils.ShouldTick(_nextRoamingTick))
                 {
                     // We're not updating `_nextRoamingTick` here because we want it to be set after the NPC stopped moving.
                     _nextRoamingTickSet = false;
