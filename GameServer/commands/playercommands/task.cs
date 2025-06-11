@@ -69,15 +69,15 @@ namespace DOL.GS.Commands
         {
             if (args.Length > 1 && args[1].ToLower() == "abort")
             {
-                if (player.Task != null && player.Task.TaskActive)
-                    player.Task.ExpireTask();
+                if (player.GameTask != null && player.GameTask.TaskActive)
+                    player.GameTask.ExpireTask();
             }
             else
             {
-                if (player.Task != null)
-                    player.Task.CheckTaskExpired();
+                if (player.GameTask != null)
+                    player.GameTask.CheckTaskExpired();
 
-                AbstractTask task = player.Task;
+                AbstractTask task = player.GameTask;
 
                 if (task != null && task.TaskActive)
                 {
