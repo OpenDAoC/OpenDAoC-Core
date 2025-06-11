@@ -1,22 +1,83 @@
 import { useEffect, useState } from 'react'
 import { InventoryItem } from '../btui/auctionhouse';
 import { getInventoryItems } from '../btui/api/inventory';
+import { MessageType } from '../websockets/MessageType';
+import { listen } from '@tauri-apps/api/event';
 
 let cachedInventory: InventoryItem[] = [];
 export function usePlayerInventory() {
 
   const [items, setItems] = useState<InventoryItem[]>(cachedInventory);
   const [error, setError] = useState<string>("");
+
   useEffect(() => {
     refetch();
+
+    // Set up listener for websocket messages
+    const unlisten = listen("websocketmessage", (message: any) => {
+      if (message.payload.Type === MessageType.PartialInventoryUpdate) {
+        handlePartialInventoryUpdate(message.payload.Data);
+      }
+    });
+
+    return () => {
+      unlisten.then(unlistenFn => unlistenFn());
+    };
   }, []);
 
-  const refetch = async() => {
+  const refetch = async () => {
     const { items, error } = await getInventoryItems();
     console.log("woop item list", items);
     setItems(items);
     setError(error || "");
     cachedInventory = items;
+  }
+
+  const handlePartialInventoryUpdate = (data: any[]) => {
+    console.log("partial-inventory new items", data);
+
+
+    // Process each slot update
+    setItems(oldItems => {
+
+      console.log("partial was", oldItems);
+      let updatedItems = [...oldItems];
+
+      data.forEach(slotData => {
+        const slotIndex = slotData.slot;
+        const newItem = slotData.item;
+
+        let existingItem = oldItems.find(a => a.slot === slotIndex);
+        if (!newItem && existingItem) {
+          console.log("Removed existing item", existingItem);
+          updatedItems = updatedItems.filter(a => a.objectId !== existingItem!.objectId)
+        } else {
+          // Add or update the item
+          // Find if we already have this item by its objectId (if available)
+          if (newItem.objectId) {
+            const existingItemIndex = updatedItems.findIndex(item => item.objectId === newItem.objectId);
+
+            if (existingItemIndex !== -1) {
+              // Update existing item
+              const old = updatedItems[existingItemIndex];
+              updatedItems[existingItemIndex] = newItem;
+              console.log("partial-inventory updated", {
+                old,
+                new: newItem
+              });
+            } else {
+              // Add new item
+              updatedItems.push(newItem);
+              console.log("partial-inventory added", newItem);
+            }
+          } else {
+            // If we can't identify the item uniquely, just add it
+            updatedItems.push(newItem);
+          }
+        }
+      });
+      return updatedItems;
+    })
   }
 
   return {

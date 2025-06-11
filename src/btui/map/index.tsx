@@ -1,5 +1,8 @@
 import './../shared.css'
 import './../components/tooltip.css';
+import { useEntityInfluences } from '../../hooks/useEntityInfluences';
+import regionData from '../../data/region_data.json';
+import staticMapMarkers from '../../data/static_map_markers.json';
 
 import 'react-toastify/dist/ReactToastify.css';
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -10,7 +13,7 @@ import { useGetQuests } from '../../hooks/useGetQuests';
 import { MessageType } from '../../websockets/MessageType';
 import DetailedQuest from '../components/DetailedQuest';
 import { usePlayerInventory } from '../../hooks/usePlayerInventory';
-import {  getConLevel, WindowType } from '../../util';
+import { getConLevel, getRealmName, WindowType } from '../../util';
 import { QuestCategory } from '../journal';
 import { usePlayerInfo } from '../../hooks/usePlayerInfo';
 import { MapZone } from '../../models/MapZone';
@@ -19,19 +22,99 @@ import UIMapMarker, { MapMarkerType } from '../components/MapMarker';
 import { MapMarker, Quest, QuestStep } from '../../models/Quest';
 import { useInterval } from '../../hooks/useInterval';
 import { requestDynamicMapUpdate } from '../api/player';
+import { useListen } from '../../hooks/useListen';
+import SelectedMapMarker from '../components/SelectedMapMarker';
+import { findCentralZone } from '../utils/findCentralZone';
+import { LogicalSize } from '@tauri-apps/api/dpi';
+import { isInExecutable } from '../../http/http';
 
+// Lazy loading component for zone images
+interface LazyZoneImageProps {
+  zoneImageUrl: string;
+  zoneName: string;
+  className?: string;
+  style?: React.CSSProperties;
+}
+
+const LazyZoneImage: React.FC<LazyZoneImageProps> = ({ zoneImageUrl, className, style }) => {
+  const [isLoaded, setIsLoaded] = useState(false);
+  const [isInView, setIsInView] = useState(false);
+  const imgRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setIsInView(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.1, rootMargin: '100px' } // Start loading 100px before the element comes into view
+    );
+
+    if (imgRef.current) {
+      observer.observe(imgRef.current);
+    }
+
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (isInView && !isLoaded) {
+      const img = new Image();
+      img.onload = () => setIsLoaded(true);
+      img.onerror = () => setIsLoaded(true); // Still mark as loaded even if error to prevent infinite loading
+      img.src = zoneImageUrl;
+    }
+  }, [isInView, isLoaded, zoneImageUrl]);
+
+  return (
+    <div
+      ref={imgRef}
+      className={className}
+      style={{
+        ...style,
+        backgroundImage: isLoaded ? `url('${zoneImageUrl}')` : 'none',
+        backgroundColor: isLoaded ? 'transparent' : '#1a1a1a', // Dark placeholder background
+      }}
+    >
+      {!isLoaded && (
+        <div className="w-full h-full flex items-center justify-center text-xs text-gray-400">
+          {isInView ? 'Loading...' : ''}
+        </div>
+      )}
+    </div>
+  );
+};
 
 //type RealmXZones = Map<number, Map<number, MapZone>>;
 
-  
+
+const FULL_SIZE = {
+  Width: 1000,
+  Height: 657
+}
+
+const ONLY_MAP_SIZE = {
+  Width: 610,
+  Height: 657
+}
 function Map() {
-
-
+  const { quests, refetchQuests } = useGetQuests();
+  const { setEntityInfluences, getInfluence, refetchEntityInfluences } = useEntityInfluences();
+  // Fetch entity influences data when component loads
+  useEffect(() => {
+    refetchEntityInfluences();
+  }, []);
 
   const [selectedQuestId, setSelectedQuestId] = useState<number>(-1);
-  const { quests, refetchQuests } = useGetQuests();
+  const [showRealmOverview, setShowRealmOverview] = useState(false);
 
   const [stateMarkers, setStateMarkers] = useState<MapMarker[]>([]);
+
+  //const stateMarkers = useClientStore((state) => state.stateMarkers);
+  //const setStateMarkers = useClientStore((state) => state.setStateMarkers);
+
 
   console.log("Wehave quests", quests);
   /*
@@ -40,6 +123,32 @@ function Map() {
       quests: []
     }]);*/
   const [onlyShowMyQuests, setOnlyShowMyQuests] = useState(false);
+  const [showQuestsPanel, setShowQuestsPanel] = useState(true);
+
+  useEffect(() => {
+
+    if (isInExecutable()) {
+      getCurrentWindow().setSize(new LogicalSize(windowSize.Width, windowSize.Height))
+    }
+    /*
+    if (!showQuestsPanel) {
+      getCurrentWindow().setSize(new LogicalSize(windowSize.Width, windowSize.Height))
+
+    } else {
+
+      getCurrentWindow().setSize(new LogicalSize(windowSize.Width, windowSize.Height))
+    }*/
+  }, [showQuestsPanel]);
+
+
+  const windowSize = useMemo(() => {
+    if (showQuestsPanel) {
+      return FULL_SIZE;
+    } else {
+      return ONLY_MAP_SIZE;
+    }
+  }, [showQuestsPanel]);
+
   /*
   const visibleCategories = useMemo(() => {
 
@@ -81,116 +190,9 @@ function Map() {
 
 
 
-  const onWebsocketMessage = (message: any) => {
-    console.log(`Workaround received new message`, message);
-    if (message.payload.Type === MessageType.RefetchQuests) {
-      console.log("refetching quests");
-      refetchQuests().then(_ => {
-        console.log("Quests successfully refetched!!");
-        console.log("refetched quests", quests);
-        /*
-                const selectedId = selectedQuest?.id;
-                if (selectedId) {
-                  setSelectedQuest(null);
-                  const nqu = quests.find(q => q.id === selectedId);
-                  if (nqu) {
-                    setSelectedQuest(nqu);
-                  }
-                  console.log("successfully reshowed selected quest")
-                }*/
+  const onWebsocketMessage = (_message: any) => {
 
-      })
-    } else if (message.payload.Type == MessageType.UpdateQuestProgress) {
-      console.log("updating quest progress", message);
 
-      refetchQuests();
-      /*
-      const { questId, steps, currentStepId } = message.payload.Data;
-      const newQuests = [...quests];
-      const quest = newQuests.find(q => q.id === questId);
-      if (!quest) {
-        console.error("Could not find quest with id", {
-          questId,
-          newQuests
-        });
-        return;
-      }
-      quest.steps = [...quest.steps];
-      quest.currentStepId = currentStepId;
-      console.log("updatedSteps", steps);
-
-      let isComplete = true;
-      for (let step of quest.steps) {
-        const updatedStep = steps.find((s: any) => s.stepId === step.id);
-        if (!updatedStep) {
-          console.error("Could not find updatedStep with id", step);
-          continue;
-        }
-        step.current = updatedStep.current;
-        console.log(`Updating step to ${step.current}`, {
-          step, updatedStep
-        });
-        console.log("its now ", step.current, step.max, step.isComplete);
-        step.max = updatedStep.target || updatedStep.max;
-        step.isComplete = step.current >= step.max;
-        if (!step.isComplete) {
-          isComplete = false;
-        }
-      }
-      quest.isComplete = isComplete;*/
-      /*
-      if (selectedQuest?.id === questId) {
-        setSelectedQuest(null);
-        setSelectedQuest(quest);
-      }*/
-      /*
-      for (let updatedStep of steps) {
-
-        let step = quest.steps.find(s => s.id === stepId);
-        if (!step) {
-          console.error("Could not find step with id", step);
-          continue;
-        }
-        const newCurrent = Number(updatedStep.current);
-        step.current = 31;
-        step.currenta = newCurrent;
-        console.log(`Updating step to ${newCurrent}`, {
-          step, updatedStep
-        });
-        console.log("its now ", step.current, step.target, step.isComplete);
-        step.target = updatedStep.target || updatedStep.max;
-        step.isComplete = updatedStep.current >= updatedStep.target;
-        step.beenEdited = "yesir";
-      }*/
-    } else if (message.payload.Type == MessageType.UpdateMapObjects) {
-       console.log("updating map objects", message);
-       console.log("message.payload.Data;", message.payload.Data);
-
-       const markers = message.payload.Data;
-       console.log("update markers", markers);
-
-       const newStateMarkers = [...stateMarkers];;
-       for (const marker of markers) {
-        let existingMarker = newStateMarkers.find(m => m.id === marker.id);
-        if (!existingMarker) {
-          newStateMarkers.push(marker);
-        } else {
-          existingMarker.x = marker.x;
-          existingMarker.y = marker.y;
-          existingMarker.zoneId = marker.zoneId;
-          existingMarker.type = marker.type;
-          existingMarker.name = marker.name;
-        }
-        console.log("updated marker");
-       }
-       console.log("newStateMarkers", newStateMarkers);
-       setStateMarkers(newStateMarkers);
-
-    } else if (message.payload.Type == MessageType.PlayerInfo) {
-      console.log("PlayerInfo", message.payload.Data);
-      setPlayerInfo(message.payload.Data);
-
-    }
   }
 
 
@@ -270,10 +272,6 @@ function Map() {
   const { inventoryItems } = usePlayerInventory();
   if (questCategories?.length === 0) {
     //return (<div>loading</div>)
-  }
-  const SIZE = {
-    Width: 1000,
-    Height: 657
   }
   const heatmapCanvas = useRef<HTMLCanvasElement>(null);
 
@@ -459,7 +457,7 @@ function Map() {
 
     const addZone = (realm: number, zoneId: number, name: string, minLevel: number) => {
       //const zoneIdStr = zoneId.toString().padStart(3, "0");
-     // const mapPath = `wwwroot/client/maps/zone${zoneIdStr}_2048.jpg`;
+      // const mapPath = `wwwroot/client/maps/zone${zoneIdStr}_2048.jpg`;
 
       let color = "";
       let con = getConLevel(minLevel, playerInfo?.level || 1)
@@ -481,7 +479,7 @@ function Map() {
         color = "daoc-green";
       } else {
         color = "daoc-gray";
-      } 
+      }
       const zone: MapZone = {
         name,
         id: zoneId,
@@ -563,36 +561,72 @@ function Map() {
     return quests?.find(a => a.id === selectedQuestId)
   }, [selectedQuestId, quests]);
 
-  const mapMarkersToDraw = useMemo(() => {
+  const staticBTUIMarkers = useMemo(() => {
+    const markers: MapMarker[] = [];
+    for (const marker of staticMapMarkers) {
+      if (marker.zoneID !== currentMap?.id && !showRealmOverview) continue;
+      markers.push({
+        id: marker.name,
+        name: marker.name,
+        type: MapMarkerType.Town,
+        x: marker.mapZoneX,
+        y: marker.mapZoneY,
+        zoneId: marker.zoneID,
+        imagePath: marker.image
 
+      });
+    }
+    return markers;
+  }, [staticMapMarkers, currentMap, showRealmOverview]);
+  const mapMarkersToDraw = useMemo(() => {
     if (!quests) return [];
 
     console.log("currentMap changed to " + currentMap?.name + " - " + selectedQuestId);
 
     let markers: MapMarker[] = [];
-    for (let quest of quests) {
-      if (selectedQuestId && selectedQuestId !== quest.id) continue;
-      for (let marker of quest.markers) {
-        if (marker.zoneId !== currentMap?.id) continue;
-        if (marker.type === MapMarkerType.QuestStepGoal) continue;
-        if (marker.type === MapMarkerType.QuestFinish) {
-          if (!quest.isComplete || !quest.playerHas) continue;
+
+    // Only add quest markers if we have a selected quest or no quest is selected
+    if (selectedQuestId > 0) {
+      // Only show markers for the selected quest
+      const selectedQuest = quests.find(q => q.id === selectedQuestId);
+      if (selectedQuest) {
+        for (let marker of selectedQuest.markers) {
+          if (marker.zoneId !== currentMap?.id && !showRealmOverview) continue;
+          if (marker.type === MapMarkerType.QuestStepGoal) continue;
+          if (marker.type === MapMarkerType.QuestFinish) {
+            if (!selectedQuest.isComplete || !selectedQuest.playerHas) continue;
+          }
+          markers.push(marker);
         }
-        //  if (a.type === MapMarkerType.QuestAccept && q
-        markers.push(marker);
+      }
+    } else {
+      // No quest selected, show all quest markers
+      for (let quest of quests) {
+        for (let marker of quest.markers) {
+          if (marker.zoneId !== currentMap?.id && !showRealmOverview) continue;
+          if (marker.type === MapMarkerType.QuestStepGoal) continue;
+          if (marker.type === MapMarkerType.QuestFinish) {
+            if (!quest.isComplete || !quest.playerHas) continue;
+          }
+          markers.push(marker);
+        }
       }
     }
 
+    // Add state markers (these are not quest-specific)
     for (const marker of stateMarkers) {
-      if (marker.zoneId !== currentMap?.id) continue;
+      if (marker.zoneId !== currentMap?.id && !showRealmOverview) continue;
       markers.push(marker);
-
     }
-    console.log("stateMarkers", stateMarkers);
+
+    // Add static markers (towns, etc.)
+    markers.push(...staticBTUIMarkers);
+
+    console.log("mapMarkersToDraw - stateMarkers", stateMarkers);
     console.log("mapMarkersToDraw", markers);
     return markers;
 
-  }, [quests, currentMap, selectedQuestId, stateMarkers]);
+  }, [quests, currentMap, selectedQuestId, stateMarkers, showRealmOverview]);
 
 
   useEffect(() => {
@@ -623,17 +657,24 @@ function Map() {
   const onSelectMap = (map: MapZone) => {
     console.log("Selected map", map);
     setOverrideMapZone(map);
+    setShowRealmOverview(false);
   }
 
   const onSelectQuest = (quest: Quest) => {
-    setSelectedQuestId(quest.id)
+    // Clear the selected marker when selecting a new quest
+    setSelectedMarker(undefined);
+    setSelectedQuestId(quest.id);
     if (quest.markers?.length > 0) {
-      const map = realmXZones.find(a => a.id === quest.markers[0].zoneId);
-      if (map) {
-        setOverrideMapZone(map);
+      const playerZoneData = realmXZones.find(a => a.id === playerInfo?.zoneId);
+      if (quest.markers.some(a => a.zoneId === playerZoneData?.id)) {
+        setOverrideMapZone(playerZoneData);
+      } else {
+        const map = realmXZones.find(a => a.id === quest.markers[0].zoneId);
+        if (map) {
+          setOverrideMapZone(map);
+        }
       }
     }
-
   }
   const onSelectMarker = (marker: MapMarker) => {
     if (marker.questId) {
@@ -648,80 +689,470 @@ function Map() {
     return realmXZones.filter(a => a.realm === playerInfo?.realm)
   }, [playerInfo?.realm, realmXZones]);
 
+  // Use effect to track component mount state
+  const [isMapMounted, setIsMapMounted] = useState(true);
+
+  // Effect to set mounted state to false when component unmounts
+  useEffect(() => {
+    return () => {
+      setIsMapMounted(false);
+    };
+  }, []);
+
+  // Only run the interval when the map is mounted
   useInterval(() => {
-    requestDynamicMapUpdate();
-    
-  }, 1000);
+    if (isMapMounted) {
+      requestDynamicMapUpdate();
+    }
+  }, isMapMounted ? 5000 : null);
+  const handlebtwebsocketmessage = async (wspayload: any) => {
+    const message = JSON.parse(JSON.parse(wspayload.payload));
+    console.log(`Workaround received new message`, message);
+
+    if (message.Type === MessageType.RefetchQuests) {
+      console.log("refetching quests");
+      refetchQuests().then(_ => {
+        console.log("Quests successfully refetched!!");
+        console.log("refetched quests", quests);
+      })
+    } else if (message.Type == MessageType.UpdateQuestProgress) {
+      console.log("updating quest progress", message);
+      refetchQuests();
+    } else if (message.Type == MessageType.UpdateMapObjects) {
+      console.log("updating map objects", message);
+      console.log("message.Data;", message.Data);
+
+      const markers = message.Data;
+
+      // Use functional update to ensure we always have the latest state
+      setStateMarkers(prevMarkers => {
+        console.log("update markers currently we have " + prevMarkers.length + " stateMarkers", markers);
+
+        const newStateMarkers = [...prevMarkers];
+        for (const marker of markers) {
+          let existingMarker = newStateMarkers.find(m => m.id === marker.id);
+          if (!existingMarker) {
+            newStateMarkers.push(marker);
+          } else {
+            existingMarker.x = marker.x;
+            existingMarker.y = marker.y;
+            existingMarker.zoneId = marker.zoneId;
+            existingMarker.type = marker.type;
+            existingMarker.name = marker.name;
+          }
+          console.log("updated marker to " + marker.x + "," + marker.y);
+        }
+        console.log("newStateMarkers", newStateMarkers);
+        return newStateMarkers;
+      });
+
+    } else if (message.Type == MessageType.PlayerInfo) {
+      console.log("PlayerInfo", message.Data);
+      setPlayerInfo(message.Data);
+
+    } else if (message.Type == MessageType.AllMapObjects) {
+      console.log("AllMapObjects", message.Data);
+      const markers = message.Data;
+
+      // Use functional update to ensure we always have the latest state
+      setStateMarkers(prevMarkers => {
+        console.log("AllMapObjects - update markers", markers);
+
+        const newStateMarkers = [...prevMarkers];
+        for (const marker of markers) {
+          let existingMarker = newStateMarkers.find(m => m.id === marker.id);
+          if (!existingMarker) {
+            newStateMarkers.push(marker);
+          } else {
+            existingMarker.x = marker.x;
+            existingMarker.y = marker.y;
+            existingMarker.zoneId = marker.zoneId;
+            existingMarker.type = marker.type;
+            existingMarker.name = marker.name;
+          }
+          console.log("AllMapObjects - updated marker");
+        }
+        console.log("AllMapObjects - newStateMarkers", newStateMarkers);
+        return newStateMarkers;
+      });
+    } else if (message.Type == MessageType.EntityInfluences) {
+      console.log("EntityInfluences", message.Data);
+      setEntityInfluences(message.Data);
+    }
+  };
+  useListen('btwebsocketmessage', handlebtwebsocketmessage);
+
+  // State for panning and zooming
+  const [mapTransform, setMapTransform] = useState({ x: 0, y: 0, scale: 1.5 }); // Start with 1.5x zoom
+  const [isDragging, setIsDragging] = useState(false);
+  const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
+  const [dragDistance, setDragDistance] = useState(0); // Track total drag distance to distinguish between click and drag
+  const mapContainerRef = useRef<HTMLDivElement>(null);
+
+  // Handle mouse down for panning
+  const handleMouseDown = (e: React.MouseEvent) => {
+    setIsDragging(true);
+    setDragStart({ x: e.clientX, y: e.clientY });
+    setDragDistance(0); // Reset drag distance on new drag
+  };
+
+  // Handle mouse move for panning
+  const handleMouseMove = (e: React.MouseEvent) => {
+    if (!isDragging) return;
+
+    const dx = e.clientX - dragStart.x;
+    const dy = e.clientY - dragStart.y;
+
+    // Update total drag distance
+    setDragDistance(prev => prev + Math.sqrt(dx * dx + dy * dy));
+
+    setMapTransform(prev => ({
+      ...prev,
+      x: prev.x + dx,
+      y: prev.y + dy
+    }));
+
+    setDragStart({ x: e.clientX, y: e.clientY });
+  };
+
+  // Handle mouse up to stop panning
+  const handleMouseUp = () => {
+    setIsDragging(false);
+  };
+
+  // Handle mouse leave to stop panning
+  const handleMouseLeave = () => {
+    setIsDragging(false);
+  };
+
+  // Handle wheel event for zooming
+  const handleWheel = (e: React.WheelEvent) => {
+    e.preventDefault();
+
+    // Get mouse position relative to the map container
+    const rect = mapContainerRef.current?.getBoundingClientRect();
+    if (!rect) return;
+
+    const mouseX = e.clientX - rect.left;
+    const mouseY = e.clientY - rect.top;
+
+    // Calculate zoom factor (smaller value for smoother zooming)
+    const zoomFactor = e.deltaY > 0 ? 0.9 : 1.1;
+
+    // Limit zoom level between 0.5 and 8
+    const newScale = Math.max(0.5, Math.min(8, mapTransform.scale * zoomFactor));
+
+    // Calculate new position to zoom toward mouse cursor
+    const scaleChange = newScale / mapTransform.scale;
+    const newX = mouseX - (mouseX - mapTransform.x) * scaleChange;
+    const newY = mouseY - (mouseY - mapTransform.y) * scaleChange;
+
+    setMapTransform({
+      x: newX,
+      y: newY,
+      scale: newScale
+    });
+  };
+  const getMarkerWidth = (marker: MapMarker) => {
+    if (marker.type === MapMarkerType.MainPlayer) {
+      return 100;
+    }
+    return 50;
+  }
+  const renderMap = () => {
+    if (showRealmOverview) {
+      if (!playerInfo?.realm) {
+        return (<div>You are realm 0, no map found</div>)
+      }
+      const playerRegionData = regionData[playerInfo.realm.toString() as keyof typeof regionData].Zones;
+
+      console.log(JSON.stringify(playerRegionData));
+      const centerZone = findCentralZone(playerRegionData);
+
+      // Calculate the scaling factor to fit all zones within the 588x588 container
+      // Find min and max coordinates to determine the bounding box
+      const minX = Math.min(...playerRegionData.map(zone => zone.OffsetX));
+      const maxX = Math.max(...playerRegionData.map(zone => zone.OffsetX));
+      const minY = Math.min(...playerRegionData.map(zone => zone.OffsetY));
+      const maxY = Math.max(...playerRegionData.map(zone => zone.OffsetY));
+
+      // Add padding to ensure zones aren't at the very edge
+      const padding = 40;
+      const contentWidth = maxX - minX;
+      const contentHeight = maxY - minY;
+
+      // Calculate scale factors for both dimensions and use the smaller one to maintain aspect ratio
+      const scaleX = (588 - padding * 2) / contentWidth;
+      const scaleY = (588 - padding * 2) / contentHeight;
+      const baseScale = Math.min(scaleX, scaleY);
+
+      // Function to transform zone coordinates to pixel positions, accounting for panning and zooming
+      const transformX = (x: number) => padding + (x - minX) * baseScale;
+      const transformY = (y: number) => padding + (y - minY) * baseScale;
+
+      return (
+        <div
+          ref={mapContainerRef}
+          className="w-[588px] h-[588px] overflow-hidden cursor-grab"
+          style={{ position: "relative" }}
+          onMouseDown={handleMouseDown}
+          onMouseMove={handleMouseMove}
+          onMouseUp={handleMouseUp}
+          onMouseLeave={handleMouseLeave}
+          onWheel={handleWheel}
+        >
+          {/* Map container with transform for panning and zooming */}
+          <div
+            className="absolute bg-transparent"
+            style={{
+              width: '100%',
+              height: '100%',
+              transform: `translate(${mapTransform.x}px, ${mapTransform.y}px) scale(${mapTransform.scale})`,
+              transformOrigin: '0 0',
+              transition: isDragging ? 'none' : 'transform 0.1s ease-out',
+              cursor: isDragging ? 'grabbing' : 'grab'
+            }}
+          >
+            {/* Removed connection lines between zones */}
+
+            {/* Draw zone images */}
+            {playerRegionData.map((zone) => {
+              const x = transformX(zone.OffsetX);
+              const y = transformY(zone.OffsetY);
+              const isCenter = zone.ZoneID === centerZone?.ZoneID;
+
+              // Format zone ID for image URL the same way getCurrentMapFileName does
+              let zoneIdStr = zone.ZoneID.toString();
+              if (zone.ZoneID < 10) {
+                zoneIdStr = "00" + zoneIdStr;
+              }
+              else if (zone.ZoneID < 100) {
+                zoneIdStr = "0" + zoneIdStr;
+              }
+              const zoneImageUrl = `/client/maps/zone${zoneIdStr}_2048.jpg`;
+
+              // Calculate size based on scale to maintain relative proportions
+              const zoneSize = Math.max(60, baseScale * 8); // Minimum size of 60px, scales with map
+
+              return (
+                <div
+                  key={zone.ZoneID}
+                  className="absolute overflow-hidden cursor-pointer transition-all hover:brightness-110"
+                  style={{
+                    left: `${x}px`,
+                    top: `${y}px`,
+                    width: `${zoneSize}px`,
+                    height: `${zoneSize}px`,
+                    transform: 'translate(-50%, -50%)',
+                    zIndex: isCenter ? 10 : 5,
+                    border: 'none',
+                    outline: 'none'
+                  }}
+                  title={zone.ZoneName}
+                  onClick={(e) => {
+                    e.stopPropagation(); // Prevent triggering parent's event handlers
+
+                    // Only trigger zone selection if the drag distance is small (indicating a click, not a drag)
+                    if (dragDistance < 5) {
+                      onSelectMap({ id: zone.ZoneID, name: zone.ZoneName, realm: playerInfo?.realm || 0, hasMapFile: true, color: '#FFFFFF' });
+                    }
+                  }}
+                >
+                  {/* Zone map image with lazy loading */}
+                  <LazyZoneImage
+                    zoneImageUrl={zoneImageUrl}
+                    zoneName={zone.ZoneName}
+                    className="w-full h-full"
+                    style={{
+                      backgroundSize: 'cover',
+                      backgroundPosition: 'center',
+                      border: 'none'
+                    }}
+                  />
+                </div>
+              );
+            })}
+
+            {/* Render map markers in realm overview mode */}
+            {mapMarkersToDraw.filter(marker => {
+              // Find the zone this marker belongs to
+              const zone = playerRegionData.find(zone => zone.ZoneID === marker.zoneId);
+              return zone !== undefined; // Only render markers that belong to a zone in this realm
+            }).map((marker) => {
+              // Find the zone this marker belongs to
+              const zone = playerRegionData.find(zone => zone.ZoneID === marker.zoneId);
+              if (!zone) return null;
+
+              // Calculate the position based on the zone's position in the realm overview
+              const zoneX = transformX(zone.OffsetX);
+              const zoneY = transformY(zone.OffsetY);
+
+              // Calculate the relative position within the zone (normalized 0-1)
+              const relativeX = marker.x / 65536;
+              const relativeY = marker.y / 65536;
+
+              // Calculate the size of the zone representation
+              const zoneSize = Math.max(60, baseScale * 8);
+
+              // Calculate the marker position relative to the zone center
+              // Adjust by half the zone size to position within the zone boundaries
+              const adjustedX = zoneX + (relativeX - 0.5) * zoneSize;
+              const adjustedY = zoneY + (relativeY - 0.5) * zoneSize;
+
+              // const width = 100 / (8 / mapTransform.scale);
+              const width = 100 / 8;/// mapTransform.scale;
+
+
+
+              // Create a copy of the marker with adjusted coordinates for rendering
+              const adjustedMarker = {
+                ...marker,
+                x: adjustedX * 65536 / 588, // Convert back to the coordinate system expected by UIMapMarker
+                y: adjustedY * 65536 / 588
+              };
+
+              return (
+                <div className="z-[5000]" key={`realm-overview-${marker.id}`}>
+                  <UIMapMarker
+                    marker={adjustedMarker}
+                    setSelectedMarker={() => onSelectMarker(marker)}
+                    width={width}
+                  />
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Zoom controls */}
+          <div className="absolute bottom-4 right-4 flex flex-col space-y-2 z-20">
+            <button
+              className="bg-gray-800 text-white w-8 h-8 rounded-md flex items-center justify-center hover:bg-gray-700"
+              onClick={() => setMapTransform(prev => ({ ...prev, scale: Math.min(5, prev.scale * 1.2) }))}
+            >
+              +
+            </button>
+            <button
+              className="bg-gray-800 text-white w-8 h-8 rounded-md flex items-center justify-center hover:bg-gray-700"
+              onClick={() => setMapTransform(prev => ({ ...prev, scale: Math.max(0.5, prev.scale / 1.2) }))}
+            >
+              -
+            </button>
+            <button
+              className="bg-gray-800 text-white w-8 h-8 rounded-md flex items-center justify-center hover:bg-gray-700"
+              onClick={() => setMapTransform({ x: 0, y: 0, scale: 1.5 })}
+              title="Reset View"
+            >
+              ↺
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return (
+      <div className="w-[588px] h-[588px] " style={{ backgroundImage: `url('/client/maps/${getCurrentMapFileName()}.jpg')`, "backgroundSize": "cover", "position": "relative" }}>
+        {mapMarkersToDraw.map((marker) => (
+          <UIMapMarker
+            key={marker.id}
+            marker={marker}
+            setSelectedMarker={() => onSelectMarker(marker)}
+            width={getMarkerWidth(marker)}
+          />
+        ))}
+        <canvas ref={heatmapCanvas} style={{ zIndex: 20 }} width="588" height="588" className="heatmap-canvas" ></canvas>
+      </div>
+    )
+  }
+
   return (
-    <BTUIWindow width={SIZE.Width} height={SIZE.Height} type={WindowType.Journal} onWebsocketMessage={onWebsocketMessage} containerClassName={`bg_152p w-[${SIZE.Width}px] h-[${SIZE.Height}px] w-[1000px] h-[657px]`}>
+    <BTUIWindow width={windowSize.Width} height={windowSize.Height} type={WindowType.Journal} onWebsocketMessage={onWebsocketMessage} containerClassName={`bg_152p`} style={{ width: `${windowSize.Width}px`, height: `${windowSize.Height}px` }}>
       <div id="mainBTUI">
         <div className={`pl-[15px] pr-[15px]  select-none pt-[15px] select-none  overflow-y-auto  text-white text-base flex flex-col justify-start items-start gap-4`}>
           <button data-tauri-drag-region className='absolute left-[0px] top-0 w-[20px] h-[20px] cursor-move'></button>
           <button onClick={() => getCurrentWindow().close()} className='absolute right-[0px] top-0 w-[30px] h-[30px]'></button>
 
+
           <div className="flex justify-start items-start gap-2 w-full ysabeau">
 
-            <div className='border border-black border-opacity-50 rounded-md' >
+            <div className={`border border-black border-opacity-50 rounded-md ${!showQuestsPanel ? 'w-full' : ''}`} >
 
               <div className='flex justify-between items-center px-2 bg-black rounded-t-md'>
 
-                <div className="text-center ysabeauBold text-lg ">Map</div>
-
-                <Menu as="div" className="relative inline-block text-left z-10">
-                  <div>
-                    <Menu.Button className="inline-flex bg-blafck   mb-1 pl-2 py-1 w-[200px] text-right justify-end items-center rounded-md text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/75">
-                      <div>{currentMap?.name || "Not set"}</div>
-                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="ml-1 w-4 h-4">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
-                      </svg>
-
-                    </Menu.Button>
-                  </div>
-                  <Transition
-                    as={Fragment}
-                    enter="transition ease-out duration-100"
-                    enterFrom="transform opacity-0 scale-95"
-                    enterTo="transform opacity-100 scale-100"
-                    leave="transition ease-in duration-75"
-                    leaveFrom="transform opacity-100 scale-100"
-                    leaveTo="transform opacity-0 scale-95"
+                {/*
+                <div className="text-center ysabeauBold text-lg ">Map - {mapMarkersToDraw?.length} markers</div>
+                */}
+                <div className="flex justify-start items-center gap-2">
+                  <button className="ysabeauBold" onClick={() => setShowRealmOverview(true)}>{getRealmName(playerInfo?.realm ?? 0)}</button>
+                  <div>&gt;</div>
+                  <button className="f">{currentMap?.name}</button>
+                </div>
+                <div className="flex justify-end items-center gap-2">
+                  <button
+                    onClick={() => setShowQuestsPanel(prev => !prev)}
+                    className={`flex items-center gap-1 px-2 py-1 text-xs border border-neutral-800 rounded-md transition-colors ${showQuestsPanel ? 'bg-neutral-800 text-gray-300 hover:bg-neutral-700' : 'bg-black text-yellow-500 hover:bg-neutral-900'}`}
+                    title={showQuestsPanel ? "Hide quests panel" : "Show quests panel"}
                   >
-                    <Menu.Items className="absolute left-0 mt-2 w-32 origin-top-left divide-y divide-gray-100 rounded-md bg-neutral-800 border border-2 border-neutral-600 shadow-lg ring-1 ring-black/5 focus:outline-none">
-                      <div className="px-1 py-1 text-white ">
-                        {playerZones.map((map: MapZone) => (
-                          <Menu.Item key={map.name}>
-                            {({ }) => (
-                              <button className={`w-full mb-2 text-xs text-left  hover:text-yellow-500`} onClick={() => onSelectMap(map)}>{map.name}</button>
-                            )}
-                          </Menu.Item>
-                        ))}
+                    {showQuestsPanel ? (
+                      <>
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4">
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M18.75 19.5l-7.5-7.5 7.5-7.5m-6 15L5.25 12l7.5-7.5" />
+                        </svg>
+                        <span className="ysabeauBold">Hide Quests</span>
+                      </>
+                    ) : (
+                      <>
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4">
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M11.25 4.5l7.5 7.5-7.5 7.5m-6-15l7.5 7.5-7.5 7.5" />
+                        </svg>
+                        <span className="ysabeauBold">Show Quests</span>
+                      </>
+                    )}
+                  </button>
+                  <Menu as="div" className="relative inline-block text-left z-10">
+                    <div>
+                      <Menu.Button className="inline-flex bg-blafck   mb-1 pl-2 py-1 w-[200px] text-right justify-end items-center rounded-md text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/75">
+                        <div>{currentMap?.name || "Not set"}</div>
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="ml-1 w-4 h-4">
+                          <path strokeLinecap="round" strokeLinejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
+                        </svg>
 
-                      </div>
-                    </Menu.Items>
-                  </Transition>
-                </Menu>
+                      </Menu.Button>
+                    </div>
+                    <Transition
+                      as={Fragment}
+                      enter="transition ease-out duration-100"
+                      enterFrom="transform opacity-0 scale-95"
+                      enterTo="transform opacity-100 scale-100"
+                      leave="transition ease-in duration-75"
+                      leaveFrom="transform opacity-100 scale-100"
+                      leaveTo="transform opacity-0 scale-95"
+                    >
+                      <Menu.Items className="absolute left-0 mt-2 w-32 origin-top-left divide-y divide-gray-100 rounded-md bg-neutral-800 border border-2 border-neutral-600 shadow-lg ring-1 ring-black/5 focus:outline-none">
+                        <div className="px-1 py-1 text-white ">
+                          {playerZones.map((map: MapZone) => (
+                            <Menu.Item key={map.name}>
+                              {({ }) => (
+                                <button className={`w-full mb-2 text-xs text-left  hover:text-yellow-500`} onClick={() => onSelectMap(map)}>{map.name}</button>
+                              )}
+                            </Menu.Item>
+                          ))}
+
+                        </div>
+                      </Menu.Items>
+                    </Transition>
+                  </Menu>
+                </div>
               </div>
-              <div className="pointer-events-auto z-100 text-left">
+              {renderMap()}
 
-
-
-              </div>
-
-              <div className="w-[588px] h-[588px] " style={{ backgroundImage: `url('/client/maps/${getCurrentMapFileName()}.jpg')`, "backgroundSize": "cover", "position": "relative" }}>
-                {mapMarkersToDraw.map((marker) => (
-                  <UIMapMarker key={marker.id} marker={marker} setSelectedMarker={() => onSelectMarker(marker)} />
-                ))}
-                <canvas ref={heatmapCanvas} width="588" height="588" className="heatmap-canvas" ></canvas>
-              </div>
             </div>
-            {((!selectedQuestId || selectedQuestId <= 0) && !selectedMarker) && (
+            {showQuestsPanel && ((!selectedQuestId || selectedQuestId <= 0) && !selectedMarker) && (
               <div className="bg-neutral-900 h-[570px] border border-black border-opacity-50 rounded-md w-[400px]">
 
                 <div className='w-full flex justify-between mr-2 mb-2 bg-black rounded-t-md'>
                   <div className="text-center ysabeauBold text-lg px-2 py-1 ">Quests</div>
                   <button onClick={() => setOnlyShowMyQuests(a => !a)} className={`ml-auto   rounded-md text-xs px-2 ${onlyShowMyQuests ? 'bg-neutral-800 border border-yellow-900' : ''}`}>Only Show My Quests</button>
                 </div>
-                <div className="text-left max-h-[520px] overflow-y-auto">
+                <div className="text-left max-h-[580px] overflow-y-auto">
 
                   {questCategories.map((category) => (
                     <div className='mb-4' key={category.name}>
@@ -756,30 +1187,37 @@ function Map() {
                   ))}
                 </div>
               </div>)}
-            {(selectedQuestId >= 0 && !selectedMarker) && (
+            {showQuestsPanel && (selectedQuestId >= 0 && !selectedMarker) && (
               <div className='w-[420px] border border border-black border-opacity-50 rounded-md mt-[35pfx] overflow-hidden flex flex-col justify-start items-start'>
 
-                <DetailedQuest refetchQuests={refetchQuests} onClickBack={() => { setSelectedQuestId(-1); setOverrideMapZone(undefined) }} quest={selectedQuest} inventoryItems={inventoryItems} />
+                <DetailedQuest refetchQuests={refetchQuests} onClickBack={() => { setSelectedQuestId(-1); setSelectedMarker(undefined); setOverrideMapZone(undefined) }} quest={selectedQuest} inventoryItems={inventoryItems} />
               </div>
             )}
-            {selectedMarker && (
-              <div className="text-base relative w-full">
-                <div className="flex justify-start items-center mt-4 mb-4">
-                  <button style={{ width: "40px", height: "40px", color: "white" }}>
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+            {showQuestsPanel && selectedMarker && (
+
+              <div className='w-[400px]'>
+                <div className='flex justify-start items-center gap-2 bg-black rounded-t-md py-2 pr-2'>
+                  <button onClick={() => setSelectedMarker(undefined)}>
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-6">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
                     </svg>
 
                   </button>
-                  <div className="pl-2 text-2xl font-bold  text-center">{selectedMarker.name}</div>
+                  <div className="leading-none">
+                    <div className=' mb-px ysabeauBold text-base leading-none '>{selectedMarker?.name}</div>
+
+                  </div>
+
                 </div>
+                <div>
 
-
+                  <div>
+                    <SelectedMapMarker mapMarker={selectedMarker} getInfluence={getInfluence} />
+                  </div>
+                </div>
               </div>
             )}
           </div>
-
-
         </div >
       </div>
     </BTUIWindow >

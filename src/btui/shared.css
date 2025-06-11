@@ -105,6 +105,7 @@ input::-webkit-inner-spin-button {
 /* Firefox */
 input[type=number] {
   -moz-appearance: textfield;
+  appearance: textfield;
 }
 
 
@@ -195,6 +196,44 @@ input[type=number] {
   background: url(/client/slot.png);
   background-size: cover;
   aspect-ratio: 1 / 1;
+}
+
+/* Entity Influences Styles */
+.entity-influences-container {
+  background-color: rgba(0, 0, 0, 0.7);
+  border-radius: 5px;
+  padding: 10px;
+  margin: 10px;
+  color: white;
+  max-width: 300px;
+}
+
+.entity-influences-container h3 {
+  margin-top: 0;
+  margin-bottom: 10px;
+  font-size: 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.3);
+  padding-bottom: 5px;
+}
+
+.entity-influences-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.entity-influence-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 0;
+}
+
+.entity-name {
+  font-weight: bold;
+}
+
+.entity-value {
+  color: #4caf50;
 }
 
 /* Custom scrollbar for rustic theme */

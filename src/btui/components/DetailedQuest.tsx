@@ -29,7 +29,7 @@ export default function DetailedQuest({ quest, inventoryItems, refetchQuests, on
         if (true) {
 
             return (
-                <div className="flex justify-start items-center gap-1">
+                <div className="flex justify-start items-center gap-1 flex-wrap w-full leading-none">
                     {step.description.split(' ').map((word) => {
                         if (word === "{trashloot}") {
 
@@ -87,7 +87,7 @@ export default function DetailedQuest({ quest, inventoryItems, refetchQuests, on
     }
 
     return (
-        <div className="bg-neutral-900 rounded-md w-full h-[570px] overflow-y-auto text-left">
+        <div className="bg-neutral-900 rounded-md w-full h-[620px] overflow-y-auto text-left">
             {showAbandonDialog && (<ConfirmDialog title="Abandon Quest" text="Are you sure you want to abandon this quest?" onCancel={() => setShowAbandonDialog(false)} onConfirm={onAbandonQuest} />)}
             <div className='flex justify-start items-center gap-2 bg-black rounded-t-md py-2 pr-2'>
                 <button onClick={onClickBack}>
@@ -129,9 +129,10 @@ export default function DetailedQuest({ quest, inventoryItems, refetchQuests, on
                             <div key={step.id} className="mb-3 border-b border-neutral-700 border-opacity-80 pb-4">
                                 <div className={`flex justify-start items-center gap-2 ${step.id !== quest?.currentStepId && step.current < step.max ? 'opacity-20' : ''}`} key={index}>
                                     <BoringCheckbox defaultValue={step.isComplete} onToggled={() => { }} />
-                                    <div>
+                                    <div className="whitespace-nowrap">
 
-                                        <div>{renderStepDescription(step)}</div>
+                                        <div className="mb-2 text-sm">{renderStepDescription(step)}</div>
+                            
                                         {(step.max > 1) && (
                                             <div className="flex justify-start items-center">
                                                 <div className="w-[200px] bg-black border border-neutral-800 h-[5px] relative">
@@ -149,25 +150,58 @@ export default function DetailedQuest({ quest, inventoryItems, refetchQuests, on
                         ))}
                     </div>
                 )}
-                {(!quest.isFinished && quest?.playerHas) && (
+                {(!quest.isFinished) && (
                     <div className="mt-2 px-2 py-1 leading-none">
                         <div className='text-purple-200 mb-1 leading-none ysabeauBold'>REWARDS:</div>
                         <div className="text-sm leading-none">You will receive:</div>
 
-                        <div className="flex justify-start gap-4 mt-2">
-                            {(quest.expReward && quest.expReward > 0) ? (
+                        <div className="flex flex-col gap-2 mt-2">
+                            <div className="flex justify-start gap-4">
+                                {(quest.expReward && quest.expReward > 0) ? (
+                                    <div className="border border-neutral-800 bg-black px-2 py-2 flex justify-end gap-2 items-start">
+                                        <ExperienceBar expPercentage={quest.expReward || 0} />
+                                        <div className="ysabeauBold">XP</div>
+
+                                    </div>
+                                ) : null}
                                 <div className="border border-neutral-800 bg-black px-2 py-2 flex justify-end gap-2 items-start">
-                                    <ExperienceBar expPercentage={quest.expReward || 0} />
-                                    <div className="ysabeauBold">XP</div>
+
+                                    <DAoCGold price={quest.moneyReward || 0} includeText={false} />
+
 
                                 </div>
-                            ) : null}
-                            <div className="border border-neutral-800 bg-black px-2 py-2 flex justify-end gap-2 items-start">
-
-                                <DAoCGold price={quest.moneyReward || 0} includeText={false} />
-
-
                             </div>
+                            {(() => {
+                                // Calculate total town influence rewards across all steps
+                                const townInfluenceTotals: Record<string, number> = {};
+                                quest.steps.forEach(step => {
+                                    if (step.townInfluenceRewards && step.townInfluenceRewards.length > 0) {
+                                        step.townInfluenceRewards.forEach(reward => {
+                                            if (townInfluenceTotals[reward.name]) {
+                                                townInfluenceTotals[reward.name] += reward.value;
+                                            } else {
+                                                townInfluenceTotals[reward.name] = reward.value;
+                                            }
+                                        });
+                                    }
+                                });
+
+                                // Return town influence rewards summary if any exist
+                                const townNames = Object.keys(townInfluenceTotals);
+                                return townNames.length > 0 ? (
+                                    <div className="border border-neutral-800 bg-black px-2 py-1 flex items-center gap-2">
+                                        <div className="ysabeauBold text-purple-200 text-xs">Town Influence:</div>
+                                        <div className="flex gap-2 items-center text-sm">
+                                            {townNames.map((name, index) => (
+                                                <span key={index}>
+                                                    {name}: <span className="text-purple-100">+{townInfluenceTotals[name]}</span>
+                                                    {index < townNames.length - 1 ? ', ' : ''}
+                                                </span>
+                                            ))}
+                                        </div>
+                                    </div>
+                                ) : null;
+                            })()} 
                         </div>
                     </div>
                 )}

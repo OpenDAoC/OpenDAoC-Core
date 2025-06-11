@@ -34,6 +34,7 @@ export class QuestStep {
     max!: number;
     showProgressBar?: boolean;
     isComplete?: boolean;
+    townInfluenceRewards?: {name: string, value: number}[];
 }
 export class MapMarker {
  
@@ -46,5 +47,6 @@ export class MapMarker {
     zoneId?: number; 
     metadata?: any; 
     questId?: number; 
+    imagePath?: string | null;
 
 }

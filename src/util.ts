@@ -39,8 +39,9 @@ export enum WindowType {
   Menu,
   RealmHonor,
   Salvage,
-  Macros
-
+  Macros,
+  MiniMenu,
+  DelveWindow
 }
 export enum AppConfigFlag {
   DebugCraft = "DebugCraft"

@@ -1,5 +1,6 @@
 import { create } from 'zustand' 
 import { eCraftingSkill, WindowType } from '../util'; 
+import { MapMarker } from '../models/Quest';
 
 interface ClientState {
     chosenCraftSkill: eCraftingSkill;
@@ -15,6 +16,8 @@ interface ClientState {
     windowScales: { window: WindowType, scale: number }[];
     config: any;
     setConfig: (config: any) => void;
+    stateMarkers: MapMarker[];
+    setStateMarkers: (markers: MapMarker[]) => void;
 }
 export const useClientStore = create<ClientState>((set) => ({
     chosenCraftSkill: eCraftingSkill.BasicCrafting,
@@ -30,5 +33,7 @@ export const useClientStore = create<ClientState>((set) => ({
     windowScales: [{
         window: WindowType.Craft,
         scale: 1
-    }]
+    }],
+    stateMarkers: [],
+    setStateMarkers: (markers: MapMarker[]) => set({ stateMarkers: markers }),
 }))

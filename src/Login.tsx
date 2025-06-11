@@ -4,9 +4,6 @@ import { LogicalSize } from '@tauri-apps/api/window';
 
 import DAoCButton from "./btui/components/DAoCButton";
 import { useClientStore } from "./store/clientStore";
-import { emit } from "@tauri-apps/api/event";
-import { MessageType } from "./websockets/MessageType";
-import { openWindow } from "./websockets/handlers/OpenWindowHandler";
 import { CONFIG } from "./config";
 import { getVersion } from '@tauri-apps/api/app';
 import * as fs from "@tauri-apps/plugin-fs";
@@ -14,13 +11,15 @@ import { readTextFile, exists, mkdir, BaseDirectory } from '@tauri-apps/plugin-f
 import { message, open } from '@tauri-apps/plugin-dialog';
 import { open as openShell } from '@tauri-apps/plugin-shell';
 import { fetch } from "@tauri-apps/plugin-http";
-import WebSocket from "@tauri-apps/plugin-websocket";
 import { invoke } from "@tauri-apps/api/core";
 import { useListen } from "./hooks/useListen";
 import { getCurrentWindow } from '@tauri-apps/api/window'; 
 import { check } from '@tauri-apps/plugin-updater';
 import { ask } from '@tauri-apps/plugin-dialog';
+import { websocketService } from "./services/websocketService";
 const isdev = true;
+
+
 
 type LoginState = "" | "missing game" | "logged in" | "ready to login" | "patching" | "settings" | "patchingold";
 function Login() {
@@ -233,11 +232,23 @@ function Login() {
     console.log(" ");
     console.log(" ");
   });
-  useEffect(() => {
 
+  // Listen for client state updates from websocket
+  useListen('clientstateupdate', (wspayload: any) => {
+    console.log("Client state update:", wspayload);
+    if (wspayload.payload === 5 || wspayload.payload === 6) {
+      setState("");
+    }
+  });
+  useEffect(() => {
     if (CONFIG.SERVER_IP === "localhost") {
       login(true);
     }
+
+    // Cleanup websocket connection on unmount
+    return () => {
+      websocketService.disconnect();
+    };
   }, []);
   const { setToken } = useClientStore();
   const login = async (skipOpenGame: boolean = false) => {
@@ -284,53 +295,16 @@ function Login() {
         lastMsg = "Got token";
         if (true) {
           lastMsg = "Connecting to websocket";
-
-          /*  invoke('start_websocket').catch(console.error);
-            listen('websocket-event', (event: any) => {
-              console.log('WebSocket event:', event.payload);
-            });*/
-
-          const ws = await WebSocket.connect(`ws://${CONFIG.SERVER_IP}:5001`, {
-            "headers": {
-              "blackthorn-token": token
-            }
-          });
-          lastMsg = "connected to websocket";
-          setTimeout(async () => {
-            lastMsg = "sending to websocket";
-            await ws.send(JSON.stringify({
-              Type: 1,
-              Data: JSON.stringify({
-                jwt: token
-              })
-            }));
-            lastMsg = "sent to websocket";
-          }, 3000);
-
-          ws.addListener((messageStr: any) => {
-            console.log("Received msgstrr", messageStr);
-            console.log("Received msgstrr data", messageStr.data);
-            const message = JSON.parse(messageStr.data);
-            emit(`websocketmessage`, message);
-            console.log("Received msgobj tauri", message);
-            if (message.Type) {
-              console.log("pog");
-
-              switch (message.Type) {
-                case MessageType.OpenWindow:
-                  openWindow(message.Data);
-                  break;
-                case MessageType.ClientState:
-                  emit(`clientstateupdate`, message.Data.state);
-                  if (message.Data.state === 5 || message.Data.state === 6) {
-                    setState("");
-                  }
-                  break;
-              }
-            } else {
-              console.log("no type :(");
-            }
-          });
+          
+          try {
+            await websocketService.connect(token);
+            lastMsg = "connected to websocket";
+          } catch (error) {
+            console.error("Failed to connect to websocket:", error);
+            setError("Failed to connect to game server");
+            return;
+          }
+          
           //  var command = "connect.exe " + Constants.GameDLL + " " + Settings.Default.serverIP + " " + Settings.Default.internUser + " " + Settings.Default.internPass;
 
           setState("logged in");

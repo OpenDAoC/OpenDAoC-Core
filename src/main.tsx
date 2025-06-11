@@ -24,8 +24,12 @@ import RealmHonorMenu from "./btui/realmhonor/menu";
 import CraftContainer from "./btui/craft/container";
 import Bugs from "./btui/bugs";
 import Chat from "./btui/chat";
+import MyTest from "./btui/mytest";
+import GameMap from "./btui/gamemap";
+import MiniMenu from "./btui/minimenu";
+import DelveWindowExample from "./btui/delve-window/example";
 export const getBTToken = async (): Promise<string> => {
-  const defaultToken = "eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJleHAiOjE3NDgzNjY5MzcsImFjY291bnQiOiJnZXNoIiwidmVyc2lvbiI6IjAuNS4yIn0.MbZ05NmXjV_7UcQ3rTFU-nGMQyuG5Ygql4Lf92Z_8NgDmkCT7uHkhi-FAx38VFWxgyxv-By8H0Be3FhOvs1NVGJaPrU8ZqGSa30Z6oiqkagzmvTXzFE-bfmVHMm-hzrswkJ-3HFIBdnk5iCQ1NEvcyBl2ihWceJjqJ_AYJoe3lSarNtf7wTstdtQNxiS0VCofyohmZzsIwDTBPzkAKCatdd-62p2ow8DIZhHXGrmd1jkNBq-D1WiIHHLRdkoib0xqNqcoFvLXX527zH1ynmpDZlgS1H48hVhe0nLPM4iQhCVSYxicWia_PK7ig1fC_7VD3wQVqwE_8TEOiZoH2Poxw";
+  const defaultToken = "eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJleHAiOjE3NDk2MzYyODEsImFjY291bnQiOiJnZXNoIiwidmVyc2lvbiI6IjAuNS4yIn0.RFaIHeiOpdU8JivAxWC-_Esv8iscTQAyxV69Um5Q8rSAr-zWrOeKkJyoKIG7FiNacSmW9-40Kgz6xWC_Uxf_N0OIZ3op6XkUoONpMC_KsrBsgIW-5wujdUQ4tunq_baqXyZgzRYP6uImIG81UNFVT9bKy_5lUWhClVmQoHCqkm4xDyFYJQceG6aoFsM4rOFZ-iMmiseWBgEvvSAZByatcRAOSR1Vj_DvVtQzsaQYnr0LAwA6-HoJgVtvpRSXSszm684XPR-CT4YQ2ORiqJqR-crDuxe7M2_tOiBcWTLKR9X2Z59kO4FN_5PcgEHG4f1IFWD_KYFkEbcgOnnPLox0yA";
   try {
     return (await invoke("get_token")) || defaultToken;
   }
@@ -58,6 +62,10 @@ const router = createBrowserRouter([
     element: <CraftContainer />,
   },
   {
+    path: "/btui/delve",
+    element: <DelveWindowExample />,
+  },
+  {
     path: "/btui/bugs",
     element: <Bugs />,
   },
@@ -68,6 +76,14 @@ const router = createBrowserRouter([
   {
     path: "/btui/map",
     element: <Map />,
+  },
+  {
+    path: "/btui/mytest",
+    element: <MyTest />,
+  },
+  {
+    path: "/btui/gamemap",
+    element: <GameMap />,
   },
   {
     path: "/btui/enhance",
@@ -88,6 +104,10 @@ const router = createBrowserRouter([
   {
     path: "/btui/menu",
     element: <BTMenu />
+  },
+  {
+    path: "/btui/minimenu",
+    element: <MiniMenu />
   }
 ]);
 

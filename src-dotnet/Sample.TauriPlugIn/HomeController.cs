@@ -24,6 +24,10 @@ public class HomeController: IHostedService
         state.ExePath = path;
     }
     
+    public void websocketMessage(string message) {
+        Console.WriteLine($"websocketMessage {message}");
+        publisher.Publish("btwebsocketmessage", message);
+    }
     public async Task StartAsync(CancellationToken cancellationToken)
     {
 

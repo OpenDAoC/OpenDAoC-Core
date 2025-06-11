@@ -7,6 +7,9 @@ export enum MessageType {
     ClientState = 6,
     UpdateQuestProgress = 7,
     RefetchQuests = 8,
+    PartialInventoryUpdate = 10,
+    AllMapObjects = 11,
     UpdateMapObjects = 12,
-    PlayerInfo = 13
+    PlayerInfo = 13,
+    EntityInfluences = 14
 }

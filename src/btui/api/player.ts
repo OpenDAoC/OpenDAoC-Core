@@ -3,6 +3,13 @@ import { RealmHonorSkill } from "../../hooks/useGetRealmHonorSkills";
 import { httpGet, httpPost } from "../../http/http"; 
 import { eCraftingSkill } from "../../util";
 
+export interface EntityInfluence {
+    entityName: string;
+    value: number;
+    tier: string;
+    tierValue: number;
+}
+
 export class PlayerInfo {
     level!: number
     realm!: number;
@@ -57,5 +64,10 @@ export const buyRealmHonorSkill = async (skill: RealmHonorSkill) => {
     let data = await httpPost(`http://${CONFIG.SERVER_IP}:5000/realmhonor/purchase-skill`, {
         type: skill.type
     });
+    return data;
+}
+
+export const getEntityInfluences = async () => {
+    let data = await httpGet(`http://${CONFIG.SERVER_IP}:5000/player/influence`);
     return data;
 }

@@ -73,6 +73,7 @@ export class InventoryItem {
     model: number;
     count: number;
   }
+  slot?: number;
 
 
 
