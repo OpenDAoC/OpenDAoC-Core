@@ -175,7 +175,7 @@ namespace DOL.GS.Commands
                     switch (TaskmasterService.ActiveTaskmasterBt.Realm)
                     {
                         case eRealm.Albion:
-                            location = "Salisbury Plains";
+                            location = "Hadrian's Wall";
                             break;
                         case eRealm.Midgard:
                             location = "Odin's Gate";
@@ -194,9 +194,9 @@ namespace DOL.GS.Commands
                     {
                         realmInfo.Add("The Taskmaster will not appear while secondary frontier zones are open.");
                     }
-                    else if (TaskmasterService.SecondaryZonesClosedTimestamp > 0)
+                    else if (TaskmasterService.AllPrimariesActiveTimestamp > 0)
                     {
-                        var timeRemaining = TaskmasterService.RespawnDelayMs - (GameLoop.GameLoopTime - TaskmasterService.SecondaryZonesClosedTimestamp);
+                        var timeRemaining = TaskmasterService.RespawnDelayMs - (GameLoop.GameLoopTime - TaskmasterService.AllPrimariesActiveTimestamp);
                         if (timeRemaining > 0)
                         {
                             realmInfo.Add($"The Taskmaster will arrive in approximately {TimeSpan.FromMilliseconds(timeRemaining).Minutes}m {TimeSpan.FromMilliseconds(timeRemaining).Seconds}s.");

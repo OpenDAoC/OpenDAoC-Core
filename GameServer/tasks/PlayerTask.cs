@@ -81,12 +81,12 @@ namespace DOL.GS
                 {
                     message = messageTemplate;
                 }
-                btPlayer.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                btPlayer.Out.SendMessage(message, eChatType.CT_ScreenCenterSmaller_And_CT_System, eChatLoc.CL_SystemWindow);
             }
 
             if (justCompleted)
             {
-                btPlayer.Out.SendMessage("You have completed the task, return to the taskmaster to collect your reward!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                btPlayer.Out.SendMessage("You have completed the task, return to the taskmaster to collect your reward!", eChatType.CT_ScreenCenter_And_CT_System, eChatLoc.CL_SystemWindow);
             }
         }
 
@@ -102,6 +102,13 @@ namespace DOL.GS
                 return true; // Threshold met and points awarded
             }
             return false; // Threshold not yet met
+        }
+        
+        public int GetKillCount(TaskKillType killType)
+        {
+            if (_killProgress.TryGetValue(killType, out int count))
+                return count;
+            return 0;
         }
     }
 } 

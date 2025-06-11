@@ -25,11 +25,16 @@ namespace DOL.GS
         private static long _lastTick;
         private static readonly long _tickInterval = 30 * 1000; // 30 seconds for more responsive intel
     
-        private static long _secondaryZonesClosedTimestamp;
-        private const long RESPAWN_DELAY_MS = 30 * 1000; //15 * 60 * 1000;
+        private static long _allPrimariesActiveTimestamp;
+        private const long RESPAWN_DELAY_MS = 30 * 1000;
+        //private const long RESPAWN_DELAY_MS = 15 * 60 * 1000;
         
-        public static long SecondaryZonesClosedTimestamp => _secondaryZonesClosedTimestamp;
         public static long RespawnDelayMs => RESPAWN_DELAY_MS;
+        public static long AllPrimariesActiveTimestamp
+        {
+            get => _allPrimariesActiveTimestamp;
+            set => _allPrimariesActiveTimestamp = value;
+        }
 
         // Area Intel
         private static readonly Dictionary<string, long> _lastIntelTimestamp = new Dictionary<string, long>();
@@ -116,34 +121,40 @@ namespace DOL.GS
 
         private static void CheckTaskmasterSpawnConditions()
         {
-            bool allPrimaryActive = !(FrontierPortalService.AlbPrimaryActive || FrontierPortalService.MidPrimaryActive || FrontierPortalService.HibPrimaryActive);
+            bool allPrimariesActive = FrontierPortalService.AlbPrimaryActive && 
+                                      FrontierPortalService.MidPrimaryActive && 
+                                      FrontierPortalService.HibPrimaryActive;
 
-            if (!allPrimaryActive)
+            if (!allPrimariesActive)
             {
-                // Secondary zones are open, Taskmaster should not be.
-                _secondaryZonesClosedTimestamp = 0; // Reset timer.
+                // One or more primary zones are inactive.
+                _allPrimariesActiveTimestamp = 0; // Reset timer.
                 if (IsTaskmasterActive)
                 {
-                    log.Info("A secondary zone has opened. Despawning Taskmaster.");
+                    log.Info("A primary zone has become inactive. Despawning Taskmaster.");
                     DespawnTaskmaster();
                 }
                 return;
             }
-
-            // From here, only primary zones are active.
             
+            log.Info($"Active check: Albion Primary: {FrontierPortalService.AlbPrimaryActive}, " +
+                     $"Midgard Primary: {FrontierPortalService.MidPrimaryActive}, " +
+                     $"Hibernia Primary: {FrontierPortalService.HibPrimaryActive}");
+            log.Info($"IsTaskmasterActive: {IsTaskmasterActive}, ActiveTaskmasterBt: {ActiveTaskmasterBt?.Name ?? "None"}");
+
+            // From here, all primary zones are active.
             if (!IsTaskmasterActive)
             {
                 // Taskmaster is not active, check if we should spawn him.
-                if (_secondaryZonesClosedTimestamp == 0)
+                if (_allPrimariesActiveTimestamp == 0)
                 {
-                    // First tick we've noticed that secondary zones are closed. Start the timer.
-                    _secondaryZonesClosedTimestamp = GameLoop.GameLoopTime;
-                    log.Info("All secondary zones are closed. Taskmaster will be considered for spawn in 15 minutes.");
+                    // First tick we've noticed that all primary zones are active. Start the timer.
+                    _allPrimariesActiveTimestamp = GameLoop.GameLoopTime;
+                    log.Info("All primary zones are active. Taskmaster will be considered for spawn in 15 minutes.");
                     return;
                 }
 
-                if (GameLoop.GameLoopTime - _secondaryZonesClosedTimestamp < RESPAWN_DELAY_MS)
+                if (GameLoop.GameLoopTime - _allPrimariesActiveTimestamp < RESPAWN_DELAY_MS)
                 {
                     // Still waiting for the 15-minute delay.
                     return;
@@ -154,23 +165,31 @@ namespace DOL.GS
             // Conditions are met to check for keep ownership and potentially spawn/move the taskmaster.
             var realmKeepCounts = new Dictionary<eRealm, int> { { eRealm.Albion, 0 }, { eRealm.Midgard, 0 }, { eRealm.Hibernia, 0 } };
 
-            foreach (var keep in DefaultKeepManager.Instance.GetAllKeeps())
+            foreach (var keep in GameServer.KeepManager.GetAllKeeps())
             {
-                if (keep.Realm != eRealm.None && keep.Realm <= eRealm.Hibernia)
+                if (keep.Realm != eRealm.None && keep.Realm <= eRealm.Hibernia && keep.CurrentZone is {IsOF: true})
                 {
                     realmKeepCounts[keep.Realm]++;
                 }
             }
 
             int maxKeeps = realmKeepCounts.Values.Max();
+            Console.WriteLine($"keep check: {realmKeepCounts[eRealm.Albion]} Albion, {realmKeepCounts[eRealm.Midgard]} Midgard, {realmKeepCounts[eRealm.Hibernia]} Hibernia. Max: {maxKeeps}");
             if (maxKeeps == 0)
             {
-                if (IsTaskmasterActive) DespawnTaskmaster();
+                if (IsTaskmasterActive)
+                {
+                    log.Info("No realm owns any keeps. Despawning Taskmaster.");
+                    DespawnTaskmaster();
+                }
                 return;
             }
 
             var realmsWithMaxKeeps = realmKeepCounts.Where(kvp => kvp.Value == maxKeeps).Select(kvp => kvp.Key).ToList();
             eRealm targetRealm = realmsWithMaxKeeps.Count == 1 ? realmsWithMaxKeeps.First() : realmsWithMaxKeeps[Util.Random(realmsWithMaxKeeps.Count)];
+
+
+            Console.WriteLine($"Active check : {IsTaskmasterActive}, Active Taskmaster: {ActiveTaskmasterBt?.Name ?? "None"}");
 
             if (IsTaskmasterActive && ActiveTaskmasterBt != null && ActiveTaskmasterBt.Realm == targetRealm) return;
             
@@ -184,18 +203,19 @@ namespace DOL.GS
 
             int x = 0, y = 0, z = 0;
             ushort regionId = 0;
+            ushort heading = 0;
             string name = "Taskmaster";
 
             switch (realm)
             {
-                case eRealm.Albion: // Salisbury Plains
-                    x = 549339; y = 547029; z = 2464; regionId = 1; 
+                case eRealm.Albion: // Hadrian's Wall
+                    x = 629838; y = 341781; z = 4189; regionId = 239; heading = 1443;
                     break;
                 case eRealm.Midgard: // Odin's Gate
-                    x = 533333; y = 508000; z = 2464; regionId = 100;
+                    x = 643190; y = 599576; z = 6609; regionId = 240; heading = 3486;
                     break;
                 case eRealm.Hibernia: // Emain Macha
-                    x = 531093; y = 530184; z = 2464; regionId = 200;
+                    x = 440335; y = 337724; z = 3960; regionId = 241; heading = 334;
                     break;
             }
 
@@ -207,7 +227,8 @@ namespace DOL.GS
                 CurrentRegionID = regionId,
                 Realm = realm,
                 Name = name,
-                GuildName = $"{realm} Vanguard",
+                Heading = heading,
+                GuildName = (realm == eRealm._FirstPlayerRealm) ? "Albion Expeditionary Force" : (realm == eRealm._LastPlayerRealm) ? "Hibernia Expeditionary Force" : $"{realm} Expeditionary Force",
                 Level = 50
             };
             taskmaster.AddToWorld();
