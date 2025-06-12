@@ -176,6 +176,12 @@ namespace DOL.GS
 		/// <returns>true if added successfully</returns>
 		public virtual bool AddMember(GameLiving living) 
 		{
+			if (living is BTPlayer btPlayer && TaskmasterService.GetPlayerTask(btPlayer) != null)
+			{
+				btPlayer.Out.SendMessage("You cannot join a group while you have an active task. Use '/task cancel' to abandon your task first.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return false;
+			}
+
 			if (!m_groupMembers.FreezeWhile<bool>(l => { if (l.Count >= GameServer.ServerRules.GetGroupCap(null, living) || l.Count >= (byte.MaxValue - 1))
 															return false;
 													

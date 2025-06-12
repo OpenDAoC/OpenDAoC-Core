@@ -161,6 +161,7 @@ namespace DOL.GS
                 FrontierCashoutService.Tick();
                 AutoGroupService.Tick();
                 PredatorService.Tick();
+                TaskmasterService.Tick();
                 DynamicQuestGenService.Tick();
                 FakePlayerService.Tick();
                 ClientService.EndTick();

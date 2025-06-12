@@ -26,6 +26,7 @@ using DOL.GS.Scripts.discord;
 using System.Text.RegularExpressions;
 using Blackthorn.GS;
 using System.Threading.Tasks;
+using static DOL.GS.GetEntityInfluence;
 
 namespace DOL.GS
 {
@@ -207,6 +208,20 @@ namespace DOL.GS
         //Info sent to the launcher
         public object GetBTPlayerInfo()
         {
+            var entityInfluences = EntityInfluences;
+
+            // Map to DTO for API response
+            var influenceDtos = entityInfluences.Select(influence =>
+            {
+                var tier = TownInfluenceInteractions.GetPlayerReputationTier(this, influence.EntityName);
+                return new EntityInfluenceDto
+                {
+                    entityName = influence.EntityName,
+                    value = influence.Value,
+                    tier = tier.ToString(),
+                    tierValue = (int)tier
+                };
+            }).ToList();
             return new
             {
                 level = Level,
@@ -219,6 +234,9 @@ namespace DOL.GS
                 woodworking = GetCraftingSkillValue(eCraftingSkill.WoodWorking),
                 craftSkills = CraftingSkills,
                 zoneId = CurrentZone?.ID,
+                regionId = CurrentRegion?.ID,
+                regionName = CurrentRegion.Description,
+                reputation = influenceDtos
             };
         }
 

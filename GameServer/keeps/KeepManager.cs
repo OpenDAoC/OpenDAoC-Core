@@ -17,14 +17,14 @@ namespace DOL.GS.Keeps
 		/// <summary>
 		/// list of all keeps
 		/// </summary>
-		protected Hashtable m_keepList = new Hashtable();
+        private readonly Hashtable m_keepList = new Hashtable();
 		private readonly Lock _lock = new();
 
 		public virtual Hashtable Keeps
 		{
 			get { return m_keepList; }
 		}
-
+        
 		protected List<DbBattleground> m_battlegrounds = new List<DbBattleground>();
 
 		public const int DEFAULT_FRONTIERS_REGION = 163; // New Frontiers
@@ -41,6 +41,19 @@ namespace DOL.GS.Keeps
 		public Logging.Logger Log
 		{
 			get { return log; }
+		}
+        
+        private static DefaultKeepManager _instance;
+        
+        public static DefaultKeepManager Instance 
+		{ 
+			get 
+			{
+				if (_instance == null)
+					_instance = new DefaultKeepManager();
+				return _instance;
+			}
+			private set { _instance = value; }
 		}
 
 		/// <summary>
@@ -393,18 +406,30 @@ namespace DOL.GS.Keeps
 
 			return null;
 		}
+        
+        
+        public static ICollection<AbstractGameKeep> GetFrontierKeeps()
+        {
+            return Instance.GetFrontierKeepsInternal();
+        }
+        
+        ICollection<AbstractGameKeep> IKeepManager.GetFrontierKeeps()
+        {
+            return GetFrontierKeepsInternal();
+        }
 
-		public virtual ICollection<AbstractGameKeep> GetFrontierKeeps()
-		{
-			List<AbstractGameKeep> keepList = new List<AbstractGameKeep>();
+        
+        private ICollection<AbstractGameKeep> GetFrontierKeepsInternal()
+        {
+            List<AbstractGameKeep> keepList = new List<AbstractGameKeep>();
 
-			foreach (ushort regionID in m_frontierRegionsList)
-			{
-				keepList.AddRange(GetKeepsOfRegion(regionID));
-			}
+            foreach (ushort regionID in m_frontierRegionsList)
+            {
+                keepList.AddRange(GetKeepsOfRegion(regionID));
+            }
 
-			return keepList;
-		}
+            return keepList;
+        }
 
 		public virtual ICollection<AbstractGameKeep> GetKeepsOfRegion(ushort region)
 		{

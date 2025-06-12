@@ -1,0 +1,444 @@
+using DOL.Database;
+using DOL.Events;
+using DOL.GS.PacketHandler;
+using log4net;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using System.Timers;
+using DOL.GS.Keeps;
+using DOL.GS.Housing;
+
+namespace DOL.GS
+{
+    public static class TaskmasterService
+    {
+        private const string SERVICE_NAME = "TaskmasterService";
+        private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
+
+        public static bool IsTaskmasterActive { get; private set; }
+        public static Taskmaster_BT ActiveTaskmasterBt { get; private set; }
+
+        private static readonly Dictionary<string, PlayerTask> _playerTasks = new Dictionary<string, PlayerTask>();
+        
+        private static long _lastTick;
+        private static readonly long _tickInterval = 30 * 1000; // 30 seconds for more responsive intel
+    
+        private static long _allPrimariesActiveTimestamp;
+        private const long RESPAWN_DELAY_MS = 30 * 1000;
+        //private const long RESPAWN_DELAY_MS = 15 * 60 * 1000;
+        
+        public static long RespawnDelayMs => RESPAWN_DELAY_MS;
+        public static long AllPrimariesActiveTimestamp
+        {
+            get => _allPrimariesActiveTimestamp;
+            set => _allPrimariesActiveTimestamp = value;
+        }
+
+        // Area Intel
+        private static readonly Dictionary<string, long> _lastIntelTimestamp = new Dictionary<string, long>();
+        private const int INTEL_RADIUS = 5000;
+        private const long INTEL_FREQUENCY_MS = 60 * 1000; // 1 minute
+
+        // Passive Rewards
+        private static readonly List<string> _completedTaskPlayers = new List<string>();
+
+        public static void Tick()
+        {
+            if (_lastTick + _tickInterval > GameLoop.GameLoopTime) return;
+            
+            _lastTick = GameLoop.GameLoopTime;
+            CheckTaskmasterSpawnConditions();
+            if(IsTaskmasterActive)
+                ProvideAreaIntel();
+        }
+
+        private static void ProvideAreaIntel()
+        {
+            if (ActiveTaskmasterBt == null) return;
+
+            var activeTasks = _playerTasks.Values.Where(t => t.CurrentPoints > 0 && !t.IsCompleted).ToList();
+            if (!activeTasks.Any()) return;
+
+            var enemiesNearTaskmaster = ActiveTaskmasterBt.GetPlayersInRadius(INTEL_RADIUS)
+                .Where(p => p.IsAttackable && p.Realm != ActiveTaskmasterBt.Realm)
+                .ToList();
+
+            if (!enemiesNearTaskmaster.Any()) return;
+            
+            foreach (var task in activeTasks)
+            {
+                var player = task.Player as BTPlayer;
+                if (player == null || player.Realm != ActiveTaskmasterBt.Realm) continue;
+
+                if (_lastIntelTimestamp.TryGetValue(player.Name, out var lastIntel) && GameLoop.GameLoopTime - lastIntel < INTEL_FREQUENCY_MS) continue;
+                
+                var sightedGroups = new HashSet<Group>();
+                var loneEnemies = new List<GamePlayer>();
+
+                foreach(var enemy in enemiesNearTaskmaster)
+                {
+                    if (enemy.Realm == player.Realm) continue;
+
+                    int enemyGroupSize = enemy.Group?.MemberCount ?? 1;
+                    if(enemyGroupSize < (int)task.GroupSizeAtTaskStart) continue;
+
+                    if (enemy.Group != null)
+                    {
+                        if (!sightedGroups.Contains(enemy.Group))
+                        {
+                            sightedGroups.Add(enemy.Group);
+                            string sizeDescription = GetGroupSizeDescription(TaskGroupSize.Large); // default to large
+                            var groupSize = GetGroupSize(enemy.Group.Leader);
+                            sizeDescription = GetGroupSizeDescription(groupSize);
+                            player.Out.SendMessage($"Intel: {sizeDescription} has been sighted in the taskmaster area!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        }
+                    }
+                    else
+                    {
+                        loneEnemies.Add(enemy);
+                        player.Out.SendMessage($"Intel: A lone enemy has been sighted in the taskmaster area!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    }
+                }
+
+                if(sightedGroups.Any() || loneEnemies.Any())
+                    _lastIntelTimestamp[player.Name] = GameLoop.GameLoopTime;
+            }
+        }
+        
+        private static string GetGroupSizeDescription(TaskGroupSize size)
+        {
+            return size switch
+            {
+                TaskGroupSize.Solo => "A lone enemy",
+                TaskGroupSize.Small => "A small group of enemies",
+                TaskGroupSize.Medium => "A medium sized group of enemies",
+                TaskGroupSize.Large => "A large group of enemies",
+                _ => "Enemies"
+            };
+        }
+
+        private static void CheckTaskmasterSpawnConditions()
+        {
+            bool allPrimariesActive = FrontierPortalService.AlbPrimaryActive && 
+                                      FrontierPortalService.MidPrimaryActive && 
+                                      FrontierPortalService.HibPrimaryActive;
+
+            if (!allPrimariesActive)
+            {
+                // One or more primary zones are inactive.
+                _allPrimariesActiveTimestamp = 0; // Reset timer.
+                if (IsTaskmasterActive)
+                {
+                    log.Info("A primary zone has become inactive. Despawning Taskmaster.");
+                    DespawnTaskmaster();
+                }
+                return;
+            }
+            
+            log.Info($"Active check: Albion Primary: {FrontierPortalService.AlbPrimaryActive}, " +
+                     $"Midgard Primary: {FrontierPortalService.MidPrimaryActive}, " +
+                     $"Hibernia Primary: {FrontierPortalService.HibPrimaryActive}");
+            log.Info($"IsTaskmasterActive: {IsTaskmasterActive}, ActiveTaskmasterBt: {ActiveTaskmasterBt?.Name ?? "None"}");
+
+            // From here, all primary zones are active.
+            if (!IsTaskmasterActive)
+            {
+                // Taskmaster is not active, check if we should spawn him.
+                if (_allPrimariesActiveTimestamp == 0)
+                {
+                    // First tick we've noticed that all primary zones are active. Start the timer.
+                    _allPrimariesActiveTimestamp = GameLoop.GameLoopTime;
+                    log.Info("All primary zones are active. Taskmaster will be considered for spawn in 15 minutes.");
+                    return;
+                }
+
+                if (GameLoop.GameLoopTime - _allPrimariesActiveTimestamp < RESPAWN_DELAY_MS)
+                {
+                    // Still waiting for the 15-minute delay.
+                    return;
+                }
+                log.Info("15 minute delay has passed. Checking keep ownership to spawn Taskmaster.");
+            }
+            
+            // Conditions are met to check for keep ownership and potentially spawn/move the taskmaster.
+            var realmKeepCounts = new Dictionary<eRealm, int> { { eRealm.Albion, 0 }, { eRealm.Midgard, 0 }, { eRealm.Hibernia, 0 } };
+
+            foreach (var keep in GameServer.KeepManager.GetAllKeeps())
+            {
+                if (keep.Realm != eRealm.None && keep.Realm <= eRealm.Hibernia && keep.CurrentZone is {IsOF: true})
+                {
+                    realmKeepCounts[keep.Realm]++;
+                }
+            }
+
+            int maxKeeps = realmKeepCounts.Values.Max();
+            Console.WriteLine($"keep check: {realmKeepCounts[eRealm.Albion]} Albion, {realmKeepCounts[eRealm.Midgard]} Midgard, {realmKeepCounts[eRealm.Hibernia]} Hibernia. Max: {maxKeeps}");
+            if (maxKeeps == 0)
+            {
+                if (IsTaskmasterActive)
+                {
+                    log.Info("No realm owns any keeps. Despawning Taskmaster.");
+                    DespawnTaskmaster();
+                }
+                return;
+            }
+
+            var realmsWithMaxKeeps = realmKeepCounts.Where(kvp => kvp.Value == maxKeeps).Select(kvp => kvp.Key).ToList();
+            eRealm targetRealm = realmsWithMaxKeeps.Count == 1 ? realmsWithMaxKeeps.First() : realmsWithMaxKeeps[Util.Random(realmsWithMaxKeeps.Count)];
+
+
+            Console.WriteLine($"Active check : {IsTaskmasterActive}, Active Taskmaster: {ActiveTaskmasterBt?.Name ?? "None"}");
+
+            if (IsTaskmasterActive && ActiveTaskmasterBt != null && ActiveTaskmasterBt.Realm == targetRealm) return;
+            
+            DespawnTaskmaster();
+            SpawnTaskmaster(targetRealm);
+        }
+
+        private static void SpawnTaskmaster(eRealm realm)
+        {
+            if (IsTaskmasterActive) return;
+
+            int x = 0, y = 0, z = 0;
+            ushort regionId = 0;
+            ushort heading = 0;
+            string name = "Taskmaster";
+
+            switch (realm)
+            {
+                case eRealm.Albion: // Hadrian's Wall
+                    x = 629838; y = 341781; z = 4189; regionId = 239; heading = 1443;
+                    break;
+                case eRealm.Midgard: // Odin's Gate
+                    x = 643190; y = 599576; z = 6609; regionId = 240; heading = 3486;
+                    break;
+                case eRealm.Hibernia: // Emain Macha
+                    x = 440335; y = 337724; z = 3960; regionId = 241; heading = 334;
+                    break;
+            }
+
+            if (regionId == 0) return;
+
+            var taskmaster = new Taskmaster_BT
+            {
+                X = x, Y = y, Z = z,
+                CurrentRegionID = regionId,
+                Realm = realm,
+                Name = name,
+                Heading = heading,
+                GuildName = (realm == eRealm._FirstPlayerRealm) ? "Albion Expeditionary Force" : (realm == eRealm._LastPlayerRealm) ? "Hibernia Expeditionary Force" : $"{realm} Expeditionary Force",
+                Level = 50
+            };
+            taskmaster.AddToWorld();
+            
+            ActiveTaskmasterBt = taskmaster;
+            IsTaskmasterActive = true;
+            log.Info($"Taskmaster spawned for {realm} in region {regionId}.");
+        }
+
+        private static void DespawnTaskmaster()
+        {
+            if (ActiveTaskmasterBt != null)
+            {
+                ActiveTaskmasterBt.Delete();
+                ActiveTaskmasterBt = null;
+            }
+            IsTaskmasterActive = false;
+            CancelAllTasks("The Taskmaster has departed. Your task has been cancelled.");
+            log.Info("Taskmaster has been despawned.");
+        }
+
+        public static void CreatePlayerTask(BTPlayer player)
+        {
+            if (!IsTaskmasterActive) return;
+            if (_playerTasks.ContainsKey(player.Name)) return;
+
+            TaskGroupSize groupSize = GetGroupSize(player);
+            PlayerTask newTask = new PlayerTask(player, ActiveTaskmasterBt.Realm, groupSize);
+            _playerTasks[player.Name] = newTask;
+            player.Out.SendMessage($"A new task has been assigned. You must earn {PlayerTask.MaxPoints} points.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+        }
+
+        public static PlayerTask GetPlayerTask(GamePlayer player)
+        {
+            _playerTasks.TryGetValue(player.Name, out var task);
+            return task;
+        }
+
+        public static void CompletePlayerTask(BTPlayer player, Taskmaster_BT npc)
+        {
+             if (!_playerTasks.TryGetValue(player.Name, out var task) || !task.IsCompleted) return;
+
+            // Main reward: 200% of a full participation reward
+            long awardXP = (long)Math.Round((player.ExperienceForNextLevel - player.ExperienceForCurrentLevel) * 0.05 * (1 - player.Level/100.0) * 2.0);
+            long awardRP = ServerProperties.Properties.FRONTIER_PARTICIPATION_RP_REWARD * 2;
+            
+            if(awardXP > 0) player.GainExperience(eXPSource.Task, awardXP, false);
+            if(awardRP > 0) player.GainRealmPoints(awardRP, false);
+
+            player.Out.SendMessage($"For completing your task, you are awarded with bonus experience and {awardRP} Realm Points!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            
+            // Passive reward for other players
+            var playerGroup = player.Group;
+            foreach (var completedPlayerName in _completedTaskPlayers)
+            {
+                var otherPlayer = WorldMgr.GetObjectsByName(completedPlayerName, typeof(GamePlayer)).FirstOrDefault() as GamePlayer;
+                if (otherPlayer is not BTPlayer btPlayer) continue;
+                
+                if(btPlayer == null || !btPlayer.Client.IsPlaying || btPlayer.Realm != player.Realm) continue;
+                
+                // Not in the same group
+                if(playerGroup != null && playerGroup.IsInTheGroup(otherPlayer)) continue;
+
+                if (btPlayer.FrontierParticipant != null)
+                {
+                    int contributionGained = 25;
+                    btPlayer.FrontierParticipant.TotalEffort = Math.Min(100, btPlayer.FrontierParticipant.TotalEffort + contributionGained);
+                    btPlayer.Out.SendMessage($"Your realm's continued efforts have granted you {contributionGained} contribution points.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                }
+            }
+
+            // Add current player to the list of completed players
+            if (!_completedTaskPlayers.Contains(player.Name))
+                _completedTaskPlayers.Add(player.Name);
+
+            // Remove the task
+            _playerTasks.Remove(player.Name);
+        }
+        
+        public static void CancelPlayerTask(BTPlayer player)
+        {
+            if (_playerTasks.Remove(player.Name))
+            {
+                player.Out.SendMessage("Your current task has been cancelled.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
+        }
+        
+        private static void CancelAllTasks(string message)
+        {
+            foreach(var task in _playerTasks.Values)
+            {
+                if (task.Player != null && task.Player.Client.IsPlaying)
+                {
+                    (task.Player as BTPlayer)?.Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                }
+            }
+            _playerTasks.Clear();
+        }
+
+        public static void HandlePlayerKilled(GamePlayer killer, GamePlayer victim)
+        {
+            if (killer == null || victim == null || !IsTaskmasterActive || killer.Realm == victim.Realm || killer.CurrentRegionID != ActiveTaskmasterBt.CurrentRegionID) return;
+            
+            var playersToCredit = killer.Group != null ? killer.Group.GetPlayersInTheGroup() : new List<GamePlayer> { killer };
+            
+            foreach(var p in playersToCredit)
+            {
+                 if (_playerTasks.TryGetValue(p.Name, out var task) && !task.IsCompleted)
+                 {
+                    int killerGroupSize = killer.Group?.MemberCount ?? 1;
+                    int victimGroupSize = victim.Group?.MemberCount ?? 1;
+                    if(killerGroupSize > victimGroupSize) continue;
+                    AwardPointsForAction(p as BTPlayer, task, "Player");
+                 }
+            }
+        }
+
+        public static void HandleNpcKilled(GamePlayer killer, GameNPC npc)
+        {
+            if (killer == null || npc == null || !IsTaskmasterActive || killer.CurrentRegionID != ActiveTaskmasterBt.CurrentRegionID) return;
+            
+            var playersToCredit = killer.Group != null ? killer.Group.GetPlayersInTheGroup() : new List<GamePlayer> { killer };
+
+            foreach(var p in playersToCredit)
+            {
+                 if (_playerTasks.TryGetValue(p.Name, out var task) && !task.IsCompleted)
+                 {
+                    string killType = "";
+                    if (npc is GuardLord) killType = "KeepLord";
+                    else if (npc is GameKeepGuard) killType = "Guard";
+                    else if(npc.IsNamed) killType = "Named";
+                    else killType = "Mob";
+                    
+                    if(!string.IsNullOrEmpty(killType))
+                        AwardPointsForAction(p as BTPlayer, task, killType, npc.Level);
+                 }
+            }
+        }
+        
+        private static void AwardPointsForAction(BTPlayer player, PlayerTask task, string type, int level = 0)
+        {
+            if (player == null || task.IsCompleted) return;
+
+            int points = 0;
+            string message = "";
+            bool useThreshold = false;
+
+            switch (task.GroupSizeAtTaskStart)
+            {
+                case TaskGroupSize.Solo:
+                    if (type == "Player") { points = 50; message = "You have defeated a worthy foe and earned {0}/{1} taskpoints!"; }
+                    else if (type == "Guard") { points = 50; message = "You have slain an enemy guard and earned {0}/{1} taskpoints!"; }
+                    else if (type == "Mob" && level >= 45) { useThreshold = true; }
+                    else if (type == "Named" && level >= 45 && level < 55) { points = 25; message = "You have slain a mighty beast and earned {0}/{1} taskpoints!"; }
+                    else if (type == "Named" && level >= 55 && level < 60) { points = 50; message = "You have slain a mighty beast and earned {0}/{1} taskpoints!"; }
+                    else if (type == "Named" && level >= 60) { points = 100; message = "You have slain a mighty beast and earned {0}/{1} taskpoints!"; }
+                    else if (type == "KeepLord") { points = 100; message = "You have conquered the keep, return to the taskmaster to collect your reward!"; }
+                    break;
+                case TaskGroupSize.Small:
+                    if (type == "Player") { points = 50; message = "You have defeated a worthy foe and earned {0}/{1} taskpoints!"; }
+                    else if (type == "Guard") { points = 25; message = "You have slain an enemy guard and earned {0}/{1} taskpoints!"; }
+                    else if (type == "Mob" && level >= 50) { useThreshold = true; }
+                    else if (type == "Named" && level >= 55 && level < 60) { points = 25; message = "You have slain a mighty beast and earned {0}/{1} taskpoints!"; }
+                    else if (type == "Named" && level >= 60) { points = 50; message = "You have slain a mighty beast and earned {0}/{1} taskpoints!"; }
+                    else if (type == "KeepLord") { points = 100; message = "You have conquered the keep, return to the taskmaster to collect your reward!"; }
+                    break;
+                case TaskGroupSize.Medium:
+                    if (type == "Player") { points = 50; message = "You have defeated a worthy foe and earned {0}/{1} taskpoints!"; }
+                    else if (type == "Guard") { points = 10; message = "You have slain an enemy guard and earned {0}/{1} taskpoints!"; }
+                    else if (type == "Mob" && level >= 55) { useThreshold = true; }
+                    else if (type == "Named" && level >= 60) { points = 25; message = "You have slain a mighty beast and earned {0}/{1} taskpoints!"; }
+                    else if (type == "KeepLord") { points = 100; message = "You have conquered the keep, return to the taskmaster to collect your reward!"; }
+                    break;
+                case TaskGroupSize.Large:
+                    if (type == "Player") { points = 50; message = "You have defeated a worthy foe and earned {0}/{1} taskpoints!"; }
+                    else if (type == "Guard") { points = 5; message = "You have slain an enemy guard and earned {0}/{1} taskpoints!"; }
+                    else if (type == "Mob" && level >= 55) { useThreshold = true; }
+                    else if (type == "KeepLord") { points = 100; message = "You have conquered the keep, return to the taskmaster to collect your reward!"; }
+                    break;
+            }
+
+            if (useThreshold) HandleThresholdKill(player, task);
+            else if (points > 0) task.AddPoints(points, message);
+        }
+
+        private static void HandleThresholdKill(BTPlayer player, PlayerTask task)
+        {
+            TaskKillType killType;
+            int threshold;
+            int points = 50;
+            string message = "You have fulfilled a part of your task and earned {0}/{1} taskpoints!";
+
+            switch (task.GroupSizeAtTaskStart)
+            {
+                case TaskGroupSize.Solo: killType = TaskKillType.Mob45Solo; threshold = 25; break;
+                case TaskGroupSize.Small: killType = TaskKillType.Mob50Small; threshold = 50; break;
+                case TaskGroupSize.Medium: killType = TaskKillType.Mob55Medium; threshold = 75; break;
+                case TaskGroupSize.Large: killType = TaskKillType.Mob55Large; threshold = 100; break;
+                default: return;
+            }
+            task.IncrementKillCount(killType, threshold, points, message);
+        }
+
+        public static TaskGroupSize GetGroupSize(GamePlayer player)
+        {
+            int count = player.Group?.MemberCount ?? 1;
+            if (count == 1) return TaskGroupSize.Solo;
+            if (count <= 3) return TaskGroupSize.Small;
+            if (count <= 5) return TaskGroupSize.Medium;
+            return TaskGroupSize.Large;
+        }
+    }
+}
