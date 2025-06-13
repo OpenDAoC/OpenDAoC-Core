@@ -44,9 +44,6 @@ anyhow = "1.0"
 log = "0.4"
 tauri-plugin-log = "2"
 
-[patch.crates-io]
-hostfxr-sys = "0.12"
-
 [features]
 # this feature is used for production builds or when `devPath` points to the filesystem
 # DO NOT REMOVE!!
