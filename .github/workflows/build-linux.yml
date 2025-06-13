@@ -35,8 +35,8 @@ jobs:
         with:
           dotnet-version: '8.0.x'
 
-      - name: Install Rust stable
-        uses: dtolnay/rust-toolchain@stable
+      - name: Install Rust 1.86
+        uses: dtolnay/rust-toolchain@1.86
 
       - name: Install Linux dependencies
         run: |
