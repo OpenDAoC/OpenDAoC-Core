@@ -18,11 +18,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Content Include="../../../TauriDotNetBridge/bin/$(Configuration)/net8.0/TauriDotNetBridge.runtimeconfig.json" Pack="false" CopyToOutputDirectory="PreserveNewest" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <ProjectReference Include="../../../TauriDotNetBridge/TauriDotNetBridge.csproj" />
+    <PackageReference Include="TauriDotNetBridge" Version="2.2.0" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="8.0.1" />
   </ItemGroup>
 
