@@ -14,7 +14,7 @@ tauri-build = { version = "2.0.3", features = [] }
 
 [dependencies]
 tauri = { version = "2.1.1", features = [] }
-tauri-dotnet-bridge-host = "0.1.0"
+tauri-dotnet-bridge-host = "0.2.0"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 active-win-pos-rs = "0.8"
@@ -43,6 +43,10 @@ tauri-plugin-updater = "2"
 anyhow = "1.0"
 log = "0.4"
 tauri-plugin-log = "2"
+
+# Force a compatible version of hostfxr-sys to avoid proc-macro issues
+[patch.crates-io]
+hostfxr-sys = "0.9.0"
 
 [features]
 # this feature is used for production builds or when `devPath` points to the filesystem
