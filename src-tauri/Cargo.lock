@@ -5061,7 +5061,9 @@ dependencies = [
 
 [[package]]
 name = "tauri-dotnet-bridge-host"
-version = "0.8.0"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d907b0b900db190939e9d9bf9f4bf2a6771573ecc4cbdb96d557984602f50f9a"
 dependencies = [
  "lazy_static",
  "netcorehost",

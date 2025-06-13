@@ -44,9 +44,7 @@ anyhow = "1.0"
 log = "0.4"
 tauri-plugin-log = "2"
 
-# Force a compatible version of hostfxr-sys to avoid proc-macro issues
-[patch.crates-io]
-hostfxr-sys = "0.9.0"
+
 
 [features]
 # this feature is used for production builds or when `devPath` points to the filesystem
