@@ -11,7 +11,6 @@ dependencies = [
  "error-chain",
  "fs",
  "futures-util",
- "hostfxr-sys 0.12.0",
  "log",
  "pathdiff",
  "raw-window-handle 0.4.3",
@@ -1290,18 +1289,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "dlopen2"
-version = "0.8.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b54f373ccf864bf587a89e880fb7610f8d73f3045f13580948ccbcaff26febff"
-dependencies = [
- "dlopen2_derive",
- "libc",
- "once_cell",
- "winapi 0.3.9",
-]
-
-[[package]]
 name = "dlopen2_derive"
 version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2150,16 +2137,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "hostfxr-sys"
-version = "0.12.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2d116fa54e808d6572c969818c2e36ec16eaa70ccd772955ef0f08a1ab8e5dc0"
-dependencies = [
- "coreclr-hosting-shared",
- "dlopen2 0.8.0",
-]
-
-[[package]]
 name = "html5ever"
 version = "0.26.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2974,7 +2951,7 @@ dependencies = [
  "destruct-drop",
  "enum-map",
  "ffi-opaque",
- "hostfxr-sys 0.10.0",
+ "hostfxr-sys",
  "nethost-sys",
  "num_enum",
  "once_cell",
