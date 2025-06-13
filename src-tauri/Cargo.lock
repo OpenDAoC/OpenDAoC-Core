@@ -11,6 +11,7 @@ dependencies = [
  "error-chain",
  "fs",
  "futures-util",
+ "hostfxr-sys 0.12.0",
  "log",
  "pathdiff",
  "raw-window-handle 0.4.3",
@@ -1289,6 +1290,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "dlopen2"
+version = "0.8.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b54f373ccf864bf587a89e880fb7610f8d73f3045f13580948ccbcaff26febff"
+dependencies = [
+ "dlopen2_derive",
+ "libc",
+ "once_cell",
+ "winapi 0.3.9",
+]
+
+[[package]]
 name = "dlopen2_derive"
 version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2137,6 +2150,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "hostfxr-sys"
+version = "0.12.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2d116fa54e808d6572c969818c2e36ec16eaa70ccd772955ef0f08a1ab8e5dc0"
+dependencies = [
+ "coreclr-hosting-shared",
+ "dlopen2 0.8.0",
+]
+
+[[package]]
 name = "html5ever"
 version = "0.26.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2951,7 +2974,7 @@ dependencies = [
  "destruct-drop",
  "enum-map",
  "ffi-opaque",
- "hostfxr-sys",
+ "hostfxr-sys 0.10.0",
  "nethost-sys",
  "num_enum",
  "once_cell",
@@ -5061,9 +5084,9 @@ dependencies = [
 
 [[package]]
 name = "tauri-dotnet-bridge-host"
-version = "0.2.0"
+version = "0.8.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d907b0b900db190939e9d9bf9f4bf2a6771573ecc4cbdb96d557984602f50f9a"
+checksum = "c5103c16a3896c7d5c6e06e6d917080c0be9efedd8a89e9fc5d51ae595a4a048"
 dependencies = [
  "lazy_static",
  "netcorehost",
