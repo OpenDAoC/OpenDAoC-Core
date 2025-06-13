@@ -11,8 +11,33 @@ class BTWindow {
 
 }
 let openWindows: BTWindow[] = [];
+
+// Set up main window close handler to close all child windows
+let isMainWindowCloseHandlerSet = false;
+const setupMainWindowCloseHandler = async () => {
+    if (isMainWindowCloseHandlerSet) return;
+    
+    const mainWindow = getCurrentWindow();
+    await mainWindow.onCloseRequested(async () => {
+        console.log("Main window close requested, closing all child windows");
+        // Close all open child windows
+        for (const window of openWindows) {
+            try {
+                await window.webViewWindow.close();
+            } catch (error) {
+                console.error(`Failed to close window ${window.windowName}:`, error);
+            }
+        }
+        openWindows = [];
+    });
+    
+    isMainWindowCloseHandlerSet = true;
+};
 export const openWindow = async (dto: Dto) => {
     console.log("openWindows trying to open " + dto.WindowName, openWindows);
+    
+    // Ensure main window close handler is set up
+    await setupMainWindowCloseHandler();
     let url = "/btui/auctionhouse";
     let width = 470;
     let height = 785;
@@ -124,9 +149,6 @@ export const openWindow = async (dto: Dto) => {
         }
 
 
-        // Get the main window as parent
-        const mainWindow = getCurrentWindow();
-        
         const d = new WebviewWindow(url, {
             url: `${url}?windowScale=${windowScale}`,
             "title": `BTUI - ${dto.WindowName}`,
@@ -142,7 +164,6 @@ export const openWindow = async (dto: Dto) => {
             shadow: false,
             x: pos.x,
             y: pos.y,
-            parent: mainWindow, // This establishes the parent-child relationship
         })
         openWindows.push({
             webViewWindow: d,

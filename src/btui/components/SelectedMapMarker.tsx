@@ -1,9 +1,25 @@
-
 import {  EntityInfluence } from "../api/player";
 import { MapMarker,  } from "../../models/Quest";
 import { MapMarkerType } from "./MapMarker";
 
- 
+/*
+interface ReputationTier {
+    name: string;
+    tier: number;
+    minInfluence: number;
+    requiresLoyalty: boolean;
+    colorClass: string;
+}8*/
+/*
+const REPUTATION_TIERS: ReputationTier[] = [
+    { name: "LordProtector", tier: 5, minInfluence: 250, requiresLoyalty: true, colorClass: "text-purple-300" },
+    { name: "Noble", tier: 4, minInfluence: 200, requiresLoyalty: true, colorClass: "text-purple-400" },
+    { name: "Patron", tier: 3, minInfluence: 150, requiresLoyalty: false, colorClass: "text-blue-400" },
+    { name: "Steward", tier: 2, minInfluence: 100, requiresLoyalty: false, colorClass: "text-green-400" },
+    { name: "Adventurer", tier: 1, minInfluence: 50, requiresLoyalty: false, colorClass: "text-yellow-400" },
+    { name: "Stranger", tier: 0, minInfluence: 0, requiresLoyalty: false, colorClass: "text-gray-300" },
+    { name: "Outlaw", tier: -1, minInfluence: -Infinity, requiresLoyalty: false, colorClass: "text-red-400" },
+];*/
 
 interface Props {
     mapMarker?: MapMarker; 

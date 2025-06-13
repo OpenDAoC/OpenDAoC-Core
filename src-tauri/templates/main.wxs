@@ -48,7 +48,7 @@
         <Shortcut Id="ApplicationStartMenuShortcut"
                   Name="{{product_name}}"
                   Description="{{product_name}}"
-                  Target="[#{{app_exe_name}}]"
+                  Target="[#BlackthornLauncher.exe]"
                   WorkingDirectory="APPLICATIONFOLDER"
                   Directory="ApplicationProgramsFolder" />
         <RemoveFolder Id="ApplicationProgramsFolder" On="uninstall" />

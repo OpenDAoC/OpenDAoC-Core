@@ -48,20 +48,20 @@ function GameMap() {
       name: "Albion",
       id: 1,
       zones: [
-        { name: "Avalon Marsh", id: 9, realm: 1, hasMapFile: true, color: "daoc-green" },
-        { name: "Black Mtns. North", id: 3, realm: 1, hasMapFile: true, color: "daoc-green" },
-        { name: "Black Mtns. South", id: 2, realm: 1, hasMapFile: true, color: "daoc-green" },
-        { name: "Camelot Hills", id: 0, realm: 1, hasMapFile: true, color: "daoc-green" },
-        { name: "Campacorentin Forest", id: 8, realm: 1, hasMapFile: true, color: "daoc-green" },
-        { name: "Cornwall", id: 6, realm: 1, hasMapFile: true, color: "daoc-green" },
-        { name: "Dartmoor", id: 4, realm: 1, hasMapFile: true, color: "daoc-green" },
-        { name: "Forest Sauvage", id: 11, realm: 1, hasMapFile: true, color: "daoc-green" },
-        { name: "Hadrian's Wall", id: 15, realm: 1, hasMapFile: true, color: "daoc-green" },
-        { name: "Llyn Barfog", id: 7, realm: 1, hasMapFile: true, color: "daoc-green" },
-        { name: "Lyonesse", id: 10, realm: 1, hasMapFile: true, color: "daoc-green" },
-        { name: "Pennine Mountains", id: 14, realm: 1, hasMapFile: true, color: "daoc-green" },
-        { name: "Salisbury Plains", id: 1, realm: 1, hasMapFile: true, color: "daoc-green" },
-        { name: "Snowdonia", id: 12, realm: 1, hasMapFile: true, color: "daoc-green" },
+        { name: "Avalon Marsh", regionId: 239, id: 9, realm: 1, hasMapFile: true, color: "daoc-green" },
+        { name: "Black Mtns. North", regionId: 239, id: 3, realm: 1, hasMapFile: true, color: "daoc-green" },
+        { name: "Black Mtns. South", regionId: 239, id: 2, realm: 1, hasMapFile: true, color: "daoc-green" },
+        { name: "Camelot Hills", regionId: 239, id: 0, realm: 1, hasMapFile: true, color: "daoc-green" },
+        { name: "Campacorentin Forest", regionId: 239, id: 8, realm: 1, hasMapFile: true, color: "daoc-green" },
+        { name: "Cornwall", regionId: 239, id: 6, realm: 1, hasMapFile: true, color: "daoc-green" },
+        { name: "Dartmoor", regionId: 239, id: 4, realm: 1, hasMapFile: true, color: "daoc-green" },
+        { name: "Forest Sauvage", regionId: 239, id: 11, realm: 1, hasMapFile: true, color: "daoc-green" },
+        { name: "Hadrian's Wall", regionId: 239, id: 15, realm: 1, hasMapFile: true, color: "daoc-green" },
+        { name: "Llyn Barfog", regionId: 239, id: 7, realm: 1, hasMapFile: true, color: "daoc-green" },
+        { name: "Lyonesse", regionId: 239, id: 10, realm: 1, hasMapFile: true, color: "daoc-green" },
+        { name: "Pennine Mountains", regionId: 239, id: 14, realm: 1, hasMapFile: true, color: "daoc-green" },
+        { name: "Salisbury Plains", regionId: 239, id: 1, realm: 1, hasMapFile: true, color: "daoc-green" },
+        { name: "Snowdonia", regionId: 239, id: 12, realm: 1, hasMapFile: true, color: "daoc-green" },
       ]
     });
 
@@ -70,21 +70,21 @@ function GameMap() {
       name: "Midgard",
       id: 2,
       zones: [
-        { name: "East Svealand", id: 101, realm: 2, hasMapFile: true, color: "daoc-blue" },
-        { name: "Gotar", id: 103, realm: 2, hasMapFile: true, color: "daoc-blue" },
-        { name: "Jamtland Mountains", id: 113, realm: 2, hasMapFile: true, color: "daoc-blue" },
-        { name: "Jordheim", id: 120, realm: 2, hasMapFile: true, color: "daoc-blue" },
-        { name: "Malmohus", id: 116, realm: 2, hasMapFile: true, color: "daoc-blue" },
-        { name: "Muspelheim", id: 104, realm: 2, hasMapFile: true, color: "daoc-blue" },
-        { name: "Myrkwood Forest", id: 105, realm: 2, hasMapFile: true, color: "daoc-blue" },
-        { name: "Odin's Gate", id: 115, realm: 2, hasMapFile: true, color: "daoc-blue" },
-        { name: "Raumarik", id: 108, realm: 2, hasMapFile: true, color: "daoc-blue" },
-        { name: "Skona Ravine", id: 106, realm: 2, hasMapFile: true, color: "daoc-blue" },
-        { name: "Uppland", id: 111, realm: 2, hasMapFile: true, color: "daoc-blue" },
-        { name: "Vale of Mularn", id: 100, realm: 2, hasMapFile: true, color: "daoc-blue" },
-        { name: "Vanern Swamp", id: 107, realm: 2, hasMapFile: true, color: "daoc-blue" },
-        { name: "West Svealand", id: 102, realm: 2, hasMapFile: true, color: "daoc-blue" },
-        { name: "Yggdra Forest", id: 112, realm: 2, hasMapFile: true, color: "daoc-blue" },
+        { name: "East Svealand", regionId: 240, id: 101, realm: 2, hasMapFile: true, color: "daoc-blue" },
+        { name: "Gotar", regionId: 240, id: 103, realm: 2, hasMapFile: true, color: "daoc-blue" },
+        { name: "Jamtland Mountains", regionId: 240, id: 113, realm: 2, hasMapFile: true, color: "daoc-blue" },
+        { name: "Jordheim", regionId: 240, id: 120, realm: 2, hasMapFile: true, color: "daoc-blue" },
+        { name: "Malmohus", regionId: 240, id: 116, realm: 2, hasMapFile: true, color: "daoc-blue" },
+        { name: "Muspelheim", regionId: 240, id: 104, realm: 2, hasMapFile: true, color: "daoc-blue" },
+        { name: "Myrkwood Forest", regionId: 240, id: 105, realm: 2, hasMapFile: true, color: "daoc-blue" },
+        { name: "Odin's Gate", regionId: 240, id: 115, realm: 2, hasMapFile: true, color: "daoc-blue" },
+        { name: "Raumarik", regionId: 240, id: 108, realm: 2, hasMapFile: true, color: "daoc-blue" },
+        { name: "Skona Ravine", regionId: 240, id: 106, realm: 2, hasMapFile: true, color: "daoc-blue" },
+        { name: "Uppland", regionId: 240, id: 111, realm: 2, hasMapFile: true, color: "daoc-blue" },
+        { name: "Vale of Mularn", regionId: 240, id: 100, realm: 2, hasMapFile: true, color: "daoc-blue" },
+        { name: "Vanern Swamp", regionId: 240, id: 107, realm: 2, hasMapFile: true, color: "daoc-blue" },
+        { name: "West Svealand", regionId: 240, id: 102, realm: 2, hasMapFile: true, color: "daoc-blue" },
+        { name: "Yggdra Forest", regionId: 240, id: 112, realm: 2, hasMapFile: true, color: "daoc-blue" },
       ]
     });
 
@@ -93,20 +93,20 @@ function GameMap() {
       name: "Hibernia",
       id: 3,
       zones: [
-        { name: "Bog of Cullen", id: 205, realm: 3, hasMapFile: true, color: "daoc-red" },
-        { name: "Breifine", id: 212, realm: 3, hasMapFile: true, color: "daoc-red" },
-        { name: "Cliffs of Moher", id: 203, realm: 3, hasMapFile: true, color: "daoc-red" },
-        { name: "Connacht", id: 207, realm: 3, hasMapFile: true, color: "daoc-red" },
-        { name: "Cruachan Gorge", id: 211, realm: 3, hasMapFile: true, color: "daoc-red" },
-        { name: "Cursed Forest", id: 208, realm: 3, hasMapFile: true, color: "daoc-red" },
-        { name: "Emain Macha", id: 214, realm: 3, hasMapFile: true, color: "daoc-red" },
-        { name: "Lough Derg", id: 200, realm: 3, hasMapFile: true, color: "daoc-red" },
-        { name: "Lough Gur", id: 204, realm: 3, hasMapFile: true, color: "daoc-red" },
-        { name: "Mount Collory", id: 210, realm: 3, hasMapFile: true, color: "daoc-red" },
-        { name: "Shannon Estuary", id: 202, realm: 3, hasMapFile: true, color: "daoc-red" },
-        { name: "Sheeroe Hills", id: 216, realm: 3, hasMapFile: true, color: "daoc-red" },
-        { name: "Silvermine Mts.", id: 201, realm: 3, hasMapFile: true, color: "daoc-red" },
-        { name: "Valley of Bri Leith", id: 206, realm: 3, hasMapFile: true, color: "daoc-red" },
+        { name: "Bog of Cullen", regionId: 241, id: 205, realm: 3, hasMapFile: true, color: "daoc-red" },
+        { name: "Breifine", regionId: 241, id: 212, realm: 3, hasMapFile: true, color: "daoc-red" },
+        { name: "Cliffs of Moher", regionId: 241, id: 203, realm: 3, hasMapFile: true, color: "daoc-red" },
+        { name: "Connacht", regionId: 241, id: 207, realm: 3, hasMapFile: true, color: "daoc-red" },
+        { name: "Cruachan Gorge", regionId: 241, id: 211, realm: 3, hasMapFile: true, color: "daoc-red" },
+        { name: "Cursed Forest", regionId: 241, id: 208, realm: 3, hasMapFile: true, color: "daoc-red" },
+        { name: "Emain Macha", regionId: 241, id: 214, realm: 3, hasMapFile: true, color: "daoc-red" },
+        { name: "Lough Derg", regionId: 241, id: 200, realm: 3, hasMapFile: true, color: "daoc-red" },
+        { name: "Lough Gur", regionId: 241, id: 204, realm: 3, hasMapFile: true, color: "daoc-red" },
+        { name: "Mount Collory", regionId: 241, id: 210, realm: 3, hasMapFile: true, color: "daoc-red" },
+        { name: "Shannon Estuary", regionId: 241, id: 202, realm: 3, hasMapFile: true, color: "daoc-red" },
+        { name: "Sheeroe Hills", regionId: 241, id: 216, realm: 3, hasMapFile: true, color: "daoc-red" },
+        { name: "Silvermine Mts.", regionId: 241, id: 201, realm: 3, hasMapFile: true, color: "daoc-red" },
+        { name: "Valley of Bri Leith", regionId: 241, id: 206, realm: 3, hasMapFile: true, color: "daoc-red" },
       ]
     });
 
@@ -164,7 +164,7 @@ function GameMap() {
   // Handle mouse wheel for zooming
   const handleWheel = (e: React.WheelEvent) => {
     e.preventDefault();
-    
+
     // If wheel is scrolled up (negative deltaY), zoom in to single zone view
     // If wheel is scrolled down (positive deltaY), zoom out to all zones view
     if (e.deltaY > 0) {
@@ -182,20 +182,20 @@ function GameMap() {
   const getZonePosition = (_zone: MapZone, index: number): { top: number, left: number } => {
     // This is a simplified positioning algorithm
     // In a real implementation, you would want to position zones based on their actual geographical relation
-    
+
     // For this example, we'll arrange zones in a grid pattern
     const zonesPerRow = 4;
     const row = Math.floor(index / zonesPerRow);
     const col = index % zonesPerRow;
-    
+
     // Base position for the grid
     const baseLeft = 50;
     const baseTop = 50;
-    
+
     // Size of each zone in the grid
     const zoneWidth = 150;
     const zoneHeight = 150;
-    
+
     // Calculate position with some overlap
     return {
       left: baseLeft + (col * (zoneWidth * 0.8)),
@@ -211,7 +211,7 @@ function GameMap() {
         const position = getZonePosition(zone, index);
         const isSelected = selectedZone?.id === zone.id;
         const isHovered = hoveredZone?.id === zone.id;
-        
+
         return (
           <div
             key={zone.id}
@@ -248,7 +248,7 @@ function GameMap() {
     } else {
       // Render only the selected zone
       if (!selectedZone) return null;
-      
+
       return (
         <div
           className="absolute"
@@ -268,15 +268,15 @@ function GameMap() {
             alt={selectedZone.name}
             className="w-full h-full object-cover"
           />
-          
+
           {/* Render map markers for the selected zone */}
           {mapMarkers
             .filter(marker => marker.zoneId === selectedZone.id)
             .map(marker => (
-              <UIMapMarker 
-                key={marker.id} 
-                marker={marker} 
-                setSelectedMarker={() => {}} 
+              <UIMapMarker
+                key={marker.id}
+                marker={marker}
+                setSelectedMarker={() => { }}
               />
             ))}
         </div>
@@ -285,10 +285,10 @@ function GameMap() {
   };
 
   return (
-    <BTUIWindow 
-      width={SIZE.Width} 
-      height={SIZE.Height} 
-      type={WindowType.Journal} 
+    <BTUIWindow
+      width={SIZE.Width}
+      height={SIZE.Height}
+      type={WindowType.Journal}
       containerClassName={`bg_152p w-[${SIZE.Width}px] h-[${SIZE.Height}px] w-[1000px] h-[657px]`}
     >
       <div id="mainBTUI">
@@ -325,8 +325,8 @@ function GameMap() {
                       <div className="px-1 py-1 text-white">
                         {regions.map((region) => (
                           <Menu.Item key={region.name}>
-                            {({}) => (
-                              <button 
+                            {({ }) => (
+                              <button
                                 className="w-full mb-2 text-xs text-left hover:text-yellow-500"
                                 onClick={() => {
                                   // Switch to the selected region
@@ -347,16 +347,16 @@ function GameMap() {
                 </Menu>
               </div>
 
-              <div 
+              <div
                 ref={mapContainerRef}
                 className="w-full h-[588px] bg-black relative overflow-hidden"
 
                 // No mouse event handlers for dragging
                 onWheel={handleWheel}
               >
-                <div 
+                <div
                   className="absolute transition-transform duration-100"
-                  style={{ 
+                  style={{
                     transform: `translate(${mapPosition.x}px, ${mapPosition.y}px)`,
                     transformOrigin: '0 0'
                   }}
@@ -368,7 +368,7 @@ function GameMap() {
                 <div className="absolute bottom-2 right-2 bg-black bg-opacity-70 p-2 rounded text-xs text-white">
                   <p>Click on a zone to select it</p>
                   <p>Use mousewheel to zoom in/out</p>
-                  <button 
+                  <button
                     onClick={toggleZoneView}
                     className="mt-2 px-2 py-1 bg-gray-700 hover:bg-gray-600 rounded text-white"
                   >

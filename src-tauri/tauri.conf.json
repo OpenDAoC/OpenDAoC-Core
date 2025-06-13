@@ -41,14 +41,7 @@
     "windows": {
       "allowDowngrades": false,
       "wix": {
-        "language": "en-US",
-        "template": "templates/main.wxs",
-        "fragmentPaths": [],
-        "componentGroupRefs": [],
-        "componentRefs": [],
-        "featureGroupRefs": [],
-        "featureRefs": [],
-        "mergeRefs": []
+        "language": "en-US"
       }
     }
   },
