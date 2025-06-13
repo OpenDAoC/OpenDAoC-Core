@@ -175,10 +175,6 @@ active window: ActiveWindow {
     */
 
 
-fn wrap_hwnd(hwnd: HWND) -> Option<HWND> {
-    return Some(hwnd);
-}
-
 #[tauri::command]
 fn get_token(state: State<AppState>) -> String {
     let token = state.token.lock().unwrap();
@@ -422,7 +418,6 @@ fn main() {
         .plugin(tauri_plugin_websocket::init())
         .invoke_handler(tauri::generate_handler![
             greet,
-            is_daoc_active,
             get_token,
             set_token,
             set_btwindow_has_focus,
