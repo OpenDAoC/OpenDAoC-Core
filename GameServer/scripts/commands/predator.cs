@@ -50,6 +50,14 @@ namespace DOL.GS.Scripts
             }
             else if (args[1] == "join")
             {
+                // Check if player is already queued or active in the predator system
+                if (PredatorService.IsPlayerQueued(client.Player) || PredatorService.PlayerIsActive(client.Player))
+                {
+                    client.Out.SendMessage("You are already part of the hunt! Use '/predator prey' to check your status.", eChatType.CT_Important,
+                        eChatLoc.CL_SystemWindow);
+                    return;
+                }
+
                 if (client.Player.Level < 50)
                 {
                     client.Out.SendMessage("You must be level 50 to join the hunt!", eChatType.CT_Important,
