@@ -77,31 +77,57 @@ namespace DOL.GS
 
                     if (lastBoundsCheck + boundsCheckInterval * 1000 <= currentTime)
                     {
-                        if (!IsPlayerValid(bounty.Predator) || IsPlayerOutOfBounds(bounty.Predator))
+                        // Check if player is invalid (offline, dead, etc.)
+                        if (!IsPlayerValid(bounty.Predator))
                         {
+                            log.Info($"[PREDATOR] Disqualifying player {bounty.Predator.Name} ({bounty.Predator.Realm}) - Player invalid (offline/dead/disconnected)");
+                            CleanupAndDisqualifyPlayer(bounty.Predator, "You have been removed from the hunt due to connection issues.");
+                            bountiesToRemove.Add(bounty);
+                            continue;
+                        }
+
+                        // Check if player is out of bounds
+                        if (IsPlayerOutOfBounds(bounty.Predator))
+                        {
+                            // Initialize tracking if this is the first time out of bounds
+                            if (!OutOfBoundsTracking.ContainsKey(bounty.Predator))
+                            {
+                                OutOfBoundsTracking[bounty.Predator] = currentTime;
+                                log.Info($"[PREDATOR] Player {bounty.Predator.Name} ({bounty.Predator.Realm}) went out of bounds in {bounty.Predator.CurrentZone?.Description ?? "Unknown Zone"}");
+                            }
+
                             TimeSpan timeLeft = TimeSpan.FromMilliseconds(
                                 Properties.PREDATOR_OUT_OF_BOUNDS_TIMEOUT * 1000 -
-                                (currentTime - OutOfBoundsTracking.GetValueOrDefault(bounty.Predator, currentTime))
+                                (currentTime - OutOfBoundsTracking[bounty.Predator])
                             );
 
                             if (timeLeft.TotalMilliseconds <= 0)
                             {
                                 // Time has expired, remove player and add to cooldown
+                                log.Info($"[PREDATOR] Disqualifying player {bounty.Predator.Name} ({bounty.Predator.Realm}) - Out of bounds timeout ({Properties.PREDATOR_OUT_OF_BOUNDS_TIMEOUT}s exceeded)");
+                                
                                 bounty.Predator.Out.SendMessage(
                                     "You have strayed from the hunting grounds for too long. Your connection to nature's primal forces fades.",
                                     eChatType.CT_Important,
                                     eChatLoc.CL_SystemWindow);
 
-                                PlayersOnCooldown[bounty.Predator] = currentTime;
-                                OutOfBoundsTracking.Remove(bounty.Predator);
-                                OutOfBoundsMessagingCooldowns.Remove(bounty.Predator);
+                                CleanupAndDisqualifyPlayer(bounty.Predator, null);
                                 bountiesToRemove.Add(bounty);
                             }
                             else if (OutOfBoundsMessagingCooldowns.GetValueOrDefault(bounty.Predator, 0) + outofBoundsMessageCooldown * 1000 <= currentTime)
                             {
-                                OutOfBoundsTracking[bounty.Predator] = OutOfBoundsTracking.GetValueOrDefault(bounty.Predator, currentTime);
                                 SendOutOfBoundsMessage(bounty.Predator, timeLeft);
                                 OutOfBoundsMessagingCooldowns[bounty.Predator] = currentTime;
+                            }
+                        }
+                        else
+                        {
+                            // Player is back in bounds, clear out of bounds tracking
+                            if (OutOfBoundsTracking.ContainsKey(bounty.Predator))
+                            {
+                                log.Info($"[PREDATOR] Player {bounty.Predator.Name} ({bounty.Predator.Realm}) returned to valid hunting grounds");
+                                OutOfBoundsTracking.Remove(bounty.Predator);
+                                OutOfBoundsMessagingCooldowns.Remove(bounty.Predator);
                             }
                         }
                     }
@@ -119,24 +145,44 @@ namespace DOL.GS
                 }
             }
 
-            foreach (var bounty in bountiesToRemove)
+            // Update bounds check timestamp after processing all bounties
+            if (lastBoundsCheck + boundsCheckInterval * 1000 <= currentTime)
             {
-                RemovePlayer(bounty.Predator);
+                lastBoundsCheck = currentTime;
             }
-        }
+
+                          foreach (var bounty in bountiesToRemove)
+              {
+                  RemovePlayer(bounty.Predator);
+              }
+          }
         
         public static void FullReset()
         {
-            //if anyone is currently hunting, put them back in the queue
+            log.Info($"[PREDATOR] Performing full reset - {_bounties.Count} active hunters, {_queuedPlayers.Count} queued players");
+            
+            //if anyone is currently hunting, put them back in the queue if they're still valid
             foreach (var active in _bounties)
             {
-                if(!_queuedPlayers.Contains(active.Predator))
+                if (IsPlayerValid(active.Predator) && !_queuedPlayers.Contains(active.Predator))
+                {
                     _queuedPlayers.Add(active.Predator);
+                }
+                else if (!IsPlayerValid(active.Predator))
+                {
+                    log.Info($"[PREDATOR] Not re-queueing invalid player {active.Predator?.Name ?? "Unknown"} during reset");
+                }
             }
 
             _bounties.Clear();
+            
+            // Clean up invalid players from queue
+            CleanupQueuedPlayers();
+            
             FillWaitingPlayers();
             MatchPlayers();
+            
+            log.Info($"[PREDATOR] Reset completed - {_bounties.Count} active hunters, {_queuedPlayers.Count} queued players");
         }
         
         public static void FillWaitingPlayers()
@@ -144,12 +190,26 @@ namespace DOL.GS
             if (_queuedPlayers.Count < 1)
                 return;
             
+            // First, clean up any invalid players from the queue
+            CleanupQueuedPlayers();
+            
+            if (_queuedPlayers.Count < 1)
+                return;
+                
             List<GamePlayer> playersToRemove = new List<GamePlayer>();
 
             foreach (var queuedPlayer in _queuedPlayers)
             {
-                if(GetBountyForPredator(queuedPlayer) == null)
+                // Double-check player is still valid before creating bounty
+                if (IsPlayerValid(queuedPlayer) && GetBountyForPredator(queuedPlayer) == null)
+                {
                     _bounties.Add(new PredatorBounty(queuedPlayer, null));
+                    log.Info($"[PREDATOR] Moved {queuedPlayer.Name} ({queuedPlayer.Realm}) from queue to active hunt");
+                }
+                else if (!IsPlayerValid(queuedPlayer))
+                {
+                    log.Info($"[PREDATOR] Skipping invalid queued player {queuedPlayer?.Name ?? "Unknown"}");
+                }
                 playersToRemove.Add(queuedPlayer);
             }
             
@@ -376,9 +436,11 @@ namespace DOL.GS
                                            + TimeSpan.FromMilliseconds(timeLeft).Seconds + "s" +
                                            " to recover before you may rejoin.", eChatType.CT_System,
                         eChatLoc.CL_SystemWindow);
+                    log.Info($"[PREDATOR] Player {player.Name} ({player.Realm}) tried to join but is on cooldown for {TimeSpan.FromMilliseconds(timeLeft).Minutes}m {TimeSpan.FromMilliseconds(timeLeft).Seconds}s");
                     return;
                 }
                 PlayersOnCooldown.Remove(player);
+                log.Info($"[PREDATOR] Player {player.Name} ({player.Realm}) cooldown expired, allowing rejoin");
             }
             
             if (!_queuedPlayers.Contains(player) && !PlayerIsActive(player))
@@ -386,18 +448,32 @@ namespace DOL.GS
                 _queuedPlayers.Add(player);
                 player.Out.SendMessage("You tune your senses to the pulse of nature. New prey is sure to arrive soon.", eChatType.CT_ScreenCenterSmaller_And_CT_System,
                     eChatLoc.CL_SystemWindow);
+                log.Info($"[PREDATOR] Player {player.Name} ({player.Realm}) joined the hunt queue from {player.CurrentZone?.Description ?? "Unknown Zone"}");
+            }
+            else if (PlayerIsActive(player))
+            {
+                log.Info($"[PREDATOR] Player {player.Name} ({player.Realm}) tried to join but is already active");
+            }
+            else if (_queuedPlayers.Contains(player))
+            {
+                log.Info($"[PREDATOR] Player {player.Name} ({player.Realm}) tried to join but is already queued");
             }
         }
 
         public static void RemovePlayer(GamePlayer player)
         {
-            _queuedPlayers.Remove(player);
+            if (player == null) return;
+            
+            bool wasQueued = _queuedPlayers.Remove(player);
+            bool wasActive = false;
             
             // Check if they're a predator in any bounty
             var predatorBounty = GetBountyForPredator(player);
             if (predatorBounty != null)
             {
                 _bounties.Remove(predatorBounty);
+                wasActive = true;
+                log.Info($"[PREDATOR] Removed {player.Name} ({player.Realm}) as active predator");
             }
     
             // Check if they're prey in any bounty
@@ -405,19 +481,73 @@ namespace DOL.GS
             foreach (var bounty in preyBounties)
             {
                 bounty.Prey = null; // Remove them as prey
+                wasActive = true;
+                log.Info($"[PREDATOR] Removed {player.Name} ({player.Realm}) as prey for {bounty.Predator.Name}");
+                
                 // Try to find a new prey for this predator
                 var bestPrey = FindBestPreyMatchFallback(bounty);
                 if (bestPrey != null)
                 {
                     bounty.Prey = bestPrey;
                     bounty.Predator.Out.SendMessage($"Your prey had fled the frontiers. Your sights turn instead to {bestPrey.Name} in {bestPrey.CurrentZone.Description}.", eChatType.CT_ScreenCenterSmaller_And_CT_System, eChatLoc.CL_SystemWindow);
+                    log.Info($"[PREDATOR] Reassigned {bounty.Predator.Name}'s target to {bestPrey.Name}");
                 }
+                else
+                {
+                    log.Info($"[PREDATOR] Could not find replacement prey for {bounty.Predator.Name}");
+                }
+            }
+            
+            // Clean up all tracking for this player
+            HunterMessagingCooldowns.Remove(player);
+            OutOfBoundsTracking.Remove(player);
+            OutOfBoundsMessagingCooldowns.Remove(player);
+            
+            if (wasQueued || wasActive)
+            {
+                log.Info($"[PREDATOR] Player {player.Name} ({player.Realm}) completely removed from predator system");
             }
         }
         
+        private static void CleanupAndDisqualifyPlayer(GamePlayer player, string customMessage)
+        {
+            // Add to cooldown to prevent immediate rejoin
+            PlayersOnCooldown[player] = GameLoop.GameLoopTime;
+            
+            // Clean up tracking dictionaries
+            OutOfBoundsTracking.Remove(player);
+            OutOfBoundsMessagingCooldowns.Remove(player);
+            HunterMessagingCooldowns.Remove(player);
+            
+            // Send custom message if provided
+            if (!string.IsNullOrEmpty(customMessage) && player.Client != null && player.Client.IsPlaying)
+            {
+                try
+                {
+                    player.Out.SendMessage(customMessage, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                }
+                catch (Exception ex)
+                {
+                    log.Warn($"[PREDATOR] Failed to send message to disqualified player {player.Name}: {ex.Message}");
+                }
+            }
+        }
+
+        private static void CleanupQueuedPlayers()
+        {
+            var invalidPlayers = _queuedPlayers.Where(p => !IsPlayerValid(p)).ToList();
+            foreach (var invalidPlayer in invalidPlayers)
+            {
+                _queuedPlayers.Remove(invalidPlayer);
+                log.Info($"[PREDATOR] Removed invalid player {invalidPlayer?.Name ?? "Unknown"} from queue");
+            }
+        }
+
         public static void DisqualifyPlayer(GamePlayer player)
         {
-            PlayersOnCooldown.Add(player, GameLoop.GameLoopTime);
+            log.Info($"[PREDATOR] Manually disqualifying player {player.Name} ({player.Realm}) - User abandoned hunt");
+            CleanupAndDisqualifyPlayer(player, null);
+            RemovePlayer(player);
         }
         
         public static bool PlayerIsActive(GamePlayer player)
