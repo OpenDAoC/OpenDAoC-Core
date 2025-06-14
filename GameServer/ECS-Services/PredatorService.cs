@@ -161,26 +161,205 @@ namespace DOL.GS
         
         public static void MatchPlayers()
         {
-            var bountiesNeedingPrey = GetBountiesNeedingPrey().OrderBy(_ => Guid.NewGuid()).ToList();
-            if (bountiesNeedingPrey.Count < 1)
-                return;
+            // Get all active predators grouped by realm
+            var predatorsByRealm = _bounties
+                .Where(b => IsPlayerValid(b.Predator))
+                .GroupBy(b => b.Predator.Realm)
+                .ToDictionary(g => g.Key, g => g.ToList());
 
-            foreach (var bounty in bountiesNeedingPrey)
+            if (predatorsByRealm.Count < 2)
             {
-                var bestPrey = FindBestPreyMatch(bounty);
-                if (bestPrey != null)
-                {
-                    bounty.Prey = bestPrey;
-                    _bounties.Remove(bounty);
-                    _bounties.Add(bounty);
+                // Need at least 2 realms to create cross-realm matches
+                return;
+            }
 
-                    // Notify the predator of their new prey
-                    bounty.Predator.Out.SendMessage(
-                        $"You catch the scent of {bounty.Prey.Name} on the wind, guiding you to {bounty.Prey.CurrentZone.Description}. Let the hunt begin!", 
+            // Create optimized cross-realm assignments
+            CreateOptimalCrossRealmChains(predatorsByRealm);
+        }
+
+        private static void CreateOptimalCrossRealmChains(Dictionary<eRealm, List<PredatorBounty>> predatorsByRealm)
+        {
+            var realms = predatorsByRealm.Keys.ToList();
+            
+            // Clear existing prey assignments to rebuild optimal chains
+            foreach (var bounty in _bounties)
+            {
+                bounty.Prey = null;
+            }
+
+            // Assign prey for each realm from the other two realms randomly
+            foreach (var currentRealm in realms)
+            {
+                var hunters = predatorsByRealm[currentRealm];
+                
+                // Get all potential prey from the other realms (not current realm)
+                var availablePrey = predatorsByRealm
+                    .Where(kvp => kvp.Key != currentRealm)
+                    .SelectMany(kvp => kvp.Value.Select(b => b.Predator))
+                    .Where(p => IsPlayerValid(p))
+                    .ToList();
+
+                if (!availablePrey.Any())
+                    continue;
+
+                // Randomize both hunters and available prey
+                hunters = hunters.OrderBy(_ => Guid.NewGuid()).ToList();
+                availablePrey = availablePrey.OrderBy(_ => Guid.NewGuid()).ToList();
+
+                // Assign prey to hunters from this realm
+                for (int i = 0; i < hunters.Count; i++)
+                {
+                    var hunter = hunters[i];
+                    
+                    // Try to find a suitable prey using weighted random selection
+                    var assignedPrey = SelectOptimalPreyRandomly(hunter, availablePrey);
+                    
+                    if (assignedPrey != null)
+                    {
+                        // Only assign if not creating a mutual hunt (A hunts B, B hunts A)
+                        if (!WouldCreateMutualHunt(hunter.Predator, assignedPrey))
+                        {
+                            hunter.Prey = assignedPrey;
+                            
+                            // Notify the predator of their new prey
+                            hunter.Predator.Out.SendMessage(
+                                $"You catch the scent of {hunter.Prey.Name} on the wind, guiding you to {hunter.Prey.CurrentZone.Description}. Let the hunt begin!", 
+                                eChatType.CT_ScreenCenterSmaller_And_CT_System, 
+                                eChatLoc.CL_SystemWindow);
+                        }
+                    }
+                }
+            }
+
+            // Second pass: assign remaining hunters using fallback logic
+            var unassignedHunters = _bounties.Where(b => b.Prey == null).ToList();
+            foreach (var hunter in unassignedHunters)
+            {
+                var fallbackPrey = FindBestPreyMatchFallback(hunter);
+                if (fallbackPrey != null)
+                {
+                    hunter.Prey = fallbackPrey;
+                    hunter.Predator.Out.SendMessage(
+                        $"You catch the scent of {hunter.Prey.Name} on the wind, guiding you to {hunter.Prey.CurrentZone.Description}. Let the hunt begin!", 
                         eChatType.CT_ScreenCenterSmaller_And_CT_System, 
                         eChatLoc.CL_SystemWindow);
                 }
             }
+        }
+
+        private static GamePlayer SelectOptimalPreyRandomly(PredatorBounty hunter, List<GamePlayer> availablePrey)
+        {
+            if (!availablePrey.Any())
+                return null;
+
+            // Score all potential prey and create weighted selection
+            var scoredPrey = availablePrey.Select(prey => new
+            {
+                Player = prey,
+                Score = CalculateBalancedPreyScore(hunter.Predator, prey)
+            })
+            .Where(x => x.Score > -999) // Filter out invalid players
+            .ToList();
+
+            if (!scoredPrey.Any())
+                return null;
+
+            // Normalize scores to positive values for weighted selection
+            double minScore = scoredPrey.Min(x => x.Score);
+            var normalizedPrey = scoredPrey.Select(x => new
+            {
+                x.Player,
+                Weight = Math.Max(1, x.Score - minScore + 100) // Ensure positive weights
+            }).ToList();
+
+            // Weighted random selection - higher scores have better chance
+            double totalWeight = normalizedPrey.Sum(x => x.Weight);
+            double randomValue = Util.RandomDouble() * totalWeight;
+            
+            double currentWeight = 0;
+            foreach (var prey in normalizedPrey)
+            {
+                currentWeight += prey.Weight;
+                if (randomValue <= currentWeight)
+                {
+                    return prey.Player;
+                }
+            }
+
+            // Fallback to first valid prey if weighted selection fails
+            return normalizedPrey.First().Player;
+        }
+
+        private static bool WouldCreateMutualHunt(GamePlayer hunter, GamePlayer potentialPrey)
+        {
+            // Check if the potential prey is already hunting the hunter
+            return IsHunting(potentialPrey, hunter);
+        }
+
+        private static GamePlayer FindBestPreyMatchFallback(PredatorBounty bounty)
+        {
+            var availablePlayers = _bounties
+                .Select(b => b.Predator)
+                .Where(p => p != bounty.Predator)
+                .Where(p => p.Realm != bounty.PrimaryRealm)
+                .Where(p => IsPlayerValid(p))
+                .ToList();
+
+            if (!availablePlayers.Any())
+                return null;
+
+            // Score each potential prey with improved balanced scoring
+            var scoredPrey = availablePlayers.Select(player => new
+            {
+                Player = player,
+                Score = CalculateBalancedPreyScore(bounty.Predator, player)
+            }).ToList();
+
+            // Sort by score (higher is better) and get the best match
+            return scoredPrey.OrderByDescending(x => x.Score).First().Player;
+        }
+        
+        private static double CalculateBalancedPreyScore(GamePlayer hunter, GamePlayer potentialPrey)
+        {
+            // Check if either player is offline or invalid
+            if (!IsPlayerValid(hunter))
+            {
+                RemovePlayer(hunter);
+                return -9999;
+            }
+
+            if (!IsPlayerValid(potentialPrey))
+            {
+                RemovePlayer(potentialPrey);
+                return -9999;
+            }
+           
+            double score = 100; // Base score
+
+            // Heavily penalize if the prey is already hunting the hunter (mutual hunt)
+            if (IsHunting(potentialPrey, hunter))
+                score -= 1000;
+
+            // Light penalty if the prey is already being hunted (we want balanced distribution)
+            if (IsBeingHunted(potentialPrey))
+                score -= 100; // Reduced from 500 to allow better distribution
+
+            // Bonus if the prey isn't hunting anyone yet
+            if (!HasActivePrey(potentialPrey))
+                score += 150;
+
+            // Bigger bonus if the prey isn't being hunted yet
+            if (!IsBeingHunted(potentialPrey))
+                score += 200;
+
+            // Penalty based on how many hunters this prey already has
+            int hunterCount = GetHuntersFor(potentialPrey).Count;
+            score -= hunterCount * 50;
+
+            // Add randomness to prevent static patterns
+            score += Util.RandomDouble() * 50;
+
+            return score;
         }
 
         public static void AddPlayer(GamePlayer player)
@@ -227,7 +406,7 @@ namespace DOL.GS
             {
                 bounty.Prey = null; // Remove them as prey
                 // Try to find a new prey for this predator
-                var bestPrey = FindBestPreyMatch(bounty);
+                var bestPrey = FindBestPreyMatchFallback(bounty);
                 if (bestPrey != null)
                 {
                     bounty.Prey = bestPrey;
@@ -247,69 +426,9 @@ namespace DOL.GS
                     _bounties.FirstOrDefault(bounty => bounty.Prey == player) != null);
         }
         
-        private static GamePlayer FindBestPreyMatch(PredatorBounty bounty)
-        {
-            var availablePlayers = _bounties
-                .Select(b => b.Predator)
-                .Where(p => p != bounty.Predator)
-                .Where(p => p.Realm != bounty.PrimaryRealm)
-                .ToList();
 
-            if (!availablePlayers.Any())
-                return null;
-
-            // Score each potential prey based on various factors
-            var scoredPrey = availablePlayers.Select(player => new
-            {
-                Player = player,
-                Score = CalculatePreyScore(bounty.Predator, player)
-            }).ToList();
-
-            // Sort by score (higher is better) and get the best match
-            return scoredPrey.OrderByDescending(x => x.Score).First().Player;
-        }
         
-        private static double CalculatePreyScore(GamePlayer hunter, GamePlayer potentialPrey)
-        {
-            // Check if either player is offline or invalid
-            if (!IsPlayerValid(hunter))
-            {
-                RemovePlayer(hunter);
-                return -9999;
-            }
 
-            if (!IsPlayerValid(potentialPrey))
-            {
-                RemovePlayer(potentialPrey);
-                return -9999;
-            }
-           
-            double score = 0;
-
-            // Heavily penalize if the prey is already hunting the hunter
-            if (IsHunting(potentialPrey, hunter))
-                score -= 1000;
-           
-
-            // Penalize if the prey is already being hunted by someone
-            if (IsBeingHunted(potentialPrey))
-                score -= 500;
-           
-
-            // Bonus if the prey isn't hunting anyone yet
-            if (!HasActivePrey(potentialPrey))
-                score += 200;
-           
-
-            // Bonus if the prey isn't being hunted yet
-            if (!IsBeingHunted(potentialPrey))
-                score += 350;
-
-            // Add some randomness to prevent static patterns
-            score += Util.RandomDouble() * 100;
-
-            return score;
-        }
 
         public static List<GamePlayer> GetQueuedPlayers()
         {
