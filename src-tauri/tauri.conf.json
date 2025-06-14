@@ -1,8 +1,8 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/schema.json",
   "build": {
-    "beforeDevCommand": "dotnet build src-dotnet/Sample.TauriPlugIn/Sample.TauriPlugIn.csproj && pnpm dev",
-    "beforeBuildCommand": "dotnet publish -c Release --self-contained true src-dotnet/Sample.TauriPlugIn/Sample.TauriPlugIn.csproj && pnpm build",
+    "beforeDevCommand": "dotnet build src-dotnet/Sample.TauriPlugIn/Sample.TauriPlugIn.csproj && npm dev",
+    "beforeBuildCommand": "dotnet publish -c Release --self-contained true src-dotnet/Sample.TauriPlugIn/Sample.TauriPlugIn.csproj && npm run build",
     "devUrl": "http://localhost:1420",
     "frontendDist": "../dist"
   },
