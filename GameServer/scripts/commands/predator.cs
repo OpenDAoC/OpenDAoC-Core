@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using DOL.GS.Commands;
 using DOL.GS.PacketHandler;
@@ -10,7 +11,7 @@ namespace DOL.GS.Scripts
     [CmdAttribute(
         "&predator",
         ePrivLevel.Player,
-        "Join the hunt or view your current prey", "/predator join", "/predator prey", "/predator abandon")]
+        "Join the hunt or view your current prey", "/predator join", "/predator prey", "/predator abandon", "/predator reputation", "/predator cards")]
     public class PredatorCommandHandler : AbstractCommandHandler, ICommandHandler
     {
         private int amount;
@@ -108,6 +109,36 @@ namespace DOL.GS.Scripts
                     return;
                 }
                 PredatorService.DisqualifyPlayer(client.Player);
+            }
+            else if (args[1] == "reputation")
+            {
+                client.Out.SendCustomTextWindow("Hunter Reputation", PredatorService.GetReputationStatus(client.Player));
+            }
+            else if (args[1] == "cards")
+            {
+                var nearbyCards = PredatorService.GetNearbyCallingCards(client.Player, 5000);
+                if (!nearbyCards.Any())
+                {
+                    client.Out.SendMessage("No calling cards found in this area.", eChatType.CT_System,
+                        eChatLoc.CL_SystemWindow);
+                    return;
+                }
+
+                var cardMessages = new List<string>();
+                cardMessages.Add("CALLING CARDS DISCOVERED IN THIS AREA:");
+                cardMessages.Add("");
+                
+                foreach (var card in nearbyCards.Take(10)) // Limit to 10 cards
+                {
+                    var distance = client.Player.GetDistanceTo(card.Location);
+                    var timeAgo = TimeSpan.FromMilliseconds(GameLoop.GameLoopTime - card.CreatedTime);
+                    
+                    cardMessages.Add($"[{distance:N0} units away - {timeAgo.Hours}h {timeAgo.Minutes}m ago]");
+                    cardMessages.Add(card.GetDisplayMessage());
+                    cardMessages.Add("");
+                }
+                
+                client.Out.SendCustomTextWindow("Hunt Records", cardMessages);
             }
             else
             {
