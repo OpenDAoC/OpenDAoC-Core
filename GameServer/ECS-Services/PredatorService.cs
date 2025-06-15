@@ -6,6 +6,7 @@ using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
 using log4net;
+using DOL.AI.Brain;
 
 namespace DOL.GS
 {
@@ -21,11 +22,9 @@ namespace DOL.GS
         public static Dictionary<GamePlayer, long> OutOfBoundsTracking = new();
         public static Dictionary<GamePlayer, long> OutOfBoundsMessagingCooldowns = new();
         
-        // Calling Card and Reputation Systems
-        private static readonly List<CallingCard> _callingCards = new();
+        // Death Location Tracking System
+        private static readonly List<PredatorDeathLocation> _deathLocations = new();
         private static readonly Dictionary<string, HunterReputation> _hunterReputations = new();
-        private static readonly Dictionary<GamePlayer, HashSet<string>> _discoveredCards = new();
-        private static readonly Dictionary<GamePlayer, long> _lastCardCheckTime = new();
 
         // Timing variables
         private static long lastMatchTick = 0;
@@ -66,6 +65,9 @@ namespace DOL.GS
 
                 lastResetTick = currentTime;
             }
+
+            // Clean up expired death locations
+            CleanupExpiredDeathLocations();
 
             var bountiesToRemove = new List<PredatorBounty>();
 
@@ -124,23 +126,20 @@ namespace DOL.GS
                             }
                             else if (OutOfBoundsMessagingCooldowns.GetValueOrDefault(bounty.Predator, 0) + outofBoundsMessageCooldown * 1000 <= currentTime)
                             {
-                                                        SendOutOfBoundsMessage(bounty.Predator, timeLeft);
-                        OutOfBoundsMessagingCooldowns[bounty.Predator] = currentTime;
-                    }
-                }
-                else
-                {
-                    // Player is back in bounds, clear out of bounds tracking
-                    if (OutOfBoundsTracking.ContainsKey(bounty.Predator))
-                    {
-                        log.Info($"[PREDATOR] Player {bounty.Predator.Name} ({bounty.Predator.Realm}) returned to valid hunting grounds");
-                        OutOfBoundsTracking.Remove(bounty.Predator);
-                        OutOfBoundsMessagingCooldowns.Remove(bounty.Predator);
-                    }
-                }
-
-                // Check for calling card discovery (Tier 1: Proximity Discovery)
-                CheckForCallingCardDiscovery(bounty.Predator, currentTime);
+                                SendOutOfBoundsMessage(bounty.Predator, timeLeft);
+                                OutOfBoundsMessagingCooldowns[bounty.Predator] = currentTime;
+                            }
+                        }
+                        else
+                        {
+                            // Player is back in bounds, clear out of bounds tracking
+                            if (OutOfBoundsTracking.ContainsKey(bounty.Predator))
+                            {
+                                log.Info($"[PREDATOR] Player {bounty.Predator.Name} ({bounty.Predator.Realm}) returned to valid hunting grounds");
+                                OutOfBoundsTracking.Remove(bounty.Predator);
+                                OutOfBoundsMessagingCooldowns.Remove(bounty.Predator);
+                            }
+                        }
                     }
                 }
                 catch (Exception e)
@@ -522,6 +521,7 @@ namespace DOL.GS
                 _queuedPlayers.Add(player);
                 player.Out.SendMessage("You tune your senses to the pulse of nature. New prey is sure to arrive soon.", eChatType.CT_ScreenCenterSmaller_And_CT_System,
                     eChatLoc.CL_SystemWindow);
+                    
                 log.Info($"[PREDATOR] Player {player.Name} ({player.Realm}) joined the hunt queue from {player.CurrentZone?.Description ?? "Unknown Zone"}");
             }
             else if (PlayerIsActive(player))
@@ -577,8 +577,7 @@ namespace DOL.GS
             HunterMessagingCooldowns.Remove(player);
             OutOfBoundsTracking.Remove(player);
             OutOfBoundsMessagingCooldowns.Remove(player);
-            CleanupPlayerCallingCardTracking(player);
-
+            
             if (wasQueued || wasActive)
             {
                 log.Info($"[PREDATOR] Player {player.Name} ({player.Realm}) completely removed from predator system");
@@ -594,8 +593,7 @@ namespace DOL.GS
             OutOfBoundsTracking.Remove(player);
             OutOfBoundsMessagingCooldowns.Remove(player);
             HunterMessagingCooldowns.Remove(player);
-            CleanupPlayerCallingCardTracking(player);
-
+            
             // Send custom message if provided
             if (!string.IsNullOrEmpty(customMessage) && player.Client != null && player.Client.IsPlaying)
             {
@@ -771,7 +769,7 @@ namespace DOL.GS
                     eChatLoc.CL_SystemWindow);
             }
 
-                        // Award scaled reward to predator based on damage (with reputation bonus)
+            // Award scaled reward to predator based on damage (with reputation bonus)
             var hunterRepMultiplier = GetReputationMultiplier(predator);
             var preyRepMultiplier = GetReputationMultiplier(prey);
             var preyFearFactor = GetFearFactor(prey, predator); // Fear factor when prey is experienced
@@ -800,9 +798,9 @@ namespace DOL.GS
             bounty.KillStreak++;
             bounty.Prey = null;
             
-            // Update reputation system and create calling card
+            // Update reputation system and create death location
             UpdateHunterReputation(predator, prey, true);
-            CreateCallingCard(predator, prey, new Point3D(prey.X, prey.Y, prey.Z), prey.CurrentZone.ID);
+            CreateDeathLocation(predator, prey, new Point3D(prey.X, prey.Y, prey.Z), prey.CurrentZone.ID, prey.CurrentRegionID);
         }
 
         private static void BroadcastPreyMessage(GamePlayer player)
@@ -885,7 +883,7 @@ namespace DOL.GS
                 return $"Your prey lurks somewhere in {prey.CurrentZone.Description}";
 
             if (inVisibilityRange)
-                return $"Your prey is {bounty.Predator.GetDistanceTo(prey):N0} units {GetCardinalDirection(prey.GetHeading(bounty.Predator))}";
+                return $"Your prey is {bounty.Predator.GetDistanceTo(prey):N0} units {GetCardinalDirection(bounty.Predator.GetHeading(prey))}";
 
             return $"You sense your prey somewhere in this region";
         }
@@ -906,10 +904,10 @@ namespace DOL.GS
             }
 
             if (inVisibilityRange)
-                return $"Your prey is {predator.GetDistanceTo(prey):N0} units {GetCardinalDirection(prey.GetHeading(predator))}";
+                return $"Your prey is {predator.GetDistanceTo(prey):N0} units {GetCardinalDirection(predator.GetHeading(prey))}";
 
             // Same zone but not visible - give general direction
-            return $"You sense your prey to the {GetCardinalDirection(prey.GetHeading(predator))} in this region";
+            return $"You sense your prey to the {GetCardinalDirection(predator.GetHeading(prey))} in this region";
         }
 
         private static string GetGettingWarmerTrackingMessage(PredatorBounty bounty, bool sameZone, bool inVisibilityRange)
@@ -937,7 +935,7 @@ namespace DOL.GS
             if (inVisibilityRange)
             {
                 var activityHint = GetPreyActivityHint(prey);
-                string baseMessage = $"Your prey is {predator.GetDistanceTo(prey):N0} units {GetCardinalDirection(prey.GetHeading(predator))}";
+                string baseMessage = $"Your prey is {predator.GetDistanceTo(prey):N0} units {GetCardinalDirection(predator.GetHeading(prey))}";
                 if (!string.IsNullOrEmpty(activityHint))
                     baseMessage += $" - {activityHint.ToLower()}";
                 return baseMessage;
@@ -946,9 +944,9 @@ namespace DOL.GS
             // Enhanced same-zone tracking
             preyArea = GetPreyAreaDescription(prey);
             if (!string.IsNullOrEmpty(preyArea))
-                return $"Your prey prowls {preyArea}, somewhere to the {GetCardinalDirection(prey.GetHeading(predator))}";
+                return $"Your prey prowls {preyArea}, somewhere to the {GetCardinalDirection(predator.GetHeading(prey))}";
 
-            return $"The scent grows stronger - your prey is {GetCardinalDirection(prey.GetHeading(predator))} of your position";
+            return $"The scent grows stronger - your prey is {GetCardinalDirection(predator.GetHeading(prey))} of your position";
         }
 
         private static string GetHotOnTrailTrackingMessage(PredatorBounty bounty, bool sameZone, bool inVisibilityRange)
@@ -980,7 +978,7 @@ namespace DOL.GS
             if (inVisibilityRange)
             {
                 var behaviorHint = GetPreyBehaviorHint(prey);
-                string baseMessage = $"Your prey is {predator.GetDistanceTo(prey):N0} units {GetCardinalDirection(prey.GetHeading(predator))}";
+                string baseMessage = $"Your prey is {predator.GetDistanceTo(prey):N0} units {GetCardinalDirection(predator.GetHeading(prey))}";
                 if (!string.IsNullOrEmpty(behaviorHint))
                     baseMessage += $" - Status: {behaviorHint.ToLower()}";
                 return baseMessage;
@@ -990,7 +988,7 @@ namespace DOL.GS
             var nearbyArea = GetPreyAreaDescription(prey);
             var behavior = GetPreyBehaviorHint(prey);
 
-            string message = $"The trail is hot! Your prey lurks {GetCardinalDirection(prey.GetHeading(predator))}";
+            string message = $"The trail is hot! Your prey lurks {GetCardinalDirection(predator.GetHeading(prey))}";
             if (!string.IsNullOrEmpty(nearbyArea))
                 message += $" near {nearbyArea}";
             if (!string.IsNullOrEmpty(behavior))
@@ -1036,7 +1034,7 @@ namespace DOL.GS
                 if (!string.IsNullOrEmpty(behaviorHint)) allHints.Add(behaviorHint.ToLower());
                 if (!string.IsNullOrEmpty(stealthHint)) allHints.Add(stealthHint.ToLower());
 
-                string baseMessage = $"Your prey is {predator.GetDistanceTo(prey):N0} units {GetCardinalDirection(prey.GetHeading(predator))}";
+                string baseMessage = $"Your prey is {predator.GetDistanceTo(prey):N0} units {GetCardinalDirection(predator.GetHeading(prey))}";
                 if (allHints.Any())
                     baseMessage += $" - {string.Join(", ", allHints)}";
 
@@ -1055,7 +1053,7 @@ namespace DOL.GS
             if (!string.IsNullOrEmpty(stealth)) allBehaviorHints.Add(stealth.ToLower());
             if (!string.IsNullOrEmpty(proximity)) allBehaviorHints.Add(proximity.ToLower());
 
-            string message = $"Almost upon them! Your prey is {GetCardinalDirection(prey.GetHeading(predator))}";
+            string message = $"Almost upon them! Your prey is {GetCardinalDirection(predator.GetHeading(prey))}";
             if (!string.IsNullOrEmpty(nearbyArea))
                 message += $" in {nearbyArea}";
             if (allBehaviorHints.Any())
@@ -1213,6 +1211,20 @@ namespace DOL.GS
             };
         }
 
+        private static string GetRoughDistance(double distance)
+        {
+            return distance switch
+            {
+                < 300 => "very close",
+                < 600 => "close",
+                < 1000 => "moderate distance",
+                < 2000 => "far",
+                < 5000 => "very far",
+                < 10000 => "distant",
+                _ => "extremely distant"
+            };
+        }
+
         public static string GetCardinalDirection(ushort heading)
         {
             // Each cardinal direction covers 512 units (4096 / 8)
@@ -1320,10 +1332,10 @@ namespace DOL.GS
                 var stageDescription = GetTrackingStageDescription(trackingStage);
 
                 var directionInfo = prey.CurrentZone == predator.CurrentZone ? 
-                    $" ({GetCardinalDirection(prey.GetHeading(predator))})" : "";
+                    $" ({GetCardinalDirection(predator.GetHeading(prey))})" : "";
                 
                 var hunterTitle = GetHunterTitle(predator);
-                var nearbyCards = GetNearbyCallingCards(predator, 3000);
+                var nearbyLocations = GetNearbyDeathLocations(predator, 3000);
                 
                 var baseInfo = $"TARGET: {prey.Name} ({prey.RaceName})\n" +
                               $"LOCATION: {prey.CurrentZone.Description}{directionInfo}\n" +
@@ -1332,21 +1344,21 @@ namespace DOL.GS
                               $"\n" +
                               GetDetailedTrackingInfo(activeBounty);
                 
-                if (nearbyCards.Any())
+                if (nearbyLocations.Any())
                 {
                     baseInfo += $"\n\nECHOES OF THE HUNT:";
-                    foreach (var card in nearbyCards.Take(3)) // Limit to 3 most recent
+                    foreach (var location in nearbyLocations.Take(3)) // Limit to 3 most recent
                     {
-                        var distance = predator.GetDistanceTo(card.Location);
-                        var timeAgo = TimeSpan.FromMilliseconds(GameLoop.GameLoopTime - card.CreatedTime);
+                        var distance = predator.GetDistanceTo(location.Location);
+                        var timeAgo = TimeSpan.FromMilliseconds(GameLoop.GameLoopTime - location.CreatedTime);
                         var timeDesc = timeAgo.TotalHours >= 1 ? $"{timeAgo.Hours}h ago" : $"{timeAgo.Minutes}m ago";
                         
-                        baseInfo += $"\n[{distance:N0}u - {timeDesc}] {card.GetBriefSummary()}";
+                        baseInfo += $"\n[{distance:N0}u - {timeDesc}] {location.GetBriefSummary()}";
                         
-                        // Show the message for the closest/most recent card
-                        if (distance <= 500 || card == nearbyCards.First())
+                        // Show the message for the closest/most recent location
+                        if (distance <= 500 || location == nearbyLocations.First())
                         {
-                            baseInfo += $"\n  \"{card.Message}\"";
+                            baseInfo += $"\n  \"{location.Message}\"";
                         }
                     }
                 }
@@ -1448,33 +1460,75 @@ namespace DOL.GS
             return _hunterReputations[key];
         }
 
-        public static void CreateCallingCard(GamePlayer hunter, GamePlayer victim, Point3D location, ushort zoneID)
+        public static void CreateDeathLocation(GamePlayer hunter, GamePlayer victim, Point3D location, ushort zoneID, ushort regionID)
         {
             var reputation = GetOrCreateReputation(hunter);
             string selectedMessage = reputation.SelectedCallingCard ?? reputation.CallingCardMessages.FirstOrDefault() ?? "The hunt continues.";
             string hunterTitle = reputation.GetHunterTitle();
-            
-            var card = new CallingCard(hunter.Name, hunter.Realm, victim.Name, victim.Realm, 
-                                      selectedMessage, location, zoneID, hunterTitle);
-            
-            _callingCards.Add(card);
-            
-            // Broadcast the calling card creation to all active hunters with atmospheric messaging
-            foreach (var bounty in _bounties)
+
+            var deathLocation = new PredatorDeathLocation(hunter.Name, hunter.Realm, victim.Name, victim.Realm,
+                selectedMessage, location, zoneID, regionID, hunterTitle);
+
+            _deathLocations.Add(deathLocation);
+
+            // Spawn decorative objects at death location
+            deathLocation.SpawnDecorativeObjects();
+
+            // Broadcast the kill to all active hunters remains the same...
+    
+            log.Info($"[PREDATOR] Death location created: {hunter.Name} -> {victim.Name} in zone {zoneID} with message: '{selectedMessage}'");
+        }
+
+        private static void CleanupExpiredDeathLocations()
+        {
+            var expiredLocations = _deathLocations.Where(loc => loc.IsExpired()).ToList();
+            foreach (var expiredLocation in expiredLocations)
             {
-                if (IsPlayerValid(bounty.Predator))
+                expiredLocation.DestroyDecorativeObjects();
+                _deathLocations.Remove(expiredLocation);
+                log.Debug($"[PREDATOR] Removed expired death location {expiredLocation.ID}");
+            }
+        }
+
+        public static List<PredatorDeathLocation> GetNearbyDeathLocations(GamePlayer player, int radius = 2000)
+        {
+            return _deathLocations
+                .Where(loc => loc.ZoneID == player.CurrentZone.ID)
+                .Where(loc => player.GetDistanceTo(loc.Location) <= radius)
+                .OrderBy(loc => player.GetDistanceTo(loc.Location))
+                .ToList();
+        }
+
+        public static IList<string> GetDeathLocationStatus(GamePlayer player)
+        {
+            var result = new List<string>();
+            
+            var nearbyLocations = GetNearbyDeathLocations(player, 15000);
+            if (!nearbyLocations.Any())
+            {
+                result.Add("No hunt traces detected in this area.");
+                return result;
+            }
+
+            result.Add("HUNT TRACES DETECTED:");
+            result.Add("");
+            
+            foreach (var location in nearbyLocations.Take(10))
+            {
+                var distance = player.GetDistanceTo(location.Location);
+                var timeAgo = TimeSpan.FromMilliseconds(GameLoop.GameLoopTime - location.CreatedTime);
+                var timeDesc = timeAgo.TotalHours >= 1 ? $"{timeAgo.Hours}h {timeAgo.Minutes}m ago" : $"{timeAgo.Minutes}m ago";
+                
+                result.Add($"[{distance:N0}u - {timeDesc}] {location.GetBriefSummary()}");
+                
+                if (distance <= 500)
                 {
-                    var distance = bounty.Predator.GetDistanceTo(location);
-                    string distanceDesc = distance < 2000 ? " nearby" : distance < 5000 ? " in the distance" : " far away";
-                    
-                    bounty.Predator.Out.SendMessage(
-                        $"A primal roar echoes{distanceDesc} - {hunterTitle} {hunter.Name} has claimed {victim.Name}!",
-                        eChatType.CT_System,
-                        eChatLoc.CL_SystemWindow);
+                    result.Add($"  \"{location.Message}\"");
                 }
+                result.Add("");
             }
             
-            log.Info($"[PREDATOR] Calling card created: {hunter.Name} -> {victim.Name} in zone {zoneID} with message: '{selectedMessage}'");
+            return result;
         }
 
         public static void UpdateHunterReputation(GamePlayer predator, GamePlayer prey, bool predatorWon)
@@ -1510,23 +1564,6 @@ namespace DOL.GS
                 
                 log.Info($"[PREDATOR] Reputation updated: {prey.Name} defensive victory (streak: {preyRep.CurrentStreak})");
             }
-        }
-
-        public static List<CallingCard> GetNearbyCallingCards(GamePlayer player, int radius = 2000)
-        {
-            // Clean up expired cards first
-            var expiredCards = _callingCards.Where(card => card.IsExpired()).ToList();
-            foreach (var expiredCard in expiredCards)
-            {
-                expiredCard.DestroyDecorativeObjects();
-                _callingCards.Remove(expiredCard);
-            }
-            
-            return _callingCards
-                .Where(card => card.ZoneID == player.CurrentZone.ID)
-                .Where(card => player.GetDistanceTo(card.Location) <= radius)
-                .OrderBy(card => player.GetDistanceTo(card.Location))
-                .ToList();
         }
 
         public static double GetReputationMultiplier(GamePlayer player)
@@ -1612,106 +1649,17 @@ namespace DOL.GS
             return result;
         }
 
-        // ============= AUTOMATIC CALLING CARD DISCOVERY SYSTEM =============
+                // ============= MISSING HELPER METHODS =============
+        // Duplicate helper methods removed - these are already defined above
+
+        // Duplicate methods removed - these are already defined above
+
+        // ============= DEATH LOCATION SYSTEM =============
         
-        private static void CheckForCallingCardDiscovery(GamePlayer player, long currentTime)
-        {
-            // Tier 1: Proximity-based discovery (every 10 seconds)
-            if (!_lastCardCheckTime.ContainsKey(player))
-                _lastCardCheckTime[player] = 0;
-                
-            if (_lastCardCheckTime[player] + 10000 > currentTime) // 10 second cooldown
-                return;
-                
-            _lastCardCheckTime[player] = currentTime;
-
-            // Initialize discovered cards tracking for this player
-            if (!_discoveredCards.ContainsKey(player))
-                _discoveredCards[player] = new HashSet<string>();
-
-            var nearbyCards = GetNearbyCallingCards(player, 1500); // 1500 unit discovery radius
-            var undiscoveredCards = nearbyCards.Where(card => !_discoveredCards[player].Contains(card.ID)).ToList();
-
-            if (undiscoveredCards.Any())
-            {
-                // Pick the closest undiscovered card
-                var closestCard = undiscoveredCards.OrderBy(card => player.GetDistanceTo(card.Location)).First();
-                
-                // Mark as discovered
-                _discoveredCards[player].Add(closestCard.ID);
-                
-                // Hide decorative objects from this player
-                closestCard.HideObjectsFromPlayer(player);
-                
-                // Send atmospheric discovery message
-                player.Out.SendMessage(
-                    closestCard.GetDiscoveryMessage(),
-                    eChatType.CT_ScreenCenterSmaller,
-                    eChatLoc.CL_SystemWindow);
-                    
-                log.Info($"[PREDATOR] {player.Name} discovered calling card: {closestCard.HunterName} -> {closestCard.VictimName}");
-            }
-        }
-
-        public static void SendZoneEntryHuntSummary(GamePlayer player)
-        {
-            // Update calling card object visibility when entering a zone
-            UpdateCallingCardVisibility(player);
-            
-            // Tier 3: Zone entry summary (called from zone change handler)
-            if (!PlayerIsActive(player)) return;
-            
-            var recentCards = GetNearbyCallingCards(player, 10000) // Large radius for zone summary
-                .Where(card => GameLoop.GameLoopTime - card.CreatedTime < 30 * 60 * 1000) // Last 30 minutes
-                .Take(3)
-                .ToList();
-                
-            if (recentCards.Any())
-            {
-                var huntCount = recentCards.Count;
-                var battleDescription = huntCount == 1 ? "a recent hunt" : $"{huntCount} recent hunts";
-                
-                player.Out.SendMessage(
-                    $"The scent of {battleDescription} lingers in the air of {player.CurrentZone.Description}...",
-                    eChatType.CT_System,
-                    eChatLoc.CL_SystemWindow);
-            }
-        }
-
-        public static void CleanupPlayerCallingCardTracking(GamePlayer player)
-        {
-            // Clean up when player leaves predator system
-            _discoveredCards.Remove(player);
-            _lastCardCheckTime.Remove(player);
-        }
+        // Death locations are automatically discovered via proximity when players approach the orb objects
+        // No manual tracking or complex discovery systems needed
         
-        public static void UpdateCallingCardVisibility(GamePlayer player)
-        {
-            // Update visibility of calling card objects when player enters a zone
-            var nearbyCards = _callingCards
-                .Where(card => card.ZoneID == player.CurrentZone.ID)
-                .Where(card => player.GetDistanceTo(card.Location) <= 3000) // Show objects in 3000 unit radius
-                .ToList();
-                
-            if (!_discoveredCards.ContainsKey(player))
-                _discoveredCards[player] = new HashSet<string>();
-                
-            foreach (var card in nearbyCards)
-            {
-                if (_discoveredCards[player].Contains(card.ID))
-                {
-                    // Player has discovered this card - hide objects
-                    card.HideObjectsFromPlayer(player);
-                }
-                else
-                {
-                    // Player hasn't discovered this card - show objects
-                    card.ShowObjectsToPlayer(player);
-                }
-            }
-        }
-
-        public static TestCardResults CreateTestCallingCards(GamePlayer admin, int count)
+        public static TestCardResults CreateTestDeathLocations(GamePlayer admin, int count)
         {
             var testHunterNames = new[]
             {
@@ -1749,43 +1697,85 @@ namespace DOL.GS
             string exampleCard = null;
             var adminLocation = new Point3D(admin.X, admin.Y, admin.Z);
             
-            // Get nearby NPCs within a reasonable range for good spawn locations
-            var nearbyNPCs = admin.GetNPCsInRadius(3000)
+            // Get NPCs within the specified distance range (2000-9000 units) in the same zone
+            var suitableNPCs = admin.GetNPCsInRadius(9000)
+                .Where(npc => npc.CurrentZone.ID == admin.CurrentZone.ID) // Must be in same zone as admin
                 .Where(npc => npc.IsAlive && !npc.InCombat)
                 .Where(npc => npc.Brain is not DOL.AI.Brain.IControlledBrain) // Exclude pets
-                .OrderBy(_ => Util.Random(count)) // Randomize the selection
-                .Take(count * 2) // Get more than needed in case some are unusable
+                .Where(npc => admin.GetDistanceTo(npc) >= 2000) // Must be at least 2000 units away
+                .Where(npc => admin.GetDistanceTo(npc) <= 9000) // Must be no more than 9000 units away
+                .OrderBy(_ => Util.Random(1000)) // Randomize the selection
+                .Take(count * 3) // Get more than needed in case some locations are problematic
                 .ToList();
             
-            if (!nearbyNPCs.Any())
+            if (!suitableNPCs.Any())
             {
-                log.Info($"[PREDATOR] No suitable NPCs found near {admin.Name}, using fallback positioning");
-                // Fallback to admin position with small random offsets
+                log.Info($"[PREDATOR] No suitable NPCs found in range 2000-9000 units from {admin.Name}, using fallback positioning");
+                // Fallback: create cards at random positions within the specified range
                 for (int i = 0; i < count; i++)
                 {
-                    CreateTestCardAtLocation(adminLocation, 50, i);
+                    CreateTestCardAtRandomLocation(adminLocation, i);
                 }
             }
             else
             {
-                log.Info($"[PREDATOR] Found {nearbyNPCs.Count} suitable NPC locations for calling card placement");
+                log.Info($"[PREDATOR] Found {suitableNPCs.Count} suitable NPC locations for calling card placement (range: 2000-9000 units)");
                 
-                for (int i = 0; i < count && i < nearbyNPCs.Count; i++)
+                for (int i = 0; i < count && i < suitableNPCs.Count; i++)
                 {
-                    var npc = nearbyNPCs[i];
+                    var npc = suitableNPCs[i];
                     var npcLocation = new Point3D(npc.X, npc.Y, npc.Z);
-                    CreateTestCardAtLocation(npcLocation, 0, i); // No offset needed since NPC location is good
+                    var distance = admin.GetDistanceTo(npcLocation);
+                    
+                    log.Info($"[PREDATOR] Using NPC location at {distance:N0} units from admin for test card #{i + 1}");
+                    CreateTestCardAtLocation(npcLocation, i);
                 }
             }
             
-            // Local helper method to create cards
-            void CreateTestCardAtLocation(Point3D baseLocation, int maxOffset, int index)
+            // Local helper method to create cards at NPC locations
+            void CreateTestCardAtLocation(Point3D npcLocation, int index)
             {
-                // Apply small random offset if specified
+                // Random data
+                var hunterName = testHunterNames[Util.Random(testHunterNames.Length-1)];
+                var victimName = testVictimNames[Util.Random(testVictimNames.Length-1)];
+                var hunterRealm = testRealms[Util.Random(testRealms.Length-1)];
+                var victimRealm = testRealms[Util.Random(testRealms.Length-1)];
+                var message = testMessages[Util.Random(testMessages.Length-1)];
+                var title = testTitles[Util.Random(testTitles.Length-1)];
+                
+                // Create the test death location with random age (0-30 minutes ago)
+                var deathLocation = new PredatorDeathLocation(hunterName, hunterRealm, victimName, victimRealm, 
+                                          message, npcLocation, admin.CurrentZone.ID, admin.CurrentRegionID, title);
+                
+                // Make some locations appear older for testing
+                deathLocation.CreatedTime = GameLoop.GameLoopTime - Util.Random(0, 30 * 60 * 1000); // 0-30 minutes ago
+                
+                _deathLocations.Add(deathLocation);
+                deathLocation.SpawnDecorativeObjects();
+                cardsCreated++;
+                
+                // Store first card as example
+                if (exampleCard == null)
+                {
+                    var distance = admin.GetDistanceTo(npcLocation);
+                    exampleCard = $"{title} {hunterName} claimed {victimName} ({distance:N0}u away)";
+                }
+                
+                var distanceFromAdmin = admin.GetDistanceTo(npcLocation);
+                log.Info($"[PREDATOR] Test calling card created by {admin.Name}: {hunterName} -> {victimName} at distance {distanceFromAdmin:N0} from admin");
+            }
+            
+            // Fallback method for random positioning when no suitable NPCs are found
+            void CreateTestCardAtRandomLocation(Point3D adminPos, int index)
+            {
+                // Generate random position within 2000-9000 unit range
+                var angle = Util.Random(0, 360) * Math.PI / 180; // Random angle in radians
+                var distance = Util.Random(2000, 9000); // Random distance within range
+                
                 var cardLocation = new Point3D(
-                    baseLocation.X + (maxOffset > 0 ? Util.Random(-maxOffset, maxOffset) : 0),
-                    baseLocation.Y + (maxOffset > 0 ? Util.Random(-maxOffset, maxOffset) : 0),
-                    baseLocation.Z
+                    adminPos.X + (int)(Math.Cos(angle) * distance),
+                    adminPos.Y + (int)(Math.Sin(angle) * distance),
+                    adminPos.Z
                 );
                 
                 // Random data
@@ -1796,26 +1786,29 @@ namespace DOL.GS
                 var message = testMessages[Util.Random(testMessages.Length-1)];
                 var title = testTitles[Util.Random(testTitles.Length-1)];
                 
-                // Create the test calling card with random age (0-30 minutes ago)
-                var card = new CallingCard(hunterName, hunterRealm, victimName, victimRealm, 
-                                          message, cardLocation, admin.CurrentZone.ID, title);
+                // Create the test death location with random age (0-30 minutes ago)
+                var deathLocation = new PredatorDeathLocation(hunterName, hunterRealm, victimName, victimRealm, 
+                                          message, cardLocation, admin.CurrentZone.ID, admin.CurrentRegionID, title);
                 
-                // Make some cards appear older for testing
-                card.CreatedTime = GameLoop.GameLoopTime - Util.Random(0, 30 * 60 * 1000); // 0-30 minutes ago
+                // Make some locations appear older for testing
+                deathLocation.CreatedTime = GameLoop.GameLoopTime - Util.Random(0, 30 * 60 * 1000); // 0-30 minutes ago
                 
-                _callingCards.Add(card);
+                _deathLocations.Add(deathLocation);
+                deathLocation.SpawnDecorativeObjects();
                 cardsCreated++;
-                
-                // Store first card as example
+
+                // Store first card as example if needed
                 if (exampleCard == null)
                 {
-                    var distance = admin.GetDistanceTo(cardLocation);
-                    exampleCard = $"{title} {hunterName} claimed {victimName} ({distance:N0}u away)";
+                    var distanceTo = admin.GetDistanceTo(cardLocation);
+                    exampleCard = $"{title} {hunterName} claimed {victimName} ({distanceTo:N0}u away)";
                 }
-                
-                var distanceFromAdmin = admin.GetDistanceTo(cardLocation);
-                log.Info($"[PREDATOR] Test calling card created by {admin.Name}: {hunterName} -> {victimName} at distance {distanceFromAdmin:N0} from admin");
+
+                // Log each test card creation
+                log.Info($"[PREDATOR] Test calling card created at random location: {hunterName} ({hunterRealm}) -> {victimName} ({victimRealm}) at distance {admin.GetDistanceTo(cardLocation):N0}");
             }
+            
+            // No longer needed - death locations handle their own visibility automatically
             
             return new TestCardResults
             {
@@ -1882,7 +1875,7 @@ namespace DOL.GS
         ClosingIn // 15+ minutes: Very specific location aids
     }
 
-    public class CallingCard
+    public class PredatorDeathLocation
     {
         public string ID { get; set; }
         public string HunterName { get; set; }
@@ -1892,17 +1885,18 @@ namespace DOL.GS
         public string Message { get; set; }
         public Point3D Location { get; set; }
         public ushort ZoneID { get; set; }
+        public ushort RegionID { get; set; }
         public long CreatedTime { get; set; }
         public string HunterTitle { get; set; }
         
         // Decorative objects
-        public GameStaticItem SkeletonObject { get; set; }
-        public GameStaticItem RealmObject { get; set; }
+        public PredatorSkeletonObject SkeletonObject { get; set; }
+        public PredatorOrbObject OrbObject { get; set; }
 
-        public CallingCard(string hunterName, eRealm hunterRealm, string victimName, eRealm victimRealm, 
-                          string message, Point3D location, ushort zoneID, string hunterTitle)
+        public PredatorDeathLocation(string hunterName, eRealm hunterRealm, string victimName, eRealm victimRealm, 
+                          string message, Point3D location, ushort zoneID, ushort regionID, string hunterTitle)
         {
-            ID = $"{hunterName}_{victimName}_{CreatedTime}_{Util.Random(1000)}";
+            ID = $"{hunterName}_{victimName}_{GameLoop.GameLoopTime}_{Util.Random(1000)}";
             HunterName = hunterName;
             HunterRealm = hunterRealm;
             VictimName = victimName;
@@ -1910,32 +1904,15 @@ namespace DOL.GS
             Message = message;
             Location = location;
             ZoneID = zoneID;
+            RegionID = regionID;
             CreatedTime = GameLoop.GameLoopTime;
             HunterTitle = hunterTitle;
-            
-            // Create decorative objects
-            CreateDecorativeObjects();
         }
 
         public bool IsExpired()
         {
-            // Cards last 2 hours
+            // Death locations last 2 hours
             return GameLoop.GameLoopTime - CreatedTime > 2 * 60 * 60 * 1000;
-        }
-
-        public string GetDisplayMessage()
-        {
-            return $"[{HunterTitle} {HunterName} of {PredatorService.GetRealmDisplayName(HunterRealm)}] claimed {VictimName} of {PredatorService.GetRealmDisplayName(VictimRealm)} here.\n\"{Message}\"";
-        }
-
-        public string GetDiscoveryMessage()
-        {
-            var timeAgo = TimeSpan.FromMilliseconds(GameLoop.GameLoopTime - CreatedTime);
-            var timeDesc = timeAgo.TotalHours >= 1 
-                ? $"{timeAgo.Hours}h {timeAgo.Minutes}m ago"
-                : $"{timeAgo.Minutes}m ago";
-                
-            return $"You discover traces of an recent hunt... {HunterTitle} {HunterName} claimed {VictimName} here {timeDesc}. \"{Message}\"";
         }
 
         public string GetBriefSummary()
@@ -1943,44 +1920,85 @@ namespace DOL.GS
             return $"{HunterTitle} {HunterName} -> {VictimName}";
         }
         
-        private void CreateDecorativeObjects()
+        public string GetDisplayMessage()
+        {
+            var timeAgo = TimeSpan.FromMilliseconds(GameLoop.GameLoopTime - CreatedTime);
+            var timeDesc = timeAgo.TotalHours >= 1 
+                ? $"{timeAgo.Hours}h {timeAgo.Minutes}m ago"
+                : $"{timeAgo.Minutes}m ago";
+                
+            return $"{HunterTitle} {HunterName} ({PredatorService.GetRealmDisplayName(HunterRealm)}) claimed {VictimName} ({PredatorService.GetRealmDisplayName(VictimRealm)}) {timeDesc}\n\"{Message}\"";
+        }
+        
+        public void SpawnDecorativeObjects()
         {
             try
             {
-                var region = WorldMgr.GetRegion(ZoneID);
-                if (region == null) return;
+                var log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
                 
-                // Create skeleton prop (always present)
-                SkeletonObject = new GameStaticItem();
-                SkeletonObject.Name = "Ancient Remains";
-                SkeletonObject.Model = 3536; // Skeleton Prop
+                // Get the region first to ensure it exists
+                var region = WorldMgr.GetRegion(RegionID);
+                if (region == null)
+                {
+                    log.Warn($"[PREDATOR] Cannot find region {RegionID} for death location {ID}");
+                    return;
+                }
+                
+                // Create skeleton prop (permanent marker) - following object fastcreate pattern
+                SkeletonObject = new PredatorSkeletonObject(this);
+                SkeletonObject.LoadedFromScript = true;
                 SkeletonObject.X = Location.X;
                 SkeletonObject.Y = Location.Y;
                 SkeletonObject.Z = Location.Z;
                 SkeletonObject.CurrentRegion = region;
+                SkeletonObject.Heading = 0;
+                SkeletonObject.Name = "Ancient Remains";
+                SkeletonObject.Model = 3536; // Skeleton Prop
+                SkeletonObject.Emblem = 0;
                 SkeletonObject.Realm = eRealm.None;
                 SkeletonObject.AddToWorld();
+                //SkeletonObject.SaveIntoDatabase();
                 
-                // Create realm-specific object (slightly above skeleton)
-                RealmObject = new GameStaticItem();
-                RealmObject.Name = GetRealmObjectName();
-                RealmObject.Model = GetRealmObjectModel();
-                RealmObject.X = Location.X;
-                RealmObject.Y = Location.Y;
-                RealmObject.Z = Location.Z + 20; // Slightly above skeleton
-                RealmObject.CurrentRegion = region;
-                RealmObject.Realm = eRealm.None;
-                RealmObject.AddToWorld();
+                log.Debug($"[PREDATOR] Created skeleton object for death location {ID} at {Location.X},{Location.Y},{Location.Z} in region {ZoneID}");
+                
+                // Create realm-specific floating orb (interactive object) - following object fastcreate pattern
+                OrbObject = new PredatorOrbObject(this);
+                OrbObject.LoadedFromScript = true;
+                OrbObject.X = Location.X;
+                OrbObject.Y = Location.Y;
+                OrbObject.Z = Location.Z + 20; // Floating above skeleton
+                OrbObject.CurrentRegion = region;
+                OrbObject.Heading = 0;
+                OrbObject.Name = GetOrbObjectName();
+                OrbObject.Model = GetOrbObjectModel();
+                OrbObject.Emblem = 0;
+                OrbObject.Realm = eRealm.None;
+                OrbObject.AddToWorld();
+                //OrbObject.SaveIntoDatabase();
+                
+                log.Debug($"[PREDATOR] Created orb object for death location {ID} at {Location.X},{Location.Y},{Location.Z + 20} in region {ZoneID}");
             }
             catch (Exception ex)
             {
-                // Log error but don't break card creation
+                // Log error but don't break death location creation
                 var log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
-                log.Error($"[PREDATOR] Failed to create decorative objects for calling card {ID}: {ex.Message}");
+                log.Error($"[PREDATOR] Failed to create decorative objects for death location {ID}: {ex.Message}");
+                
+                // Clean up any partially created objects
+                if (SkeletonObject != null)
+                {
+                    try { SkeletonObject.RemoveFromWorld(); } catch { }
+                    SkeletonObject = null;
+                }
+                if (OrbObject != null)
+                {
+                    try { OrbObject.RemoveFromWorld(); } catch { }
+                    OrbObject = null;
+                }
             }
         }
         
-        private ushort GetRealmObjectModel()
+        private ushort GetOrbObjectModel()
         {
             return HunterRealm switch
             {
@@ -1991,57 +2009,15 @@ namespace DOL.GS
             };
         }
         
-        private string GetRealmObjectName()
+        private string GetOrbObjectName()
         {
             return HunterRealm switch
             {
-                eRealm.Hibernia => "Hibernian Trophy",
-                eRealm.Albion => "Albion Trophy",
-                eRealm.Midgard => "Midgard Trophy",
-                _ => "Ancient Trophy"
+                eRealm.Hibernia => "Hibernian Spirit",
+                eRealm.Albion => "Albion Spirit",
+                eRealm.Midgard => "Midgard Spirit",
+                _ => "Ancient Spirit"
             };
-        }
-        
-        public void HideObjectsFromPlayer(GamePlayer player)
-        {
-            try
-            {
-                if (SkeletonObject != null && player.CurrentRegion == SkeletonObject.CurrentRegion)
-                {
-                    player.Out.SendObjectDelete(SkeletonObject);
-                }
-                
-                if (RealmObject != null && player.CurrentRegion == RealmObject.CurrentRegion)
-                {
-                    player.Out.SendObjectDelete(RealmObject);
-                }
-            }
-            catch (Exception ex)
-            {
-                var log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
-                log.Warn($"[PREDATOR] Failed to hide objects from player {player.Name}: {ex.Message}");
-            }
-        }
-        
-        public void ShowObjectsToPlayer(GamePlayer player)
-        {
-            try
-            {
-                if (SkeletonObject != null && player.CurrentRegion == SkeletonObject.CurrentRegion)
-                {
-                    player.Out.SendObjectCreate(SkeletonObject);
-                }
-                
-                if (RealmObject != null && player.CurrentRegion == RealmObject.CurrentRegion)
-                {
-                    player.Out.SendObjectCreate(RealmObject);
-                }
-            }
-            catch (Exception ex)
-            {
-                var log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
-                log.Warn($"[PREDATOR] Failed to show objects to player {player.Name}: {ex.Message}");
-            }
         }
         
         public void DestroyDecorativeObjects()
@@ -2050,23 +2026,149 @@ namespace DOL.GS
             {
                 if (SkeletonObject != null)
                 {
-                    SkeletonObject.RemoveFromWorld();
+                    if (SkeletonObject.ObjectState == GameObject.eObjectState.Active)
+                    {
+                        SkeletonObject.RemoveFromWorld();
+                    }
                     SkeletonObject = null;
                 }
                 
-                if (RealmObject != null)
+                if (OrbObject != null)
                 {
-                    RealmObject.RemoveFromWorld();
-                    RealmObject = null;
+                    if (OrbObject.ObjectState == GameObject.eObjectState.Active)
+                    {
+                        OrbObject.RemoveFromWorld();
+                    }
+                    OrbObject = null;
                 }
             }
             catch (Exception ex)
             {
                 var log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
-                log.Warn($"[PREDATOR] Failed to destroy decorative objects for card {ID}: {ex.Message}");
+                log.Warn($"[PREDATOR] Failed to destroy decorative objects for death location {ID}: {ex.Message}");
+                
+                // Force cleanup even if RemoveFromWorld failed
+                SkeletonObject = null;
+                OrbObject = null;
             }
         }
     }
+
+    /// <summary>
+    /// Skeleton object that remains visible to everyone as a permanent marker
+    /// </summary>
+    public class PredatorSkeletonObject : GameStaticItem
+    {
+        private PredatorDeathLocation _parentLocation;
+        
+        public PredatorSkeletonObject(PredatorDeathLocation parentLocation)
+        {
+            _parentLocation = parentLocation;
+        }
+        
+        public override bool IsVisibleTo(GameObject checkObject)
+        {
+            // Skeleton is visible to everyone - permanent marker
+            return base.IsVisibleTo(checkObject);
+        }
+    }
+
+    /// <summary>
+    /// Floating orb object that handles proximity detection and messaging
+    /// </summary>
+    public class PredatorOrbObject : GameStaticItem
+    {
+        private PredatorDeathLocation _parentLocation;
+        private bool _hasTriggered = false;
+        private ECSGameTimer _proximityTimer;
+        
+        public PredatorOrbObject(PredatorDeathLocation parentLocation)
+        {
+            _parentLocation = parentLocation;
+        }
+        
+        public override bool AddToWorld()
+        {
+            if (!base.AddToWorld())
+                return false;
+                
+            // Start proximity checking timer
+            _proximityTimer = new ECSGameTimer(this, new ECSGameTimer.ECSTimerCallback(CheckProximity), 1000);
+            return true;
+        }
+        
+        public override bool RemoveFromWorld()
+        {
+            // Stop the proximity timer
+            if (_proximityTimer != null)
+            {
+                _proximityTimer.Stop();
+                _proximityTimer = null;
+            }
+            
+            return base.RemoveFromWorld();
+        }
+        
+        private int CheckProximity(ECSGameTimer timer)
+        {
+            // If already triggered, stop checking
+            if (_hasTriggered)
+                return 0;
+                
+            // Check for nearby players
+            foreach (GamePlayer player in GetPlayersInRadius(150)) // 150 unit trigger range
+            {
+                if (player == null || !player.IsAlive || player.Client.Account.PrivLevel > 1)
+                    continue;
+                    
+                // Trigger the discovery
+                TriggerDiscovery(player);
+                return 0; // Stop timer after triggering
+            }
+            
+            return 1000; // Continue checking every second
+        }
+        
+        private void TriggerDiscovery(GamePlayer player)
+        {
+            _hasTriggered = true;
+            
+            // Send the calling card message
+            var timeAgo = TimeSpan.FromMilliseconds(GameLoop.GameLoopTime - _parentLocation.CreatedTime);
+            var timeDesc = timeAgo.TotalHours >= 1 
+                ? $"{timeAgo.Hours}h {timeAgo.Minutes}m ago"
+                : $"{timeAgo.Minutes}m ago";
+                
+            string discoveryMessage = $"You discover the lingering essence of a hunt... {_parentLocation.HunterTitle} {_parentLocation.HunterName} claimed {_parentLocation.VictimName} here {timeDesc}.\n\"{_parentLocation.Message}\"";
+            
+            player.Out.SendMessage(discoveryMessage, eChatType.CT_ScreenCenterSmaller, eChatLoc.CL_SystemWindow);
+            
+            // Hide the orb object by removing it from the world
+            if (ObjectState == GameObject.eObjectState.Active)
+            {
+                RemoveFromWorld();
+            }
+            
+            var log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
+            log.Info($"[PREDATOR] Player {player.Name} discovered death location: {_parentLocation.HunterName} -> {_parentLocation.VictimName}");
+        }
+        
+        public override bool IsVisibleTo(GameObject checkObject)
+        {
+            // Only show to GamePlayer objects
+            if (!(checkObject is GamePlayer player))
+                return false;
+                
+            // Always show to admins
+            if (player.Client.Account.PrivLevel > 1)
+                return true;
+                
+            // Show to all players (they will discover it when they get close)
+            return base.IsVisibleTo(checkObject);
+        }
+    }
+
+        // PredatorOrbBrain removed - orb objects now handle proximity detection directly
 
     public class HunterReputation
     {

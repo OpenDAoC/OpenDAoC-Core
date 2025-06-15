@@ -108,7 +108,7 @@ namespace DOL.GS.Scripts
                     cardCount = Math.Min(Math.Max(requestedCount, 1), 10); // Limit between 1-10
                 }
                 
-                var testResults = PredatorService.CreateTestCallingCards(client.Player, cardCount);
+                var testResults = PredatorService.CreateTestDeathLocations(client.Player, cardCount);
                 
                 client.Out.SendMessage($"✓ Created {testResults.CardsCreated} test calling cards in {client.Player.CurrentZone.Description}!", 
                     eChatType.CT_Important, eChatLoc.CL_SystemWindow);
@@ -129,7 +129,7 @@ namespace DOL.GS.Scripts
                     eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     
                 // Update visibility for the admin who created the cards
-                PredatorService.UpdateCallingCardVisibility(client.Player);
+                // No longer needed - death locations handle their own visibility
             }
             else if (args[1] == "abandon")
             {
@@ -147,29 +147,7 @@ namespace DOL.GS.Scripts
             }
             else if (args[1] == "cards")
             {
-                var nearbyCards = PredatorService.GetNearbyCallingCards(client.Player, 5000);
-                if (!nearbyCards.Any())
-                {
-                    client.Out.SendMessage("No calling cards found in this area.", eChatType.CT_System,
-                        eChatLoc.CL_SystemWindow);
-                    return;
-                }
-
-                var cardMessages = new List<string>();
-                cardMessages.Add("NEARBY CALLING CARDS IN THIS AREA:");
-                cardMessages.Add("");
-                
-                foreach (var card in nearbyCards.Take(10)) // Limit to 10 cards
-                {
-                    var distance = client.Player.GetDistanceTo(card.Location);
-                    var timeAgo = TimeSpan.FromMilliseconds(GameLoop.GameLoopTime - card.CreatedTime);
-                    
-                    cardMessages.Add($"[{distance:N0} units away - {timeAgo.Hours}h {timeAgo.Minutes}m ago]");
-                    cardMessages.Add(card.GetDisplayMessage());
-                    cardMessages.Add("");
-                }
-                
-                client.Out.SendCustomTextWindow("Hunt Records", cardMessages);
+                client.Out.SendCustomTextWindow("Hunt Records", PredatorService.GetDeathLocationStatus(client.Player));
             }
             else if (args[1] == "message")
             {
