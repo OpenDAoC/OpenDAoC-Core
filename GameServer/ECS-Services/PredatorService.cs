@@ -1891,7 +1891,7 @@ namespace DOL.GS
         
         // Decorative objects
         public PredatorSkeletonObject SkeletonObject { get; set; }
-        public PredatorOrbObject OrbObject { get; set; }
+        public PredatorOrbNPC OrbNPC { get; set; }
 
         public PredatorDeathLocation(string hunterName, eRealm hunterRealm, string victimName, eRealm victimRealm, 
                           string message, Point3D location, ushort zoneID, ushort regionID, string hunterTitle)
@@ -1952,7 +1952,7 @@ namespace DOL.GS
                 SkeletonObject.Z = Location.Z;
                 SkeletonObject.CurrentRegion = region;
                 SkeletonObject.Heading = 0;
-                SkeletonObject.Name = "Ancient Remains";
+                SkeletonObject.Name = "Remains";
                 SkeletonObject.Model = 3536; // Skeleton Prop
                 SkeletonObject.Emblem = 0;
                 SkeletonObject.Realm = eRealm.None;
@@ -1961,22 +1961,16 @@ namespace DOL.GS
                 
                 log.Debug($"[PREDATOR] Created skeleton object for death location {ID} at {Location.X},{Location.Y},{Location.Z} in region {ZoneID}");
                 
-                // Create realm-specific floating orb (interactive object) - following object fastcreate pattern
-                OrbObject = new PredatorOrbObject(this);
-                OrbObject.LoadedFromScript = true;
-                OrbObject.X = Location.X;
-                OrbObject.Y = Location.Y;
-                OrbObject.Z = Location.Z + 20; // Floating above skeleton
-                OrbObject.CurrentRegion = region;
-                OrbObject.Heading = 0;
-                OrbObject.Name = GetOrbObjectName();
-                OrbObject.Model = GetOrbObjectModel();
-                OrbObject.Emblem = 0;
-                OrbObject.Realm = eRealm.None;
-                OrbObject.AddToWorld();
-                //OrbObject.SaveIntoDatabase();
+                // Create realm-specific floating orb NPC (interactive object) - following NPC creation pattern
+                OrbNPC = new PredatorOrbNPC(this);
+                OrbNPC.X = Location.X;
+                OrbNPC.Y = Location.Y;
+                OrbNPC.Z = Location.Z + 1; // Floating above skeleton
+                OrbNPC.CurrentRegion = region;
+                OrbNPC.Heading = 0;
+                OrbNPC.AddToWorld();
                 
-                log.Debug($"[PREDATOR] Created orb object for death location {ID} at {Location.X},{Location.Y},{Location.Z + 20} in region {ZoneID}");
+                log.Debug($"[PREDATOR] Created orb NPC for death location {ID} at {Location.X},{Location.Y},{Location.Z + 20} in region {ZoneID}");
             }
             catch (Exception ex)
             {
@@ -1990,35 +1984,15 @@ namespace DOL.GS
                     try { SkeletonObject.RemoveFromWorld(); } catch { }
                     SkeletonObject = null;
                 }
-                if (OrbObject != null)
+                if (OrbNPC != null)
                 {
-                    try { OrbObject.RemoveFromWorld(); } catch { }
-                    OrbObject = null;
+                    try { OrbNPC.RemoveFromWorld(); } catch { }
+                    OrbNPC = null;
                 }
             }
         }
         
-        private ushort GetOrbObjectModel()
-        {
-            return HunterRealm switch
-            {
-                eRealm.Hibernia => 3913, // hibernia killer
-                eRealm.Albion => 4171,   // albion killer
-                eRealm.Midgard => 3912,  // midgard killer
-                _ => 3913 // fallback to hibernia
-            };
-        }
-        
-        private string GetOrbObjectName()
-        {
-            return HunterRealm switch
-            {
-                eRealm.Hibernia => "Hibernian Spirit",
-                eRealm.Albion => "Albion Spirit",
-                eRealm.Midgard => "Midgard Spirit",
-                _ => "Ancient Spirit"
-            };
-        }
+
         
         public void DestroyDecorativeObjects()
         {
@@ -2033,13 +2007,13 @@ namespace DOL.GS
                     SkeletonObject = null;
                 }
                 
-                if (OrbObject != null)
+                if (OrbNPC != null)
                 {
-                    if (OrbObject.ObjectState == GameObject.eObjectState.Active)
+                    if (OrbNPC.ObjectState == GameObject.eObjectState.Active)
                     {
-                        OrbObject.RemoveFromWorld();
+                        OrbNPC.RemoveFromWorld();
                     }
-                    OrbObject = null;
+                    OrbNPC = null;
                 }
             }
             catch (Exception ex)
@@ -2049,7 +2023,7 @@ namespace DOL.GS
                 
                 // Force cleanup even if RemoveFromWorld failed
                 SkeletonObject = null;
-                OrbObject = null;
+                OrbNPC = null;
             }
         }
     }
@@ -2069,22 +2043,32 @@ namespace DOL.GS
         public override bool IsVisibleTo(GameObject checkObject)
         {
             // Skeleton is visible to everyone - permanent marker
-            return base.IsVisibleTo(checkObject);
+            return checkObject is GamePlayer playerCheck && (PredatorService.PlayerIsActive(playerCheck) || playerCheck.Client.Account.PrivLevel > 1);
         }
     }
 
     /// <summary>
-    /// Floating orb object that handles proximity detection and messaging
+    /// Floating orb NPC that handles proximity detection and messaging
     /// </summary>
-    public class PredatorOrbObject : GameStaticItem
+    public class PredatorOrbNPC : GameNPC
     {
         private PredatorDeathLocation _parentLocation;
         private HashSet<string> _discoveredPlayers = new HashSet<string>(); // Track players who discovered this orb
         private ECSGameTimer _proximityTimer;
         
-        public PredatorOrbObject(PredatorDeathLocation parentLocation)
+        public PredatorOrbNPC(PredatorDeathLocation parentLocation)
         {
             _parentLocation = parentLocation;
+            
+            // Set NPC properties following the mob command pattern
+            Name = GetOrbObjectName();
+            Model = GetOrbObjectModel();
+            Size = 40; // Smaller size for floating orb
+            Level = 90;
+            Realm = eRealm.None;
+            MaxSpeedBase = 0; // Stationary
+            Flags = eFlags.PEACE | eFlags.CANTTARGET | eFlags.DONTSHOWNAME | eFlags.FLYING;
+            LoadedFromScript = true; // Don't save to database
         }
         
         public override bool AddToWorld()
@@ -2112,19 +2096,15 @@ namespace DOL.GS
         private int CheckProximity(ECSGameTimer timer)
         {
             var log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
-            //log.Info($"[PREDATOR] {timer.Owner.Name} checking proximity for death location orb at {_parentLocation.Location.X},{_parentLocation.Location.Y},{_parentLocation.Location.Z}");
+            
             // Check for nearby players
             foreach (GamePlayer player in GetPlayersInRadius(150)) // 150 unit trigger range
             {
-                log.Info($"[PREDATOR] Checking player proximity for discovery: " + player.Name +
-                         $" at {player.X},{player.Y},{player.Z} (alive: {player.IsAlive}, priv: {player.Client.Account.PrivLevel})");
                 if (player == null || !player.IsAlive)
                     continue;
                     
                 // Skip if this player already discovered this orb
                 string playerKey = $"{player.Name}_{player.Realm}";
-                log.Info($"[PREDATOR] Player key for discovery check: {playerKey}" +
-                         $" (discovered: {(_discoveredPlayers.Contains(playerKey) ? "yes" : "no")})");
                 if (_discoveredPlayers.Contains(playerKey))
                     continue;
                     
@@ -2132,7 +2112,7 @@ namespace DOL.GS
                 TriggerDiscovery(player);
             }
             
-            return 1500; // Continue checking every second
+            return 1500; // Continue checking every 1.5 seconds
         }
         
         private void TriggerDiscovery(GamePlayer player)
@@ -2151,15 +2131,14 @@ namespace DOL.GS
             
             player.Out.SendMessage(discoveryMessage, eChatType.CT_ScreenCenterSmaller_And_CT_System, eChatLoc.CL_SystemWindow);
             
-            // Hide the object from this specific player now that they've discovered it
-            // The IsVisibleTo method will ensure it stays hidden for this player
-            player.Out.SendObjectRemove(this);
+            // Hide the NPC from this specific player now that they've discovered it
+            // Use the proper NPC removal method
+            player.Out.SendObjectDelete(this);
             
-            // Force immediate removal from the player's cache to prevent re-appearance
-            // This mirrors what ClientService.UpdateItems does when IsVisibleTo returns false
-            lock (player.ItemUpdateCacheLock)
+            // Force immediate removal from the player's NPC cache to prevent re-appearance
+            lock (player.NpcUpdateCacheLock)
             {
-                player.ItemUpdateCache.Remove(this, out _);
+                player.NpcUpdateCache.Remove(this, out _);
             }
             
             var log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
@@ -2181,12 +2160,36 @@ namespace DOL.GS
             if (_discoveredPlayers.Contains(playerKey))
                 return false;
                 
-            // Show to players who haven't discovered it yet
-            return true;
+            // Show to active players who haven't discovered it yet
+            return PredatorService.PlayerIsActive(player);
+        }
+        
+        private ushort GetOrbObjectModel()
+        {
+            return _parentLocation.HunterRealm switch
+            {
+                eRealm.Hibernia => 909, // hibernia killer
+                eRealm.Albion => 908,   // albion killer
+                eRealm.Midgard => 907,  // midgard killer
+                _ => 911 // fallback to hibernia
+                //2273 - scary wind face screaming
+                //2054 - green poison cloud
+                //2117 - cool red spirit
+                //2074 - flame patch
+            };
+        }
+        
+        private string GetOrbObjectName()
+        {
+            return _parentLocation.HunterRealm switch
+            {
+                eRealm.Hibernia => "Hibernian Spirit",
+                eRealm.Albion => "Albion Spirit",
+                eRealm.Midgard => "Midgard Spirit",
+                _ => "Ancient Spirit"
+            };
         }
     }
-
-        // PredatorOrbBrain removed - orb objects now handle proximity detection directly
 
     public class HunterReputation
     {
