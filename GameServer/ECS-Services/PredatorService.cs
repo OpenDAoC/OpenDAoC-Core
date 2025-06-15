@@ -2151,8 +2151,16 @@ namespace DOL.GS
             
             player.Out.SendMessage(discoveryMessage, eChatType.CT_ScreenCenterSmaller_And_CT_System, eChatLoc.CL_SystemWindow);
             
-            // Hide the orb from this specific player by sending delete packet
-            player.Out.SendObjectDelete(this);
+            // Hide the object from this specific player now that they've discovered it
+            // The IsVisibleTo method will ensure it stays hidden for this player
+            player.Out.SendObjectRemove(this);
+            
+            // Force immediate removal from the player's cache to prevent re-appearance
+            // This mirrors what ClientService.UpdateItems does when IsVisibleTo returns false
+            lock (player.ItemUpdateCacheLock)
+            {
+                player.ItemUpdateCache.Remove(this, out _);
+            }
             
             var log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
             log.Info($"[PREDATOR] Player {player.Name} discovered death location: {_parentLocation.HunterName} -> {_parentLocation.VictimName}");
