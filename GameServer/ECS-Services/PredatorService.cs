@@ -2002,10 +2002,10 @@ namespace DOL.GS
         {
             return HunterRealm switch
             {
-                eRealm.Hibernia => 2953, // hibernia killer
-                eRealm.Albion => 2954,   // albion killer
-                eRealm.Midgard => 2955,  // midgard killer
-                _ => 2953 // fallback to hibernia
+                eRealm.Hibernia => 3913, // hibernia killer
+                eRealm.Albion => 4171,   // albion killer
+                eRealm.Midgard => 3912,  // midgard killer
+                _ => 3913 // fallback to hibernia
             };
         }
         
@@ -2079,7 +2079,7 @@ namespace DOL.GS
     public class PredatorOrbObject : GameStaticItem
     {
         private PredatorDeathLocation _parentLocation;
-        private bool _hasTriggered = false;
+        private HashSet<string> _discoveredPlayers = new HashSet<string>(); // Track players who discovered this orb
         private ECSGameTimer _proximityTimer;
         
         public PredatorOrbObject(PredatorDeathLocation parentLocation)
@@ -2111,27 +2111,35 @@ namespace DOL.GS
         
         private int CheckProximity(ECSGameTimer timer)
         {
-            // If already triggered, stop checking
-            if (_hasTriggered)
-                return 0;
-                
+            var log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
+            //log.Info($"[PREDATOR] {timer.Owner.Name} checking proximity for death location orb at {_parentLocation.Location.X},{_parentLocation.Location.Y},{_parentLocation.Location.Z}");
             // Check for nearby players
             foreach (GamePlayer player in GetPlayersInRadius(150)) // 150 unit trigger range
             {
-                if (player == null || !player.IsAlive || player.Client.Account.PrivLevel > 1)
+                log.Info($"[PREDATOR] Checking player proximity for discovery: " + player.Name +
+                         $" at {player.X},{player.Y},{player.Z} (alive: {player.IsAlive}, priv: {player.Client.Account.PrivLevel})");
+                if (player == null || !player.IsAlive)
                     continue;
                     
-                // Trigger the discovery
+                // Skip if this player already discovered this orb
+                string playerKey = $"{player.Name}_{player.Realm}";
+                log.Info($"[PREDATOR] Player key for discovery check: {playerKey}" +
+                         $" (discovered: {(_discoveredPlayers.Contains(playerKey) ? "yes" : "no")})");
+                if (_discoveredPlayers.Contains(playerKey))
+                    continue;
+                    
+                // Trigger the discovery for this player
                 TriggerDiscovery(player);
-                return 0; // Stop timer after triggering
             }
             
-            return 1000; // Continue checking every second
+            return 1500; // Continue checking every second
         }
         
         private void TriggerDiscovery(GamePlayer player)
         {
-            _hasTriggered = true;
+            // Mark this player as having discovered this orb
+            string playerKey = $"{player.Name}_{player.Realm}";
+            _discoveredPlayers.Add(playerKey);
             
             // Send the calling card message
             var timeAgo = TimeSpan.FromMilliseconds(GameLoop.GameLoopTime - _parentLocation.CreatedTime);
@@ -2141,13 +2149,10 @@ namespace DOL.GS
                 
             string discoveryMessage = $"You discover the lingering essence of a hunt... {_parentLocation.HunterTitle} {_parentLocation.HunterName} claimed {_parentLocation.VictimName} here {timeDesc}.\n\"{_parentLocation.Message}\"";
             
-            player.Out.SendMessage(discoveryMessage, eChatType.CT_ScreenCenterSmaller, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage(discoveryMessage, eChatType.CT_ScreenCenterSmaller_And_CT_System, eChatLoc.CL_SystemWindow);
             
-            // Hide the orb object by removing it from the world
-            if (ObjectState == GameObject.eObjectState.Active)
-            {
-                RemoveFromWorld();
-            }
+            // Hide the orb from this specific player by sending delete packet
+            player.Out.SendObjectDelete(this);
             
             var log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
             log.Info($"[PREDATOR] Player {player.Name} discovered death location: {_parentLocation.HunterName} -> {_parentLocation.VictimName}");
@@ -2163,8 +2168,13 @@ namespace DOL.GS
             if (player.Client.Account.PrivLevel > 1)
                 return true;
                 
-            // Show to all players (they will discover it when they get close)
-            return base.IsVisibleTo(checkObject);
+            // Hide from players who have already discovered this orb
+            string playerKey = $"{player.Name}_{player.Realm}";
+            if (_discoveredPlayers.Contains(playerKey))
+                return false;
+                
+            // Show to players who haven't discovered it yet
+            return true;
         }
     }
 
