@@ -25,6 +25,9 @@ namespace DOL.GS
         // Death Location Tracking System
         private static readonly List<PredatorDeathLocation> _deathLocations = new();
         private static readonly Dictionary<string, HunterReputation> _hunterReputations = new();
+        
+        // Session-based discovery tracking - tracks cards discovered by each player this session
+        private static readonly Dictionary<string, List<DiscoveredCard>> _sessionDiscoveries = new();
 
         // Timing variables
         private static long lastMatchTick = 0;
@@ -883,7 +886,7 @@ namespace DOL.GS
                 return $"Your prey lurks somewhere in {prey.CurrentZone.Description}";
 
             if (inVisibilityRange)
-                return $"Your prey is {bounty.Predator.GetDistanceTo(prey):N0} units {GetCardinalDirection(bounty.Predator.GetHeading(prey))}";
+                return $"Your prey is {bounty.Predator.GetDistanceTo(prey):N0} units {GetCardinalDirection(prey.GetHeading(bounty.Predator))}"; 
 
             return $"You sense your prey somewhere in this region";
         }
@@ -1503,32 +1506,135 @@ namespace DOL.GS
         {
             var result = new List<string>();
             
-            var nearbyLocations = GetNearbyDeathLocations(player, 15000);
-            if (!nearbyLocations.Any())
+            // Permission check for non-admin players
+            if (!PlayerIsActive(player) && !IsPlayerQueued(player) && player.Client.Account.PrivLevel <= 1)
             {
-                result.Add("No hunt traces detected in this area.");
+                result.Add("You must be participating in the hunt to view calling cards.");
                 return result;
             }
-
-            result.Add("HUNT TRACES DETECTED:");
-            result.Add("");
             
-            foreach (var location in nearbyLocations.Take(10))
+            // Get undiscovered cards in the same zone
+            var undiscoveredCards = GetUndiscoveredCardsInZone(player);
+            var nearbyUndiscovered = undiscoveredCards
+                .OrderBy(loc => player.GetDistanceTo(loc.Location))
+                .Take(3)
+                .ToList();
+            
+            // Get recently discovered cards for this session
+            var recentlyDiscovered = GetRecentlyDiscoveredCards(player);
+            
+            // Section 1: Nearby Undiscovered Cards
+            if (nearbyUndiscovered.Any())
             {
-                var distance = player.GetDistanceTo(location.Location);
-                var timeAgo = TimeSpan.FromMilliseconds(GameLoop.GameLoopTime - location.CreatedTime);
-                var timeDesc = timeAgo.TotalHours >= 1 ? $"{timeAgo.Hours}h {timeAgo.Minutes}m ago" : $"{timeAgo.Minutes}m ago";
+                result.Add("NEARBY UNDISCOVERED HUNT TRACES:");
+                result.Add("");
                 
-                result.Add($"[{distance:N0}u - {timeDesc}] {location.GetBriefSummary()}");
-                
-                if (distance <= 500)
+                foreach (var location in nearbyUndiscovered)
                 {
-                    result.Add($"  \"{location.Message}\"");
+                    var distance = player.GetDistanceTo(location.Location);
+                    var heading = GetCardinalDirection(location.Location.GetHeading(player));
+                    
+                    string locationInfo = $"[{heading}";
+                    if (distance <= 10000)
+                    {
+                        locationInfo += $" - {distance:N0}u";
+                    }
+                    locationInfo += "] Undiscovered Hunt Trace";
+                    
+                    result.Add(locationInfo);
                 }
+                result.Add("");
+            }
+            else
+            {
+                result.Add("No undiscovered hunt traces detected in this area.");
+                result.Add("");
+            }
+            
+            // Section 2: Recently Discovered Cards
+            if (recentlyDiscovered.Any())
+            {
+                result.Add("RECENTLY DISCOVERED HUNT RECORDS:");
+                result.Add("");
+                
+                foreach (var discovery in recentlyDiscovered)
+                {
+                    var timeAgo = TimeSpan.FromMilliseconds(GameLoop.GameLoopTime - discovery.DiscoveryTime);
+                    var timeDesc = timeAgo.TotalHours >= 1 ? $"{timeAgo.Hours}h {timeAgo.Minutes}m ago" : $"{timeAgo.Minutes}m ago";
+                    
+                    result.Add($"[{timeDesc}] {discovery.HunterTitle} {discovery.HunterName} -> {discovery.VictimName}");
+                    result.Add($"  \"{discovery.Message}\"");
+                    result.Add("");
+                }
+            }
+            else
+            {
+                result.Add("No hunt records discovered this session.");
                 result.Add("");
             }
             
             return result;
+        }
+        
+        private static List<PredatorDeathLocation> GetUndiscoveredCardsInZone(GamePlayer player)
+        {
+            return _deathLocations
+                .Where(loc => loc.ZoneID == player.CurrentZone.ID) // Same zone only
+                .Where(loc => !IsCardDiscoveredByPlayer(player, loc)) // Not discovered yet
+                .ToList();
+        }
+        
+        private static List<DiscoveredCard> GetRecentlyDiscoveredCards(GamePlayer player)
+        {
+            string playerKey = $"{player.Name}_{player.Realm}";
+            if (!_sessionDiscoveries.ContainsKey(playerKey))
+                return new List<DiscoveredCard>();
+                
+            return _sessionDiscoveries[playerKey]
+                .OrderByDescending(card => card.DiscoveryTime) // Most recent first
+                .Take(5)
+                .ToList();
+        }
+        
+        private static bool IsCardDiscoveredByPlayer(GamePlayer player, PredatorDeathLocation location)
+        {
+            // Check if the orb NPC has marked this player as discovered
+            if (location.OrbNPC != null)
+            {
+                return location.OrbNPC.HasPlayerDiscovered(player);
+            }
+            return false;
+        }
+        
+        public static void RecordCardDiscovery(GamePlayer player, PredatorDeathLocation location)
+        {
+            string playerKey = $"{player.Name}_{player.Realm}";
+            
+            if (!_sessionDiscoveries.ContainsKey(playerKey))
+            {
+                _sessionDiscoveries[playerKey] = new List<DiscoveredCard>();
+            }
+            
+            var discoveredCard = new DiscoveredCard
+            {
+                HunterName = location.HunterName,
+                HunterTitle = location.HunterTitle,
+                VictimName = location.VictimName,
+                Message = location.Message,
+                DiscoveryTime = GameLoop.GameLoopTime,
+                OriginalCreationTime = location.CreatedTime
+            };
+            
+            _sessionDiscoveries[playerKey].Add(discoveredCard);
+            
+            // Keep only the most recent 10 discoveries to prevent memory bloat
+            if (_sessionDiscoveries[playerKey].Count > 10)
+            {
+                _sessionDiscoveries[playerKey] = _sessionDiscoveries[playerKey]
+                    .OrderByDescending(card => card.DiscoveryTime)
+                    .Take(10)
+                    .ToList();
+            }
         }
 
         public static void UpdateHunterReputation(GamePlayer predator, GamePlayer prey, bool predatorWon)
@@ -1597,8 +1703,16 @@ namespace DOL.GS
 
         public static IList<string> GetReputationStatus(GamePlayer player)
         {
-            var reputation = GetOrCreateReputation(player);
             var result = new List<string>();
+            
+            // Permission check for non-admin players
+            if (!PlayerIsActive(player) && !IsPlayerQueued(player) && player.Client.Account.PrivLevel <= 1)
+            {
+                result.Add("You must be participating in the hunt to view reputation information.");
+                return result;
+            }
+            
+            var reputation = GetOrCreateReputation(player);
             
             result.Add($"HUNTER REPUTATION - {reputation.GetHunterTitle()}");
             result.Add($"");
@@ -1617,6 +1731,12 @@ namespace DOL.GS
 
         public static bool SelectCallingCardTemplate(GamePlayer player, int templateNumber)
         {
+            // Permission check for non-admin players
+            if (!PlayerIsActive(player) && !IsPlayerQueued(player) && player.Client.Account.PrivLevel <= 1)
+            {
+                return false;
+            }
+            
             var reputation = GetOrCreateReputation(player);
             
             if (templateNumber < 1 || templateNumber > reputation.CallingCardMessages.Count)
@@ -1629,8 +1749,16 @@ namespace DOL.GS
         
         public static IList<string> GetCallingCardOptions(GamePlayer player)
         {
-            var reputation = GetOrCreateReputation(player);
             var result = new List<string>();
+            
+            // Permission check for non-admin players
+            if (!PlayerIsActive(player) && !IsPlayerQueued(player) && player.Client.Account.PrivLevel <= 1)
+            {
+                result.Add("You must be participating in the hunt to manage calling card messages.");
+                return result;
+            }
+            
+            var reputation = GetOrCreateReputation(player);
             
             result.Add("AVAILABLE CALLING CARD MESSAGES:");
             result.Add("");
@@ -2029,7 +2157,7 @@ namespace DOL.GS
     }
 
     /// <summary>
-    /// Skeleton object that remains visible to everyone as a permanent marker
+    /// Skeleton object that serves as a permanent marker, visible only to active predator players and admins
     /// </summary>
     public class PredatorSkeletonObject : GameStaticItem
     {
@@ -2103,6 +2231,10 @@ namespace DOL.GS
                 if (player == null || !player.IsAlive)
                     continue;
                     
+                // Only allow discovery by active predator players or admins
+                if (!PredatorService.PlayerIsActive(player) && player.Client.Account.PrivLevel <= 1)
+                    continue;
+                    
                 // Skip if this player already discovered this orb
                 string playerKey = $"{player.Name}_{player.Realm}";
                 if (_discoveredPlayers.Contains(playerKey))
@@ -2121,6 +2253,9 @@ namespace DOL.GS
             string playerKey = $"{player.Name}_{player.Realm}";
             _discoveredPlayers.Add(playerKey);
             
+            // Record this discovery in the session tracking system
+            PredatorService.RecordCardDiscovery(player, _parentLocation);
+            
             // Send the calling card message
             var timeAgo = TimeSpan.FromMilliseconds(GameLoop.GameLoopTime - _parentLocation.CreatedTime);
             var timeDesc = timeAgo.TotalHours >= 1 
@@ -2132,8 +2267,8 @@ namespace DOL.GS
             player.Out.SendMessage(discoveryMessage, eChatType.CT_ScreenCenterSmaller_And_CT_System, eChatLoc.CL_SystemWindow);
             
             // Hide the NPC from this specific player now that they've discovered it
-            // Use the proper NPC removal method
-            player.Out.SendObjectDelete(this);
+            // Use the proper NPC removal method for immediate effect
+            player.Out.SendObjectRemove(this);
             
             // Force immediate removal from the player's NPC cache to prevent re-appearance
             lock (player.NpcUpdateCacheLock)
@@ -2162,6 +2297,12 @@ namespace DOL.GS
                 
             // Show to active players who haven't discovered it yet
             return PredatorService.PlayerIsActive(player);
+        }
+        
+        public bool HasPlayerDiscovered(GamePlayer player)
+        {
+            string playerKey = $"{player.Name}_{player.Realm}";
+            return _discoveredPlayers.Contains(playerKey);
         }
         
         private ushort GetOrbObjectModel()
@@ -2274,5 +2415,15 @@ namespace DOL.GS
     {
         public int CardsCreated { get; set; }
         public string ExampleCard { get; set; }
+    }
+    
+    public class DiscoveredCard
+    {
+        public string HunterName { get; set; }
+        public string HunterTitle { get; set; }
+        public string VictimName { get; set; }
+        public string Message { get; set; }
+        public long DiscoveryTime { get; set; }
+        public long OriginalCreationTime { get; set; }
     }
 }

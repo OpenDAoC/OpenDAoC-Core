@@ -143,14 +143,38 @@ namespace DOL.GS.Scripts
             }
             else if (args[1] == "reputation")
             {
+                // Only allow active predator players or admins to view reputation
+                if (!PredatorService.PlayerIsActive(client.Player) && !PredatorService.IsPlayerQueued(client.Player) && client.Account.PrivLevel <= 1)
+                {
+                    client.Out.SendMessage("You must be participating in the hunt to view reputation information.", eChatType.CT_Important,
+                        eChatLoc.CL_SystemWindow);
+                    return;
+                }
+                
                 client.Out.SendCustomTextWindow("Hunter Reputation", PredatorService.GetReputationStatus(client.Player));
             }
             else if (args[1] == "cards")
             {
+                // Only allow active predator players or admins to view calling cards
+                if (!PredatorService.PlayerIsActive(client.Player) && !PredatorService.IsPlayerQueued(client.Player) && client.Account.PrivLevel <= 1)
+                {
+                    client.Out.SendMessage("You must be participating in the hunt to view calling cards.", eChatType.CT_Important,
+                        eChatLoc.CL_SystemWindow);
+                    return;
+                }
+                
                 client.Out.SendCustomTextWindow("Hunt Records", PredatorService.GetDeathLocationStatus(client.Player));
             }
             else if (args[1] == "message")
             {
+                // Only allow active predator players or admins to manage calling card messages
+                if (!PredatorService.PlayerIsActive(client.Player) && !PredatorService.IsPlayerQueued(client.Player) && client.Account.PrivLevel <= 1)
+                {
+                    client.Out.SendMessage("You must be participating in the hunt to manage calling card messages.", eChatType.CT_Important,
+                        eChatLoc.CL_SystemWindow);
+                    return;
+                }
+                
                 if (args.Length < 3)
                 {
                     // Show available options
