@@ -11,7 +11,7 @@ namespace DOL.GS.Scripts
     [CmdAttribute(
         "&predator",
         ePrivLevel.Player,
-        "Join the hunt or view your current prey", "/predator join", "/predator prey", "/predator abandon", "/predator reputation", "/predator cards")]
+        "Join the hunt or view your current prey", "/predator join", "/predator prey", "/predator abandon", "/predator reputation", "/predator cards", "/predator message")]
     public class PredatorCommandHandler : AbstractCommandHandler, ICommandHandler
     {
         private int amount;
@@ -100,6 +100,37 @@ namespace DOL.GS.Scripts
             {
                 client.Out.SendCustomTextWindow("Active Hunts", PredatorService.GetStatus());
             }
+            else if (args[1] == "testcards" && client.Account.PrivLevel > 1)
+            {
+                int cardCount = 3; // Default to 3 cards
+                if (args.Length > 2 && int.TryParse(args[2], out int requestedCount))
+                {
+                    cardCount = Math.Min(Math.Max(requestedCount, 1), 10); // Limit between 1-10
+                }
+                
+                var testResults = PredatorService.CreateTestCallingCards(client.Player, cardCount);
+                
+                client.Out.SendMessage($"✓ Created {testResults.CardsCreated} test calling cards in {client.Player.CurrentZone.Description}!", 
+                    eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    
+                client.Out.SendMessage($"Cards placed at nearby NPC locations for optimal accessibility. Move around to discover them!", 
+                    eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    
+                if (testResults.ExampleCard != null)
+                {
+                    client.Out.SendMessage($"Example: {testResults.ExampleCard}", 
+                        eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                }
+                
+                client.Out.SendMessage("Decorative objects will be visible until you discover each card.", 
+                    eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    
+                client.Out.SendMessage("Use '/predator cards' to view nearby cards or join the hunt to see discovery messages.", 
+                    eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    
+                // Update visibility for the admin who created the cards
+                PredatorService.UpdateCallingCardVisibility(client.Player);
+            }
             else if (args[1] == "abandon")
             {
                 if (!PredatorService.PlayerIsActive(client.Player))
@@ -125,7 +156,7 @@ namespace DOL.GS.Scripts
                 }
 
                 var cardMessages = new List<string>();
-                cardMessages.Add("CALLING CARDS DISCOVERED IN THIS AREA:");
+                cardMessages.Add("NEARBY CALLING CARDS IN THIS AREA:");
                 cardMessages.Add("");
                 
                 foreach (var card in nearbyCards.Take(10)) // Limit to 10 cards
@@ -139,6 +170,38 @@ namespace DOL.GS.Scripts
                 }
                 
                 client.Out.SendCustomTextWindow("Hunt Records", cardMessages);
+            }
+            else if (args[1] == "message")
+            {
+                if (args.Length < 3)
+                {
+                    // Show available options
+                    client.Out.SendCustomTextWindow("Calling Card Messages", PredatorService.GetCallingCardOptions(client.Player));
+                    return;
+                }
+
+                string messageInput = args[2];
+                
+                // Only allow template selection by number
+                if (int.TryParse(messageInput, out int templateNumber))
+                {
+
+                    if (PredatorService.SelectCallingCardTemplate(client.Player, templateNumber))
+                    {
+                        client.Out.SendMessage($"Calling card message #{templateNumber} selected successfully!",
+                            eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    }
+                    else
+                    {
+                        client.Out.SendMessage("Invalid message number. Use '/predator message' to see available options.",
+                            eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    }
+                }
+                else
+                {
+                    client.Out.SendMessage("You can only select from pre-set messages. Use '/predator message' to see available options.", 
+                        eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                }
             }
             else
             {

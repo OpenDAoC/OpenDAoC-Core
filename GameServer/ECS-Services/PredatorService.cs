@@ -1181,7 +1181,7 @@ namespace DOL.GS
 
                 if (nearbyKeeps != null)
                 {
-                    string realmName = nearbyKeeps.Realm.ToString();
+                    string realmName = GetRealmDisplayName(nearbyKeeps.Realm);
                     double distance = prey.GetDistanceTo(new Point3D(nearbyKeeps.X, nearbyKeeps.Y, nearbyKeeps.Z));
 
                     if (distance < 2000)
@@ -1426,6 +1426,17 @@ namespace DOL.GS
 
         // ============= REPUTATION & CALLING CARD SYSTEM =============
         
+        public static string GetRealmDisplayName(eRealm realm)
+        {
+            return realm switch
+            {
+                eRealm.Albion => "Albion",
+                eRealm.Midgard => "Midgard", 
+                eRealm.Hibernia => "Hibernia",
+                _ => "Unknown"
+            };
+        }
+        
         public static HunterReputation GetOrCreateReputation(GamePlayer player)
         {
             string key = $"{player.Name}_{player.Realm}";
@@ -1440,35 +1451,30 @@ namespace DOL.GS
         public static void CreateCallingCard(GamePlayer hunter, GamePlayer victim, Point3D location, ushort zoneID)
         {
             var reputation = GetOrCreateReputation(hunter);
-            var messages = reputation.CallingCardMessages;
+            string selectedMessage = reputation.SelectedCallingCard ?? reputation.CallingCardMessages.FirstOrDefault() ?? "The hunt continues.";
+            string hunterTitle = reputation.GetHunterTitle();
             
-            if (messages.Any())
+            var card = new CallingCard(hunter.Name, hunter.Realm, victim.Name, victim.Realm, 
+                                      selectedMessage, location, zoneID, hunterTitle);
+            
+            _callingCards.Add(card);
+            
+            // Broadcast the calling card creation to all active hunters with atmospheric messaging
+            foreach (var bounty in _bounties)
             {
-                string selectedMessage = messages[Util.Random(messages.Count)];
-                string hunterTitle = reputation.GetHunterTitle();
-                
-                var card = new CallingCard(hunter.Name, hunter.Realm, victim.Name, victim.Realm, 
-                                          selectedMessage, location, zoneID, hunterTitle);
-                
-                _callingCards.Add(card);
-                
-                // Broadcast the calling card creation to all active hunters with atmospheric messaging
-                foreach (var bounty in _bounties)
+                if (IsPlayerValid(bounty.Predator))
                 {
-                    if (IsPlayerValid(bounty.Predator))
-                    {
-                        var distance = bounty.Predator.GetDistanceTo(location);
-                        string distanceDesc = distance < 2000 ? " nearby" : distance < 5000 ? " in the distance" : " far away";
-                        
-                        bounty.Predator.Out.SendMessage(
-                            $"A primal roar echoes{distanceDesc} - {hunterTitle} {hunter.Name} has claimed {victim.Name}!",
-                            eChatType.CT_System,
-                            eChatLoc.CL_SystemWindow);
-                    }
+                    var distance = bounty.Predator.GetDistanceTo(location);
+                    string distanceDesc = distance < 2000 ? " nearby" : distance < 5000 ? " in the distance" : " far away";
+                    
+                    bounty.Predator.Out.SendMessage(
+                        $"A primal roar echoes{distanceDesc} - {hunterTitle} {hunter.Name} has claimed {victim.Name}!",
+                        eChatType.CT_System,
+                        eChatLoc.CL_SystemWindow);
                 }
-                
-                log.Info($"[PREDATOR] Calling card created: {hunter.Name} -> {victim.Name} in zone {zoneID}");
             }
+            
+            log.Info($"[PREDATOR] Calling card created: {hunter.Name} -> {victim.Name} in zone {zoneID} with message: '{selectedMessage}'");
         }
 
         public static void UpdateHunterReputation(GamePlayer predator, GamePlayer prey, bool predatorWon)
@@ -1509,7 +1515,12 @@ namespace DOL.GS
         public static List<CallingCard> GetNearbyCallingCards(GamePlayer player, int radius = 2000)
         {
             // Clean up expired cards first
-            _callingCards.RemoveAll(card => card.IsExpired());
+            var expiredCards = _callingCards.Where(card => card.IsExpired()).ToList();
+            foreach (var expiredCard in expiredCards)
+            {
+                expiredCard.DestroyDecorativeObjects();
+                _callingCards.Remove(expiredCard);
+            }
             
             return _callingCards
                 .Where(card => card.ZoneID == player.CurrentZone.ID)
@@ -1561,7 +1572,42 @@ namespace DOL.GS
             result.Add($"Total K/D: {reputation.TotalKills}/{reputation.TotalDeaths}");
             result.Add($"Fear Factor: {reputation.GetFearFactor():F2}x");
             result.Add($"");
-            result.Add($"Available Calling Cards: {reputation.CallingCardMessages.Count}");
+            result.Add($"Current Calling Card:");
+            result.Add($"\"{reputation.SelectedCallingCard ?? "Not set"}\"");
+            
+            return result;
+        }
+
+        public static bool SelectCallingCardTemplate(GamePlayer player, int templateNumber)
+        {
+            var reputation = GetOrCreateReputation(player);
+            
+            if (templateNumber < 1 || templateNumber > reputation.CallingCardMessages.Count)
+                return false;
+                
+            reputation.SelectedCallingCard = reputation.CallingCardMessages[templateNumber - 1];
+            log.Info($"[PREDATOR] {player.Name} selected template #{templateNumber}: '{reputation.SelectedCallingCard}'");
+            return true;
+        }
+        
+        public static IList<string> GetCallingCardOptions(GamePlayer player)
+        {
+            var reputation = GetOrCreateReputation(player);
+            var result = new List<string>();
+            
+            result.Add("AVAILABLE CALLING CARD MESSAGES:");
+            result.Add("");
+            result.Add("Use '/predator message #<number>' to select your calling card:");
+            result.Add("");
+            
+            for (int i = 0; i < reputation.CallingCardMessages.Count; i++)
+            {
+                string prefix = reputation.SelectedCallingCard == reputation.CallingCardMessages[i] ? "*" : " ";
+                result.Add($"{prefix}{i + 1}. \"{reputation.CallingCardMessages[i]}\"");
+            }
+            
+            result.Add("");
+            result.Add($"Current message: \"{reputation.SelectedCallingCard ?? "Not set"}\"");
             
             return result;
         }
@@ -1594,6 +1640,9 @@ namespace DOL.GS
                 // Mark as discovered
                 _discoveredCards[player].Add(closestCard.ID);
                 
+                // Hide decorative objects from this player
+                closestCard.HideObjectsFromPlayer(player);
+                
                 // Send atmospheric discovery message
                 player.Out.SendMessage(
                     closestCard.GetDiscoveryMessage(),
@@ -1606,6 +1655,9 @@ namespace DOL.GS
 
         public static void SendZoneEntryHuntSummary(GamePlayer player)
         {
+            // Update calling card object visibility when entering a zone
+            UpdateCallingCardVisibility(player);
+            
             // Tier 3: Zone entry summary (called from zone change handler)
             if (!PlayerIsActive(player)) return;
             
@@ -1631,6 +1683,145 @@ namespace DOL.GS
             // Clean up when player leaves predator system
             _discoveredCards.Remove(player);
             _lastCardCheckTime.Remove(player);
+        }
+        
+        public static void UpdateCallingCardVisibility(GamePlayer player)
+        {
+            // Update visibility of calling card objects when player enters a zone
+            var nearbyCards = _callingCards
+                .Where(card => card.ZoneID == player.CurrentZone.ID)
+                .Where(card => player.GetDistanceTo(card.Location) <= 3000) // Show objects in 3000 unit radius
+                .ToList();
+                
+            if (!_discoveredCards.ContainsKey(player))
+                _discoveredCards[player] = new HashSet<string>();
+                
+            foreach (var card in nearbyCards)
+            {
+                if (_discoveredCards[player].Contains(card.ID))
+                {
+                    // Player has discovered this card - hide objects
+                    card.HideObjectsFromPlayer(player);
+                }
+                else
+                {
+                    // Player hasn't discovered this card - show objects
+                    card.ShowObjectsToPlayer(player);
+                }
+            }
+        }
+
+        public static TestCardResults CreateTestCallingCards(GamePlayer admin, int count)
+        {
+            var testHunterNames = new[]
+            {
+                "Grimfang", "Shadowclaw", "Bloodhound", "Nightstalker", "Ironwolf", "Darkbane", 
+                "Swiftarrow", "Bonecrusher", "Ravenclaw", "Thornspike", "Stormhunter", "Frostbite"
+            };
+            
+            var testVictimNames = new[]
+            {
+                "Lightbringer", "Goldenshield", "Starweaver", "Moonwhisper", "Brightblade", "Sunfire",
+                "Crystalheart", "Silverwing", "Dawnbreaker", "Rosepetal", "Angelsong", "Peacekeeper"
+            };
+            
+            var testRealms = new[] { eRealm.Albion, eRealm.Hibernia, eRealm.Midgard };
+            var testTitles = new[] 
+            { 
+                "Novice Hunter", "Proven Hunter", "Experienced Tracker", "Skilled Hunter", 
+                "Veteran Stalker", "Master Hunter", "Apex Predator" 
+            };
+            
+            var testMessages = new[]
+            {
+                "Another one falls to the hunt.",
+                "The wild claims another soul.",
+                "Nature's justice is swift and merciless.",
+                "Honor in the kill, respect in the chase.",
+                "The hunt never ends.",
+                "Your realm shall know my name.",
+                "May you find peace in defeat.",
+                "Skill over luck, always.",
+                "The strong survive, the weak perish."
+            };
+            
+            int cardsCreated = 0;
+            string exampleCard = null;
+            var adminLocation = new Point3D(admin.X, admin.Y, admin.Z);
+            
+            // Get nearby NPCs within a reasonable range for good spawn locations
+            var nearbyNPCs = admin.GetNPCsInRadius(3000)
+                .Where(npc => npc.IsAlive && !npc.InCombat)
+                .Where(npc => npc.Brain is not DOL.AI.Brain.IControlledBrain) // Exclude pets
+                .OrderBy(_ => Util.Random(count)) // Randomize the selection
+                .Take(count * 2) // Get more than needed in case some are unusable
+                .ToList();
+            
+            if (!nearbyNPCs.Any())
+            {
+                log.Info($"[PREDATOR] No suitable NPCs found near {admin.Name}, using fallback positioning");
+                // Fallback to admin position with small random offsets
+                for (int i = 0; i < count; i++)
+                {
+                    CreateTestCardAtLocation(adminLocation, 50, i);
+                }
+            }
+            else
+            {
+                log.Info($"[PREDATOR] Found {nearbyNPCs.Count} suitable NPC locations for calling card placement");
+                
+                for (int i = 0; i < count && i < nearbyNPCs.Count; i++)
+                {
+                    var npc = nearbyNPCs[i];
+                    var npcLocation = new Point3D(npc.X, npc.Y, npc.Z);
+                    CreateTestCardAtLocation(npcLocation, 0, i); // No offset needed since NPC location is good
+                }
+            }
+            
+            // Local helper method to create cards
+            void CreateTestCardAtLocation(Point3D baseLocation, int maxOffset, int index)
+            {
+                // Apply small random offset if specified
+                var cardLocation = new Point3D(
+                    baseLocation.X + (maxOffset > 0 ? Util.Random(-maxOffset, maxOffset) : 0),
+                    baseLocation.Y + (maxOffset > 0 ? Util.Random(-maxOffset, maxOffset) : 0),
+                    baseLocation.Z
+                );
+                
+                // Random data
+                var hunterName = testHunterNames[Util.Random(testHunterNames.Length-1)];
+                var victimName = testVictimNames[Util.Random(testVictimNames.Length-1)];
+                var hunterRealm = testRealms[Util.Random(testRealms.Length-1)];
+                var victimRealm = testRealms[Util.Random(testRealms.Length-1)];
+                var message = testMessages[Util.Random(testMessages.Length-1)];
+                var title = testTitles[Util.Random(testTitles.Length-1)];
+                
+                // Create the test calling card with random age (0-30 minutes ago)
+                var card = new CallingCard(hunterName, hunterRealm, victimName, victimRealm, 
+                                          message, cardLocation, admin.CurrentZone.ID, title);
+                
+                // Make some cards appear older for testing
+                card.CreatedTime = GameLoop.GameLoopTime - Util.Random(0, 30 * 60 * 1000); // 0-30 minutes ago
+                
+                _callingCards.Add(card);
+                cardsCreated++;
+                
+                // Store first card as example
+                if (exampleCard == null)
+                {
+                    var distance = admin.GetDistanceTo(cardLocation);
+                    exampleCard = $"{title} {hunterName} claimed {victimName} ({distance:N0}u away)";
+                }
+                
+                var distanceFromAdmin = admin.GetDistanceTo(cardLocation);
+                log.Info($"[PREDATOR] Test calling card created by {admin.Name}: {hunterName} -> {victimName} at distance {distanceFromAdmin:N0} from admin");
+            }
+            
+            return new TestCardResults
+            {
+                CardsCreated = cardsCreated,
+                ExampleCard = exampleCard
+            };
         }
     }
 
@@ -1703,6 +1894,10 @@ namespace DOL.GS
         public ushort ZoneID { get; set; }
         public long CreatedTime { get; set; }
         public string HunterTitle { get; set; }
+        
+        // Decorative objects
+        public GameStaticItem SkeletonObject { get; set; }
+        public GameStaticItem RealmObject { get; set; }
 
         public CallingCard(string hunterName, eRealm hunterRealm, string victimName, eRealm victimRealm, 
                           string message, Point3D location, ushort zoneID, string hunterTitle)
@@ -1717,6 +1912,9 @@ namespace DOL.GS
             ZoneID = zoneID;
             CreatedTime = GameLoop.GameLoopTime;
             HunterTitle = hunterTitle;
+            
+            // Create decorative objects
+            CreateDecorativeObjects();
         }
 
         public bool IsExpired()
@@ -1727,7 +1925,7 @@ namespace DOL.GS
 
         public string GetDisplayMessage()
         {
-            return $"[{HunterTitle} {HunterName} of {HunterRealm}] claimed {VictimName} of {VictimRealm} here.\n\"{Message}\"";
+            return $"[{HunterTitle} {HunterName} of {PredatorService.GetRealmDisplayName(HunterRealm)}] claimed {VictimName} of {PredatorService.GetRealmDisplayName(VictimRealm)} here.\n\"{Message}\"";
         }
 
         public string GetDiscoveryMessage()
@@ -1744,6 +1942,130 @@ namespace DOL.GS
         {
             return $"{HunterTitle} {HunterName} -> {VictimName}";
         }
+        
+        private void CreateDecorativeObjects()
+        {
+            try
+            {
+                var region = WorldMgr.GetRegion(ZoneID);
+                if (region == null) return;
+                
+                // Create skeleton prop (always present)
+                SkeletonObject = new GameStaticItem();
+                SkeletonObject.Name = "Ancient Remains";
+                SkeletonObject.Model = 3536; // Skeleton Prop
+                SkeletonObject.X = Location.X;
+                SkeletonObject.Y = Location.Y;
+                SkeletonObject.Z = Location.Z;
+                SkeletonObject.CurrentRegion = region;
+                SkeletonObject.Realm = eRealm.None;
+                SkeletonObject.AddToWorld();
+                
+                // Create realm-specific object (slightly above skeleton)
+                RealmObject = new GameStaticItem();
+                RealmObject.Name = GetRealmObjectName();
+                RealmObject.Model = GetRealmObjectModel();
+                RealmObject.X = Location.X;
+                RealmObject.Y = Location.Y;
+                RealmObject.Z = Location.Z + 20; // Slightly above skeleton
+                RealmObject.CurrentRegion = region;
+                RealmObject.Realm = eRealm.None;
+                RealmObject.AddToWorld();
+            }
+            catch (Exception ex)
+            {
+                // Log error but don't break card creation
+                var log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
+                log.Error($"[PREDATOR] Failed to create decorative objects for calling card {ID}: {ex.Message}");
+            }
+        }
+        
+        private ushort GetRealmObjectModel()
+        {
+            return HunterRealm switch
+            {
+                eRealm.Hibernia => 2953, // hibernia killer
+                eRealm.Albion => 2954,   // albion killer
+                eRealm.Midgard => 2955,  // midgard killer
+                _ => 2953 // fallback to hibernia
+            };
+        }
+        
+        private string GetRealmObjectName()
+        {
+            return HunterRealm switch
+            {
+                eRealm.Hibernia => "Hibernian Trophy",
+                eRealm.Albion => "Albion Trophy",
+                eRealm.Midgard => "Midgard Trophy",
+                _ => "Ancient Trophy"
+            };
+        }
+        
+        public void HideObjectsFromPlayer(GamePlayer player)
+        {
+            try
+            {
+                if (SkeletonObject != null && player.CurrentRegion == SkeletonObject.CurrentRegion)
+                {
+                    player.Out.SendObjectDelete(SkeletonObject);
+                }
+                
+                if (RealmObject != null && player.CurrentRegion == RealmObject.CurrentRegion)
+                {
+                    player.Out.SendObjectDelete(RealmObject);
+                }
+            }
+            catch (Exception ex)
+            {
+                var log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
+                log.Warn($"[PREDATOR] Failed to hide objects from player {player.Name}: {ex.Message}");
+            }
+        }
+        
+        public void ShowObjectsToPlayer(GamePlayer player)
+        {
+            try
+            {
+                if (SkeletonObject != null && player.CurrentRegion == SkeletonObject.CurrentRegion)
+                {
+                    player.Out.SendObjectCreate(SkeletonObject);
+                }
+                
+                if (RealmObject != null && player.CurrentRegion == RealmObject.CurrentRegion)
+                {
+                    player.Out.SendObjectCreate(RealmObject);
+                }
+            }
+            catch (Exception ex)
+            {
+                var log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
+                log.Warn($"[PREDATOR] Failed to show objects to player {player.Name}: {ex.Message}");
+            }
+        }
+        
+        public void DestroyDecorativeObjects()
+        {
+            try
+            {
+                if (SkeletonObject != null)
+                {
+                    SkeletonObject.RemoveFromWorld();
+                    SkeletonObject = null;
+                }
+                
+                if (RealmObject != null)
+                {
+                    RealmObject.RemoveFromWorld();
+                    RealmObject = null;
+                }
+            }
+            catch (Exception ex)
+            {
+                var log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
+                log.Warn($"[PREDATOR] Failed to destroy decorative objects for card {ID}: {ex.Message}");
+            }
+        }
     }
 
     public class HunterReputation
@@ -1758,6 +2080,7 @@ namespace DOL.GS
         public int TotalDeaths { get; set; }
         public long LastActiveTime { get; set; }
         public List<string> CallingCardMessages { get; set; }
+        public string SelectedCallingCard { get; set; }
 
         public HunterReputation(string playerName, eRealm playerRealm)
         {
@@ -1771,6 +2094,7 @@ namespace DOL.GS
             TotalDeaths = 0;
             LastActiveTime = GameLoop.GameLoopTime;
             CallingCardMessages = GetDefaultCallingCards();
+            SelectedCallingCard = CallingCardMessages[0]; // Default to first message
         }
 
         public string GetHunterTitle()
@@ -1821,5 +2145,11 @@ namespace DOL.GS
                 "Better hunters will remember this lesson."
             };
         }
+    }
+
+    public class TestCardResults
+    {
+        public int CardsCreated { get; set; }
+        public string ExampleCard { get; set; }
     }
 }
