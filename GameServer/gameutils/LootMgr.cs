@@ -450,7 +450,12 @@ namespace DOL.GS
 					//allLoot.Add(lootChest.keyItem); 
                 }
 			}
-			if (oldSystemLootLists.Count == 0) return allLoot;
+			if (oldSystemLootLists.Count == 0) 
+            {
+                // Add exploration kill items if eligible
+                LootList.AddExplorationKillItems(allLoot, mob, killer);
+                return allLoot;
+            }
 
 
             foreach (var list in oldSystemLootLists)
@@ -458,6 +463,9 @@ namespace DOL.GS
 				var oldSystemLoot = list.GetLoot();
 				allLoot.AddRange(oldSystemLoot);
             }
+
+            // Add exploration kill items to the combined loot
+            LootList.AddExplorationKillItems(allLoot, mob, killer);
 			return allLoot;
 		}
 
