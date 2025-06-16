@@ -56,6 +56,8 @@ namespace DOL.Database
 		private byte m_visibleWeaponSlots;
 		private byte m_GeneratedLevel;
 		public string m_lootListID;
+        private bool m_explorationChestEnabled;
+        private string m_explorationChestTag;
 
 
         public static readonly string DEFAULT_NPC_CLASSTYPE = "DOL.GS.GameNPC";
@@ -88,6 +90,8 @@ namespace DOL.Database
 			m_ownerID = string.Empty;
 			m_roamingRange = -1;
 			m_gender = 0;
+            m_explorationChestEnabled = false;
+            m_explorationChestTag = string.Empty;
 		}
 
         #region Properties
@@ -826,6 +830,35 @@ namespace DOL.Database
             }
 
         }
+        
+        /// <summary>
+        /// Gets or sets the exploration chest enabled.
+        /// </summary>
+        [DataElement(AllowDbNull = false)]
+        public bool ExplorationChestEnabled
+        {
+            get { return m_explorationChestEnabled; }
+            set
+            {
+                Dirty = true;
+                m_explorationChestEnabled = value;
+            }
+        }
+
+        /// <summary>
+        /// Gets or sets the exploration chest tag.
+        /// </summary>
+        [DataElement(AllowDbNull = true)]
+        public string ExplorationChestTag
+        {
+            get { return m_explorationChestTag; }
+            set
+            {
+                Dirty = true;
+                m_explorationChestTag = value;
+            }
+        }
+        
         #endregion Properties
     }
 }

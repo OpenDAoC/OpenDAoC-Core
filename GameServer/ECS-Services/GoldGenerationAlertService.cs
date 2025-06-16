@@ -97,6 +97,7 @@ namespace DOL.GS
         Unknown = 100,
 
         Mail = 11,
+        Exploration = 12,
 
 
     }
