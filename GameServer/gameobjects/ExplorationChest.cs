@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using DOL.AI;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
@@ -10,6 +11,119 @@ using DOL.Language;
 
 namespace DOL.GS
 {
+    /// <summary>
+    /// Simple brain that does nothing - for effect NPCs that should have no AI behavior
+    /// </summary>
+    public class EffectNPCBrain : ABrain
+    {
+        public override void Think() { /* Do nothing */ }
+        public override void KillFSM() { /* Do nothing */ }
+
+        public override bool Start()
+        {
+            /* Do nothing */
+            return true; }
+
+        public override bool Stop()
+        {
+            /* Do nothing */
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// Effect NPC that accompanies exploration chests - invisible, non-interactable visual effect
+    /// </summary>
+    public class ExplorationChestEffectNPC : GameNPC
+    {
+        private GamePlayer _intendedPlayer;
+        private ExplorationChest _parentChest;
+
+        public ExplorationChestEffectNPC() : base()
+        {
+            // Default constructor for proper instantiation
+        }
+
+        public void Initialize(GamePlayer intendedPlayer, ExplorationChest parentChest)
+        {
+            _intendedPlayer = intendedPlayer;
+            _parentChest = parentChest;
+            
+            // Configure the effect NPC following mob command patterns
+            Model = 1275;
+            Name = "";
+            Level = 1;
+            Size = 15;
+            Realm = eRealm.None;
+            X = parentChest.X;
+            Y = parentChest.Y;
+            Z = parentChest.Z;
+            
+            // Basic stats to prevent issues
+            Constitution = 1;
+            Strength = 1;
+            MaxHealth = 1;
+            Health = 1;
+            
+            // Make it non-interactable and without nameplate
+            Flags = eFlags.CANTTARGET | eFlags.DONTSHOWNAME | eFlags.PEACE;
+            
+            // Set brain to prevent any AI behavior
+            SetOwnBrain(new EffectNPCBrain());
+            
+            // Mark as not loaded from script (similar to mob creation pattern)
+            LoadedFromScript = true;
+        }
+
+        /// <summary>
+        /// Override visibility - only the intended player can see this effect NPC
+        /// </summary>
+        public override bool IsVisibleTo(GameObject player)
+        {
+            return _intendedPlayer != null && player is GamePlayer gamePlayer && 
+                   gamePlayer == _intendedPlayer && _parentChest != null && 
+                   !_parentChest.ObjectState.Equals(eObjectState.Deleted) &&
+                   base.IsVisibleTo(player);
+        }
+
+        /// <summary>
+        /// Prevent any interaction
+        /// </summary>
+        public override bool Interact(GamePlayer player)
+        {
+            return false;
+        }
+
+        /// <summary>
+        /// Prevent targeting
+        /// </summary>
+        public override bool IsAttackable => false;
+
+        /// <summary>
+        /// No examine messages
+        /// </summary>
+        public override IList GetExamineMessages(GamePlayer player)
+        {
+            return new ArrayList();
+        }
+
+        /// <summary>
+        /// Override to prevent this NPC from being saved to database
+        /// </summary>
+        public override void SaveIntoDatabase()
+        {
+            // Do nothing - this is a temporary effect NPC
+        }
+
+        /// <summary>
+        /// Override to prevent death processing
+        /// </summary>
+        public override void Die(GameObject killer)
+        {
+            // Do nothing - effect NPCs should not die normally
+        }
+    }
+
     /// <summary>
     /// Exploration chest that spawns when eligible mobs are killed, containing loot from the mob's loot table
     /// Each chest is personalized for a specific player and only visible to them
@@ -21,6 +135,7 @@ namespace DOL.GS
         private GameObject _killer;
         private GamePlayer _intendedPlayer; // The player this chest is meant for
         private bool _hasBeenLooted = false; // Track if this chest has been opened
+        private ExplorationChestEffectNPC _effectNPC; // Visual effect NPC
         
         // Static tracking to prevent duplicate rewards
         private static readonly Dictionary<string, HashSet<string>> _playerRewardsToday = new();
@@ -28,7 +143,7 @@ namespace DOL.GS
         
         public ExplorationChest() : base()
         {
-            Model = 1596; // Default chest model
+            Model = 3474; // Updated chest model
             Name = "exploration chest";
             RemoveDelay = 300000; // 5 minutes
         }
@@ -38,14 +153,11 @@ namespace DOL.GS
             _sourceMob = sourceMob;
             _killer = killer;
             _intendedPlayer = intendedPlayer;
-            Model = 1596; // Default chest model
+            Model = 3474; // Updated chest model
             Name = GetChestName(sourceMob);
             
-            // Position the chest near the mob with some variation for each player
-            int offsetSeed = intendedPlayer.Name.GetHashCode();
-            Random playerRandom = new Random(offsetSeed);
-            X = sourceMob.X + playerRandom.Next(-100, 100);
-            Y = sourceMob.Y + playerRandom.Next(-100, 100);
+            X = sourceMob.X;
+            Y = sourceMob.Y;
             Z = sourceMob.Z;
             Heading = sourceMob.Heading;
             CurrentRegion = sourceMob.CurrentRegion;
@@ -54,6 +166,96 @@ namespace DOL.GS
             Owners.Add(intendedPlayer);
             
             GenerateChestLoot();
+        }
+
+        /// <summary>
+        /// Override AddToWorld to also spawn the effect NPC
+        /// </summary>
+        public override bool AddToWorld()
+        {
+            if (!base.AddToWorld())
+                return false;
+
+            // Create and spawn the effect NPC following mob creation patterns
+            if (_intendedPlayer != null && _effectNPC == null)
+            {
+                try
+                {
+                    _effectNPC = new ExplorationChestEffectNPC();
+                    _effectNPC.Initialize(_intendedPlayer, this);
+                    
+                    // Set position with slight offset from chest
+                    _effectNPC.X = X;
+                    _effectNPC.Y = Y;
+                    _effectNPC.Z = Z;
+                    _effectNPC.Heading = Heading;
+                    _effectNPC.CurrentRegion = CurrentRegion;
+                    
+                    // Add to world
+                    if (!_effectNPC.AddToWorld())
+                    {
+                        _effectNPC = null;
+                        return true; // Don't fail chest creation if effect NPC fails
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"[ExplorationChest] Error creating effect NPC: {ex.Message}");
+                    _effectNPC = null;
+                    // Continue anyway - chest should work without effect
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// Override RemoveFromWorld to also remove the effect NPC
+        /// </summary>
+        public override bool RemoveFromWorld()
+        {
+            // Remove the effect NPC first
+            if (_effectNPC != null)
+            {
+                try
+                {
+                    _effectNPC.RemoveFromWorld();
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"[ExplorationChest] Error removing effect NPC: {ex.Message}");
+                }
+                finally
+                {
+                    _effectNPC = null;
+                }
+            }
+
+            return base.RemoveFromWorld();
+        }
+
+        /// <summary>
+        /// Override Delete to ensure effect NPC is cleaned up
+        /// </summary>
+        public override void Delete()
+        {
+            if (_effectNPC != null)
+            {
+                try
+                {
+                    _effectNPC.Delete();
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"[ExplorationChest] Error deleting effect NPC: {ex.Message}");
+                }
+                finally
+                {
+                    _effectNPC = null;
+                }
+            }
+
+            base.Delete();
         }
 
         private string GetChestName(GameNPC sourceMob)
