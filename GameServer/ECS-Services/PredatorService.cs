@@ -267,24 +267,29 @@ namespace DOL.GS
             CreateOptimalCrossRealmChains(unassignedPredators);
         }
 
-        private static void CreateOptimalCrossRealmChains(Dictionary<eRealm, List<PredatorBounty>> unassignedPredatorsByRealm)
+        private static void CreateOptimalCrossRealmChains(Dictionary<eRealm, List<PredatorBounty>> predatorsByRealm, bool fullReset = false)
         {
-            var realms = unassignedPredatorsByRealm.Keys.ToList();
+            var realms = predatorsByRealm.Keys.ToList();
 
-            // Get all active predators (both assigned and unassigned) as potential prey
-            var allActivePredators = _bounties
-                .Where(b => IsPlayerValid(b.Predator))
-                .Select(b => b.Predator)
-                .ToList();
+            if (fullReset)
+            {
+                // Clear existing prey assignments to rebuild optimal chains
+                foreach (var bounty in _bounties)
+                {
+                    bounty.Prey = null;
+                }
+            }
 
-            // Assign prey for each realm from the other realms
+            // Assign prey for each realm from the other two realms randomly
             foreach (var currentRealm in realms)
             {
-                var hunters = unassignedPredatorsByRealm[currentRealm];
-
+                var hunters = predatorsByRealm[currentRealm];
+                
                 // Get all potential prey from the other realms (not current realm)
-                var availablePrey = allActivePredators
-                    .Where(p => p.Realm != currentRealm && IsPlayerValid(p))
+                var availablePrey = predatorsByRealm
+                    .Where(kvp => kvp.Key != currentRealm)
+                    .SelectMany(kvp => kvp.Value.Select(b => b.Predator))
+                    .Where(p => IsPlayerValid(p))
                     .ToList();
 
                 if (!availablePrey.Any())
@@ -295,52 +300,44 @@ namespace DOL.GS
                 availablePrey = availablePrey.OrderBy(_ => Guid.NewGuid()).ToList();
 
                 // Assign prey to hunters from this realm
-                foreach (var hunter in hunters)
+                for (int i = 0; i < hunters.Count; i++)
                 {
-                    // Skip if hunter already got assigned (shouldn't happen but safety check)
-                    if (hunter.Prey != null)
-                        continue;
-
+                    var hunter = hunters[i];
+                    if(hunter.Prey != null)
+                        continue; // Skip if already assigned prey
+                    
                     // Try to find a suitable prey using weighted random selection
                     var assignedPrey = SelectOptimalPreyRandomly(hunter, availablePrey);
-
+                    
                     if (assignedPrey != null)
                     {
                         // Only assign if not creating a mutual hunt (A hunts B, B hunts A)
                         if (!WouldCreateMutualHunt(hunter.Predator, assignedPrey))
                         {
-                            hunter.AssignPrey(assignedPrey);
-
+                            hunter.Prey = assignedPrey;
+                            
                             // Notify the predator of their new prey
                             hunter.Predator.Out.SendMessage(
-                                $"You catch the scent of {hunter.Prey.Name} on the wind, guiding you to {hunter.Prey.CurrentZone.Description}. Let the hunt begin!",
-                                eChatType.CT_ScreenCenterSmaller_And_CT_System,
+                                $"You catch the scent of {hunter.Prey.Name} on the wind, guiding you to {hunter.Prey.CurrentZone.Description}. Let the hunt begin!", 
+                                eChatType.CT_ScreenCenterSmaller_And_CT_System, 
                                 eChatLoc.CL_SystemWindow);
-
-                            log.Info($"[PREDATOR] Assigned {hunter.Prey.Name} as prey for {hunter.Predator.Name}");
                         }
                     }
                 }
             }
 
             // Second pass: assign remaining hunters using fallback logic
-            var stillUnassignedHunters = unassignedPredatorsByRealm.Values
-                .SelectMany(list => list)
-                .Where(b => b.Prey == null)
-                .ToList();
-
-            foreach (var hunter in stillUnassignedHunters)
+            var unassignedHunters = _bounties.Where(b => b.Prey == null).ToList();
+            foreach (var hunter in unassignedHunters)
             {
                 var fallbackPrey = FindBestPreyMatchFallback(hunter);
                 if (fallbackPrey != null)
                 {
-                    hunter.AssignPrey(fallbackPrey);
+                    hunter.Prey = fallbackPrey;
                     hunter.Predator.Out.SendMessage(
-                        $"You catch the scent of {hunter.Prey.Name} on the wind, guiding you to {hunter.Prey.CurrentZone.Description}. Let the hunt begin!",
-                        eChatType.CT_ScreenCenterSmaller_And_CT_System,
+                        $"You catch the scent of {hunter.Prey.Name} on the wind, guiding you to {hunter.Prey.CurrentZone.Description}. Let the hunt begin!", 
+                        eChatType.CT_ScreenCenterSmaller_And_CT_System, 
                         eChatLoc.CL_SystemWindow);
-
-                    log.Info($"[PREDATOR] Fallback assigned {hunter.Prey.Name} as prey for {hunter.Predator.Name}");
                 }
             }
         }
