@@ -164,7 +164,7 @@ namespace DOL.GS
             AllOpenSockets.TryGetValue(token, out WebSocket webSocket);
             if (webSocket == null)
             {
-                Console.WriteLine($"Can't find websocket for {jsonStr} there are {AllOpenSockets.Count} opensockets");
+            //    Console.WriteLine($"Can't find websocket for {jsonStr} there are {AllOpenSockets.Count} opensockets");
                 /*Console.WriteLine("Missing: " + token);
                 Console.WriteLine(" ");
                 foreach (var kvp in AllOpenSockets)
