@@ -810,7 +810,7 @@ namespace DOL.GS.PacketHandler
 						//Console.WriteLine($"CurrentGoal id {currentGoal.DBStepID} index:{currentGoal.GoalIndex}");
 						foreach (var step in rquest.Goals)
 						{
-							Console.WriteLine($"	Step {step.DBStepID} - index: {step.GoalIndex}");
+							Console.WriteLine($"	Step {step.ID} - index: {step.GoalIndex}");
 						}
 					}
 
@@ -840,7 +840,7 @@ namespace DOL.GS.PacketHandler
                         pak.WriteShortLowEndian(0x00);  // unknown
                         pak.WriteShortLowEndian((ushort)goal.Type);
                         pak.WriteShortLowEndian(0x00);  // unknown
-						if (rquest.CurrentGoal == null || rquest.CurrentGoal.DBStepID != goal.DBStepID)
+						if (rquest.CurrentGoal == null || rquest.CurrentGoal.ID != goal.ID)
                         {
                             pak.WriteShortLowEndian(0);
                             pak.WriteShortLowEndian(0);

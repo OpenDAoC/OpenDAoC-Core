@@ -12,6 +12,8 @@ using log4net;
 using Microsoft.CodeAnalysis.CSharp.Scripting;
 using Microsoft.CodeAnalysis.Scripting;
 using Newtonsoft.Json;
+using NLog.Targets;
+using OpenTelemetry.Resources;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.Tracing;
@@ -53,6 +55,144 @@ namespace DOL.GS
                 typeof(EventArgs).Assembly
             )
             .AddImports("System", "DOL.Events");
+
+        // Static helper functions for common predicate patterns
+        private static readonly Dictionary<string, Func<EventArgs, bool>> StaticPredicates = new Dictionary<string, Func<EventArgs, bool>>();
+
+        /// <summary>
+        /// Creates a static predicate for Target.Name equality check
+        /// </summary>
+        private static Func<EventArgs, bool> CreateTargetNamePredicate(Trigger trigger, string expectedName)
+        {
+            return args =>
+            {
+                var target = GetTargetFromEventArgs(args);
+                if (target == null)
+                {
+                    log.Error($"Failed to find target from eventargs for {expectedName} - {trigger.DBTrigger.ObjectId}");
+                }
+                return target?.Name == expectedName;
+            };
+        }
+
+        /// <summary>
+        /// Creates a static predicate for Source.Name equality check
+        /// </summary>
+        private static Func<EventArgs, bool> CreateSourceNamePredicate(Trigger trigger, string expectedName)
+        {
+            return args =>
+            {
+                var source = GetSourceFromEventArgs(args); 
+                if (source == null)
+                {
+                    log.Error($"Failed to find source from eventargs for {expectedName} - {trigger.DBTrigger.ObjectId}");
+                }
+                return source?.Name == expectedName;
+            };
+        }
+
+        /// <summary>
+        /// Creates a static predicate for Item.Id_nb equality check
+        /// </summary>
+        private static Func<EventArgs, bool> CreateItemIdPredicate(Trigger trigger, string expectedId)
+        {
+            return args =>
+            {
+                var item = GetItemFromEventArgs(args);
+                if (item == null)
+                {
+                    log.Error($"Failed to find item from eventargs for {expectedId} - {trigger.DBTrigger.ObjectId}");
+                }
+                return item?.Id_nb == expectedId;
+            };
+        }
+
+        /// <summary>
+        /// Helper method to extract target from various EventArgs types
+        /// </summary>
+        private static GameObject GetTargetFromEventArgs(EventArgs args)
+        {
+            return args switch
+            {
+                WhisperEventArgs whisperArgs => whisperArgs.Target,
+                ReceiveItemEventArgs receiveArgs => receiveArgs.Target,
+                InteractWithEventArgs interactArgs => interactArgs.Target,
+                DamageEnemyEventArgs damageArgs => damageArgs.Target,
+                EnemyKilledEventArgs killArgs => killArgs.Target,
+                _ => null
+            };
+        }
+
+        /// <summary>
+        /// Helper method to extract source from various EventArgs types
+        /// </summary>
+        private static GameObject GetSourceFromEventArgs(EventArgs args)
+        {
+            return args switch
+            {
+                WhisperEventArgs whisperArgs => whisperArgs.Source,
+                ReceiveItemEventArgs receiveArgs => receiveArgs.Source,
+                InteractWithEventArgs interactArgs => interactArgs.Source,
+                _ => null
+            };
+        }
+
+        /// <summary>
+        /// Helper method to extract item from various EventArgs types
+        /// </summary>
+        private static DbInventoryItem GetItemFromEventArgs(EventArgs args)
+        {
+            return args switch
+            {
+                ReceiveItemEventArgs receiveArgs => receiveArgs.Item,
+                UseItemEventArgs useArgs => useArgs.Item,
+                _ => null
+            };
+        }
+
+        /// <summary>
+        /// Tries to create a static predicate for common simple patterns
+        /// Returns null if the predicate is too complex for static optimization
+        /// </summary>
+        private Func<EventArgs, bool> TryCreateStaticPredicate(string predicate)
+        {
+            if (string.IsNullOrEmpty(predicate))
+                return null;
+
+            // Use regex patterns that handle whitespace properly without removing spaces from quoted strings
+
+            // Check for Target.Name == "value" pattern (allowing whitespace around operators)
+            var targetNameMatch = System.Text.RegularExpressions.Regex.Match(predicate, @"args\s*=>\s*args\.Target\.Name\s*==\s*""([^""]+)""");
+            if (targetNameMatch.Success)
+            {
+                string expectedName = targetNameMatch.Groups[1].Value;
+                log.Debug($"Using static predicate for Target.Name == \"{expectedName}\"");
+                return CreateTargetNamePredicate(this, expectedName);
+            }
+
+            // Check for Source.Name == "value" pattern (allowing whitespace around operators)
+            var sourceNameMatch = System.Text.RegularExpressions.Regex.Match(predicate, @"args\s*=>\s*args\.Source\.Name\s*==\s*""([^""]+)""");
+            if (sourceNameMatch.Success)
+            {
+                string expectedName = sourceNameMatch.Groups[1].Value;
+                log.Debug($"Using static predicate for Source.Name == \"{expectedName}\"");
+                return CreateSourceNamePredicate(this, expectedName);
+            }
+
+            // Check for Item.Id_nb == "value" pattern (allowing whitespace around operators)
+            var itemIdMatch = System.Text.RegularExpressions.Regex.Match(predicate, @"args\s*=>\s*args\.Item\.Id_nb\s*==\s*""([^""]+)""");
+            if (itemIdMatch.Success)
+            {
+                string expectedId = itemIdMatch.Groups[1].Value;
+                log.Debug($"Using static predicate for Item.Id_nb == \"{expectedId}\"");
+                return CreateItemIdPredicate(this, expectedId);
+            }
+
+            // Add more patterns as needed...
+
+            return null; // Predicate is too complex for static optimization
+        }
+
         public DBTrigger DBTrigger { get; set; }
 
         public int OwnerIDInt
@@ -159,6 +299,19 @@ namespace DOL.GS
             {
                 if (!string.IsNullOrEmpty(DBTrigger.CustomActionPredicate))
                 {
+                    // First, try to use a static predicate for better performance
+                    ActionPredicate = TryCreateStaticPredicate(DBTrigger.CustomActionPredicate);
+                    
+                    if (ActionPredicate != null)
+                    {
+                        log.Debug($"Using optimized static predicate for trigger {DBTrigger.ObjectId}");
+                        LoadedPredicate = true;
+                        return;
+                    }
+
+                    // Fallback to dynamic compilation for complex predicates
+                    log.Info($"Using dynamic compilation for complex predicate in trigger {DBTrigger.ObjectId} predicate: '{DBTrigger.CustomActionPredicate}'. We should really implement a static predicate for this usecase as it's much faster!");
+
                     Type eventArgsType = typeof(EventArgs);
                     if (TriggerManager.ACTIONxTYPE.ContainsKey(BTUtils.PlayerActionFromString(DBTrigger.Type)))
                     {
@@ -243,7 +396,7 @@ namespace DOL.GS
         public bool TryTrigger(BTPlayer player, EventArgs eventArgs)
         {
            //DisabledMessage = "";
-            //LoadedPredicate = false;
+           // LoadedPredicate = false;
             if (IsDisabled)
             {
                 log.Info(
@@ -328,7 +481,14 @@ namespace DOL.GS
                             }
                             try
                             {
-                                player.GiveQuest(int.Parse(triggerResult.DBTriggerResult.Data));
+                                List<int> currentQuestIds = player.QuestList.Keys.Where(a => a is DQRewardQ q && q.CurrentGoal != null).Select(a => (a as DQRewardQ).ID).ToList();
+                                int questId = int.Parse(triggerResult.DBTriggerResult.Data);
+                                //Console.WriteLine($"questId: {questId} ... currentQuestIds {string.Join(',', currentQuestIds)} completed: {player.HasCompletedDQuest(questId)}");
+                                if (!currentQuestIds.Contains(questId) && !player.HasCompletedDQuest(questId))
+                                {
+                                    //Console.WriteLine($"Give quest");
+                                    player.GiveQuest(questId);
+                                }
                             }
                             catch (Exception e)
                             {
@@ -492,7 +652,7 @@ namespace DOL.GS
                                     .ToList();
                                 foreach (DQRewardQ quest in quests)
                                 {
-                                    if (quest.CurrentGoal?.DBStepID == questStepID)
+                                    if (quest.CurrentGoal?.ID == questStepID)
                                     {
                                         quest.AdvanceQuestStep(null);
                                         log.Info(

@@ -87,8 +87,6 @@ namespace DOL.GS
         [StringValue("LeaveNPCArea")]
         LeaveNPCArea = 17,
 
-        [StringValue("CollectFromStaticItem")]
-        CollectFromStaticItem = 18,
 
         [StringValue("InteractWithObject")]
         InteractWithObject = 19,
@@ -260,6 +258,7 @@ namespace DOL.GS
         public List<BTUIMapMarker> GetMapMarkers()
         { 
             List<BTUIMapMarker> markers = new List<BTUIMapMarker>();
+            /*
             List<BTUIMapMarker> regionMarkers = BTCache.GetOrUpdate<List<BTUIMapMarker>>($"1region_markers_{CurrentRegionID}", () =>
             {
                 var tea = WorldMgr.GetNPCsByType(typeof(NPCArea_TownInfluence), this.CurrentRegionID);
@@ -283,9 +282,9 @@ namespace DOL.GS
 
             }, 5);
 
-
+            */
             markers.AddRange(STATIC_MARKERS);
-            markers.AddRange(regionMarkers);
+           // markers.AddRange(regionMarkers);
 
             // Data driven reward quests 
             lock (_dataQuestsLock)
@@ -377,13 +376,12 @@ namespace DOL.GS
                     } */
                 }
             }
-            Console.WriteLine($"Got {markers.Count} markers");
             List<GameNPC> trash = new List<GameNPC>();
             foreach (GameNPC npc in GetNPCsInRadius(60000))
             {
-                if (npc.Name.Contains("Glasan")) //npc.IsNamed || (markers.Count < 10 && !trash.Exists(b => b.GetDistanceTo(npc) < 5000)))
+             //   if (npc.Name.Contains("Glasan")) //npc.IsNamed || (markers.Count < 10 && !trash.Exists(b => b.GetDistanceTo(npc) < 5000)))
+                if (npc.IsNamed)
                 {
-                    Console.WriteLine($"MArker {npc.Name}");
                     if (markers.Count == 0)
                     {
                         Console.WriteLine($"test: {npc.CurrentZone.XOffset * npc.CurrentZone.Width}, npc.CurrentZone.XOffset: {npc.CurrentZone.XOffset}, width: {npc.CurrentZone.Width}");
@@ -460,14 +458,26 @@ namespace DOL.GS
         { 
             if (TriggerManager.Triggers == null) return false;
 
-
-            List<Trigger> triggers = TriggerManager.GetTriggers(ETriggerOwnerType.AllPlayers, action);
+//            List<Trigger> triggers = TriggerManager.GetTriggers(ETriggerOwnerType.AllPlayers, action).ToList();
             triggers.AddRange(TriggerManager.GetTriggers(ETriggerOwnerType.QuestStep, action).Where(a => CurrentQuestStepIDs.Contains(a.OwnerIDInt)));
-
+            //log.Info($"{action.GetStringValue()} - ondoaction {triggers.Count} triggers CurrentQuestStepIDs:{string.Join(',',CurrentQuestStepIDs)}-----");
             bool anyTriggered = false;
             foreach (Trigger trigger in triggers)
             {
-                log.Info($"ondoaction - {trigger.DBTrigger.ObjectId}");
+                //log.Info($"ondoaction - {trigger.DBTrigger.ObjectId}: {trigger.OwnerIDInt} OwnerID");
+                /*
+                if (BTUtils.TriggerOwnerTypeFromString(trigger.DBTrigger.OwnerType) != ETriggerOwnerType.QuestStep)
+                {
+                    var otherlist = TriggerManager.GetTriggers(BTUtils.TriggerOwnerTypeFromString(trigger.DBTrigger.OwnerType), trigger.PlayerAction);
+                    log.Info($"otherList {otherlist.Count}");
+                    int ii = 0;
+                    foreach (var other in otherlist)
+                    {
+                        //Console.WriteLine($"{ii}] Other: {other.DBTrigger.ObjectId}");
+                        ii += 1;
+                    }
+                }*/
+                
                 bool result = trigger.TryTrigger(this, eventArgs); 
                 if (result)
                 {
@@ -612,7 +622,7 @@ namespace DOL.GS
         public void OnQuestsChanged()
         {
            // this.CurrentQuestStepIDs = QuestList.Keys.Where(a => a is DQRewardQ).SelectMany(a => (a as DQRewardQ).Goals.Select(a => a.DBStepID)).ToList();
-            this.CurrentQuestStepIDs = QuestList.Keys.Where(a => a is DQRewardQ q && q.CurrentGoal != null).Select(a => (a as DQRewardQ).CurrentGoal.DBStepID).ToList();
+            this.CurrentQuestStepIDs = QuestList.Keys.Where(a => a is DQRewardQ q && q.CurrentGoal != null).Select(a => (a as DQRewardQ).CurrentGoal.ID).ToList();
 
             this.WebSocket?.SendRefetchQuests();
 
@@ -797,11 +807,11 @@ namespace DOL.GS
                 {
                     if (q.IsDoingQuest() || (q as DQRewardQ).Count >= dq.MaxQuestCount)
                     {
-                        return false; // player has done this quest the max number of times
+                        return true; // player has done this quest the max number of times
                     }
                 }
             }
-            return true;
+            return false;
         }
         public override ushort CurrentRegionID 
         { 

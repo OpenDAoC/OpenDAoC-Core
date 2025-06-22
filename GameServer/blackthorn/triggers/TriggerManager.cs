@@ -53,7 +53,6 @@ namespace Blackthorn.GS
             { EPlayerAction.GiveItemToNPCAutoDestroy, typeof(ReceiveItemEventArgs) },
             { EPlayerAction.EnterNPCArea, typeof(EnterNPCAreaEventArgs) },
             { EPlayerAction.LeaveNPCArea, typeof(LeaveNPCAreaEventArgs) },
-            { EPlayerAction.CollectFromStaticItem, typeof(CollectFromStaticItemEventArgs) },
             { EPlayerAction.InteractWithObject, typeof(InteractEventArgs) },
             { EPlayerAction.LootItem, typeof(LootItemEventArgs) },
             { EPlayerAction.DamageEnemy, typeof(DamageEnemyEventArgs) },

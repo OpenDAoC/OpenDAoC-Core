@@ -127,16 +127,39 @@ namespace DOL.GS.Quests
                 m_dbQuest.Character_ID = QuestPlayer.QuestPlayerID;
             }
         }
+        string m_name = "undefined name";
+        public virtual string Name
+        {
+            get
+            {
+                return m_name;
+            }
+            set
+            {
+                m_name = value;
+            }
+        }
 
-        public virtual string Name => "QUEST NAME UNDEFINED!";
-
+        /*
         public virtual string Description => Step switch
         {
             -2 => "You have completed the quest!",
             -1 => "You have failed the quest!",
             _ => "QUEST DESCRIPTION UNDEFINED!",
         };
-
+        */
+        string m_description = "no description";
+        public virtual string Description
+        {
+            get
+            {
+                return m_description;
+            }
+            set
+            {
+                m_description = value;
+            }
+        }
         public virtual int Level
         {
             get => m_questLevel;

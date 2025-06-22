@@ -11858,6 +11858,7 @@ namespace DOL.GS
 
                 foreach (DQRewardQ dataQuest in dataQuests)
                 {
+                    if (dataQuest == null) continue;
                     if (dataQuest.Step > 0)
                         QuestList.TryAdd(dataQuest, (byte) activeQuestCount++);
                     else if (dataQuest.Count > 0)

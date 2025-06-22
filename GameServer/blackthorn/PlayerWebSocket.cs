@@ -153,7 +153,7 @@ namespace DOL.GS
 
             var steps = quest.Goals.Select(a => new
             {
-                stepId = a.DBStepID,
+                stepId = a.ID,
                 current = a.Current,
                 max = a.Target,
 
@@ -164,7 +164,7 @@ namespace DOL.GS
                 Data = new
                 {
                     questId = quest.ID,
-                    currentStepId = quest.CurrentGoal.DBStepID,
+                    currentStepId = quest.CurrentGoal.ID,
                     isComplete = quest.CheckGoalsCompleted(),
                     steps
                 }

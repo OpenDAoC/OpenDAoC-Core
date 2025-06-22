@@ -1746,7 +1746,7 @@ namespace DOL.GS
                 if (pair.Key is DQRewardQ dqrQuest)
                 { 
 
-                    if (dqrQuest != null && dqrQuest.CheckGoalsCompleted() && dqrQuest.DBDataQuest.StartObjectID == InternalID)
+                    if (dqrQuest != null && dqrQuest.CheckGoalsCompleted() && dqrQuest.StartObjectID == InternalID)
                     {
                         return true;
                     }
@@ -1755,7 +1755,7 @@ namespace DOL.GS
                     if (dqrQuest != null && dqrQuest.CurrentGoal != null)
                     {
                         var allGoals = dqrQuest.Goals.OrderBy(g => g.GoalIndex).ToList();
-                        var currentGoalIndex = allGoals.FindIndex(g => g.DBStepID == dqrQuest.CurrentGoal.DBStepID);
+                        var currentGoalIndex = allGoals.FindIndex(g => g.ID == dqrQuest.CurrentGoal.ID);
                         
                         // Check if this is the last goal
                         if (currentGoalIndex >= 0 && currentGoalIndex == allGoals.Count - 1)
@@ -3336,6 +3336,7 @@ namespace DOL.GS
 			}
 		}
 
+		RespawningEntity m_respawningEntity = null;
 		/// <summary>
 		/// Starts the Respawn Timer
 		/// </summary>
@@ -3362,15 +3363,34 @@ namespace DOL.GS
 				}
 
 				m_respawnTimer.Start(RespawnInterval);
-			}
-		}
+                m_respawningEntity = new RespawningEntity()
+				{
+					NPC = this,
+					Timer = m_respawnTimer
+				};
 
+				ReaperService.AddRespawningEntity(m_respawningEntity);
+
+            }
+		}
+		public void StopRespawnTimer()
+		{
+            lock (_respawnTimerLock)
+            {
+                if (m_respawnTimer != null)
+                {
+                    m_respawnTimer.Stop();
+                    m_respawnTimer = null;
+                }
+            }
+		
+        }
 		/// <summary>
 		/// The callback that will respawn this mob
 		/// </summary>
 		/// <param name="respawnTimer">the timer calling this callback</param>
 		/// <returns>the new interval</returns>
-		protected virtual int RespawnTimerCallback(ECSGameTimer respawnTimer)
+		public virtual int RespawnTimerCallback(ECSGameTimer respawnTimer)
 		{
 			lock (_respawnTimerLock)
 			{
@@ -3380,8 +3400,13 @@ namespace DOL.GS
 					m_respawnTimer = null;
 				}
 			}
+			/*
+			if (m_respawningEntity != null)
+			{
+				ReaperService.RemoveRespawningEntity(m_respawningEntity);
+			}*/
 
-			if (IsAlive || ObjectState == eObjectState.Active)
+            if (IsAlive || ObjectState == eObjectState.Active)
 				return 0;
 
 			LoadTemplate(NPCTemplate);
@@ -4227,7 +4252,7 @@ namespace DOL.GS
 						{
 							if (quest is DQRewardQ dq)
 							{
-								if (!dq.Goals.Exists(a => a.DBStepID == behavior.RequiredQuestStep))
+								if (!dq.Goals.Exists(a => a.ID == behavior.RequiredQuestStep))
 								{
 									Console.WriteLine($"Step does not exist! {behavior.RequiredQuestStep}");
 									mxa.Remove(behavior);

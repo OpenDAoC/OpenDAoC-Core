@@ -333,29 +333,29 @@ namespace DOL.GS
             Name = quest.Name;
             Description = quest.Story;
             Steps = new List<BTUIQuestStep>();
-            CurrentStepId = quest.CurrentGoal == null ? -1 :  quest.CurrentGoal.DBStepID;
+            CurrentStepId = quest.CurrentGoal == null ? -1 :  quest.CurrentGoal.ID;
             IsLocked = quest.IsLocked; 
             ExpReward = quest.ExperiencePercent(playerLevel);
-            MoneyReward = quest.DBDataQuest.RewardMoney;
-            FinishType = quest.DBDataQuest.FinishType;
+            MoneyReward = quest.RewardMoney;
+            FinishType = quest.FinishType;
             IsComplete = quest.GoalsCompleted();
-            Position = quest.DBDataQuest.Position;
-            MinLevel = quest.DBDataQuest.MinLevel;
-            MaxLevel = quest.DBDataQuest.MaxLevel;
+            Position = quest.Position;
+            MinLevel = quest.Level;
+            MaxLevel = quest.MaxLevel;
 
             Zone = quest.Zone?.Description;
-            ZoneId = (int)quest.Zone?.ID;
+            ZoneId = quest.Zone?.ID ?? 0;
 
             foreach (var goal in quest.Goals)
             {
                 var step = new BTUIQuestStep()
                 {
-                    ID = goal.DBStepID,
-                    Description = goal.DBGoal.Description,
+                    ID = goal.ID,
+                    Description = goal.Description,
                     Current = goal.Current,
                     Max = goal.Target,
                     isComplete = goal.Current >= goal.Target
-                }; 
+                };
                 step.TownInfluenceRewards = goal.Triggers.SelectMany(a => a.TriggerResults.Where(b => b.ResultType == ETriggerResult.GiveInfluence)).Select(a =>
                 {
                     return new TownInfluenceReward()
@@ -460,7 +460,7 @@ namespace DOL.GS
         public bool IsFinished { get; set; }
         public bool PlayerHas { get; internal set; }
         public string Zone { get; internal set; }
-        public int ZoneId { get; internal set; }
+        public ushort ZoneId { get; internal set; }
 
         public List<BTUIMapMarker> Markers
         {

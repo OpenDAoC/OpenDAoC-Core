@@ -205,6 +205,12 @@ namespace DOL.Database
 
 
         [DataElement(AllowDbNull = true)]
+        public string MessageOnAdvance
+        {
+            get;
+            set;
+        }
+        [DataElement(AllowDbNull = true)]
         public object PlayerRequirement
         {
             get { return m_playerRequirement; }

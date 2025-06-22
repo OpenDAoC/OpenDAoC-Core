@@ -46,7 +46,6 @@ namespace Blackthorn.GS
                     int weight = generator.GetProbabilityWeight();
                     if (weight == 0)
                     {
-                        Console.WriteLine($"Generator weight 0, skip");
                         continue;
                     }
                     questGenerators.Add((generator, weight));

@@ -56,7 +56,7 @@ namespace DOL.GS.Commands
                 player.Out.SendMessage($"Level {quest.Level} Starts at {quest.StartObject?.Name} in {quest.StartObject?.CurrentZone.Description}, {quest.Goals.Count} steps", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                 foreach (var step in quest.Goals)
                 {
-                    player.Out.SendMessage($"step: {step.Description} id: {step.DBStepID}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    player.Out.SendMessage($"step: {step.Description} id: {step.ID}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
 
                 }
 

@@ -333,6 +333,18 @@ namespace DOL.Database
             get;
             set;
         }
+        [DataElement(AllowDbNull = true)]
+        public string Creator
+        {
+            get;
+            set;
+        }
+        [DataElement(AllowDbNull = true)]
+        public string MessageOnReceive
+        {
+            get;
+            set;
+        }
     }
     public class QuestMetadata
     {
