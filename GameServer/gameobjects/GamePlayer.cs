@@ -939,6 +939,8 @@ namespace DOL.GS
                 // [BT] Disabled I guess?
                 // CraftingProgressMgr.FlushAndSaveInstance(_owner);
                 _owner.SaveIntoDatabase();
+                if(PredatorService.PlayerIsActive(_owner) || PredatorService.IsPlayerQueued(_owner))
+                    PredatorService.RemovePlayer(_owner);
                 _onQuitTimerEnd();
             }
         }
@@ -4190,7 +4192,7 @@ namespace DOL.GS
         /// </summary>
         public void GainRealmPoints(long amount, bool modify, bool sendMessage)
         {
-            GainRealmPoints(amount, modify, true, true);
+            GainRealmPoints(amount, modify, sendMessage, true);
         }
 
         /// <summary>
