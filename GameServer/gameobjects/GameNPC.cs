@@ -3336,7 +3336,7 @@ namespace DOL.GS
 			}
 		}
 
-		RespawningEntity m_respawningEntity = null;
+		//RespawningEntity m_respawningEntity = null;
 		/// <summary>
 		/// Starts the Respawn Timer
 		/// </summary>
@@ -3363,13 +3363,14 @@ namespace DOL.GS
 				}
 
 				m_respawnTimer.Start(RespawnInterval);
+				/*
                 m_respawningEntity = new RespawningEntity()
 				{
 					NPC = this,
 					Timer = m_respawnTimer
 				};
 
-				ReaperService.AddRespawningEntity(m_respawningEntity);
+				ReaperService.AddRespawningEntity(m_respawningEntity);*/
 
             }
 		}
