@@ -6887,20 +6887,9 @@ namespace DOL.GS
             base.EnemyKilled(enemy);
         }
 
-
-        /// <summary>
-        /// Check this flag to see wether this living is involved in combat
-        /// </summary>
-        public override bool InCombat
-        {
-            get
-            {
-                IControlledBrain npc = ControlledBrain;
-                if (npc != null && npc.Body.InCombat)
-                    return true;
-                return base.InCombat;
-            }
-        }
+        public override bool InCombatPvE => base.InCombatPvE || ControlledBrain?.Body.InCombatPvE == true;
+        public override bool InCombatPvP => base.InCombatPvP || ControlledBrain?.Body.InCombatPvP == true;
+        public override bool InCombat => base.InCombat || ControlledBrain?.Body.InCombat == true;
 
         #endregion
 
@@ -9633,12 +9622,11 @@ namespace DOL.GS
                 }
             }
 
+            // Volley is weird and doesn't activate attack mode.
             if (effectListComponent.ContainsEffectForEffectType(eEffect.Volley))
             {
-                AtlasOF_VolleyECSEffect volley = (AtlasOF_VolleyECSEffect)EffectListService.GetEffectOnTarget(this, eEffect.Volley);
-
-                if (volley != null)
-                    volley.OnPlayerMoved();
+                AtlasOF_VolleyECSEffect volley = EffectListService.GetEffectOnTarget(this, eEffect.Volley) as AtlasOF_VolleyECSEffect;
+                volley?.OnPlayerMoved();
             }
         }
 
