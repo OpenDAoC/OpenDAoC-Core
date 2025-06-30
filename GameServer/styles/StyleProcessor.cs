@@ -300,33 +300,24 @@ namespace DOL.GS.Styles
 			// This way it makes sure the objects are not modified by several different threads at the same time.
 			GamePlayer player = living as GamePlayer;
 
-			// Does the player want to execute a style at all?
-			if (style == null)
-				return false;
-
 			// Used to disable RA styles when they're actually firing.
 			style.OnStyleExecuted?.Invoke(living);
 
 			if (weapon != null)
-			{
-				if (weapon.Object_Type == (int) eObjectType.Shield)
-					animationId = (weapon.Hand != 1) ? style.Icon : style.TwoHandAnimation; // 2h shield?
-
-				// Reduce players endurance. Full endurance cost if conditions aren't met too.
-				if (player != null)
-					player.Endurance -= CalculateEnduranceCost(living, style, weapon.SPD_ABS);
-			}
+				living.Endurance -= CalculateEnduranceCost(living, style, weapon.SPD_ABS);
 
 			AttackData lastAttackData = living.attackComponent.attackAction.LastAttackData;
+			bool perfect; // Whether this is a perfectly executed style or not.
 
 			// Did primary and backup style fail?
 			if (!CanUseStyle(lastAttackData, living, style, weapon))
 			{
+				perfect = false;
 				player?.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "StyleProcessor.ExecuteStyle.ExecuteFail", style.Name), eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
-				return false;
 			}
 			else
 			{
+				perfect = true;
 				double spec = living.GetModifiedSpecLevel(style.Spec);
 				if (living is GamePlayer btp && btp.Bolstered)
 				{
@@ -368,8 +359,8 @@ namespace DOL.GS.Styles
 					}
 
 					// Styles with a static growth don't use unstyled damage, so armor has to be taken into account here.
-					DbInventoryItem armor = target.Inventory?.GetItem((eInventorySlot) armorHitLocation);
-					styleDamage = styleDamage * (1.0 - target.GetArmorAbsorb(armorHitLocation));
+					// AF isn't taken into account because we don't have a weaponskill to compare it to. This may be a problem.
+					styleDamage *= 1.0 - target.GetArmorAbsorb(armorHitLocation);
 					styleDamageCap = -1; // Uncapped. Is there supposed to be one?
 				}
 				else
@@ -389,9 +380,6 @@ namespace DOL.GS.Styles
 					}
 				}
 
-				if (player != null)
-					styleDamage = styleDamage * player.GetModified(eProperty.StyleDamage) * 0.01;
-
 				// Style absorb bonus.
 				if (target is GamePlayer)
 				{
@@ -407,8 +395,7 @@ namespace DOL.GS.Styles
 					}
 				}
 
-				#region StyleProcs
-
+				// Handle style procs.
 				if (style.Procs.Count > 0)
 				{
 					ISpellHandler effect;
@@ -458,22 +445,17 @@ namespace DOL.GS.Styles
 							styleEffects.Add(effect);
 					}
 				}
-
-				#endregion StyleProcs
-
-				#region Animation
-
-				if (weapon != null)
-					animationId = (weapon.Hand != 1) ? style.Icon : style.TwoHandAnimation; // special animation for two-hand
-				else if (living.Inventory != null)
-					animationId = (living.Inventory.GetItem(eInventorySlot.RightHandWeapon) != null) ? style.Icon : style.TwoHandAnimation; // special animation for two-hand
-				else
-					animationId = style.Icon;
-
-				#endregion Animation
-
-				return true;
 			}
+
+			// Set animation ID.
+			if (weapon != null)
+				animationId = (weapon.Hand != 1) ? style.Icon : style.TwoHandAnimation; // Special animation for two-hand.
+			else if (living.Inventory != null)
+				animationId = (living.Inventory.GetItem(eInventorySlot.RightHandWeapon) != null) ? style.Icon : style.TwoHandAnimation; // Special animation for two-hand.
+			else
+				animationId = style.Icon;
+
+			return perfect;
 		}
 
 		/// <summary>

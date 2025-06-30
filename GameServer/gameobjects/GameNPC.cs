@@ -2987,24 +2987,6 @@ namespace DOL.GS
 			return Math.Max(1, weaponSkill * GetModified(eProperty.WeaponSkill) * 0.01);
 		}
 
-		public void SetLastMeleeAttackTick()
-		{
-			if (TargetObject?.Realm == 0 || Realm == 0)
-				m_lastAttackTickPvE = GameLoop.GameLoopTime;
-			else
-				m_lastAttackTickPvP = GameLoop.GameLoopTime;
-		}
-
-		/// <summary>
-		/// Returns the Damage this NPC does on an attack, adding 2H damage bonus if appropriate
-		/// </summary>
-		/// <param name="weapon">the weapon used for attack</param>
-		/// <returns></returns>
-		public virtual double AttackDamage(DbInventoryItem weapon)
-		{
-			return attackComponent.AttackDamage(weapon, null, out _);
-		}
-
 		/// <summary>
 		/// Gets/sets the object health
 		/// </summary>
