@@ -109,7 +109,8 @@ namespace DOL.GS
         {
 
             //   var validQuests = GameObject.DQRewardCache.Where(A => A.EndTime.Year == 1 || DateTime.UtcNow < A.EndTime).ToList();
-            var validQuests = DataQuestManager.Quests.Values;
+            // var validQuests = DataQuestManager.Quests.Values;
+            var validQuests = GameObject.DataQuestCache;
             //validQuests = validQuests.Where(a => a.Name.Contains("Fallen Kin")).ToList();
             List<BTUIQuest> availableQuests = new List<BTUIQuest>();
 
