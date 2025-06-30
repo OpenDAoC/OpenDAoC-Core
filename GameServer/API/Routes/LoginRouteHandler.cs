@@ -25,15 +25,18 @@ namespace DOL.GS.API.Routes
         /// <summary>
         /// Handles the login request
         /// </summary>
-        public async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
+        public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
         {
             try
             {
                 log.Info($"LoginDebug 1");
                 using var reader = new StreamReader(c.Request.Body);
-                var body = await reader.ReadToEndAsync(); 
+                log.Info($"LoginDebug 1.1");
+                var body = await reader.ReadToEndAsync();
                 // As well as a bound model
+                log.Info($"LoginDebug 1.2");
                 dynamic request = JsonConvert.DeserializeObject<ExpandoObject>(body);
+                log.Info($"LoginDebug 1.3");
                 string username = request.username;
                 username = username.ToLower();
                 log.Info($"LoginDebug 2");
