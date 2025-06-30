@@ -1156,14 +1156,11 @@ namespace DOL.GS
                     double armorMod = CalculateTargetArmor(ad.Target, ad.ArmorHitLocation, out double armorFactor, out double absorb);
                     double damageMod = weaponSkill / armorMod;
 
-                    //blackthorn custom change, makes armor matter a bit less for under level 10
+                    // [BT] makes armor matter a bit less for under level 10
                     if (ad.Target.LevelToUse < 10)
                     {
                         damageMod = Math.Min(1.4, weaponSkill / armorMod);
                     }
-
-                    if (action.RangedAttackType is eRangedAttackType.Critical)
-                        baseDamageCap *= 2; // This may be incorrect. Critical shot doesn't double damage on >yellow targets.
 
                     // Badge Of Valor Calculation 1+ absorb or 1- absorb
                     // if (ad.Attacker.EffectList.GetOfType<BadgeOfValorEffect>() != null)
@@ -1594,6 +1591,13 @@ namespace DOL.GS
                     if (!Properties.ALLOW_OLD_ARCHERY)
                         effectiveness += owner.GetModified(eProperty.SpellDamage);
                 }
+            }
+
+            // [BT] we should probably have something similar for downlevel
+            if (owner is GamePlayer player && player.Bolstered && player.BolsterType == EBolsterType.Thidranki && player.TargetObject != null && player.TargetObject is GameNPC)
+            {
+                double mult =  1 + (1 - (((double)player.Level  - 10) / 25));
+                effectiveness *= mult;
             }
 
             return effectiveness * 0.01;
