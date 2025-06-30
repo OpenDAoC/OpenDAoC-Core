@@ -187,6 +187,19 @@ namespace Blackthorn.GS
             return x1 <= y2 && x2 <= y1;
         }
 
+        /// <summary>
+        /// Check if a quest can be started by the given NPC based on the StartObject JSON criteria
+        /// </summary>
+        /// <param name="quest">The quest to check</param>
+        /// <param name="npc">The NPC to check against</param>
+        /// <returns>True if the NPC matches ALL of the quest's start criteria</returns>
+        public static bool DoesQuestMatchNPC(DBRewardQuest quest, DbMob npc)
+        {
+            //this might be really slow if we're deserializing a lot
+            var startCriteria = Newtonsoft.Json.JsonConvert.DeserializeObject<Dictionary<string, object>>(quest.StartObject);
+            return BTUtils.DoesNPCMatchStartCriteria(startCriteria, npc.Name, npc.ObjectId, npc.GetType().FullName, npc.Region, quest.ID.ToString());
+        }
+
         public static bool IsQuestStepOk(DbMob npc)
         {
             List<Type> ignoreList = new List<Type>()
@@ -252,7 +265,7 @@ namespace Blackthorn.GS
             Point3D killTargetPoint = new Point3D(killTarget.X, killTarget.Y, killTarget.Z);
             potentialGivers.Shuffle();
             questGiver = potentialGivers.FirstOrDefault(a => new Point3D(a.X, a.Y, a.Z).GetDistanceTo(killTargetPoint) < maxDistance &&
-                    allDbQuests.Where(q => q.StartObjectID == a.ObjectId && RangesOverlap(q.MinLevel, q.MaxLevel, minLevel, maxLevel)).ToList().Count < 2 &&
+                    allDbQuests.Where(q => DoesQuestMatchNPC(q, a) && RangesOverlap(q.MinLevel, q.MaxLevel, minLevel, maxLevel)).ToList().Count < 2 &&
                     potentialGivers.Where(f => f.Name == a.Name).ToList().Count < 5);
 
             return questGiver;
@@ -283,7 +296,7 @@ namespace Blackthorn.GS
                 Debug($"has {potentialGivers.Count} potentialGivers");
 
                 questGiver = potentialGivers.Where(a => IsQuestGiverOk(a) && new Point3D(zonepoint.SourceX, zonepoint.SourceY, zonepoint.SourceZ).GetDistanceTo(new Point3D(a.X, a.Y, a.Z)) < maxDistance &&
-         allDbQuests.Where(q => q.StartObjectID == a.ObjectId && RangesOverlap(q.MinLevel, q.MaxLevel, minLevel, maxLevel)).ToList().Count < 2 &&
+         allDbQuests.Where(q => DoesQuestMatchNPC(q, a) && RangesOverlap(q.MinLevel, q.MaxLevel, minLevel, maxLevel)).ToList().Count < 2 &&
          potentialGivers.Where(f => f.Name == a.Name).ToList().Count < 5).FirstOrDefault();
 
                 if (questGiver != null)
@@ -302,13 +315,13 @@ namespace Blackthorn.GS
         protected static int SaveQuestIntoDB(DBRewardQuest dbQuest, DbMob questGiver, List<DBRewardQuestStep> questSteps, List<DbItemTemplate> optionalItems)
         {
             string uuid = System.Guid.NewGuid().ToString().Replace("-", "");
-            string sql = "insert into rewardquest (Name, StartObjectID, Summary, StoryText, AcceptText, MaxCount, MinLevel, MaxLevel, RewardMoney, RewardXP, FinishType, Type, StartTime, Metadata, UUID, NumberOfOptionalRewards) values (";
-            sql += $"'{GameServer.Database.Escape(dbQuest.Name)}', '{GameServer.Database.Escape(dbQuest.StartObjectID)}', '{GameServer.Database.Escape(dbQuest.Summary)}', '{GameServer.Database.Escape(dbQuest.StoryText)}',  '{GameServer.Database.Escape(dbQuest.AcceptText)}',";
+            string sql = "insert into rewardquest (Name, StartObject, Summary, StoryText, AcceptText, MaxCount, MinLevel, MaxLevel, RewardMoney, RewardXP, FinishType, Type, StartTime, Metadata, UUID, NumberOfOptionalRewards) values (";
+            sql += $"'{GameServer.Database.Escape(dbQuest.Name)}', '{GameServer.Database.Escape(dbQuest.StartObject)}', '{GameServer.Database.Escape(dbQuest.Summary)}', '{GameServer.Database.Escape(dbQuest.StoryText)}',  '{GameServer.Database.Escape(dbQuest.AcceptText)}',";
             sql += $" {dbQuest.MaxCount}, {dbQuest.MinLevel}, {dbQuest.MaxLevel}, {dbQuest.RewardMoney}, {dbQuest.RewardXP}, {dbQuest.FinishType}, {(int)EQuestType.DynamicTimed}, now(), '{GameServer.Database.Escape(Newtonsoft.Json.JsonConvert.SerializeObject(dbQuest.Metadata))}', '{uuid}', {dbQuest.NumberOfOptionalRewards}";
             sql += ");";
             Debug(sql);
             GameServer.Database.ExecuteNonQuery(sql);
-            DBRewardQuest questInDb = GameServer.Database.SelectObject<DBRewardQuest>(DB.Column("UUID").IsEqualTo(uuid).And(DB.Column("StartObjectID").IsEqualTo(questGiver.ObjectId)));
+            DBRewardQuest questInDb = GameServer.Database.SelectObject<DBRewardQuest>(DB.Column("UUID").IsEqualTo(uuid));
             if (questInDb == null) return 0;
             int insertedQuestId = questInDb.ID;
 

@@ -63,7 +63,10 @@ namespace DOL.GS.Commands
                 txt.Add($"Level {grp.Key}:");
                 foreach (var item in grp)
                 {
-                    txt.Add($"{item.StartObject.Name}");
+                    if (item.Givers.Count > 0)
+                    {
+                        txt.Add($"{item.Givers[0].Name}");
+                    }
                 }
             }
             Console.WriteLine(txt);

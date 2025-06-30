@@ -11250,15 +11250,24 @@ namespace DOL.GS
                     var dbDataQuest = dbDataQuestTask.Result;
 
                     if (dbDataQuest == null)
-                    {
-                        return null;
+                        {
+                            return null;
                     }
 
-
+                    // public DQRewardQ(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, DQRewardQ baseQuest)
                          var characterQuestInfo = characterDataQuests.FirstOrDefault(a => a.DataQuestID == dbDataQuest.ID);
                          List <DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == dbDataQuest.ID).ToList();
-                         return new DQRewardQ(this, steps, null, dbDataQuest, characterQuestInfo);
-                     })).ToArray();
+
+                        var baseQuest = GameObject.DataQuestCache.FirstOrDefault(a => a.ID == dbDataQuest.ID);
+                        if (baseQuest == null)
+                        {
+                            //Console.WriteLine($"Loading quest {dbDataQuest.ID} nbaseqeuest ull there are {GameObject.DataQuestCache.Count} cached");
+                            return null;
+                        }
+
+                        return new DQRewardQ(this, characterQuestInfo, baseQuest);
+                        //return new DQRewardQ(this, steps, null, dbDataQuest, characterQuestInfo);
+                    })).ToArray();
                 return Task.WhenAll(innerTasks);
             }).Unwrap();
 
@@ -12792,8 +12801,9 @@ namespace DOL.GS
             if (e == GamePlayerEvent.QuestRewardChosen)
             {
                 Console.WriteLine("Tryna auto give quest");
+                /*
                 QuestRewardChosenEventArgs qargs = args as QuestRewardChosenEventArgs;
-                foreach (DBRewardQuest quest in GameObject.DataQuestCache)
+                foreach (DQRewardQ quest in GameObject.DataQuestCache)
                 {
                     if (quest.Autocomplete && (quest.ID + DQRewardQ.DQREWARDQ_CLIENTOFFSET) == qargs.QuestID && qargs.CountChosen > 0)
                     {
@@ -12809,7 +12819,7 @@ namespace DOL.GS
                         //this.Out.SendMessage("You have acquired the quest: " + dq.Name, eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
            
                     }
-                }
+                }*/
                 Console.WriteLine("done trying to auto give quest");
             }
 

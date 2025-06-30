@@ -60,6 +60,7 @@ namespace Blackthorn.GS
             m_dataQuest = fakeQuest;
             m_charQuest = charQuest;
 
+            /*
             if (sourceObject != null)
             {
                 if (sourceObject is GameNPC)
@@ -68,7 +69,7 @@ namespace Blackthorn.GS
                 }
 
                 m_startObject = sourceObject;
-            }
+            }8/*/
 
             ParseDQCustomProperties();
             ParseQuestData(questingPlayer, steps);
@@ -88,11 +89,12 @@ namespace Blackthorn.GS
             }
 
         }
+        /*
         public DynamicQuest(GamePlayer questingPlayer, List<DBRewardQuestStep> steps, GameObject sourceObject, DBRewardQuest dataQuest, DbCharacterXRewardQuest charQuest)
             :base(questingPlayer, steps, sourceObject, dataQuest, charQuest)
         {
 
-        }
+        }*/
 
         public static int GetAvailableID()
         { 

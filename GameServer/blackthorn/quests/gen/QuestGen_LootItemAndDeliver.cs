@@ -169,7 +169,7 @@ namespace Blackthorn.GS
             DBRewardQuest dbQuest = new DBRewardQuest()
             {
                 Name = "newnameneeded",
-                StartObjectID = QuestGiver.ObjectId,
+                StartObject = $"{{\"InternalID\": \"{QuestGiver.ObjectId}\"}}",
                 Summary = "summary",
                 MaxCount = 1,
                 MinLevel = MinLevel,
@@ -317,10 +317,10 @@ namespace Blackthorn.GS
 
         public override int GetProbabilityWeight()
         {
-            // Only allow loot and deliver quests if the minimum level is over 10
-            if (LevelRange.Min <= 10)
+            // Only allow loot and deliver quests if the minimum level is over 40
+            if (LevelRange.Min <= 40)
             {
-                return 0; // Disabled for low level ranges
+                return 0; // Disabled for non high level ranges
             }
             
             return 30; // 30% chance for loot and deliver quests

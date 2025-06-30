@@ -337,7 +337,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 							}
 							else // Data quest support, check for RewardQuest type
 							{
-								DQRewardQ dqrq = GameObject.AllRewardQuests.FirstOrDefault(a => a.ID == questID - DQRewardQ.DQREWARDQ_CLIENTOFFSET);
+							//	DQRewardQ dqrq = GameObject.AllRewardQuests.FirstOrDefault(a => a.ID == questID - DQRewardQ.DQREWARDQ_CLIENTOFFSET);
 								/*
                                 foreach (DBRewardQuest d in GameObject.DQRewardCache)
                                 {

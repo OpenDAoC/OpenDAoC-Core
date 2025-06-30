@@ -12,6 +12,7 @@ using DOL.GS.Quests;
 using DOL.Language;
 using System.Threading.Tasks;
 using DOL.GS.Keeps;
+using System.Diagnostics;
 
 namespace DOL.GS
 {
@@ -787,11 +788,20 @@ namespace DOL.GS
 
         #region Quests
 
-        protected static Dictionary<string, List<DBRewardQuest>> _dataQuestCache = null;
+        protected static List<DQRewardQ> _dataQuestCache = null;
         protected readonly Lock _dataQuestsLock = new();
 		private bool _isDataQuestsLoaded;
 		protected static List<DBRewardQuestStep> m_dqRewardQStepsCache = null;
 
+		protected static List<DBRewardQuestReward> m_questRewardCache = null;
+
+		public static List<DBRewardQuestReward> QuestRewardCache
+		{
+			get
+			{
+				return m_questRewardCache;
+			}
+		}
         /// <summary>
         /// Fill the data quest cache with all DBDataQuest objects
         /// </summary>
@@ -799,32 +809,44 @@ namespace DOL.GS
 		{
 			Dictionary<string, List<DBRewardQuest>> newCache = new();
 			int count = 0;
+			_dataQuestCache = new List<DQRewardQ>();
 
-			foreach (DBRewardQuest quest in GameServer.Database.SelectAllObjects<DBRewardQuest>())
+			Stopwatch watch = new Stopwatch();
+			watch.Start();
+			Console.WriteLine($"Filling dataquest cache..");
+            m_dqRewardQStepsCache = GameServer.Database.SelectAllObjects<DBRewardQuestStep>().ToList();
+            m_questRewardCache = GameServer.Database.SelectAllObjects<DBRewardQuestReward>().ToList();
+            foreach (DBRewardQuest quest in GameServer.Database.SelectAllObjects<DBRewardQuest>())
 			{
-				if (!newCache.TryGetValue(quest.StartObjectID, out List<DBRewardQuest> list))
+				// Since StartObject is now JSON, we need to extract potential InternalIDs for caching
+				// We'll use a simplified approach and cache all quests globally for now
+				string cacheKey = "global"; // All quests go in global cache now
+				
+				if (!newCache.TryGetValue(cacheKey, out List<DBRewardQuest> list))
 				{
 					list = new();
-					newCache[quest.StartObjectID] = list;
+					newCache[cacheKey] = list;
 				}
 
-				list.Add(quest);
+                List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == quest.ID).ToList();
+				//Console.WriteLine($"FillDataQuestCache 1");
+                DQRewardQ dq = new DQRewardQ(quest, steps);
+				_dataQuestCache.Add(dq);
+
+                list.Add(quest);
 				count++;
-			}
-
-			_dataQuestCache = newCache;
-
+			} 
 			if (log.IsInfoEnabled)
-				log.Info($"Data quest cache initialized with {count} quests for {newCache.Count} regions");
+				log.Info($"Data quest cache initialized with {count} quests");
 
-
-            m_dqRewardQStepsCache = GameServer.Database.SelectAllObjects<DBRewardQuestStep>().ToList();
+			watch.Stop();
+            Console.WriteLine($"Filling dataquest cache done .. {watch.ElapsedMilliseconds}ms");
         }
 
 		/// <summary>
 		/// Get a preloaded list of all data quests
 		/// </summary>
-		public static List<DBRewardQuest> DataQuestCache => _dataQuestCache.SelectMany(k => k.Value).ToList();
+		public static List<DQRewardQ> DataQuestCache => _dataQuestCache;// ToList();
         public static IList<DBRewardQuestStep> DQRewardStepsCache
         {
             get { return m_dqRewardQStepsCache; }
@@ -835,40 +857,54 @@ namespace DOL.GS
         /// </summary>
         public void LoadDataQuests(GamePlayer loader = null)
 		{
-            m_dqRewardQs.Clear();
-			if (string.IsNullOrEmpty(InternalID)) return;
+            m_dqRewardQs.Clear(); 
+			 List<DQRewardQ> cacheSnapshot = _dataQuestCache; // Thread-safe read.
 
-			Dictionary<string, List<DBRewardQuest>> cacheSnapshot = _dataQuestCache; // Thread-safe read.
-
-			if (cacheSnapshot.TryGetValue(InternalID, out var objQuests))
+			/*// Check global cache for all quests since StartObject is now JSON
+			if (cacheSnapshot.TryGetValue("global", out var allQuests))
 			{
-				foreach (DBRewardQuest quest in objQuests)
+				foreach (DBRewardQuest quest in allQuests)
 					LoadQuest(this, quest, loader);
 			}
-
-            /*
-			if (cacheSnapshot.TryGetValue(0, out var globalQuests))
+			*/
+			foreach (var quest in cacheSnapshot)
 			{
-				foreach (DBRewardQuest quest in globalQuests)
-					LoadQuest(this, quest, loader);
-			}*/
+				TryLoadQuest(this, quest, loader);
+			}
+
             _isDataQuestsLoaded = true;
 
-			static void LoadQuest(GameObject obj, DBRewardQuest quest, GamePlayer loader)
+			static void TryLoadQuest(GameObject obj, DQRewardQ quest, GamePlayer loader)
 			{
-				if (quest.StartObjectID != obj.InternalID)
-					return;
+				// Check if this object matches the StartObject criteria
+				//Console.WriteLine($"Loadnig quest");
+				if (obj is GameNPC npc && BTUtils.DoesNPCMatchStartCriteria(quest.StartCriteria, npc.Name, npc.InternalID, npc.GetType().FullName, npc.CurrentRegionID, quest.ID.ToString()))
 
-                List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == quest.ID).ToList();
-                
-                DQRewardQ dq = new DQRewardQ(quest, steps, obj);
-                DataQuestManager.Quests.AddOrUpdate(quest.ID, key => dq, (key, existingQuest) => dq);
+                {
+					if (npc.Name.Contains("Falin") && quest.ID == 8448)
+                    {
+						Console.WriteLine($"Loading quest yes");
+					}
+					//List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == quest.ID).ToList();
+					//DQRewardQ dq = new DQRewardQ(quest, steps);
+					
+					//DataQuestManager.Quests.AddOrUpdate(quest.ID, key => dq, (key, existingQuest) => dq);
+					obj.AddDQRewardq(quest);
 
-                obj.AddDQRewardq(dq);
-                AllRewardQuests.Add(dq); 
+					if (!quest.Givers.Contains(obj))
+					{
+						quest.Givers.Add(obj);
+					}
+					
 
-				if (loader != null && !string.IsNullOrEmpty(dq.LastErrorText))
-					ChatUtil.SendErrorMessage(loader, dq.LastErrorText);
+					if (loader != null && !string.IsNullOrEmpty(quest.LastErrorText))
+						ChatUtil.SendErrorMessage(loader, quest.LastErrorText);
+				} else
+                {
+
+                    //  Console.WriteLine($"Loading quest nahh");
+
+                }
 			}
 		}
 
@@ -1353,14 +1389,7 @@ namespace DOL.GS
 		/// 
 
 	
-
-
-		//this whole system is so bad. we should move this to a questmanager or something
-		public static List<DQRewardQ> AllRewardQuests
-		{
-			get;
-			set;
-		} = new List<DQRewardQ>();
+		 
         /// <summary>
         /// Load any data driven quests for this object
         /// </summary>

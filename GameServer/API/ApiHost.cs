@@ -181,8 +181,7 @@ namespace DOL.GS.API
             api.MapGet("/bugs/{bugId}", async c => await GetBug.Handle(c));
             api.MapGet("/bugs/user", async c => await GetUserBugs.Handle(c));
             api.MapPost("/bugs/report", async c => await ReportBug.Handle(c));
-            api.MapPost("/bugs/find-related", async c => await FindRelated.Handle(c));
-            api.MapPost("/bugs/recreate-collection", async c => await RecreateCollection.Handle(c));
+            api.MapPost("/bugs/find-related", async c => await FindRelated.Handle(c)); 
             api.MapPost("/bugs/{ticketId}/vote", async c => await VoteOnTicket.Handle(c));
             api.MapPost("/bugs/{ticketId}/comment", async c => await CommentOnTicket.Handle(c));
             api.MapPost("/bugs/{bugId}/edit", async c => await EditBug.Handle(c));
@@ -198,24 +197,7 @@ namespace DOL.GS.API
                 });
 
             });
-
-
-            api.MapGet("/internal_gen_rog/{realm}/{level}/{class}", async c => {
-                Console.WriteLine($"gen rog level    {c.Request.RouteValues["level"].ToString()}");
-                Console.WriteLine($"gen rog class {c.Request.RouteValues["class"].ToString()}");
-                Console.WriteLine($"gen rog realm    {c.Request.RouteValues["realm"].ToString()}");
-                eRealm realm = (eRealm)Enum.Parse(typeof(eRealm), c.Request.RouteValues["realm"].ToString());
-
-                sbyte level = sbyte.Parse(c.Request.RouteValues["level"].ToString());
-                
-                if (level < 1)
-                {
-                    level = 1;
-                }
-                int classid = int.Parse(c.Request.RouteValues["class"].ToString());
-                Console.WriteLine($"level {level}");
-                await c.Response.WriteAsJsonAsync(AtlasROGManager.GetROG(false, (byte)level, realm, (eCharacterClass)classid));
-            });
+ 
 
             // Utils/discordstatus route moved to handler
             // Utils/query_clients route moved to handler

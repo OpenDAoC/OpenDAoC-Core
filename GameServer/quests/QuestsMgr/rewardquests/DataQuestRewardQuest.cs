@@ -35,7 +35,7 @@ namespace DOL.GS.Quests
         protected int m_step = 1;
         protected DBRewardQuest m_dataQuest = null;
         protected DbCharacterXRewardQuest m_charQuest = null;
-        protected GameObject m_startObject = null;
+        protected string m_startObject = null;
         protected GameNPC m_startNPC = null;
         protected IDQRewardQStep m_customQuestStep = null;
         protected DQRQuestGoal newgoals = null;
@@ -64,8 +64,7 @@ namespace DOL.GS.Quests
         private string m_additionalData;
         private bool m_autoComplete;
         private int m_questType;
-        private DateTime m_endTime;
-        private string m_startObjectID;
+        private DateTime m_endTime; 
         private int m_startQuestOnFinish;
         private int m_rewardType;
         private string m_reward;
@@ -88,16 +87,24 @@ namespace DOL.GS.Quests
             set { m_lastErrorText = value; }
         }
 
-        public string StartObjectID
+        public string StartObject
         {
             get
             {
-                return m_startObjectID;
+                return m_startObject;
             }
             set
             {
-                m_startObjectID = value;
+                m_startObject = value;
+
+                StartCriteria = JsonConvert.DeserializeObject<Dictionary<string, object>>(value);
+
             }
+        }
+        public Dictionary<string, object> StartCriteria
+        {
+            get;
+            set;
         }
         /// <summary>
         /// How does this quest start
@@ -200,24 +207,37 @@ namespace DOL.GS.Quests
             get;
             set;
         }
+        public string Category
+        {
+            get;
+            set;
+        }
+        public List<GameObject> Givers
+        {
+            get;
+            set;
+        } = new List<GameObject>();
         /// <summary>
         /// DQRewardQ object assigned to an object or NPC that is used to start or offer the quest
         /// </summary>
         /// <param name="dbQuest"></param>
-        public DQRewardQ(DBRewardQuest dataQuest, List<DBRewardQuestStep> steps, GameObject startingObject)
+        public DQRewardQ(DBRewardQuest dataQuest, List<DBRewardQuestStep> steps)
         {
             m_questPlayer = null;
             m_step = 1;
-            m_dataQuest = dataQuest;
-            m_startObject = startingObject;
+            m_dataQuest = dataQuest; 
             m_lastErrorText = "";
             
             // Extract properties from DB object
             ExtractPropertiesFromDataQuest(dataQuest);
 
             //ParseSearchAreas();
-            Console.WriteLine($"loaddd {dataQuest.Name} has {steps.Count} steps");
+            Stopwatch watch = new Stopwatch();
+            watch.Start();
             ParseQuestData(null, steps);
+            watch.Stop();
+           // Console.WriteLine($"Load {dataQuest.Name} has {steps.Count} steps - parse took {watch.ElapsedMilliseconds}ms");
+
             if (Goals.Count > 0)
             {
                 CurrentGoal = Goals[0];
@@ -228,9 +248,10 @@ namespace DOL.GS.Quests
                 Zone = WorldMgr.GetZone((ushort)metadata.ZoneID);
             }
 
+            /*
             if (this.StartObject == null)
             {
-                this.StartObject = WorldMgr.GetNPCByInternalID(m_startObjectID);
+                this.StartObject = FindStartNPC();
             }
             if (this.StartObject != null)
             {
@@ -245,7 +266,7 @@ namespace DOL.GS.Quests
                     zoneId = this.StartObject.CurrentZone.ID,
                     questId = m_questID,
                 });
-            }
+            }*/
         }
 
         /// <summary>
@@ -305,47 +326,160 @@ namespace DOL.GS.Quests
             }
         }
          
-        /// <summary>
-        /// This is a DQRewardQ that belongs to a player
-        /// </summary>
-        /// <param name="questingPlayer"></param>
-        /// <param name="dbQuest"></param>
-        /// <param name="charQuest"></param>
-        public DQRewardQ(GamePlayer questingPlayer, List<DBRewardQuestStep> steps, GameObject sourceObject, DBRewardQuest dataQuest, DbCharacterXRewardQuest charQuest)
+
+        //
+        public DQRewardQ(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, DQRewardQ baseQuest)
         {
+            Console.WriteLine($"----------------------------------------");
+            Console.WriteLine($"----------------------------------------");
+            Console.WriteLine($"----------------------------------------");
             m_questPlayer = questingPlayer;
             m_step = 1;
-            m_dataQuest = dataQuest;
             m_charQuest = charQuest;
 
-            // Extract properties from DB object
-            ExtractPropertiesFromDataQuest(dataQuest);
-
-            if (sourceObject != null)
+            // Copy all properties from baseQuest
+            if (baseQuest != null)
             {
-                if (sourceObject is GameNPC)
+                m_name = baseQuest.m_name;
+                m_storyText = baseQuest.m_storyText;
+                m_acceptText = baseQuest.m_acceptText;
+                m_finishText = baseQuest.m_finishText;
+                m_summary = baseQuest.m_summary;
+                m_questID = baseQuest.m_questID;
+                m_clientQuestID = baseQuest.m_clientQuestID;
+                m_minLevel = baseQuest.m_minLevel;
+                m_maxLevel = baseQuest.m_maxLevel;
+                m_maxCount = baseQuest.m_maxCount;
+                m_rewardMoney = baseQuest.m_rewardMoney;
+                m_rewardXP = baseQuest.m_rewardXP;
+                m_rewardCLXP = baseQuest.m_rewardCLXP;
+                m_rewardRP = baseQuest.m_rewardRP;
+                m_rewardBP = baseQuest.m_rewardBP;
+                m_finishNPC = baseQuest.m_finishNPC;
+                m_questDependency = baseQuest.m_questDependency;
+                m_allowedClasses = baseQuest.m_allowedClasses;
+                m_classType = baseQuest.m_classType;
+                m_additionalData = baseQuest.m_additionalData;
+                m_autoComplete = baseQuest.m_autoComplete;
+                m_questType = baseQuest.m_questType;
+                m_endTime = baseQuest.m_endTime;
+                StartObject = baseQuest.m_startObject;
+                m_startQuestOnFinish = baseQuest.m_startQuestOnFinish;
+                m_rewardType = baseQuest.m_rewardType;
+                m_reward = baseQuest.m_reward;
+                m_numOptionalRewardsChoice = baseQuest.m_numOptionalRewardsChoice;
+                m_playerRequirement = baseQuest.m_playerRequirement;
+                m_finishType = baseQuest.m_finishType;
+                m_position = baseQuest.m_position;
+                MessageOnReceive = baseQuest.MessageOnReceive;
+
+                // Copy data quest reference
+                m_dataQuest = baseQuest.m_dataQuest;
+
+                // Copy collections
+                m_goals = new List<DQRQuestGoal>(baseQuest.m_goals);
+                m_optionalRewards = new List<DbItemTemplate>(baseQuest.m_optionalRewards);
+                m_optionalRewardChoice = new List<DbItemTemplate>(baseQuest.m_optionalRewardChoice);
+                m_finalRewards = new List<DbItemTemplate>(baseQuest.m_finalRewards);
+                m_questDependencies = new List<string>(baseQuest.m_questDependencies);
+                m_xOffset = new List<int>(baseQuest.m_xOffset);
+                m_yOffset = new List<int>(baseQuest.m_yOffset);
+                m_zoneID = new List<int>(baseQuest.m_zoneID);
+
+                Console.WriteLine($"m_xOffset {string.Join(',', m_xOffset)}");
+                Console.WriteLine($"m_yOffset {string.Join(',', m_yOffset)}");
+                Console.WriteLine($"m_zoneID {string.Join(',', m_zoneID)}");
+
+                m_sourceTexts = new List<string>(baseQuest.m_sourceTexts);
+                m_targetNames = new List<string>(baseQuest.m_targetNames);
+                m_targetRegions = new List<ushort>(baseQuest.m_targetRegions);
+                m_targetTexts = new List<string>(baseQuest.m_targetTexts);
+                m_stepTexts = new List<string>(baseQuest.m_stepTexts);
+                m_stepItemTemplates = new List<string>(baseQuest.m_stepItemTemplates);
+                m_rewardXPs = new List<long>(baseQuest.m_rewardXPs);
+                m_rewardCLXPs = new List<long>(baseQuest.m_rewardCLXPs);
+                m_rewardRPs = new List<long>(baseQuest.m_rewardRPs);
+                m_rewardBPs = new List<long>(baseQuest.m_rewardBPs);
+                m_rewardMoneys = new List<long>(baseQuest.m_rewardMoneys);
+
+                // Copy other properties
+                Zone = baseQuest.Zone;
+                Markers = new List<BTUIMapMarker>(baseQuest.Markers);
+                Givers = new List<GameObject>(baseQuest.Givers);
+
+                // Copy reward items chosen if exists
+                if (baseQuest.m_rewardItemsChosen != null)
                 {
-                    m_startNPC = sourceObject as GameNPC;
+                    m_rewardItemsChosen = new int[baseQuest.m_rewardItemsChosen.Length];
+                    Array.Copy(baseQuest.m_rewardItemsChosen, m_rewardItemsChosen, baseQuest.m_rewardItemsChosen.Length);
                 }
 
-                m_startObject = sourceObject;
+                // Set current goal
+                var firstUncompleteStep = Goals.OrderBy(A => A.GoalIndex).Where(A => A.Current < A.Target).FirstOrDefault();
+                if (firstUncompleteStep != null)
+                {
+                    CurrentGoal = firstUncompleteStep;
+                    CurrentGoal.Load();
+                }
             }
 
             ParseDQCustomProperties();
-            ParseQuestData(questingPlayer, steps);
+        }
 
-            var firstUncompleteStep = Goals.OrderBy(A => A.GoalIndex).Where(A => A.Current < A.Target).FirstOrDefault();
-            if (firstUncompleteStep != null)
+
+        /// <summary>
+        /// Find the first NPC that matches the StartObject criteria
+        /// </summary>
+        /// <returns>The matching NPC or null if none found</returns>
+        private GameNPC FindStartNPC()
+        {
+            if (string.IsNullOrEmpty(m_startObject))
+                return null;
+
+            try
             {
-                CurrentGoal = firstUncompleteStep;
-                CurrentGoal.Load();
+                var startCriteria = JsonConvert.DeserializeObject<Dictionary<string, object>>(m_startObject);
+                
+                // Try InternalID first (most specific)
+                if (startCriteria.ContainsKey("InternalID"))
+                {
+                    string targetInternalID = startCriteria["InternalID"].ToString();
+                    var npc = WorldMgr.GetNPCByInternalID(targetInternalID);
+                    if (npc != null)
+                        return npc;
+                }
+
+                // Then try Name
+                if (startCriteria.ContainsKey("Name"))
+                {
+                    string targetName = startCriteria["Name"].ToString();
+                    var npcs = WorldMgr.GetNPCsByName(targetName);
+                    if (npcs.Any())
+                    {
+                        // If RegionID is specified, filter by it
+                        if (startCriteria.ContainsKey("RegionID") && int.TryParse(startCriteria["RegionID"].ToString(), out int targetRegionID))
+                        {
+                            var regionNpc = npcs.FirstOrDefault(n => n.CurrentRegionID == targetRegionID);
+                            if (regionNpc != null)
+                                return regionNpc;
+                        }
+                        return npcs.First();
+                    }
+                }
+
+                // Finally try RegionID only (least specific)
+                if (startCriteria.ContainsKey("RegionID") && int.TryParse(startCriteria["RegionID"].ToString(), out int regionID))
+                {
+                    var allNPCs = WorldMgr.GetAllNPCs();
+                    return allNPCs.FirstOrDefault(n => n.CurrentRegionID == regionID);
+                }
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Error finding start NPC for quest {m_questID}: {ex.Message}");
             }
 
-            if (dataQuest.Metadata != null)
-            {
-                QuestMetadata metadata = JsonConvert.DeserializeObject<QuestMetadata>(dataQuest.Metadata.ToString());
-                Zone = WorldMgr.GetZone((ushort)metadata.ZoneID);
-            }
+            return null;
         }
 
         /// <summary>
@@ -378,7 +512,7 @@ namespace DOL.GS.Quests
             m_autoComplete = dataQuest.Autocomplete;
             m_questType = dataQuest.Type;
             m_endTime = dataQuest.EndTime;
-            m_startObjectID = dataQuest.StartObjectID;
+            StartObject = dataQuest.StartObject;
             m_startQuestOnFinish = dataQuest.StartQuestOnFinish;
             m_rewardType = dataQuest.RewardType;
             m_reward = dataQuest.Reward;
@@ -386,6 +520,7 @@ namespace DOL.GS.Quests
             m_finishType = dataQuest.FinishType;
             m_position = dataQuest.Position;
             MessageOnReceive = dataQuest.MessageOnReceive;
+            Category = dataQuest.Category;
         }
 
         [ScriptLoadedEvent]
@@ -529,9 +664,11 @@ namespace DOL.GS.Quests
 
                 // list of optional rewards for this quest - load from DBRewardQuestReward table
                 lastParseType = "OptionalRewards";
-                 
+
                 // Get all optional rewards for this quest from the DBRewardQuestReward table
-                var optionalRewards = GameServer.Database.SelectObjects<DBRewardQuestReward>(DB.Column("QuestID").IsEqualTo(m_questID).And(DB.Column("IsOptional").IsEqualTo(1)));
+
+                //var optionalRewards = GameServer.Database.SelectObjects<DBRewardQuestReward>(DB.Column("QuestID").IsEqualTo(m_questID).And(DB.Column("IsOptional").IsEqualTo(1)));
+                var optionalRewards = GameObject.QuestRewardCache.Where(a => a.QuestID == m_questID && a.IsOptional).ToList();
                 if (optionalRewards != null && optionalRewards.Count > 0)
                 {
                     foreach (var reward in optionalRewards)
@@ -557,7 +694,8 @@ namespace DOL.GS.Quests
                 
                 // Get all final rewards for this quest from the DBRewardQuestReward table
               //  var finalRewards = GameServer.Database.SelectObjects<DBRewardQuestReward>("QuestID = ? AND IsOptional = '0'", m_questID);
-                var finalRewards = GameServer.Database.SelectObjects<DBRewardQuestReward>(DB.Column("QuestID").IsEqualTo(m_questID).And(DB.Column("IsOptional").IsEqualTo(0)));
+               // var finalRewards = GameServer.Database.SelectObjects<DBRewardQuestReward>(DB.Column("QuestID").IsEqualTo(m_questID).And(DB.Column("IsOptional").IsEqualTo(0)));
+                var finalRewards = GameObject.QuestRewardCache.Where(a => a.QuestID == m_questID && a.IsOptional == false).ToList();
                 if (finalRewards != null && finalRewards.Count > 0)
                 {
                     foreach (var reward in finalRewards)
@@ -727,6 +865,7 @@ namespace DOL.GS.Quests
             get { return m_finalRewards; }
         }
 
+        /*
 
         /// <summary>
         /// What object started this quest
@@ -736,7 +875,7 @@ namespace DOL.GS.Quests
             get { return m_startObject; }
             set { m_startObject = value; }
         }
-
+        */
 
         /// <summary>
         /// How many optional items can the player choose
@@ -1504,12 +1643,13 @@ namespace DOL.GS.Quests
                     Console.WriteLine($"DQRQRQRQRQ INTERACT wwith");
                     var a = args as InteractWithEventArgs;
 
-                    bool canFinish = player != null && a.Target != null && a.Target.InternalID == m_startObjectID;
+                    //bool canFinish = player != null && a.Target != null && a.Target is GameNPC targetNpc && targetNpc.DoesNPCMatchStartCriteria(this.StartObject, this.ID.ToString());
+                    bool canFinish = player != null && a.Target != null && a.Target is GameNPC targetNpc && this.Givers.Contains(targetNpc);
                     if (!canFinish)
                     {
                         canFinish = player != null && a.Target != null && a.Target is GameNPC n && a.Source is BTPlayer p && n.CanFinishOneQuest(p);
+                    
                     }
-
                     if (canFinish)
                     {
                         if (this.GoalsCompleted())
@@ -1610,14 +1750,14 @@ namespace DOL.GS.Quests
                     GamePlayer player = qargs.Player;
                     GameLiving giver = qargs.Source;
 
-                    foreach (DBRewardQuest quest in GameObject.DataQuestCache)
+                    foreach (DQRewardQ quest in GameObject.DataQuestCache)
                     {
                         if ((quest.ID + DQREWARDQ_CLIENTOFFSET) == qargs.QuestID)
                         {
                             DbCharacterXRewardQuest charQuest = GetCharacterQuest(player, quest.ID, true);
                             List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == quest.ID).ToList();
                             Console.WriteLine($"Accepted quest, has {steps.Count} steps for quest ID {quest.ID}");
-                            var dq = new DQRewardQ(player, steps, giver, quest, charQuest);
+                            var dq = new DQRewardQ(player, charQuest, quest);
                             dq.Step = 1;
                             player.AddQuest(dq);
                            

@@ -51,25 +51,25 @@ namespace DOL.GS
             foreach (var quest in player.QuestList.Keys.Where(a => a is DQRewardQ))
             {
                 DQRewardQ dataQuest = quest as DQRewardQ;
-                if (dataQuest.StartObject == null)
+                /*if (dataQuest.StartObject == null)
                 {
-                    dataQuest.StartObject = WorldMgr.GetNPCByInternalID(dataQuest.DBDataQuest.StartObjectID);
-                }
+                    dataQuest.StartObject = dataQuest.FindStartNPC();
+                }*/
                 
 
                 BTUIQuest btQuest = new BTUIQuest(dataQuest, player.Level);
 
-                if (dataQuest.StartObject != null)
+                foreach (var giver in dataQuest.Givers)
                 {
                     btQuest.Markers.Add(new BTUIMapMarker()
                     {
                         id = $"quest_{dataQuest.ID}_finish",
-                        name = $"{dataQuest.StartObject.Name}",
+                        name = $"{giver.Name}",
                         type = EMapMarkerType.QuestFinish.GetStringValue(),
-                        x = dataQuest.StartObject.X - (dataQuest.StartObject.CurrentZone.XOffset),
-                        y = dataQuest.StartObject.Y - (dataQuest.StartObject.CurrentZone.YOffset),
-                        z = dataQuest.StartObject.Z,
-                        zoneId = dataQuest.StartObject.CurrentZone.ID,
+                        x = giver.X - (giver.CurrentZone.XOffset),
+                        y = giver.Y - (giver.CurrentZone.YOffset),
+                        z = giver.Z,
+                        zoneId = giver.CurrentZone.ID,
                         questId = dataQuest.ID,
 
                     });
@@ -142,26 +142,30 @@ namespace DOL.GS
                 if (zone == null) continue;*/
 
                 BTUIQuest availableQuest = new BTUIQuest(quest, playerLevel);
-                if (quest.StartObject == null)
+                /*if (quest.StartObject == null)
                 {
-                    quest.StartObject = WorldMgr.GetNPCByInternalID(quest.DBDataQuest.StartObjectID);
+                    quest.StartObject = quest.FindStartNPC();
                 }
                 if (quest.StartObject == null)
                 {
-                    log.Info($"quest.startObject still null? {quest.DBDataQuest.ID}, objId: {quest.DBDataQuest.StartObjectID}");
+                    log.Info($"quest.startObject still null? {quest.DBDataQuest.ID}, startObject: {quest.DBDataQuest.StartObject}");
                     continue;
-                }
-                availableQuest.Markers.Add(new BTUIMapMarker()
+                }*/
+
+                foreach (var giver in quest.Givers)
                 {
-                    id = $"quest_{quest.ID}",
-                    name = $"{quest.Name}",
-                    type = EMapMarkerType.QuestAccept.GetStringValue(),
-                    x = quest.StartObject.X - (quest.StartObject.CurrentZone.XOffset),
-                    y = quest.StartObject.Y - (quest.StartObject.CurrentZone.YOffset),
-                    z = quest.StartObject.Z,
-                    zoneId = quest.StartObject.CurrentZone.ID,
-                    questId = quest.ID
-                });
+                    availableQuest.Markers.Add(new BTUIMapMarker()
+                    {
+                        id = $"quest_{quest.ID}",
+                        name = $"{quest.Name}",
+                        type = EMapMarkerType.QuestAccept.GetStringValue(),
+                        x = giver.X - (giver.CurrentZone.XOffset),
+                        y = giver.Y - (giver.CurrentZone.YOffset),
+                        z = giver.Z,
+                        zoneId = giver.CurrentZone.ID,
+                        questId = quest.ID
+                    });
+                }
                 /*availableQuest.Markers = quest.Markers.ToList();
                 if (quest.CurrentGoal?.MapMarkers != null)
                 {
@@ -181,12 +185,12 @@ namespace DOL.GS
                     step.Current = 0;
                     step.isComplete = false;
                 }
-                if (quest.StartObject != null)
+                if (quest.Givers.Count > 0)
                 {
                     availableQuest.Steps.Insert(0, new BTUIQuestStep()
                     {
                         Current = 0,
-                        Description = $"Talk to {quest.StartObject.Name} to start the quest",
+                        Description = $"Talk to {quest.Givers[0].Name} to start the quest",
                          isComplete = false,
                          ID = 9999
                     });
@@ -345,6 +349,7 @@ namespace DOL.GS
 
             Zone = quest.Zone?.Description;
             ZoneId = quest.Zone?.ID ?? 0;
+            Category = quest.Category;
 
             foreach (var goal in quest.Goals)
             {

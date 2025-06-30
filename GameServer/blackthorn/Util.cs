@@ -6,11 +6,13 @@ using System.Reflection;
 using System.Text;
 using System.Threading.Tasks;
 using DOL.Database;
+using Newtonsoft.Json;
 
 namespace DOL.GS
 {
     public static class BTUtils
     {
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         /// <summary>
         /// Will get the string value for a given enums value, this will
         /// only work if you assign the StringValue attribute to
@@ -162,6 +164,104 @@ namespace DOL.GS
             GameServer.Database.AddObject(item);
             
             return item;
+        }
+
+        public static bool DoesNPCMatchStartCriteriao(this GameNPC npc, Dictionary<string, object> startObjectCriteria, string questId)
+        {
+            if (startObjectCriteria == null) return false;
+            try
+            { 
+
+                // Check InternalID - if specified, must match
+                if (startObjectCriteria.ContainsKey("InternalID"))
+                {
+                    string targetInternalID = startObjectCriteria["InternalID"].ToString();
+                    if (npc.InternalID != targetInternalID)
+                        return false;
+                }
+
+                // Check RegionID - if specified, must match
+                if (startObjectCriteria.ContainsKey("RegionID"))
+                {
+                    if (int.TryParse(startObjectCriteria["RegionID"].ToString(), out int targetRegionID))
+                    {
+                        if (npc.CurrentRegionID != targetRegionID)
+                            return false;
+                    }
+                }
+
+                // Check Name - if specified, must match
+                if (startObjectCriteria.ContainsKey("Name"))
+                {
+                    string targetName = startObjectCriteria["Name"].ToString();
+                    if (!string.Equals(npc.Name, targetName, StringComparison.OrdinalIgnoreCase))
+                        return false;
+                }
+                if (startObjectCriteria.ContainsKey("ClassType"))
+                {
+                    string targetClass = startObjectCriteria["ClassType"].ToString();
+                    if (!string.Equals(npc.GetType().FullName, targetClass, StringComparison.OrdinalIgnoreCase))
+                        return false;
+                }
+
+                // If we get here, all specified criteria matched
+                return true;
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Error parsing StartObject JSON for quest {questId}: {ex.Message}");
+            }
+
+            return false;
+        }
+
+        public static bool DoesNPCMatchStartCriteria(Dictionary<string, object> startObjectCriteria, string npcName, string internalId, string classType, int regionId, string questId)
+        {
+            if (startObjectCriteria == null) return false;
+            try
+            {
+
+                // Check InternalID - if specified, must match
+                if (startObjectCriteria.ContainsKey("InternalID"))
+                {
+                    string targetInternalID = startObjectCriteria["InternalID"].ToString();
+                    if (internalId != targetInternalID)
+                        return false;
+                }
+
+                // Check RegionID - if specified, must match
+                if (startObjectCriteria.ContainsKey("RegionID"))
+                {
+                    if (int.TryParse(startObjectCriteria["RegionID"].ToString(), out int targetRegionID))
+                    {
+                        if (regionId!= targetRegionID)
+                            return false;
+                    }
+                }
+
+                // Check Name - if specified, must match
+                if (startObjectCriteria.ContainsKey("Name"))
+                {
+                    string targetName = startObjectCriteria["Name"].ToString();
+                    if (!string.Equals(npcName, targetName, StringComparison.OrdinalIgnoreCase))
+                        return false;
+                }
+                if (startObjectCriteria.ContainsKey("ClassType"))
+                {
+                    string targetClass = startObjectCriteria["ClassType"].ToString();
+                    if (!string.Equals(classType, targetClass, StringComparison.OrdinalIgnoreCase))
+                        return false;
+                }
+
+                // If we get here, all specified criteria matched
+                return true;
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Error parsing StartObject JSON for quest {questId}: {ex.Message}");
+            }
+
+            return false;
         }
     }
 }

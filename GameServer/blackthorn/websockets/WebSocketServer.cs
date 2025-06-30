@@ -36,7 +36,7 @@ namespace DOL.GS
                 HttpListenerContext context = await listener.GetContextAsync();
                 if (context.Request.IsWebSocketRequest)
                 {
-                    ProcessWebSocketRequest(context);
+                    _ = ProcessWebSocketRequest(context); // Fire and forget with proper async Task
                 }
                 else
                 {
@@ -46,14 +46,17 @@ namespace DOL.GS
             }
         }
 
-        static async void ProcessWebSocketRequest(HttpListenerContext context)
+        static async Task ProcessWebSocketRequest(HttpListenerContext context)
         {
+            WebSocket webSocket = null;
+            string token = null;
             try
             {
                 Console.WriteLine("ProcessWebSocketRequest");
                 WebSocketContext webSocketContext = await context.AcceptWebSocketAsync(null);
-                WebSocket webSocket = webSocketContext.WebSocket;
+                webSocket = webSocketContext.WebSocket;
                 string blackthornToken = webSocketContext.Headers["blackthorn-token"];
+                token = blackthornToken;
                 Console.WriteLine($"Received blackthorn-token: {blackthornToken}");
                 CustomWebSocketState customState = new CustomWebSocketState(webSocket);
                 customState.Token = blackthornToken;
@@ -65,10 +68,48 @@ namespace DOL.GS
 
                 // Handle WebSocket communication here
                 await HandleWebSocketCommunication(customState);
+                
+                // Update token from state in case it changed during communication
+                token = customState.Token;
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine($"Error in ProcessWebSocketRequest: {ex.Message}");
+            }
+            finally
+            {
+                // Ensure cleanup happens regardless of how we exit
+                CleanupWebSocket(webSocket, token);
+            }
+        }
+
+        static void CleanupWebSocket(WebSocket webSocket, string token)
+        {
+            try
+            {
+                if (webSocket != null && webSocket.State != WebSocketState.Closed && webSocket.State != WebSocketState.Aborted)
+                {
+                    webSocket.CloseAsync(WebSocketCloseStatus.NormalClosure, "Connection closed", CancellationToken.None).Wait(1000);
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error closing WebSocket: {ex.Message}");
+            }
+
+            // Clean up from dictionary
+            if (!string.IsNullOrEmpty(token))
+            {
+                AllOpenSockets.TryRemove(token, out _);
+            }
+            else if (webSocket != null)
+            {
+                // If token is null, find and remove by WebSocket reference
+                var keyToRemove = AllOpenSockets.FirstOrDefault(kvp => kvp.Value == webSocket).Key;
+                if (!string.IsNullOrEmpty(keyToRemove))
+                {
+                    AllOpenSockets.TryRemove(keyToRemove, out _);
+                }
             }
         }
 
@@ -81,7 +122,8 @@ namespace DOL.GS
         static async Task HandleWebSocketCommunication(CustomWebSocketState state)
         {
             var webSocket = state.WebSocket;
-            string token = state.Token;
+            string currentToken = state.Token;
+            
             try
             {
                 byte[] buffer = new byte[1024];
@@ -104,85 +146,81 @@ namespace DOL.GS
                                 string toSend = handler.Handle(webSocket, baseMessage.Data);
                                 if (handler is WebSocketMessageHandler_Login && toSend != null)
                                 {
-                                    //horrible workaround !
-                                    token = toSend;
+                                    // Update token mapping in dictionary
+                                    if (!string.IsNullOrEmpty(currentToken))
+                                    {
+                                        AllOpenSockets.TryRemove(currentToken, out _);
+                                    }
+                                    AllOpenSockets.TryAdd(toSend, webSocket);
+                                    currentToken = toSend;
+                                    state.Token = toSend;
                                 }
                                 else if (toSend != null)
                                 {
-                                    //Send(toSend);
                                     byte[] bytesToSend = Encoding.UTF8.GetBytes(toSend);
                                     await webSocket.SendAsync(new ArraySegment<byte>(bytesToSend, 0, bytesToSend.Length), WebSocketMessageType.Text, true, CancellationToken.None);
                                 }
                             }
                             catch (Exception ex)
                             {
-                                Console.WriteLine($"blew up {ex.Message}");
-
+                                Console.WriteLine($"Handler error: {ex.Message}");
                             }
-
                         }
                         else
                         {
                             Console.WriteLine($"No handler for {baseMessage.Type}");
                         }
-
-
-                        // Echo back the received message
-                        //await webSocket.SendAsync(new ArraySegment<byte>(buffer, 0, result.Count), WebSocketMessageType.Text, true, CancellationToken.None);
                     }
                     else if (result.MessageType == WebSocketMessageType.Close)
                     {
-                        await webSocket.CloseAsync(WebSocketCloseStatus.NormalClosure, "Connection closed by the server", CancellationToken.None);
-                        Console.WriteLine("Closing websocket");
-
-                        if (!string.IsNullOrEmpty(token))
-                        {
-                            AllOpenSockets.TryRemove(token, out _);
-                        } else
-                        {
-                            Console.WriteLine($"hmm token isnull, can't remove");
-                            foreach (var socket in AllOpenSockets)
-                            {
-                              
-                            }
-                        }
+                        Console.WriteLine("Received close message");
+                        break; // Exit the loop to trigger cleanup
                     }
                 }
             }
-            catch (WebSocketException)
+            catch (WebSocketException ex)
             {
-                //AllOpenSockets.Remove(webSocket);
-                Console.WriteLine("Websocket closed?");
-                AllOpenSockets.TryRemove(token, out _);
-                // WebSocket may be closed abruptly
-                // Handle as needed
+                Console.WriteLine($"WebSocket exception: {ex.Message}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Unexpected error in HandleWebSocketCommunication: {ex.Message}");
+            }
+            finally
+            {
+                // Cleanup will be handled by ProcessWebSocketRequest's finally block
+                Console.WriteLine("Exiting WebSocket communication handler");
             }
         }
 
         public static async Task<bool> SendTo(string token, string jsonStr)
         {
             AllOpenSockets.TryGetValue(token, out WebSocket webSocket);
-            if (webSocket == null)
+            if (webSocket == null || webSocket.State != WebSocketState.Open)
             {
-            //    Console.WriteLine($"Can't find websocket for {jsonStr} there are {AllOpenSockets.Count} opensockets");
-                /*Console.WriteLine("Missing: " + token);
-                Console.WriteLine(" ");
-                foreach (var kvp in AllOpenSockets)
-                {
-                    Console.WriteLine($"{kvp.Key} is there? {kvp.Value != null}");
-                }*/
                 return false;
             }
-            byte[] buffer = Encoding.UTF8.GetBytes(jsonStr);
-            await webSocket.SendAsync(new ArraySegment<byte>(buffer), WebSocketMessageType.Text, true, CancellationToken.None);
-            return true;
+            
+            try
+            {
+                byte[] buffer = Encoding.UTF8.GetBytes(jsonStr);
+                await webSocket.SendAsync(new ArraySegment<byte>(buffer), WebSocketMessageType.Text, true, CancellationToken.None);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error sending message: {ex.Message}");
+                // Remove the problematic connection
+                AllOpenSockets.TryRemove(token, out _);
+                return false;
+            }
         }
 
     }
     public class CustomWebSocketState
     {
         public WebSocket WebSocket { get; }
-        public string Token { get; set; } 
+        public string Token { get; set; }
 
         public CustomWebSocketState(WebSocket webSocket)
         {

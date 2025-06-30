@@ -291,20 +291,20 @@ namespace DOL.GS
             {
                 //available quests, currently broken
 
-                var questsWhichCanBeAccepted = GameObject.DataQuestCache.Where(A => A.EndTime.Year == 1 || DateTime.UtcNow < A.EndTime).ToList();
-                Console.WriteLine($"GameObject.AllRewardQuests {GameObject.AllRewardQuests.Count}");
-                foreach (DQRewardQ quest in GameObject.AllRewardQuests)
+               // var questsWhichCanBeAccepted = GameObject.DataQuestCache.Where(A => A.EndTime.Year == 1 || DateTime.UtcNow < A.EndTime).ToList();
+                Console.WriteLine($"GameObject.AllRewardQuests {GameObject.DataQuestCache.Count}");
+                foreach (DQRewardQ quest in GameObject.DataQuestCache)
                 {
                     /*
                     if (quest.CheckQuestQualification(this))
                     {
                         if (quest.StartObject == null)
                         {
-                            quest.StartObject = WorldMgr.GetNPCByInternalID(quest.DBDataQuest.StartObjectID);
+                            quest.StartObject = quest.FindStartNPC();
                         }
                         if (quest.StartObject == null)
                         {
-                            log.Info($"quest.startObject still null? {quest.DBDataQuest.ID}, objId: {quest.DBDataQuest.StartObjectID}");
+                            log.Info($"quest.startObject still null? {quest.DBDataQuest.ID}, startObject: {quest.DBDataQuest.StartObject}");
                             continue;
                         }
                         markers.Add(new BTUIMapMarker()
@@ -592,16 +592,25 @@ namespace DOL.GS
 
         public void GiveQuest(int questId, bool isSilent = false)
         {
-            DBRewardQuest dbQuest = GameObject.DataQuestCache.Where(a => a.ID == questId).FirstOrDefault();
-            if (dbQuest == null)
+            DQRewardQ baseQuest = GameObject.DataQuestCache.Where(a => a.ID == questId).FirstOrDefault();
+            if (baseQuest == null)
             {
                 log.Error($"Dynamic quests can't find questId: {questId}");
+                return;
+            }
+            if (baseQuest.DBDataQuest == null)
+            {
+                log.Error($"GiveQuest - there's no dbdataquest, we need to fix this, we shouldnt reply on the dbquest");
                 return;
             }
             DbCharacterXRewardQuest charQuest = DQRewardQ.GetCharacterQuest(this, questId, true);
             List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == questId).ToList();
             Console.WriteLine($"Accepted quest, has {steps.Count} steps for quest ID {questId}");
-            DQRewardQ dq = new DQRewardQ(this, steps, null, dbQuest, charQuest);
+            //25th june 2025, this might be wrong? what if the quest has no dbquest..
+
+             
+             
+            DQRewardQ dq = new DQRewardQ(this, charQuest, baseQuest);
             dq.Step = 1;
             this.AddQuest(dq);
             if (!isSilent)

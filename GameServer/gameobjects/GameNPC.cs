@@ -1746,7 +1746,8 @@ namespace DOL.GS
                 if (pair.Key is DQRewardQ dqrQuest)
                 { 
 
-                    if (dqrQuest != null && dqrQuest.CheckGoalsCompleted() && dqrQuest.StartObjectID == InternalID)
+                   // if (dqrQuest != null && dqrQuest.CheckGoalsCompleted() && dqrQuest.DoesNPCMatchStartCriteria(this))
+                    if (dqrQuest != null && dqrQuest.CheckGoalsCompleted() && dqrQuest.Givers.Contains(this))
                     {
                         return true;
                     }

@@ -163,7 +163,7 @@ namespace Blackthorn.GS
             DBRewardQuest dbQuest = new DBRewardQuest()
             {
                 Name = "newnameneeded",
-                StartObjectID = QuestGiver.ObjectId,
+                StartObject = $"{{\"InternalID\": \"{QuestGiver.ObjectId}\"}}",
                 Summary = "summary",
                 MaxCount = 1,
                 MinLevel = MinLevel,

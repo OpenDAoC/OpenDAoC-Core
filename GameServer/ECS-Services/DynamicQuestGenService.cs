@@ -76,6 +76,20 @@ namespace DOL.GS
         {
             Console.WriteLine(msg);
         }
+
+        /// <summary>
+        /// Check if a quest can be started by the given NPC based on the StartObject JSON criteria
+        /// </summary>
+        /// <param name="quest">The quest to check</param>
+        /// <param name="npc">The NPC to check against</param>
+        /// <returns>True if the NPC matches ALL of the quest's start criteria</returns>
+        public static bool DoesQuestMatchNPC(DBRewardQuest quest, GameNPC npc)
+        {
+            var startCriteria = Newtonsoft.Json.JsonConvert.DeserializeObject<Dictionary<string, object>>(quest.StartObject);
+
+            return BTUtils.DoesNPCMatchStartCriteria(startCriteria, npc.Name, npc.InternalID, npc.GetType().FullName, npc.CurrentRegionID, quest.ID.ToString());
+           
+        }
         private static IMemoryCache _cache = null;
         static T cache<T>(string key, Func<T> func)
         {
@@ -388,13 +402,13 @@ namespace DOL.GS
             {
                 newQuestRegionIds.Add(player.CurrentRegionID);
             }
-            GameObject.FillDataQuestCache();
+           // GameObject.FillDataQuestCache();
             foreach (var quest in newQuests)
             {
                 foreach (var region in WorldMgr.GetAllRegions())
                 {
                    if (!newQuestRegionIds.Contains(region.ID)) continue;
-                    var npc = region.Objects.Where(a => a != null && a.InternalID == quest.StartObjectID).FirstOrDefault();
+                    var npc = region.Objects.Where(a => a != null && a is GameNPC npcObj && DoesQuestMatchNPC(quest, npcObj)).FirstOrDefault();
                     if (npc != null)
                     {
                         Console.WriteLine($"Found npc {npc.DQRewardQList.Count} existing -- newQuests: {newQuests.Count}");
