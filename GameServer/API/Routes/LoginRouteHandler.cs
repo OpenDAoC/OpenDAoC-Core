@@ -25,7 +25,7 @@ namespace DOL.GS.API.Routes
         /// <summary>
         /// Handles the login request
         /// </summary>
-        public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
+        public async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
         {
             try
             {
