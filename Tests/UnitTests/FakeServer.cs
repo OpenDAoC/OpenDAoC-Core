@@ -123,5 +123,10 @@ namespace DOL.Tests.Unit.Gameserver
 
         public bool UpdateInCache<TObject>(object key) where TObject : DataObject => true;
         public bool UpdateObjsInCache<TObject>(IEnumerable<object> keys) where TObject : DataObject => true;
+
+        public List<TObject> SelectObjectsRaw<TObject>(string rawWhere) where TObject : DataObject
+        {
+            throw new NotImplementedException();
+        }
     }
 }

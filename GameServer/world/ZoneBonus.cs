@@ -1,4 +1,5 @@
 ﻿using System.Globalization;
+using DOL.GS.ServerProperties;
 using DOL.Language;
 
 namespace DOL.GS
