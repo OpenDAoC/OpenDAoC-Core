@@ -29,12 +29,14 @@ namespace DOL.GS.API.Routes
         {
             try
             {
+                log.Info($"LoginDebug 1");
                 using var reader = new StreamReader(c.Request.Body);
                 var body = await reader.ReadToEndAsync(); 
                 // As well as a bound model
                 dynamic request = JsonConvert.DeserializeObject<ExpandoObject>(body);
                 string username = request.username;
                 username = username.ToLower();
+                log.Info($"LoginDebug 2");
                 string password = request.password;
                 string version = "";
 
@@ -50,6 +52,7 @@ namespace DOL.GS.API.Routes
                 {
 
                 }
+                log.Info($"LoginDebug 3");
 
                 const int MINIMUM_VERSION = 45;
                 Console.WriteLine($"creatingCharacter: {creatingCharacter}");
@@ -64,6 +67,7 @@ namespace DOL.GS.API.Routes
                 //1.2.3
                 //123
 
+                log.Info($"LoginDebug 4");
                 int numberVersion = int.Parse(version.Replace("0.", "").Replace(".", ""));
                 if (numberVersion < MINIMUM_VERSION)
                 {
@@ -124,6 +128,7 @@ namespace DOL.GS.API.Routes
 
                 BlackthornWebSocket.AccountTokens.AddOrUpdate(username.ToLower(), token, (key, oldValue) => token);
 
+                log.Info($"LoginDebug 10");
                 Random rand = new Random();
                 int number = rand.Next(1000, 9999);
 
@@ -152,6 +157,7 @@ namespace DOL.GS.API.Routes
                     return;
                 }
 
+                log.Info($"LoginDebug 11");
                 DbCoreCharacter charCreationCharacter = null;
                 if (creatingCharacter)
                 {
@@ -185,6 +191,7 @@ namespace DOL.GS.API.Routes
                 }
 
 
+                log.Info($"LoginDebug 13");
                 await c.Response.WriteAsJsonAsync(new
                 {
                     success = true,
