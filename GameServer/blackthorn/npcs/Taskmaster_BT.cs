@@ -47,7 +47,7 @@ namespace DOL.GS
                 else
                 {
                     // Player has no task, offer one or BP cash-in
-                    SayTo(btPlayer, "Greetings, warrior. Our realm needs your aid.");
+                    SayTo(btPlayer, "Greetings, warrior. Your realm needs your aid.");
                     SayTo(btPlayer, "You may [Accept Task] or [Cash In Bounty Points].");
                 }
                 return true;
