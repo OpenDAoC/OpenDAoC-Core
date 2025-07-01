@@ -2170,9 +2170,9 @@ namespace DOL.GS.ServerRules
                     var killerBounty = PredatorService.GetBountyForPredator(p);
                     var deadBounty = PredatorService.GetBountyForPredator(killedPlayer);
 
-                    if (deadBounty.Prey == p && killerBounty.Prey != killedPlayer)
+                    if (deadBounty?.Prey == p && killerBounty?.Prey != killedPlayer)
                         PredatorService.PreyKillsPredator(deadBounty);
-                    else if(killerBounty.Prey == killedPlayer)
+                    else if(killerBounty?.Prey == killedPlayer)
                         PredatorService.PredatorKillsPrey(killerBounty);
                 }
             }
