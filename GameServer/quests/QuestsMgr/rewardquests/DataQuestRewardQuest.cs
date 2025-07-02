@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Collections.Generic;
+using System.Collections;
 using System.Reflection;
 
 using DOL.AI.Brain;
@@ -330,12 +331,10 @@ namespace DOL.GS.Quests
         //
         public DQRewardQ(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, DQRewardQ baseQuest)
         {
-            Console.WriteLine($"----------------------------------------");
-            Console.WriteLine($"----------------------------------------");
-            Console.WriteLine($"----------------------------------------");
             m_questPlayer = questingPlayer;
             m_step = 1;
             m_charQuest = charQuest;
+            ParseDQCustomProperties();
 
             // Copy all properties from baseQuest
             if (baseQuest != null)
@@ -377,7 +376,16 @@ namespace DOL.GS.Quests
                 m_dataQuest = baseQuest.m_dataQuest;
 
                 // Copy collections
-                m_goals = new List<DQRQuestGoal>(baseQuest.m_goals);
+                m_goals = baseQuest.Goals.Select(a => new DQRQuestGoal(a, this)).ToList(); 
+                Console.WriteLine($"Goals {m_goals.Count}");
+                Console.WriteLine($"Goals {m_goals.Count}");
+                Console.WriteLine($"Goals {m_goals.Count}");
+                Console.WriteLine($"Goals {m_goals.Count}");
+                Console.WriteLine($"Goals {m_goals.Count}");
+                foreach (var goal in m_goals)
+                {
+                    Console.WriteLine($"{goal.Current}/{goal.Target} goal");
+                }
                 m_optionalRewards = new List<DbItemTemplate>(baseQuest.m_optionalRewards);
                 m_optionalRewardChoice = new List<DbItemTemplate>(baseQuest.m_optionalRewardChoice);
                 m_finalRewards = new List<DbItemTemplate>(baseQuest.m_finalRewards);
@@ -420,10 +428,34 @@ namespace DOL.GS.Quests
                 {
                     CurrentGoal = firstUncompleteStep;
                     CurrentGoal.Load();
+                } else if (Goals.Count > 0 && Goals.All(b => b.Current >= b.Target))
+                {
+                    CurrentGoal = Goals.OrderByDescending(A => A.GoalIndex).ToList()[0];
+                    CurrentGoal.Load();
+
+                }
+
+                // QuestFinishers = Givers.ToList();
+                bool customFinishSystem = Goals.SelectMany(a => a.Triggers).ToList().Exists(A => A.PlayerAction == EPlayerAction.InteractWithNPC && A.TriggerResults.Exists(b => b.ResultType == ETriggerResult.FinishQuestAtNPC));
+                if (!customFinishSystem)
+                {
+                    //Quests without a FinishQuestAtNPC trigger action will just all finish @ the startobjects
+                    QuestFinishers = Givers.ToList();
+                } else
+                {
+                    QuestFinishers = new List<GameObject>();
+                    var interactTriggers = Goals.SelectMany(A => A.Triggers).Where(a => a.PlayerAction == EPlayerAction.InteractWithNPC);
+                    foreach (var giver in Givers)
+                    {
+                        var passedTriggers = interactTriggers.Where(a => a.TryTrigger(questingPlayer as BTPlayer, new InteractWithEventArgs(giver, questingPlayer)));
+                        if (passedTriggers.Any())
+                        {
+                            QuestFinishers.Add(giver);
+                        }
+                    }
                 }
             }
 
-            ParseDQCustomProperties();
         }
 
 
@@ -654,6 +686,9 @@ namespace DOL.GS.Quests
                     goal.XOffset = step.XOffset;
                     goal.YOffset = step.YOffset;
                     goal.ZoneID = step.ZoneID;
+                    goal.Current = 0;
+                    goal.Target = step.RepeatNo;
+                    Console.WriteLine($"Added goal to {this.Name} with {goal.Current}/{goal.Target}, db repeat is {step.RepeatNo}");
 
                     m_goals.Add(goal);
 
@@ -1303,6 +1338,8 @@ namespace DOL.GS.Quests
             get { return m_rewardBP; }
         }
 
+        public List<GameObject> QuestFinishers { get; private set; }
+
         /// <summary>
         /// Gets money reward for reward quests. Used for sending packet info to dialog popup window.
         /// </summary>
@@ -1573,8 +1610,22 @@ namespace DOL.GS.Quests
         {
             if (key == null)
                 throw new ArgumentNullException("key");
-
             return (string)m_DQcustomProperties[key];
+        }
+        public void PrintCustomProperties()
+        {
+            Console.WriteLine(" ");
+            Console.WriteLine($"GetDQCustomProperty {m_DQcustomProperties.Keys.Count} keys");
+
+            var builder = new StringBuilder();
+            foreach (string hKey in m_DQcustomProperties.Keys)
+            {
+                builder.Append(hKey);
+                builder.Append("=");
+                builder.Append(m_DQcustomProperties[hKey]);
+                builder.Append(";");
+            }
+            Console.WriteLine($"builder {builder.ToString()}");
         }
         /// <summary>
         /// This method clears the custom property string to remove problems with repeatable quests
@@ -1644,12 +1695,7 @@ namespace DOL.GS.Quests
                     var a = args as InteractWithEventArgs;
 
                     //bool canFinish = player != null && a.Target != null && a.Target is GameNPC targetNpc && targetNpc.DoesNPCMatchStartCriteria(this.StartObject, this.ID.ToString());
-                    bool canFinish = player != null && a.Target != null && a.Target is GameNPC targetNpc && this.Givers.Contains(targetNpc);
-                    if (!canFinish)
-                    {
-                        canFinish = player != null && a.Target != null && a.Target is GameNPC n && a.Source is BTPlayer p && n.CanFinishOneQuest(p);
-                    
-                    }
+                    bool canFinish = player != null && a.Target != null && a.Target is GameNPC n && a.Source is BTPlayer p && n.CanFinishOneQuest(p);
                     if (canFinish)
                     {
                         if (this.GoalsCompleted())

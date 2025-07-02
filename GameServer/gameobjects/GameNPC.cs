@@ -1742,12 +1742,12 @@ namespace DOL.GS
 		{
 			foreach (var pair in player.QuestList)
 			{
-				// Handle Data Reward Quest here. 
-                if (pair.Key is DQRewardQ dqrQuest)
-                { 
+                // Handle Data Reward Quest here. 
 
-                   // if (dqrQuest != null && dqrQuest.CheckGoalsCompleted() && dqrQuest.DoesNPCMatchStartCriteria(this))
-                    if (dqrQuest != null && dqrQuest.CheckGoalsCompleted() && dqrQuest.Givers.Contains(this))
+
+                if (pair.Key is DQRewardQ dqrQuest && dqrQuest.CurrentGoal != null)
+                {
+                    if (dqrQuest != null && dqrQuest.CheckGoalsCompleted() && dqrQuest.QuestFinishers.Contains(this))
                     {
                         return true;
                     }

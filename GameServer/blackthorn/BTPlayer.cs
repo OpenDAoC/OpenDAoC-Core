@@ -389,6 +389,7 @@ namespace DOL.GS
                     } 
                     trash.Add(npc);
 
+                    /*
                     markers.Add(new BTUIMapMarker()
                     {
                         id = $"boss_{npc.InternalID}",
@@ -398,7 +399,7 @@ namespace DOL.GS
                         y = npc.Y - (npc.CurrentZone.YOffset),
                         z = npc.Z,
                         zoneId = npc.CurrentZone.ID
-                    });
+                    });*/
                 }
             }
          //   Console.WriteLine($"Marker at {markers[markers.Count - 1].x}, {markers[markers.Count - 1].y}, {markers[markers.Count - 1].z}");

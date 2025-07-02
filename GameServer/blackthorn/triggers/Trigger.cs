@@ -721,7 +721,7 @@ namespace DOL.GS
                                 string entityName = triggerResult.DBTriggerResult.Data;
                                 int value = 0;
 
-                                player.Out.SendMessage($"Giving influence {this.DBTrigger.CustomActionPredicate}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                                //player.Out.SendMessage($"Giving influence {this.DBTrigger.CustomActionPredicate}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                                 if (!string.IsNullOrEmpty(triggerResult.DBTriggerResult.Data2) && 
                                     int.TryParse(triggerResult.DBTriggerResult.Data2, out value))
                                 {
@@ -1004,5 +1004,8 @@ namespace DOL.GS
 
         [StringValue("CooldownTrigger")]
         CooldownTrigger = 14,
+
+        [StringValue("FinishQuestAtNPC")]
+        FinishQuestAtNPC = 15,
     }
 }

@@ -818,6 +818,7 @@ namespace DOL.GS
             m_questRewardCache = GameServer.Database.SelectAllObjects<DBRewardQuestReward>().ToList();
             foreach (DBRewardQuest quest in GameServer.Database.SelectAllObjects<DBRewardQuest>())
 			{
+				//if (quest.Name.Contains("Riptide") == false) continue;
 				// Since StartObject is now JSON, we need to extract potential InternalIDs for caching
 				// We'll use a simplified approach and cache all quests globally for now
 				string cacheKey = "global"; // All quests go in global cache now

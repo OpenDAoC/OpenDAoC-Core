@@ -152,6 +152,39 @@ namespace DOL.GS.Quests
             }
         }
         
+        /// <summary>
+        /// Copy constructor that duplicates properties from another DQRQuestGoal.
+        /// </summary>
+        public DQRQuestGoal(DQRQuestGoal sourceGoal, DQRewardQ quest)
+        {
+            if (sourceGoal == null)
+                throw new ArgumentNullException(nameof(sourceGoal));
+            
+            m_quest = quest;
+            m_player = sourceGoal.m_player;
+            m_description = sourceGoal.m_description;
+            m_target = sourceGoal.m_target;
+            goalItem = sourceGoal.goalItem;
+            m_Requirements = sourceGoal.m_Requirements;
+            m_PlayerRequirement = sourceGoal.m_PlayerRequirement;
+            m_RequirementType = sourceGoal.m_RequirementType;
+            m_id = sourceGoal.m_id;
+            m_goalIndex = sourceGoal.m_goalIndex;
+            m_type = sourceGoal.m_type;
+            m_targetObject = sourceGoal.m_targetObject;
+            m_advanceText = sourceGoal.m_advanceText;
+            m_collectionItemTemplate = sourceGoal.m_collectionItemTemplate;
+            m_targetText = sourceGoal.m_targetText;
+            m_zoneID = sourceGoal.m_zoneID;
+            m_xOffset = sourceGoal.m_xOffset;
+            m_yOffset = sourceGoal.m_yOffset;
+            MessageOnAdvance = sourceGoal.MessageOnAdvance;
+            
+            // Copy collections
+            Triggers = new List<Trigger>(sourceGoal.Triggers);
+            MapMarkers = new List<BTUIMapMarker>(sourceGoal.MapMarkers);
+        }
+        
         public void Load()
         {
             if (Player == null)
@@ -373,7 +406,7 @@ namespace DOL.GS.Quests
                 if (propertyValue == null)
                 {
                     Current = 0;
-                    return Current;
+                    return 0;
                 }
                 return Int16.Parse(propertyValue);
             }
@@ -398,23 +431,13 @@ namespace DOL.GS.Quests
         {
             get
             {
-                if (m_quest.QuestPlayer == null)
-                    return m_current;
-                String propertyValue = m_quest.GetDQCustomProperty(String.Format("step{0}Target", ID));
-                if (propertyValue == null)
-                {
-                    Target = 0;
-                    return Target;
-                }
-                return Int16.Parse(propertyValue);
+                return m_target; 
             }
             set
             {
-                if (m_quest.QuestPlayer == null)
-                    m_target = value;
-                else
+                m_target = value;
+                if (m_quest.QuestPlayer != null)
                 {
-                    m_quest.SetDQCustomProperty(String.Format("step{0}Target", ID), value.ToString());
                     m_quest.SaveIntoDatabase();
                 }
             }
@@ -428,6 +451,16 @@ namespace DOL.GS.Quests
             get { return (Current == Target); }
         }
 
+        public DQRewardQ Quest
+        {
+            get
+            {
+                return m_quest;
+            } set
+            {
+                m_quest = value;
+            }
+        }
         public void Advance()
         {
             if (Current < Target)

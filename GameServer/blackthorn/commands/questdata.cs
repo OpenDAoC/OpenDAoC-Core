@@ -65,7 +65,15 @@ namespace DOL.GS.Commands
                 {
                     if (item.Givers.Count > 0)
                     {
-                        txt.Add($"{item.Givers[0].Name}");
+                        txt.Add($"{item.Givers[0].Name} hp?:{item.QuestPlayer != null}");
+                        if (item.Goals.Count > 0)
+                        {
+                            txt.Add($"First goal {item.Goals[0].Current}/{item.Goals[0].Target}");
+                        } else
+                        {
+                            txt.Add($"no goal");
+                        }
+                        
                     }
                 }
             }
