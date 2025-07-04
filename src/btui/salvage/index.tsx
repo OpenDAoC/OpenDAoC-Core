@@ -147,7 +147,7 @@ function Salvage({  inventoryItems, playerInfo }: Props) {
               </div>
 
               <div className="text-left mt-4 mb-2 text-yellow-500">You will gain:</div>
-              <div className='w-f[500px] h-[177px] overflow-y-auto gap-0'>
+              <div className='w-f[500px] h-[150px] overflow-y-auto gap-0'>
                 {materialsToReceive.map((item,) => (
                   <div className='flex justify-start items-center'>
                     <div className='p-2 text-center w-12'>{item.count}</div>

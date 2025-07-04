@@ -164,6 +164,9 @@ export const openWindow = async (dto: Dto) => {
             shadow: false,
             x: pos.x,
             y: pos.y,
+
+
+
         })
         openWindows.push({
             webViewWindow: d,

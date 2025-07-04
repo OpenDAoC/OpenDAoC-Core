@@ -18,9 +18,6 @@ export class PlayerInfo {
     error?: string;
     craftSkillValue: number = 0;
     zoneId: number = 0;
-    regionId: number = 0;
-    regionName: string = "";
-    reputation: EntityInfluence[] = [];
 }
 export const getPlayerInfo = async (): Promise<PlayerInfo> => {
     let data = await httpGet(`http://${CONFIG.SERVER_IP}:5000/player-info`);
