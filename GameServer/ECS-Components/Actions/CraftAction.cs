@@ -104,17 +104,7 @@ namespace DOL.GS
 
                 _owner.TempProperties.SetProperty(CRAFT_QUEUE_REMAINING_PROPERTY, --remainingToCraft);
                 skill.BuildCraftedItem(_owner, recipe);
-
-                List<eCraftingSkill> validSkills = EnhancementManager.GetSecondaries(player.CraftingPrimarySkill);
-                validSkills.Add(player.CraftingPrimarySkill);
-                if (validSkills.Contains(recipe.RequiredCraftingSkill))
-                {
-                    skill.GainCraftingSkillPoints(_owner, recipe);
-                } else
-                {
-                    player.Out.SendMessage($"You gain no skill points due to this not being your primary crafting skill!", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
-
-                }
+                skill.GainCraftingSkillPoints(_owner, recipe);
                 if (player.CraftingPrimarySkill == recipe.RequiredCraftingSkill)
                 {
                     long xp = CraftingMgr.GetXPGainForRecipe(recipe.Level, player.Level);
@@ -132,7 +122,7 @@ namespace DOL.GS
                     
                 } else
                 {
-                    player.Out.SendMessage($"[debug] {recipe.RequiredCraftingSkill} is not your primary skill - no xp gained", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                   // player.Out.SendMessage($"[debug] {recipe.RequiredCraftingSkill} is not your primary skill - no xp gained", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                 }
             }
             else
