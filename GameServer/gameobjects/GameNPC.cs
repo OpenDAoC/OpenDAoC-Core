@@ -1747,7 +1747,7 @@ namespace DOL.GS
 
                 if (pair.Key is DQRewardQ dqrQuest && dqrQuest.CurrentGoal != null)
                 {
-                    if (dqrQuest != null && dqrQuest.CheckGoalsCompleted() && dqrQuest.QuestFinishers.Contains(this))
+                    if (dqrQuest != null && dqrQuest.CheckGoalsCompleted() && dqrQuest.FinisherInternalIDs.Contains(this.InternalID))
                     {
                         return true;
                     }

@@ -1,24 +1,23 @@
-﻿using System;
-using System.Linq;
-using System.Collections.Generic;
-using System.Reflection;
-
+﻿using Blackthorn.GS;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
-using DOL.Language;
 using DOL.GS.Behaviour;
-using DOL.GS.PacketHandler;
-
-using log4net;
-using System.Collections.Specialized;
-using System.Text;
 using DOL.GS.Finance;
-using static DOL.GS.Quests.DQRQuestGoal;
-using Newtonsoft.Json.Linq;
+using DOL.GS.PacketHandler;
+using DOL.Language;
+using log4net;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using System;
+using System.Collections.Generic;
+using System.Collections.Specialized;
+using System.Linq;
+using System.Reflection;
 using System.Runtime.ConstrainedExecution;
-using Blackthorn.GS;
+using System.Text;
+using static DOL.GS.Quests.DQRQuestGoal;
 
 namespace DOL.GS.Quests
 {
@@ -67,11 +66,21 @@ namespace DOL.GS.Quests
         private int m_xOffset;
         private int m_yOffset;
 
+        public List<GameNPC> CachedInteractObjects
+        {
+            get;
+            set;
+        }
         public string MessageOnAdvance
         {
             get;
             set;
         }
+        public List<string> InteractInternalIDs
+        {
+            get;
+            set;
+        } = new List<string>();
         public enum GoalType : byte
         {
             Search = 2,				// Search in a specified location to advance the goal.
@@ -107,8 +116,8 @@ namespace DOL.GS.Quests
                 m_xOffset = dbStep.XOffset;
                 m_yOffset = dbStep.YOffset;
                 m_zoneID = dbStep.ZoneID;
-                m_PlayerRequirement = dbStep.PlayerRequirement;
                 MessageOnAdvance = dbStep.MessageOnAdvance;
+                InteractInternalIDs = dbStep.InteractInternalIDs.Split(',').ToList();
             }
             
             if (!string.IsNullOrEmpty(questItem))
@@ -129,8 +138,7 @@ namespace DOL.GS.Quests
                 m_description = step.Description;
                 m_type = (DQRQuestGoal.GoalType)step.StepType;
                 m_goalIndex = step.Index;
-                m_targetObject = step.TargetName;
-                m_PlayerRequirement = step.PlayerRequirement;
+                m_targetObject = step.TargetName; 
                 m_advanceText = step.AdvanceText;
                 m_collectionItemTemplate = step.CollectItemTemplate;
                 m_targetText = step.TargetText;
@@ -139,6 +147,8 @@ namespace DOL.GS.Quests
                 m_zoneID = step.ZoneID;
                 Target = step.RepeatNo;
                 MessageOnAdvance = step.MessageOnAdvance;
+                InteractInternalIDs = !string.IsNullOrEmpty(step.InteractInternalIDs) ? step.InteractInternalIDs.Split(';').ToList() : new List<string>();
+
             } else
             {
                 m_id = DynamicQuest.GetAvailableID();
@@ -179,7 +189,9 @@ namespace DOL.GS.Quests
             m_xOffset = sourceGoal.m_xOffset;
             m_yOffset = sourceGoal.m_yOffset;
             MessageOnAdvance = sourceGoal.MessageOnAdvance;
-            
+            InteractInternalIDs = sourceGoal.InteractInternalIDs;
+            Console.WriteLine($"InteractInternalIDs {m_description} {InteractInternalIDs.Count}");
+
             // Copy collections
             Triggers = new List<Trigger>(sourceGoal.Triggers);
             MapMarkers = new List<BTUIMapMarker>(sourceGoal.MapMarkers);
@@ -347,7 +359,7 @@ namespace DOL.GS.Quests
                             }
                         }
                     }*/
-                    return $"Quest Goal: {m_description} {Current}/{Target}";
+                    return $"Goal: {m_description} {Current}/{Target}";
                 }
                 return m_quest.QuestPlayer != null ? String.Format("Quest Goal: {0} {1}/{2}", m_description, Current, Target) : m_description; 
             } 

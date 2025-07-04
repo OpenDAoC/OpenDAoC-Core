@@ -74,7 +74,7 @@ namespace DOL.GS.Commands
                             txt.Add($"no goal");
                         }
                         
-                    }
+                    } 
                 }
             }
             Console.WriteLine(txt);

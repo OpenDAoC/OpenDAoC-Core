@@ -352,6 +352,14 @@ namespace DOL.Database
             get;
             set;
         }
+
+
+        [DataElement(AllowDbNull = true)]
+        public string FinishInternalIDs
+        {
+            get;
+            set;
+        }
     }
     public class QuestMetadata
     {

@@ -878,11 +878,9 @@ namespace DOL.GS
 			static void TryLoadQuest(GameObject obj, DQRewardQ quest, GamePlayer loader)
 			{
 				// Check if this object matches the StartObject criteria
-				//Console.WriteLine($"Loadnig quest");
 				if (obj is GameNPC npc && BTUtils.DoesNPCMatchStartCriteria(quest.StartCriteria, npc.Name, npc.InternalID, npc.GetType().FullName, npc.CurrentRegionID, quest.ID.ToString()))
-
                 {
-					if (npc.Name.Contains("Falin") && quest.ID == 8448)
+                    if (npc.Name.Contains("Falin") && quest.ID == 8448)
                     {
 						Console.WriteLine($"Loading quest yes");
 					}

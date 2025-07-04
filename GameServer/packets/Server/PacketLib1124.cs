@@ -243,7 +243,7 @@ namespace DOL.GS.PacketHandler
 					if (questIndicator == eQuestIndicator.Pending)
 						flags3 |= 0x20;
 
-					pak.WriteByte(flags3); // new in 1.71 (region instance ID from StoC_0x20) OR flags 3?
+                    pak.WriteByte(flags3); // new in 1.71 (region instance ID from StoC_0x20) OR flags 3?
 					pak.WriteShort(0x00); // new in 1.71 unknown
 
 					string name = npc.Name;
@@ -532,7 +532,11 @@ namespace DOL.GS.PacketHandler
                 if (offer)
                 {
                     String personalizedStory = BehaviourUtils.GetPersonalizedMessage(quest.Story, player);
+					if (personalizedStory == null)
+					{
+						personalizedStory = $"Missing story";
 
+                    }
                     if (personalizedStory.Length > MAX_STORY_LENGTH)
                     {
                         pak.WriteShort(MAX_STORY_LENGTH);

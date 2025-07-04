@@ -1,12 +1,13 @@
+using DOL.Database;
 using DOL.GS;
+using Newtonsoft.Json;
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Text;
 using System.Threading.Tasks;
-using DOL.Database;
-using Newtonsoft.Json;
 
 namespace DOL.GS
 {
@@ -218,14 +219,14 @@ namespace DOL.GS
         public static bool DoesNPCMatchStartCriteria(Dictionary<string, object> startObjectCriteria, string npcName, string internalId, string classType, int regionId, string questId)
         {
             if (startObjectCriteria == null) return false;
+            if (startObjectCriteria.Count == 0) return false;
             try
             {
-
                 // Check InternalID - if specified, must match
                 if (startObjectCriteria.ContainsKey("InternalID"))
                 {
                     string targetInternalID = startObjectCriteria["InternalID"].ToString();
-                    if (internalId != targetInternalID)
+                    if (!string.IsNullOrEmpty(targetInternalID) && internalId != targetInternalID)
                         return false;
                 }
 
@@ -243,13 +244,13 @@ namespace DOL.GS
                 if (startObjectCriteria.ContainsKey("Name"))
                 {
                     string targetName = startObjectCriteria["Name"].ToString();
-                    if (!string.Equals(npcName, targetName, StringComparison.OrdinalIgnoreCase))
+                    if (!string.IsNullOrEmpty(targetName) &&  !string.Equals(npcName, targetName, StringComparison.OrdinalIgnoreCase))
                         return false;
                 }
                 if (startObjectCriteria.ContainsKey("ClassType"))
                 {
                     string targetClass = startObjectCriteria["ClassType"].ToString();
-                    if (!string.Equals(classType, targetClass, StringComparison.OrdinalIgnoreCase))
+                    if (!string.IsNullOrEmpty(targetClass) && !string.Equals(classType, targetClass, StringComparison.OrdinalIgnoreCase))
                         return false;
                 }
 

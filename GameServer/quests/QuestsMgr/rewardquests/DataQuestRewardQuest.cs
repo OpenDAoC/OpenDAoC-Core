@@ -1,27 +1,26 @@
-using System;
-using System.Linq;
-using System.Collections.Generic;
-using System.Collections;
-using System.Reflection;
-
+using Blackthorn.GS;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
-using DOL.Language;
-using DOL.GS.Behaviour;
-using DOL.GS.PacketHandler;
-
-using log4net;
-using System.Collections.Specialized;
-using System.Text;
-using Newtonsoft.Json.Linq;
-using static DOL.GS.Quests.DQRQuestGoal;
 using DOL.GS.API;
+using DOL.GS.Behaviour;
+using DOL.GS.Behaviour.Triggers;
+using DOL.GS.PacketHandler;
+using DOL.Language;
+using log4net;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using System;
 using System.Collections;
-using Blackthorn.GS;
-using System.Numerics;
+using System.Collections;
+using System.Collections.Generic;
+using System.Collections.Specialized;
 using System.Diagnostics;
+using System.Linq;
+using System.Numerics;
+using System.Reflection;
+using System.Text;
+using static DOL.GS.Quests.DQRQuestGoal;
 
 namespace DOL.GS.Quests
 {
@@ -218,6 +217,11 @@ namespace DOL.GS.Quests
             get;
             set;
         } = new List<GameObject>();
+        public List<string> FinisherInternalIDs
+        {
+            get;
+            set;
+        } = new List<string>();
         /// <summary>
         /// DQRewardQ object assigned to an object or NPC that is used to start or offer the quest
         /// </summary>
@@ -409,6 +413,7 @@ namespace DOL.GS.Quests
                 m_rewardRPs = new List<long>(baseQuest.m_rewardRPs);
                 m_rewardBPs = new List<long>(baseQuest.m_rewardBPs);
                 m_rewardMoneys = new List<long>(baseQuest.m_rewardMoneys);
+                FinisherInternalIDs = baseQuest.FinisherInternalIDs ?? new List<string>();
 
                 // Copy other properties
                 Zone = baseQuest.Zone;
@@ -436,7 +441,8 @@ namespace DOL.GS.Quests
                 }
 
                 // QuestFinishers = Givers.ToList();
-                bool customFinishSystem = Goals.SelectMany(a => a.Triggers).ToList().Exists(A => A.PlayerAction == EPlayerAction.InteractWithNPC && A.TriggerResults.Exists(b => b.ResultType == ETriggerResult.FinishQuestAtNPC));
+                /*bool customFinishSystem = Goals.SelectMany(a => a.Triggers).ToList().Exists(A => A.PlayerAction == EPlayerAction.InteractWithNPC && A.TriggerResults.Exists(b => b.ResultType == ETriggerResult.FinishQuestAtNPC));
+                Console.WriteLine($"customFinishSystem {this.Name} {customFinishSystem}");
                 if (!customFinishSystem)
                 {
                     //Quests without a FinishQuestAtNPC trigger action will just all finish @ the startobjects
@@ -451,9 +457,11 @@ namespace DOL.GS.Quests
                         if (passedTriggers.Any())
                         {
                             QuestFinishers.Add(giver);
+                            Console.WriteLine($"")
                         }
                     }
-                }
+                    Console.WriteLine($"QuestFinishers {QuestFinishers.Count}");
+                }*/
             }
 
         }
@@ -553,6 +561,7 @@ namespace DOL.GS.Quests
             m_position = dataQuest.Position;
             MessageOnReceive = dataQuest.MessageOnReceive;
             Category = dataQuest.Category;
+            FinisherInternalIDs = dataQuest.FinishInternalIDs?.Split(',').ToList();
         }
 
         [ScriptLoadedEvent]
@@ -688,7 +697,7 @@ namespace DOL.GS.Quests
                     goal.ZoneID = step.ZoneID;
                     goal.Current = 0;
                     goal.Target = step.RepeatNo;
-                    Console.WriteLine($"Added goal to {this.Name} with {goal.Current}/{goal.Target}, db repeat is {step.RepeatNo}");
+                   // Console.WriteLine($"Added goal to {this.Name} with {goal.Current}/{goal.Target}, db repeat is {step.RepeatNo}");
 
                     m_goals.Add(goal);
 
@@ -1338,7 +1347,7 @@ namespace DOL.GS.Quests
             get { return m_rewardBP; }
         }
 
-        public List<GameObject> QuestFinishers { get; private set; }
+        //public List<GameObject> QuestFinishers { get; private set; }
 
         /// <summary>
         /// Gets money reward for reward quests. Used for sending packet info to dialog popup window.
@@ -2125,12 +2134,38 @@ namespace DOL.GS.Quests
                 }
                 foreach (DQRQuestGoal goal in Goals)
                 {
-                    if (!goal.IsAchieved && (goal.Type == DQRQuestGoal.GoalType.Interact || goal.Type == DQRQuestGoal.GoalType.InteractDeliver || goal.Type == DQRQuestGoal.GoalType.InteractWhisper) && goal.TargetObject == target.Name)
+                    if (goal.IsAchieved) continue;
+                    if ((goal.Type == DQRQuestGoal.GoalType.Interact || goal.Type == DQRQuestGoal.GoalType.InteractDeliver || goal.Type == DQRQuestGoal.GoalType.InteractWhisper) && goal.TargetObject == target.Name)
                     {
                         CurrentGoal = goal;
 
                         return true;
                     }
+                    if (goal.InteractInternalIDs.Contains(target.InternalID))
+                    {
+                        return true;
+                    }
+                    /*
+                     *  var interactTriggers = Goals.SelectMany(A => A.Triggers).Where(a => a.PlayerAction == EPlayerAction.InteractWithNPC);
+                        foreach (var giver in Givers)
+                        {
+                            var passedTriggers = interactTriggers.Where(a => a.TryTrigger(questingPlayer as BTPlayer, new InteractWithEventArgs(giver, questingPlayer)));
+                            if (passedTriggers.Any())
+                            {
+                                QuestFinishers.Add(giver);
+                            }
+                        }
+                    */
+                    //   if (goal.Triggers.Any(a => a.CalculatedTargetInternalIDs(goal))).
+                    if (goal.CachedInteractObjects == null)
+                    {
+                        //convert interact triggers to a CalculatedTarget (a => a.Target.Name == "Bob")
+                        //conert interact triggers to a CAlculatedTargets List<string> of InternalIDs
+
+                       // var interactTriggers = goal.Triggers.Where(a => a.PlayerAction == EPlayerAction.InteractWithNPC);
+                       // var passedTriggers = interactTriggers.Where(a => a.TryTrigger(questingPlayer as BTPlayer, new InteractWithEventArgs(giver, questingPlayer)));
+                    }
+                     
                 }
                 return false;
             }

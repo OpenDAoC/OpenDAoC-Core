@@ -209,12 +209,12 @@ namespace DOL.Database
         {
             get;
             set;
-        }
-        [DataElement(AllowDbNull = true)]
-        public object PlayerRequirement
-        {
-            get { return m_playerRequirement; }
-            set { m_playerRequirement = value; Dirty = true; }
         } 
+        [DataElement(AllowDbNull = true)]
+        public string InteractInternalIDs
+        {
+            get;
+            set;
+        }
     }
 }

@@ -124,7 +124,8 @@ namespace Blackthorn.GS
                 YOffset = yOffset,
                 ZoneID = zoneID,
                 Dirty = true,
-                RepeatNo = 1 // Only need to deliver one item
+                RepeatNo = 1, // Only need to deliver one item, 
+          
             };
 
             // Create trigger for talking to the NPC without the required item
@@ -135,7 +136,7 @@ namespace Blackthorn.GS
                     OwnerType = $"quest_step",
                     OwnerID = "",
                     Type = EPlayerAction.InteractWithNPC.GetStringValue(),
-                    CustomActionPredicate = $"args => args.Target.Name == \"{TargetNPC.Name}\" && (args.Source as BTPlayer)..Inventory.CountItemTemplate(\"{ItemToDeliver.Id_nb}\", eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack) < 1",
+                    CustomActionPredicate = $"args => args.Target.Name == \"{TargetNPC.Name}\" && (args.Source as BTPlayer).Inventory.CountItemTemplate(\"{ItemToDeliver.Id_nb}\", eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack) < 1",
                     Target = TargetNPC.Name,
                     AllowAdd = true,
                 },
