@@ -226,7 +226,7 @@ namespace DOL.GS
                 if (startObjectCriteria.ContainsKey("InternalID"))
                 {
                     string targetInternalID = startObjectCriteria["InternalID"].ToString();
-                    if (!string.IsNullOrEmpty(targetInternalID))
+                    if (string.IsNullOrEmpty(targetInternalID))
                         return false;
                     if (internalId != targetInternalID)
                         return false;
@@ -246,7 +246,7 @@ namespace DOL.GS
                 if (startObjectCriteria.ContainsKey("Name"))
                 {
                     string targetName = startObjectCriteria["Name"].ToString();
-                    if (!string.IsNullOrEmpty(targetName))
+                    if (string.IsNullOrEmpty(targetName))
                         return false;
                     if (!string.Equals(npcName, targetName, StringComparison.OrdinalIgnoreCase))
                         return false;
@@ -254,7 +254,7 @@ namespace DOL.GS
                 if (startObjectCriteria.ContainsKey("ClassType"))
                 {
                     string targetClass = startObjectCriteria["ClassType"].ToString();
-                    if (!string.IsNullOrEmpty(targetClass))
+                    if (string.IsNullOrEmpty(targetClass))
                         return false;
                     if (!string.Equals(classType, targetClass, StringComparison.OrdinalIgnoreCase))
                         return false;
