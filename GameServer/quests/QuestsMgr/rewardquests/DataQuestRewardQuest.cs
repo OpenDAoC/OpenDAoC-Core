@@ -41,6 +41,9 @@ namespace DOL.GS.Quests
         protected DQRQuestGoal newgoals = null;
         protected string m_lastErrorText = "";
 
+        public bool TriggersLoaded = false;
+
+
         // Properties extracted from DB objects to remove dependencies
         private string m_name;
         private string m_storyText;
@@ -335,6 +338,12 @@ namespace DOL.GS.Quests
         //
         public DQRewardQ(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, DQRewardQ baseQuest)
         {
+            if (!baseQuest.TriggersLoaded || true)
+            {
+                baseQuest.LoadTriggers();
+            }
+            //log.Info($"{baseQuest.Name} All goals count {baseQuest.Goals.SelectMany(a => a.MapMarkers).ToList().Count}");
+            //log.Info($"{baseQuest.Name} All goals count {baseQuest.Goals.SelectMany(a => a.MapMarkers).ToList().Count}");
             m_questPlayer = questingPlayer;
             m_step = 1;
             m_charQuest = charQuest;
@@ -381,15 +390,6 @@ namespace DOL.GS.Quests
 
                 // Copy collections
                 m_goals = baseQuest.Goals.Select(a => new DQRQuestGoal(a, this)).ToList(); 
-                Console.WriteLine($"Goals {m_goals.Count}");
-                Console.WriteLine($"Goals {m_goals.Count}");
-                Console.WriteLine($"Goals {m_goals.Count}");
-                Console.WriteLine($"Goals {m_goals.Count}");
-                Console.WriteLine($"Goals {m_goals.Count}");
-                foreach (var goal in m_goals)
-                {
-                    Console.WriteLine($"{goal.Current}/{goal.Target} goal");
-                }
                 m_optionalRewards = new List<DbItemTemplate>(baseQuest.m_optionalRewards);
                 m_optionalRewardChoice = new List<DbItemTemplate>(baseQuest.m_optionalRewardChoice);
                 m_finalRewards = new List<DbItemTemplate>(baseQuest.m_finalRewards);

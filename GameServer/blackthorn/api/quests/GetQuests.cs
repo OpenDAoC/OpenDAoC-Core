@@ -51,13 +51,22 @@ namespace DOL.GS
             foreach (var quest in player.QuestList.Keys.Where(a => a is DQRewardQ))
             {
                 DQRewardQ dataQuest = quest as DQRewardQ;
+
                 /*if (dataQuest.StartObject == null)
                 {
                     dataQuest.StartObject = dataQuest.FindStartNPC();
                 }*/
-                
+                //dataQuest.LoadTriggers(); dont do this, bad perf
 
+                var allMapMarkers = dataQuest.Goals.SelectMany(a => a.MapMarkers).ToList();
                 BTUIQuest btQuest = new BTUIQuest(dataQuest, player.Level);
+                /*
+                Console.WriteLine("@@@@@@@@@@@@@@@@@@");
+                Console.WriteLine($"allMapMarkers {allMapMarkers.Count}");
+                Console.WriteLine($"{btQuest.Name} dataQuest markers {btQuest.Markers.Count}");
+                Console.WriteLine($"{btQuest.Name} dataQuest markers {btQuest.Markers.Count}");
+                Console.WriteLine($"{btQuest.Name} dataQuest markers {btQuest.Markers.Count}");
+                Console.WriteLine($"dataQuest markers {btQuest.Markers.Count}");*/
 
                 foreach (var giver in dataQuest.Givers)
                 {
@@ -378,7 +387,7 @@ namespace DOL.GS
             Markers = quest.Markers.ToList();
             if (quest.CurrentGoal?.MapMarkers != null)
             {
-                if (quest.Name == "Fallen Embers of Vengeance")
+                if (quest.Name == "Nature's Reckoning")
                 {
                     Console.WriteLine($"Fallen embers has {quest.CurrentGoal.MapMarkers.Count} mapmarkers");
                     Console.WriteLine($"Fallen embers has {quest.CurrentGoal.MapMarkers.Count} mapmarkers");
@@ -386,6 +395,11 @@ namespace DOL.GS
                     Console.WriteLine($"Fallen embers has {quest.CurrentGoal.MapMarkers.Count} mapmarkers");
                 }
                 Markers.AddRange(quest.CurrentGoal.MapMarkers);
+
+            }
+            if (quest.CurrentGoal == null)
+            {
+                Console.WriteLine($"Quest has no currentGoal");
             }
 
         }

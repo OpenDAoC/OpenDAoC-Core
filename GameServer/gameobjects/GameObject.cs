@@ -822,7 +822,8 @@ namespace DOL.GS
 				// Since StartObject is now JSON, we need to extract potential InternalIDs for caching
 				// We'll use a simplified approach and cache all quests globally for now
 				string cacheKey = "global"; // All quests go in global cache now
-				
+				//if (quest.Name.Contains("Nature") == false) continue;
+
 				if (!newCache.TryGetValue(cacheKey, out List<DBRewardQuest> list))
 				{
 					list = new();
@@ -879,7 +880,7 @@ namespace DOL.GS
 			{
 				// Check if this object matches the StartObject criteria
 				if (obj is GameNPC npc && BTUtils.DoesNPCMatchStartCriteria(quest.StartCriteria, npc.Name, npc.InternalID, npc.GetType().FullName, npc.CurrentRegionID, quest.ID.ToString()))
-                {
+                {	
                     if (npc.Name.Contains("Falin") && quest.ID == 8448)
                     {
 						Console.WriteLine($"Loading quest yes");

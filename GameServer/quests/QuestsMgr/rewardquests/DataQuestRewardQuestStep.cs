@@ -195,6 +195,9 @@ namespace DOL.GS.Quests
             // Copy collections
             Triggers = new List<Trigger>(sourceGoal.Triggers);
             MapMarkers = new List<BTUIMapMarker>(sourceGoal.MapMarkers);
+            Console.WriteLine($"------------ {quest.Name}");
+            Console.WriteLine($"------------ {quest.Name}");
+            Console.WriteLine($"{sourceGoal.Description} has {MapMarkers.Count} mapmarkers");
         }
         
         public void Load()

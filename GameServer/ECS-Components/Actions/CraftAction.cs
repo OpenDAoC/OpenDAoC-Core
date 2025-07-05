@@ -105,7 +105,7 @@ namespace DOL.GS
                 _owner.TempProperties.SetProperty(CRAFT_QUEUE_REMAINING_PROPERTY, --remainingToCraft);
                 skill.BuildCraftedItem(_owner, recipe);
                 skill.GainCraftingSkillPoints(_owner, recipe);
-                if (player.CraftingPrimarySkill == recipe.RequiredCraftingSkill)
+                if (player.CraftingPrimarySkill == recipe.RequiredCraftingSkill)    
                 {
                     long xp = CraftingMgr.GetXPGainForRecipe(recipe.Level, player.Level);
                     long currentLevelExp = player.ExperienceForNextLevel - player.ExperienceForCurrentLevel;
