@@ -179,7 +179,7 @@ useEffect(() => {
 
 
     const playerCraftSkill = getCraftSkill();
-    const cd = craftRecipes.recipes.filter(a => a.skill <= playerCraftSkill + 100);
+    const cd = craftRecipes.recipes?.filter(a => a.skill <= playerCraftSkill + 100);
     if (!selectedItem) {
       setSelectedItem(cd[0]);
     }
@@ -324,7 +324,7 @@ useEffect(() => {
     for (let ingredient of selectedItem.ingredients) {
 
       const ingredientItem = craftRecipes?.ingredients.find(a => a.id_nb === ingredient.id_nb);
-      const currentCount = inventoryItems.filter(b => b.id_nb === ingredient.id_nb).reduce((acc, b) => acc + b.count, 0);
+      const currentCount = inventoryItems?.filter(b => b.id_nb === ingredient.id_nb).reduce((acc, b) => acc + b.count, 0);
       const needed = (ingredient.count * countToCraft);// - currentCount;
       console.log("ingredientItem", ingredientItem);
       ingredients.push({

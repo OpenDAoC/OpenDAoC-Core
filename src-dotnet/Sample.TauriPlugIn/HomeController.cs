@@ -28,6 +28,10 @@ public class HomeController: IHostedService
         Console.WriteLine($"websocketMessage {message}");
         publisher.Publish("btwebsocketmessage", message);
     }
+    public void injectCharSelect() {
+        Console.WriteLine($"InjectCharSelect");
+        CharSelectManager.Inject();
+    }
     public async Task StartAsync(CancellationToken cancellationToken)
     {
 

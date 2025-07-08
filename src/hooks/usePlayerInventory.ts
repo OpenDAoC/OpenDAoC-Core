@@ -51,6 +51,8 @@ export function usePlayerInventory() {
         if (!newItem && existingItem) {
           console.log("Removed existing item", existingItem);
           updatedItems = updatedItems.filter(a => a.objectId !== existingItem!.objectId)
+        } else if (!newItem) {
+          
         } else {
           // Add or update the item
           // Find if we already have this item by its objectId (if available)

@@ -455,7 +455,7 @@ function Map() {
   const realmXZones: MapZone[] = useMemo(() => {
     const zones: MapZone[] = [];
 
-    const addZone = (realm: number, zoneId: number, name: string, minLevel: number) => {
+    const addZone = (realm: number, zoneId: number, regionId: number, name: string, minLevel: number) => {
       //const zoneIdStr = zoneId.toString().padStart(3, "0");
       // const mapPath = `wwwroot/client/maps/zone${zoneIdStr}_2048.jpg`;
 
@@ -486,59 +486,60 @@ function Map() {
         realm: realm,
         color,
         hasMapFile: true, // Simulated value, can be adjusted
+        regionId: regionId,
       };
 
       zones.push(zone);
     };
 
     // Realm 1
-    addZone(1, 9, "Avalon Marsh", 1);
-    addZone(1, 3, "Black Mtns. North", 4);
-    addZone(1, 2, "Black Mtns. South", 1);
-    addZone(1, 0, "Camelot Hills", 1);
-    addZone(1, 8, "Campacorentin Forest", 1);
-    addZone(1, 6, "Cornwall", 12);
-    addZone(1, 4, "Dartmoor", 36);
-    addZone(1, 11, "Forest Sauvage", 13);
-    addZone(1, 15, "Hadrian's Wall", 33);
-    addZone(1, 7, "Llyn Barfog", 18);
-    addZone(1, 10, "Lyonesse", 32);
-    addZone(1, 14, "Pennine Mountains", 37);
-    addZone(1, 1, "Salisbury Plains", 5);
-    addZone(1, 12, "Snowdonia", 24);
+    addZone(1, 9, 239, "Avalon Marsh", 1);
+    addZone(1, 3, 239,"Black Mtns. North", 4);
+    addZone(1, 2,239, "Black Mtns. South", 1);
+    addZone(1, 0, 239, "Camelot Hills", 1);
+    addZone(1, 8, 239, "Campacorentin Forest", 1);
+    addZone(1, 6, 239, "Cornwall", 12);
+    addZone(1, 4, 239, "Dartmoor", 36);
+    addZone(1, 11, 239, "Forest Sauvage", 13);
+    addZone(1, 15, 239, "Hadrian's Wall", 33);
+    addZone(1, 7, 239, "Llyn Barfog", 18);
+    addZone(1, 10, 239, "Lyonesse", 32);
+    addZone(1, 14, 239, "Pennine Mountains", 37);
+    addZone(1, 1, 239, "Salisbury Plains", 5);
+    addZone(1, 12, 239, "Snowdonia", 24);
 
     // Realm 2
-    addZone(2, 101, "East Svealand", 1);
-    addZone(2, 103, "Gotar", 1);
-    addZone(2, 113, "Jamtland Mountains", 28);
-    addZone(2, 120, "Jordheim", 1);
-    addZone(2, 116, "Malmohus", 40);
-    addZone(2, 104, "Muspelheim", 20);
-    addZone(2, 105, "Myrkwood Forest", 15);
-    addZone(2, 115, "Odin's Gate", 25);
-    addZone(2, 108, "Raumarik", 43);
-    addZone(2, 106, "Skona Ravine", 40);
-    addZone(2, 111, "Uppland", 21);
-    addZone(2, 100, "Vale of Mularn", 1);
-    addZone(2, 107, "Vanern Swamp", 35);
-    addZone(2, 102, "West Svealand", 10);
-    addZone(2, 112, "Yggdra Forest", 23);
+    addZone(2, 101, 239, "East Svealand", 1);
+    addZone(2, 103, 239, "Gotar", 1);
+    addZone(2, 113, 239, "Jamtland Mountains", 28);
+    addZone(2, 120, 239, "Jordheim", 1);
+    addZone(2, 116, 239, "Malmohus", 40);
+    addZone(2, 104, 239, "Muspelheim", 20);
+    addZone(2, 105, 239, "Myrkwood Forest", 15);
+    addZone(2, 115, 239, "Odin's Gate", 25);
+    addZone(2, 108, 239, "Raumarik", 43);
+    addZone(2, 106, 239, "Skona Ravine", 40);
+    addZone(2, 111, 239, "Uppland", 21);
+    addZone(2, 100, 239, "Vale of Mularn", 1);
+    addZone(2, 107, 239, "Vanern Swamp", 35);
+    addZone(2, 102, 239, "West Svealand", 10);
+    addZone(2, 112, 239, "Yggdra Forest", 23);
 
     // Realm 3
-    addZone(3, 205, "Bog of Cullen", 21);
-    addZone(3, 212, "Breifine", 41);
-    addZone(3, 203, "Cliffs of Moher", 15);
-    addZone(3, 207, "Connacht", 1);
-    addZone(3, 211, "Cruachan Gorge", 20);
-    addZone(3, 208, "Cursed Forest", 49);
-    addZone(3, 214, "Emain Macha", 1);
-    addZone(3, 200, "Lough Derg", 1);
-    addZone(3, 204, "Lough Gur", 16);
-    addZone(3, 210, "Mount Collory", 21);
-    addZone(3, 202, "Shannon Estuary", 1);
-    addZone(3, 216, "Sheeroe Hills", 39);
-    addZone(3, 201, "Silvermine Mts.", 2);
-    addZone(3, 206, "Valley of Bri Leith", 10);
+    addZone(3, 205, 239, "Bog of Cullen", 21);
+    addZone(3, 212, 239, "Breifine", 41);
+    addZone(3, 203, 239, "Cliffs of Moher", 15);
+    addZone(3, 207, 239, "Connacht", 1);
+    addZone(3, 211, 239, "Cruachan Gorge", 20);
+    addZone(3, 208, 239, "Cursed Forest", 49);
+    addZone(3, 214, 239, "Emain Macha", 1);
+    addZone(3, 200, 239, "Lough Derg", 1);
+    addZone(3, 204, 239, "Lough Gur", 16);
+    addZone(3, 210, 239, "Mount Collory", 21);
+    addZone(3, 202, 239, "Shannon Estuary", 1);
+    addZone(3, 216, 239, "Sheeroe Hills", 39);
+    addZone(3, 201, 239, "Silvermine Mts.", 2);
+    addZone(3, 206, 239, "Valley of Bri Leith", 10);
 
     console.log("Got maps again");
     return zones;
@@ -864,7 +865,8 @@ function Map() {
       if (!playerInfo?.realm) {
         return (<div>You are realm 0, no map found</div>)
       }
-      const playerRegionData = regionData[playerInfo.realm.toString() as keyof typeof regionData].Zones;
+      const playerRegion = regionData[playerInfo.realm.toString() as keyof typeof regionData];
+      const playerRegionData = playerRegion.Zones;
 
       console.log(JSON.stringify(playerRegionData));
       const centerZone = findCentralZone(playerRegionData);
@@ -954,7 +956,7 @@ function Map() {
 
                     // Only trigger zone selection if the drag distance is small (indicating a click, not a drag)
                     if (dragDistance < 5) {
-                      onSelectMap({ id: zone.ZoneID, name: zone.ZoneName, realm: playerInfo?.realm || 0, hasMapFile: true, color: '#FFFFFF' });
+                      onSelectMap({ id: zone.ZoneID, regionId: playerRegion.RegionID, name: zone.ZoneName, realm: playerInfo?.realm || 0, hasMapFile: true, color: '#FFFFFF' });
                     }
                   }}
                 >

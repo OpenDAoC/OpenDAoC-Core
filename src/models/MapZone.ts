@@ -4,4 +4,5 @@ export interface MapZone {
     realm: number;
     hasMapFile: boolean; 
     color: string;
+    regionId: number;
 }

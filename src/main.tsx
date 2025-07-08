@@ -29,7 +29,7 @@ import GameMap from "./btui/gamemap";
 import MiniMenu from "./btui/minimenu";
 import DelveWindowExample from "./btui/delve-window/example";
 export const getBTToken = async (): Promise<string> => {
-  const defaultToken = "eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJleHAiOjE3NDk2MzYyODEsImFjY291bnQiOiJnZXNoIiwidmVyc2lvbiI6IjAuNS4yIn0.RFaIHeiOpdU8JivAxWC-_Esv8iscTQAyxV69Um5Q8rSAr-zWrOeKkJyoKIG7FiNacSmW9-40Kgz6xWC_Uxf_N0OIZ3op6XkUoONpMC_KsrBsgIW-5wujdUQ4tunq_baqXyZgzRYP6uImIG81UNFVT9bKy_5lUWhClVmQoHCqkm4xDyFYJQceG6aoFsM4rOFZ-iMmiseWBgEvvSAZByatcRAOSR1Vj_DvVtQzsaQYnr0LAwA6-HoJgVtvpRSXSszm684XPR-CT4YQ2ORiqJqR-crDuxe7M2_tOiBcWTLKR9X2Z59kO4FN_5PcgEHG4f1IFWD_KYFkEbcgOnnPLox0yA";
+  const defaultToken = "eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJleHAiOjE3NTE3NTEwOTYsImFjY291bnQiOiJnZXNoIiwidmVyc2lvbiI6IjAuNS4yIn0.UdYBKIfNTHXBQZg5_npnQigOuQwjxkljxWbrwmjCZtf_0FJCGiazol9PqQLUtguNE-KS3JPeJncP1B8eknLo2MmbvmWypq584gsEBWE1Pd5XCjZEY9fo0aEjcErioLK2Giv87azAqvANXIu6pi5IzkkuVppwQEeiQRTESCoH11-JfgDeUbwAGf7Ld3qpEolErtDLEhgkCOwTkY8Nxlx4niTmrq-ZjMqLITEYpPSrSxf0SS_DcAZ193UvKb4XlG7rymKoP-8CHJo5YC4uUk9OYp5drDj2s3FX5uxv7F7Xnp-O-N3MGbNitPGXzpAIVnqiblDEhN7AkU8Tudjp72Qizg";
   try {
     return (await invoke("get_token")) || defaultToken;
   }

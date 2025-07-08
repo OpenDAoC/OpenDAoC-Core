@@ -322,7 +322,13 @@ function Login() {
             await cmd.execute();
             setDebug(`Executed command`);*/
 
-            if (!skipOpenGame && details.username !== "gesh") {
+            
+            setTimeout(() => {
+              invoke("dotnet_request", {
+                request: JSON.stringify({ controller: 'home', action: 'injectCharSelect'})
+              })
+            }, 6000);
+            if (!skipOpenGame && details.username !== "geshf") {
               let args = [path, serverIp, details.username, data.otp ? data.otp.toString() : details.password];
               if (data.createdCharacter) {
                 //args.push("Bab");
