@@ -961,7 +961,7 @@ namespace DOL.GS
 			}
 		}
 
-		public virtual double TryEvade(AttackData ad, AttackData lastAD, int attackerCount)
+		public virtual double TryEvade(AttackData ad, AttackData lastAD)
 		{
 			// 1. A: It isn't possible to give a simple answer. The formula includes such elements
 			// as your level, your target's level, your level of evade, your QUI, your DEX, your
@@ -994,9 +994,6 @@ namespace DOL.GS
 			if (evadeChance > 0)
 			{
 				evadeChance *= 0.001;
-
-				if (attackerCount > 1)
-					evadeChance -= (attackerCount - 1) * 0.03;
 
 				// Kelgor's Claw 15% evade.
 				if (lastAD != null && lastAD.Style != null && lastAD.Style.ID == 380)
@@ -1090,8 +1087,9 @@ namespace DOL.GS
 				{
 					parryChance *= 0.001;
 
-					if (attackerCount > 0)
-						parryChance /= (attackerCount + 1) / 2.0;
+					// Parry chance is divided by the number of attackers.
+					// The penalty was reduced in 1.87.
+					parryChance /= attackerCount;
 
 					// Tribal Wrath 25% evade.
 					if (lastAD != null && lastAD.Style != null && lastAD.Style.ID == 381)
@@ -1430,7 +1428,7 @@ namespace DOL.GS
 				if (this is GameNPC gameNpc && ActiveWeaponSlot is eActiveWeaponSlot.Distance && IsWithinRadius(ad.Attacker, 150))
 					gameNpc.StartAttackWithMeleeWeapon(ad.Attacker);
 
-				attackComponent.AddAttacker(ad.Attacker, ad.Interval);
+				attackComponent.AddAttacker(ad);
 
 				if (ad.SpellHandler == null || (ad.SpellHandler != null && ad.SpellHandler is not DoTSpellHandler))
 				{
@@ -1711,7 +1709,7 @@ namespace DOL.GS
 			{
 				EnemyHealedEventArgs args = new(this, changeSource, healthChangeType, healthChanged);
 
-				foreach (GameLiving attacker in attackComponent.Attackers.Keys)
+				foreach (GameLiving attacker in attackComponent.AttackerTracker.Attackers)
 				{
 					if (attacker is not GameLiving attackerLiving)
 						continue;
@@ -1790,13 +1788,9 @@ namespace DOL.GS
 			try
 			{
 				attackComponent.StopAttack();
-
-				if (killer is GameLiving livingKiller)
-					attackComponent.Attackers.TryAdd(livingKiller, long.MaxValue);
-
 				List<GamePlayer> playerAttackers = new();
 
-				foreach (GameObject attacker in attackComponent.Attackers.Keys)
+				foreach (GameObject attacker in attackComponent.AttackerTracker.Attackers)
 				{
 					if (attacker is not GameLiving livingAttacker)
 						continue;
@@ -1810,7 +1804,7 @@ namespace DOL.GS
 
 						if (player != null)
 						{
-							if (!attackComponent.Attackers.ContainsKey(player))
+							if (!attackComponent.AttackerTracker.ContainsAttacker(player))
 							{
 								if (!playerAttackers.Contains(player))
 									playerAttackers.Add(player);
@@ -1848,7 +1842,7 @@ namespace DOL.GS
 				foreach (var q in DataQuestList)
 					q.Notify(GameLivingEvent.Dying, this, new DyingEventArgs(killer, playerAttackers));
 
-				attackComponent.Attackers.Clear();
+				attackComponent.AttackerTracker.Clear();
 
 				// clear all of our targets
 				rangeAttackComponent.AutoFireTarget = null;
@@ -3466,7 +3460,7 @@ namespace DOL.GS
 
 			attackComponent.StopAttack();
 
-			foreach (GameObject attacker in attackComponent.Attackers.Keys)
+			foreach (GameObject attacker in attackComponent.AttackerTracker.Attackers)
 			{
 				if (attacker is not GameLiving attackerLiving)
 					continue;
@@ -3474,7 +3468,7 @@ namespace DOL.GS
 				attackerLiving.EnemyKilled(this);
 			}
 
-			attackComponent.Attackers.Clear();
+			attackComponent.AttackerTracker.Clear();
 			StopHealthRegeneration();
 			StopPowerRegeneration();
 			StopEnduranceRegeneration();
