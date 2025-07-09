@@ -99,6 +99,9 @@ namespace DOL.GS
 
         [StringValue("GiveQuest")]
         GiveQuest = 22,
+
+        [StringValue("QuestStepFininshed")]
+        QuestStepFininshed = 23,
     }
     public enum BTPlayerType : int
     {
@@ -1135,7 +1138,7 @@ namespace DOL.GS
                 {
                     if (quest is DQRewardQ rquest)
                     {
-                        doneOrInProgressDbQuestIds.Add(rquest.DBDataQuest.ID);
+                        doneOrInProgressDbQuestIds.Add(rquest.ID);
                     }
                 } 
                 foreach (var questId in GetQuests.INTRODUCTION_QUEST_IDs)
@@ -1173,7 +1176,9 @@ namespace DOL.GS
                 if (!receivedEntryMessage)
                 {
                     receivedEntryMessage = true;
-                    Out.SendMessage($"Welcome to the final Blackthorn Alpha Phase!!", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+
+
+                    Out.SendMessage($"Welcome to the final Blackthorn Alpha Phase!!", eChatType.CT_Group, eChatLoc.CL_ChatWindow);
                     Out.SendMessage($"Players who earn Realm Rank 5L1 during this test will be awarded a unique title on their account.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                     Out.SendMessage($"How to start?", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                     Out.SendMessage($"The Master Trainers in Costwold, Mularn & Mag Mell will boost your character to level 50 and RR5L0.\nYou will gain free RoG armor with procs, along with 10.000 BPs and 10 platinum.\nFree Barrels can be found on the Bounty Point Merchants.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);

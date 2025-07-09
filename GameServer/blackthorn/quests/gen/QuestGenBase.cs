@@ -1,7 +1,6 @@
 using DOL.Database;
 using DOL.GS;
 using DOL.GS.Quests;
-using DOL.GS.Scripts.discord;
 using Microsoft.CodeAnalysis;
 using System;
 using System.Collections.Generic;
@@ -12,10 +11,27 @@ using System.Threading.Tasks;
 
 namespace Blackthorn.GS
 {
+    public class QuestFinalizationConfig
+    {
+        public string FinishText { get; set; } = "Quest complete!";
+        public double XpMultiplier { get; set; } = 1.0;
+        public double MoneyMultiplier { get; set; } = 1.0;
+        public int XpStepMultiplier { get; set; } = 2; // For levels >= 5
+        public int XpStepMultiplierLowLevel { get; set; } = 3; // For levels < 5
+        public Func<string, string, string, string, int, Task<QuestInfo>> QuestInfoProvider { get; set; }
+        public Func<string, string, string, string, object, Task<QuestInfo>> CustomQuestInfoProvider { get; set; }
+        public object CustomQuestInfoData { get; set; }
+        public Func<DbMob, List<DbMob>, List<DbItemTemplate>, List<DbItemTemplate>> RewardProvider { get; set; }
+        public Action<int, object> PostQuestSaveAction { get; set; }
+        public string TownInfluenceAmount { get; set; } = null; // null means use default logic
+        public int QuestLevel { get; set; } = 0; // 0 means use FirstStepTarget.Level
+        public string QuestInfoTargetName { get; set; } = null; // null means use FirstStepTarget.Name
+    }
+
     public abstract class QuestGenBase
     {
         protected static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
-        public static bool ENABLE_DEBUG = false;
+        public static bool ENABLE_DEBUG = true;
 
         // Global tracking of used mob names across all quest generation
         private static readonly HashSet<string> s_globalUsedMobNames = new HashSet<string>();
@@ -40,6 +56,9 @@ namespace Blackthorn.GS
         // Constants
         protected const int maxQuestsPerRange = 4;
         protected static readonly HttpClient _httpClient = new HttpClient();
+        
+        // OpenAI Configuration
+        private static readonly string OPENAI_API_URL = "https://api.openai.com/v1/chat/completions";
 
         public QuestGenBase(LevelRange levelRange, List<DBRewardQuestStep> allDbSteps)
         {
@@ -421,42 +440,479 @@ namespace Blackthorn.GS
 
         public static async Task<QuestInfo> GetQuestInfo(string startnpc, string zone, string race, string target, int count)
         {
-            if (_httpClient == null)
-            {
-                return null;
-            }
-            if (race == "Unknown") race = "";
-            string url = $"https://dol-db-editor-production.up.railway.app/api/ai/killquest?startnpc={startnpc}&zone={zone}&race={race}&target={target}&count={count}";
             try
             {
-                var result = await _httpClient.GetStringAsync(url);
-                if (result.Contains("quests"))
-                {
-                    WebhookMessage.LogError($"Quest gen api returned quests? weird");
-                    Console.WriteLine("Quests is weird");
-                    return null;
-                }
-                QuestInfoWrapper obj = Newtonsoft.Json.JsonConvert.DeserializeObject<QuestInfoWrapper>(result);
-                return obj.quest;
+                return await GenerateQuestInfo(startnpc, zone, race, target, count, "kill");
             }
             catch (Exception ex)
             {
-                log.Error($"Something went wrong getting quest info, url {url}");
+                log.Error($"Something went wrong generating quest info for {startnpc} -> {target}");
                 return null;
             }
         }
 
+        public static async Task<QuestInfo> GenerateQuestInfo(string startnpc, string zone, string race, string target, int count, string questType)
+        {
+            string apiKey = DOL.GS.ServerProperties.Properties.OPENAI_API_KEY ?? "";
+            if (string.IsNullOrEmpty(apiKey))
+            {
+                Debug("OpenAI API key not configured, using fallback generation");
+                return await GenerateFallbackQuestInfo(startnpc, zone, race, target, count, questType);
+            }
+
+            try
+            {
+                string prompt = BuildPrompt(startnpc, zone, race, target, count, questType);
+                return await CallOpenAIAPI(prompt, apiKey);
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Error calling OpenAI API: {ex.Message}");
+                return await GenerateFallbackQuestInfo(startnpc, zone, race, target, count, questType);
+            }
+        }
+
+        private static string BuildPrompt(string startnpc, string zone, string race, string target, int count, string questType)
+        {
+            var prompt = new StringBuilder();
+            prompt.AppendLine($"I'm making a quest for a game called Dark Age of Camelot. I want you to generate a Name for this quest (max 30 characters) and a Story (max 400 characters). Here's some metadata:");
+            prompt.AppendLine($"Start NPC: {startnpc} (INCLUDE THIS IN THE STORY)");
+            prompt.AppendLine($"{startnpc}'s Zone: {zone}");
+            
+            if (!string.IsNullOrEmpty(race) && race != "Unknown")
+            {
+                prompt.AppendLine($"{startnpc}'s Race: {race}");
+            }
+
+            switch (questType.ToLower())
+            {
+                case "kill":
+                    prompt.AppendLine($"Mob to kill: {target}");
+                    prompt.AppendLine($"Count to kill: {count}");
+                    break;
+                case "collect":
+                    prompt.AppendLine($"Item to collect: {target}");
+                    prompt.AppendLine($"Count to collect: {count}");
+                    break;
+                case "explore":
+                    prompt.AppendLine($"Area to explore: {target}");
+                    break;
+                case "deliver":
+                    prompt.AppendLine($"Item to deliver: {target}");
+                    break;
+                case "craft":
+                    prompt.AppendLine($"This is a quest which requires the player to craft a specific item so the merchant can sell it");
+                    prompt.AppendLine($"Item to craft: {target} (INCLUDE THIS IN THE STORY)");
+                    prompt.AppendLine($"Count to craft: {count}");
+                    break;
+                case "infiltrate":
+                    prompt.AppendLine($"Target to infiltrate: {target}");
+                    break;
+                default:
+                    prompt.AppendLine($"Target: {target}");
+                    break;
+            }
+
+            prompt.AppendLine();
+            prompt.AppendLine("BE CREATIVE WITH THE NAME OF THE QUEST");
+            prompt.AppendLine($"DO NOT USE THE WORD {target} IN THE NAME OF THE QUEST");
+            prompt.AppendLine($"DO NOT USE THE WORD {zone} IN THE NAME OF THE QUEST");
+            prompt.AppendLine();
+            prompt.AppendLine("-------------");
+            prompt.AppendLine("DO NOT USE THE FOLLOWING WORDS: Shadows, Darkness, Whispers");
+            prompt.AppendLine("Do not mention anything about the location of the target");
+            prompt.AppendLine($"Do not mention anything about returning back to {startnpc}");
+            prompt.AppendLine($"Do not mention the gender of {startnpc}");
+            Console.WriteLine($"prompt.ToString() {prompt.ToString()}");
+            return prompt.ToString();
+        }
+
+        private static async Task<QuestInfo> CallOpenAIAPI(string prompt, string apiKey)
+        {
+            var requestBody = new
+            {
+                model = "gpt-4o-mini",
+                messages = new[]
+                {
+                    new { role = "system", content = "You are a quest generator for Dark Age of Camelot. Generate creative quest names and stories. Return ONLY valid JSON with 'name' and 'story' fields. Do not use markdown formatting or code blocks." },
+                    new { role = "user", content = prompt }
+                },
+                max_tokens = 200,
+                temperature = 0.8
+            };
+
+            var json = Newtonsoft.Json.JsonConvert.SerializeObject(requestBody);
+            var content = new StringContent(json, Encoding.UTF8, "application/json");
+
+            if (!_httpClient.DefaultRequestHeaders.Contains("Authorization"))
+            {
+                _httpClient.DefaultRequestHeaders.Add("Authorization", $"Bearer {apiKey}");
+            }
+
+            var response = await _httpClient.PostAsync(OPENAI_API_URL, content);
+            var responseContent = await response.Content.ReadAsStringAsync();
+
+            if (!response.IsSuccessStatusCode)
+            {
+                throw new Exception($"OpenAI API error: {response.StatusCode} - {responseContent}");
+            }
+
+            dynamic apiResponse = Newtonsoft.Json.JsonConvert.DeserializeObject(responseContent);
+            string aiResponse = apiResponse.choices[0].message.content;
+
+            Console.WriteLine($"AI Response: {aiResponse}");
+            Console.WriteLine($" ");
+            
+            // Extract JSON from markdown code blocks if present
+            string jsonContent = ExtractJsonFromMarkdown(aiResponse);
+            
+            // Try to parse as JSON first
+            try
+            {
+                dynamic questData = Newtonsoft.Json.JsonConvert.DeserializeObject(jsonContent);
+                return new QuestInfo
+                {
+                    name = questData.name?.ToString() ?? "Unknown Quest",
+                    story = questData.story?.ToString() ?? "A mysterious quest awaits."
+                };
+            }
+            catch
+            {
+                // If JSON parsing fails, try to extract name and story from text
+                return ParseTextResponse(aiResponse);
+            }
+        }
+
+        private static string ExtractJsonFromMarkdown(string response)
+        {
+            if (string.IsNullOrEmpty(response))
+                return response;
+
+            // Check if response contains markdown code blocks
+            if (response.Contains("```json"))
+            {
+                int startIndex = response.IndexOf("```json") + 7; // 7 = length of "```json"
+                int endIndex = response.IndexOf("```", startIndex);
+                
+                if (startIndex > 6 && endIndex > startIndex)
+                {
+                    string jsonContent = response.Substring(startIndex, endIndex - startIndex).Trim();
+                    Debug($"Extracted JSON from markdown: {jsonContent}");
+                    return jsonContent;
+                }
+            }
+            else if (response.Contains("```"))
+            {
+                // Handle generic code blocks without "json" specifier
+                int startIndex = response.IndexOf("```") + 3;
+                int endIndex = response.IndexOf("```", startIndex);
+                
+                if (startIndex > 2 && endIndex > startIndex)
+                {
+                    string content = response.Substring(startIndex, endIndex - startIndex).Trim();
+                    // Check if the content looks like JSON (starts with { and ends with })
+                    if (content.TrimStart().StartsWith("{") && content.TrimEnd().EndsWith("}"))
+                    {
+                        Debug($"Extracted JSON from generic code block: {content}");
+                        return content;
+                    }
+                }
+            }
+
+            // If no markdown code blocks found, return original response
+            return response;
+        }
+
+        private static QuestInfo ParseTextResponse(string response)
+        {
+            var lines = response.Split('\n');
+            string name = "Unknown Quest";
+            string story = "A mysterious quest awaits.";
+
+            foreach (var line in lines)
+            {
+                if (line.ToLower().Contains("name:") || line.ToLower().Contains("title:"))
+                {
+                    name = line.Split(':')[1].Trim().Trim('"').Trim();
+                }
+                else if (line.ToLower().Contains("story:") || line.ToLower().Contains("description:"))
+                {
+                    story = line.Split(':')[1].Trim().Trim('"').Trim();
+                }
+            }
+
+            return new QuestInfo { name = name, story = story };
+        }
+
+        private static async Task<QuestInfo> GenerateFallbackQuestInfo(string startnpc, string zone, string race, string target, int count, string questType)
+        {
+            // Fallback to simple generation if OpenAI is not available
+            var questInfo = new QuestInfo();
+            
+            switch (questType.ToLower())
+            {
+                case "kill":
+                    questInfo.name = "Threat Elimination";
+                    questInfo.story = $"Greetings, adventurer. The local area has become overrun with hostile creatures. I need your help to eliminate {count} of these threats. Your assistance would be greatly appreciated.";
+                    break;
+                case "collect":
+                    questInfo.name = "The Gathering";
+                    questInfo.story = $"I am in need of {count} essential materials for an important project. These items are crucial for my work. Can you help me gather them?";
+                    break;
+                case "explore":
+                    questInfo.name = "The Exploration";
+                    questInfo.story = "We need someone to explore a specific area that has been largely unmapped. Your mission is to venture into this territory and report back.";
+                    break;
+                case "deliver":
+                    questInfo.name = "The Delivery";
+                    questInfo.story = "I have an important package that needs to be delivered safely and quickly. The recipient is expecting this delivery.";
+                    break;
+                case "craft":
+                    questInfo.name = "The Commission";
+                    questInfo.story = $"I need a skilled craftsperson to create {count} specialized items for me. The work requires expertise and attention to detail.";
+                    break;
+                case "infiltrate":
+                    questInfo.name = "Covert Mission";
+                    questInfo.story = "I need someone skilled in stealth to infiltrate a secure location and gather important information. This mission requires discretion.";
+                    break;
+                default:
+                    questInfo.name = "Unknown Quest";
+                    questInfo.story = "A mysterious quest awaits your completion.";
+                    break;
+            }
+
+            return questInfo;
+        }
+
+
+
         #endregion
+
+        /// <summary>
+        /// Centralized quest finalization method to eliminate code duplication
+        /// </summary>
+        protected async Task<DBRewardQuest> FinalizeQuestBase(List<QuestStepGen> steps, double expMult, List<DbMob> potentialStepEnemies, DbMob questGiver, QuestFinalizationConfig config)
+        {
+            var dbRegion = allDbRegions.Where(a => a.RegionID == Region.ID).FirstOrDefault();
+            if (dbRegion == null)
+            {
+                Error($"No region found for {Region.ID}");
+                return null;
+            }
+            
+            List<DBRewardQuest> allDbQuests = GameServer.Database.SelectAllObjects<DBRewardQuest>().ToList();
+
+            QuestGiver = questGiver;
+            if (QuestGiver == null)
+            {
+                return null;
+            }
+
+            // Add town influence
+            foreach (var step in steps)
+            {
+                var townInfluence = DynamicQuestGenService.FindTownInfluenceController(QuestGiver.Region, QuestGiver.X, QuestGiver.Y, QuestGiver.Z);
+                if (townInfluence == null)
+                {
+                    log.Info($"cant find towninfluence for {QuestGiver.Name}");
+                    continue;
+                }
+                log.Info($"Found towninfluence for {QuestGiver.Name} {townInfluence.Name}");
+                if (step.DBTriggerXResults.Count > 0)
+                {
+                    log.Info($"inserting towninfluence for {QuestGiver.Name} {townInfluence.Name}");
+
+                    foreach (var advanceTriggers in step.DBTriggerXResults.Where(a => a.Results.Any(b => b.Type == ETriggerResult.AdvanceQuestStep.GetStringValue())))
+                    {
+                        string influenceAmount = config.TownInfluenceAmount ?? (LevelRange.Min < 20 ? "20" : "10");
+                        advanceTriggers.Results.Add(new DBTriggerResult()
+                        {
+                            Type = ETriggerResult.GiveInfluence.GetStringValue(),
+                            Data = townInfluence.Name,
+                            Data2 = influenceAmount
+                        });
+                    }
+                    
+                    // Add QuestStepFininshed trigger for town influence (if not already present)
+                    if (!step.DBTriggerXResults.Any(t => t.Trigger.Type == EPlayerAction.QuestStepFininshed.GetStringValue()))
+                    {
+                        step.DBTriggerXResults.Add(new DBTriggerXResults()
+                        {
+                            Trigger = new DBTrigger()
+                            {
+                                OwnerType = $"quest_step",
+                                OwnerID = "",
+                                Type = EPlayerAction.QuestStepFininshed.GetStringValue(),
+                                CustomActionPredicate = $"args => args.QuestStepID == {{stepid}}",
+                                Target = "",
+                                AllowAdd = true,
+                            },
+                            Results = new List<DBTriggerResult>()
+                            {
+                                new DBTriggerResult()
+                                {
+                                    Type = ETriggerResult.GiveInfluence.GetStringValue(),
+                                    Data = townInfluence.Name,
+                                    Data2 = config.TownInfluenceAmount ?? (LevelRange.Min < 20 ? "20" : "10")
+                                }, 
+                            }
+                        });
+                    }
+                }
+            }
+
+            DbZone questGiverZone = GetZone(QuestGiver.Region, QuestGiver.X, QuestGiver.Y);
+            if (questGiverZone == null)
+            {
+                return null;
+            }
+
+            List<string> alchemyIngredientsIds = new List<string>() {
+                "Ancient_Troll_Blood", "Ancient_Giant_Blood", "ancient_crushed_focus_stone", "ancient_mirror", "ancient_pure_mercury"
+            };
+            List<DbItemTemplate> alchemyIngredients = alchemyIngredientsIds.Select(a => GameServer.Database.FindObjectByKey<DbItemTemplate>(a)).ToList();
+
+            DbZone targetZone = GetZone(FirstStepTarget.Region, FirstStepTarget.X, FirstStepTarget.Y);
+            DBRewardQuest dbQuest = new DBRewardQuest()
+            {
+                Name = "newnameneeded",
+                StartObject = $"{{\"InternalID\": \"{QuestGiver.ObjectId}\"}}",
+                Summary = "summary",
+                MaxCount = 1,
+                MinLevel = MinLevel,
+                MaxLevel = MaxLevel,
+                FinishText = config.FinishText,
+                FinishType = (int)eQuestFinishType.Button, 
+                FinishNPC = "",
+                StartQuestOnFinish = 0,
+                LastTimeRowUpdated = DateTime.UtcNow, 
+                AcceptText = "",
+                StartTime = DateTime.UtcNow,
+                Metadata = new QuestMetadata()
+                {
+                    ZoneID = targetZone.ZoneID,
+                    Realm = (byte)QuestGiver.Realm,
+                    GiverName = QuestGiver.Name,
+                    GiverZone = questGiverZone.Name,
+                },
+                FinishInternalIDs = $"{QuestGiver.ObjectId}"
+            };
+
+            string questName = "unknown quest";
+            string race = ((eRace)QuestGiver.Race).ToString();
+            string targetName = config.QuestInfoTargetName ?? FirstStepTarget.Name;
+            for (int i = 1; i <= 20; i++)
+            {
+                QuestInfo questInfo = null;
+                if (config.CustomQuestInfoProvider != null)
+                {
+                    questInfo = await config.CustomQuestInfoProvider(QuestGiver.Name, questGiverZone.Name, race, targetName, config.CustomQuestInfoData);
+                }
+                else
+                {
+                    questInfo = await config.QuestInfoProvider(QuestGiver.Name, questGiverZone.Name, race, targetName, steps[0].DBStep.RepeatNo);
+                }
+                
+                if (questInfo == null)
+                {
+                    Debug($"Failed to generate quest info for {QuestGiver.Name}");
+                }
+                else
+                {
+                    Debug($"Woo got {questInfo.name}");
+                    questName = questInfo.name;
+                    dbQuest.Name = questName;
+                    dbQuest.StoryText = questInfo.story;
+                    dbQuest.Summary = questInfo.story;
+                }
+                if (allDbQuests.Exists(b => b.Name == dbQuest.Name))
+                {
+                    Debug($"There's already a quest called {dbQuest.Name}, trying to generate (loop {i})");
+                } 
+                else
+                {
+                    break;
+                }
+            }
+
+            dbQuest.NumberOfOptionalRewards = 1;
+            List<DbItemTemplate> optionalItems = config.RewardProvider(FirstStepTarget, potentialStepEnemies, alchemyIngredients);
+
+            dbQuest.StoryText = dbQuest.Summary;
+
+            int questLevel = config.QuestLevel > 0 ? config.QuestLevel : FirstStepTarget.Level;
+
+            if (dbQuest.MaxLevel < 5)
+            {
+                dbQuest.RewardXP = (long)(GameServer.ServerRules.GetExperienceForLiving(questLevel) * steps.Count * config.XpStepMultiplierLowLevel * expMult * config.XpMultiplier);
+            }
+            else
+            {
+                dbQuest.RewardXP = (long)(GameServer.ServerRules.GetExperienceForLiving(questLevel) * steps.Count * config.XpStepMultiplier * expMult * config.XpMultiplier);
+            }
+            Debug($"RewardXP Debug:\n{MinLevel}-{MaxLevel}\n questLevel:{questLevel}\nstepsCount: {steps.Count},\n expMult: {expMult}\n config.XpMultiplier: {config.XpMultiplier}\n mults: {config.XpStepMultiplier * expMult * config.XpMultiplier} ");
+
+            int moneyLvl = questLevel + 1;
+            if (moneyLvl < 1) moneyLvl = 1;
+            int minLoot = 2 + ((moneyLvl * moneyLvl * moneyLvl) >> 3);
+
+            long moneyCount = minLoot + Util.Random(minLoot >> 1);
+            moneyCount = (long)((double)moneyCount * DOL.GS.ServerProperties.Properties.MONEY_DROP);
+            moneyCount = (long)(moneyCount * expMult * config.MoneyMultiplier);
+            dbQuest.RewardMoney = moneyCount;
+
+            int insertedQuestId = SaveQuestIntoDB(dbQuest, QuestGiver, steps.Select(A => A.DBStep).ToList(), optionalItems);
+            if (insertedQuestId == 0)
+            {
+                Error($"Failed to insert quest into db");
+                return null;
+            }
+
+            // Call post-save action if provided
+            config.PostQuestSaveAction?.Invoke(insertedQuestId, null);
+            
+            List<DBRewardQuestStep> insertedSteps = GameServer.Database.SelectObjectsRaw<DBRewardQuestStep>($"QuestID = {insertedQuestId}");
+            foreach (var step in steps)
+            {
+                foreach (DBTriggerXResults dbTriggerXResults in step.DBTriggerXResults)
+                {
+                    dbTriggerXResults.Trigger.ObjectId = System.Guid.NewGuid().ToString();
+                    DBRewardQuestStep newDbStep = insertedSteps.FirstOrDefault(a => a.Description == step.DBStep.Description);
+                    dbTriggerXResults.Trigger.OwnerID = newDbStep.ID.ToString();
+                    dbTriggerXResults.Trigger.CustomActionPredicate = dbTriggerXResults.Trigger.CustomActionPredicate.Replace("{stepid}", newDbStep.ID.ToString());
+
+                    GameServer.Database.AddObject(dbTriggerXResults.Trigger);
+
+                    foreach (var result in dbTriggerXResults.Results)
+                    {
+                        result.ObjectId = System.Guid.NewGuid().ToString();
+                        result.TriggerID = dbTriggerXResults.Trigger.ObjectId;
+                        if (result.Type == ETriggerResult.AdvanceQuestStep.GetStringValue())
+                        {
+                            result.Data = newDbStep.ID.ToString();
+                        }
+                        GameServer.Database.AddObject(result);
+                    }
+
+                    Trigger trigger = new Trigger(dbTriggerXResults.Trigger, dbTriggerXResults.Results);
+                    trigger.Load();
+                    TriggerManager.AddTrigger(trigger);
+                }
+            }
+
+            Debug($"Generated {questName} level {dbQuest.MinLevel} - {dbQuest.MaxLevel} in {targetZone.Name}");
+            return dbQuest;
+        }
 
         /// <summary>
         /// Abstract method that each quest type must implement
         /// </summary>
-        public abstract Task<DBRewardQuest> Generate(List<DbMob> potentialStepEnemies, List<DbMob> regionPotentialGiversNPCs);
+        public abstract Task<DBRewardQuest> Generate(List<DbMob> potentialStepEnemies,DbMob questGiver);
 
         /// <summary>
         /// Get the probability weight for this quest type
         /// </summary>
-        public abstract int GetProbabilityWeight();
+        public abstract int GetProbabilityWeight(); 
 
         /// <summary>
         /// Get a descriptive name for this quest type

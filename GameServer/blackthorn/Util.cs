@@ -219,15 +219,22 @@ namespace DOL.GS
         public static bool DoesNPCMatchStartCriteria(Dictionary<string, object> startObjectCriteria, string npcName, string internalId, string classType, int regionId, string questId)
         {
             if (startObjectCriteria == null) return false;
-            if (startObjectCriteria.Count == 0) return false;
+            if (startObjectCriteria.Count <= 0) return false;
+           //startObjectCriteria = startObjectCriteria.Where(a => !string.IsNullOrEmpty(a.Value.ToString())).ToDictionary(x => x, Xaga => )
+           //probably very slow
+            foreach (var key in startObjectCriteria.ToList())
+            {
+                if (string.IsNullOrEmpty(key.Value.ToString()))
+                {
+                    startObjectCriteria.Remove(key.Key);
+                }
+            }
             try
             {
                 // Check InternalID - if specified, must match
                 if (startObjectCriteria.ContainsKey("InternalID"))
                 {
                     string targetInternalID = startObjectCriteria["InternalID"].ToString();
-                    if (string.IsNullOrEmpty(targetInternalID))
-                        return false;
                     if (internalId != targetInternalID)
                         return false;
                 }
@@ -246,16 +253,12 @@ namespace DOL.GS
                 if (startObjectCriteria.ContainsKey("Name"))
                 {
                     string targetName = startObjectCriteria["Name"].ToString();
-                    if (string.IsNullOrEmpty(targetName))
-                        return false;
                     if (!string.Equals(npcName, targetName, StringComparison.OrdinalIgnoreCase))
                         return false;
                 }
                 if (startObjectCriteria.ContainsKey("ClassType"))
                 {
                     string targetClass = startObjectCriteria["ClassType"].ToString();
-                    if (string.IsNullOrEmpty(targetClass))
-                        return false;
                     if (!string.Equals(classType, targetClass, StringComparison.OrdinalIgnoreCase))
                         return false;
                 }

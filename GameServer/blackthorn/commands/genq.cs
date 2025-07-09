@@ -49,7 +49,7 @@ namespace DOL.GS.Commands
         {
             BTPlayer player = client.Player as BTPlayer;
             player.Out.SendMessage($"generating", eChatType.CT_Say, eChatLoc.CL_ChatWindow);
-            var newQuests = DynamicQuestGenService.TryGenerate(1, player).Result;
+            var newQuests = DynamicQuestGenService.TryGenerate(1, player, player.TargetObject as GameNPC).Result;
             player.Out.SendMessage($"Generated {newQuests.Count} quests", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
             foreach (DQRewardQ quest in newQuests)
             {

@@ -30,9 +30,9 @@ namespace Blackthorn.GS
         /// <summary>
         /// Main quest generation method - delegates to QuestManager
         /// </summary>
-        public virtual async Task<DBRewardQuest> Generate(List<DbMob> potentialStepEnemies, List<DbMob> regionPotentialGiversNPCs)
+        public virtual async Task<DBRewardQuest> Generate(List<DbMob> potentialStepEnemies, DbMob questGiver)
         {
-            return await QuestManager.GenerateQuest(Region, LevelRange, potentialStepEnemies, regionPotentialGiversNPCs);
+            return await QuestManager.GenerateQuest(Region, LevelRange, potentialStepEnemies, questGiver);
         }
 
         /// <summary>

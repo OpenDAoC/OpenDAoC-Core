@@ -23,7 +23,7 @@ namespace Blackthorn.GS
             // We'll find the target NPC based on the source mob location
         }
 
-        public override DBRewardQuestStep Generate(List<QuestStepGen> currentSteps, List<DbMob> potentialStepEnemies, List<DbMob> regionPotentialGiversNPCs)
+        public override DBRewardQuestStep Generate(List<QuestStepGen> currentSteps, List<DbMob> potentialStepEnemies, DbMob questGiver)
         {
             this.ActionType = EPlayerAction.GiveItemToNPC;
             Debug($"DeliverItem step for item {ItemToDeliver?.Name}");
@@ -45,7 +45,7 @@ namespace Blackthorn.GS
             DbMob sourceMob = collectStep.SourceMob;
 
             // Find a friendly NPC to give the item to
-            TargetNPC = FindTargetNPC(sourceMob, regionPotentialGiversNPCs);
+            TargetNPC = null;// FindTargetNPC(sourceMob, regionPotentialGiversNPCs);
             if (TargetNPC == null)
             {
                 Debug($"{QuestGen.LevelRange.Min}>{QuestGen.LevelRange.Max}: Can't find suitable NPC to give item to");
@@ -182,10 +182,10 @@ namespace Blackthorn.GS
             return DBStep;
         }
 
-        private DbMob FindTargetNPC(DbMob sourceMob, List<DbMob> regionPotentialGiversNPCs)
+        private DbMob FindTargetNPC(DbMob sourceMob, DbMob questGiver)
         {
             // Find NPCs in the same region as the source mob
-            var sameRegionNPCs = regionPotentialGiversNPCs.Where(npc => npc.Region == sourceMob.Region).ToList();
+            var sameRegionNPCs = new List<DbMob>();// regionPotentialGiversNPCs.Where(npc => npc.Region == sourceMob.Region).ToList();
             
             if (sameRegionNPCs.Count == 0)
             {

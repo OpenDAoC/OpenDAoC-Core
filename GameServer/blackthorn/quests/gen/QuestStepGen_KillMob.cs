@@ -14,12 +14,12 @@ namespace Blackthorn.GS
         {
         }
 
-        public override DBRewardQuestStep Generate(List<QuestStepGen> currentSteps, List<DbMob> potentialStepEnemies, List<DbMob> regionPotentialGiversNPCs)
+        public override DBRewardQuestStep Generate(List<QuestStepGen> currentSteps, List<DbMob> potentialStepEnemies, DbMob questGiver)
         {
             this.ActionType = EPlayerAction.KillMob;
             Debug($"Killstep has {potentialStepEnemies.Count} potentialStepEnemies");
 
-            EnemyToKill enemyToKill = PickEnemyToKill(currentSteps, potentialStepEnemies, QuestGen.MaxRange, QuestGen.MinLevel, QuestGen.MaxLevel, QuestGen.LevelRange);
+            EnemyToKill enemyToKill = PickEnemyToKill(currentSteps, potentialStepEnemies, QuestGen.MaxRange, QuestGen.MinLevel, QuestGen.MaxLevel, QuestGen.LevelRange, questGiver);
             if (enemyToKill == null)
             {
                 Debug($"{QuestGen.LevelRange.Min}>{QuestGen.LevelRange.Max}: Can't find enemytokill");
@@ -28,7 +28,10 @@ namespace Blackthorn.GS
             int count = enemyToKill.Count;
             if (count == 1)
             {
-                ExpMult = 3;
+                ExpMult = 4;
+            } else
+            {
+                ExpMult = enemyToKill.Count;
             }
             DbMob killTarget = enemyToKill.Mob;
 
@@ -170,7 +173,7 @@ namespace Blackthorn.GS
 
         }
 
-        EnemyToKill PickEnemyToKill(List<QuestStepGen> currentSteps, List<DbMob> potentialStepEnemies, int maxRange, byte minLevel, byte maxLevel, LevelRange levelrange)
+        EnemyToKill PickEnemyToKill(List<QuestStepGen> currentSteps, List<DbMob> potentialStepEnemies, int maxRange, byte minLevel, byte maxLevel, LevelRange levelrange, DbMob questGiver)
         {
             // foreach (DbMob potential in potentialStepEnemies.Where(a => a.Level >= levelrange.Max - 1 && a.Level <= levelrange.Max))
             potentialStepEnemies.Shuffle();
@@ -220,7 +223,7 @@ namespace Blackthorn.GS
                 potentials.Shuffle();
                 //Debug($"potentials {potentials.ToList().Count} alrdy {stepNpcs.Count} in there :<");
                 Debug($"{levelrange.Min}>{levelrange.Max}: GOt {potentials.Count} potentials ");
-                foreach (DbMob potential in potentials)
+                foreach (DbMob potential in potentials.OrderBy(a => a.GetDistanceTo(questGiver)))
                 {
 
                //     Console.WriteLine($"Checking {potential.Name} - already got {this.QuestGen.AllDbSteps.Count} total steps");

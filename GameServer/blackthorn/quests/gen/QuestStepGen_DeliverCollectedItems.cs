@@ -24,7 +24,7 @@ namespace Blackthorn.GS
             this.RequiredCount = requiredCount;
         }
 
-        public override DBRewardQuestStep Generate(List<QuestStepGen> currentSteps, List<DbMob> potentialStepEnemies, List<DbMob> regionPotentialGiversNPCs)
+        public override DBRewardQuestStep Generate(List<QuestStepGen> currentSteps, List<DbMob> potentialStepEnemies, DbMob questGiver)
         {
             this.ActionType = EPlayerAction.GiveItemToNPC;
             Debug($"DeliverCollectedItems step for item {ItemToDeliver?.Name}");
@@ -52,7 +52,7 @@ namespace Blackthorn.GS
             }
 
             // Find a friendly NPC to give the items to
-            TargetNPC = FindTargetNPC(collectionLocation, regionPotentialGiversNPCs);
+            TargetNPC = null;// FindTargetNPC(collectionLocation, regionPotentialGiversNPCs);
             if (TargetNPC == null)
             {
                 Debug($"{QuestGen.LevelRange.Min}>{QuestGen.LevelRange.Max}: Can't find suitable NPC to give collected items to");
@@ -140,33 +140,10 @@ namespace Blackthorn.GS
             return DBStep;
         }
 
-        private DbMob FindTargetNPC(QuestCollectibleItem collectionLocation, List<DbMob> regionPotentialGiversNPCs)
+        private DbMob FindTargetNPC(QuestCollectibleItem collectionLocation, DbMob questGiver)
         {
-            // Find NPCs in the same region as the collection area
-            var sameRegionNPCs = regionPotentialGiversNPCs.Where(npc => npc.Region == collectionLocation.CurrentRegionID).ToList();
-            
-            if (sameRegionNPCs.Count == 0)
-            {
-                return null;
-            }
-
-            // Prefer NPCs that are at a reasonable distance from the collection area
-            var sortedNPCs = sameRegionNPCs
-                .Select(npc => new { 
-                    NPC = npc, 
-                    Distance = collectionLocation.GetDistanceTo(new Point3D(npc.X, npc.Y, npc.Z))
-                })
-                .Where(x => x.Distance > 2000 && x.Distance < 30000) // Not too close, not too far
-                .OrderBy(x => x.Distance)
-                .ToList();
-
-            if (sortedNPCs.Count > 0)
-            {
-                return sortedNPCs.First().NPC;
-            }
-
-            // Fallback to any NPC in the region
-            return sameRegionNPCs.OrderBy(x => Util.Random(1, 1000)).FirstOrDefault();
+            return null; //todo implement
+             
         }
     }
 } 

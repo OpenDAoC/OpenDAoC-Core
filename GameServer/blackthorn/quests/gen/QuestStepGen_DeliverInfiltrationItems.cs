@@ -18,7 +18,7 @@ namespace Blackthorn.GS
         {
         }
 
-        public override DBRewardQuestStep Generate(List<QuestStepGen> currentSteps, List<DbMob> potentialStepEnemies, List<DbMob> regionPotentialGiversNPCs)
+        public override DBRewardQuestStep Generate(List<QuestStepGen> currentSteps, List<DbMob> potentialStepEnemies, DbMob questGiver)
         {
             this.ActionType = EPlayerAction.GiveItemToNPC;
             Debug($"DeliverInfiltrationItems step for item {ItemToDeliver?.Name}");
@@ -38,7 +38,7 @@ namespace Blackthorn.GS
             }
 
             // Find a friendly NPC to give the items to (preferably away from enemy territory)
-            TargetNPC = FindTargetNPC(collectStep.TargetMob, regionPotentialGiversNPCs);
+            TargetNPC = FindTargetNPC(collectStep.TargetMob, questGiver);
             if (TargetNPC == null)
             {
                 Debug($"{QuestGen.LevelRange.Min}>{QuestGen.LevelRange.Max}: Can't find suitable NPC to give infiltration items to");
@@ -146,9 +146,12 @@ namespace Blackthorn.GS
             return DBStep;
         }
 
-        private DbMob FindTargetNPC(DbMob infiltrationTarget, List<DbMob> regionPotentialGiversNPCs)
+        private DbMob FindTargetNPC(DbMob infiltrationTarget, DbMob questGiver)
         {
             // Find NPCs in the same region as the infiltration target
+            return null;
+            //todo implement
+            /*
             var sameRegionNPCs = regionPotentialGiversNPCs.Where(npc => npc.Region == infiltrationTarget.Region).ToList();
             
             if (sameRegionNPCs.Count == 0)
@@ -172,7 +175,7 @@ namespace Blackthorn.GS
             }
 
             // Fallback to any NPC in the region
-            return sameRegionNPCs.OrderBy(x => Util.Random(1, 1000)).FirstOrDefault();
+            return sameRegionNPCs.OrderBy(x => Util.Random(1, 1000)).FirstOrDefault();*/
         }
     }
 } 
