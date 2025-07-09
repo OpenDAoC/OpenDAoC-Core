@@ -1184,6 +1184,20 @@ namespace DOL.GS.Quests
             return charQuest;
         }
 
+        public EQuestType Type
+        {
+            get
+            {
+                return (EQuestType)m_questType;
+            }
+        }
+        public DateTime EndTime
+        {
+            get
+            {
+                return m_endTime;
+            }
+        }
         /// <summary>
         /// Can this player do this quest
         /// </summary>
@@ -1665,7 +1679,7 @@ namespace DOL.GS.Quests
                     var a = args as InteractEventArgs;
                     var o = sender as GameObject;
                     var p = a.Source as GamePlayer;
-                    Console.WriteLine($"DQRQRQRQRQ INTERACT");
+                    Console.WriteLine($"DQRQRQRQRQ INTERACT {this.Name}");
 
                     if (p != null && o != null)
                     {
@@ -1689,7 +1703,7 @@ namespace DOL.GS.Quests
                             }
                         } else
                         {
-                            Console.WriteLine($"Player does not qualify"); 
+                            Console.WriteLine($"Player does not qualify {this.Name}"); 
 
                         }
                     } else

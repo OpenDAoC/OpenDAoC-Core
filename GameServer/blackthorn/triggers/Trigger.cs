@@ -294,7 +294,7 @@ namespace DOL.GS
         public bool LoadedPredicate = false;
         public void LoadPredicate()
         {
-            log.Info($"LoadPredicate - {DBTrigger.ObjectId}");
+            log.Info($"LoadPredicate - {DBTrigger.CustomActionPredicate} - {DBTrigger.ObjectId}");
             try
             {
                 if (!string.IsNullOrEmpty(DBTrigger.CustomActionPredicate))

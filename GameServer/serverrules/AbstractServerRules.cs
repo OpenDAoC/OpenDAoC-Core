@@ -1126,6 +1126,7 @@ namespace DOL.GS.ServerRules
                 if (!string.IsNullOrEmpty(lootListId))
                 {
                     player.TempProperties.SetProperty("last_mob_kill", lootListId);
+                    player.TempProperties.SetProperty($"last_mob_kill_location", new Point3D(killedNpc.X, killedNpc.Y, killedNpc.Z));
                 }
             }
 

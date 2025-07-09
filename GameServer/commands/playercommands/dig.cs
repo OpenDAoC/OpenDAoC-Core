@@ -44,7 +44,12 @@ namespace DOL.GS.Commands
                 player.Out.SendMessage("You haven't killed any monsters recently.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return;
             }
-
+            Point3D lastMobKillPoint = player.TempProperties.GetProperty<Point3D>("last_mob_kill_location"); 
+            if (lastMobKillPoint.GetDistanceTo(player) > 500)
+            {
+                player.Out.SendMessage("You are too far away from your last mob kill.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+            }
             // Check if player is already digging
             if (player.TempProperties.GetProperty<ECSGameTimer>("dig_timer") != null)
             {
@@ -52,6 +57,8 @@ namespace DOL.GS.Commands
                 return;
             }
 
+
+            player.Emote(eEmote.PlayerPickup);
             // Start the 3-second timer
             player.Out.SendMessage("You begin digging through the remains...", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             
@@ -107,19 +114,24 @@ namespace DOL.GS.Commands
                 }
                 else
                 {
+                    List<DbItemTemplate> items = new();
                     foreach (var lootTemplate in lootTemplates.Values)
                     {
                         DbItemTemplate item = GameServer.Database.FindObjectByKey<DbItemTemplate>(lootTemplate.ItemTemplateID);
                         if (item != null)
                         {
-                            string itemType = GlobalConstants.ObjectTypeToName(item.Object_Type);
-                            lootInfo.Add($"- {item.Name} ({itemType})");
-                            lootInfo.Add($"  Level: {item.Level}, Quality: {item.Quality}%");
-                            lootInfo.Add($"  Drop Chance: {lootTemplate.Chance}%");
-                            lootInfo.Add("");
+                            items.Add(item);
                         }
                     }
-                }
+                    foreach (var item in items.OrderBy( b => b.Object_Type))
+                    {
+                        string itemType = GlobalConstants.ObjectTypeToName(item.Object_Type).Replace(" (weapon)", "").Replace(" (armor)", "").Replace("magical (item)", "jewelry").Replace("generic (item)", "item").Replace("studded leather", "studded");
+                        lootInfo.Add($"- {item.Name}");
+                        lootInfo.Add($"  {itemType} - Level: {item.Level}");
+                        //lootInfo.Add($"  Drop Chance: {lootTemplate.Chance}%");
+                        lootInfo.Add("");
+                    }
+                } 
 
                 lootInfo.Add("This shows the possible loot from the creature you killed.");
                 

@@ -361,7 +361,7 @@ namespace DOL.GS
                     DbMob questGiver = regionPotentialGiversNPCs.OrderBy(A => System.Guid.NewGuid().ToString()).FirstOrDefault();
                     if (questGiver == null)
                     {
-                        log.Error($"Can't find a questGiver to use for region {zone.RegionID}");
+                        Debug($"Can't find a questGiver to use for region {zone.RegionID}");
                         continue;
                     }
 

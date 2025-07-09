@@ -147,6 +147,10 @@ namespace DOL.GS
 
             foreach (var quest in validQuests)
             {
+                if (quest.Type == EQuestType.DynamicTimed && quest.EndTime.Year > 1 && DateTime.UtcNow.AddMinutes(2) > quest.EndTime)
+                {
+                    continue;
+                }
             /*    QuestMetadata metadata = JsonConvert.DeserializeObject<QuestMetadata>(quest.Metadata.ToString());
                 var zone = WorldMgr.GetZone((ushort)metadata.ZoneID);
                 if (zone == null) continue;*/

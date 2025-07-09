@@ -13,6 +13,7 @@ using DOL.Language;
 using System.Threading.Tasks;
 using DOL.GS.Keeps;
 using System.Diagnostics;
+using Blackthorn.GS;
 
 namespace DOL.GS
 {
@@ -850,9 +851,56 @@ namespace DOL.GS
 			int index = _dataQuestCache.FindIndex(a => a.ID == id);
 			if (index >= 0)
 			{
-				_dataQuestCache.RemoveAt(index);
+				DQRewardQ existingQuest = _dataQuestCache.ElementAt(index);
+                var dbTriggerResults = GameServer.Database.SelectAllObjects<DBTriggerResult>();
+                foreach (var goal in existingQuest.Goals)
+                {
+					var existingTriggers = goal.Triggers;
+					var newDbTriggers = GameServer.Database.SelectObjects<DBTrigger>(DB.Column("OwnerType").IsEqualTo($"quest_step").And(DB.Column("OwnerID").IsEqualTo(goal.ID)));
+					foreach (DBTrigger dbTrigger in newDbTriggers)
+					{
+
+                        List<DBTriggerResult> results = dbTriggerResults.Where(a => a.TriggerID == dbTrigger.ObjectId).ToList();
+
+                        Trigger trigger = new Trigger(dbTrigger, results);
+                        trigger.Load();
+						 
+                        TriggerManager.IDXTrigger.TryGetValue(dbTrigger.ObjectId, out Trigger existingTrigger);
+						if (existingTrigger != null)
+						{
+							Console.WriteLine($"updating existing trigger {dbTrigger.CustomActionPredicate}");
+							existingTrigger.PlayerAction = trigger.PlayerAction;
+							existingTrigger.PlayerPredicate = trigger.PlayerPredicate;
+                            existingTrigger.ActionPredicate = trigger.ActionPredicate;
+                            existingTrigger.TriggerResults = trigger.TriggerResults;
+							existingTrigger.DBTriggerResults = trigger.DBTriggerResults;
+							existingTrigger.LoadedPredicate = false;
+							existingTrigger.DBTrigger = trigger.DBTrigger;
+
+                        } else
+                        {
+                            Console.WriteLine($"added existing trigger");
+                            TriggerManager.AddTrigger(trigger);
+						}
+                    }
+					var newDbTriggersIds = newDbTriggers.Select(a => a.ObjectId).ToList();
+					foreach (var existingTrigger in goal.Triggers)
+					{
+						if (newDbTriggersIds.Contains(existingTrigger.DBTrigger.ObjectId))
+						{
+							continue;
+						}
+						//we need to delete these triggers
+						existingTrigger.DisabledMessage = $"no longer exists";
+					}
+
+
+                } 
+
+                _dataQuestCache.RemoveAt(index);
             }
 			 m_dqRewardQStepsCache.RemoveAll(a => a.QuestID == id);
+			 
 
             var steps = GameServer.Database.SelectObjects<DBRewardQuestStep>(DB.Column("QuestID").IsEqualTo(id)).ToList();
 			var quest = GameServer.Database.SelectObject<DBRewardQuest>(DB.Column("ID").IsEqualTo(id));

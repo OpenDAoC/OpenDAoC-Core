@@ -1,10 +1,13 @@
+using BlackthornLauncher;
 using DOL.Database;
 using DOL.Events;
 using DOL.GS;
 using DOL.Logging;
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using System.Security.Principal;
 using System.Text;
 using System.Threading.Tasks;
 
@@ -106,6 +109,11 @@ namespace Blackthorn.GS
 
 
         }
+        public static ConcurrentDictionary<string, Trigger> IDXTrigger
+        {
+            get;
+            set;
+        } = new ConcurrentDictionary<string, Trigger>();
         public static void AddTrigger(Trigger trigger)
         {
             EPlayerAction action = BTUtils.PlayerActionFromString(trigger.DBTrigger.Type);
@@ -132,6 +140,12 @@ namespace Blackthorn.GS
             }
             
             actionTriggers.Add(trigger);
+
+            //only adding triggers w/ a dbtrigger might cause issues
+            if (trigger.DBTrigger != null)
+            {
+                IDXTrigger.AddOrUpdate(trigger.DBTrigger.ObjectId, trigger, (key, oldValue) => trigger);
+            }
         }
     }
 }

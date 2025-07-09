@@ -41,7 +41,6 @@ namespace DOL.GS
                     _httpClient = new HttpClient();
                 }
                 var result = await _httpClient.GetStringAsync("https://blackthorn-daoc.com/api/version");
-                Console.WriteLine("Result is" + result);
                 dynamic obj = Newtonsoft.Json.JsonConvert.DeserializeObject<dynamic>(result);
                 version = obj.version;
                 _cache.Set("LAUNCHER_VERSION", version, TimeSpan.FromMinutes(15));
