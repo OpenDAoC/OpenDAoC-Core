@@ -1120,6 +1120,13 @@ namespace DOL.GS.ServerRules
 
                 if (!string.IsNullOrEmpty(killCredit))
                     player.Achieve(killCredit);
+
+                // Set the temp property for the dig command feature
+                string lootListId = killedNpc.LootListID;
+                if (!string.IsNullOrEmpty(lootListId))
+                {
+                    player.TempProperties.SetProperty("last_mob_kill", lootListId);
+                }
             }
 
             // Camp bonus drops by 2% per kill.

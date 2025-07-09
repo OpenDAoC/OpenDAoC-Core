@@ -183,10 +183,11 @@ namespace DOL.GS
                                 });
 
                             }
+                            listItems.Shuffle();
                             LootListSets.Add(new LootListSet()
                             {
                                 LootListID = kvp.Key.ToLower(),
-                                Items = listItems
+                                Items = listItems 
                             });
                         }
                     }

@@ -845,6 +845,26 @@ namespace DOL.GS
             Console.WriteLine($"Filling dataquest cache done .. {watch.ElapsedMilliseconds}ms");
         }
 
+		public static bool RefreshQuest(int id)
+		{
+			int index = _dataQuestCache.FindIndex(a => a.ID == id);
+			if (index >= 0)
+			{
+				_dataQuestCache.RemoveAt(index);
+            }
+			 m_dqRewardQStepsCache.RemoveAll(a => a.QuestID == id);
+
+            var steps = GameServer.Database.SelectObjects<DBRewardQuestStep>(DB.Column("QuestID").IsEqualTo(id)).ToList();
+			var quest = GameServer.Database.SelectObject<DBRewardQuest>(DB.Column("ID").IsEqualTo(id));
+			if (quest == null)
+			{
+				return false;
+			}
+            DQRewardQ dq = new DQRewardQ(quest, steps);
+            _dataQuestCache.Add(dq);
+			return true;
+        }
+
 		/// <summary>
 		/// Get a preloaded list of all data quests
 		/// </summary>
@@ -880,11 +900,7 @@ namespace DOL.GS
 			{
 				// Check if this object matches the StartObject criteria
 				if (obj is GameNPC npc && BTUtils.DoesNPCMatchStartCriteria(quest.StartCriteria, npc.Name, npc.InternalID, npc.GetType().FullName, npc.CurrentRegionID, quest.ID.ToString()))
-                {	
-                    if (npc.Name.Contains("Falin") && quest.ID == 8448)
-                    {
-						Console.WriteLine($"Loading quest yes");
-					}
+                {
 					//List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == quest.ID).ToList();
 					//DQRewardQ dq = new DQRewardQ(quest, steps);
 					
@@ -906,7 +922,7 @@ namespace DOL.GS
 
                 }
 			}
-		}
+        }
 
 		public void AddDataQuest(DQRewardQ quest)
 		{

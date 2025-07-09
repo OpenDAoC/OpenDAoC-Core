@@ -2607,8 +2607,11 @@ namespace DOL.GS.ServerProperties
 		 
         [ServerProperty("blackthorn", "enable_dynamic_quest_gen", "Enable dynamic quest generator?", false)]
         public static bool ENABLE_DYNAMIC_QUEST_GEN;
-		
-		[ServerProperty("blackthorn", "discord_blackthorn_errors_webhook", "errors webook hurl", "")]
+
+        [ServerProperty("blackthorn", "openai_api_key", "openai api key", "")]
+        public static string OPENAI_API_KEY;
+
+        [ServerProperty("blackthorn", "discord_blackthorn_errors_webhook", "errors webook hurl", "")]
         public static string DISCORD_BLACKTHORN_ERRORS_WEBHOOK;
 
         [ServerProperty("blackthorn", "frontier_participation_rp_reward", "How many RPs per tick for Frontier participation", 300)]

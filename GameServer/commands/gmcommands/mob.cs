@@ -1622,7 +1622,7 @@ namespace DOL.GS.Commands
 			try
 			{
                 // dataquest reward quests
-                GameObject.FillDataQuestCache();
+               // GameObject.FillDataQuestCache();
                 targetMob.LoadDataQuests(client.Player);
                 foreach (GamePlayer player in targetMob.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
                 {

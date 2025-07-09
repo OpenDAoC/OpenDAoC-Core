@@ -1221,8 +1221,7 @@ namespace DOL.GS.Quests
                 { 
                     return false;  // player is currently doing this quest
                 }
-            }
-            Console.WriteLine($"CheckQuestQualification 3");
+            } 
 
             foreach (AbstractQuest q in player.GetFinishedQuests())
             {
@@ -1533,6 +1532,9 @@ namespace DOL.GS.Quests
 
                     if (CurrentGoal.Current >= CurrentGoal.Target)
                     {
+                        if (m_questPlayer is BTPlayer btp2)
+                            btp2.OnDoAction(EPlayerAction.QuestStepFininshed, new QuestStepFininshedEventArgs(this.ID, CurrentGoal.ID));
+
                         m_questPlayer.Debug($"Going to next step");
                         foreach (var goal in Goals.OrderBy(a => a.GoalIndex))
                         {
@@ -1700,7 +1702,6 @@ namespace DOL.GS.Quests
                 BTPlayer player = sender as BTPlayer;
                 if (e == GameObjectEvent.InteractWith)
                 {
-                    Console.WriteLine($"DQRQRQRQRQ INTERACT wwith");
                     var a = args as InteractWithEventArgs;
 
                     //bool canFinish = player != null && a.Target != null && a.Target is GameNPC targetNpc && targetNpc.DoesNPCMatchStartCriteria(this.StartObject, this.ID.ToString());
@@ -2229,6 +2230,7 @@ namespace DOL.GS.Quests
         /// </summary>
         public override void SaveIntoDatabase()
         {
+            if (m_charQuest == null) return;
             if (m_charQuest.IsPersisted)
                 GameServer.Database.SaveObject(m_charQuest);
             else

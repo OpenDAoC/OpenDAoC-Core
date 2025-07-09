@@ -57,6 +57,7 @@ namespace Blackthorn.GS
             { EPlayerAction.LootItem, typeof(LootItemEventArgs) },
             { EPlayerAction.DamageEnemy, typeof(DamageEnemyEventArgs) },
             { EPlayerAction.GiveQuest, typeof(GiveQuestEventArgs) },
+            { EPlayerAction.QuestStepFininshed, typeof(QuestStepFininshedEventArgs) },
         };
 
         public static List<Trigger> GetTriggers(ETriggerOwnerType ownerType, EPlayerAction actionType)

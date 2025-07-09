@@ -28,7 +28,7 @@ namespace DOL.GS.Commands
         new string[] {"&quests"},
         ePrivLevel.Player,
         "Display a list of your ongoing and completed quests", "/quest")]
-    public class QuestCommandHandler : AbstractCommandHandler, ICommandHandler
+    public class QuesttCommandHandler : AbstractCommandHandler, ICommandHandler
     {
         public void OnCommand(GameClient client, string[] args)
         {

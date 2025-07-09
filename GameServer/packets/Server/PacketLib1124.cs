@@ -572,7 +572,10 @@ namespace DOL.GS.PacketHandler
                 pak.WriteByte((byte)quest.Goals.Count); // #goals count
                 foreach (DQRQuestGoal goal in quest.Goals)
                 {
-                    pak.WritePascalString(String.Format("{0}\r", goal.Description));
+					if (!goal.HideFromJournal) 
+                    {
+						pak.WritePascalString(String.Format("{0}\r", goal.Description));
+					}
                 }
                 pak.WriteInt((uint)(quest.RewardMoney));
                 pak.WriteByte((byte)quest.ExperiencePercent(player));
@@ -834,8 +837,11 @@ namespace DOL.GS.PacketHandler
                     {
                         goalindex++;
                         String goalDesc = String.Format("{0}\r", goal.Description);
-                        pak.WriteShortLowEndian((ushort)goalDesc.Length);
-                        pak.WriteStringBytes(goalDesc);
+						if (!goal.HideFromJournal)
+						{
+							pak.WriteShortLowEndian((ushort)goalDesc.Length);
+							pak.WriteStringBytes(goalDesc);
+						}	
                         // TODO commented out until i find out what these are used for
                         //pak.WriteShortLowEndian((ushort)goal.ZoneID2);
                         //pak.WriteShortLowEndian((ushort)goal.XOffset2);

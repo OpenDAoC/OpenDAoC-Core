@@ -407,7 +407,11 @@ namespace DOL.GS.Quests
             get { return ((Current > 0) || Type == GoalType.InteractDeliver || Type == GoalType.InteractFinish) ? goalItem : null; }
             set { goalItem = value; }
         }
-
+        public bool HideFromJournal
+        {
+            get;
+            set;
+        }
         /// <summary>
         /// Current status of this goal.
         /// </summary>

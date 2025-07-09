@@ -11724,7 +11724,34 @@ namespace DOL.GS
                 QuestList.Clear();
                 _questListFinished.Clear();
                 int activeQuestCount = 0;
+                DbCharacterXRewardQuest characterQuestInfo = new DbCharacterXRewardQuest()
+                {
+                    IsPersisted = false,CustomPropertiesString = "",
+                    Character_ID = this.InternalID
+                };
+                var fakeQuest = new DynamicQuest(this as BTPlayer, characterQuestInfo);
+                fakeQuest.Name = "For a better experience";
+                fakeQuest.Description = $"For a better questing experience please use the /btmap command\n Other commands: /bugs, /craft";
+                DQRQuestGoal step1 = new DQRQuestGoal(this as BTPlayer, null, fakeQuest)
+                {
+                    Description = $"",//For a better questing experience please use the /btmap command.\n Other commands: /bugs, /craft",
+                    Target = 1,
+                    Current = 0,
+                    HideFromJournal = true
+                };
+                fakeQuest.Goals.Add(step1); 
+                 
 
+                var firstUncompleteStep = fakeQuest.Goals.OrderBy(A => A.GoalIndex).Where(A => A.Current < A.Target).FirstOrDefault();
+                if (firstUncompleteStep != null)
+                {
+                    fakeQuest.CurrentGoal = firstUncompleteStep;
+                    fakeQuest.CurrentGoal.Load();
+                }
+                QuestList.TryAdd(fakeQuest, (byte)activeQuestCount++);
+
+
+                //---------
                 foreach (DbQuest dbQuest in scriptedQuests)
                 {
                     AbstractQuest quest = AbstractQuest.LoadFromDatabase(this, dbQuest);
