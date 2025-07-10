@@ -233,7 +233,8 @@ namespace DOL.GS
                 DbInventoryItem invItem = new()
                 {
                     Item_Type = slot,
-                    Object_Type = (int) armorType
+                    Object_Type = (int) armorType,
+                    Level = Level
                 };
 
                 invItem = GenerateItemNameModel(invItem);

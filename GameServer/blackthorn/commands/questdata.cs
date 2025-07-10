@@ -63,19 +63,10 @@ namespace DOL.GS.Commands
                 txt.Add($"Level {grp.Key}:");
                 foreach (var item in grp)
                 {
-                    if (item.Givers.Count > 0)
-                    {
-                        txt.Add($"{item.Givers[0].Name} hp?:{item.QuestPlayer != null}");
-                        if (item.Goals.Count > 0)
-                        {
-                            txt.Add($"First goal {item.Goals[0].Current}/{item.Goals[0].Target}");
-                        } else
-                        {
-                            txt.Add($"no goal");
-                        }
-                        
-                    } 
+                    string giver = item.Givers.Count > 0 ? item.Givers[0].Name : "missing";
+                    txt.Add($"{item.Name} given by {giver}"); 
                 }
+                txt.Add(" ");
             }
             Console.WriteLine(txt);
             player.Out.SendCustomTextWindow("Quest Data", txt);

@@ -224,7 +224,7 @@ namespace DOL.GS
            //probably very slow
             foreach (var key in startObjectCriteria.ToList())
             {
-                if (string.IsNullOrEmpty(key.Value.ToString()))
+                if (key.Value == null || string.IsNullOrEmpty(key.Value.ToString()))
                 {
                     startObjectCriteria.Remove(key.Key);
                 }

@@ -201,10 +201,21 @@ namespace DOL.GS
                 }
                 if (quest.Givers.Count > 0)
                 {
+                    string desc = $"Talk to {quest.Givers[0].Name} to start the quest";
+                    if (quest.Givers[0] is GameNPC npc)
+                    {
+                        if (npc.LocalTownController != null)
+                        {
+
+                            desc = $"Talk to {npc.Name} in {npc.LocalTownController.Name} to start the quest";
+                        } else
+                        { 
+                        }
+                    }
                     availableQuest.Steps.Insert(0, new BTUIQuestStep()
                     {
                         Current = 0,
-                        Description = $"Talk to {quest.Givers[0].Name} to start the quest",
+                        Description = desc,
                          isComplete = false,
                          ID = 9999
                     });
@@ -224,7 +235,7 @@ namespace DOL.GS
                 if (!isQuestValid)
                 {
 
-                    Console.WriteLine($"{quest.Name} not valid {string.Join(',', validRegionIds)} : needs {zone.ZoneRegion.ID} zoneid: ({availableQuest.ZoneId})");
+                    //Console.WriteLine($"{quest.Name} not valid {string.Join(',', validRegionIds)} : needs {zone.ZoneRegion.ID} zoneid: ({availableQuest.ZoneId})");
                     continue;
                 }
                 /*
@@ -288,7 +299,7 @@ namespace DOL.GS
             //player level 21
 
 
-            List<BTUIQuest> availableQuests = BTCache.GetOrUpdate<List<BTUIQuest>>($"AVAILABLE_QUESTS_{player.Realm}_{player.Level}", () => GetAvailableQuests(player.Realm, player.Level), 5);
+            List<BTUIQuest> availableQuests = BTCache.GetOrUpdate<List<BTUIQuest>>($"AVAILABLE_QUESTSs_{player.Realm}_{player.Level}", () => GetAvailableQuests(player.Realm, player.Level), 5);
            // availableQuests = availableQuests.Where(a => !playerQuestIds.Contains(a.ID) && player.Level <= a.MaxLevel && (int)Math.Abs(a.MaxLevel - player.Level) <= 5).ToList();
             availableQuests = availableQuests.Where(a => !playerQuestIds.Contains(a.ID) && player.Level <= a.MaxLevel && player.Level >= a.MinLevel).ToList();
 
@@ -353,7 +364,7 @@ namespace DOL.GS
             Steps = new List<BTUIQuestStep>();
             CurrentStepId = quest.CurrentGoal == null ? -1 :  quest.CurrentGoal.ID;
             IsLocked = quest.IsLocked; 
-            ExpReward = quest.ExperiencePercent(playerLevel);
+            ExpReward = quest.ExperiencePercent(playerLevel - 1);
             MoneyReward = quest.RewardMoney;
             FinishType = quest.FinishType;
             IsComplete = quest.GoalsCompleted();

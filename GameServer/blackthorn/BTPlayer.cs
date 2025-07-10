@@ -102,6 +102,9 @@ namespace DOL.GS
 
         [StringValue("QuestStepFininshed")]
         QuestStepFininshed = 23,
+
+        [StringValue("BuyItemFromMerchant")]
+        BuyItemFromMerchant = 24,
     }
     public enum BTPlayerType : int
     {
