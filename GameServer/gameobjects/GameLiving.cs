@@ -1184,8 +1184,31 @@ namespace DOL.GS
 				else if (shieldSize == 3 && blockChance > 0.99)
 					blockChance = 0.99;*/
 
-				if (blockChance > Properties.BLOCK_CAP && ad.Attacker is GamePlayer && ad.Target is GamePlayer)
+				// Engage shouldn't be affected by the cap: https://darkageofcamelot.com/article/friday-grab-bag-11032017
+				if (!IsEngaging && blockChance > Properties.BLOCK_CAP && ad.Attacker is GamePlayer && ad.Target is GamePlayer)
 					blockChance = Properties.BLOCK_CAP;
+
+				// [BT] Moved Engage block from `CalculateBaseBlockChance` to here.
+				// Changed to a simple 95% chance to block, unaffected by any other factors.
+				// Engage mechanics are not fully known, but traditionally people would sometimes put only a few points in Shield to get it, hinting that it provided a good block chance even at low spec.
+				if (IsEngaging)
+				{
+					EngageECSGameEffect engage = EffectListService.GetEffectOnTarget(this, eEffect.Engage) as EngageECSGameEffect;
+
+					if (IsValidEngageState(engage, attackComponent, ad) && CanEngageTarget(engage, player))
+					{
+						if (!HasSufficientEndurance())
+							engage.Cancel(false, true);
+						else
+						{
+							// This is a guess, and is based on the patch notes stating that the base block chance against arrows is 30% (so +25% from the normal base), and is 95% with engage.
+							// 65% is the difference between both, and gives a base block chance of 70% against melee attacks, before spec and stats.
+							// [BT] Forced to 95%.
+							blockChance = 0.95;
+							ConsumeEngageEndurance(player);
+						}
+					}
+				}
 			}
 
 			return blockChance;
@@ -1259,26 +1282,8 @@ namespace DOL.GS
 			if (ad.AttackType is eAttackType.Ranged)
 				baseBlockChance += 0.25;
 
-			// Engage mechanics are not fully known, but traditionally people would sometimes put only a few points in Shield to get it, hinting that it provided a good block chance even at low spec.
-			if (IsEngaging)
-			{
-				EngageECSGameEffect engage = EffectListService.GetEffectOnTarget(this, eEffect.Engage) as EngageECSGameEffect;
-
-				if (IsValidEngageState(engage, attackComponent, ad) && CanEngageTarget(engage, player))
-				{
-					if (!HasSufficientEndurance())
-						engage.Cancel(false, true);
-					else
-					{
-						// This is a guess, and is based on the patch notes stating that the base block chance against arrows is 30% (so +25% from the normal base), and is 95% with engage.
-						// 65% is the difference between both, and gives a base block chance of 70% against melee attacks, before spec and stats.
-						baseBlockChance += 0.65;
-						ConsumeEngageEndurance(player);
-					}
-				}
-			}
-
-			return baseBlockChance;
+			// [BT] Moved Engage check from here to `TryBlock`.
+            return baseBlockChance;
 		}
 
 		/// <summary>
