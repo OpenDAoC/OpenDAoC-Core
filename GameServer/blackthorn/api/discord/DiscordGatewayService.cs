@@ -18,6 +18,7 @@ using DOL.GS.Services;
 using JNogueira.Discord.Webhook.Client;
 using log4net;
 using log4net.Core;
+using Polly.Caching;
 using static DOL.GS.Commands.HardcoreLadderCommandHandler;
 
 namespace DOL.GS
@@ -516,6 +517,21 @@ namespace DOL.GS
                         $"<:midgardhammer:1377732301571489963> Midgard: {midgard}\n"+
                         $"<:hiberniatree:1377732300137300018> Hibernia: {hibernia}", false)
                         .AddField("\u200B", $"Last Updated: <t:{timestamp}:F>", true)
+                        .Build();
+
+                    await message.Channel.SendMessageAsync(embed: embed);
+                    return;
+                }
+
+                if (content.Equals("!charplaner", StringComparison.OrdinalIgnoreCase) || content.Equals("!char", StringComparison.OrdinalIgnoreCase) || content.Equals("!charplan", StringComparison.OrdinalIgnoreCase))
+                {
+                    string charplanLink = Properties.BLACKTHORN_CHARPLANER_LINK;
+                    var embed = new EmbedBuilder()
+                        .WithTitle("Charplaner")
+                        .WithThumbnailUrl("https://cdn.discordapp.com/attachments/1121162211453317181/1373389489967206481/Round_background_Tree.png?ex=68322522&is=6830d3a2&hm=86e7bfc8db0c3baf83b65c6d88f40e945f1c0e48ba804b73825951e0e250a697&")
+                        .WithColor(Color.DarkPurple)
+                        .AddField("\u200B", "Charplan lets you plan your Blackthorn character's class, spec lines, and Realm Abilities before jumping into the game.", false)
+                        .AddField("\u200B", $"Explore it here: {charplanLink}", false)
                         .Build();
 
                     await message.Channel.SendMessageAsync(embed: embed);
