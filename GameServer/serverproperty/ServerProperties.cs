@@ -2709,6 +2709,10 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "blackthorn_charplaner_link", "Blackthorn Charplaner Link for Discord Command", "https://blackthorn-daoc.com/class")]
         public static string BLACKTHORN_CHARPLANER_LINK;
 
+        // Server property for Blackthorn Wiki Link
+        [ServerProperty("blackthorn", "blackthorn_wiki_link", "Blackthorn Wiki Link for Discord Command", "https://blackthorn-daoc.com/wiki")]
+        public static string BLACKTHORN_WIKI_LINK;
+
         // Server property for Discord webhook verification token
         [ServerProperty("blackthorn", "discord_webhook_verification_token", "Discord webhook verification token", "")]
         public static string DISCORD_WEBHOOK_VERIFICATION_TOKEN;

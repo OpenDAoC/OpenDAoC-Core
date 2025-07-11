@@ -538,6 +538,21 @@ namespace DOL.GS
                     return;
                 }
 
+                if (content.Equals("!wiki", StringComparison.OrdinalIgnoreCase))
+                {
+                    string wikiLink = Properties.BLACKTHORN_WIKI_LINK;
+                    var embed = new EmbedBuilder()
+                        .WithTitle("Blackthorn Wiki")
+                        .WithThumbnailUrl("https://cdn.discordapp.com/attachments/1121162211453317181/1373389489967206481/Round_background_Tree.png?ex=68322522&is=6830d3a2&hm=86e7bfc8db0c3baf83b65c6d88f40e945f1c0e48ba804b73825951e0e250a697&")
+                        .WithColor(Color.LightOrange)
+                        .AddField("\u200B", "A modern twist on classic DAoC: customized pre‑ToA rules, revamped Old Frontiers & realm abilities, dynamic RvR, crafting, level‑bolstering.", false)
+                        .AddField("Discover detailed info on classes, features, and more.", $"{wikiLink}", false)
+                        .Build();
+
+                    await message.Channel.SendMessageAsync(embed: embed);
+                    return;
+                }
+
                 if (content.Equals("!player", StringComparison.OrdinalIgnoreCase))
                 {
                     await message.Channel.SendMessageAsync("Please provide a player name after !player command. Usage: !player <Name>");
