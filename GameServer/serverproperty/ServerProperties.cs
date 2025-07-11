@@ -2713,6 +2713,10 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "blackthorn_wiki_link", "Blackthorn Wiki Link for Discord Command", "https://blackthorn-daoc.com/wiki")]
         public static string BLACKTHORN_WIKI_LINK;
 
+        // Server property for Blackthorn Homepage Link
+        [ServerProperty("blackthorn", "blackthorn_homepage_link", "Blackthorn Homepage Link for Discord Command", "https://blackthorn-daoc.com")]
+        public static string BLACKTHORN_HOMEPAGE_LINK;
+
         // Server property for Discord webhook verification token
         [ServerProperty("blackthorn", "discord_webhook_verification_token", "Discord webhook verification token", "")]
         public static string DISCORD_WEBHOOK_VERIFICATION_TOKEN;

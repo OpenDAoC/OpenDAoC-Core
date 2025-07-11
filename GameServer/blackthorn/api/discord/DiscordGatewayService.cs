@@ -527,7 +527,7 @@ namespace DOL.GS
                 {
                     string charplanLink = Properties.BLACKTHORN_CHARPLANER_LINK;
                     var embed = new EmbedBuilder()
-                        .WithTitle("Charplaner")
+                        .WithTitle("Blackthorn Charplaner")
                         .WithThumbnailUrl("https://cdn.discordapp.com/attachments/1121162211453317181/1373389489967206481/Round_background_Tree.png?ex=68322522&is=6830d3a2&hm=86e7bfc8db0c3baf83b65c6d88f40e945f1c0e48ba804b73825951e0e250a697&")
                         .WithColor(Color.DarkPurple)
                         .AddField("\u200B", "Charplan lets you plan your Blackthorn character's class, spec lines, and Realm Abilities before jumping into the game.", false)
@@ -547,6 +547,21 @@ namespace DOL.GS
                         .WithColor(Color.LightOrange)
                         .AddField("\u200B", "A modern twist on classic DAoC: customized pre‑ToA rules, revamped Old Frontiers & realm abilities, dynamic RvR, crafting, level‑bolstering.", false)
                         .AddField("Discover detailed info on classes, features, and more.", $"{wikiLink}", false)
+                        .Build();
+
+                    await message.Channel.SendMessageAsync(embed: embed);
+                    return;
+                }
+
+                if (content.Equals("!homepage", StringComparison.OrdinalIgnoreCase) || content.Equals("!home", StringComparison.OrdinalIgnoreCase))
+                {
+                    string homepageLink = Properties.BLACKTHORN_HOMEPAGE_LINK;
+                    var embed = new EmbedBuilder()
+                        .WithTitle("Blackthorn Homepage")
+                        .WithThumbnailUrl("https://cdn.discordapp.com/attachments/1121162211453317181/1373389489967206481/Round_background_Tree.png?ex=68322522&is=6830d3a2&hm=86e7bfc8db0c3baf83b65c6d88f40e945f1c0e48ba804b73825951e0e250a697&")
+                        .WithColor(Color.LightOrange)
+                        .AddField("\u200B", "Discover a unique Dark Age of Camelot freeshard blending classic gameplay with innovative custom features like enhanced realm abilities, active RvR, immersive crafting, and balanced progression.", false)
+                        .AddField("\u200B", $"{homepageLink}", false)
                         .Build();
 
                     await message.Channel.SendMessageAsync(embed: embed);
