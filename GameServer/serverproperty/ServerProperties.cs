@@ -2717,6 +2717,26 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "blackthorn_homepage_link", "Blackthorn Homepage Link for Discord Command", "https://blackthorn-daoc.com")]
         public static string BLACKTHORN_HOMEPAGE_LINK;
 
+        // Server property for Blackthorn How to Connect Link
+        [ServerProperty("blackthorn", "blackthorn_connect_link", "Blackthorn How to Connect Link for Discord Command", "https://bt.camelot.sk/install.html")]
+        public static string BLACKTHORN_CONNECT_LINK;
+
+        // Server property for Blackthorn Mega Download Link
+        [ServerProperty("blackthorn", "blackthorn_megadownload_link", "Mega Download Link of Game Installation for Discord Command", "https://mega.nz/file/0asAVKqB#v71ocxOcvdtfMMh3On0iR_xWrb0NlyeBkkl6rPZCLvs")]
+        public static string BLACKTHORN_MEGADOWNLOAD_LINK;
+
+        // Server property for Blackthorn Mediafire Download Link
+        [ServerProperty("blackthorn", "blackthorn_mediadownload_link", "Mediafire Download Link of Game Installation for Discord Command", "https://www.mediafire.com/file/a2pghpjc17az1pf/btdaoc.zip/file")]
+        public static string BLACKTHORN_MEDIADOWNLOAD_LINK;
+
+        // Server property for Blackthorn Launcher Download Link
+        [ServerProperty("blackthorn", "blackthorn_launcherdownload_link", "Blackthorn Launcher Download Link of Game Installation for Discord Command", "https://blackthorn-daoc.com/launcher")]
+        public static string BLACKTHORN_LAUNCHERDOWNLOAD_LINK;
+
+        // Server property for Blackthorn Net 8.0 Download Link for Launcher
+        [ServerProperty("blackthorn", "blackthorn_net8.0_link", "Net 8.0 Desktop Runtime Download Link for Launcher Installation for Discord Command", "https://dotnet.microsoft.com/en-us/download/dotnet/thank-you/runtime-desktop-8.0.16-windows-x64-installer")]
+        public static string BLACKTHORN_NET8_DOWNLOAD_LINK;
+
         // Server property for Discord webhook verification token
         [ServerProperty("blackthorn", "discord_webhook_verification_token", "Discord webhook verification token", "")]
         public static string DISCORD_WEBHOOK_VERIFICATION_TOKEN;
