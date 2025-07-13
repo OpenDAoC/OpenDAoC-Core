@@ -85,14 +85,17 @@ namespace DOL.GS
 		}
 
 		#region Classic craft functions
-		public override void GainCraftingSkillPoints(GamePlayer player, Recipe recipe)
+				public override void GainCraftingSkillPoints(GamePlayer player, Recipe recipe)
 		{
 			if (Util.Chance(CalculateChanceToGainPoint(player, recipe.Level)))
 			{
 				player.GainCraftingSkill(eCraftingSkill.SpellCrafting, 1);
+				
+				// Check for extra craft points spell and grant bonus
+				CheckForExtraCraftPointsSpell(player, eCraftingSkill.SpellCrafting);
 
 				if (player.GetCraftingSkillValue(eCraftingSkill.GemCutting) < subSkillCap)
-	                player.GainCraftingSkill(eCraftingSkill.GemCutting, 1);
+					player.GainCraftingSkill(eCraftingSkill.GemCutting, 1);
 
 				player.Out.SendUpdateCraftingSkills();
 			}

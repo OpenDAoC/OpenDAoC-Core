@@ -434,7 +434,8 @@ namespace DOL.GS
             // Only log in debug mode or when needed for troubleshooting
             if (log.IsDebugEnabled)
             {
-                log.Debug($"TryTrigger for {DBTrigger.ObjectId} - actionPredicateValid: {actionPredicateValid}, playerPredicateValid: {playerPredicateValid}");
+              //  log.Debug($"eventArgs {Newtonsoft.Json.JsonConvert.SerializeObject(eventArgs)}");
+                log.Debug($"TryTrigger for {DBTrigger.ObjectId} - {DBTrigger.CustomActionPredicate} - actionPredicateValid: {actionPredicateValid}, playerPredicateValid: {playerPredicateValid}");
                 
             }
             //Console.WriteLine($"Do action valid: {actionPredicateValid}");

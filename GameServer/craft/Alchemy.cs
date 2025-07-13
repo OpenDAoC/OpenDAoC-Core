@@ -34,6 +34,9 @@ namespace DOL.GS
 			if (Util.Chance( CalculateChanceToGainPoint(player, recipe.Level)))
 			{
 				player.GainCraftingSkill(eCraftingSkill.Alchemy, 1);
+				
+				// Check for extra craft points spell and grant bonus
+				CheckForExtraCraftPointsSpell(player, eCraftingSkill.Alchemy);
 
 				if (player.GetCraftingSkillValue(eCraftingSkill.HerbalCrafting) < subSkillCap)
 					player.GainCraftingSkill(eCraftingSkill.HerbalCrafting, 1);

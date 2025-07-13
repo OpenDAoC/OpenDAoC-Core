@@ -436,5 +436,6 @@ namespace DOL.GS
         SummonRecharger,
         BuffCommand, // [BT] Buff command
         Macro,
+        ExtraCraftPoints, // [BT] Extra craft points spell
     }
 }

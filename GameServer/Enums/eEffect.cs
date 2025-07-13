@@ -51,6 +51,12 @@ namespace DOL.GS
         EnduranceRegenBuff,
         PowerRegenBuff,
 
+        //crafting
+        ExtraCraftPoints,
+        
+        //rested
+        Rested,
+
         #endregion
 
         #region Negative Effects

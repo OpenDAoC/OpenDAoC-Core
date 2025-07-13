@@ -21,20 +21,21 @@ namespace Blackthorn.GS
         {
              typeof(QuestGen_KillMobs),
             //typeof(QuestGen_LootItemAndDeliver),
-            typeof(QuestGen_CraftedItemsMerchantTask),
+        //    typeof(QuestGen_CraftedItemsMerchantTask),
             //typeof(QuestGen_ExploreArea),
             //typeof(QuestGen_InfiltrateAndCollect)
         };
 
         public static Type[] ValidQuestGeneratorsForQuestGiver(DbMob questGiver)
         {
+            /*
             if (questGiver.ClassType == typeof(GameCraftedItemsMerchant).FullName)
             {
                 return new Type[]
                 {
                     typeof(QuestGen_CraftedItemsMerchantTask)
                 };
-            }
+            }*/
             return new Type[]
             {
                 typeof(QuestGen_KillMobs)

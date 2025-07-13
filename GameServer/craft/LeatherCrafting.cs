@@ -44,6 +44,9 @@ namespace DOL.GS
                 if (player.GetCraftingSkillValue(eCraftingSkill.LeatherCrafting) < subSkillCap)
                 {
                     player.GainCraftingSkill(eCraftingSkill.LeatherCrafting, 1);
+                    
+                    // Check for extra craft points spell and grant bonus
+                    CheckForExtraCraftPointsSpell(player, eCraftingSkill.LeatherCrafting);
                 }
 				player.Out.SendUpdateCraftingSkills();
 			}

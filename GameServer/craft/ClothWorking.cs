@@ -38,6 +38,10 @@ namespace DOL.GS
                 if (player.GetCraftingSkillValue(eCraftingSkill.ClothWorking) < subSkillCap)
                 {
                     player.GainCraftingSkill(eCraftingSkill.ClothWorking, 1);
+                    
+                    // Check for extra craft points spell and grant bonus
+                    CheckForExtraCraftPointsSpell(player, eCraftingSkill.ClothWorking);
+                    
                     player.Out.SendUpdateCraftingSkills();
                 }
 			}

@@ -356,7 +356,7 @@ namespace DOL.GS.Commands
             string pathname = string.Empty;
             if (merchant.TradeItems != null)
             {
-                foreach (DbItemTemplate template in merchant.TradeItems.GetAllItems().Values)
+                foreach (DbItemTemplate template in merchant.TradeItems.GetAllItems())
                 {
                     if (template != null && template.Name.ToLower() == ticket.ToLower())
                     {

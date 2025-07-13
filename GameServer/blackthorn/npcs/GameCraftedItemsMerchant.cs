@@ -1,15 +1,228 @@
-using System;
-using System.Collections;
-using System.Collections.Generic;
-using System.Linq;
+using Discord;
 using DOL.Database;
+using DOL.Events;
 using DOL.GS;
 using DOL.GS.Housing;
 using DOL.GS.PacketHandler;
+using DOL.GS.PerformanceStatistics;
 using DOL.Language;
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Collections.Specialized;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace Blackthorn.GS
-{
+{  
+
+    /// <summary>
+    /// Enhanced MerchantTradeItems that supports stock tracking and filtering
+    /// </summary>
+    public class StockTrackingMerchantTradeItems : MerchantTradeItems
+    {
+        private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+
+        /// <summary>
+        /// Cache for stock counts to avoid database hits
+        /// Key: "page_slot_itemTemplateId", Value: stock count
+        /// </summary>
+        private readonly Dictionary<string, int> _stockCache = new Dictionary<string, int>();
+        
+        /// <summary>
+        /// Lock for thread-safe cache operations
+        /// </summary>
+        private readonly object _cacheLock = new object();
+        
+        /// <summary>
+        /// Flag to track if cache has been loaded
+        /// </summary>
+        private bool _cacheLoaded = false;
+
+        public StockTrackingMerchantTradeItems(string itemsListId) : base(itemsListId)
+        {
+        }
+
+
+     
+        public StockTrackingMerchantTradeItems ParentList
+        {
+            get;
+            set;
+        }
+
+        /// <summary>
+        /// Gets items in a page with optional filtering
+        /// </summary>
+        /// <param name="page">Page number</param>
+        /// <param name="player">Player to filter for (optional)</param>
+        /// <param name="wearableOnly">If true, only show items the player can wear</param>
+        /// <returns>Dictionary of items</returns>
+        public Dictionary<int, MerchantRow> GetItemsInPage(int page, GamePlayer player = null, bool wearableOnly = false)
+        {
+            var originalItems = base.GetItemsInPage(page);
+            
+            if (player == null || !wearableOnly)
+            {
+                return originalItems;
+            }
+
+            // Filter items to only show wearable ones
+            var filteredItems = new Dictionary<int, MerchantRow>();
+            foreach (var entry in originalItems)
+            {
+                var template = entry.Value.DbItemTemplate;
+                if (template != null && GameServer.ServerRules.CheckAbilityToUseItem(player, template))
+                {
+                    filteredItems.Add(entry.Key, entry.Value);
+                }
+            }
+
+            return filteredItems;
+        }
+
+        /// <summary>
+        /// Gets the stock count for an item from cache
+        /// </summary>
+        /// <param name="page">Page number</param>
+        /// <param name="slot">Slot position</param>
+        /// <param name="itemTemplateId">Item template ID</param>
+        /// <returns>Stock count</returns>
+        public int GetStockCount(string name)
+        {
+            int sum = MerchantItems.Where(A => A.DbItemTemplate.Name == name).Sum(a => a.DbMerchantItem.StockCount);
+   
+            return MerchantItems.Where(A => A.DbItemTemplate.Name == name).Sum(a => a.DbMerchantItem.StockCount);
+        }
+         
+
+        /// <summary>
+        /// Checks if an item is in stock
+        /// </summary>
+        /// <param name="page">Page number</param>
+        /// <param name="slot">Slot position</param>
+        /// <param name="itemTemplateId">Item template ID</param>
+        /// <returns>True if in stock</returns>
+        public bool IsInStock(string name)
+        {
+            return GetStockCount(name) > 0;
+        }
+
+        /// <summary>
+        /// Decreases stock count by one efficiently
+        /// </summary>
+        /// <param name="page">Page number</param>
+        /// <param name="slot">Slot position</param>
+        /// <param name="itemTemplateId">Item template ID</param>
+        /// <returns>True if successfully decremented</returns>
+        public bool DecrementStock(int page, int slot, string itemTemplateId)
+        {
+            try
+            {
+
+                if (itemTemplateId.Contains("#"))
+                {
+                    //For unique items, their id is bow#389hjsaf. and they have their own merchantitem record, so when removing the stock, delete the merchantitem record
+                    var uniqueItem = DOLDB<DbMerchantItem>.SelectObject(
+                                    DB.Column("ItemListID").IsEqualTo(ItemsListID)
+                                    .And(DB.Column("ItemTemplateID").IsEqualTo(itemTemplateId)));
+                    if (uniqueItem != null)
+                    {
+                        GameServer.Database.DeleteObject(uniqueItem);
+                    }
+                    log.Info($"Decremented uniqueItem stock {uniqueItem.ItemTemplateID}");
+
+                    MerchantItems.RemoveAll(a => a.DbMerchantItem.ItemTemplateID == itemTemplateId);
+
+                    return true;
+                }
+                lock (_cacheLock)
+                {
+                    // Get current stock from cache
+                    MerchantRow row = MerchantItems.FirstOrDefault(a => a.DbItemTemplate.Id_nb == itemTemplateId);
+                    int currentStock = row.DbMerchantItem.StockCount;
+
+                    log.Info($"decrementing stock currently {currentStock} for {itemTemplateId}");
+                    if (currentStock > 0)
+                    {
+                        int newStock = currentStock - 1;
+                        
+
+                        row.DbMerchantItem.StockCount = newStock;
+
+                        var merchantItem = DOLDB<DbMerchantItem>.SelectObject(
+                                    DB.Column("ItemListID").IsEqualTo(ItemsListID)
+                                    .And(DB.Column("PageNumber").IsEqualTo(page))
+                                    .And(DB.Column("SlotPosition").IsEqualTo(slot))
+                                    .And(DB.Column("ItemTemplateID").IsEqualTo(itemTemplateId)));
+
+                        if (merchantItem != null)
+                        {
+                            merchantItem.StockCount = newStock;
+                            GameServer.Database.SaveObject(merchantItem);
+                        }
+
+                        return true;
+                    }
+                    
+                    return false;
+                }
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Error decrementing stock for item {itemTemplateId}: {ex.Message}");
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Gets all items with their stock counts [itemNAme, count]
+        /// </summary>
+        /// <returns>Dictionary of items with stock information</returns>
+        public Dictionary<string, int> GetAllStockCounts()
+        {
+            var stockCounts = new Dictionary<string, int>();
+            
+            try
+            {
+                /*
+                 * 
+            string baseIdNb = itemTemplateId;
+            if (baseIdNb.Contains("#"))
+            {
+                baseIdNb = baseIdNb.Split('#')[0];
+            }
+            return MerchantItems.Where(A => A.DbItemTemplate.Id_nb == baseIdNb).Sum(a => a.DbMerchantItem.StockCount);
+                */
+                lock (_cacheLock)
+                {
+                    /*
+                    foreach (var kvp in _stockCache)
+                    {
+                        // Extract itemTemplateId from cache key (format: "page_slot_itemTemplateId")
+                        string[] parts = kvp.Key.Split('_');
+                        if (parts.Length >= 3)
+                        {
+                            string itemTemplateId = string.Join("_", parts, 2, parts.Length - 2);
+                            stockCounts[itemTemplateId] = kvp.Value;
+                        }
+                    }*/
+                    foreach (var rowGrp in GetAllMerchantData().GroupBy(a => a.DbItemTemplate.Name))
+                    {
+                        stockCounts[rowGrp.Key] = rowGrp.Sum(a => a.DbMerchantItem.StockCount);// MerchantItems.Where(A => A.DbItemTemplate.Name == row.Key).Sum(a => a.DbMerchantItem.StockCount);
+
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Error getting all stock counts: {ex.Message}");
+            }
+
+            return stockCounts;
+        }
+    }
+
     /// <summary>
     /// A merchant that creates a dynamic copy of its trade items and removes items when purchased
     /// </summary>
@@ -20,8 +233,12 @@ namespace Blackthorn.GS
         /// <summary>
         /// The dynamic trade items for this merchant
         /// </summary>
-        private MerchantTradeItems _dynamicTradeItems;
- 
+        private StockTrackingMerchantTradeItems _dynamicTradeItems;
+
+        /// <summary>
+        /// Player's current filter state (wearable only vs all items)
+        /// </summary>
+        private readonly Dictionary<string, bool> _playerFilterStates = new Dictionary<string, bool>();
 
         public override bool AddToWorld()
         {
@@ -40,7 +257,6 @@ namespace Blackthorn.GS
         {
             try
             {
-                Console.WriteLine($" CreateDynamicMerchantList {m_tradeItems?.ItemsListID}");
                 if (string.IsNullOrEmpty(this.InternalID))
                     return;
 
@@ -51,28 +267,24 @@ namespace Blackthorn.GS
                 
                 if (existingItems.Count > 0)
                 {
-                    Console.WriteLine($" exist o 0");
                     // Dynamic list exists, load it
-                    _dynamicTradeItems = new MerchantTradeItems(dynamicListID);
+                    _dynamicTradeItems = new StockTrackingMerchantTradeItems(dynamicListID);
                     log.Info($"Loaded existing dynamic merchant list for {this.Name} with {existingItems.Count} items");
                 }
                 else if (this.TradeItems != null)
                 {
                     // Dynamic list doesn't exist, create it by duplicating the current trade items
-                    Console.WriteLine($"No tradeitems");
-                    _dynamicTradeItems = new MerchantTradeItems(dynamicListID);
+                    _dynamicTradeItems = new StockTrackingMerchantTradeItems(dynamicListID);
                     DuplicateTradeItems(this.TradeItems, _dynamicTradeItems);
                     log.Info($"Created new dynamic merchant list for {this.Name}");
                 }
                 else
                 {
-                    Console.WriteLine($" ugh");
                     log.Warn($"No trade items found for {this.Name}, cannot create dynamic list");
                 }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($" ugeeeeh");
                 log.Error($"Error creating dynamic merchant list for {this.Name}: {ex.Message}");
             }
         }
@@ -82,14 +294,15 @@ namespace Blackthorn.GS
         /// </summary>
         /// <param name="sourceTradeItems">Source merchant trade items</param>
         /// <param name="targetTradeItems">Target merchant trade items</param>
-        private void DuplicateTradeItems(MerchantTradeItems sourceTradeItems, MerchantTradeItems targetTradeItems)
+        private void DuplicateTradeItems(MerchantTradeItems sourceTradeItems, StockTrackingMerchantTradeItems targetTradeItems)
         {
             try
             {
                 // Get all items from the source trade items
                 var allSourceItems = sourceTradeItems.GetAllItems();
                 
-                foreach (DictionaryEntry entry in allSourceItems)
+                /*
+                foreach (var kvp in allSourceItems)
                 {
                     int slotPosition = (int)entry.Key;
                     DbItemTemplate itemTemplate = (DbItemTemplate)entry.Value;
@@ -106,11 +319,12 @@ namespace Blackthorn.GS
                         merchantItem.ItemTemplateID = itemTemplate.Id_nb;
                         merchantItem.PageNumber = page;
                         merchantItem.SlotPosition = slot;
+                        merchantItem.StockCount = 5; // Default stock count
                         
                         GameServer.Database.AddObject(merchantItem);
                     }
                 }
-                
+                */
                 log.Info($"Duplicated {allSourceItems.Count} items to dynamic merchant list {targetTradeItems.ItemsListID}");
             }
             catch (Exception ex)
@@ -196,6 +410,12 @@ namespace Blackthorn.GS
                 CreateDynamicMerchantList();
             }
 
+            // Initialize filter state if not set
+            if (!_playerFilterStates.ContainsKey(player.Name))
+            {
+                _playerFilterStates[player.Name] = true; // Default to wearable only
+            }
+
             // Check for missing items and inform the player
             var missingItems = GetMissingItems();
             if (missingItems.Count > 0)
@@ -223,6 +443,19 @@ namespace Blackthorn.GS
                 player.Out.SendMessage("I have all my regular items in stock!", 
                     eChatType.CT_Merchant, eChatLoc.CL_ChatWindow);
             }
+
+            // Show filter information
+            bool wearableOnly = _playerFilterStates[player.Name];
+            if (wearableOnly)
+            {
+                player.Out.SendMessage("Showing items you can wear. Say 'view all' to see everything.", 
+                    eChatType.CT_Merchant, eChatLoc.CL_ChatWindow);
+            }
+            else
+            {
+                player.Out.SendMessage("Showing all items. Say 'view wearable' to see only items you can wear.", 
+                    eChatType.CT_Merchant, eChatLoc.CL_ChatWindow);
+            }
             
             // Show the dynamic merchant list
             ShowDynamicMerchantList(player);
@@ -231,35 +464,69 @@ namespace Blackthorn.GS
         }
 
         /// <summary>
+        /// Handle player text for filter commands
+        /// </summary>
+        /// <param name="source">The source of the text</param>
+        /// <param name="text">The text said</param>
+        /// <returns>True if handled</returns>
+        public override bool WhisperReceive(GameLiving source, string text)
+        {
+            if (source is GamePlayer player)
+            {
+                string lowerText = text.ToLower();
+                
+                if (lowerText.Contains("view all"))
+                {
+                    _playerFilterStates[player.Name] = false;
+                    player.Out.SendMessage("Now showing all items.", eChatType.CT_Merchant, eChatLoc.CL_ChatWindow);
+                    ShowDynamicMerchantList(player);
+                    return true;
+                }
+                else if (lowerText.Contains("view wearable"))
+                {
+                    _playerFilterStates[player.Name] = true;
+                    player.Out.SendMessage("Now showing only items you can wear.", eChatType.CT_Merchant, eChatLoc.CL_ChatWindow);
+                    ShowDynamicMerchantList(player);
+                    return true;
+                }
+            }
+            
+            return base.WhisperReceive(source, text);
+        }
+
+        public bool HasItemInStock(DbItemTemplate item)
+        {
+            return _dynamicTradeItems.IsInStock(item.Name);
+        }
+
+        /// <summary>
         /// Shows the dynamic merchant list to the player
         /// </summary>
         /// <param name="player">The player to show items to</param>
         private void ShowDynamicMerchantList(GamePlayer player)
         {
+           
+        }
+
+        public override DbItemTemplate GetItem(GamePlayer player, byte pageNumber, eMerchantWindowSlot slot)
+        {
             try
             {
-                if (_dynamicTradeItems == null)
+                // First check if we have temp properties for this player
+                var tempTradeItems = player.TempProperties.GetProperty<MerchantTradeItems>("dynamic_merchant_items");
+                if (tempTradeItems != null)
                 {
-                    player.Out.SendMessage("I don't have any items available right now.", 
-                        eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
-                    return;
+                    // Use the temporary trade items stored in player's temp properties
+                    return tempTradeItems.GetItem(pageNumber, slot);
                 }
-
-                // Send the merchant window with the dynamic trade items
-                player.Out.SendMerchantWindow(_dynamicTradeItems, eMerchantWindowType.Normal);
-
-                // Send a message to the player
-                player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, 
-                    "GameMerchant.GetExamineMessages.BuyItemsFor", this.Name, "gold"), 
-                    eChatType.CT_Say, eChatLoc.CL_ChatWindow);
-
-                log.Debug($"Showed dynamic merchant list to {player.Name}");
+                
+                // Fall back to base implementation if no temp properties
+                return base.GetItem(player, pageNumber, slot);
             }
             catch (Exception ex)
             {
-                log.Error($"Error showing dynamic merchant list to {player.Name}: {ex.Message}");
-                player.Out.SendMessage("I'm having trouble accessing my inventory right now.", 
-                    eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                log.Error($"Error getting item for {player.Name}: {ex.Message}");
+                return null;
             }
         }
 
@@ -273,30 +540,65 @@ namespace Blackthorn.GS
         {
             try
             {
-                if (_dynamicTradeItems == null)
+                // Get the item template from temp properties first
+                int pagenumber = item_slot / MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS;
+                int slotnumber = item_slot % MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS;
+                
+                var tempTradeItems = player.TempProperties.GetProperty<MerchantTradeItems>("dynamic_merchant_items");
+                var originalTradeItems = player.TempProperties.GetProperty<StockTrackingMerchantTradeItems>("dynamic_merchant_original_items");
+                var originalSlotMapping = player.TempProperties.GetProperty<IDictionary>("dynamic_merchant_slot_mapping");
+                
+                if (tempTradeItems == null || originalTradeItems == null || originalSlotMapping == null)
                 {
                     player.Out.SendMessage("No items are currently available.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     return;
                 }
 
-                // Calculate page and slot
-                int pagenumber = item_slot / MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS;
-                int slotnumber = item_slot % MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS;
-
-                // Get the item template
-                DbItemTemplate template = _dynamicTradeItems.GetItem(pagenumber, (eMerchantWindowSlot)slotnumber);
+                // Get the item template from temporary trade items
+                DbItemTemplate template = tempTradeItems.GetItem(pagenumber, (eMerchantWindowSlot)slotnumber);
                 if (template == null)
                 {
                     player.Out.SendMessage("The selected item is no longer available.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     return;
                 }
 
+                // Find the original slot in the dynamic trade items
+                int originalSlot = -1;
+                foreach (DictionaryEntry entry in originalSlotMapping)
+                {
+                    var slotTemplate = entry.Value as DbItemTemplate;
+                    if (slotTemplate != null && slotTemplate.Id_nb == template.Id_nb)
+                    {
+                        originalSlot = (int)entry.Key;
+                        break;
+                    }
+                }
+
+                if (originalSlot == -1)
+                {
+                    player.Out.SendMessage("The selected item is no longer available.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return;
+                }
+
+                // Calculate original page and slot
+                int originalPageNumber = originalSlot / MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS;
+                int originalSlotNumber = originalSlot % MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS;
+
+                // Check if item is in stock using original slot position
+                if (!originalTradeItems.IsInStock(template.Name))
+                {
+                    player.Out.SendMessage("This item is currently out of stock.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return;
+                }
+
                 // Process the purchase (use base merchant logic)
                 ProcessItemPurchase(player, template, number);
 
-                // Remove the item from the dynamic merchant list
-                RemoveItemFromDynamicList(pagenumber, slotnumber, template.Id_nb);
-                player.Out.SendMerchantWindow(_dynamicTradeItems, eMerchantWindowType.Normal);
+                // Decrement stock count using original slot position
+                originalTradeItems.DecrementStock(originalPageNumber, originalSlotNumber, template.Id_nb);
+
+                // Refresh the merchant window
+                ShowDynamicMerchantList(player);
 
                 log.Debug($"{player.Name} bought {template.Name} from dynamic merchant {this.Name}");
             }
@@ -335,9 +637,10 @@ namespace Blackthorn.GS
                         eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     return;
                 }
+                var item = GameInventoryItem.Create(template);
 
                 // Check if player has inventory space
-                if (!player.Inventory.AddTemplate(GameInventoryItem.Create(template), amountToBuy, 
+                if (!player.Inventory.AddTemplate(item, amountToBuy, 
                     eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
                 {
                     player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, 
@@ -359,42 +662,11 @@ namespace Blackthorn.GS
                     "GameMerchant.OnPlayerBuy.Bought", template.Name, Money.GetString(totalValue)), 
                     eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
 
+                BTPlayer btPlayer = player as BTPlayer;
+                btPlayer.OnDoAction(EPlayerAction.BuyItemFromMerchant, new BuyItemFromMerchantEventArgs(item));
                 // Log the transaction
                 InventoryLogging.LogInventoryAction(this, player, eInventoryActionType.Merchant, template, amountToBuy);
                 InventoryLogging.LogInventoryAction(player, this, eInventoryActionType.Merchant, totalValue);
-            }
-        }
-
-        /// <summary>
-        /// Removes an item from the dynamic merchant list
-        /// </summary>
-        /// <param name="page">The page number</param>
-        /// <param name="slot">The slot number</param>
-        /// <param name="itemTemplateId">The item template ID</param>
-        private void RemoveItemFromDynamicList(int page, int slot, string itemTemplateId)
-        {
-            try
-            {
-                // Remove from database
-                var merchantItem = DOLDB<DbMerchantItem>.SelectObject(
-                    DB.Column("ItemListID").IsEqualTo(_dynamicTradeItems.ItemsListID)
-                    .And(DB.Column("PageNumber").IsEqualTo(page))
-                    .And(DB.Column("SlotPosition").IsEqualTo(slot))
-                    .And(DB.Column("ItemTemplateID").IsEqualTo(itemTemplateId)));
-
-                if (merchantItem != null)
-                {
-                    GameServer.Database.DeleteObject(merchantItem);
-                }
-
-                // Remove from memory (this will trigger a reload from database next time)
-                _dynamicTradeItems.RemoveTradeItem(page, (eMerchantWindowSlot)slot);
-
-                log.Debug($"Removed item {itemTemplateId} from dynamic merchant list at page {page}, slot {slot}");
-            }
-            catch (Exception ex)
-            {
-                log.Error($"Error removing item from dynamic merchant list: {ex.Message}");
             }
         }
 
@@ -410,7 +682,16 @@ namespace Blackthorn.GS
             if (_dynamicTradeItems != null)
             {
                 var allItems = _dynamicTradeItems.GetAllItems();
-                list.Add($"I currently have {allItems.Count} items for sale.");
+                var stockCounts = _dynamicTradeItems.GetAllStockCounts();
+                
+                int totalStock = stockCounts.Values.Sum();
+                int outOfStock = stockCounts.Count(kvp => kvp.Value == 0);
+                
+                list.Add($"I currently have {totalStock} items in stock across {allItems.Count} different items.");
+                if (outOfStock > 0)
+                {
+                    list.Add($"{outOfStock} items are currently out of stock.");
+                }
             }
             else
             {
@@ -418,7 +699,7 @@ namespace Blackthorn.GS
             }
             
             list.Add("Right-click to see what I have available.");
-            list.Add("Items I sell are removed from my inventory once purchased.");
+            list.Add("Say 'view all' to see all items or 'view wearable' to see only items you can wear.");
             
             return list;
         }

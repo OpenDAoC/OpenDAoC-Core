@@ -329,6 +329,12 @@ namespace DOL.GS
 		#endregion
 
 		#region Gain points
+		protected virtual void CheckForExtraCraftPointsSpell(GamePlayer player, eCraftingSkill skill)
+		{
+			// Check for active ExtraCraftPoints ability effect
+			DOL.GS.ExtraCraftPointsECSAbilityEffect.TryGrantExtraCraftPoints(player, skill);
+		}
+
 		public virtual void GainCraftingSkillPoints(GamePlayer player, Recipe recipe)
 		{
 			foreach (var ingredient in recipe.Ingredients)
@@ -545,6 +551,27 @@ namespace DOL.GS
 				newItem.IsCrafted = true;
 				newItem.Creator = player.Name;
 				newItem.Count = -countToAdd;
+
+				// Insert DBItemData record when item is crafted
+				if (!string.IsNullOrEmpty(newItem.Id_nb))
+				{
+					DbItemData itemData = GameServer.Database.FindObjectByKey<DbItemData>(newItem.Id_nb);
+					if (itemData == null)
+					{
+						itemData = new DbItemData
+						{
+							Id_nb = newItem.Id_nb,
+							CraftedBy = player.Name,
+							EnhancedBy = string.Empty
+						};
+						GameServer.Database.AddObject(itemData);
+					}
+					else
+					{
+						itemData.CraftedBy = player.Name;
+						GameServer.Database.SaveObject(itemData);
+					}
+				}
 
 				if (slot.Key > 0)	// Create new item in the backpack
 				{

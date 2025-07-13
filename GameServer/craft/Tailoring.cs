@@ -105,15 +105,19 @@ namespace DOL.GS
             return base.GetSecondaryCraftingSkillMinimumLevel(recipe);
         }
 
-		public override void GainCraftingSkillPoints(GamePlayer player, Recipe recipe)
-        {
-            if (Util.Chance(CalculateChanceToGainPoint(player, recipe.Level)))
-            {
-                player.GainCraftingSkill(eCraftingSkill.Tailoring, 1);
-                base.GainCraftingSkillPoints(player, recipe);
-                player.Out.SendUpdateCraftingSkills();
-            }
-        }
+				public override void GainCraftingSkillPoints(GamePlayer player, Recipe recipe)
+		{
+			if (Util.Chance(CalculateChanceToGainPoint(player, recipe.Level)))
+			{
+				player.GainCraftingSkill(eCraftingSkill.Tailoring, 1);
+				
+				// Check for extra craft points spell and grant bonus
+				CheckForExtraCraftPointsSpell(player, eCraftingSkill.Tailoring);
+				
+				base.GainCraftingSkillPoints(player, recipe);
+				player.Out.SendUpdateCraftingSkills();
+			}
+		}
 
         public override bool CombineItems(GamePlayer player)
         {
