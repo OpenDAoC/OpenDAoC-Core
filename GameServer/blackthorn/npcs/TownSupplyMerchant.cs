@@ -164,6 +164,7 @@ namespace Blackthorn.GS
                     // Dynamic list doesn't exist, create it from crafted items
                     TradeItems = new StockTrackingMerchantTradeItems(dynamicListID);
                     CreateMerchantListFromCraftedItems(StockTradeItems, realm);
+                    TradeItems.LoadMerchantData();
                     log.Info($"Created new dynamic merchant list for {this.Name} based on crafted items");
                 }
             }
@@ -270,6 +271,11 @@ namespace Blackthorn.GS
                             merchantItem.SlotPosition = slot;
                             merchantItem.StockCount = Util.Random(0 , 5); // Default stock count
 
+                            this.TradeItems.AddTradeItem(new MerchantRow()
+                            {
+                                DbItemTemplate = itemTemplate,
+                                DbMerchantItem = merchantItem
+                            });
                             GameServer.Database.AddObject(merchantItem);
                         }
                         slotPosition++;

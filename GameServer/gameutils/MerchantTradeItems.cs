@@ -78,31 +78,37 @@ namespace DOL.GS
 			m_itemsListID = itemsListId;
 			if (!string.IsNullOrEmpty(m_itemsListID))
 			{
-				MerchantItems = new();
+				LoadMerchantData();
 
-                List<DbMerchantItem> dbMerchantItems = DOLDB<DbMerchantItem>.SelectObjects(DB.Column("ItemListID").IsEqualTo(m_itemsListID)).ToList();
-				foreach (DbMerchantItem merchantItem in dbMerchantItems)
+            }
+        }
+		public void LoadMerchantData()
+		{
+            MerchantItems = new();
+
+            List<DbMerchantItem> dbMerchantItems = DOLDB<DbMerchantItem>.SelectObjects(DB.Column("ItemListID").IsEqualTo(m_itemsListID)).ToList();
+            foreach (DbMerchantItem merchantItem in dbMerchantItems)
+            {
+                DbItemTemplate item = GameServer.Database.FindObjectByKey<DbItemTemplate>(merchantItem.ItemTemplateID);
+                if (item != null)
                 {
-                    DbItemTemplate item = GameServer.Database.FindObjectByKey<DbItemTemplate>(merchantItem.ItemTemplateID);
-					if (item != null)
-					{
-						MerchantItems.Add(new MerchantRow()
-						{
-							DbMerchantItem = merchantItem,
-							DbItemTemplate = item
-						});
-                    } else if (merchantItem.ItemTemplateID.Contains("#") || merchantItem.ItemTemplateID.StartsWith("Unique_")) //uniqueitem
-					{ 
-                        item = GameServer.Database.FindObjectByKey<DbItemUnique>(merchantItem.ItemTemplateID);
-                        MerchantItems.Add(new MerchantRow()
-                        {
-                            DbMerchantItem = merchantItem,
-                            DbItemTemplate = item
-                        });
-                    }
-
+                    MerchantItems.Add(new MerchantRow()
+                    {
+                        DbMerchantItem = merchantItem,
+                        DbItemTemplate = item
+                    });
                 }
-			}
+                else if (merchantItem.ItemTemplateID.Contains("#") || merchantItem.ItemTemplateID.StartsWith("Unique_")) //uniqueitem
+                {
+                    item = GameServer.Database.FindObjectByKey<DbItemUnique>(merchantItem.ItemTemplateID);
+                    MerchantItems.Add(new MerchantRow()
+                    {
+                        DbMerchantItem = merchantItem,
+                        DbItemTemplate = item
+                    });
+                }
+
+            }
         }
 
 		/// <summary>
