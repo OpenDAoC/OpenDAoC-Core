@@ -295,13 +295,14 @@ namespace DOL.GS
 
             List<BTUIQuest> btQuests = GetPlayerQuests(player);
             List<int> playerQuestIds = btQuests.Select(a => a.ID).ToList();
+            List<int> finishedPlayerQuestIds = player.GetFinishedQuests().Where(a => a is DQRewardQ).Select(a => (a as DQRewardQ).ID).ToList();
             //quest level 18-20
             //player level 21
 
 
-            List<BTUIQuest> availableQuests = BTCache.GetOrUpdate<List<BTUIQuest>>($"AVAILABLE_QUESTSs_{player.Realm}_{player.Level}", () => GetAvailableQuests(player.Realm, player.Level), 5);
+            List<BTUIQuest> availableQuests = BTCache.GetOrUpdate<List<BTUIQuest>>($"AVAILABLE_QUESTSs_{player.Realm}_{player.Level}", () => GetAvailableQuests(player.Realm, player.Level), 60);
            // availableQuests = availableQuests.Where(a => !playerQuestIds.Contains(a.ID) && player.Level <= a.MaxLevel && (int)Math.Abs(a.MaxLevel - player.Level) <= 5).ToList();
-            availableQuests = availableQuests.Where(a => !playerQuestIds.Contains(a.ID) && player.Level <= a.MaxLevel && player.Level >= a.MinLevel).ToList();
+            availableQuests = availableQuests.Where(a => !playerQuestIds.Contains(a.ID) && !finishedPlayerQuestIds.Contains(a.ID) && player.Level <= a.MaxLevel && player.Level >= a.MinLevel).ToList();
 
 
             List<BTUIQuest> newQuestsList = btQuests.ToList();
@@ -371,6 +372,7 @@ namespace DOL.GS
             Position = quest.Position;
             MinLevel = quest.Level;
             MaxLevel = quest.MaxLevel;
+            CustomDesign = quest.CustomDesign; 
 
             Zone = quest.Zone?.Description;
             ZoneId = quest.Zone?.ID ?? 0;
@@ -381,7 +383,7 @@ namespace DOL.GS
                 var step = new BTUIQuestStep()
                 {
                     ID = goal.ID,
-                    Description = goal.Description,
+                    Description = goal.BaseDescription,
                     Current = goal.Current,
                     Max = goal.Target,
                     isComplete = goal.Current >= goal.Target
@@ -488,6 +490,11 @@ namespace DOL.GS
             set;
         }
         public int MaxLevel
+        {
+            get;
+            set;
+        }
+        public string CustomDesign
         {
             get;
             set;

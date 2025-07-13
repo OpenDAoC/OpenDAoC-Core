@@ -360,6 +360,12 @@ namespace DOL.Database
             get;
             set;
         }
+        [DataElement(AllowDbNull = true)]
+        public string CustomDesign
+        {
+            get;
+            set;
+        }
     }
     public class QuestMetadata
     {

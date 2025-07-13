@@ -1,16 +1,17 @@
-﻿using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Reflection;
-using System.Threading.Tasks;
-using BlackthornLauncher;
+﻿using BlackthornLauncher;
 using DOL.Database;
 using DOL.GS.API;
 using DOL.GS.API.Routes;
 using log4net;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc.RazorPages;
 using Newtonsoft.Json;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Threading.Tasks;
 
 namespace DOL.GS
 {
@@ -72,50 +73,42 @@ namespace DOL.GS
                         Console.WriteLine(merchant.Name + " Merchant has no trade items available.");
                         continue; // Skip this merchant if no trade items
                     }
-
-                    for (int page = 0; page < 5; page++)
+                    var allMerchantData = merchant.TradeItems.GetAllMerchantData();
+                    foreach (MerchantRow row in allMerchantData)
                     {
-                        var pageItems = merchant.TradeItems.GetItemsInPage(page);
-                        for (int i = 0; i < 50; i++)
-                        {
-                            {
-                                if (!pageItems.Contains((int)i))
-                                {
-                                    continue;
-                                }
+                        var item = row.DbItemTemplate;
+                        int page = row.DbMerchantItem.PageNumber;
+                        int slot = row.DbMerchantItem.SlotPosition;
 
-                                var item = (DbItemTemplate)pageItems[(int)i];
-                                foreach (var ingredient in dto.ingredients)
+                        foreach (var ingredient in dto.ingredients)
+                        {
+                            if (item.Id_nb.ToLower() != ingredient.id_nb.ToLower()) continue;
+                            Console.WriteLine($"Ingredient {ingredient.id_nb} - count {ingredient.count}");
+                            if (ingredient.count <= 0)
+                            {
+                                continue;
+                            }
+                            long totalValue = ingredient.count * item.Price;
+                            if (player.GetCurrentMoney() < totalValue)
+                            {
+                                await c.Response.WriteAsJsonAsync(new
                                 {
-                                    if (item.Id_nb.ToLower() != ingredient.id_nb.ToLower()) continue;
-                                    Console.WriteLine($"Ingredient {ingredient.id_nb} - count {ingredient.count}");
-                                    if (ingredient.count <= 0)
-                                    {
-                                        continue;
-                                    }
-                                    long totalValue = ingredient.count * item.Price;
-                                    if (player.GetCurrentMoney() < totalValue)
-                                    {
-                                        await c.Response.WriteAsJsonAsync(new
-                                        {
-                                            error = $"You don't have enough money."
-                                        });
-                                        return;
-                                    }
-                                    if (player.Inventory.FindFirstEmptySlot(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack) == eInventorySlot.Invalid)
-                                    {
-                                        await c.Response.WriteAsJsonAsync(new
-                                        {
-                                            error = $"Your inventory is full."
-                                        });
-                                        return;
-                                    }
-                                    if (merchant.OnPlayerBuy(player, i, page, ingredient.count, true))
-                                    {
-                                        Console.WriteLine($"Bought!");
-                                        ingredient.count = 0;
-                                    }
-                                }
+                                    error = $"You don't have enough money."
+                                });
+                                return;
+                            }
+                            if (player.Inventory.FindFirstEmptySlot(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack) == eInventorySlot.Invalid)
+                            {
+                                await c.Response.WriteAsJsonAsync(new
+                                {
+                                    error = $"Your inventory is full."
+                                });
+                                return;
+                            }
+                            if (merchant.OnPlayerBuy(player, slot, page, ingredient.count, true))
+                            {
+                                Console.WriteLine($"Bought!");
+                                ingredient.count = 0;
                             }
                         }
                     }

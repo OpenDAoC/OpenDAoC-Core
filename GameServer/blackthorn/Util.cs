@@ -224,7 +224,7 @@ namespace DOL.GS
            //probably very slow
             foreach (var key in startObjectCriteria.ToList())
             {
-                if (key.Value == null || string.IsNullOrEmpty(key.Value.ToString()))
+                if (key.Key == null || key.Value == null || string.IsNullOrEmpty(key.Value.ToString()))
                 {
                     startObjectCriteria.Remove(key.Key);
                 }
@@ -272,6 +272,11 @@ namespace DOL.GS
             }
 
             return false;
+        }
+
+        public static DbItemData GetItemData(this DbInventoryItem item)
+        {
+            return GameServer.Database.FindObjectByKey<DbItemData>(item.Id_nb); 
         }
     }
 }

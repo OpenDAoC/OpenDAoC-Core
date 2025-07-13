@@ -1422,6 +1422,25 @@ namespace DOL.GS
                 WebSocket.SendUpdateQuestProgress(quest);
             }
         }
+        public bool HasAbilityToUseItemMerchant(DbItemTemplate item, int page, int slot)
+        {
+            if (TargetObject is GameCraftedItemsMerchant gcim)
+            {
+                bool sending_dynamic_trade_items_merchant = this.TempProperties.GetProperty<bool>("sending_dynamic_trade_items_merchant");
+                if (sending_dynamic_trade_items_merchant) {
+                    return gcim.HasItemInStock(item);
+                }
+            }
+            if (TargetObject is TownSupplyMerchant gcim2)
+            {
+                bool sending_dynamic_trade_items_merchant = this.TempProperties.GetProperty<bool>("sending_dynamic_trade_items_merchant");
+                if (sending_dynamic_trade_items_merchant)
+                {
+                    return gcim2.HasItemInStock(item);
+                }
+            }
+            return base.HasAbilityToUseItem(item); ;
+        }
     }
     public sealed class MaxStatsIndexer : IPropertyIndexer
     {
@@ -1471,6 +1490,6 @@ namespace DOL.GS
             }
         }
 
-        public void Clear() { }
+        public void Clear() { } 
     }
 }
