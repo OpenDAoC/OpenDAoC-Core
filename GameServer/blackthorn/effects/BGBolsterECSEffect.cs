@@ -13,7 +13,7 @@ namespace DOL.GS
 {
     public class Blackthorn_BGBolsterECSEffect : ECSGameAbilityEffect
     {
-        public Blackthorn_BGBolsterECSEffect(ECSGameEffectInitParams initParams)
+        public Blackthorn_BGBolsterECSEffect(in ECSGameEffectInitParams initParams)
             : base(initParams)
         {
             EffectType = eEffect.BGBolster;

@@ -18,6 +18,7 @@ using DOL.GS.Services;
 using JNogueira.Discord.Webhook.Client;
 using log4net;
 using log4net.Core;
+using Polly.Caching;
 using static DOL.GS.Commands.HardcoreLadderCommandHandler;
 
 namespace DOL.GS
@@ -500,6 +501,27 @@ namespace DOL.GS
                     return;
                 }
 
+                if (content.Equals("!help", StringComparison.OrdinalIgnoreCase))
+                {
+                    var embed = new EmbedBuilder()
+                        .WithTitle("Blackthorn Discord Bot – Help & FAQ")
+                        .WithColor(Color.Gold)
+                        .WithThumbnailUrl("https://cdn.discordapp.com/attachments/1121162211453317181/1373389489967206481/Round_background_Tree.png")
+                        .AddField("**!help**", "Shows this help message.", false)
+                        .AddField("**!homepage / !home**", "Visit the Blackthorn homepage.", false)
+                        .AddField("**!wiki**", "Access the Blackthorn Wiki for guides and information.", false)    
+                        .AddField("**!charplaner / !char / !charplan**", "Plan your character with the Blackthorn Charplaner.", false)
+                        .AddField("**!connect**", "Get started with all the details you need to connect and play on Blackthorn.", false)
+                        .AddField("**!play**", "Step-by-step instructions to download and play Blackthorn.", false)
+                        .AddField("**!online / !serverinfo**", "Shows the number of online players and realm distribution.", false)
+                        .AddField("**!player <Name>**", "Shows statistics for the specified player.", false)
+                        .AddField("\u200B", "For further questions, don’t hesitate to ask for help in the #support channel!", false)
+                        .Build();
+
+                    await message.Channel.SendMessageAsync(embed: embed);
+                    return;
+                }
+
                 if (content.Equals("!online", StringComparison.OrdinalIgnoreCase) || content.Equals("!serverinfo", StringComparison.OrdinalIgnoreCase))
                 {
                     int total = ClientService.ClientCount;
@@ -516,6 +538,98 @@ namespace DOL.GS
                         $"<:midgardhammer:1377732301571489963> Midgard: {midgard}\n"+
                         $"<:hiberniatree:1377732300137300018> Hibernia: {hibernia}", false)
                         .AddField("\u200B", $"Last Updated: <t:{timestamp}:F>", true)
+                        .Build();
+
+                    await message.Channel.SendMessageAsync(embed: embed);
+                    return;
+                }
+
+                if (content.Equals("!charplaner", StringComparison.OrdinalIgnoreCase) || content.Equals("!char", StringComparison.OrdinalIgnoreCase) || content.Equals("!charplan", StringComparison.OrdinalIgnoreCase))
+                {
+                    string charplanLink = Properties.BLACKTHORN_CHARPLANER_LINK;
+                    var embed = new EmbedBuilder()
+                        .WithTitle("Blackthorn Charplaner")
+                        .WithThumbnailUrl("https://cdn.discordapp.com/attachments/1121162211453317181/1373389489967206481/Round_background_Tree.png?ex=68322522&is=6830d3a2&hm=86e7bfc8db0c3baf83b65c6d88f40e945f1c0e48ba804b73825951e0e250a697&")
+                        .WithColor(Color.DarkPurple)
+                        .AddField("\u200B", "Charplan lets you plan your Blackthorn character's class, spec lines, and Realm Abilities before jumping into the game.", false)
+                        .AddField("\u200B", $"Explore it here: {charplanLink}", false)
+                        .Build();
+
+                    await message.Channel.SendMessageAsync(embed: embed);
+                    return;
+                }
+
+                if (content.Equals("!wiki", StringComparison.OrdinalIgnoreCase))
+                {
+                    string wikiLink = Properties.BLACKTHORN_WIKI_LINK;
+                    var embed = new EmbedBuilder()
+                        .WithTitle("Blackthorn Wiki")
+                        .WithThumbnailUrl("https://cdn.discordapp.com/attachments/1121162211453317181/1373389489967206481/Round_background_Tree.png?ex=68322522&is=6830d3a2&hm=86e7bfc8db0c3baf83b65c6d88f40e945f1c0e48ba804b73825951e0e250a697&")
+                        .WithColor(Color.LightOrange)
+                        .AddField("\u200B", "A modern twist on classic DAoC: customized pre‑ToA rules, revamped Old Frontiers & realm abilities, dynamic RvR, crafting, level‑bolstering.", false)
+                        .AddField("Discover detailed info on classes, features, and more.", $"{wikiLink}", false)
+                        .Build();
+
+                    await message.Channel.SendMessageAsync(embed: embed);
+                    return;
+                }
+
+                if (content.Equals("!homepage", StringComparison.OrdinalIgnoreCase) || content.Equals("!home", StringComparison.OrdinalIgnoreCase))
+                {
+                    string homepageLink = Properties.BLACKTHORN_HOMEPAGE_LINK;
+                    var embed = new EmbedBuilder()
+                        .WithTitle("Blackthorn Homepage")
+                        .WithThumbnailUrl("https://cdn.discordapp.com/attachments/1121162211453317181/1373389489967206481/Round_background_Tree.png?ex=68322522&is=6830d3a2&hm=86e7bfc8db0c3baf83b65c6d88f40e945f1c0e48ba804b73825951e0e250a697&")
+                        .WithColor(Color.LightOrange)
+                        .AddField("\u200B", "Discover a unique Dark Age of Camelot freeshard blending classic gameplay with innovative custom features like enhanced realm abilities, active RvR, immersive crafting, and balanced progression.", false)
+                        .AddField("\u200B", $"{homepageLink}", false)
+                        .Build();
+
+                    await message.Channel.SendMessageAsync(embed: embed);
+                    return;
+                }
+
+                if (content.Equals("!connect", StringComparison.OrdinalIgnoreCase))
+                {
+                    string connectLink = Properties.BLACKTHORN_CONNECT_LINK;
+                    var embed = new EmbedBuilder()
+                        .WithTitle("Blackthorn -- How to Connect")
+                        .WithThumbnailUrl("https://cdn.discordapp.com/attachments/1121162211453317181/1373389489967206481/Round_background_Tree.png?ex=68322522&is=6830d3a2&hm=86e7bfc8db0c3baf83b65c6d88f40e945f1c0e48ba804b73825951e0e250a697&")
+                        .WithColor(Color.LightOrange)
+                        .AddField("\u200B", $"Begin your adventure on the Blackthorn DAoC server with the connection guide below:\n[How to Connect]({connectLink})", false)
+                        .AddField("\u200B", $"The realm awaits—step forward and make your mark!", false)
+                        .Build();
+
+                    await message.Channel.SendMessageAsync(embed: embed);
+                    return;
+                }
+
+                if (content.Equals("!play", StringComparison.OrdinalIgnoreCase))
+                {
+                    string megaDlLink = Properties.BLACKTHORN_MEGADOWNLOAD_LINK;
+                    string mediaDlLink = Properties.BLACKTHORN_MEDIADOWNLOAD_LINK;
+                    string launcherDlLink = Properties.BLACKTHORN_LAUNCHERDOWNLOAD_LINK;
+                    string netEightDlLink = Properties.BLACKTHORN_NET8_DOWNLOAD_LINK;
+
+                    var embed = new EmbedBuilder()
+                        .WithTitle("Blackthorn – How to Play")
+                        .WithThumbnailUrl("https://cdn.discordapp.com/attachments/1393516617832595527/1393522507688050811/7037293.png?ex=68737a78&is=687228f8&hm=9962a2490bf2bfd5ebb6f3416c438cbb5af17c1644708695772ab6c145f48e21&")
+                        .WithColor(Color.DarkTeal)
+                        .AddField("Getting Started", 
+                            $"1. Download the Blackthorn DAoC client from [this link]({megaDlLink}) or [this alternative]({mediaDlLink}). \n" +
+                            $"   **Important:** Install the game to a folder like `C:\\Games` (or `D:`, `E:`, etc.), **not** to `C:\\Program Files` or `C:\\Program Files (x86)`.", 
+                            false)
+                        .AddField("\u200B", 
+                            $"2. Download the Blackthorn Launcher from [here]({launcherDlLink}).\n" +
+                            $"   Install it, open `BlackthornLauncher.exe`, and select your `btdaoc` folder.", 
+                            false)
+                        .AddField("\u200B", 
+                            $"3. Enter your account details and click **Login** to connect.\n" +
+                            $"   If this is your first account, simply enter your desired credentials and log in.", 
+                            false)
+                        .AddField("Required Software", 
+                            $"Please ensure you have the [.NET Desktop Runtime 8.0.16]({netEightDlLink}) installed.", 
+                            false)
                         .Build();
 
                     await message.Channel.SendMessageAsync(embed: embed);

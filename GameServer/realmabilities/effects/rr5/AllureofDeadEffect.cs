@@ -36,7 +36,7 @@ namespace DOL.GS.Effects
 		private GameLiving owner;
 		/// <summary>
 		/// </summary>
-		public AllureofDeathEffect(ECSGameEffectInitParams initParams) : base(initParams)
+		public AllureofDeathEffect(in ECSGameEffectInitParams initParams) : base(initParams)
 		{
 			Start();
 

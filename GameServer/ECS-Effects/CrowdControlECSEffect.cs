@@ -9,7 +9,7 @@ namespace DOL.GS
 {
     public abstract class AbstractCrowdControlECSEffect : ECSGameSpellEffect
     {
-        public AbstractCrowdControlECSEffect(ECSGameEffectInitParams initParams)
+        public AbstractCrowdControlECSEffect(in ECSGameEffectInitParams initParams)
             : base(initParams)
         {
             if (Properties.IMMUNITY_TIMER_USE_ADAPTIVE)
@@ -69,7 +69,7 @@ namespace DOL.GS
     /// </summary>
     public class StunECSGameEffect : AbstractCrowdControlECSEffect
     {
-        public StunECSGameEffect(ECSGameEffectInitParams initParams)
+        public StunECSGameEffect(in ECSGameEffectInitParams initParams)
             : base(initParams)
         {
             if (initParams.SpellHandler.Caster is GameSummonedPet)
@@ -110,7 +110,7 @@ namespace DOL.GS
     // Minimum melee stun immunity is 30 seconds. 7, 8, 9 and 10s stun immunities have 6x adaptive scaling. �� 7s stun = 42s immunity, 8s stun = 48s immunity, 9s stun = 54s immunity, 10s stun = 60s immunity
     public class MeleeStunECSGameEffect : StunECSGameEffect
     {
-        public MeleeStunECSGameEffect(ECSGameEffectInitParams initParams) : base(initParams)
+        public MeleeStunECSGameEffect(in ECSGameEffectInitParams initParams) : base(initParams)
         {
             ImmunityDuration = Math.Min(Math.Max(30000, 6 * (int)Duration), 60000); //min duration of 30s, max duration of 60s
         }
@@ -121,7 +121,7 @@ namespace DOL.GS
     /// </summary>
     public class MezECSGameEffect : AbstractCrowdControlECSEffect
     {
-        public MezECSGameEffect(ECSGameEffectInitParams initParams)
+        public MezECSGameEffect(in ECSGameEffectInitParams initParams)
             : base(initParams)
         {
             TriggersImmunity = true;

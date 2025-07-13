@@ -10,25 +10,9 @@ namespace DOL.GS.Spells
         // bonus category
         public override eBuffBonusCategory BonusCategory1 => eBuffBonusCategory.Debuff;
 
-        public override ECSGameSpellEffect CreateECSEffect(ECSGameEffectInitParams initParams)
+        public override ECSGameSpellEffect CreateECSEffect(in ECSGameEffectInitParams initParams)
         {
             return new StatDebuffECSEffect(initParams);
-        }
-
-        public override void ApplyEffectOnTarget(GameLiving target)
-        {
-            base.ApplyEffectOnTarget(target);
-
-            if (target.Realm == 0 || Caster.Realm == 0)
-            {
-                target.LastAttackedByEnemyTickPvE = GameLoop.GameLoopTime;
-                Caster.LastAttackTickPvE = GameLoop.GameLoopTime;
-            }
-            else
-            {
-                target.LastAttackedByEnemyTickPvP = GameLoop.GameLoopTime;
-                Caster.LastAttackTickPvP = GameLoop.GameLoopTime;
-            }
         }
 
         protected override int CalculateEffectDuration(GameLiving target)

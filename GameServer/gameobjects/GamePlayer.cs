@@ -2597,11 +2597,12 @@ namespace DOL.GS
 
         protected override int HealthRegenerationTimerCallback(ECSGameTimer callingTimer)
         {
-            if (Health < MaxHealth)
-                ChangeHealth(this, eHealthChangeType.Regenerate, GetModified(eProperty.HealthRegenerationAmount));
+            int maxHealth = MaxHealth;
 
-            if (Health >= MaxHealth)
+            if (Health >= maxHealth)
             {
+                Health = maxHealth;
+
                 lock (XpGainersLock)
                 {
                     m_xpGainers.Clear();
@@ -2609,6 +2610,8 @@ namespace DOL.GS
 
                 return 0;
             }
+
+            ChangeHealth(this, eHealthChangeType.Regenerate, GetModified(eProperty.HealthRegenerationAmount));
 
             if (InCombat)
                 return HealthRegenerationPeriod * 2;
@@ -2621,50 +2624,55 @@ namespace DOL.GS
 
         protected override int EnduranceRegenerationTimerCallback(ECSGameTimer selfRegenerationTimer)
         {
+            int maxEndurance = MaxEndurance;
             bool sprinting = IsSprinting;
 
-            if (Endurance < MaxEndurance || sprinting)
+            if (Endurance >= maxEndurance)
             {
-                int regen = GetModified(eProperty.EnduranceRegenerationAmount);
-                int endChant = GetModified(eProperty.FatigueConsumption);
-                ECSGameEffect charge = EffectListService.GetEffectOnTarget(this, eEffect.Charge);
-                int sprintCost = 5;
+                Endurance = maxEndurance;
 
-                if (sprinting && IsMoving)
-                {
-                    if (charge is null)
-                    {
-                        AtlasOF_LongWindAbility raLongWind = GetAbility<AtlasOF_LongWindAbility>();
-
-                        ECSGameEffect enduPot = EffectListService.GetEffectOnTarget(this, eEffect.EnduranceRegenBuff, eSpellType.EnduranceRegenBuff);
-
-                        if (enduPot?.IsDisabled == false)
-                            sprintCost -= (int)enduPot.SpellHandler.Spell.Damage;
-
-                        if (raLongWind != null)
-                            sprintCost -= raLongWind.GetAmountForLevel(CalculateSkillLevel(raLongWind)) * 5 / 100;
-
-                        regen -= sprintCost;
-
-                        if (endChant > 1)
-                            regen = (int) Math.Ceiling(regen * endChant * 0.01);
-
-                        if (Endurance + regen > MaxEndurance - sprintCost)
-                            regen -= Endurance + regen - (MaxEndurance - sprintCost);
-                    }
-                }
-
-                if (regen != 0)
-                    ChangeEndurance(this, eEnduranceChangeType.Regenerate, regen);
+                if (!sprinting)
+                    return 0;
             }
+
+            int regen = GetModified(eProperty.EnduranceRegenerationAmount);
+            int endChant = GetModified(eProperty.FatigueConsumption);
+            ECSGameEffect charge = EffectListService.GetEffectOnTarget(this, eEffect.Charge);
+            int sprintCost = 5; // [BT] Renamed.
+
+            if (sprinting && IsMoving)
+            {
+                if (charge is null)
+                {
+                    AtlasOF_LongWindAbility raLongWind = GetAbility<AtlasOF_LongWindAbility>();
+
+                    // [BT] Handle endu pot.
+                    ECSGameEffect enduPot = EffectListService.GetEffectOnTarget(this, eEffect.EnduranceRegenBuff, eSpellType.EnduranceRegenBuff);
+
+                    if (enduPot?.IsDisabled == false)
+                        sprintCost -= (int)enduPot.SpellHandler.Spell.Damage;
+
+                    if (raLongWind != null)
+                        sprintCost -= raLongWind.GetAmountForLevel(CalculateSkillLevel(raLongWind)) * 5 / 100;
+
+                    regen -= sprintCost;
+
+                    if (endChant > 1)
+                        regen = (int) Math.Ceiling(regen * endChant * 0.01);
+
+                    if (Endurance + regen > maxEndurance - sprintCost)
+                        regen -= Endurance + regen - (maxEndurance - sprintCost);
+                }
+            }
+
+            if (regen != 0)
+                ChangeEndurance(this, eEnduranceChangeType.Regenerate, regen);
 
             if (sprinting)
             {
                 if (Endurance - 5 <= 0)
                     Sprint(false);
             }
-            else if (Endurance >= MaxEndurance)
-                return 0;
 
             ushort rate = EnduranceRegenerationPeriod;
 
@@ -2679,26 +2687,18 @@ namespace DOL.GS
         /// </summary>
         public override int Health
         {
-            get { return DBCharacter != null ? DBCharacter.Health : base.Health; }
+            get => DBCharacter != null ? DBCharacter.Health : base.Health;
             set
             {
-                value = Math.Clamp(value, 0, MaxHealth);
-                //If it is already set, don't do anything
-                if (Health == value)
-                {
-                    base.Health = value; //needed to start regeneration
-                    return;
-                }
-
                 int oldPercent = HealthPercent;
-                if (DBCharacter != null)
-                    DBCharacter.Health = value;
                 base.Health = value;
+
+                if (DBCharacter != null)
+                    DBCharacter.Health = base.Health;
 
                 if (oldPercent != HealthPercent)
                 {
-                    if (Group != null)
-                        Group.UpdateMember(this, false, false);
+                    Group?.UpdateMember(this, false, false);
                     UpdatePlayerStatus();
                 }
             }
@@ -2731,13 +2731,7 @@ namespace DOL.GS
             return Math.Max(1, (int)hp4);
         }
 
-        public override byte HealthPercentGroupWindow
-        {
-            get
-            {
-                return CharacterClass.HealthPercentGroupWindow;
-            }
-        }
+        public override byte HealthPercentGroupWindow => CharacterClass.HealthPercentGroupWindow;
 
         /// <summary>
         /// Calculate max mana for this player based on level and mana stat level
@@ -2773,109 +2767,49 @@ namespace DOL.GS
             return Math.Max(0, maxPower);
         }
 
-        /// <summary>
-        /// Gets/sets the object mana
-        /// </summary>
         public override int Mana
         {
-            get { return DBCharacter != null ? DBCharacter.Mana : base.Mana; }
+            get => DBCharacter != null ? DBCharacter.Mana : base.Mana;
             set
             {
-                value = Math.Min(value, MaxMana);
-                value = Math.Max(value, 0);
-                //If it is already set, don't do anything
-                if (Mana == value)
-                {
-                    base.Mana = value; //needed to start regeneration
-                    return;
-                }
                 int oldPercent = ManaPercent;
                 base.Mana = value;
+
                 if (DBCharacter != null)
                     DBCharacter.Mana = value;
+
                 if (oldPercent != ManaPercent)
                 {
-                    if (Group != null)
-                        Group.UpdateMember(this, false, false);
+                    Group?.UpdateMember(this, false, false);
                     UpdatePlayerStatus();
                 }
             }
         }
 
-        /// <summary>
-        /// Gets/sets the object max mana
-        /// </summary>
-        public override int MaxMana
-        {
-            get { return GetModified(eProperty.MaxMana); }
-        }
+        public override int MaxMana => base.MaxMana;
 
-        /// <summary>
-        /// Gets/sets the object endurance
-        /// </summary>
         public override int Endurance
         {
-            get { return DBCharacter != null ? DBCharacter.Endurance : base.Endurance; }
+            get => DBCharacter != null ? DBCharacter.Endurance : base.Endurance;
             set
             {
-                value = Math.Min(value, MaxEndurance);
-                value = Math.Max(value, 0);
-                //If it is already set, don't do anything
-                //if (Endurance == value)
-                //{
-                //    base.Endurance = value; //needed to start regeneration
-                //    return;
-                //}
-                //else
-                if (IsAlive && value < MaxEndurance)
-                    StartEnduranceRegeneration();
                 int oldPercent = EndurancePercent;
                 base.Endurance = value;
+
                 if (DBCharacter != null)
                     DBCharacter.Endurance = value;
+
                 if (oldPercent != EndurancePercent)
                 {
-                    //ogre: 1.69+ endurance is displayed on group window
-                    if (Group != null)
-                        Group.UpdateMember(this, false, false);
-                    //end ogre
+                    Group?.UpdateMember(this, false, false);
                     UpdatePlayerStatus();
                 }
             }
         }
 
-        /// <summary>
-        /// Gets/sets the objects maximum endurance
-        /// </summary>
-        public override int MaxEndurance
-        {
-            get { return GetModified(eProperty.Fatigue); }
-            set
-            {
-                //If it is already set, don't do anything
-                if (MaxEndurance == value)
-                    return;
-                base.MaxEndurance = value;
-                DBMaxEndurance = value;
-                UpdatePlayerStatus();
-            }
-        }
-
-        /// <summary>
-        /// Gets the concentration left
-        /// </summary>
-        public override int Concentration
-        {
-            get { return MaxConcentration - effectListComponent.UsedConcentration; }
-        }
-
-        /// <summary>
-        /// Gets the maximum concentration for this player
-        /// </summary>
-        public override int MaxConcentration
-        {
-            get { return GetModified(eProperty.MaxConcentration); }
-        }
+        public override int MaxEndurance => base.MaxEndurance;
+        public override int Concentration => MaxConcentration - effectListComponent.UsedConcentration;
+        public override int MaxConcentration => GetModified(eProperty.MaxConcentration);
 
         #region Calculate Fall Damage
 
@@ -5893,14 +5827,8 @@ namespace DOL.GS
                 {
                     // If attacked by a non-damaging spell, we should not show damage numbers.
                     // We need to check the damage on the spell here, not in the AD, since this could in theory be a damaging spell that had its damage modified to 0.
-                    if (ad.AttackType == AttackData.eAttackType.Spell && ad.SpellHandler.Spell?.Damage == 0)
+                    if (ad.AttackType is AttackData.eAttackType.Spell && ad.SpellHandler.Spell?.Damage == 0)
                         break;
-
-                    if (IsStealthed && !effectListComponent.ContainsEffectForEffectType(eEffect.Vanish))
-                    {
-                        if (ad.AttackType != AttackData.eAttackType.Spell || ad.SpellHandler.Spell.SpellType != eSpellType.DamageOverTime)
-                            Stealth(false);
-                    }
 
                     string hitLocName = null;
                     switch (ad.ArmorHitLocation)

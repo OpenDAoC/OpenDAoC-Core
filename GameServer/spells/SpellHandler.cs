@@ -275,7 +275,7 @@ namespace DOL.GS.Spells
 
 		#endregion
 
-		public virtual ECSGameSpellEffect CreateECSEffect(ECSGameEffectInitParams initParams)
+		public virtual ECSGameSpellEffect CreateECSEffect(in ECSGameEffectInitParams initParams)
 		{
 			return new ECSGameSpellEffect(initParams);
 		}
@@ -389,7 +389,14 @@ namespace DOL.GS.Spells
 				return false;
 			}
 
-			Target = selectedTarget;
+			GamePlayer playerCaster = m_caster as GamePlayer;
+
+			// Even with the spell queue disabled, spells are allowed to be queued silently to help counteract the client's anti spam feature.
+			// But this means we should use the most up-to-date target, as no actual queuing behavior is expected.
+			if (playerCaster != null && !playerCaster.SpellQueue)
+				Target = playerCaster.TargetObject as GameLiving;
+			else
+				Target = selectedTarget;
 
 			switch (Spell.Target)
 			{
@@ -425,6 +432,7 @@ namespace DOL.GS.Spells
 			}
 
 			// Initial LoS state.
+			// Note: This may be wrong for players. This is the LoS state for the currently selected target, not necessarily for the one the spell will be casted on.
 			HasLos = Caster.TargetInView;
 
 			if (Caster is GameNPC npcOwner)
@@ -462,8 +470,6 @@ namespace DOL.GS.Spells
 
 			if (IsQuickCasting)
 				_quickcast.ExpireTick = GameLoop.GameLoopTime + _quickcast.Duration;
-
-			GamePlayer playerCaster = m_caster as GamePlayer;
 
 			if (playerCaster != null)
 			{
@@ -1033,6 +1039,11 @@ namespace DOL.GS.Spells
 			}
 
 			return true;
+		}
+
+		public bool IsCastEndingSoon(int millisecondsBeforeEnd)
+		{
+			return ServiceUtils.ShouldTick(_castEndTick - millisecondsBeforeEnd);
 		}
 
 		#endregion
@@ -2234,9 +2245,7 @@ namespace DOL.GS.Spells
 				Caster.OnAttackEnemy(ad);
 
 				// Harmful spells that deal no damage (ie. debuffs) should still trigger OnAttackedByEnemy.
-				// Exception for DoTs here since the initial landing of the DoT spell reports 0 damage
-				// and the first tick damage is done by the pulsing effect, which takes care of firing OnAttackedByEnemy.
-				if (ad.Damage == 0 && ad.SpellHandler.Spell.SpellType is not eSpellType.DamageOverTime)
+				if (ad.Damage == 0)
 					target.OnAttackedByEnemy(ad);
 			}
 		}
@@ -2567,7 +2576,7 @@ namespace DOL.GS.Spells
 		/// </summary>
 		public virtual void StartSpellNegatedLastAttackTimer(GameLiving target)
 		{
-			if (target.Realm == 0 || Caster.Realm == 0)
+			if (target.Realm is eRealm.None || Caster.Realm is eRealm.None)
 			{
 				target.LastAttackedByEnemyTickPvE = GameLoop.GameLoopTime;
 				Caster.LastAttackTickPvE = GameLoop.GameLoopTime;
@@ -3229,20 +3238,6 @@ namespace DOL.GS.Spells
 			{
 				if (targetNpc.Brain is IOldAggressiveBrain brain)
 					brain.AddToAggroList(Caster, 1);
-
-				if (this is not DoTSpellHandler and not StyleBleeding)
-				{
-					if (Caster.Realm == 0 || ad.Target.Realm == 0)
-					{
-						ad.Target.LastAttackedByEnemyTickPvE = GameLoop.GameLoopTime;
-						Caster.LastAttackTickPvE = GameLoop.GameLoopTime;
-					}
-					else
-					{
-						ad.Target.LastAttackedByEnemyTickPvP = GameLoop.GameLoopTime;
-						Caster.LastAttackTickPvP = GameLoop.GameLoopTime;
-					}
-				}
 			}
 
 			if (ad.Damage > 0)
