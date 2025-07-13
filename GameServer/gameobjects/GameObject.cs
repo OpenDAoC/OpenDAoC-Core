@@ -1264,7 +1264,7 @@ namespace DOL.GS
 		/// <returns>true if the item was successfully received</returns>
 		public virtual bool ReceiveItem(GameLiving source, DbInventoryItem item)
 		{
-            /*
+			/*
 			foreach (DataQuest quest in DataQuestList)
 			{
 				quest.Notify(GameLivingEvent.ReceiveItem, this, new ReceiveItemEventArgs(source, this, item));
@@ -1487,6 +1487,13 @@ namespace DOL.GS
             }
         }
 
+		public string ClassType
+		{
+			get
+			{
+				return GetType().FullName;
+			}
+		}
         public virtual void OnUpdateOrCreateForPlayer() { }
 	}
 }

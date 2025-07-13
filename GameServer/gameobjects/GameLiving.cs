@@ -3717,6 +3717,8 @@ namespace DOL.GS
 			}
 			set
 			{
+				if (m_controlledBrain == null) return;
+
 				m_controlledBrain[0] = value;
 			}
 		}

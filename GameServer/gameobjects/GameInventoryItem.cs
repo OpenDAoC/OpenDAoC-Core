@@ -15,6 +15,16 @@ namespace DOL.GS
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
         protected GamePlayer m_owner = null;
+        protected DbItemData m_itemData = null;
+
+        /// <summary>
+        /// Gets the DbItemData associated with this item
+        /// </summary>
+        public DbItemData ItemData
+        {
+            get { return m_itemData; }
+            set { m_itemData = value; }
+        }
 
         public GameInventoryItem()
             : base()
@@ -197,7 +207,14 @@ namespace DOL.GS
         public virtual void OnReceive(GamePlayer player)
         {
             m_owner = player;
+            
+            // Load item data from database if it exists
+            if (!string.IsNullOrEmpty(Id_nb))
+            {
+                m_itemData = GameServer.Database.FindObjectByKey<DbItemData>(Id_nb);
+            }
         }
+
 
         /// <summary>
         /// Player loses this item (removed from inventory)

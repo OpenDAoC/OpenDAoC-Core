@@ -1,10 +1,11 @@
-﻿using System;
+﻿using Blackthorn.GS;
+using DOL.Database;
+using DOL.GS.Housing;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
-using DOL.Database;
-using DOL.GS.Housing;
 
 namespace DOL.GS.PacketHandler
 {
@@ -93,6 +94,7 @@ namespace DOL.GS.PacketHandler
 					Dictionary<int, DbCoreCharacter> charsBySlot = new Dictionary<int, DbCoreCharacter>();
 					foreach (DbCoreCharacter c in m_gameClient.Account.Characters)
 					{
+						if (c.AccountSlot == 99) continue;
 						try
 						{
 							charsBySlot.Add(c.AccountSlot, c);
@@ -609,7 +611,7 @@ namespace DOL.GS.PacketHandler
 			{
 				for (byte page = 0; page < MerchantTradeItems.MAX_PAGES_IN_TRADEWINDOWS; page++)
 				{
-					IDictionary itemsInPage = tradeItemsList.GetItemsInPage((int)page);
+					Dictionary<int, MerchantRow> itemsInPage = tradeItemsList.GetItemsInPage((int)page);
 					if (itemsInPage == null || itemsInPage.Count == 0)
 					{
 						continue;
@@ -624,12 +626,12 @@ namespace DOL.GS.PacketHandler
 
 						for (ushort i = 0; i < MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS; i++)
 						{
-							if (!itemsInPage.Contains((int)i))
+							if (!itemsInPage.ContainsKey((int)i))
 							{
 								continue;
 							}
 
-							var item = (DbItemTemplate)itemsInPage[(int)i];
+							var item = itemsInPage[(int)i].DbItemTemplate; 
 							if (item != null)
 							{
 								pak.WriteByte((byte)i); //Item index on page
@@ -686,7 +688,7 @@ namespace DOL.GS.PacketHandler
 
 								pak.WriteByte((byte)((item.Type_Damage << 6) | item.Object_Type));
 								//1 if item cannot be used by your class (greyed out)
-								if (m_gameClient.Player != null && m_gameClient.Player.HasAbilityToUseItem(item))
+								if (m_gameClient.Player != null && ( m_gameClient.Player as BTPlayer).HasAbilityToUseItemMerchant(item, page, i))
 								{
 									pak.WriteByte(0x01); // these maybe switched in 1125 earlier revs
 								}
@@ -698,14 +700,21 @@ namespace DOL.GS.PacketHandler
 								pak.WriteShortLowEndian((ushort)value2);
 								pak.WriteIntLowEndian((uint)item.Price);
 								pak.WriteShortLowEndian((ushort)item.Model);
-								pak.WritePascalStringIntLE(item.Name);
+								string itemName = item.Name;
+								if (tradeItemsList is StockTrackingMerchantTradeItems dynamic)
+								{
+									itemName = $"({dynamic.ParentList.GetStockCount(itemName)}) {itemName}";
+									
+								}
+								pak.WritePascalStringIntLE(itemName);
 							}
 							else
 							{
 								if (log.IsErrorEnabled)
 								{
+
 									log.Error("Merchant item template '" +
-											  ((DbMerchantItem)itemsInPage[page * MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS + i]).ItemTemplateID +
+											  itemsInPage[page * MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS + i].DbItemTemplate.Id_nb +
 											  "' not found, abort!!!");
 								}
 

@@ -278,6 +278,20 @@ namespace DOL.GS
         public bool ReplaceTurret = false;
 
         /// <summary>
+        /// Updates the rested effect when the buffer changes
+        /// </summary>
+        public void UpdateRestedEffect()
+        {
+            var restedEffect = effectListComponent.GetAbilityEffects(eEffect.Rested)
+                .FirstOrDefault(effect => effect is RestedECSAbilityEffect) as RestedECSAbilityEffect;
+
+            if (restedEffect != null)
+            {
+                restedEffect.UpdateRestedStatus();
+            }
+        }
+
+        /// <summary>
         /// Current warmap page
         /// </summary>
         private volatile byte m_warmapPage = 1;
@@ -4247,6 +4261,7 @@ namespace DOL.GS
                 if (drain > 0)
                 {
                     RestedExperience.RestedBuffer -= drain;
+                    UpdateRestedEffect();
                 }
             }
             
@@ -4435,6 +4450,7 @@ namespace DOL.GS
                 if (drain > 0)
                 {
                     RestedExperience.RestedBuffer -= drain;
+                    UpdateRestedEffect();
                 }
             }
 
@@ -5029,6 +5045,7 @@ namespace DOL.GS
                     if (drain > 0)
                     {
                         RestedExperience.RestedBuffer -= drain;
+                        UpdateRestedEffect();
                     }
                 }
             }
@@ -8641,6 +8658,18 @@ namespace DOL.GS
             LastPositionUpdatePacketReceivedTime = GameLoop.GameLoopTime;
             LastPlayerActivityTime = GameLoop.GameLoopTime;
             ClientService.OnPlayerJoin(this);
+            
+            // Add rested effect when player enters the world
+            // Always add the effect, it will show appropriate information even with 0 buffer
+            ECSGameEffectInitParams effectInitParams = new ECSGameEffectInitParams(this, 0, 1.0);
+            RestedECSAbilityEffect restedEffect = new RestedECSAbilityEffect(effectInitParams);
+            
+            // Set initial state based on current buffer
+            if (RestedExperience.RestedBuffer <= 0)
+            {
+                restedEffect.Disable();
+            }
+            
             return true;
         }
 

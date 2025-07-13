@@ -321,6 +321,14 @@ namespace DOL.GS.Quests
                 return m_player;
             }
         }
+
+        public string BaseDescription
+        {
+            get
+            {
+                return m_description;
+            }
+        }
         
         /// <summary>
         /// Ready-to-use description of the goal and its current status.

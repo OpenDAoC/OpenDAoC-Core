@@ -239,17 +239,7 @@ namespace DOL.GS
 		{
 			if (m_tradeItems != null)
 			{
-				foreach (DictionaryEntry de in m_tradeItems.GetAllItems())
-				{
-					DbItemTemplate compareItem = de.Value as DbItemTemplate;
-					if (compareItem != null)
-					{
-						if (compareItem.Id_nb == item.Id_nb)
-						{
-							return true;
-						}
-					}
-				}
+				return m_tradeItems.GetAllItems().Exists(A => A.Id_nb == item.Id_nb);
 			}
 			return false;
 		}

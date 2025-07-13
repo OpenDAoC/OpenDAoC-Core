@@ -84,16 +84,21 @@ namespace DOL.GS
 		public virtual void SendMerchantWindow(GamePlayer player)
 		{
 			player.Out.SendMerchantWindow(m_tradeItems, eMerchantWindowType.Normal);
-		}
+        }
+        public virtual DbItemTemplate GetItem(GamePlayer player, byte pageNumber, eMerchantWindowSlot slot)
+        {
+            return TradeItems.GetItem(pageNumber, (eMerchantWindowSlot)slot);
+        }
 
-		#endregion
 
-		#region Items List
+        #endregion
 
-		/// <summary>
-		/// Items available for sale
-		/// </summary>
-		protected MerchantTradeItems m_tradeItems;
+        #region Items List
+
+        /// <summary>
+        /// Items available for sale
+        /// </summary>
+        protected MerchantTradeItems m_tradeItems;
 
 		/// <summary>
 		/// Gets the items available from this merchant
@@ -942,7 +947,7 @@ namespace DOL.GS
             return true;
 
         }
-
+		
     }
     
 	public class GameBloodSealsMerchant : GameItemCurrencyMerchant

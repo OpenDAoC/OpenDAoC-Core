@@ -316,8 +316,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 
 							byte pagenumber = (byte)(objectId / MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS);
 							short slotnumber = (short)(objectId % MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS);
-
-							item = merchant.TradeItems.GetItem(pagenumber, (eMerchantWindowSlot)slotnumber);
+							item = merchant.GetItem(client.Player, pagenumber, (eMerchantWindowSlot)slotnumber);
 						}
 						else if (objectType == 19)
 						{

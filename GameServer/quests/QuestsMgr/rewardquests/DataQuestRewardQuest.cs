@@ -225,6 +225,11 @@ namespace DOL.GS.Quests
             get;
             set;
         } = new List<string>();
+        public string CustomDesign
+        {
+            get;
+            set;
+        }
         /// <summary>
         /// DQRewardQ object assigned to an object or NPC that is used to start or offer the quest
         /// </summary>
@@ -235,7 +240,7 @@ namespace DOL.GS.Quests
             m_step = 1;
             m_dataQuest = dataQuest; 
             m_lastErrorText = "";
-            
+
             // Extract properties from DB object
             ExtractPropertiesFromDataQuest(dataQuest);
 
@@ -384,6 +389,7 @@ namespace DOL.GS.Quests
                 m_finishType = baseQuest.m_finishType;
                 m_position = baseQuest.m_position;
                 MessageOnReceive = baseQuest.MessageOnReceive;
+                CustomDesign = baseQuest.CustomDesign;
 
                 // Copy data quest reference
                 m_dataQuest = baseQuest.m_dataQuest;
@@ -562,6 +568,7 @@ namespace DOL.GS.Quests
             MessageOnReceive = dataQuest.MessageOnReceive;
             Category = dataQuest.Category;
             FinisherInternalIDs = dataQuest.FinishInternalIDs?.Split(',').ToList();
+            CustomDesign = dataQuest.CustomDesign;
         }
 
         [ScriptLoadedEvent]
