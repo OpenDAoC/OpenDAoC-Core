@@ -501,6 +501,27 @@ namespace DOL.GS
                     return;
                 }
 
+                if (content.Equals("!help", StringComparison.OrdinalIgnoreCase))
+                {
+                    var embed = new EmbedBuilder()
+                        .WithTitle("Blackthorn Discord Bot – Help & FAQ")
+                        .WithColor(Color.Gold)
+                        .WithThumbnailUrl("https://cdn.discordapp.com/attachments/1121162211453317181/1373389489967206481/Round_background_Tree.png")
+                        .AddField("**!help**", "Shows this help message.", false)
+                        .AddField("**!homepage / !home**", "Visit the Blackthorn homepage.", false)
+                        .AddField("**!wiki**", "Access the Blackthorn Wiki for guides and information.", false)    
+                        .AddField("**!charplaner / !char / !charplan**", "Plan your character with the Blackthorn Charplaner.", false)
+                        .AddField("**!connect**", "Get started with all the details you need to connect and play on Blackthorn.", false)
+                        .AddField("**!play**", "Step-by-step instructions to download and play Blackthorn.", false)
+                        .AddField("**!online / !serverinfo**", "Shows the number of online players and realm distribution.", false)
+                        .AddField("**!player <Name>**", "Shows statistics for the specified player.", false)
+                        .AddField("\u200B", "For further questions, don’t hesitate to ask for help in the #support channel!", false)
+                        .Build();
+
+                    await message.Channel.SendMessageAsync(embed: embed);
+                    return;
+                }
+
                 if (content.Equals("!online", StringComparison.OrdinalIgnoreCase) || content.Equals("!serverinfo", StringComparison.OrdinalIgnoreCase))
                 {
                     int total = ClientService.ClientCount;
