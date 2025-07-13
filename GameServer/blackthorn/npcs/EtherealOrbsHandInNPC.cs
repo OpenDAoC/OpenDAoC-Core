@@ -26,6 +26,7 @@ public class EtherealOrbsHandInNPC : GameNPC
 
     public override bool ReceiveItem(GameLiving source, DbInventoryItem item)
     {
+        base.ReceiveItem(source, item);
         if (source is GamePlayer player)
         {
             eObjectType objectType = eObjectType.AlchemyTincture;
