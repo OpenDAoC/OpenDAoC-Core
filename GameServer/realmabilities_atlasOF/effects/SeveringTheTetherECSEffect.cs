@@ -20,7 +20,7 @@ namespace DOL.GS.Effects
         AI.ABrain newBrain;
         public override string Name { get { return "Severing the Tether"; } }
         public override bool HasPositiveEffect { get { return false; } }
-        public AtlasOF_SeveringTheTetherECSEffect(ECSGameEffectInitParams initParams) : base(initParams)
+        public AtlasOF_SeveringTheTetherECSEffect(in ECSGameEffectInitParams initParams) : base(initParams)
         {
             EffectType = eEffect.SeveringTheTether;
             Start();

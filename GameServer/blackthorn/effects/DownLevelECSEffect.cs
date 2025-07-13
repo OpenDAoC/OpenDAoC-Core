@@ -13,7 +13,7 @@ namespace DOL.GS
 {
     public class DownLevelECSEffect : ECSGameAbilityEffect
     {
-        public DownLevelECSEffect(ECSGameEffectInitParams initParams)
+        public DownLevelECSEffect(in ECSGameEffectInitParams initParams)
             : base(initParams)
         {
             EffectType = eEffect.DownLevel;
