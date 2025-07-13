@@ -21,7 +21,7 @@ namespace DOL.GS
         }
 
 
-        public override ushort Icon { get { return 2044; } }
+        public override ushort Icon { get { return 3092; } }
         public override string Name { get { return LanguageMgr.GetTranslation(OwnerPlayer.Client, "Thidranki Bolster"); } }
 
         public override bool HasPositiveEffect { get { return true; } }
