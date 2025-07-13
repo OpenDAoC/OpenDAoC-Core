@@ -268,7 +268,7 @@ namespace Blackthorn.GS
                             merchantItem.ItemTemplateID = itemTemplate.Id_nb;
                             merchantItem.PageNumber = page;
                             merchantItem.SlotPosition = slot;
-                            merchantItem.StockCount = Util.Random(0, 5); // Default stock count
+                            merchantItem.StockCount = Util.Random(0 , 5); // Default stock count
 
                             GameServer.Database.AddObject(merchantItem);
                         }

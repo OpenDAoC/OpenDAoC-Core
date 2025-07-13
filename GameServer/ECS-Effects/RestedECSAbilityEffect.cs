@@ -51,8 +51,16 @@ namespace DOL.GS
             
             // Calculate percentage remaining
             double percentage = (rested.RestedBuffer / (double)RestedExperienceUtil.MAX_RESTED_BUFFER) * 100;
+            delveInfo.Add($"You are rested.");
+            delveInfo.Add($"Your RP BP and XP gain is increased by 50%.");
+            delveInfo.Add($"You also gain 50% craft speed and extra skill points for crafting under 1000 skill.");
+            delveInfo.Add($"This boost lasts as long as your rested buffer is active.");
+            delveInfo.Add($"The buffer reaches a maximum after not logging in for 1 week.");
+            delveInfo.Add($"Your entire rested buffer can be depleted by a single resource, such as earning only XP.");
+            delveInfo.Add($"So choose your activities wisely.");
+            delveInfo.Add($"-");
             delveInfo.Add($"Rested Buffer: {percentage:F1}% remaining");
-
+            /*
             if (rested.RestedBuffer > 0)
             {
                 // Calculate estimated rewards
@@ -72,12 +80,9 @@ namespace DOL.GS
             {
                 delveInfo.Add("No rested bonus available.");
                 delveInfo.Add("Log out for an extended period to accumulate rested experience.");
-            }
+            }*/
 
             delveInfo.Add($"Last Logout: {(rested.LastLogoutTime == DateTime.MinValue ? "Never" : rested.LastLogoutTime.ToString("g"))}");
-            delveInfo.Add("");
-            delveInfo.Add("Provides 50% bonus experience, realm points, and bounty points");
-            delveInfo.Add("Also provides 50% faster crafting when you have skills below 1000");
 
             return delveInfo;
         }
