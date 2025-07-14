@@ -74,10 +74,18 @@ namespace DOL.GS
 
                 if (_lastIntelTimestamp.TryGetValue(player.Name, out var lastIntel) && GameLoop.GameLoopTime - lastIntel < INTEL_FREQUENCY_MS) continue;
                 
+                // Filter out the current player from the enemy list and only include other players
+                var otherEnemiesNearTaskmaster = enemiesNearTaskmaster
+                    .Where(enemy => enemy != player) // Exclude the player themselves
+                    .ToList();
+
+                // Don't send intel if the player is the only one near the taskmaster
+                if (!otherEnemiesNearTaskmaster.Any()) continue;
+                
                 var sightedGroups = new HashSet<Group>();
                 var loneEnemies = new List<GamePlayer>();
 
-                foreach(var enemy in enemiesNearTaskmaster)
+                foreach(var enemy in otherEnemiesNearTaskmaster)
                 {
                     if (enemy.Realm == player.Realm) continue;
 
