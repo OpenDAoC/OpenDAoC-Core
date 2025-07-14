@@ -464,6 +464,11 @@ namespace Blackthorn.GS
                         (npc as TownSupplyMerchant).Reset();
                     }
                     return true;
+                } else if (lowerText == "reload merchant data")
+                {
+                    TradeItems.LoadMerchantData();
+                    player.Out.SendMessage($"Merchantdata reloaded ({TradeItems.ItemsListID}), merchant has {TradeItems.GetAllMerchantData().Count} items", eChatType.CT_Merchant, eChatLoc.CL_ChatWindow);
+                    return true;
                 }
                 else if (lowerText == "buff" && player.Client.Account.PrivLevel >= (uint)ePrivLevel.GM)
                 {
@@ -825,7 +830,7 @@ namespace Blackthorn.GS
                     "GameMerchant.GetExamineMessages.BuyItemsFor", this.Name, "gold"),
                     eChatType.CT_Say, eChatLoc.CL_ChatWindow);
 
-                log.Debug($"Showed dynamic merchant list to {player.Name} with {tempSlot} items");
+                log.Debug($"Showed dynamic merchant list to {player.Name} with {tempSlot} items, has {allMerchantData.Count} items");
             }
             catch (Exception ex)
             {
