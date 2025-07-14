@@ -238,9 +238,11 @@ namespace DOL.GS
                 woodworking = GetCraftingSkillValue(eCraftingSkill.WoodWorking),
                 craftSkills = CraftingSkills,
                 zoneId = CurrentZone?.ID,
+                inRvr = CurrentZone?.IsRvR,
                 regionId = CurrentRegion?.ID,
                 regionName = CurrentRegion.Description,
-                reputation = influenceDtos
+                reputation = influenceDtos,
+                thidParticipationEffort = ThidParticipant?.TotalEffort
             };
         }
 

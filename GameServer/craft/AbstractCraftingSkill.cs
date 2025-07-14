@@ -562,7 +562,8 @@ namespace DOL.GS
 						{
 							Id_nb = newItem.Id_nb,
 							CraftedBy = player.Name,
-							EnhancedBy = string.Empty
+							EnhancedBy = string.Empty,
+							IsCrafted = true
 						};
 						GameServer.Database.AddObject(itemData);
 					}

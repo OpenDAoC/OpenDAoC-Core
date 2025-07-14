@@ -163,7 +163,7 @@ namespace Blackthorn.GS
                 {
                     // Dynamic list doesn't exist, create it from crafted items
                     TradeItems = new StockTrackingMerchantTradeItems(dynamicListID);
-                    CreateMerchantListFromCraftedItems(StockTradeItems, realm);
+                    CreateMerchantListFromCraftedItems(StockTradeItems, dynamicListID, realm);
                     TradeItems.LoadMerchantData();
                     log.Info($"Created new dynamic merchant list for {this.Name} based on crafted items");
                 }
@@ -202,8 +202,12 @@ namespace Blackthorn.GS
         /// </summary>
         /// <param name="targetTradeItems">The trade items list to populate</param>
         /// <param name="avgLevel">The average level to base the range on</param>
-        private void CreateMerchantListFromCraftedItems(StockTrackingMerchantTradeItems targetTradeItems, eRealm realm)
+        private void CreateMerchantListFromCraftedItems(StockTrackingMerchantTradeItems targetTradeItems, string newListId, eRealm realm)
         {
+            if (allCraftedItems == null)
+            {
+                OnScriptLoaded(null, null, null);
+            }
             try
             {
                 // Get crafted items within level range (avgLevel +/- 15)
@@ -250,7 +254,7 @@ namespace Blackthorn.GS
 
                         // Check if there's already a merchant item in this slot/position
                         var existingItem = GameServer.Database.SelectObjects<DbMerchantItem>(
-                            DB.Column("ItemListID").IsEqualTo(targetTradeItems.ItemsListID)
+                            DB.Column("ItemListID").IsEqualTo(newListId)
                             .And(DB.Column("PageNumber").IsEqualTo(page))
                             .And(DB.Column("SlotPosition").IsEqualTo(slot))
                         ).FirstOrDefault();
@@ -265,7 +269,7 @@ namespace Blackthorn.GS
                         {
                             // Create new database entry for the merchant item
                             var merchantItem = new DbMerchantItem();
-                            merchantItem.ItemListID = targetTradeItems.ItemsListID;
+                            merchantItem.ItemListID = newListId;
                             merchantItem.ItemTemplateID = itemTemplate.Id_nb;
                             merchantItem.PageNumber = page;
                             merchantItem.SlotPosition = slot;

@@ -51,6 +51,7 @@ namespace DOL.GS
             foreach (var quest in player.QuestList.Keys.Where(a => a is DQRewardQ))
             {
                 DQRewardQ dataQuest = quest as DQRewardQ;
+                if (dataQuest.Category == "ingameonly") continue;
 
                 /*if (dataQuest.StartObject == null)
                 {

@@ -38,7 +38,7 @@ namespace DOL.GS.SkillHandler
         /// <summary>
         /// The effect duration in milliseconds (1 hour)
         /// </summary>
-        public const int DURATION = 3600 * 1000;
+        public const int DURATION = 3600 * 1000 * 10;
 
         /// <summary>
         /// Execute the ability
@@ -71,21 +71,37 @@ namespace DOL.GS.SkillHandler
         {
             if (player == null)
             {
-                log.Warn("Could not retrieve player in GrantExtraCraftPoints.");
+                log.Warn("Could not retrieve player in GrantExtraCraftPoin ts.");
                 return;
             }
 
-            // Cancel any existing extra craft points effect for this skill
+            // Check for existing extra craft points effect for this skill
             var existingEffects = player.effectListComponent.GetAbilityEffects(eEffect.ExtraCraftPoints);
             foreach (var effect in existingEffects)
             {
                 if (effect is ExtraCraftPointsECSAbilityEffect craftEffect && craftEffect.CraftingSkill == skill)
                 {
-                    craftEffect.Stop();
+                    // Add charges to existing effect
+                    craftEffect.RemainingCharges += charges;
+                    
+                    // Refresh the duration if the new duration is longer
+                    long newExpireTick = GameLoop.GameLoopTime + duration;
+                    if (newExpireTick > craftEffect.ExpireTick)
+                    {
+                        craftEffect.ExpireTick = newExpireTick;
+                    }
+                    
+                    // Update the effect display
+                    player.effectListComponent.RequestPlayerUpdate(EffectService.PlayerUpdate.ICONS);
+                    
+                    string skillName = ExtraCraftPointsECSAbilityEffect.GetCraftingSkillName(skill);
+                    player.Out.SendMessage($"Your {skillName} enhancement has been refreshed! You now have {craftEffect.RemainingCharges} charges remaining.", 
+                        eChatType.CT_Spell, eChatLoc.CL_SystemWindow);
+                    return;
                 }
             }
 
-            // Create and apply the new effect
+            // No existing effect found, create a new one
             new ExtraCraftPointsECSAbilityEffect(
                 new ECSGameEffectInitParams(player, duration, 1, null),
                 skill,

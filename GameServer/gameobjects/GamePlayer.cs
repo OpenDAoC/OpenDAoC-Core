@@ -8586,16 +8586,18 @@ namespace DOL.GS
             LastPositionUpdatePacketReceivedTime = GameLoop.GameLoopTime;
             LastPlayerActivityTime = GameLoop.GameLoopTime;
             ClientService.OnPlayerJoin(this);
-            
-            // Add rested effect when player enters the world
-            // Always add the effect, it will show appropriate information even with 0 buffer
-            ECSGameEffectInitParams effectInitParams = new ECSGameEffectInitParams(this, 0, 1.0);
-            RestedECSAbilityEffect restedEffect = new RestedECSAbilityEffect(effectInitParams);
-            
-            // Set initial state based on current buffer
-            if (RestedExperience.RestedBuffer <= 0)
+
+            if (RestedExperience?.RestedBuffer > 0)
             {
-                restedEffect.Disable();
+                // Add rested effect when player enters the world
+                ECSGameEffectInitParams effectInitParams = new ECSGameEffectInitParams(this, 0, 1.0);
+                RestedECSAbilityEffect restedEffect = new RestedECSAbilityEffect(effectInitParams);
+
+                // Set initial state based on current buffer
+                if (RestedExperience.RestedBuffer <= 0)
+                {
+                    restedEffect.Disable();
+                }
             }
             
             return true;
@@ -11644,6 +11646,7 @@ namespace DOL.GS
                 };
                 var fakeQuest = new DynamicQuest(this as BTPlayer, characterQuestInfo);
                 fakeQuest.Name = "For a better experience";
+                fakeQuest.Category = $"ingameonly";
                 fakeQuest.Description = $"For a better questing experience please use the /btmap command\n Other commands: /bugs, /craft";
                 DQRQuestGoal step1 = new DQRQuestGoal(this as BTPlayer, null, fakeQuest)
                 {
