@@ -46,8 +46,8 @@ namespace DOL.GS
 
         // Stealth Detection
         private static readonly Dictionary<string, long> _lastStealthWarningTimestamp = new Dictionary<string, long>();
-        private const int STEALTH_DETECTION_RADIUS = 200; // Players can see stealthed players within this radius
-        private const int STEALTH_WARNING_RADIUS = 800; // Stealthed players get warnings within this radius
+        private const int STEALTH_DETECTION_RADIUS = 500; // Players can see stealthed players within this radius
+        private const int STEALTH_WARNING_RADIUS = 1500; // Stealthed players get warnings within this radius
         private const long STEALTH_WARNING_FREQUENCY_MS = 30 * 1000; // 30 seconds between warnings
         private const long STEALTH_CHECK_INTERVAL_MS = 3 * 1000; // Check every 3 seconds for more responsive updates
 
@@ -175,25 +175,6 @@ namespace DOL.GS
                     _lastStealthWarningTimestamp[stealthedPlayer.Name] = GameLoop.GameLoopTime;
                 }
             }
-
-            // Notify non-stealthed players about stealthed players in detection radius
-            var stealthedInDetectionRadius = stealthedPlayers.Where(p => p.GetDistanceTo(ActiveTaskmasterBt) <= STEALTH_DETECTION_RADIUS).ToList();
-            
-            if (stealthedInDetectionRadius.Any())
-            {
-                foreach (var nonStealthedPlayer in nonStealthedPlayers)
-                {
-                    if (nonStealthedPlayer.GetDistanceTo(ActiveTaskmasterBt) <= STEALTH_DETECTION_RADIUS)
-                    {
-                        var stealthedCount = stealthedInDetectionRadius.Count;
-                        var message = stealthedCount == 1 
-                            ? "The Taskmaster's presence reveals a stealthed enemy nearby!" 
-                            : $"The Taskmaster's presence reveals {stealthedCount} stealthed enemies nearby!";
-                        
-                        nonStealthedPlayer.Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                    }
-                }
-            }
         }
         
         /// <summary>
@@ -222,11 +203,11 @@ namespace DOL.GS
         {
             return size switch
             {
-                TaskGroupSize.Solo => "A lone enemy",
-                TaskGroupSize.Small => "A small group of enemies",
-                TaskGroupSize.Medium => "A medium sized group of enemies",
-                TaskGroupSize.Large => "A large group of enemies",
-                _ => "Enemies"
+                TaskGroupSize.Solo => "a lone figure",
+                TaskGroupSize.Small => "a small group",
+                TaskGroupSize.Medium => "a medium sized group",
+                TaskGroupSize.Large => "a large group",
+                _ => "figures"
             };
         }
 
