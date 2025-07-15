@@ -1,4 +1,5 @@
 import { MapMarkerType } from "../btui/components/MapMarker";
+import { InventoryItem } from "../btui/auctionhouse";
 
 export class Quest {
     id!: number;
@@ -20,11 +21,23 @@ export class Quest {
     position?: number;
     minLevel?: number;
     maxLevel?: number;
+    customDesign?: string;
 
     nameColor?: string;
 
     markers: MapMarker[] = [];
 
+    // Reward properties
+    finalRewards?: InventoryItem[];
+    optionalRewards?: InventoryItem[];
+    finalRewardCount?: number;
+    optionalRewardCount?: number;
+    numOptionalRewardsChoice?: number;
+    rewardBP?: number;
+    rewardRP?: number;
+    rewardCLXP?: number;
+    zone?: string;
+    zoneId?: number;
 }
 export class QuestStep {
 

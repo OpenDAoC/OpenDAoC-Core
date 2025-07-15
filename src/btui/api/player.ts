@@ -18,6 +18,10 @@ export class PlayerInfo {
     error?: string;
     craftSkillValue: number = 0;
     zoneId: number = 0;
+    thidParticipationEffort: number = 0;
+    thidParticipationNextTick: number = 0;
+    inRvr: boolean = false;
+    currentGameLoopTime: number = 0;
 }
 export const getPlayerInfo = async (): Promise<PlayerInfo> => {
     let data = await httpGet(`http://${CONFIG.SERVER_IP}:5000/player-info`);
@@ -39,15 +43,17 @@ export const getQuests = async () => {
     let data = await httpGet(`http://${CONFIG.SERVER_IP}:5000/quests/get`);
     return data;
 }
-export const completeQuest = async (questId: number) => {
+export const completeQuest = async (questId: number, selectedOptionalRewards?: string[]) => {
     let data = await httpPost(`http://${CONFIG.SERVER_IP}:5000/quests/finish`, {
-        questId
+        questId,
+        selectedOptionalRewards,
+        newSystem: true
     });
     console.log("completeQuest response", data);
     return data;
 }
 export const abandonQuest = async (questId: number) => {
-    let data = await httpPost(`http://${CONFIG.SERVER_IP}:5000/quests/abandon`, {
+    let data = await httpPost(`http://${CONFIG.SERVER_IP}:5000/abandon`, {
         questId
     });
     return data;

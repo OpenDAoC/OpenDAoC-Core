@@ -4,7 +4,10 @@ import react from "@vitejs/plugin-react";
 import { resolve } from 'path'
 // https://vitejs.dev/config/
 export default defineConfig(async () => ({
-  plugins: [react()],
+  plugins: [react({
+    // Include .tsx files in fast refresh
+    include: "src/**/*.{jsx,tsx}",
+  })],
 
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
   //
@@ -14,9 +17,14 @@ export default defineConfig(async () => ({
   server: {
     port: 1420,
     strictPort: true,
+    hmr: {
+      // Ensure HMR works properly
+      overlay: true,
+    },
     watch: {
       // 3. tell vite to ignore watching `src-tauri`
       ignored: ["**/src-tauri/**"],
+      usePolling: true
     },
   },
   build: {

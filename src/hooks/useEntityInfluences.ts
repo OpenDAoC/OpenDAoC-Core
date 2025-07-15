@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { EntityInfluence, getEntityInfluences } from '../btui/api/player';
 
 export function useEntityInfluences() {
@@ -7,15 +7,28 @@ export function useEntityInfluences() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    refetch();
+    const fetchData = async () => {
+      setIsLoading(true);
+      setError(null);
+      try {
+        const response = await getEntityInfluences();
+        setEntityInfluences(response?.influences || []);
+      } catch (err) {
+        console.error("Error fetching entity influences:", err);
+        setError(err instanceof Error ? err.message : "Unknown error");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchData();
   }, []);
 
-  const refetch = async () => {
+  const refetchEntityInfluences = useCallback(async () => {
     setIsLoading(true);
     setError(null);
     try {
       const response = await getEntityInfluences();
-      console.log("entityinfluences", response);
       setEntityInfluences(response?.influences || []);
     } catch (err) {
       console.error("Error fetching entity influences:", err);
@@ -23,11 +36,11 @@ export function useEntityInfluences() {
     } finally {
       setIsLoading(false);
     }
-  }
+  }, []);
 
-  const getInfluence = (entityName: string): EntityInfluence | undefined => {
+  const getInfluence = useCallback((entityName: string): EntityInfluence | undefined => {
     return entityInfluences.find((influence) => influence.entityName === entityName);
-  }
+  }, [entityInfluences]);
 
   return {
     entityInfluences,
@@ -35,6 +48,6 @@ export function useEntityInfluences() {
     getInfluence,
     isLoading,
     error,
-    refetchEntityInfluences: refetch
-  }
+    refetchEntityInfluences
+  };
 }

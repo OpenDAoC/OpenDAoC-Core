@@ -13,7 +13,7 @@ import { open as openShell } from '@tauri-apps/plugin-shell';
 import { fetch } from "@tauri-apps/plugin-http";
 import { invoke } from "@tauri-apps/api/core";
 import { useListen } from "./hooks/useListen";
-import { getCurrentWindow } from '@tauri-apps/api/window'; 
+import { getCurrentWindow } from '@tauri-apps/api/window';
 import { check } from '@tauri-apps/plugin-updater';
 import { ask } from '@tauri-apps/plugin-dialog';
 import { websocketService } from "./services/websocketService";
@@ -21,7 +21,7 @@ const isdev = true;
 
 
 
-type LoginState = "" | "missing game" | "logged in" | "ready to login" | "patching" | "settings" | "patchingold";
+type LoginState = "" | "missing game" | "logged in" | "ready to login" | "patching" | "settings" | "patchingold" | "keybindings";
 function Login() {
   const [details, setDetails] = useState<{
     username: string,
@@ -33,10 +33,28 @@ function Login() {
 
   const [config, setConfig] = useState<{
     gamePath: string,
-    lastPatchVersion?: string
+    lastPatchVersion?: string,
+    keyBindings?: {
+      craft: string,
+      map: string,
+      journal: string
+    }
   }>({
     gamePath: ""
   })
+
+  const [keyBindings, setKeyBindings] = useState<{
+    craft: string,
+    map: string,
+    journal: string
+  }>({
+    craft: "C",
+    map: "M",
+    journal: "J"
+  })
+
+  const [captureKeyFor, setCaptureKeyFor] = useState<string | null>(null)
+
   const [version, setVersion] = useState<string>("Error getting version");
   const [executablePath, setExecutablePath] = useState<string>("notfound");
   const executableDirectory = useRef<string>("");
@@ -71,7 +89,12 @@ function Login() {
       if (!doesExist) {
         console.log("No ocnfig file");
         await saveConfig({
-          gamePath: ""
+          gamePath: "",
+          keyBindings: {
+            craft: "C",
+            map: "M",
+            journal: "J"
+          }
         })
       }
       setExecutablePath(executableDirPath);
@@ -79,6 +102,12 @@ function Login() {
       console.log("reading config", contents);
       const conf = JSON.parse(contents)
       setConfig(conf);
+
+      // Load key bindings from config or use defaults
+      if (conf.keyBindings) {
+        setKeyBindings(conf.keyBindings);
+      }
+
       if (false && (!conf.lastPatchVersion || conf.lastPatchVersion !== appVersion)) {
         //alert(`${conf.lastPatchVersion} !== ${appVersion}`);
         setState("patching");
@@ -250,6 +279,108 @@ function Login() {
       websocketService.disconnect();
     };
   }, []);
+
+  // Key capture functionality
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (captureKeyFor) {
+        e.preventDefault();
+
+        // Allow escape to cancel capture
+        if (e.key === 'Escape') {
+          setCaptureKeyFor(null);
+          return;
+        }
+
+        // Filter out invalid keys
+        const invalidKeys = ['Shift', 'Control', 'Alt', 'Meta', 'Tab', 'Enter', 'Backspace', 'Delete'];
+        if (invalidKeys.includes(e.key)) {
+          return;
+        }
+
+        const key = e.key.toUpperCase();
+
+        // Check for conflicts
+        const existingBinding = Object.entries(keyBindings).find(([bindingKey, bindingValue]) =>
+          bindingKey !== captureKeyFor && bindingValue === key
+        );
+
+        if (existingBinding) {
+          // Show conflict warning but allow override
+          setError(`Key '${key}' is already bound to ${existingBinding[0]}. Press again to override.`);
+          setTimeout(() => setError(""), 3000);
+          return;
+        }
+
+        const newBindings = {
+          ...keyBindings,
+          [captureKeyFor]: key
+        };
+
+        setKeyBindings(newBindings);
+        setCaptureKeyFor(null);
+        setError(""); // Clear any previous errors
+
+        // Save to config
+        const newConfig = {
+          ...config,
+          keyBindings: newBindings
+        };
+        setConfig(newConfig);
+        saveConfig(newConfig);
+      }
+    };
+
+    if (captureKeyFor) {
+      window.addEventListener('keydown', handleKeyDown);
+      return () => window.removeEventListener('keydown', handleKeyDown);
+    }
+  }, [captureKeyFor, keyBindings, config]);
+
+  const startKeyCapture = (bindingName: string) => {
+    setCaptureKeyFor(bindingName);
+    setError(""); // Clear any previous errors
+  };
+
+  const resetKeyBindings = () => {
+    const defaultBindings = {
+      craft: "C",
+      map: "M",
+      journal: "J"
+    };
+    setKeyBindings(defaultBindings);
+    const newConfig = {
+      ...config,
+      keyBindings: defaultBindings
+    };
+    setConfig(newConfig);
+    saveConfig(newConfig);
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      login();
+    }
+  };
+/*
+  const getKeyBindingIcon = (bindingName: string) => {
+    const icons = {
+      craft: "🔨",
+      map: "🗺️",
+      journal: "📖"
+    };
+    return icons[bindingName as keyof typeof icons] || "⚙️";
+  };*/
+
+  const getKeyBindingDescription = (bindingName: string) => {
+    const descriptions = {
+      craft: "Open crafting interface",
+      map: "Toggle map view",
+      journal: "Open quest journal"
+    };
+    return descriptions[bindingName as keyof typeof descriptions] || "";
+  };
+
   const { setToken } = useClientStore();
   const login = async (skipOpenGame: boolean = false) => {
     setError("");
@@ -295,7 +426,7 @@ function Login() {
         lastMsg = "Got token";
         if (true) {
           lastMsg = "Connecting to websocket";
-          
+
           try {
             await websocketService.connect(token);
             lastMsg = "connected to websocket";
@@ -304,7 +435,7 @@ function Login() {
             setError("Failed to connect to game server");
             return;
           }
-          
+
           //  var command = "connect.exe " + Constants.GameDLL + " " + Settings.Default.serverIP + " " + Settings.Default.internUser + " " + Settings.Default.internPass;
 
           setState("logged in");
@@ -322,13 +453,13 @@ function Login() {
             await cmd.execute();
             setDebug(`Executed command`);*/
 
-            
+
             setTimeout(() => {
               invoke("dotnet_request", {
-                request: JSON.stringify({ controller: 'home', action: 'injectCharSelect'})
+                request: JSON.stringify({ controller: 'home', action: 'injectCharSelect' })
               })
             }, 6000);
-            if (!skipOpenGame && details.username !== "geshf") {
+            if (!skipOpenGame && details.username !== "gesh") {
               let args = [path, serverIp, details.username, data.otp ? data.otp.toString() : details.password];
               if (data.createdCharacter) {
                 //args.push("Bab");
@@ -345,10 +476,11 @@ function Login() {
 
             console.error("Can't run command", e);
           }
+          /*
           setTimeout(() => {
             setDebug(`Ready to login`);
             setState("ready to login");
-          }, 10000);
+          }, 10000);*/
         }
 
       }
@@ -540,7 +672,7 @@ function Login() {
       <img id="f5" src={"/test/Mid1.jpg"} className="fadein z-[-1] absolute inset-0 w-full h-full" />
       <img id="f6" src={"/test/Alb0.jpg"} className="fadein z-[-1] absolute inset-0 w-full h-full" />
 
-      <img src="/blackthorn_banner_final.png" className="w-[500px] mb-12" />
+      {state !== "keybindings" && <img src="/blackthorn_banner_final.png" className="w-[500px] mb-12" />}
       {RenderState(state)}
       <div className="h-8 text-red-500">
         <div>{error}</div>
@@ -567,8 +699,21 @@ function Login() {
       case "ready to login":
         return (
           <>
-            <input value={details.username} onChange={(e) => setUsername(e.target.value)} className="border border-black hover:border-none hover:outline-none rounded-sm px-2 py-2 mb-2 bg-neutral-900 text-white w-96" placeholder="Account Name" />
-            <input type="password" value={details.password} onChange={(e) => setPassword(e.target.value)} className="border border-black rounded-sm px-2 py-2 bg-neutral-900 text-white w-96" placeholder="Account Password" />
+            <input
+              value={details.username}
+              onChange={(e) => setUsername(e.target.value)}
+              onKeyDown={handleKeyDown}
+              className="border border-black hover:border-none hover:outline-none rounded-sm px-2 py-2 mb-2 bg-neutral-900 text-white w-96"
+              placeholder="Account Name"
+            />
+            <input
+              type="password"
+              value={details.password}
+              onChange={(e) => setPassword(e.target.value)}
+              onKeyDown={handleKeyDown}
+              className="border border-black rounded-sm px-2 py-2 bg-neutral-900 text-white w-96"
+              placeholder="Account Password"
+            />
             <div className=" my-8 flex flex-col justify-center items-center">
               <DAoCButton onClick={login} className="w-64 py-2 text-xl">Login</DAoCButton>
               {/*<DAoCButton onClick={() => setState("patching")} className="w-32 py-2 text-xl mt-4">Patch</DAoCButton>*/}
@@ -577,7 +722,104 @@ function Login() {
         );
       case "logged in":
         return (
-          <div className="text-white">Logged in</div>
+          <div className="text-white flex flex-col items-center">
+            <div className="text-lg mb-4">Logged in</div>
+            {false && (
+              <DAoCButton onClick={() => setState("keybindings")} className="w-64 py-2 text-xl">
+                BTUI Key Bindings
+              </DAoCButton>
+            )}
+          </div>
+        )
+      case "keybindings":
+        return (
+          <div className="text-white flex flex-col items-center">
+            <div className="bg-neutral-800 border border-neutral-600 rounded-lg p-6 w-[550px] shadow-lg">
+              <div className="space-y-2 text-xs">
+                {/* Craft Key Binding */}
+                <div className="flex items-center justify-between p-2 bg-neutral-700 rounded-lg border border-neutral-600">
+                  <div className="flex items-center space-x-4">
+                    <div className="text-left">
+                      <div className="text-white text-base font-semibold">Craft</div>
+                      <div className="text-neutral-300 text-xs">{getKeyBindingDescription('craft')}</div>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => startKeyCapture('craft')}
+                    className={`px-6 py-3 rounded-md text-white min-w-[100px] font-semibold transition-all duration-200 ${captureKeyFor === 'craft'
+                        ? 'bg-yellow-600 animate-pulse shadow-lg scale-105'
+                        : 'bg-neutral-600 hover:bg-neutral-500 shadow-md hover:shadow-lg'
+                      }`}
+                  >
+                    {captureKeyFor === 'craft' ? 'Press key...' : keyBindings.craft}
+                  </button>
+                </div>
+
+                {/* Map Key Binding */}
+                <div className="flex items-center justify-between p-2 bg-neutral-700 rounded-lg border border-neutral-600">
+                  <div className="flex items-center space-x-4">
+                    <div className="text-left">
+                      <div className="text-white text-base font-semibold">Map</div>
+                      <div className="text-neutral-300 text-xs">{getKeyBindingDescription('map')}</div>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => startKeyCapture('map')}
+                    className={`px-6 py-3 rounded-md text-white min-w-[100px] font-semibold transition-all duration-200 ${captureKeyFor === 'map'
+                        ? 'bg-yellow-600 animate-pulse shadow-lg scale-105'
+                        : 'bg-neutral-600 hover:bg-neutral-500 shadow-md hover:shadow-lg'
+                      }`}
+                  >
+                    {captureKeyFor === 'map' ? 'Press key...' : keyBindings.map}
+                  </button>
+                </div>
+
+                {/* Journal Key Binding */}
+                <div className="flex items-center justify-between p-2 bg-neutral-700 rounded-lg border border-neutral-600">
+                  <div className="flex items-center space-x-4">
+                    <div className="text-left">
+                      <div className="text-white text-base font-semibold">Journal</div>
+                      <div className="text-neutral-300 text-xs">{getKeyBindingDescription('journal')}</div>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => startKeyCapture('journal')}
+                    className={`px-6 py-3 rounded-md text-white min-w-[100px] font-semibold transition-all duration-200 ${captureKeyFor === 'journal'
+                        ? 'bg-yellow-600 animate-pulse shadow-lg scale-105'
+                        : 'bg-neutral-600 hover:bg-neutral-500 shadow-md hover:shadow-lg'
+                      }`}
+                  >
+                    {captureKeyFor === 'journal' ? 'Press key...' : keyBindings.journal}
+                  </button>
+                </div>
+              </div>
+
+              {/* Help text */}
+              <div className="mt-6 p-4 bg-neutral-900 rounded-lg border border-neutral-500">
+                <div className="text-neutral-300 text-sm">
+                  <div className="font-semibold text-yellow-400 mb-2">💡 Tips:</div>
+                  <ul className="space-y-1 text-xs">
+                    <li>• Press <span className="bg-neutral-700 px-1 rounded">ESC</span> to cancel key capture</li>
+                    <li>• Most letters and numbers work as hotkeys</li>
+                    <li>• Modifier keys (Shift, Ctrl, Alt) are not supported</li>
+                    <li>• Keys will warn if already in use by another binding</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-6 flex space-x-4">
+              <DAoCButton onClick={() => setState("logged in")} className="w-32 py-2">
+                Back
+              </DAoCButton>
+              <button
+                onClick={resetKeyBindings}
+                className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-md transition-colors duration-200"
+              >
+                Reset to Defaults
+              </button>
+            </div>
+          </div>
         )
       case "patching":
         const percentage = Math.floor((patchData.current / patchData.total) * 300);
@@ -623,12 +865,6 @@ function Login() {
             <DAoCButton className="py-2 my-8 w-64 text-xl" onClick={() => setState("patching")} disabled={config.gamePath === undefined}>Continue</DAoCButton>
           </div>
         );
-
-
-      case "logged in":
-        return (
-          <div className="text-white">Logged in</div>
-        )
 
     }
   }

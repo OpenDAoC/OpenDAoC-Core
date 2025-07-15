@@ -444,6 +444,10 @@ fn main() {
             Ok(())
         })
         .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .unwrap_or_else(|err| {
+            log::error!("Tauri application error: {}", err);
+            // Don't panic or show error dialog, just log the error
+            // The application will continue running or exit gracefully
+        });
 }
  

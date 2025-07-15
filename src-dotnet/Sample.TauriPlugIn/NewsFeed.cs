@@ -63,10 +63,13 @@ public class NewsFeed : IHostedService
                 if (_mediator.KeyInputListener == null) {
                     Console.WriteLine($"null keyInputListener");
                 }
+                Console.WriteLine($"HotterKeys registeredHotkeys: {_mediator.KeyInputListener.registeredHotkeys}");
                 if (!_mediator.KeyInputListener.registeredHotkeys)
                 {
+                Console.WriteLine($"HotterKeys registering");
                     _mediator.KeyInputListener.registeredHotkeys = true;
-                    _mediator.KeyInputListener.RegisterHotkeys();
+                  //  var ke = _mediator.KeyInputListener.RegisterHotkeys();
+                //Console.WriteLine($"HotterKeys registered " + ke);
                     // Register the hotkey (Ctrl + Shift + F1)
                 }
             }

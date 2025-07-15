@@ -493,7 +493,7 @@ useEffect(() => {
 
                 <div className="ml-2 bg-neutral-900 relative w-[100px] h-6 rounded-md">
                   <div className='absolute inset-0 text-sm leading-none alignMiddle'>{getCraftSkill()}/1100</div>
-                  <div className="absolute inset-0 bg-yellow-500 h-6" style={{ width: (getCraftSkill() / 1100) * 100 + '%' }}></div>
+                  <div className="absolute inset-0 redbar h-6" style={{ width: (getCraftSkill() / 1100) * 100 + '%' }}></div>
                 </div>
               </div>
 
@@ -573,7 +573,7 @@ useEffect(() => {
 
                 <div className="ml-2 bg-neutral-900 relative w-[100px] h-6 rounded-md overflow-hidden">
                   <div className='absolute inset-0 text-sm mt-px'>{playerInfo?.craftSkillValue}/1100</div>
-                  <div className="absolute inset-0 bg-yellow-500 h-6" style={{ width: '10%' }}></div>
+                  <div className="absolute inset-0 redbar h-6" style={{ width: (playerInfo?.craftSkillValue / 1100) * 100 + '%' }}></div>
                 </div>
               </div>
 

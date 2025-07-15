@@ -9,6 +9,9 @@
   transition: filter 300ms;
 }
 
+.trans {
+  transition: all 0.3s ease-in-out;
+}
 .logo:hover {
   filter: drop-shadow(0 0 2em #646cffaa);
 }
@@ -393,4 +396,113 @@ input[type=number] {
 
 .blackshadow {
   text-shadow: -1px -1px 1px black;
+}
+
+
+.participation-icon { 
+}
+.icon-helmet {
+	background: url('/client/participation_icons.png') no-repeat -12px -8px;
+  background-size: 60px 140px;
+	width: 36px;
+	height: 40px;
+}
+ 
+.icon-sword {
+	background: url('/client/participation_icons.png') no-repeat -15px -50px;
+  background-size: 58px 135px;
+	width: 34px;
+	height: 33px;
+}
+.icon-swordold {
+	background: url('/client/participation_icons.png') no-repeat -14px -53px;
+  background-size: 60px 140px;
+	width: 36px;
+	height: 35px;
+}
+ 
+.frame2 {
+  background-image: url("/client/frame2.png");
+  background-repeat:  no-repeat;
+  background-size: 100% 100%;
+}
+ 
+.frameminimal2 {
+  background-image: url("/client/frameminimal2.png");
+  background-repeat:  no-repeat;
+  background-size: 100% 100%;
+}
+.skulllarge {
+	background: url('imgs/image-removebg-preview.png') no-repeat -20px -130px;
+	background-size: 78px 192px;
+	width: 41px;
+	height: 54px;
+}
+
+.icon-skull {
+	background: url('/client/participation_icons.png') no-repeat -14px -84px;
+    background-size: auto;
+  background-size: 54px 126px;
+  width: 28px;
+  height: 36px;
+  margin-left:4px;
+}
+.textshadow {
+  text-shadow: 0px 3px black;
+}
+
+.redbar {
+  
+  background-image: url("/client/redbar2.png");
+  background-repeat: repeat-x;
+  background-size: 100% 100%;
+}
+/* Medieval Progress Bar Animations */
+@keyframes medievalGlow {
+  0% {
+    opacity: 0.3;
+    transform: translateX(-100%);
+  }
+  50% {
+    opacity: 0.8;
+    transform: translateX(0%);
+  }
+  100% {
+    opacity: 0.3;
+    transform: translateX(100%);
+  }
+}
+
+@keyframes gemSparkle {
+  0%, 100% {
+    opacity: 0.8;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.2);
+    filter: brightness(1.4);
+  }
+}
+
+/* Enhanced medieval progress bar styling */
+.medieval-progress-gem {
+  animation: gemSparkle 4s ease-in-out infinite;
+  animation-delay: var(--delay, 0s);
+}
+
+.medieval-progress-gem:nth-child(1) {
+  --delay: 0s;
+}
+
+.medieval-progress-gem:nth-child(2) {
+  --delay: 1s;
+}
+
+.medieval-progress-gem:nth-child(3) {
+  --delay: 2s;
+}
+
+.medieval-progress-gem:nth-child(4) {
+  --delay: 3s;
 }

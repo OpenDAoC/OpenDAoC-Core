@@ -113,7 +113,7 @@ export default function ItemTooltip({ item, showIcon, playerLevel }: Props) {
                     <div className="flex flex-col justify-between w-full items-start leading-none">
 
                         <div className="">{itemInfo?.typeName}</div>
-                        {(!itemInfo?.isArmor && !itemInfo?.isWeapon) && (<div className="">{item.count} count</div>)}
+                        {(!itemInfo?.isArmor && !itemInfo?.isWeapon && item.count > 1) && (<div className="">{item.count} count</div>)}
                         {itemInfo?.isArmor && (<div className="">Factor: {item?.dps_af}</div>)}
                         {itemInfo?.isArmor && (<div className="">Absorb: {item?.spd_abs}%</div>)}
                         {itemInfo?.damageType && (<div className="">{itemInfo?.damageType} Damage</div>)}

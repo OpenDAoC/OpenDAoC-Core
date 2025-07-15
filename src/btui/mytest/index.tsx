@@ -49,8 +49,12 @@ function MyTest() {
     }
   `;
 
+  const [showStuff, setShowStuff] = useState(false);
   return (
     <div id="mainBTUI" className="bg-black p-8">
+      <div className="text-white text-3xl">Helloassafdsfas</div>
+      <button className="bg-blue-500 text-white p-2 rounded-md" onClick={() => setShowStuff(!showStuff)}>Show Stuff</button>
+      {showStuff && <MyTest2 />}
       <style>{keyframes}</style>
       <div className="relative inline-block">
         <img 
@@ -70,6 +74,14 @@ function MyTest() {
           }}
         />
       </div>
+    </div>
+  )
+}
+function MyTest2() {
+  return (
+    <div>
+      <div className="text-white text-3xl">MyTest2</div>
+      <div className="text-white text-3xl">MyTesft2</div>
     </div>
   )
 }

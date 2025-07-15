@@ -8,7 +8,7 @@ import ItemTooltip from "./ItemTooltip";
 import DAoCButton from "./DAoCButton";
 import { abandonQuest, completeQuest } from "../api/player";
 import ConfirmDialog from "./ConfirmDialog";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Quest, QuestStep } from "../../models/Quest";
 
 
@@ -79,9 +79,38 @@ export default function DetailedQuest({ quest, inventoryItems, refetchQuests, on
         await refetchQuests();
     }
     const [showAbandonDialog, setShowAbandonDialog] = useState<boolean>(false);
+    const [selectedOptionalRewards, setSelectedOptionalRewards] = useState<string[]>([]);
     const allStepsComplete = quest?.steps?.every((step: QuestStep) => step.isComplete);
 
-   
+    // Reset selected rewards when quest changes
+    useEffect(() => {
+        setSelectedOptionalRewards([]);
+    }, [quest?.id]);
+
+    const handleOptionalRewardSelection = (rewardId: string) => {
+        if (selectedOptionalRewards.includes(rewardId)) {
+            setSelectedOptionalRewards(prev => prev.filter(id => id !== rewardId));
+        } else {
+            const maxSelections = quest?.numOptionalRewardsChoice || 0;
+            if (selectedOptionalRewards.length < maxSelections) {
+                setSelectedOptionalRewards(prev => [...prev, rewardId]);
+            }
+        }
+    };
+
+    const canCompleteQuest = allStepsComplete &&
+        (quest?.optionalRewards?.length === 0 ||
+            selectedOptionalRewards.length === (quest?.numOptionalRewardsChoice || 0));
+
+    const handleCompleteQuest = async () => {
+        if (quest) {
+            await completeQuest(quest.id, selectedOptionalRewards);
+            console.log("completeQuest called with rewards:", selectedOptionalRewards);
+            await refetchQuests();
+        }
+    };
+
+
     if (!quest) {
         return null;
     }
@@ -105,14 +134,20 @@ export default function DetailedQuest({ quest, inventoryItems, refetchQuests, on
                     <div className="ml-auto hover:text-red-500 cursor-pointer text-xs" onClick={tryAbandonQuest}>Abandon Quest</div>
                 )}
                 {(quest.finishType === 1 && allStepsComplete && !quest.isFinished) ? (
-                    <DAoCButton className="ml-auto" onClick={() => { completeQuest(quest.id); console.log("completeQuest called"); }}>Complete Quest</DAoCButton>
+                    <DAoCButton
+                        className="ml-auto"
+                        onClick={handleCompleteQuest}
+                        disabled={!canCompleteQuest}
+                    >
+                        Finish Quest
+                    </DAoCButton>
                 ) : null}
                 {(quest.isFinished) ? (
                     <div className="ml-auto text-yellow-500">Quest Completed</div>
                 ) : null}
             </div>
             <div className="px-2">
-                {!quest?.isLocked && (<div className="mt-2">{quest?.description}</div>)}
+                {!quest?.isLocked && (<div className={`mt-2 h-[100px] overflow-y-auto`} style={{ textOverflow: 'ellipsis' }}>{quest?.description}</div>)}
                 {quest?.isLocked && (<div className='text-red-500'>{quest.playerRequirementText}</div>)}
                 {(!quest?.isLocked) && (
                     <div className="mt-4 border border-neutral-800 bg-black px-2 py-1">
@@ -132,11 +167,11 @@ export default function DetailedQuest({ quest, inventoryItems, refetchQuests, on
                                     <div className="whitespace-nowrap">
 
                                         <div className="mb-2 text-sm">{renderStepDescription(step)}</div>
-                            
+
                                         {(step.max > 1) && (
                                             <div className="flex justify-start items-center">
                                                 <div className="w-[200px] bg-black border border-neutral-800 h-[5px] relative">
-                                                    <div className="bg-gradient-to-r from-fuchsia-600 to-pink-600 h-[5px] absolute top-0 left-0" style={{ transition: "1s all", width: (200 * (step.current / step.max)) }}></div>
+                                                    <div className="redbar h-[5px] absolute top-0 left-0" style={{ transition: "1s all", width: (200 * (step.current / step.max)) }}></div>
                                                 </div>
                                                 <div className="ml-1 text-sm leading-none relative">
                                                     <div className='absolute left-0 top-0 alignMiddle'>{step.current}/{step.max}</div>
@@ -161,16 +196,77 @@ export default function DetailedQuest({ quest, inventoryItems, refetchQuests, on
                                     <div className="border border-neutral-800 bg-black px-2 py-2 flex justify-end gap-2 items-start">
                                         <ExperienceBar expPercentage={quest.expReward || 0} />
                                         <div className="ysabeauBold">XP</div>
-
                                     </div>
                                 ) : null}
                                 <div className="border border-neutral-800 bg-black px-2 py-2 flex justify-end gap-2 items-start">
-
                                     <DAoCGold price={quest.moneyReward || 0} includeText={false} />
-
-
                                 </div>
                             </div>
+
+                            {/* Final Rewards */}
+                            {quest.finalRewards && quest.finalRewards.length > 0 && (
+                                <div className="border border-neutral-800 bg-black px-2 py-2">
+                                    <div className="ysabeauBold text-purple-200 text-xs mb-2">Final Rewards:</div>
+                                    <div className="flex flex-wrap gap-2">
+                                        {quest.finalRewards.map((reward, index) => (
+                                            <Tooltip
+                                                key={index}
+                                                overlayClassName='pop-in pointer-events-none'
+                                                destroyTooltipOnHide={true}
+                                                placement="top"
+                                                trigger={['hover']}
+                                                overlay={<ItemTooltip playerLevel={12} showIcon={false} item={reward} />}
+                                            >
+                                                <div className="flex flex-col items-center">
+                                                    <div
+                                                        style={{ background: getItemImageUrl2(reward.model, 1.5) }}
+                                                        className="relative mr-px rounded-lg cursor-pointer border border-neutral-600 w-[48px] h-[48px]"
+                                                    />
+                                                    <div className="text-xs text-center mt-1 max-w-[48px] truncate">{reward.name}</div>
+                                                </div>
+                                            </Tooltip>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Optional Rewards */}
+                            {quest.optionalRewards && quest.optionalRewards.length > 0 && (
+                                <div className="border border-neutral-800 bg-black px-2 py-2">
+                                    <div className="ysabeauBold text-purple-200 text-xs mb-2">
+                                        Optional Rewards (Choose {quest.numOptionalRewardsChoice || 0} of {quest.optionalRewards.length}):
+                                    </div>
+                                    <div className="flex flex-wrap gap-2">
+                                        {quest.optionalRewards.map((reward, index) => {
+                                            const isSelected = selectedOptionalRewards.includes(reward.id_nb);
+                                            const canSelect = selectedOptionalRewards.length < (quest.numOptionalRewardsChoice || 0);
+                                            return (
+                                                <Tooltip
+                                                    key={index}
+                                                    overlayClassName='pop-in pointer-events-none'
+                                                    destroyTooltipOnHide={true}
+                                                    placement="top"
+                                                    trigger={['hover']}
+                                                    overlay={<ItemTooltip playerLevel={12} showIcon={false} item={reward} />}
+                                                >
+                                                    <div
+                                                        className={`flex flex-col items-center cursor-pointer ${isSelected ? 'opacity-100' : canSelect ? 'opacity-70 hover:opacity-100' : 'opacity-40'}`}
+                                                        onClick={() => handleOptionalRewardSelection(reward.id_nb)}
+                                                    >
+                                                        <div
+                                                            style={{ background: getItemImageUrl2(reward.model, 1.5) }}
+                                                            className={`relative mr-px rounded-lg w-[48px] h-[48px] border-2 ${isSelected ? 'border-purple-500' : 'border-neutral-600'
+                                                                }`}
+                                                        />
+                                                        <div className="text-xs text-center mt-1 max-w-[48px] truncate">{reward.name}</div>
+                                                    </div>
+                                                </Tooltip>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            )}
+
                             {(() => {
                                 // Calculate total town influence rewards across all steps
                                 const townInfluenceTotals: Record<string, number> = {};
@@ -201,9 +297,24 @@ export default function DetailedQuest({ quest, inventoryItems, refetchQuests, on
                                         </div>
                                     </div>
                                 ) : null;
-                            })()} 
+                            })()}
+
+                            {(quest.finishType === 1 && allStepsComplete && !quest.isFinished) ? (
+                                <div className="flex w-full justify-center items-center">
+                                    <DAoCButton
+                                        className="ml-auto"
+                                        onClick={handleCompleteQuest}
+                                        disabled={!canCompleteQuest}
+                                    >
+                                        Finish Quest
+                                    </DAoCButton>
+                                </div>
+                            ) : null}
                         </div>
                     </div>
+                )}
+                {(quest.isFinished) && (
+                    <div className="m-auto text-center text-yellow-500 text-2xl">Quest Completed</div>
                 )}
             </div>
         </div>
