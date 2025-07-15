@@ -5269,6 +5269,26 @@ namespace DOL.GS
                     weaponTypes.Add(eObjectType.Staff);
                     weaponTypes.Add(eObjectType.Shield);
                     break;
+                case eCharacterClass.Acolyte:
+                    weaponTypes.Add(eObjectType.CrushingWeapon);
+                    weaponTypes.Add(eObjectType.Shield);
+                    break;
+                case eCharacterClass.AlbionRogue:
+                    weaponTypes.Add(eObjectType.SlashingWeapon);
+                    weaponTypes.Add(eObjectType.ThrustWeapon);
+                    break;
+                case eCharacterClass.Disciple:
+                    weaponTypes.Add(eObjectType.Staff);
+                    break;
+                case eCharacterClass.Elementalist:
+                    weaponTypes.Add(eObjectType.Staff);
+                    break;
+                case eCharacterClass.Fighter:
+                    weaponTypes.Add(eObjectType.CrushingWeapon);
+                    weaponTypes.Add(eObjectType.ThrustWeapon);
+                    weaponTypes.Add(eObjectType.SlashingWeapon);
+                    break;
+
             }
 
             return weaponTypes;
@@ -5592,7 +5612,6 @@ namespace DOL.GS
                     weaponTypes.Add(eObjectType.Shield);
                     break;
                 case eCharacterClass.Skald:
-                    //hi Catkain <3
                     weaponTypes.Add(eObjectType.Sword);
                     weaponTypes.Add(eObjectType.Axe);
                     weaponTypes.Add(eObjectType.Hammer);
@@ -5600,6 +5619,23 @@ namespace DOL.GS
                     weaponTypes.Add(eObjectType.Axe);
                     weaponTypes.Add(eObjectType.Hammer);
                     weaponTypes.Add(eObjectType.Shield);
+                    break;
+                case eCharacterClass.Viking:
+                    weaponTypes.Add(eObjectType.Sword);
+                    weaponTypes.Add(eObjectType.Axe);
+                    weaponTypes.Add(eObjectType.Hammer);
+                    weaponTypes.Add(eObjectType.Shield);
+                    break;
+                case eCharacterClass.MidgardRogue:
+                    weaponTypes.Add(eObjectType.Sword);
+                    weaponTypes.Add(eObjectType.Axe);
+                    break;
+                case eCharacterClass.Seer:
+                    weaponTypes.Add(eObjectType.Hammer);
+                    weaponTypes.Add(eObjectType.Shield);
+                    break;
+                default:
+                    //weaponTypes.Add(eObjectType.Staff);
                     break;
             }
             return weaponTypes;
@@ -5915,6 +5951,19 @@ namespace DOL.GS
                     weaponTypes.Add(eObjectType.Instrument);
                     weaponTypes.Add(eObjectType.Instrument);
                     break;
+                case eCharacterClass.Magician:
+                    weaponTypes.Add(eObjectType.Staff);
+                    break;
+                case eCharacterClass.Forester:
+                    weaponTypes.Add(eObjectType.Staff);
+                    break;
+                case eCharacterClass.Naturalist:
+                    weaponTypes.Add(eObjectType.Blunt);
+                    break;
+                case eCharacterClass.Stalker:
+                    weaponTypes.Add(eObjectType.Piercing);
+                    break;
+
             }
             return weaponTypes;
 

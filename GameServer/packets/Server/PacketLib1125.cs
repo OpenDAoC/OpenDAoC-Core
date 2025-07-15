@@ -78,7 +78,6 @@ namespace DOL.GS.PacketHandler
 			{
 				throw new Exception("CharacterOverview requested for unknown realm " + realm);
 			}
-
 			int firstSlot = (byte)realm * 100;
 
 			using (GSTCPPacketOut pak = GSTCPPacketOut.GetForTick(p => p.Init(GetPacketCode(eServerPackets.CharacterOverview))))
@@ -612,7 +611,7 @@ namespace DOL.GS.PacketHandler
 				for (byte page = 0; page < MerchantTradeItems.MAX_PAGES_IN_TRADEWINDOWS; page++)
 				{
 					Dictionary<int, MerchantRow> itemsInPage = tradeItemsList.GetItemsInPage((int)page);
-					if (itemsInPage == null || itemsInPage.Count == 0)
+					if (itemsInPage == null || (itemsInPage.Count == 0 && page > 0))
 					{
 						continue;
 					}

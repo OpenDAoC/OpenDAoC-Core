@@ -404,18 +404,8 @@ namespace Blackthorn.GS
                 SayTo(player, msg);
             }
 
-            // Show filter information
-            bool wearableOnly = _playerFilterStates[player.Name];
-            if (wearableOnly)
-            {
-                player.Out.SendMessage("Showing items you can wear. Say 'view all' to see everything.",
-                    eChatType.CT_Merchant, eChatLoc.CL_ChatWindow);
-            }
-            else
-            {
-                player.Out.SendMessage("Showing all items. Say 'view wearable' to see only items you can wear.",
-                    eChatType.CT_Merchant, eChatLoc.CL_ChatWindow);
-            }
+            player.Out.SendMessage("Showing items you can wear.",
+                eChatType.CT_Merchant, eChatLoc.CL_ChatWindow);
 
             // Show the dynamic merchant list
             ShowDynamicMerchantList(player);
@@ -435,14 +425,7 @@ namespace Blackthorn.GS
             {
                 string lowerText = text.ToLower();
 
-                if (lowerText.Contains("view all"))
-                {
-                    _playerFilterStates[player.Name] = false;
-                    player.Out.SendMessage("Now showing all items.", eChatType.CT_Merchant, eChatLoc.CL_ChatWindow);
-                    ShowDynamicMerchantList(player);
-                    return true;
-                }
-                else if (lowerText.Contains("view wearable"))
+                if (lowerText.Contains("view wearable"))
                 {
                     _playerFilterStates[player.Name] = true;
                     player.Out.SendMessage("Now showing only items you can wear.", eChatType.CT_Merchant, eChatLoc.CL_ChatWindow);
@@ -510,11 +493,7 @@ namespace Blackthorn.GS
             BTPlayer player = source as BTPlayer;
             var playerQuests = GetItemQuestsApplicableForPlayer(player); 
 
-            string givenItemIdnb = item.Id_nb;
-            if (givenItemIdnb.Contains("#"))
-            {
-                givenItemIdnb = givenItemIdnb.Split('#')[0];
-            }
+
             if (playerQuests.Any(a => a.Name == item.Name))
             {
                 ClearChat(player);
@@ -1021,7 +1000,6 @@ namespace Blackthorn.GS
             }
 
             list.Add("Right-click to see what I have available.");
-            list.Add("Say 'view all' to see all items or 'view wearable' to see only items you can wear.");
 
             return list;
         }

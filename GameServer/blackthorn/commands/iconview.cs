@@ -55,7 +55,13 @@ namespace DOL.GS.Commands
             {
                 f.Stop(false);
             }
-            
+            if (args.Length >= 2)
+            {
+                start = start - 80;
+
+                player.Say(args[0]);
+            }
+            //7080 ish, also around 10720
             foreach (eSpellType type in Enum.GetValues(typeof(eSpellType)))
             {
 

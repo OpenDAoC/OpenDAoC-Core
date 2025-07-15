@@ -573,5 +573,9 @@ namespace DOL.GS.API
 
             // this.secondsSinceList = (ulong)DateTime.Now.Subtract(DateTime.UnixEpoch).TotalSeconds;
         }
+
+        public AppInventoryItem(DbItemTemplate template) : this(new DbInventoryItem(template))
+        {
+        }
     }
 }

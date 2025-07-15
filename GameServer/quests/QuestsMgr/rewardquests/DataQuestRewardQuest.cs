@@ -158,7 +158,7 @@ namespace DOL.GS.Quests
        // byte m_numOptionalRewardsChoice = 0; // how many optional rewards a player can choose at end of quest
         protected List<DbItemTemplate> m_optionalRewards = new List<DbItemTemplate>(); // itemtemplates of optional rewards
         protected List<DbItemTemplate> m_optionalRewardChoice = new List<DbItemTemplate>(); // itemtemplates of the chosen optional rewards upon completion
-        protected int[] m_rewardItemsChosen = null; // position of reward item chosen, sent in packet
+
         protected List<DbItemTemplate> m_finalRewards = new List<DbItemTemplate>(); // standard rewards for this quest		
         protected List<string> m_questDependencies = new List<string>(); // quests that needed completion before this quest is offered 
                                  // location info of goal to put red dot on map
@@ -404,9 +404,6 @@ namespace DOL.GS.Quests
                 m_yOffset = new List<int>(baseQuest.m_yOffset);
                 m_zoneID = new List<int>(baseQuest.m_zoneID);
 
-                Console.WriteLine($"m_xOffset {string.Join(',', m_xOffset)}");
-                Console.WriteLine($"m_yOffset {string.Join(',', m_yOffset)}");
-                Console.WriteLine($"m_zoneID {string.Join(',', m_zoneID)}");
 
                 m_sourceTexts = new List<string>(baseQuest.m_sourceTexts);
                 m_targetNames = new List<string>(baseQuest.m_targetNames);
@@ -420,18 +417,13 @@ namespace DOL.GS.Quests
                 m_rewardBPs = new List<long>(baseQuest.m_rewardBPs);
                 m_rewardMoneys = new List<long>(baseQuest.m_rewardMoneys);
                 FinisherInternalIDs = baseQuest.FinisherInternalIDs ?? new List<string>();
+                Category = baseQuest.Category;
 
                 // Copy other properties
                 Zone = baseQuest.Zone;
                 Markers = new List<BTUIMapMarker>(baseQuest.Markers);
                 Givers = new List<GameObject>(baseQuest.Givers);
 
-                // Copy reward items chosen if exists
-                if (baseQuest.m_rewardItemsChosen != null)
-                {
-                    m_rewardItemsChosen = new int[baseQuest.m_rewardItemsChosen.Length];
-                    Array.Copy(baseQuest.m_rewardItemsChosen, m_rewardItemsChosen, baseQuest.m_rewardItemsChosen.Length);
-                }
 
                 // Set current goal
                 var firstUncompleteStep = Goals.OrderBy(A => A.GoalIndex).Where(A => A.Current < A.Target).FirstOrDefault();
@@ -953,15 +945,7 @@ namespace DOL.GS.Quests
         {
             get { return m_optionalRewardChoice; }
         }
-
-        /// <summary>
-        /// Array of each optional reward item choice (0-7)
-        /// </summary>
-        public virtual int[] RewardItemsChosen
-        {
-            get { return m_rewardItemsChosen; }
-        }
-
+         
         /// <summary>
         /// Final text to display to player when quest is finished
         /// </summary>
@@ -1759,7 +1743,6 @@ namespace DOL.GS.Quests
                     }
 
                     m_optionalRewardChoice.Clear();
-                    m_rewardItemsChosen = rewardArgs.ItemsChosen;
 
                     if (ExecuteCustomQuestStep(QuestPlayer, 0, eGoalTypeCheck.RewardsChosen))
                     {
@@ -1793,6 +1776,33 @@ namespace DOL.GS.Quests
             }
         }
 
+        public bool TryFinish(List<string> chosenRewards)
+        {
+            BTPlayer player = QuestPlayer as BTPlayer;
+            m_optionalRewardChoice.Clear();
+            if (OptionalRewards != null && OptionalRewards.Count > 0)
+            {
+                for (int i = 0; i < OptionalRewards.Count; i++)
+                {
+                    if (chosenRewards.Contains(OptionalRewards[i].Id_nb))
+                    {
+                        m_optionalRewardChoice.Add(OptionalRewards[i]);
+                    }
+                }
+            }
+
+            if (m_optionalRewardChoice.Count != chosenRewards.Count)
+            {
+                log.Error($"QuestError - {Name} - Player chose {chosenRewards.Count}, only found {m_optionalRewardChoice.Count}");
+                player.OnQuestsChanged();
+                return false;
+            }
+
+            FinishQuest(null);
+            player.OnQuestsChanged();
+            return true;
+
+        }
         public bool CanFinishQuestAtNPC(GameNPC npc)
         {
             if (CurrentGoal.Triggers != null)
@@ -2016,7 +2026,6 @@ namespace DOL.GS.Quests
             {
                 if (q is DQRewardQ && (q as DQRewardQ).ID == ID)
                 {
-                    Console.WriteLine($"Eww nooooo");
                     (q as DQRewardQ).CharDataQuest.Step = 0;
                     (q as DQRewardQ).CharDataQuest.Count++;
                     addq = false;

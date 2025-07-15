@@ -70,7 +70,7 @@ namespace DOL.GS.PacketHandler
 
 			int firstSlot = (byte)realm * 100;
 
-			var enableRealmSwitcherBit = GameServer.ServerRules.IsAllowedCharsInAllRealms(m_gameClient) ? 1 : 0;
+            var enableRealmSwitcherBit = GameServer.ServerRules.IsAllowedCharsInAllRealms(m_gameClient) ? 1 : 0;
 			using (GSTCPPacketOut pak = GSTCPPacketOut.GetForTick(p => p.Init(GetPacketCode(eServerPackets.CharacterOverview1126))))
 			{
 				pak.WriteIntLowEndian((uint)enableRealmSwitcherBit); // 0x01 & 0x02 are flags
@@ -85,8 +85,9 @@ namespace DOL.GS.PacketHandler
 
 				Dictionary<int, DbCoreCharacter> charsBySlot = new Dictionary<int, DbCoreCharacter>();
 				foreach (DbCoreCharacter c in m_gameClient.Account.Characters)
-				{
-					try
+                {
+                    if (c.AccountSlot == 99) continue;
+                    try
 					{
 						charsBySlot.Add(c.AccountSlot, c);
 					}

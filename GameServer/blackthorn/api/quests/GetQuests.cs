@@ -107,9 +107,17 @@ namespace DOL.GS
             foreach (BTUIQuest quest in btQuests)
             {
                 quest.PlayerHas = true;
-                quest.Category = INTRODUCTION_QUEST_IDs.Contains(quest.ID) ? "Introduction" : "Journal";
+                if (string.IsNullOrEmpty(quest.Category))
+                {
+                    quest.Category = INTRODUCTION_QUEST_IDs.Contains(quest.ID) ? "Introduction" : "Journal";
 
-                quest.Category = quest.Zone;
+                    quest.Category = quest.Zone;
+                }
+                if (string.IsNullOrEmpty(quest.Category))
+                {
+                    quest.Category = "Blackthorn";
+                }
+
             }
             return btQuests;
         }
@@ -304,7 +312,7 @@ namespace DOL.GS
             List<BTUIQuest> availableQuests = BTCache.GetOrUpdate<List<BTUIQuest>>($"AVAILABLE_QUESTSs_{player.Realm}_{player.Level}", () => GetAvailableQuests(player.Realm, player.Level), 60);
            // availableQuests = availableQuests.Where(a => !playerQuestIds.Contains(a.ID) && player.Level <= a.MaxLevel && (int)Math.Abs(a.MaxLevel - player.Level) <= 5).ToList();
             availableQuests = availableQuests.Where(a => !playerQuestIds.Contains(a.ID) && !finishedPlayerQuestIds.Contains(a.ID) && player.Level <= a.MaxLevel && player.Level >= a.MinLevel).ToList();
-
+      
 
             List<BTUIQuest> newQuestsList = btQuests.ToList();
             newQuestsList.AddRange(availableQuests);
@@ -368,6 +376,12 @@ namespace DOL.GS
             IsLocked = quest.IsLocked; 
             ExpReward = quest.ExperiencePercent(playerLevel - 1);
             MoneyReward = quest.RewardMoney;
+            RewardBP = quest.DBDataQuest.RewardBP;
+            RewardRP = quest.DBDataQuest.RewardRP;
+            RewardCLXP = quest.DBDataQuest.RewardCLXP;
+            FinalRewardCount = quest.FinalRewards.Count;
+            OptionalRewardCount = quest.OptionalRewards.Count;
+            NumOptionalRewardsChoice = quest.NumOptionalRewardsChoice;
             FinishType = quest.FinishType;
             IsComplete = quest.GoalsCompleted();
             Position = quest.Position;
@@ -378,6 +392,9 @@ namespace DOL.GS
             Zone = quest.Zone?.Description;
             ZoneId = quest.Zone?.ID ?? 0;
             Category = quest.Category;
+
+            FinalRewards = quest.FinalRewards.Select(template => new AppInventoryItem(template)).ToList();
+            OptionalRewards = quest.OptionalRewards.Select(template => new AppInventoryItem(template)).ToList();
 
             foreach (var goal in quest.Goals)
             {
@@ -470,6 +487,36 @@ namespace DOL.GS
             get;
             set;
         }
+        public long RewardBP
+        {
+            get;
+            set;
+        }
+        public long RewardRP
+        {
+            get;
+            set;
+        }
+        public long RewardCLXP
+        {
+            get;
+            set;
+        }
+        public int FinalRewardCount
+        {
+            get;
+            set;
+        }
+        public int OptionalRewardCount
+        {
+            get;
+            set;
+        }
+        public int NumOptionalRewardsChoice
+        {
+            get;
+            set;
+        }
         public int FinishType
         {
             get;
@@ -506,6 +553,16 @@ namespace DOL.GS
         public ushort ZoneId { get; internal set; }
 
         public List<BTUIMapMarker> Markers
+        {
+            get;
+            set;
+        }
+        public List<AppInventoryItem> FinalRewards
+        {
+            get;
+            set;
+        }
+        public List<AppInventoryItem> OptionalRewards
         {
             get;
             set;

@@ -190,14 +190,10 @@ namespace DOL.GS.Quests
             m_yOffset = sourceGoal.m_yOffset;
             MessageOnAdvance = sourceGoal.MessageOnAdvance;
             InteractInternalIDs = sourceGoal.InteractInternalIDs;
-            Console.WriteLine($"InteractInternalIDs {m_description} {InteractInternalIDs.Count}");
 
             // Copy collections
             Triggers = new List<Trigger>(sourceGoal.Triggers);
             MapMarkers = new List<BTUIMapMarker>(sourceGoal.MapMarkers);
-            Console.WriteLine($"------------ {quest.Name}");
-            Console.WriteLine($"------------ {quest.Name}");
-            Console.WriteLine($"{sourceGoal.Description} has {MapMarkers.Count} mapmarkers");
         }
         
         public void Load()

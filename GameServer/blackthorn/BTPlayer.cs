@@ -242,7 +242,9 @@ namespace DOL.GS
                 regionId = CurrentRegion?.ID,
                 regionName = CurrentRegion.Description,
                 reputation = influenceDtos,
-                thidParticipationEffort = ThidParticipant?.TotalEffort
+                thidParticipationEffort = ThidParticipant?.TotalEffort,
+                thidParticipationNextTick = ThidrankiParticipationService.NextTick,
+                currentGameLoopTime = GameLoop.GameLoopTime
             };
         }
 
