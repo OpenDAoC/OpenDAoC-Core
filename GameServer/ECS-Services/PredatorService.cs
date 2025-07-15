@@ -697,13 +697,13 @@ namespace DOL.GS
             GamePlayer predator = bounty.Predator;
             GamePlayer prey = bounty.Prey;
 
-            // Calculate damage proportions using the same logic as AbstractServerRules
+            // Calculate damage as percentage of target's max HP
             double predatorDamagePercent = prey.XPGainers.TryGetValue(predator, out double predatorDamage)
-                ? predatorDamage / prey.XPGainers.Values.Sum()
+                ? predatorDamage / prey.MaxHealth
                 : 0;
 
             double preyDamagePercent = predator.XPGainers.TryGetValue(prey, out double preyDamage)
-                ? preyDamage / predator.XPGainers.Values.Sum()
+                ? preyDamage / predator.MaxHealth
                 : 0;
 
             string locationMessage = $"{prey.CurrentZone.Description}";
@@ -716,25 +716,27 @@ namespace DOL.GS
                     eChatLoc.CL_SystemWindow);
             }
 
-                        // Award full reward to prey for successful defense (with reputation bonus)
+            // Award full reward to prey for successful defense (with reputation bonus)
             var preyRepMultiplier = GetReputationMultiplier(prey);
             var hunterRepMultiplier = GetReputationMultiplier(predator);
-            var fearBonus = GetFearFactor(predator, prey);
             
-            int preyReward = (int) (bounty.Reward * preyDamagePercent * preyRepMultiplier * fearBonus);
+            // Prey gets full base reward for successful defense, scaled by damage and reputation
+            int preyReward = CalculateRPReward(bounty.Reward, preyDamagePercent, preyRepMultiplier);
             prey.GainRealmPoints(preyReward, false, false);
             prey.Out.SendMessage(
-                $"You receive {preyReward} realm points for defeating your hunter! (Rep bonus: {preyRepMultiplier:F2}x, Fear bonus: {fearBonus:F2}x)", 
+                $"You receive {preyReward} realm points for defeating your hunter! (Rep bonus: {preyRepMultiplier:F2}x)", 
                 eChatType.CT_Important, 
                 eChatLoc.CL_SystemWindow);
                 
-            //Award partial to killer based on damage dealt
-            int predatorReward = (int) (bounty.Reward * predatorDamagePercent * .75 * hunterRepMultiplier);
+            // Predator gets partial reward for their efforts, scaled by damage and reputation
+            int predatorReward = CalculateRPReward(bounty.Reward, predatorDamagePercent, hunterRepMultiplier, 0.5);
             predator.GainRealmPoints(predatorReward, false, false);
             predator.Out.SendMessage(
                 $"Your hunt fails, but you receive {predatorReward} realm points for your efforts! (Rep bonus: {hunterRepMultiplier:F2}x)", 
                 eChatType.CT_Important, 
                 eChatLoc.CL_SystemWindow);
+
+            log.Info($"[PREDATOR] RP Awards - Prey {prey.Name} defeated {predator.Name}: Prey={preyReward} RP (damage={preyDamagePercent:F2}, rep={preyRepMultiplier:F2}), Predator={predatorReward} RP (damage={predatorDamagePercent:F2}, rep={hunterRepMultiplier:F2})");
 
             bounty.KillStreak = 0;
             
@@ -749,13 +751,13 @@ namespace DOL.GS
             GamePlayer predator = bounty.Predator;
             GamePlayer prey = bounty.Prey;
 
-            // Calculate damage proportions using the same logic as AbstractServerRules
+            // Calculate damage as percentage of target's max HP
             double predatorDamagePercent = prey.XPGainers.TryGetValue(predator, out double predatorDamage)
-                ? predatorDamage / prey.XPGainers.Values.Sum() * (1 - (double) predator.Health / predator.MaxHealth)
+                ? predatorDamage / prey.MaxHealth
                 : 0;
 
             double preyDamagePercent = predator.XPGainers.TryGetValue(prey, out double preyDamage)
-                ? preyDamage / predator.XPGainers.Values.Sum() * (1 - (double) prey.Health / prey.MaxHealth)
+                ? preyDamage / predator.MaxHealth
                 : 0;
 
             string locationMessage = $"{prey.CurrentZone.Description}";
@@ -769,23 +771,23 @@ namespace DOL.GS
                     eChatLoc.CL_SystemWindow);
             }
 
-            // Award scaled reward to predator based on damage (with reputation bonus)
+            // Streamlined RP award system - base reward scaled by participation and reputation
             var hunterRepMultiplier = GetReputationMultiplier(predator);
             var preyRepMultiplier = GetReputationMultiplier(prey);
-            var preyFearFactor = GetFearFactor(prey, predator); // Fear factor when prey is experienced
             
-            int predatorReward = (int) (bounty.Reward * predatorDamagePercent * hunterRepMultiplier * preyFearFactor);
+            // Predator gets full base reward for successful hunt, scaled by damage and reputation
+            int predatorReward = CalculateRPReward(bounty.Reward, predatorDamagePercent, hunterRepMultiplier);
             if (predatorReward > 0)
             {
                 predator.GainRealmPoints(predatorReward, false, false);
                 predator.Out.SendMessage(
-                    $"You receive {predatorReward} realm points for slaying your prey! (Rep bonus: {hunterRepMultiplier:F2}x, Prey reputation: {preyFearFactor:F2}x)", 
+                    $"You receive {predatorReward} realm points for slaying your prey! (Rep bonus: {hunterRepMultiplier:F2}x)", 
                     eChatType.CT_Important, 
                     eChatLoc.CL_SystemWindow);
             }
 
-            // Award scaled reward to prey based on their damage to predator
-            int preyReward = (int) (bounty.Reward * preyDamagePercent * .85 * preyRepMultiplier); //max 85% of reward for defense
+            // Prey gets partial reward for defensive efforts, scaled by damage and reputation
+            int preyReward = CalculateRPReward(bounty.Reward, preyDamagePercent, preyRepMultiplier, 0.75);
             if (preyReward > 0)
             {
                 prey.GainRealmPoints(preyReward, false, false);
@@ -795,12 +797,39 @@ namespace DOL.GS
                     eChatLoc.CL_SystemWindow);
             }
 
+            log.Info($"[PREDATOR] RP Awards - Predator {predator.Name} killed {prey.Name}: Predator={predatorReward} RP (damage={predatorDamagePercent:F2}, rep={hunterRepMultiplier:F2}), Prey={preyReward} RP (damage={preyDamagePercent:F2}, rep={preyRepMultiplier:F2})");
+
             bounty.KillStreak++;
             bounty.Prey = null;
             
             // Update reputation system and create death location
             UpdateHunterReputation(predator, prey, true);
             CreateDeathLocation(predator, prey, new Point3D(prey.X, prey.Y, prey.Z), prey.CurrentZone.ID, prey.CurrentRegionID);
+        }
+
+        /// <summary>
+        /// Calculate RP reward based on base reward, damage percentage, reputation multiplier, and optional scaling factor
+        /// </summary>
+        /// <param name="baseReward">Base RP reward amount</param>
+        /// <param name="damagePercent">Percentage of damage dealt (0.0 to 1.0)</param>
+        /// <param name="reputationMultiplier">Reputation bonus multiplier</param>
+        /// <param name="scalingFactor">Optional scaling factor (default 1.0 for full reward)</param>
+        /// <returns>Calculated RP reward</returns>
+        private static int CalculateRPReward(int baseReward, double damagePercent, double reputationMultiplier, double scalingFactor = 1.0)
+        {
+            // Ensure damage percentage is within valid range
+            damagePercent = Math.Max(0.0, Math.Min(1.0, damagePercent));
+            
+            // Calculate reward: Base * Damage * Reputation * Scaling
+            double calculatedReward = baseReward * damagePercent * reputationMultiplier * scalingFactor;
+            
+            // Ensure minimum reward of 1 RP if any damage was dealt
+            if (damagePercent > 0 && calculatedReward < 1)
+            {
+                calculatedReward = 1;
+            }
+            
+            return (int)Math.Round(calculatedReward);
         }
 
         private static void BroadcastPreyMessage(GamePlayer player)
@@ -1332,7 +1361,7 @@ namespace DOL.GS
                 var stageDescription = GetTrackingStageDescription(trackingStage);
 
                 var directionInfo = prey.CurrentZone == predator.CurrentZone ? 
-                    $" ({GetCardinalDirection(predator.GetHeading(prey))})" : "";
+                    $" ({GetCardinalDirection(prey.GetHeading(predator))})" : "";
                 
                 var hunterTitle = GetHunterTitle(predator);
                 var nearbyLocations = GetNearbyDeathLocations(predator, 3000);
