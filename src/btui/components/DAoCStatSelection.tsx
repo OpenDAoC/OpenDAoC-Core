@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import propertyData from './../../data/property_data.json';
-import { setWindowHasFocus } from '../../util';
+import BTInput from './BTInput';
 const availablePropertyies: any[] = propertyData.filter(a => {
     if (a.name >= 98 && a.name <= 114) return false; //catacombs
     if (a.name <= 115) return true;
@@ -38,7 +38,7 @@ export default function DAoCStatSelection({ ref, refType }: Props) {
                 {showSelectStat && (
                     <div className='z-10 overflow-y-scroll h-[200px] w-64 absolute top-[30px] left-0 bg-neutral-800 p-2 border border-neutral-700 rounded-md'>
                         <div className='w-full sticky top-0'>
-                            <input onFocus={() => setWindowHasFocus(true)} onBlur={() => setWindowHasFocus(false)} className='text-white bg-neutral-700' placeholder="Filter" value={filter} onChange={e => setFilter(e.target.value)} />
+                            <BTInput className='text-white bg-neutral-700' placeholder="Filter" value={filter} onChange={e => setFilter(e.target.value)} />
                         </div>
                         {filteredStats.map(b => (<div className="hover:bg-neutral-900 w-full" onClick={() => {
                             refType.current = b.name;
@@ -49,7 +49,7 @@ export default function DAoCStatSelection({ ref, refType }: Props) {
 
             </div>
             <div>
-                <input onFocus={() => setWindowHasFocus(true)} onBlur={() => setWindowHasFocus(false)} type='number' ref={ref} min={0} max={999} onChange={(_) => { }} className={`daocInputSmaller`} />
+                <BTInput type='number' ref={ref} min={0} max={999} onChange={(_) => { }} className={`daocInputSmaller`} />
 
             </div>
         </div>

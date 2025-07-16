@@ -7,7 +7,7 @@ export const getInventoryItems = async () => {
     console.log("GetInventoryItems called", await getBTToken());
 
     const data = await httpGet(`http://${CONFIG.SERVER_IP}:5000/backpackItems`);
-    console.log("invitems", data);
+    console.log("getInventoryItems", data);
     return data;
 }
 

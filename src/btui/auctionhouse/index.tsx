@@ -8,6 +8,7 @@ import SellItemsTab, { formatTimeAgo } from '../components/SellItemsTab';
 import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import SoldItemsTab from '../components/SoldItemsTab';
+import BTInput from '../components/BTInput';
 import DAoCCheckbox from '../components/DAoCCheckbox';
 import { CONFIG } from '../../config';
 import { httpPost } from '../../http/http';
@@ -376,7 +377,7 @@ function AuctionHouse() {
                 <div>
                   <div className='mb-px text-neutral-200'>Name</div>
 
-                  <input onFocus={() => setWindowHasFocus(true)} onBlur={() => setWindowHasFocus(false)} className={`px-2 ${daocInputClasses}`} value={searchFilter.searchTerm} onChange={(e) => setSearchFilter({ ...searchFilter, searchTerm: e.target.value })} />
+                  <BTInput className={`px-2 ${daocInputClasses}`} value={searchFilter.searchTerm} onChange={(e) => setSearchFilter({ ...searchFilter, searchTerm: e.target.value })} />
                 </div>
                 <div>
                   <div className='mb-px text-neutral-200'>Level Range</div>

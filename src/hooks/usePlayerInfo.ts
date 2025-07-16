@@ -14,6 +14,7 @@ export function usePlayerInfo() {
   }, []);
   const refetch = async () => {
     const response = await getPlayerInfo();
+    console.log("usePlayerInfo refetch", response);
     if (response.error) {
       setPlayerInfo(undefined);
     } else {

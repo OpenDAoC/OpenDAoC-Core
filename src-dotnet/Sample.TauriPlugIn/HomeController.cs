@@ -12,11 +12,13 @@ public class HomeController: IHostedService
 {
     AppState state = null;
     IEventPublisher publisher = null;
+    ServiceMediator mediator = null;
 
-    public HomeController(IEventPublisher publisher, AppState state)
+    public HomeController(IEventPublisher publisher, AppState state, ServiceMediator mediator)
     { 
         this.state = state;
         this.publisher = publisher;
+        this.mediator = mediator;
     }
     public string Greet(string name) =>
         $"Hello, {name}! You've been greeted from C#!";
@@ -77,5 +79,12 @@ public class HomeController: IHostedService
     }
     public AppConfig AppConfig() {
         return state.Config;
+    }
+    
+    public void inInput(string isInInput) {
+        Console.WriteLine($"IsInInput called with: {isInInput}");
+        if (mediator?.NewsFeed != null) {
+            //mediator.NewsFeed.IsInInput = isInInput == "true";
+        }
     }
 }

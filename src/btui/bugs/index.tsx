@@ -11,6 +11,7 @@ import DAoCButton from '../components/DAoCButton';
 import { DBBug, TicketCategory, findRelatedBugs, reportBug, getBugsByClassId, getAllBugs, getUserBugs } from '../api/bugs';
 import { toast, ToastContainer } from 'react-toastify';
 import BugDetails from '../components/BugDetails';
+import BTInput from '../components/BTInput';
 
 function Bugs() {
   // State for the bug creation form
@@ -369,7 +370,7 @@ function Bugs() {
                       <div className="bg-neutral-900/30 p-4 rounded-md border border-neutral-700">
                         <h3 className="text-lg font-bold text-amber-100 mb-3">Search Bug Reports</h3>
                         <div className="flex mb-4">
-                          <input
+                          <BTInput
                             type="text"
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}

@@ -6,7 +6,7 @@ import DAoCButton from '../components/DAoCButton';
 
 import 'react-toastify/dist/ReactToastify.css';
 import { useInterval } from '../../hooks/useInterval';
-import { buyIngredients, craftItem, getInventoryItems } from '../api/inventory';
+import { buyIngredients, craftItem } from '../api/inventory';
 import { changeCraftSkill, PlayerInfo } from '../api/player';
 import ItemTooltip from '../components/ItemTooltip';
 import Tooltip from 'rc-tooltip';
@@ -135,19 +135,19 @@ useEffect(() => {
   const parentCraftCategories = useMemo(() => {
 
     if (!playerInfo) {
-      console.log("No player info yet");
+      console.log("parentCraftCategories - No player info yet");
       return [];
     }
     if (!inventoryItems) {
-      console.log("No inventory items yet");
+      console.log("parentCraftCategories - No inventory items yet");
       return [];
     }
     if (!craftRecipes) {
-      console.log("No craft recipes yet");
+      console.log("parentCraftCategories - No craft recipes yet");
       return [];
     }
 
-    console.log("updatnig craftdata");
+    console.log("parentCraftCategories - updating");
 
 
     /*
@@ -348,12 +348,14 @@ useEffect(() => {
     const { error } = await buyIngredients(selectedRecipe?.ingredients.map((a: any) => ({ id_nb: a.id_nb, count: (a.needed - a.currentCount) })));
     if (error) {
       console.log("error", error);
+      console.log("getInventoryItems onBuyIngredients Error");
       refetchInventory();
       // error(error);
       setBuyError(error);
       return;
     }
     setBuyError("");
+    console.log("getInventoryItems onBuyIngredients");
     refetchInventory();
   }
   const onClickCraft = async () => {
@@ -363,7 +365,7 @@ useEffect(() => {
       setPercentage(0)
     } else {
       await craftItem(selectedItem.id_nb, chosenCraftSkill, countToCraft)
-      getInventoryItems();
+      //getInventoryItems();
     }
   }
   const getCraftItemClassName = (item: any) => {
@@ -439,15 +441,15 @@ useEffect(() => {
     setSearchItemsToShow(toShow);
   }
 
-  if (!playerInfo) return (<></>)
-  if (parentCraftCategories?.length === 0) return (<></>)
+  if (!playerInfo) return (<div></div>)
+  if (parentCraftCategories?.length === 0) return (<div></div>)
 
 
   const totalIngredientsPrice = selectedRecipe?.ingredients.filter(a => a.needed > a.currentCount).reduce((acc, a) => acc + (a.info?.price || 0) * (a.needed - a.currentCount), 0);
 
 
   return (
-    <div className='w-full'>
+    <div className='w-full' id={chosenCraftSkill.toString() ?? 'nocraftmm'}>
       {chosenCraftSkill == eCraftingSkill.BasicCrafting && (
 
         <div className='w-full h-full  flex flex-col'>
@@ -572,8 +574,8 @@ useEffect(() => {
                 </Menu>
 
                 <div className="ml-2 bg-neutral-900 relative w-[100px] h-6 rounded-md overflow-hidden">
-                  <div className='absolute inset-0 text-sm mt-px'>{playerInfo?.craftSkillValue}/1100</div>
-                  <div className="absolute inset-0 redbar h-6" style={{ width: (playerInfo?.craftSkillValue / 1100) * 100 + '%' }}></div>
+                  <div className='absolute inset-0 text-sm mt-px'>{getCraftSkill()}/1100</div>
+                  <div className="absolute inset-0 redbar h-6" style={{ width: (getCraftSkill() / 1100) * 100 + '%' }}></div>
                 </div>
               </div>
 
@@ -654,7 +656,7 @@ useEffect(() => {
                     <div className='text-left my-2 text-sm'>Ingredients:</div>
                     <DAoCGold price={totalIngredientsPrice || 0} />
                   </div>
-                  <div className='flex flex-col gap-2  overflow-y-auto grid grid-cols-2 mb-[64px]'>
+                  <div className='ag-red-500 flex flex-col items-start justify-start gap-2  overflow-y-auto grid grid-cols-2 h-[175px]'>
                     {selectedRecipe?.ingredients.map((ingredient) => (
                       <div className={`${getIngredientClassName(ingredient)} flex justify-start items-center  rounded-md`}>
 
@@ -680,7 +682,7 @@ useEffect(() => {
               )}
             </div>
           </div>
-          <div className="mt-auto flex justify-end items-center  w-full py-2 h-[45px] relative">
+          <div className="mt-auto flex justify-end items-center  w-full h-[35px] relative abg-blue-500">
 
             {buyError && (
               <div onClick={() => setBuyError("")} className='absolute w-[300px] left-[80px] top-[-55px] text-sm rounded-md bg-neutral-800 border border-neutral-600 px-4 py-2'>

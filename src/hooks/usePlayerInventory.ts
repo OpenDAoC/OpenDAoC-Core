@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { InventoryItem } from '../btui/auctionhouse';
 import { getInventoryItems } from '../btui/api/inventory';
 import { MessageType } from '../websockets/MessageType';
-import { listen } from '@tauri-apps/api/event';
+import { listen } from '@tauri-apps/api/event'; 
 import { errorReportingService } from '../services/errorReportingService';
 
 let cachedInventory: InventoryItem[] = [];
@@ -12,6 +12,7 @@ export function usePlayerInventory() {
   const [error, setError] = useState<string>("");
 
   useEffect(() => {
+    console.log("getInventoryItems useEffect");
     refetch();
 
     // Set up listener for websocket messages
@@ -28,7 +29,7 @@ export function usePlayerInventory() {
 
   const refetch = async () => {
     const { items, error } = await getInventoryItems();
-    console.log("woop item list", items);
+    console.log("getInventoryItems refetch", items);
     setItems(items);
     setError(error || "");
     cachedInventory = items;

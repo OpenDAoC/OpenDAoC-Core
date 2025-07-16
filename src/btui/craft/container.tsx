@@ -50,11 +50,7 @@ function CraftContainer() {
 
 
   const onWebsocketMessage = (message: any) => {
-    if (message.payload.Type === MessageType.UpdateInventory) {
-      console.log("Getting inventory!");
-      refetchInventory();
-      refetchPlayerInfo();
-    } else if (message.payload.Type == MessageType.ClientState) {
+    if (message.payload.Type == MessageType.ClientState) {
       //close the window when client state changes
       getCurrentWindow().close();
     }

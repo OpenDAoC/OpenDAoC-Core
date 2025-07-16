@@ -19,7 +19,8 @@ public class NewsFeed : IHostedService
         this._mediator.NewsFeed = this;
     }
     static ForegroundWindowListener listener = null;
-    public nint daocHwnd = 0;   
+    public nint daocHwnd = 0;
+    public bool IsInInput { get; set; } = false;   
     public async Task StartAsync(CancellationToken cancellationToken)
     {
         Console.WriteLine($"News feed started 22");
@@ -46,6 +47,16 @@ public class NewsFeed : IHostedService
             string windowTitle = NativeMethods.GetWindowTitle(hwnd);
             if (string.IsNullOrEmpty(windowTitle) || windowTitle == "Task Switching") {
                 return;
+            }
+            
+            // Check if an input control is currently focused in the foreground window
+            bool isInputFocused = NativeMethods.IsInputControlFocused(hwnd);
+            
+            // Update the IsInInput property based on the detected focus state
+            if (isInputFocused != IsInInput)
+            {
+                IsInInput = isInputFocused;
+                Console.WriteLine($"Input focus changed to: {IsInInput}");
             }
             
             bool isDAoCActive = !string.IsNullOrEmpty(windowTitle) && (windowTitle == "Dark Age of Camelot © 2001-2021 Electronic Arts Inc. All Rights Reserved." || windowTitle.StartsWith("BTUI -"));
@@ -75,10 +86,16 @@ public class NewsFeed : IHostedService
             }
             if (!string.IsNullOrEmpty(windowTitle) && windowTitle.StartsWith("BTUI") && daocHwnd != 0)
             {
-                // Bring the DaoC window to the foreground
-                Console.WriteLine($"Bringing DaoC to the foreground");
-                NativeMethods.SetForegroundWindow(daocHwnd);
-                // SetForegroundWindow(hwnd);
+                // Only bring the DaoC window to the foreground if not in input
+                if (!IsInInput)
+                {
+                    Console.WriteLine($"Bringing DaoC to the foreground");
+                    NativeMethods.SetForegroundWindow(daocHwnd);
+                }
+                else
+                {
+                    Console.WriteLine($"Not bringing DaoC to the foreground because user is in input (detected: {(isInputFocused ? "API" : "property")})");
+                }
             } 
             switch (windowTitle)
             {
@@ -89,7 +106,7 @@ public class NewsFeed : IHostedService
                     break;
             }
             
-            Console.WriteLine($"{DateTime.UtcNow} Foreground window changed to: {windowTitle} (HWND: {hwnd})");
+            Console.WriteLine($"{DateTime.UtcNow} Foreground window changed to: {windowTitle} (HWND: {hwnd}) - Input focused: {isInputFocused}");
         };
  
 

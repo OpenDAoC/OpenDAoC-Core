@@ -82,8 +82,6 @@ public class CharSelectManager
         Console.WriteLine("Injecting CharSelect");
         var movZeroInstruction = CreateMovInstruction(0); // mov [ebp-14], 0
         var movEsiInstruction = CreateMovFromEsiInstruction();
-        bool success1 = ModifyInstruction("1B2BA7", movZeroInstruction, "Setting race to 0"); //REMOVE THIS, kobold sm
-
         bool success2 = ModifyInstruction("1B2612", movZeroInstruction, "Setting race to 0"); //thane frostalf
         bool success3 = ModifyInstruction("1B2638", movZeroInstruction, "Setting race to 0"); //thane valkyn
 
