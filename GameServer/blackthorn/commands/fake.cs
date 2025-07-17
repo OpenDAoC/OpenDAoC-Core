@@ -1,5 +1,7 @@
 ﻿
+using Blackthorn.GS;
 using Discord;
+using DOL.AI;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
@@ -18,7 +20,6 @@ using System.Linq;
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
-using Blackthorn.GS;
 
 namespace DOL.GS.Commands
 {
@@ -92,15 +93,26 @@ namespace DOL.GS.Commands
             { eCharacterClass.Armsman, eRealm.Albion },
             { eCharacterClass.Infiltrator, eRealm.Albion },
             { eCharacterClass.Wizard, eRealm.Albion },
+            { eCharacterClass.Cabalist, eRealm.Albion },
+            { eCharacterClass.Sorcerer, eRealm.Albion },
+            { eCharacterClass.Scout, eRealm.Albion },
 
             { eCharacterClass.Warrior, eRealm.Midgard },
             { eCharacterClass.Shadowblade, eRealm.Midgard },
             { eCharacterClass.Runemaster, eRealm.Midgard },
+            { eCharacterClass.Spiritmaster, eRealm.Midgard },
+            { eCharacterClass.Berserker, eRealm.Midgard },
+            { eCharacterClass.Hunter, eRealm.Midgard },
+            { eCharacterClass.Healer, eRealm.Midgard },
+            { eCharacterClass.Shaman, eRealm.Midgard },
 
 
             { eCharacterClass.Hero, eRealm.Hibernia },
             { eCharacterClass.Nightshade, eRealm.Hibernia },
             { eCharacterClass.Enchanter, eRealm.Hibernia },
+            { eCharacterClass.Druid, eRealm.Hibernia },
+            { eCharacterClass.Warden, eRealm.Hibernia },
+            { eCharacterClass.Ranger, eRealm.Hibernia },
 
         };
         public FakePlayer(GameClient client, DbCoreCharacter dbChar) : base(client, dbChar)
@@ -110,14 +122,71 @@ namespace DOL.GS.Commands
         public override void SaveIntoDatabase()
         { 
         }
+        public override bool AddToWorld()
+        {
+            if  (base.AddToWorld())
+            {
+
+                foreach (var tuple in this.GetAllUsableListSpells(true))
+                {
+                    foreach (var aa in tuple.Item2)
+                    {
+                        if (aa is Spell spell)
+                        {
+                            if ((spell.Target == eSpellTarget.SELF || spell.Target == eSpellTarget.REALM) && spell.Duration > 300)
+                            {
+                                SpellQueue.Add(new Tuple<Spell, SpellLine>(spell, tuple.Item1));
+                            } 
+                        }
+                    }
+                }
+                foreach (var tuple in this.GetAllUsableSkills(true))
+                {
+                    if (tuple.Item1 is Spell spell)
+                    {
+                        if ((spell.Target == eSpellTarget.SELF || spell.Target == eSpellTarget.REALM) && spell.Duration > 300)
+                        {
+                            SpellQueue.Add(new Tuple<Spell, SpellLine>(spell, tuple.Item2 as SpellLine));
+                        }
+                    }
+
+                }
+               // Console.WriteLine($"SpellQueue has {SpellQueue.Count} for {CharacterClass.Name} class at level {Level}");
+                return true;
+            }
+            return false;
+        }
 
         static Dictionary<eRealm, string> RANDOM_NAMES = new();
         public override void Die(GameObject killer)
         {
             this.TempProperties.SetProperty("DEAD_TIME", GameLoop.GameLoopTime);
             base.Die(killer);
+            this.UpdateFake();
         }
 
+        public List<Tuple<Spell, SpellLine>> SpellQueue = new List<Tuple<Spell, SpellLine>>();
+        public void UpdateFake()
+        {
+            this.Mana = this.MaxMana;
+            if (Health == 0)
+            {
+                StateFlags |= DOL.GS.PacketHandler.Client.v168.PlayerPositionUpdateHandler.StateFlags.DEAD;
+            }
+            else
+            {
+                StateFlags &= ~DOL.GS.PacketHandler.Client.v168.PlayerPositionUpdateHandler.StateFlags.DEAD;
+            }
+
+            if (SpellQueue.Count > 0)
+            {
+                var tuple = SpellQueue[0];
+                this.castingComponent.RequestStartCastSpell(tuple.Item1, tuple.Item2, null, this);
+                SpellQueue.RemoveAt(0);
+            }
+
+            OnPositionUpdateFromPacket();
+        }
          
         public static void Create(GameLiving living)
         {
@@ -141,6 +210,7 @@ namespace DOL.GS.Commands
             Console.WriteLine(character.Name);
             FakeClient fakeClient = new FakeClient();
             SessionId sessionId = GameServer.Instance.GetNewSessionId();
+            fakeClient.Version = GameClient.eClientVersion.Version1127;
             fakeClient.ClientType = GameClient.eClientType.LabyrinthOfTheMinotaur;
             fakeClient.Account = account;
             fakeClient.Out = new DummyPacketLib();
@@ -179,13 +249,15 @@ namespace DOL.GS.Commands
             player.Endurance = player.MaxEndurance;
 
             player.LoadFromDatabase(character);
-        //    ClientService.OnClientConnect(fakeClient);
+            //    ClientService.OnClientConnect(fakeClient);
 
+
+            var options = classXRealm.Where(A => A.Value == living.Realm).ToList();
+            options.Shuffle();
+            var clss = options.FirstOrDefault();
+            player.ChangeClass(clss.Key);
 
             ClientService.FakeClientsToAddToWorld.Add(fakeClient);
-
-            var clss = classXRealm.Where(A => A.Value == living.Realm).FirstOrDefault();
-            player.ChangeClass(clss.Key);
 
           
             /*

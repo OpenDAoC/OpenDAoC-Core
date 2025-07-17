@@ -1,13 +1,15 @@
-﻿using System;
+﻿using DOL.Database;
+using DOL.GS.API;
+using DOL.GS.Commands;
+using DOL.GS.Housing;
+using DOL.GS.ServerProperties;
+using ECS.Debug;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
-using DOL.Database;
-using DOL.GS.Housing;
-using DOL.GS.ServerProperties;
-using ECS.Debug;
 
 namespace DOL.GS
 {
@@ -62,7 +64,10 @@ namespace DOL.GS
                            // client.Player.LastPositionUpdatePoint = new(client.Player.X, client.Player.Y, client.Player.Z);
                             client.Player.LastPositionUpdateZone = client.Player.CurrentZone;
                             client.Player.LastPositionUpdatePacketReceivedTime = GameLoop.GameLoopTime;
-                            FakePlayerService.FakePlayers.Add(client.Player);
+                            client.Player.Health = client.Player.MaxHealth;
+                            client.Player.Mana = client.Player.MaxMana;
+                            client.Player.Endurance = client.Player.MaxEndurance;
+                            FakePlayerService.FakePlayers.Add(client.Player as FakePlayer);
                             log.Info($"Spawned fake client");
                             FakeClientsToAddToWorld.Remove(client);
                         }

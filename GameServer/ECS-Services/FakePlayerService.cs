@@ -23,7 +23,7 @@ namespace DOL.GS
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         private const string SERVICE_NAME = nameof(FakePlayerService);
 
-        public static List<GamePlayer> FakePlayers = new();
+        public static List<FakePlayer> FakePlayers = new();
 
         private static long lastTick = 0;
         private const long TICK_INTERVAL = 1000; // 1s
@@ -40,14 +40,27 @@ namespace DOL.GS
                     
                     GameLoopService.PostBeforeTick(static fakePlayer =>
                     {
-                        if (fakePlayer.IsAlive)
+                        if (!fakePlayer.IsAlive)
                         {
-                            fakePlayer.OnPositionUpdateFromPacket();
-                        } 
+                            long deathTime = fakePlayer.TempProperties.GetProperty<long>("DEAD_TIME");
+                            if (GameLoop.GameLoopTime - deathTime > 10000)
+                            {
+
+                                fakePlayer.Health = fakePlayer.MaxHealth;
+                                fakePlayer.Mana = fakePlayer.MaxMana;
+                                fakePlayer.Endurance = fakePlayer.MaxEndurance;
+                                fakePlayer.UpdateFake();
+                                fakePlayer.StopReleaseTimer();
+                                fakePlayer.Notify(GamePlayerEvent.Revive, fakePlayer);
+                            }
+                        }
+
+                        fakePlayer.UpdateFake();
+                      //  fakePlayer.OnHeadingPacketReceived();
                         return;
                        // GamePlayer fakePlayer = state;
                         fakePlayer.LastPositionUpdatePacketReceivedTime = GameLoop.GameLoopTime;
-                        fakePlayer.LastPositionUpdateZone = fakePlayer.CurrentZone;
+                        fakePlayer.LastPositionUpdateZone = fakePlayer.CurrentZone; 
 
                         if (fakePlayer.ObjectState == GameObject.eObjectState.Inactive)
                         {
