@@ -135,7 +135,7 @@ namespace DOL.GS
             }
         }
 
-        public bool IsPlaying => _clientState is eClientState.Playing or eClientState.Linkdead;
+        public bool IsPlaying => ClientState is eClientState.Playing or eClientState.Linkdead;
         public ushort SessionID => SessionId.Value;
         public ServiceObjectId ServiceObjectId { get; set; } = new(ServiceObjectType.Client);
         public bool HasSeenPatchNotes { get; set; }

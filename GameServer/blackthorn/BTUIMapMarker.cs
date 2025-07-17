@@ -45,6 +45,11 @@ namespace Blackthorn.GS
             get;
             set;
         }
+        public string objectId
+        {
+            get;
+            set;
+        }
         public object metadata
         {
             get;

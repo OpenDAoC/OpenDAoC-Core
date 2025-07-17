@@ -5,6 +5,7 @@ using System.Text;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
+using DOL.GS.Commands;
 using DOL.GS.Effects;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
@@ -449,6 +450,13 @@ namespace DOL.GS.Spells
 				if (npcOwner != Target)
 					npcOwner.TurnTo(Target);
 			}
+			if (Caster is FakePlayer fakePlayer)
+			{
+				HasLos = true;
+
+            //    if (fakePlayer != Target)
+                   // ..//.TurnTo(Target);
+            }
 
 			if (m_spell.IsPulsing && m_spell.Frequency > 0)
 			{
@@ -2597,6 +2605,14 @@ namespace DOL.GS.Spells
 			{
 				GamePlayer playerOwner = npcCasterBrain.GetPlayerOwner();
 				playerOwner?.MessageToSelf(message, type);
+			}
+
+			if (Caster is FakePlayer fp)
+			{
+				foreach (GamePlayer p in fp.GetPlayersInRadius(500))
+				{
+					p.Out.SendMessage($"{fp.Name} has a message for you: {message}", type, eChatLoc.CL_ChatWindow);
+				}
 			}
 		}
 

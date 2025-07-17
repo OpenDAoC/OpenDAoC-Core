@@ -30,6 +30,10 @@ namespace DOL.Network
             Configuration = config ?? throw new ArgumentNullException(nameof(config));
         }
 
+        public SessionId GetNewSessionId()
+        {
+            return new(_sessionIdAllocator);
+        }
         public virtual bool Start()
         {
             if (!InitializeListenSocket())

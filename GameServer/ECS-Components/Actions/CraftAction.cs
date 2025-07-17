@@ -95,11 +95,9 @@ namespace DOL.GS
                 {
                     _owner.Out.SendMessage(LanguageMgr.GetTranslation(_owner.Client.Account.Language, "AbstractCraftingSkill.MakeItem.NotAllMaterials"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
-                    if (_owner.Client.Account.PrivLevel == 1)
-                    {
                         CleanupCraftAction();
                         return;
-                    }
+                    
                 }
 
                 _owner.TempProperties.SetProperty(CRAFT_QUEUE_REMAINING_PROPERTY, --remainingToCraft);

@@ -583,9 +583,10 @@ namespace DOL.GS
 
             }*/
 
-            if (enemy is GameNPC)
+            if (enemy is GameNPC npc)
             {
                 this.OnDoAction(EPlayerAction.KillMob, new EnemyKilledEventArgs(enemy));
+                QualityAssessmentService.HandleMobKill(this, npc);
             }
             base.EnemyKilled(enemy);
         }

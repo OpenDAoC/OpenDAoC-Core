@@ -636,6 +636,7 @@ namespace DOL.GS.Quests
                                 y = npc.Y - (npc.CurrentZone.YOffset),
                                 z = npc.Z,
                                 zoneId = npc.CurrentZone.ID,
+                                objectId = npc.InternalID
                             }).ToList();
                             BTCache.Set(cacheKey, () => npcMarkers, 600);
                             cachedMarkers = npcMarkers;

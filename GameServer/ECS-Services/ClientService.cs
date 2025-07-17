@@ -41,7 +41,7 @@ namespace DOL.GS
                 _lock.EnterWriteLock();
                 _clients = ServiceObjectStore.UpdateAndGetAll<GameClient>(ServiceObjectType.Client, out _lastValidIndex);
 
-                /*
+                
                 if (FakeClientsToAddToWorld.Count > 0)
                 {
                     if (GameServer.Instance.ServerStatus != EGameServerStatus.GSS_Open)
@@ -56,14 +56,10 @@ namespace DOL.GS
                             {
                                 log.Error($"FakeClient player is null, skipping");
                                 continue;
-                            }
-                            if (!client.EntityManagerId.IsSet)
-                            {
-                                log.Error($"FakeClient does not have a sessionId yet");
-                                continue;
-                            }
-                            client.Player.AddToWorld();
-                            client.Player.LastPositionUpdatePoint = new(client.Player.X, client.Player.Y, client.Player.Z);
+                            } 
+                            bool added = client.Player.AddToWorld();
+                            log.Info($"Fake client added? {added}");
+                           // client.Player.LastPositionUpdatePoint = new(client.Player.X, client.Player.Y, client.Player.Z);
                             client.Player.LastPositionUpdateZone = client.Player.CurrentZone;
                             client.Player.LastPositionUpdatePacketReceivedTime = GameLoop.GameLoopTime;
                             FakePlayerService.FakePlayers.Add(client.Player);
@@ -71,7 +67,7 @@ namespace DOL.GS
                             FakeClientsToAddToWorld.Remove(client);
                         }
                     }
-                }*/
+                }
             }
 
             GameLoop.ExecuteWork(_lastValidIndex + 1, BeginTickInternal);
@@ -186,6 +182,11 @@ namespace DOL.GS
 
         private static void Send(GameClient client)
         {
+            if (client.PacketProcessor == null)
+            {
+                //bots don't have a packetprocessor
+                return;
+            }
             long startTick = GameLoop.GetRealTime();
             client.PacketProcessor.SendPendingPackets();
             long stopTick = GameLoop.GetRealTime();
@@ -204,7 +205,7 @@ namespace DOL.GS
                             $"(Client: {client})" +
                             $"(Existing Client: {registeredClient})");
             }
-
+            Console.WriteLine($"Setting client.SessionId.Value at {client.SessionId.Value}");
             // Let's just overwrite the existing client. Most likely `OnClientDisconnect` was not called for some reason.
             _clientsBySessionId[client.SessionId.Value] = client;
 
