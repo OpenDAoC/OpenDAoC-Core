@@ -128,7 +128,7 @@ namespace DOL.GS.Commands
             {
                 
             };
-            //character.Name = "Polemo";
+            character.Name = living.Name;
             character.Xpos = living.X;
             character.Ypos = living.Y;
             character.Zpos = living.Z;
@@ -629,7 +629,7 @@ namespace DOL.GS.Commands
         {
             foreach (GamePlayer player in this.Body.GetPlayersInRadius(500))
             { 
-                if (player is FakePlayer fake && this.Body is FakePlayerGuardian guardian && guardian.LinkedPlayer?.Name == player.Name && guardian.LinkedPlayer.Health < guardian.LinkedPlayer.MaxHealth)
+                if (player is FakePlayer fake && this.Body is FakePlayerGuardian guardian && guardian.LinkedPlayer?.Name == player.Name && guardian.LinkedPlayer?.Health < guardian.LinkedPlayer.MaxHealth)
                 { 
                     this.Body.TargetObject = fake;
 
