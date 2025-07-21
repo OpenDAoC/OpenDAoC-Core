@@ -20,6 +20,7 @@ namespace Blackthorn.GS
         private static readonly Type[] QuestGeneratorTypes = new Type[]
         {
              typeof(QuestGen_KillMobs),
+             typeof(QuestGen_PlayerBasedKill),
             //typeof(QuestGen_LootItemAndDeliver),
         //    typeof(QuestGen_CraftedItemsMerchantTask),
             //typeof(QuestGen_ExploreArea),
@@ -38,9 +39,23 @@ namespace Blackthorn.GS
             }*/
             return new Type[]
             {
-                typeof(QuestGen_KillMobs)
+                typeof(QuestGen_KillMobs),
+                typeof(QuestGen_PlayerBasedKill)
             };
 
+        }
+
+        /// <summary>
+        /// Valid quest generators for player-specific quest generation
+        /// </summary>
+        public static Type[] ValidQuestGeneratorsForPlayer(GamePlayer player)
+        {
+            // For now, only support kill mob quests for players
+            // This can be expanded in the future to include class-specific quest types
+            return new Type[]
+            {
+                typeof(QuestGen_PlayerBasedKill)
+            };
         }
 
         /// <summary>
@@ -105,6 +120,95 @@ namespace Blackthorn.GS
             catch (Exception ex)
             {
                 log.Error($"Error generating quest with {selectedGenerator.GetQuestTypeName()}: {ex.Message}"); 
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// Generate a personalized quest for a specific player
+        /// </summary>
+        public static async Task<DBRewardQuest> GeneratePlayerQuest(GamePlayer player, List<DbMob> potentialStepEnemies, DbMob questGiver, QuestDifficulty difficulty = QuestDifficulty.Medium)
+        {
+            if (player == null)
+            {
+                log.Error("Cannot generate quest for null player");
+                return null;
+            }
+
+            // Create level range based on player level
+            int minLevel = Math.Max(1, player.Level - 2);
+            int maxLevel = Math.Min(50, player.Level + 2);
+            var levelRange = new LevelRange(minLevel, maxLevel);
+
+            List<DBRewardQuestStep> allDbSteps = new List<DBRewardQuestStep>();
+            
+            // Create instances of player-specific quest generators with their weights
+            var questGenerators = new List<(QuestGenBase generator, int weight)>();
+            var validTypes = ValidQuestGeneratorsForPlayer(player);
+            
+            foreach (var generatorType in QuestGeneratorTypes.Where(a => validTypes.Contains(a)))
+            {
+                try
+                {
+                    QuestGenBase generator = null;
+                    
+                    // Handle special constructor for player-based generators
+                    if (generatorType == typeof(QuestGen_PlayerBasedKill))
+                    {
+                        generator = new QuestGen_PlayerBasedKill(levelRange, allDbSteps, player, difficulty);
+                    }
+                    else
+                    {
+                        generator = (QuestGenBase)Activator.CreateInstance(generatorType, levelRange, allDbSteps);
+                    }
+                    
+                    generator.Region = player.CurrentRegion;
+                    generator.LevelRange = levelRange;
+
+                    int weight = generator.GetProbabilityWeight();
+                    if (weight == 0)
+                    {
+                        continue;
+                    }
+                    questGenerators.Add((generator, weight));
+                    
+                    QuestGen.Debug($"Added player quest generator: {generator.GetQuestTypeName()} with weight {weight}");
+                }
+                catch (Exception ex)
+                {
+                    log.Error($"Failed to create player quest generator of type {generatorType.Name}: {ex.Message}");
+                }
+            }
+            
+            if (questGenerators.Count == 0)
+            {
+                QuestGen.Error($"No player quest generators available for {player.Name}");
+                return null;
+            }
+            
+            // Select a quest generator using weighted random selection
+            var selectedGenerator = SelectWeightedRandom(questGenerators);
+            if (selectedGenerator == null)
+            {
+                QuestGen.Error("Failed to select a player quest generator");
+                return null;
+            }
+            
+            QuestGen.Debug($"Selected player quest generator: {selectedGenerator.GetQuestTypeName()}");
+            
+            try
+            {
+                var quest = await selectedGenerator.Generate(potentialStepEnemies, questGiver);
+                if (quest != null)
+                {
+                    QuestGen.Debug($"Successfully generated player quest: {quest.Name} for {player.Name} using {selectedGenerator.GetQuestTypeName()}");
+                } 
+                
+                return quest;
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Error generating player quest with {selectedGenerator.GetQuestTypeName()}: {ex.Message}"); 
             }
             return null;
         }
