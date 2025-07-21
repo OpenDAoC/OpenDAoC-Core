@@ -114,6 +114,76 @@ namespace DOL.GS
 		#region Buy / Sell / Apparaise
 
 		/// <summary>
+		/// Tracks when an item is purchased in a town for quality assessment eligibility (static method)
+		/// </summary>
+		/// <param name="player">The player who purchased the item</param>
+		/// <param name="item">The item that was purchased</param>
+		private static void TrackStaticTownPurchase(GamePlayer player, DbInventoryItem item)
+		{
+			// Check if the player is in a town (since we don't have merchant reference)
+			var townController = DynamicQuestGenService.FindTownInfluenceController(
+				player.CurrentRegionID, player.X, player.Y, player.Z);
+			
+			if (townController != null && !string.IsNullOrEmpty(item.Id_nb))
+			{
+				// Create or update DbItemData record to track town purchase
+				var itemData = GameServer.Database.FindObjectByKey<DbItemData>(item.Id_nb);
+				if (itemData == null)
+				{
+					itemData = new DbItemData
+					{
+						Id_nb = item.Id_nb,
+						BoughtInTown = townController.Name,
+						CraftedBy = string.Empty,
+						EnhancedBy = string.Empty,
+						IsCrafted = false
+					};
+					GameServer.Database.AddObject(itemData);
+				}
+				else
+				{
+					itemData.BoughtInTown = townController.Name;
+					GameServer.Database.SaveObject(itemData);
+				}
+			}
+		}
+
+		/// <summary>
+		/// Tracks when an item is purchased in a town for quality assessment eligibility
+		/// </summary>
+		/// <param name="player">The player who purchased the item</param>
+		/// <param name="item">The item that was purchased</param>
+		private void TrackTownPurchase(GamePlayer player, DbInventoryItem item)
+		{
+			// Check if the merchant is in a town
+			var townController = DynamicQuestGenService.FindTownInfluenceController(
+				this.CurrentRegionID, this.X, this.Y, this.Z);
+			
+			if (townController != null && !string.IsNullOrEmpty(item.Id_nb))
+			{
+				// Create or update DbItemData record to track town purchase
+				var itemData = GameServer.Database.FindObjectByKey<DbItemData>(item.Id_nb);
+				if (itemData == null)
+				{
+					itemData = new DbItemData
+					{
+						Id_nb = item.Id_nb,
+						BoughtInTown = townController.Name,
+						CraftedBy = string.Empty,
+						EnhancedBy = string.Empty,
+						IsCrafted = false
+					};
+					GameServer.Database.AddObject(itemData);
+				}
+				else
+				{
+					itemData.BoughtInTown = townController.Name;
+					GameServer.Database.SaveObject(itemData);
+				}
+			}
+		}
+
+		/// <summary>
 		/// Called when a player buys an item
 		/// </summary>
 		/// <param name="player">The player making the purchase</param>
@@ -159,6 +229,10 @@ namespace DOL.GS
 					player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameMerchant.OnPlayerBuy.NotInventorySpace"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 					return;
 				}
+				
+				// Track item purchase in town for quality assessment system
+				TrackTownPurchase(player, item);
+				
 				InventoryLogging.LogInventoryAction(this, player, eInventoryActionType.Merchant, template, amountToBuy);
 				//Generate the buy message
 				string message;
@@ -218,6 +292,10 @@ namespace DOL.GS
 					player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameMerchant.OnPlayerBuy.NotInventorySpace"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     return false;
 				}
+				
+				// Track item purchase in town for quality assessment system
+				TrackTownPurchase(player, item);
+				
 				InventoryLogging.LogInventoryAction(this, player, eInventoryActionType.Merchant, template, amountToBuy);
 				//Generate the buy message
 				string message;
@@ -284,6 +362,10 @@ namespace DOL.GS
 					player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameMerchant.OnPlayerBuy.NotInventorySpace"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 					return;
 				}
+				
+				// Track item purchase in town for quality assessment system
+				TrackStaticTownPurchase(player, item);
+				
 				InventoryLogging.LogInventoryAction("(TRADEITEMS;" + TradeItems.ItemsListID + ")", player, eInventoryActionType.Merchant, template, amountToBuy);
 				//Generate the buy message
 				string message;
@@ -343,6 +425,9 @@ namespace DOL.GS
 				}, itemValue, message, eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
 				InventoryLogging.LogInventoryAction(player, this, eInventoryActionType.Merchant, item.Template, item.Count);
 				InventoryLogging.LogInventoryAction(this, player, eInventoryActionType.Merchant, itemValue);
+				
+				// Mark item as deleted in database
+				QualityAssessmentService.MarkItemAsDeleted(item);
 				
 				// Check if the item is trashloot and the merchant is in a town
 				if (item.PackageID == "trashloot" && player is BTPlayer btPlayer)

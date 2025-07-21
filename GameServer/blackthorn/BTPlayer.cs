@@ -230,6 +230,8 @@ namespace DOL.GS
             {
                 level = Level,
                 realm = (int)Realm,
+                realmLevel = RealmLevel,
+                realmPoints = RealmPoints,
                 craftSkillType = (int)CraftingPrimarySkill,
                 craftSkill = CraftingMgr.GetSkillFriendlyName(CraftingPrimarySkill),
                 craftSkillValue = GetCraftingSkillValue(CraftingPrimarySkill),

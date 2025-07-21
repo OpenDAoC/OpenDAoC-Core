@@ -215,7 +215,7 @@ namespace Blackthorn.GS
         public static bool DoesQuestMatchNPC(DBRewardQuest quest, DbMob npc)
         {
             //this might be really slow if we're deserializing a lot
-            var startCriteria = Newtonsoft.Json.JsonConvert.DeserializeObject<Dictionary<string, object>>(quest.StartObject);
+            var startCriteria = Newtonsoft.Json.JsonConvert.DeserializeObject<Dictionary<string, object>>(Newtonsoft.Json.JsonConvert.SerializeObject(quest.StartObject));
             return BTUtils.DoesNPCMatchStartCriteria(startCriteria, npc.Name, npc.ObjectId, npc.GetType().FullName, npc.Region, quest.ID.ToString());
         }
 
@@ -336,7 +336,7 @@ namespace Blackthorn.GS
             dbQuest.Creator = $"Generator";
             string uuid = System.Guid.NewGuid().ToString().Replace("-", "");
             string sql = "insert into rewardquest (Name, StartObject, Summary, StoryText, AcceptText, MaxCount, MinLevel, MaxLevel, RewardMoney, RewardXP, FinishType, Type, StartTime, Metadata, UUID, NumberOfOptionalRewards, Creator) values (";
-            sql += $"'{GameServer.Database.Escape(dbQuest.Name)}', '{GameServer.Database.Escape(dbQuest.StartObject)}', '{GameServer.Database.Escape(dbQuest.Summary)}', '{GameServer.Database.Escape(dbQuest.StoryText)}',  '{GameServer.Database.Escape(dbQuest.AcceptText)}',";
+            sql += $"'{GameServer.Database.Escape(dbQuest.Name)}', '{GameServer.Database.Escape(Newtonsoft.Json.JsonConvert.SerializeObject(dbQuest.StartObject))}', '{GameServer.Database.Escape(dbQuest.Summary)}', '{GameServer.Database.Escape(dbQuest.StoryText)}',  '{GameServer.Database.Escape(dbQuest.AcceptText)}',";
             sql += $" {dbQuest.MaxCount}, {dbQuest.MinLevel}, {dbQuest.MaxLevel}, {dbQuest.RewardMoney}, {dbQuest.RewardXP}, {dbQuest.FinishType}, {(int)EQuestType.DynamicTimed}, now(), '{GameServer.Database.Escape(Newtonsoft.Json.JsonConvert.SerializeObject(dbQuest.Metadata))}', '{uuid}', {dbQuest.NumberOfOptionalRewards}, '{GameServer.Database.Escape(dbQuest.Creator)}'";
             sql += ");";
             Debug(sql);

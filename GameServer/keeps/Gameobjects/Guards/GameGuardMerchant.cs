@@ -348,6 +348,9 @@ namespace DOL.GS
                     itemId = item.Id_nb,
                     itemName = item.Name,
                 }, itemValue, message, eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
+				
+				// Mark item as deleted in database
+				QualityAssessmentService.MarkItemAsDeleted(item);
 
 				InventoryLogging.LogInventoryAction(player, this, eInventoryActionType.Merchant, item.Template,
 					item.Count);

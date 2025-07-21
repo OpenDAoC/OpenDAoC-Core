@@ -58,6 +58,10 @@ namespace DOL.GS
             List<GamePlayer> enhancePlayers = player.GetPlayersInRadius(500).ToList();
             enhancePlayers.Add(player);
             
+            if (string.IsNullOrEmpty(dto.player))
+            {
+                dto.player = player.Name;
+            }
             GamePlayer playerToEnhance = enhancePlayers.Where(a => a.Name == dto.player).FirstOrDefault();
             DbInventoryItem dbItem = playerToEnhance?.Inventory.AllItems.Where(A => A.ObjectId == dto.itemId).FirstOrDefault();
             if (dbItem == null)
@@ -65,13 +69,21 @@ namespace DOL.GS
                 await c.Response.WriteAsJsonAsync(new
                 {
                     success = false,
-                    error = "Item or player not found"
+                    error = $"Item or player not found {playerToEnhance.Name}"
                 });
                 return;
             }
             GameInventoryItem item = new GameInventoryItem(dbItem);
-            EnhancementPreviewResponse response = craftSkill.PreviewEnhancement(playerToEnhance as BTPlayer, item, false, true);
-            await c.Response.WriteAsJsonAsync(response);
+
+            GameLoopService.PostBeforeTick(static async state =>
+            {
+                var (context, taskCompletionSource, item, craftSkill, playerToEnhance) = state;
+
+                EnhancementPreviewResponse response = craftSkill.PreviewEnhancement(playerToEnhance as BTPlayer, item, false, true);
+                await context.Response.WriteAsJsonAsync(response);
+                taskCompletionSource.SetResult();
+            }, (c, taskCompletionSource, item, craftSkill, playerToEnhance));
+            await taskCompletionSource.Task;
         }
     }
     public class EnhancePreviewDto

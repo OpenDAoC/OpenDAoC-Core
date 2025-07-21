@@ -387,6 +387,9 @@ namespace DOL.GS.Quests
                 {
                     player.Inventory.RemoveItem(item);
                     InventoryLogging.LogInventoryAction(player, target, eInventoryActionType.Quest, item.Template, item.Count);
+                    
+                    // Mark item as deleted in database
+                    QualityAssessmentService.MarkItemAsDeleted(item);
 
                     if (target != null)
                         player.Out.SendMessage($"You give the {itemTemplate.Name} to {target.GetName(0, false)}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -410,6 +413,9 @@ namespace DOL.GS.Quests
                 {
                     player.Inventory.RemoveItem(item);
                     InventoryLogging.LogInventoryAction(player, target, eInventoryActionType.Quest, item.Template, item.Count);
+                    
+                    // Mark item as deleted in database
+                    QualityAssessmentService.MarkItemAsDeleted(item);
 
                     if (target != null)
                         player.Out.SendMessage($"You give the {item.Name} to {target.GetName(0, false)}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -437,6 +443,10 @@ namespace DOL.GS.Quests
                 {
                     player.Inventory.RemoveItem(item);
                     InventoryLogging.LogInventoryAction(player, target, eInventoryActionType.Quest, item.Template, item.Count);
+                    
+                    // Mark item as deleted in database
+                    QualityAssessmentService.MarkItemAsDeleted(item);
+                    
                     itemsRemoved++;
                     item = player.Inventory.GetFirstItemByID(itemTemplate.Id_nb, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
                 }

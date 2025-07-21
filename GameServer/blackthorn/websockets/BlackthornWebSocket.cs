@@ -197,7 +197,8 @@ namespace BlackthornLauncher
         AllMapObjects = 11,
         UpdateMapObjects = 12,
         PlayerInfo = 13,
-        Dialog = 14
+        Dialog = 14,
+        ItemDelve = 15
     }
     public class WebSocketBaseMessage
     {

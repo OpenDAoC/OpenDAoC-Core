@@ -42,6 +42,13 @@ namespace DOL.GS.PropertyCalc
                 regen /= 2;
             }
 
+            if (living.InCombat)
+            {
+                regen /= 2;
+            } else if (!living.IsSitting)
+            {
+                regen /= 1.3;
+            }
             regen *= ServerProperties.Properties.MANA_REGEN_AMOUNT_MODIFIER;
             return Math.Max(1, (int) regen);
         }

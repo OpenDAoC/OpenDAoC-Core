@@ -523,12 +523,11 @@ namespace DOL.GS
                 }
 
                 if (content.Equals("!online", StringComparison.OrdinalIgnoreCase) || content.Equals("!serverinfo", StringComparison.OrdinalIgnoreCase))
-                {
-                    int total = ClientService.ClientCount;
-                    int albion = ClientService.GetPlayersOfRealm(eRealm.Albion).Count;
-                    int midgard = ClientService.GetPlayersOfRealm(eRealm.Midgard).Count;
-                    int hibernia = ClientService.GetPlayersOfRealm(eRealm.Hibernia).Count;
-
+                { 
+                    int albion = ClientService.GetPlayersOfRealm(eRealm.Albion).Where(a => !(a is FakePlayer)).ToList().Count;
+                    int midgard = ClientService.GetPlayersOfRealm(eRealm.Midgard).Where(a => !(a is FakePlayer)).ToList().Count;
+                    int hibernia = ClientService.GetPlayersOfRealm(eRealm.Hibernia).Where(a => !(a is FakePlayer)).ToList().Count;
+                    int total = albion + midgard + hibernia;
                     var embed = new EmbedBuilder()
                         .WithTitle("Server Status")
                         .WithThumbnailUrl("https://cdn.discordapp.com/attachments/1121162211453317181/1373389489967206481/Round_background_Tree.png?ex=68322522&is=6830d3a2&hm=86e7bfc8db0c3baf83b65c6d88f40e945f1c0e48ba804b73825951e0e250a697&")

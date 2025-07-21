@@ -50,7 +50,13 @@ namespace DOL.GS
         SkillTooLow = 12,
 
         [StringValue("This item has already been enhanced!")]
-        OneEnhancementPerItem = 13
+        OneEnhancementPerItem = 13,
+
+        [StringValue("This item requires primary enhancement before secondary enhancement!")]
+        PrimaryEnhancementRequired = 14,
+
+        [StringValue("This item has already received secondary enhancement!")]
+        SecondaryAlreadyComplete = 15
 
     }
 }

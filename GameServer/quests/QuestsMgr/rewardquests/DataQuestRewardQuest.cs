@@ -35,7 +35,7 @@ namespace DOL.GS.Quests
         protected int m_step = 1;
         protected DBRewardQuest m_dataQuest = null;
         protected DbCharacterXRewardQuest m_charQuest = null;
-        protected string m_startObject = null;
+        protected Dictionary<string, object> m_startObject = null;
         protected GameNPC m_startNPC = null;
         protected IDQRewardQStep m_customQuestStep = null;
         protected DQRQuestGoal newgoals = null;
@@ -90,7 +90,7 @@ namespace DOL.GS.Quests
             set { m_lastErrorText = value; }
         }
 
-        public string StartObject
+        public Dictionary<string, object> StartObject
         {
             get
             {
@@ -100,7 +100,7 @@ namespace DOL.GS.Quests
             {
                 m_startObject = value;
 
-                StartCriteria = JsonConvert.DeserializeObject<Dictionary<string, object>>(value);
+                StartCriteria = value;// JsonConvert.DeserializeObject<Dictionary<string, object>>(value);
 
             }
         }
@@ -471,12 +471,12 @@ namespace DOL.GS.Quests
         /// <returns>The matching NPC or null if none found</returns>
         private GameNPC FindStartNPC()
         {
-            if (string.IsNullOrEmpty(m_startObject))
+            if (m_startObject== null)
                 return null;
 
             try
             {
-                var startCriteria = JsonConvert.DeserializeObject<Dictionary<string, object>>(m_startObject);
+                var startCriteria = m_startObject;
                 
                 // Try InternalID first (most specific)
                 if (startCriteria.ContainsKey("InternalID"))
@@ -550,7 +550,15 @@ namespace DOL.GS.Quests
             m_autoComplete = dataQuest.Autocomplete;
             m_questType = dataQuest.Type;
             m_endTime = dataQuest.EndTime;
-            StartObject = dataQuest.StartObject;
+            try
+            {
+                StartObject = Newtonsoft.Json.JsonConvert.DeserializeObject<Dictionary<string, object>>(dataQuest.StartObject.ToString());
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Failed to load quest startobject {dataQuest.ID} - {dataQuest.StartObject.ToString()}");
+                StartObject = new Dictionary<string, object>();
+            }
             m_startQuestOnFinish = dataQuest.StartQuestOnFinish;
             m_rewardType = dataQuest.RewardType;
             m_reward = dataQuest.Reward;
@@ -621,25 +629,34 @@ namespace DOL.GS.Quests
                     if (trigger.DBTrigger.Type == EPlayerAction.KillMob.GetStringValue()
                         || trigger.DBTrigger.Type == EPlayerAction.LootItem.GetStringValue())
                     {
-                        string cacheKey = $"mapmarkers_{trigger.DBTrigger.Target},{goal.ID}";
+                        string cacheKey = $"mapmarkerse_{trigger.DBTrigger.Target},{goal.ID}";
                         List<BTUIMapMarker> cachedMarkers = BTCache.Get<List<BTUIMapMarker>>(cacheKey);
                         if (cachedMarkers == null)
                         {
                             //var npcs = WorldMgr.GetNPCsByName(trigger.DBTrigger.Target);
-                            var npcs = worldNPCs.Where(a => a.Name == trigger.DBTrigger.Target);
-                            List<BTUIMapMarker> npcMarkers = npcs.Select(npc => new BTUIMapMarker()
+                            var npcs = worldNPCs.Where(a => a.Name == trigger.DBTrigger.Target).ToList();
+                            if (npcs.Count == 0)
                             {
-                                id = $"quest_step_goal_{goal.ID}",
-                                name = $"{goal.Description}",
-                                type = EMapMarkerType.QuestStepGoal.GetStringValue(),
-                                x = npc.X - (npc.CurrentZone.XOffset),
-                                y = npc.Y - (npc.CurrentZone.YOffset),
-                                z = npc.Z,
-                                zoneId = npc.CurrentZone.ID,
-                                objectId = npc.InternalID
-                            }).ToList();
-                            BTCache.Set(cacheKey, () => npcMarkers, 600);
-                            cachedMarkers = npcMarkers;
+                                log.Error($"Failed to find NPCs for mapmarker {trigger.DBTrigger.Target}, skipping cache");
+                                cachedMarkers = new List<BTUIMapMarker>();
+                            }
+                            else
+                            {
+                                Console.WriteLine($"{trigger.DBTrigger.Target} has {npcs.ToList().Count} npcs");
+                                List<BTUIMapMarker> npcMarkers = npcs.Select(npc => new BTUIMapMarker()
+                                {
+                                    id = $"quest_step_goal_{goal.ID}",
+                                    name = $"{goal.Description}",
+                                    type = EMapMarkerType.QuestStepGoal.GetStringValue(),
+                                    x = npc.X - (npc.CurrentZone.XOffset),
+                                    y = npc.Y - (npc.CurrentZone.YOffset),
+                                    z = npc.Z,
+                                    zoneId = npc.CurrentZone.ID,
+                                    objectId = npc.InternalID
+                                }).ToList();
+                                BTCache.Set(cacheKey, () => npcMarkers, 600);
+                                cachedMarkers = npcMarkers;
+                            }
 
                         }
                         goal.MapMarkers.AddRange(cachedMarkers);

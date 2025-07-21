@@ -293,11 +293,12 @@ namespace DOL.GS
             get;
             set;
         }
-        public List<EnhancementPreview> Previews
+        public EnhancementPreview Preview
         {
             get;
             set;
         }
+        public int EnhancementMobsRequired { get;  set; }
     }
     public class EnhancementPreview
     {

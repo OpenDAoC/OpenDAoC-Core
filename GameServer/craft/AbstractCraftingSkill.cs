@@ -514,7 +514,8 @@ namespace DOL.GS
 				}
 			}
 			
-			DbInventoryItem newItem = null;
+			GameInventoryItem newItem = null;
+			GameInventoryItem lastCraftedItem = null; // Track the last item for final messages
 
 			player.Inventory.BeginChanges();
 
@@ -525,16 +526,19 @@ namespace DOL.GS
 				int countToAdd = slot.Value;
 				if (countToAdd > 0)	// Add to exiting item
 				{
-					newItem = player.Inventory.GetItem((eInventorySlot)slot.Key);
-					if (newItem != null && player.Inventory.AddCountToStack(newItem, countToAdd))
+					var existingItem = player.Inventory.GetItem((eInventorySlot)slot.Key);
+					if (existingItem != null && player.Inventory.AddCountToStack(existingItem, countToAdd))
 					{
-						InventoryLogging.LogInventoryAction("(craft)", player, eInventoryActionType.Other, newItem.Template, countToAdd);
+						InventoryLogging.LogInventoryAction("(craft)", player, eInventoryActionType.Other, existingItem.Template, countToAdd);
+						lastCraftedItem = existingItem as GameInventoryItem; // Track for final messages, cast to GameInventoryItem
 						// count incremented, continue with next change
 						continue;
 					}
 				}
 
-				if (recipe.IsForUniqueProduct == false)
+				bool shouldAutoEnhance = IsPrimaryEnhancementSkill(eSkill);
+				
+				if (recipe.IsForUniqueProduct == false && !shouldAutoEnhance)
 				{
 					newItem = GameInventoryItem.Create(product);
 				}
@@ -543,11 +547,18 @@ namespace DOL.GS
 					DbItemUnique unique = new DbItemUnique(product);
 					newItem = GameInventoryItem.Create(unique);
 					newItem.Quality = GetQuality(player, recipe.Level);
+					
+					// Auto-enhance items crafted with main crafting skills
+					if (shouldAutoEnhance)
+					{
+						ApplyAutoEnhancement(player, newItem, unique);
+					}
 				}
 
 				newItem.IsCrafted = true;
 				newItem.Creator = player.Name;
 				newItem.Count = -countToAdd;
+				lastCraftedItem = newItem; // Track for final messages
 
 				// Insert DBItemData record when item is crafted
 				if (!string.IsNullOrEmpty(newItem.Id_nb))
@@ -562,13 +573,43 @@ namespace DOL.GS
 							EnhancedBy = string.Empty,
 							IsCrafted = true
 						};
+						
+						// Check if player is in a town and record it
+						var townController = DynamicQuestGenService.FindTownInfluenceController(
+							player.CurrentRegionID, player.X, player.Y, player.Z);
+						if (townController != null)
+						{
+							itemData.CraftedInTown = townController.Name;
+						}
+						
 						GameServer.Database.AddObject(itemData);
 					}
 					else
 					{
 						itemData.CraftedBy = player.Name;
+						itemData.IsCrafted = true;
+						
+						// Check if player is in a town and record it
+						var townController = DynamicQuestGenService.FindTownInfluenceController(
+							player.CurrentRegionID, player.X, player.Y, player.Z);
+						if (townController != null)
+						{
+							itemData.CraftedInTown = townController.Name;
+						}
+						
 						GameServer.Database.SaveObject(itemData);
 					}
+
+					// Store original quality and level in metadata
+					var metadata = new ItemMetadata
+					{
+						OriginalQuality = newItem.Quality,
+						OriginalLevel = newItem.Level,
+						CurrentQuality = newItem.Quality,
+						CurrentLevel = newItem.Level,
+						CraftedDate = DateTime.UtcNow
+					};
+					QualityAssessmentService.UpdateItemMetadata(newItem, metadata);
 				}
 
 				if (slot.Key > 0)	// Create new item in the backpack
@@ -585,16 +626,20 @@ namespace DOL.GS
 
 			player.Inventory.CommitChanges();
 
-			player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "AbstractCraftingSkill.BuildCraftedItem.Successfully", product.Name, newItem.Quality), eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
+			// Use the last crafted item for final messages (could be existing item that was added to, or newly created item)
+			if (lastCraftedItem != null)
+			{
+				player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "AbstractCraftingSkill.BuildCraftedItem.Successfully", product.Name, lastCraftedItem.Quality), eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
 
-			if (recipe.IsForUniqueProduct && newItem.Quality == 100)
-			{
-				player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "AbstractCraftingSkill.BuildCraftedItem.Masterpiece"), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-				player.Out.SendPlaySound(eSoundType.Craft, 0x04);
-			}
-			else
-			{
-				player.Out.SendPlaySound(eSoundType.Craft, 0x03);
+				if (recipe.IsForUniqueProduct && lastCraftedItem.Quality == 100)
+				{
+					player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "AbstractCraftingSkill.BuildCraftedItem.Masterpiece"), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+					player.Out.SendPlaySound(eSoundType.Craft, 0x04);
+				}
+				else
+				{
+					player.Out.SendPlaySound(eSoundType.Craft, 0x03);
+				}
 			}
 			
 		}
@@ -897,6 +942,9 @@ namespace DOL.GS
 
         public virtual EnhancementPreviewResponse PreviewEnhancement(BTPlayer player, GameInventoryItem weapon, bool inclBars, bool silent = false)
         {
+            EnhancementPreviewResponse response = new EnhancementPreviewResponse();
+            //SalvageCalculator calc = new SalvageCalculator();
+            //SalvageReturn salvage = calc.GetSalvage(player, weapon, true);
 
             string crafterName = EnhancementManager.GetCrafterName(this.eSkill);
 			var error = CanEnhanceItem(player, weapon, false, silent);
@@ -944,8 +992,8 @@ namespace DOL.GS
                 foreach (var mat in validSalvageMats)
                 {
                     DbItemTemplate item = GameServer.Database.FindObjectByKey<DbItemTemplate>(mat.Id_nb);
-                    str += $" {salvage.Count} {item.Name}\n";
-                }
+                    str += $" {salvage.Count} {item.Name}\n"; 
+                } 
                 player.Out.SendMessage(str, eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
                 return new EnhancementPreviewResponse()
@@ -955,46 +1003,32 @@ namespace DOL.GS
             }*/
 
             //SalvageMaterial salvageMat = EnhancementManager.SALVAGE_MATERIALS.Where(a => a.Realm == player.Realm && a.Id_nb == bars.Id_nb).FirstOrDefault();
-            List<EnhancementPreview> previews = new List<EnhancementPreview>();
+            EnhancementPreview preview = new EnhancementPreview();
 
             bool boughtOrCrafted = MerchantData.IsSoldOnMerchant(weapon) || weapon.IsCrafted;
-            var potentialMaterials = EnhancementManager.SALVAGE_MATERIALS.Where(a => a.Realm == player.Realm && (int)a.Type == salvage.MaterialType).ToList();
-            foreach (SalvageMaterial bars in potentialMaterials.OrderBy(a => a.Tier))
+            
+            // Only show the specific material that the item salvages into
+            var requiredMaterial = EnhancementManager.SALVAGE_MATERIALS.Where(a => a.Realm == player.Realm && a.Id_nb == salvage.ID).FirstOrDefault();
+            
+            if (requiredMaterial != null)
             {
-                DbItemTemplate barsDbItem = GameServer.Database.FindObjectByKey<DbItemTemplate>(bars.Id_nb);
-                //SalvageMaterial salvageMat = EnhancementManager.SALVAGE_MATERIALS.Where(a => a.Realm == player.Realm && a.Id_nb == bars.Id_nb).FirstOrDefault();
-              //  DbInventoryItem item = inventoryBars.Where(a => a.Id_nb == bars.Id_nb).FirstOrDefault();
-                List< DbInventoryItem> materialItems = inventoryBars.Where(a => a.Id_nb == bars.Id_nb).ToList();
-
+				Console.WriteLine($"requiredMaterial {requiredMaterial.Id_nb} {salvage.ID}");
+                DbItemTemplate barsDbItem = GameServer.Database.FindObjectByKey<DbItemTemplate>(requiredMaterial.Id_nb);
+                List<DbInventoryItem> materialItems = inventoryBars.Where(a => a.Id_nb == requiredMaterial.Id_nb).ToList();
 
                 int playerCraftSkill = player.GetCraftingSkillValue(eSkill);
                 int playerCraftSkillTier = (int)Math.Floor((double)playerCraftSkill / 100) + 1;
                 if (playerCraftSkillTier > 9) playerCraftSkillTier = 9;
 
-                int combinedTier = (int)Math.Floor(((double)playerCraftSkillTier + (double)bars.Tier) / 2);
+                int combinedTier = (int)Math.Floor(((double)playerCraftSkillTier + (double)requiredMaterial.Tier) / 2);
                 if (combinedTier > 9) combinedTier = 9;
-
 
                 int itemCraftSkill = weapon.Level * 20;
 				
                 int itemTier = EnhancementManager.GetSkillTier(itemCraftSkill);
 				if (itemTier > 9) itemTier = 9;
 
-                //combinedTier = 5
-                //itemTier = 2
-                //effectiveTierDifference = 3
-                //effectiveTierDifference2 = -3
-                //10 - (-3) = 13
-
-
-                //combinedTier = 0
-                //itemTier = 2
-                //effectiveTierDifference = -2
-                //effectiveTierDifference2 = 2
-
-                //int effectiveTierDifference = combinedTier - itemTier;
                 int effectiveTierDifference = itemTier - combinedTier;
-
 
                 int points = (10 - effectiveTierDifference);
                 if (itemTier < playerCraftSkillTier - 1)
@@ -1013,10 +1047,8 @@ namespace DOL.GS
                 {
                     points = points / 5;
                 }
-                else
-                { 
-                }
 
+				/*
                 long xp = CraftingMgr.GetXPGainForRecipe(weapon.Level * 20, player.Level) * 5;
 				if (boughtOrCrafted)
 				{
@@ -1045,45 +1077,40 @@ namespace DOL.GS
                 }
                 long maxXpGain = GameServer.ServerRules.GetExperienceForLiving(player.Level) * 1;
 				if (xp > maxXpGain) xp = maxXpGain;
+
                 if (xp < 0) xp = 0;
+				*/
+				long xp = 0; //removed xp reward for enhancing
+                int totalMaterials = materialItems.Sum(item => item.Count);
+                int materialsNeeded = salvage.Count * 2;
 
-                int neededBars = salvage.Count;
-				if (eSkill == eCraftingSkill.Alchemy || eSkill == eCraftingSkill.SpellCrafting)
-					neededBars *= 2;
-
-				 
-				double expPercentage = (double)xp / (double)currentLevelExperience;
-                EnhancementPreview preview = new EnhancementPreview()
+                preview = new EnhancementPreview()
                 {
-                    BarsId = bars.Id_nb,
-                    BarsCount = materialItems.Sum(a => a.Count),
-                    BarsNeeded = neededBars,
-                    Skill = eSkill,
-                    ExpReward = xp,
-					ExpPercentage = expPercentage,
-                    Points = points,
-                    Tier = bars.Tier,
+                    BarsId = requiredMaterial.Id_nb,
+                    Name = barsDbItem.Name,
+                    Tier = requiredMaterial.Tier,
                     CombinedTier = combinedTier,
                     ItemTier = itemTier,
                     EffectiveTierDifference = effectiveTierDifference,
-                    Name = barsDbItem.Name,
-                    Model = barsDbItem.Model
+                    Points = points,
+                    ExpReward = xp,
+                    BarsCount = totalMaterials,
+                    BarsNeeded = materialsNeeded,
+                    Model = barsDbItem.Model,
                 };
+
                 if (inclBars)
                 {
                     preview.Bars = materialItems;
                     preview.Salvage = salvage;
                 }
-                previews.Add(preview);
+
             }
-            EnhancementPreviewResponse response = new EnhancementPreviewResponse()
-            {
-                Skill = eSkill,
-                CrafterName = crafterName,
-                Previews = previews.OrderByDescending(a => a.Tier).ToList()
 
-            };
-
+			response.EnhancementMobsRequired = QualityAssessmentService.GetPointsNeededForCompletion(weapon.Level);
+            response.Preview = preview;
+            response.Skill = eSkill;
+            response.CrafterName = crafterName;
             return response;
         }
 		public virtual bool HasItemCraftSkillCheck
@@ -1095,17 +1122,46 @@ namespace DOL.GS
 		}
         public virtual eEnhancementError CanEnhanceItem(GamePlayer player, DbInventoryItem item, bool ignoreCraftCheck = false, bool silent = false)
         {
-            // Check if item has already been enhanced (one enhancement per item)
             string crafterName = EnhancementManager.GetCrafterName(eSkill);
-            if (item.Description.Contains($"Upgraded by {crafterName}"))
+            
+            // Check if this specific crafter has already enhanced this item
+            if (item.Description.Contains($"Upgraded by {crafterName}") || 
+                item.Description.Contains($"Secondary Enhancement by {crafterName}"))
             {
                 return eEnhancementError.AlreadyEnhanced;
             }
 
-            // Check if item has been enhanced by any craft skill (one enhancement per item)
-            if (item.Description.Contains("Upgraded by"))
+            // Determine if this is a primary or secondary enhancement skill
+            bool isPrimarySkill = IsPrimaryEnhancementSkill(eSkill);
+            bool isSecondarySkill = IsSecondaryEnhancementSkill(eSkill);
+            
+            if (isPrimarySkill)
             {
-                return eEnhancementError.OneEnhancementPerItem;
+                // Primary enhancement: item must not have any "Upgraded by" text
+                if (item.Description.Contains("Upgraded by"))
+                {
+                    return eEnhancementError.OneEnhancementPerItem;
+                }
+            }
+            else if (isSecondarySkill)
+            {
+                // Secondary enhancement: item must have primary enhancement but not secondary
+                if (!item.Description.Contains("Upgraded by"))
+                {
+                    return eEnhancementError.PrimaryEnhancementRequired;
+                }
+                if (item.Description.Contains("Secondary Enhancement by"))
+                {
+                    return eEnhancementError.SecondaryAlreadyComplete;
+                }
+            }
+            else
+            {
+                // Unknown enhancement type - use old logic
+                if (item.Description.Contains("Upgraded by"))
+                {
+                    return eEnhancementError.OneEnhancementPerItem;
+                }
             }
 
             // Check level restrictions (1-49, max 50 after enhancement)
@@ -1286,67 +1342,46 @@ namespace DOL.GS
         }
         public virtual EnhancementResult EnhanceItem(GamePlayer player, EnhancementPreview preview, DbItemUnique unique, GameInventoryItem originalItem)
         {
-            // Apply level increases based on crafting skill type and item level
-            int originalLevel = originalItem.Level;
-            int levelsToAdd = GetLevelsToAdd(originalLevel);
-            
-            // Increase the item level
-            unique.Level = Math.Min(originalLevel + levelsToAdd, 50);
-            
-            // Handle staff focus bonuses
-            if (IsStaff(originalItem))
-            {
-                ApplyStaffFocusBonus(unique, originalItem);
-            }
-            
-            // Handle spellcraft unique spell effects
-            if (eSkill == eCraftingSkill.SpellCrafting)
-            {
-                ApplySpellcraftUniqueSpells(player, unique, originalItem);
-            }
+            // NOTE: No immediate enhancement effects are applied here
+            // Enhancement effects are applied later during Quality Assessment completion
+            // This method now only marks the item as enhanced
             
             return new EnhancementResult()
             {
-                // Add any result data if needed
+                // Enhancement marked for later application
             };
         }
         public virtual List<string> EnhancementCompletionMessages(GamePlayer player, EnhancementPreview preview, DbItemUnique unique)
         {
             List<string> messages = new List<string>();
             
-            // Level increase message
-            int originalLevel = unique.Level - GetLevelsToAdd(unique.Level);
-            int levelsAdded = GetLevelsToAdd(originalLevel);
-            if (levelsAdded > 0)
-            {
-                messages.Add($"Item level increased by {levelsAdded} levels!");
-            }
-            
-            // Staff focus bonus message
-            if (IsStaff(GameInventoryItem.Create(unique)) && (eSkill == eCraftingSkill.Fletching || eSkill == eCraftingSkill.SpellCrafting || eSkill == eCraftingSkill.Alchemy))
-            {
-                messages.Add($"All Focus bonus set to {unique.Level}!");
-            }
-            
-            // Spellcraft enhancement message
-            if (eSkill == eCraftingSkill.SpellCrafting)
-            {
-                messages.Add("Unique spell effects added that stack with player buffs!");
-                if (unique.Level < 10)
-                {
-                    messages.Add("Effects: 0.5 Dmg Add, 0.5 Dmg Shield, 4 Health Regen, 123 Speed (OOC), 5% Craft Speed, Class Drops");
-                }
-                else if (unique.Level < 20)
-                {
-                    messages.Add("Effects: 1.0 Dmg Add, 1.0 Dmg Shield, 6 Health Regen, 134 Speed (OOC), 10% Craft Speed, Class Drops");
-                }
-                else
-                {
-                    messages.Add("Effects: 1.5 Dmg Add, 1.5 Dmg Shield, 8 Health Regen, 1 PoM, 1 Endurance Regen, 145 Speed (OOC), 15% Craft Speed, Class Drops");
-                }
-            }
+            // No immediate enhancement effects message
+            string crafterName = EnhancementManager.GetCrafterName(eSkill);
+            messages.Add($"Item has been marked for enhancement by {crafterName}!");
+            messages.Add("Enhancement effects will be applied after completing Quality Assessment through combat.");
+            messages.Add("Equip this item and fight green+ level mobs to progress Quality Assessment.");
             
             return messages;
+        }
+
+        /// <summary>
+        /// Determines if a crafting skill is a primary enhancement skill
+        /// </summary>
+        protected virtual bool IsPrimaryEnhancementSkill(eCraftingSkill skill)
+        {
+            return skill == eCraftingSkill.WeaponCrafting ||
+                   skill == eCraftingSkill.ArmorCrafting ||
+                   skill == eCraftingSkill.Fletching ||
+                   skill == eCraftingSkill.Tailoring;
+        }
+
+        /// <summary>
+        /// Determines if a crafting skill is a secondary enhancement skill
+        /// </summary>
+        protected virtual bool IsSecondaryEnhancementSkill(eCraftingSkill skill)
+        {
+            return skill == eCraftingSkill.SpellCrafting ||
+                   skill == eCraftingSkill.Alchemy;
         }
 
         /// <summary>
@@ -1511,6 +1546,85 @@ namespace DOL.GS
             spell.IsPulsing = false;
             
             return spell;*/
+        }
+
+        /// <summary>
+        /// Applies automatic enhancement marking to items crafted with main crafting skills
+        /// NOTE: This only marks the item for enhancement - no immediate stat changes are applied
+        /// Enhancement effects are applied later during Quality Assessment completion
+        /// </summary>
+        protected virtual void ApplyAutoEnhancement(GamePlayer player, GameInventoryItem newItem, DbItemUnique unique)
+        {
+            // Update item description to show enhancement (marking only)
+            string crafterName = EnhancementManager.GetCrafterName(eSkill);
+            if (!string.IsNullOrEmpty(unique.Description))
+            {
+                unique.Description += $"\n\nUpgraded by {crafterName} ({player.Name})";
+            }
+            else
+            {
+                unique.Description = $"Upgraded by {crafterName} ({player.Name})";
+            }
+
+            // Create and update item data (marking for enhancement)
+            if (!string.IsNullOrEmpty(newItem.Id_nb))
+            {
+                DbItemData itemData = GameServer.Database.FindObjectByKey<DbItemData>(newItem.Id_nb);
+                if (itemData == null)
+                {
+                    itemData = new DbItemData
+                    {
+                        Id_nb = newItem.Id_nb,
+                        CraftedBy = player.Name,
+                        EnhancedBy = player.Name,
+                        EnhancementType = (int)eSkill,
+                        IsCrafted = true,
+                        ItemLevelPreEnhancement = newItem.Level
+                    };
+                    
+                    // Check if player is in a town and record it
+                    var townController = DynamicQuestGenService.FindTownInfluenceController(
+                        player.CurrentRegionID, player.X, player.Y, player.Z);
+                    if (townController != null)
+                    {
+                        itemData.CraftedInTown = townController.Name;
+                    }
+                    
+                    GameServer.Database.AddObject(itemData);
+                }
+                else
+                {
+                    itemData.CraftedBy = player.Name;
+                    itemData.EnhancedBy = player.Name;
+                    itemData.EnhancementType = (int)eSkill;
+                    itemData.IsCrafted = true;
+                    // Only set ItemLevelPreEnhancement if not already set (preserve original value)
+                    if (itemData.ItemLevelPreEnhancement == 0)
+                    {
+                        itemData.ItemLevelPreEnhancement = newItem.Level;
+                    }
+                    
+                    // Check if player is in a town and record it
+                    var townController = DynamicQuestGenService.FindTownInfluenceController(
+                        player.CurrentRegionID, player.X, player.Y, player.Z);
+                    if (townController != null)
+                    {
+                        itemData.CraftedInTown = townController.Name;
+                    }
+                    
+                    GameServer.Database.SaveObject(itemData);
+                }
+
+                // Update metadata with enhancement date
+                var metadata = QualityAssessmentService.GetItemMetadata(newItem);
+                metadata.EnhancedDate = DateTime.UtcNow;
+                QualityAssessmentService.UpdateItemMetadata(newItem, metadata);
+            }
+
+            // Notify the player - no immediate enhancement effects
+            player.Out.SendMessage($"Your crafted {newItem.Name} has been marked for enhancement by {crafterName}! " +
+                                  "Enhancement effects will be applied after completing Quality Assessment through combat.", 
+                eChatType.CT_Important, eChatLoc.CL_SystemWindow);
         }
 
     }

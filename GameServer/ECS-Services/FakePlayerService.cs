@@ -50,6 +50,7 @@ namespace DOL.GS
                                 fakePlayer.Mana = fakePlayer.MaxMana;
                                 fakePlayer.Endurance = fakePlayer.MaxEndurance;
                                 fakePlayer.UpdateFake();
+                                fakePlayer.OnRez();
                                 fakePlayer.StopReleaseTimer();
                                 fakePlayer.Notify(GamePlayerEvent.Revive, fakePlayer);
                             }

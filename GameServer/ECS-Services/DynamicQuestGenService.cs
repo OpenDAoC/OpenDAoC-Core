@@ -85,7 +85,7 @@ namespace DOL.GS
         /// <returns>True if the NPC matches ALL of the quest's start criteria</returns>
         public static bool DoesQuestMatchNPC(DBRewardQuest quest, GameNPC npc)
         {
-            var startCriteria = Newtonsoft.Json.JsonConvert.DeserializeObject<Dictionary<string, object>>(quest.StartObject);
+            var startCriteria = Newtonsoft.Json.JsonConvert.DeserializeObject<Dictionary<string, object>>(Newtonsoft.Json.JsonConvert.SerializeObject(quest.StartObject));
 
             return BTUtils.DoesNPCMatchStartCriteria(startCriteria, npc.Name, npc.InternalID, npc.GetType().FullName, npc.CurrentRegionID, quest.ID.ToString());
            
@@ -356,7 +356,7 @@ namespace DOL.GS
 
                     if (regionPotentialGiversNPCs.Count == 0)
                     {
-                        regionPotentialGiversNPCs = GameServer.Database.SelectObjectsRaw<DbMob>($"Region = {zone.RegionID} and Realm > 0  AND (SELECT COUNT(*) \r\n       FROM RewardQuest rq \r\n       WHERE JSON_UNQUOTE(JSON_EXTRACT(rq.StartObject, '$.InternalID')) = mob.Mob_ID AND rq.EndTime > NOW()) < 2\r\n\tAND RAND() < 0.2\r\n\tAND ClassType NOT IN ('Blackthorn.GS.ZonePointTarget')").Where(a => QuestGenBase.IsQuestGiverOk(a)).ToList();
+                        regionPotentialGiversNPCs = GameServer.Database.SelectObjectsRaw<DbMob>($"Region = {zone.RegionID} and Realm > 0  AND (SELECT COUNT(*) \r\n       FROM RewardQuest rq \r\n       WHERE CONVERT(rq.Generated_StartObject_InternalID USING utf8mb3) = mob.Mob_ID AND rq.EndTime > NOW()) < 2\r\n\tAND RAND() < 0.2\r\n\tAND ClassType NOT IN ('Blackthorn.GS.ZonePointTarget')").Where(a => QuestGenBase.IsQuestGiverOk(a)).ToList();
                     }
                     DbMob questGiver = regionPotentialGiversNPCs.OrderBy(A => System.Guid.NewGuid().ToString()).FirstOrDefault();
                     if (questGiver == null)

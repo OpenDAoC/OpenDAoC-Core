@@ -369,7 +369,7 @@ namespace DOL.GS
 				return 0;
             }*/
 
-			if (itemToSalvage.Count <= 1)
+			            if (itemToSalvage.Count <= 1)
             {
                 Console.WriteLine("Removing item completely " + itemToSalvage.Count);
                 if (!player.Inventory.RemoveItem(itemToSalvage)) // clean the free of the item to salvage
@@ -377,6 +377,9 @@ namespace DOL.GS
                     player.Out.SendMessage("Error finding the item to salvage!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                     return 0;
                 }
+                
+                // Mark item as deleted in database
+                QualityAssessmentService.MarkItemAsDeleted(itemToSalvage);
             } else
 			{
 				Console.WriteLine("Removing item from stack " + itemToSalvage.Count);
@@ -384,6 +387,12 @@ namespace DOL.GS
                 {
                     player.Out.SendMessage("Error finding the item to salvage!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                     return 0;
+                }
+                
+                // Mark item as deleted in database if entire stack was removed
+                if (itemToSalvage.Count == 0)
+                {
+                    QualityAssessmentService.MarkItemAsDeleted(itemToSalvage);
                 }
             }
             InventoryLogging.LogInventoryAction(player, "(salvage)", eInventoryActionType.Craft, itemToSalvage.Template, itemToSalvage.Count);

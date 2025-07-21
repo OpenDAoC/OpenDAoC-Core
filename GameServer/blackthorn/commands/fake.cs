@@ -122,35 +122,39 @@ namespace DOL.GS.Commands
         public override void SaveIntoDatabase()
         { 
         }
+        public void OnRez()
+        {
+            foreach (var tuple in this.GetAllUsableListSpells(true))
+            {
+                foreach (var aa in tuple.Item2)
+                {
+                    if (aa is Spell spell)
+                    {
+                        if ((spell.Target == eSpellTarget.SELF || spell.Target == eSpellTarget.REALM) && spell.Duration > 300)
+                        {
+                            SpellQueue.Add(new Tuple<Spell, SpellLine>(spell, tuple.Item1));
+                        }
+                    }
+                }
+            }
+            foreach (var tuple in this.GetAllUsableSkills(true))
+            {
+                if (tuple.Item1 is Spell spell)
+                {
+                    if ((spell.Target == eSpellTarget.SELF || spell.Target == eSpellTarget.REALM) && spell.Duration > 300)
+                    {
+                        SpellQueue.Add(new Tuple<Spell, SpellLine>(spell, tuple.Item2 as SpellLine));
+                    }
+                }
+
+            }
+        }
         public override bool AddToWorld()
         {
             if  (base.AddToWorld())
             {
-
-                foreach (var tuple in this.GetAllUsableListSpells(true))
-                {
-                    foreach (var aa in tuple.Item2)
-                    {
-                        if (aa is Spell spell)
-                        {
-                            if ((spell.Target == eSpellTarget.SELF || spell.Target == eSpellTarget.REALM) && spell.Duration > 300)
-                            {
-                                SpellQueue.Add(new Tuple<Spell, SpellLine>(spell, tuple.Item1));
-                            } 
-                        }
-                    }
-                }
-                foreach (var tuple in this.GetAllUsableSkills(true))
-                {
-                    if (tuple.Item1 is Spell spell)
-                    {
-                        if ((spell.Target == eSpellTarget.SELF || spell.Target == eSpellTarget.REALM) && spell.Duration > 300)
-                        {
-                            SpellQueue.Add(new Tuple<Spell, SpellLine>(spell, tuple.Item2 as SpellLine));
-                        }
-                    }
-
-                }
+                OnRez();
+                
                // Console.WriteLine($"SpellQueue has {SpellQueue.Count} for {CharacterClass.Name} class at level {Level}");
                 return true;
             }
@@ -802,6 +806,7 @@ namespace DOL.GS.Commands
             fakeClient.ClientType = GameClient.eClientType.LabyrinthOfTheMinotaur;
             fakeClient.Account = account;
             fakeClient.Out = new DummyPacketLib();
+            fakeClient.Version = GameClient.eClientVersion.Version1127;
             fakeClient.OnConnect(sessionId);
 
             BotFakePlayer bot = new BotFakePlayer(fakeClient, character);
@@ -1236,6 +1241,14 @@ namespace DOL.GS.Commands
             if (currentQuest.CurrentGoal != null)
             {
                 log.Info($"Goal not null, lets go {currentQuest.CurrentGoal.MapMarkers.Count} markers");
+                if (currentQuest.CurrentGoal.MapMarkers.Count == 0)
+                {
+                    currentQuest.LoadTriggers();
+                    foreach (var goal in currentQuest.Goals)
+                    {
+                        Console.WriteLine($"Goal has {goal.MapMarkers.Count} markers");
+                    }
+                }
                 foreach (var marker in currentQuest.CurrentGoal.MapMarkers)
                 {
                     var npc = WorldMgr.GetNPCByInternalID(marker.objectId);
@@ -1289,6 +1302,7 @@ namespace DOL.GS.Commands
         {
             if (mob != null && mob.IsAlive)
             {
+                Bot.Heading = Bot.GetHeading(new Point2D(mob.X, mob.Y));
                 Bot.TargetObject = mob;
                 Bot.attackComponent.RequestStartAttack(mob);
             }

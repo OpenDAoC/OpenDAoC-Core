@@ -147,13 +147,14 @@ namespace DOL.GS
         {
             EnhancementPreviewResponse response = base.PreviewEnhancement(player, weapon, inclBars, silent);
             if (!string.IsNullOrEmpty(response.Error)) return response;
-            foreach (var preview in response.Previews)
+            if (response.Preview != null) 
             {
-                int qualLevelBuff = (5 - preview.EffectiveTierDifference);
+                int qualLevelBuff = (5 - response.Preview.EffectiveTierDifference);
                 if (qualLevelBuff > 5) qualLevelBuff = 5;
-                preview.QualityIncrease = qualLevelBuff;
-                preview.LevelIncrease = qualLevelBuff;
+                response.Preview.QualityIncrease = qualLevelBuff;
+                response.Preview.LevelIncrease = qualLevelBuff;
             }
+			response.EnhancementMobsRequired = QualityAssessmentService.GetPointsNeededForCompletion(weapon.Level + response.Preview.LevelIncrease);
             return response;
         }
     }

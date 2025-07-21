@@ -79,13 +79,13 @@ namespace DOL.Database
             set { m_name = value; Dirty = true; }
         }
 
-        private string m_startObject;
+        private object m_startObject;
         /// <summary>
         /// JSON object containing properties to match NPCs that can start this quest
         /// Valid properties: InternalID, RegionID, Name
         /// </summary>
         [DataElement(AllowDbNull = false)]
-        public string StartObject
+        public object StartObject
         {
             get { return m_startObject; }
             set { m_startObject = value; Dirty = true; }

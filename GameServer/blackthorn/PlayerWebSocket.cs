@@ -6,6 +6,7 @@ using DOL.GS.API;
 using DOL.GS.Quests;
 using DOL.GS.SalvageCalc;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -218,6 +219,49 @@ namespace DOL.GS
                 Data = JsonConvert.SerializeObject(dialogDto)
             };
             
+            string str = JsonConvert.SerializeObject(msg);
+            return BTWebSocketServer.SendTo(token, str).Result;
+        }
+
+        public bool SendItemDelve(AppInventoryItem item)
+        {
+            string token = BlackthornWebSocket.GetPlayerToken(player);
+            if (string.IsNullOrEmpty(token))
+            {
+                return false;
+            }
+            WebSocketMessageDto_OpenWindow iii = new WebSocketMessageDto_OpenWindow()
+            {
+                WindowName = "Delve"
+            };
+            dynamic msg = new
+            {
+                Type = BTWebSocketMessageType.OpenWindow,
+                Data = iii,
+                ExtraData = new
+                {
+                    item
+                }
+            };
+            string str = JsonConvert.SerializeObject(msg);
+            return BTWebSocketServer.SendTo(token, str).Result;
+        }
+        public bool OpenWindow(string window)
+        {
+            string token = BlackthornWebSocket.GetPlayerToken(player);
+            if (string.IsNullOrEmpty(token))
+            {
+                return false;
+            }
+            WebSocketMessageDto_OpenWindow iii = new WebSocketMessageDto_OpenWindow()
+            {
+                WindowName = window
+            };
+            dynamic msg = new
+            {
+                Type = BTWebSocketMessageType.OpenWindow,
+                Data = iii
+            };
             string str = JsonConvert.SerializeObject(msg);
             return BTWebSocketServer.SendTo(token, str).Result;
         }

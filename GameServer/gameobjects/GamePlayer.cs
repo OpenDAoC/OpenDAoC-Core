@@ -31,6 +31,7 @@ using DOL.GS.Utils;
 using DOL.Language;
 using JNogueira.Discord.Webhook.Client;
 using Blackthorn.GS;
+using System.Text.Json;
 
 namespace DOL.GS
 {
@@ -8599,8 +8600,102 @@ namespace DOL.GS
                     restedEffect.Disable();
                 }
             }
+
+            // Process login rewards
+            ProcessLoginRewards();
             
             return true;
+        }
+
+        /// <summary>
+        /// Processes login rewards when the player enters the world
+        /// </summary>
+        private void ProcessLoginRewards()
+        {
+            lock (_loginRewardsLock)
+            {
+                foreach (var loginReward in _loginRewards)
+                {
+                    if (loginReward.Deleted) continue;
+
+                    bool handled = false;
+                    try
+                    {
+                        // Handle different reward types
+                        switch (loginReward.Type.ToLower())
+                        {
+                            case "rp":
+                                if (int.TryParse(loginReward.Data, out int realmPoints))
+                                {
+                                    GainRealmPoints(realmPoints);
+                                    Out.SendMessage(loginReward.Message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                                    handled = true;
+                                }
+                                else
+                                {
+                                    if (log.IsWarnEnabled)
+                                        log.Warn($"Invalid realm points data for login reward: {loginReward.Data} {Name}");
+                                }
+                                break;
+                            case "crafting_skill_points":
+                                try
+                                {
+                                    var skillData = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, object>>(loginReward.Data);
+                                    if (skillData != null)
+                                    {
+                                        var enhancementType = (eCraftingSkill)((JsonElement)skillData["enhancementType"]).GetInt32();
+                                        var skillPoints = ((JsonElement)skillData["skillPoints"]).GetInt32();
+                                        var secondarySkills = ((JsonElement)skillData["secondarySkills"]).EnumerateArray()
+                                            .Select(x => (eCraftingSkill)x.GetInt32()).ToArray();
+                                        
+                                        // Award main skill points
+                                        GainCraftingSkill(enhancementType, skillPoints);
+                                        
+                                        // Award secondary skill points
+                                        foreach (var skill in secondarySkills)
+                                        {
+                                            GainCraftingSkill(skill, skillPoints);
+                                        }
+                                        
+                                        // Update crafting skills display
+                                        Out.SendUpdateCraftingSkills();
+                                        
+                                        // Send the message
+                                        Out.SendMessage(loginReward.Message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                                        handled = true;
+                                        
+                                        if (log.IsDebugEnabled)
+                                            log.Debug($"Awarded {skillPoints} crafting skill points ({enhancementType}) to offline player {Name}");
+                                    }
+                                }
+                                catch (Exception ex)
+                                {
+                                    if (log.IsWarnEnabled)
+                                        log.Warn($"Error processing crafting skill points reward for player {Name}: {ex.Message}");
+                                }
+                                break;
+                            default:
+                                // Handle other reward types here
+                                Out.SendMessage(loginReward.Message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                break;
+                        }
+                        if (handled) {
+                            // Mark reward as deleted and save to database
+                            loginReward.Deleted = true;
+                            loginReward.Dirty = true;
+                            GameServer.Database.SaveObject(loginReward);
+
+                            if (log.IsDebugEnabled)
+                                log.Debug($"Processed login reward for player {Name}: Type={loginReward.Type}, Message={loginReward.Message}");
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        if (log.IsErrorEnabled)
+                            log.Error($"Error processing login reward for player {Name}: {ex.Message}", ex);
+                    }
+                } 
+            }
         }
 
         /// <summary>
@@ -11155,6 +11250,7 @@ namespace DOL.GS
             var factionRelationsTask = DOLDB<DbFactionAggroLevel>.SelectObjectsAsync(DB.Column("CharacterID").IsEqualTo(ObjectId));
             var tasksTask = DOLDB<DbTask>.SelectObjectsAsync(DB.Column("Character_ID").IsEqualTo(InternalID));
             var masterLevelsTask = DOLDB<DbCharacterXMasterLevel>.SelectObjectsAsync(DB.Column("Character_ID").IsEqualTo(QuestPlayerID));
+            var loginRewardsTask = DOLDB<DbCharacterLoginReward>.SelectObjectsAsync(DB.Column("Character_ID").IsEqualTo(InternalID));
 
             // Wait for tasks to complete. This may not be necessary.
             List<Task> tasks =
@@ -11166,7 +11262,8 @@ namespace DOL.GS
                 dataQuestsTask,
                 factionRelationsTask,
                 tasksTask,
-                masterLevelsTask
+                masterLevelsTask,
+                loginRewardsTask
             ];
             await Task.WhenAll(tasks);
 
@@ -11182,6 +11279,7 @@ namespace DOL.GS
             FactionMgr.LoadAllAggroToFaction(this, await factionRelationsTask);
             HandleTasks(await tasksTask);
             HandleMasterLevels(await masterLevelsTask);
+            HandleLoginRewards(await loginRewardsTask);
             HandleStats(); // Should be done after loading gear, abilities, buffs.
             HandleTitles(); // Should be done after loading crafting skills.
 
@@ -11732,6 +11830,23 @@ namespace DOL.GS
             {
                 foreach (DbCharacterXMasterLevel masterLevel in masterLevels)
                     m_mlSteps.Add(masterLevel);
+            }
+
+            void HandleLoginRewards(IList<DbCharacterLoginReward> loginRewards)
+            {
+                lock (_loginRewardsLock)
+                {
+                    _loginRewards.Clear();
+                    foreach (DbCharacterLoginReward loginReward in loginRewards)
+                    {
+                        if (!loginReward.Deleted)
+                        {
+                            _loginRewards.Add(loginReward);
+                            if (log.IsDebugEnabled)
+                                log.Debug($"Loaded login reward for player {Name}: Type={loginReward.Type}, Message={loginReward.Message}");
+                        }
+                    }
+                }
             }
 
             void HandleStats()
@@ -12497,6 +12612,12 @@ namespace DOL.GS
         public virtual ConcurrentDictionary<AbstractQuest, byte> QuestList { get; } = new(); // Value is the index to send to clients.
         public ConcurrentQueue<byte> AvailableQuestIndexes { get; } = new(); // If empty, 'QuestList.Count' will be used when adding a quest to 'QuestList'
         public ECSGameTimer QuestActionTimer;
+
+        /// <summary>
+        /// List of login rewards to be processed when the player enters the world
+        /// </summary>
+        private List<DbCharacterLoginReward> _loginRewards = new();
+        private readonly Lock _loginRewardsLock = new();
 
         public List<AbstractQuest> GetFinishedQuests()
         {

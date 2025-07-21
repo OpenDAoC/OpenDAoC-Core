@@ -86,9 +86,9 @@ namespace DOL.GS.Spells
                     duration += duration * (hitChance - 100) * 0.01;
                 }
             }
-
-            if (target is GamePlayer p && p.Bolstered) {
-                duration = Math.Min(30, duration);
+            
+            if (Caster is BTPlayer p && p.Bolstered) {
+                duration = Math.Min(30000, duration);
             }
 
             return (int)duration;

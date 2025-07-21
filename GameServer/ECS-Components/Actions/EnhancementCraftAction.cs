@@ -101,6 +101,7 @@ namespace DOL.GS
 
                 // Create enhanced version
                 DbItemUnique unique = new DbItemUnique(_weapon.Template);
+                DbItemData itemData = _weapon.GetItemData();
                 
                 // Apply enhancement effects
                 EnhancementPreview preview = new EnhancementPreview();
@@ -112,7 +113,24 @@ namespace DOL.GS
                     unique.Description = "";
                 }
                 string crafterName = EnhancementManager.GetCrafterName(_skill.eSkill);
-                unique.Description += "\nUpgraded by " + crafterName + " " + _owner.Name;
+                
+                // Determine if this is primary or secondary enhancement
+                bool isPrimarySkill = _skill.eSkill == eCraftingSkill.WeaponCrafting ||
+                                     _skill.eSkill == eCraftingSkill.ArmorCrafting ||
+                                     _skill.eSkill == eCraftingSkill.Fletching ||
+                                     _skill.eSkill == eCraftingSkill.Tailoring;
+                                     
+                bool isSecondarySkill = _skill.eSkill == eCraftingSkill.SpellCrafting ||
+                                       _skill.eSkill == eCraftingSkill.Alchemy;
+                
+                if (isPrimarySkill)
+                {
+                    unique.Description += "\nUpgraded by " + crafterName + " " + _owner.Name;
+                }
+                else if (isSecondarySkill)
+                {
+                    unique.Description += "\nSecondary Enhancement by " + crafterName + " " + _owner.Name;
+                }
 
                 // Cap the level at 50 if enhancement increases it
                 if (unique.Level > 50)
@@ -132,7 +150,7 @@ namespace DOL.GS
                 newInventoryItem.Count = 1;
 
                 // Initialize quality assessment tracking for all enhancements
-                InitializeQualityAssessmentTracking(newInventoryItem);
+                InitializeQualityAssessmentTracking(newInventoryItem, itemData);
 
                 _owner.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, newInventoryItem);
                 _owner.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { newInventoryItem });
@@ -170,31 +188,58 @@ namespace DOL.GS
         /// <summary>
         /// Initializes quality assessment tracking for an enhanced item
         /// </summary>
-        private void InitializeQualityAssessmentTracking(DbInventoryItem item)
+        private void InitializeQualityAssessmentTracking(DbInventoryItem item, DbItemData itemDataToCopy)
         {
-            var itemData = GameServer.Database.FindObjectByKey<DbItemData>(item.Id_nb);
-            if (itemData == null)
+            Console.WriteLine(" InitializeQualityAssessmentTracking");
+            
+            // Determine if this is primary or secondary enhancement
+            bool isPrimarySkill = _skill.eSkill == eCraftingSkill.WeaponCrafting ||
+                                 _skill.eSkill == eCraftingSkill.ArmorCrafting ||
+                                 _skill.eSkill == eCraftingSkill.Fletching ||
+                                 _skill.eSkill == eCraftingSkill.Tailoring;
+                                 
+            bool isSecondarySkill = _skill.eSkill == eCraftingSkill.SpellCrafting ||
+                                   _skill.eSkill == eCraftingSkill.Alchemy;
+
+            DbItemData itemData = new DbItemData
             {
-                itemData = new DbItemData
-                {
-                    Id_nb = item.Id_nb,
-                    EnhancedBy = _owner.Name,
-                    EnhancementType = (int)_skill.eSkill,
-                    QualityAssessmentXP = 0,
-                    QualityAssessmentLevel = item.Level,
-                    QualityAssessmentSkillPoints = 0
-                };
-                GameServer.Database.AddObject(itemData);
-            }
-            else
+                Id_nb = item.Id_nb,
+                QualityAssessmentXP = 0,
+                SecondaryQualityAssessmentXP = 0,
+                CraftedBy = itemDataToCopy?.CraftedBy ?? string.Empty,
+                CraftedInTown = itemDataToCopy?.CraftedInTown ?? string.Empty,
+                IsCrafted = itemDataToCopy?.IsCrafted ?? item.IsCrafted,
+                BoughtInTown = itemDataToCopy?.BoughtInTown ?? string.Empty,
+                ItemLevelPreEnhancement = itemDataToCopy?.ItemLevelPreEnhancement ?? item.Level
+            };
+
+            // Set enhancement fields based on type
+            if (isPrimarySkill)
             {
                 itemData.EnhancedBy = _owner.Name;
                 itemData.EnhancementType = (int)_skill.eSkill;
-                itemData.QualityAssessmentXP = 0;
-                itemData.QualityAssessmentLevel = item.Level;
-                itemData.QualityAssessmentSkillPoints = 0;
-                GameServer.Database.SaveObject(itemData);
             }
+            else if (isSecondarySkill)
+            {
+                itemData.SecondaryEnhancedBy = _owner.Name;
+                itemData.SecondaryEnhancementType = (int)_skill.eSkill;
+                // Copy primary enhancement data from original item if it exists
+                if (itemDataToCopy != null)
+                {
+                    itemData.EnhancedBy = itemDataToCopy.EnhancedBy;
+                    itemData.EnhancementType = itemDataToCopy.EnhancementType;
+                    itemData.QualityAssessmentXP = itemDataToCopy.QualityAssessmentXP;
+                    itemData.QualityAssessmentCompleted = itemDataToCopy.QualityAssessmentCompleted;
+                }
+            }
+            else
+            {
+                // Fallback for other skills
+                itemData.EnhancedBy = _owner.Name;
+                itemData.EnhancementType = (int)_skill.eSkill;
+            }
+
+            GameServer.Database.AddObject(itemData);
         }
     }
 } 

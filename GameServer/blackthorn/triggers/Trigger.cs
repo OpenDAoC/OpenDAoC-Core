@@ -599,9 +599,18 @@ namespace DOL.GS
                                     if (item.Count > 1)
                                     {
                                         player.Inventory.RemoveCountFromStack(item, countToDestroy);
+                                        
+                                        // Mark item as deleted in database if entire stack was removed
+                                        if (item.Count == 0)
+                                        {
+                                            QualityAssessmentService.MarkItemAsDeleted(item);
+                                        }
                                     } else
                                     {
                                         player.Inventory.RemoveItem(item);
+                                        
+                                        // Mark item as deleted in database
+                                        QualityAssessmentService.MarkItemAsDeleted(item);
                                     }
                                     player.Inventory.CommitChanges();
                                 }

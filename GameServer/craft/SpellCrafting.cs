@@ -117,6 +117,15 @@ namespace DOL.GS
             }
 			return true;
         }
+
+        public override bool HasItemCraftSkillCheck
+        {
+            get
+            {
+                // SpellCrafting can enhance any item as secondary enhancement
+                return false;
+            }
+        }
 		#region Requirement check
 
 		/// <summary>
@@ -730,19 +739,13 @@ namespace DOL.GS
 
 		public string SC_ENHANCE_PROPERTY (int tier, GameInventoryItem weapon) => $"SC_ENHANCE_PROPERTY_{weapon.Id_nb}_t:{tier}";
 
-        public override bool HasItemCraftSkillCheck
-        {
-            get
-            {
-                return false;
-            }
-        }
+ 
         public override EnhancementPreviewResponse PreviewEnhancement(BTPlayer player, GameInventoryItem weapon, bool inclBars, bool silent = false)
         {
             EnhancementPreviewResponse response = base.PreviewEnhancement(player, weapon, inclBars, silent);
 			if (!string.IsNullOrEmpty(response.Error)) return response;
 			List<eProperty> previewProperties = new List<eProperty>();
-			foreach (var preview in response.Previews)
+			if (response.Preview != null)
 			{
                 List<eProperty> validStatsToPick = new List<eProperty>() {
 
@@ -768,16 +771,16 @@ namespace DOL.GS
                 }
 
                 eProperty propertyToAdd = eProperty.Undefined;
-				if (player.TempProperties.GetProperty<eProperty>(SC_ENHANCE_PROPERTY(preview.Tier, weapon)) != default(eProperty))
+				if (player.TempProperties.GetProperty<eProperty>(SC_ENHANCE_PROPERTY(response.Preview.Tier, weapon)) != default(eProperty))
 				{
-					propertyToAdd = player.TempProperties.GetProperty<eProperty>(SC_ENHANCE_PROPERTY(preview.Tier, weapon));
+					propertyToAdd = player.TempProperties.GetProperty<eProperty>(SC_ENHANCE_PROPERTY(response.Preview.Tier, weapon));
 					previewProperties.Add(propertyToAdd);
                 }
 
 				//double div = (double)(4 + preview.EffectiveTierDifference);
 				//double div = (double)(preview.EffectiveTierDifference * 2);
 				//double div = (double)(((double)preview.EffectiveTierDifference * (double)preview.EffectiveTierDifference * (double)preview.EffectiveTierDifference) / 1);
-				double div = (double)(((double)preview.EffectiveTierDifference));
+				double div = (double)(((double)response.Preview.EffectiveTierDifference));
                 if (div > 16)
                     div = 16;
 
@@ -807,7 +810,7 @@ namespace DOL.GS
 					addedStatUtilityValue = 55 - itemUtility;
                 }
 
-                player.Debug($"{preview.Name} addedStatUtilityValue {addedStatUtilityValue} for effectiveTierDifference {preview.EffectiveTierDifference} div {div}, wepUtil {wepUtil} level {weapon.Level}   afterutil: {itemUtility + addedStatUtilityValue}");
+                player.Debug($"{response.Preview.Name} addedStatUtilityValue {addedStatUtilityValue} for effectiveTierDifference {response.Preview.EffectiveTierDifference} div {div}, wepUtil {wepUtil} level {weapon.Level}   afterutil: {itemUtility + addedStatUtilityValue}");
 
                 int addedStatValue = 0;
                 //idk why loop . i im tired
@@ -877,9 +880,9 @@ namespace DOL.GS
 				previewProperties.Add(propertyToAdd);
                 if (addedStatValue <= 0) addedStatValue = 1;
 
-				player.TempProperties.SetProperty(SC_ENHANCE_PROPERTY(preview.Tier, weapon), propertyToAdd);
-				preview.statToAdd = SkillBase.GetPropertyName(propertyToAdd);
-				preview.statToAddValue = (int)addedStatUtilityValue;
+				player.TempProperties.SetProperty(SC_ENHANCE_PROPERTY(response.Preview.Tier, weapon), propertyToAdd);
+                response.Preview.statToAdd = SkillBase.GetPropertyName(propertyToAdd);
+                response.Preview.statToAddValue = (int)addedStatUtilityValue;
 
             }
 

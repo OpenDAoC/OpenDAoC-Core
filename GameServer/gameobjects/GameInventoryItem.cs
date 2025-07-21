@@ -1,10 +1,12 @@
-using System;
-using System.Collections.Generic;
-using System.Reflection;
+using Discord;
 using DOL.Database;
 using DOL.GS.PacketHandler;
 using DOL.GS.Spells;
 using DOL.Language;
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Reflection;
 
 namespace DOL.GS
 {
@@ -17,15 +19,7 @@ namespace DOL.GS
         protected GamePlayer m_owner = null;
         protected DbItemData m_itemData = null;
 
-        /// <summary>
-        /// Gets the DbItemData associated with this item
-        /// </summary>
-        public DbItemData ItemData
-        {
-            get { return m_itemData; }
-            set { m_itemData = value; }
-        }
-
+ 
         public GameInventoryItem()
             : base()
         {
@@ -397,6 +391,7 @@ namespace DOL.GS
                 return;
 
             //Show Item Realm Information
+            /*
             if (Realm != 0)
             {
                 switch (Realm)
@@ -415,13 +410,32 @@ namespace DOL.GS
                 }
                 
                 delve.Add(" ");
-            }
+            }*/
             //**********************************
             //show crafter name
             //**********************************
             if (IsCrafted)
-            {
-                delve.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "DetailDisplayHandler.HandlePacket.CrafterName", Creator));
+            { 
+                DbItemData itemData = this.GetItemData();
+                if (itemData != null && !string.IsNullOrEmpty(itemData.CraftedInTown) && !string.IsNullOrEmpty(itemData.CraftedBy))
+                {
+                    string msg = $"Crafted by {itemData.CraftedBy ?? ""} in {itemData.CraftedInTown}";
+                    if (!string.IsNullOrEmpty(itemData.EnhancedBy))
+                    {
+                        msg += $", Enhanced by {itemData.EnhancedBy}";
+                    }
+                    delve.Add(msg);
+                    if (!string.IsNullOrEmpty(itemData.EnhancedBy))
+                    {
+                        double percent = ((double)itemData.QualityAssessmentXP / 100) / QualityAssessmentService.GetPointsNeededForCompletion(itemData.ItemLevelPreEnhancement);
+                        delve.Add($"Quality Assessment {Math.Floor(percent * 100)}%");
+                       // delve.Add($"")
+                    }
+                }
+                else
+                {
+                    //delve.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "DetailDisplayHandler.HandlePacket.CrafterName", Creator));
+                }
                 delve.Add(" ");
             }
             else if (Description != null && Description != string.Empty)
