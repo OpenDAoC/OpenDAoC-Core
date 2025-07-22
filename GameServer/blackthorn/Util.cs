@@ -278,5 +278,38 @@ namespace DOL.GS
         {
             return GameServer.Database.FindObjectByKey<DbItemData>(item.Id_nb); 
         }
+
+
+        //For a skald, this'll only return true for Chain etc, but not Studded.
+        //
+        public static bool IsItemGoodForPlayer(BTPlayer player, DbItemTemplate item)
+        {
+            if (GlobalConstants.IsArmor(item.Object_Type))
+            {
+                eObjectType playerArmorType = LootGeneratorUniqueItem.GetArmorType(player.Realm, (eCharacterClass)player.CharacterClass.ID, player.Level);
+                return playerArmorType == (eObjectType)item.Object_Type;
+            }
+            else if (GlobalConstants.IsWeapon(item.Object_Type))
+            {
+                List<eObjectType> weaponTypes = new();
+                switch (player.Realm)
+                {
+                    case eRealm.Albion:
+                        weaponTypes = GeneratedUniqueItem.GetAlbionWeaponTypes((eCharacterClass)player.CharacterClass.ID);
+                        break;
+                    case eRealm.Midgard:
+                        weaponTypes = GeneratedUniqueItem.GetMidgardWeaponTypes((eCharacterClass)player.CharacterClass.ID);
+                        break;
+                    case eRealm.Hibernia:
+                        weaponTypes = GeneratedUniqueItem.GetHiberniaWeaponTypes((eCharacterClass)player.CharacterClass.ID);
+                        break;
+                }
+                return weaponTypes.Contains((eObjectType)item.Object_Type);
+            }
+            return true;
+        }
+
+
+
     }
 }

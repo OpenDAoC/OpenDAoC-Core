@@ -20,7 +20,7 @@ namespace Blackthorn.GS
         private static readonly Type[] QuestGeneratorTypes = new Type[]
         {
              typeof(QuestGen_KillMobs),
-             typeof(QuestGen_PlayerBasedKill),
+          //   typeof(QuestGen_PlayerBasedKill),
             //typeof(QuestGen_LootItemAndDeliver),
         //    typeof(QuestGen_CraftedItemsMerchantTask),
             //typeof(QuestGen_ExploreArea),
@@ -139,47 +139,31 @@ namespace Blackthorn.GS
             int minLevel = Math.Max(1, player.Level - 2);
             int maxLevel = Math.Min(50, player.Level + 2);
             var levelRange = new LevelRange(minLevel, maxLevel);
-
+             
             List<DBRewardQuestStep> allDbSteps = new List<DBRewardQuestStep>();
             
             // Create instances of player-specific quest generators with their weights
             var questGenerators = new List<(QuestGenBase generator, int weight)>();
             var validTypes = ValidQuestGeneratorsForPlayer(player);
-            
-            foreach (var generatorType in QuestGeneratorTypes.Where(a => validTypes.Contains(a)))
-            {
-                try
-                {
-                    QuestGenBase generator = null;
-                    
-                    // Handle special constructor for player-based generators
-                    if (generatorType == typeof(QuestGen_PlayerBasedKill))
-                    {
-                        generator = new QuestGen_PlayerBasedKill(levelRange, allDbSteps, player, difficulty);
-                    }
-                    else
-                    {
-                        generator = (QuestGenBase)Activator.CreateInstance(generatorType, levelRange, allDbSteps);
-                    }
-                    
-                    generator.Region = player.CurrentRegion;
-                    generator.LevelRange = levelRange;
 
-                    int weight = generator.GetProbabilityWeight();
-                    if (weight == 0)
-                    {
-                        continue;
-                    }
-                    questGenerators.Add((generator, weight));
-                    
-                    QuestGen.Debug($"Added player quest generator: {generator.GetQuestTypeName()} with weight {weight}");
-                }
-                catch (Exception ex)
-                {
-                    log.Error($"Failed to create player quest generator of type {generatorType.Name}: {ex.Message}");
-                }
+
+            QuestGenBase generator = new QuestGen_PlayerBasedKill(levelRange, allDbSteps, player, difficulty);
+ 
+
+            generator.Region = player.CurrentRegion;
+            generator.LevelRange = levelRange;
+
+            int weight = generator.GetProbabilityWeight();
+            if (weight == 0)
+            {
+                log.Info($"GeneratePlayerQuest weight 0");
+                return null;
             }
-            
+            questGenerators.Add((generator, weight));
+
+            QuestGen.Debug($"Added player quest generator: {generator.GetQuestTypeName()} with weight {weight}");
+
+
             if (questGenerators.Count == 0)
             {
                 QuestGen.Error($"No player quest generators available for {player.Name}");
@@ -202,9 +186,14 @@ namespace Blackthorn.GS
                 if (quest != null)
                 {
                     QuestGen.Debug($"Successfully generated player quest: {quest.Name} for {player.Name} using {selectedGenerator.GetQuestTypeName()}");
-                } 
-                
-                return quest;
+                }  
+                else
+                {
+
+                    log.Info($"GeneratePlayerQuest null");
+                }
+
+                    return quest;
             }
             catch (Exception ex)
             {

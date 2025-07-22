@@ -31,7 +31,7 @@ namespace Blackthorn.GS
     public abstract class QuestGenBase
     {
         protected static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
-        public static bool ENABLE_DEBUG = false;
+        public static bool ENABLE_DEBUG = true;
 
         // Global tracking of used mob names across all quest generation
         private static readonly HashSet<string> s_globalUsedMobNames = new HashSet<string>();

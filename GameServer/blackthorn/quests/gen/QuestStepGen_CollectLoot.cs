@@ -17,7 +17,7 @@ namespace Blackthorn.GS
         public DbMob SourceMob { get; set; }
         public DbItemTemplate LootItem { get; set; }
 
-        public override DBRewardQuestStep Generate(List<QuestStepGen> currentSteps, List<DbMob> potentialStepEnemies, DbMob questGiver)
+        public override DBRewardQuestStep Generate(List<QuestStepGen> currentSteps, List<DbMob> potentialStepEnemies, DbMob questGiver, bool ignoreGlobalCheck = false)
         {
             this.ActionType = EPlayerAction.LootItem;
             Debug($"CollectLoot step has {potentialStepEnemies.Count} potentialStepEnemies");

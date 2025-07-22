@@ -17,7 +17,7 @@ namespace Blackthorn.GS
         {
         }
 
-        public override DBRewardQuestStep Generate(List<QuestStepGen> currentSteps, List<DbMob> potentialStepEnemies, DbMob questGiver)
+        public override DBRewardQuestStep Generate(List<QuestStepGen> currentSteps, List<DbMob> potentialStepEnemies, DbMob questGiver, bool ignoreGlobalCheck = false)
         {
             this.ActionType = EPlayerAction.InteractWithObject;
             Debug($"CollectFromStaticItem step starting generation");
@@ -259,7 +259,7 @@ namespace Blackthorn.GS
                 // Check global used mobs first
                 if (QuestGen.IsMobNameUsed(potential.Name))
                 {
-                    Debug($"skip {potential.Name} -- already used globally");
+                    Debug($"skip {potential.Name} -- already used globally FindCenterMob");
                     continue;
                 }
 

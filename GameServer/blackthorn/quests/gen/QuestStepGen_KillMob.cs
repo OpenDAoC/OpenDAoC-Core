@@ -14,12 +14,12 @@ namespace Blackthorn.GS
         {
         }
 
-        public override DBRewardQuestStep Generate(List<QuestStepGen> currentSteps, List<DbMob> potentialStepEnemies, DbMob questGiver)
+        public override DBRewardQuestStep Generate(List<QuestStepGen> currentSteps, List<DbMob> potentialStepEnemies, DbMob questGiver, bool ignoreGlobalCheck = false)
         {
             this.ActionType = EPlayerAction.KillMob;
             Debug($"Killstep has {potentialStepEnemies.Count} potentialStepEnemies");
 
-            EnemyToKill enemyToKill = PickEnemyToKill(currentSteps, potentialStepEnemies, QuestGen.MaxRange, QuestGen.MinLevel, QuestGen.MaxLevel, QuestGen.LevelRange, questGiver);
+            EnemyToKill enemyToKill = PickEnemyToKill(currentSteps, potentialStepEnemies, QuestGen.MaxRange, QuestGen.MinLevel, QuestGen.MaxLevel, QuestGen.LevelRange, questGiver, ignoreGlobalCheck);
             if (enemyToKill == null)
             {
                 Debug($"{QuestGen.LevelRange.Min}>{QuestGen.LevelRange.Max}: Can't find enemytokill");
@@ -173,7 +173,7 @@ namespace Blackthorn.GS
 
         }
 
-        EnemyToKill PickEnemyToKill(List<QuestStepGen> currentSteps, List<DbMob> potentialStepEnemies, int maxRange, byte minLevel, byte maxLevel, LevelRange levelrange, DbMob questGiver)
+        EnemyToKill PickEnemyToKill(List<QuestStepGen> currentSteps, List<DbMob> potentialStepEnemies, int maxRange, byte minLevel, byte maxLevel, LevelRange levelrange, DbMob questGiver, bool ignoreGlobalCheck = false)
         {
             // foreach (DbMob potential in potentialStepEnemies.Where(a => a.Level >= levelrange.Max - 1 && a.Level <= levelrange.Max))
             potentialStepEnemies.Shuffle();
@@ -194,9 +194,9 @@ namespace Blackthorn.GS
                     foreach (var potential in potentialGrp)
                     {
                         // Check global used mobs instead of just current quest steps
-                        if (QuestGen.IsMobNameUsed(potential.Name))
+                        if (QuestGen.IsMobNameUsed(potential.Name) && !ignoreGlobalCheck)
                         {
-                            Debug($"skip {potential.Name} -- already used globally");
+                            Debug($"skip {potential.Name} -- already used globally PickEnemyToKill");
                             continue;
                         }
                         if (this.QuestGen.AllDbSteps.Exists(a => a.Description.Contains($" {potential.Name} ")))
@@ -229,9 +229,9 @@ namespace Blackthorn.GS
                //     Console.WriteLine($"Checking {potential.Name} - already got {this.QuestGen.AllDbSteps.Count} total steps");
 
                     // Check global used mobs first
-                    if (QuestGen.IsMobNameUsed(potential.Name))
+                    if (QuestGen.IsMobNameUsed(potential.Name) && !ignoreGlobalCheck)
                     {
-                        Debug($"skip {potential.Name} -- already used globally");
+                        Debug($"skip {potential.Name} -- already used globally PickEnemyToKillAH");
                         continue;
                     }
 

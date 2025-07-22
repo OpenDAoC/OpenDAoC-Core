@@ -26,7 +26,7 @@ namespace Blackthorn.GS
         /// <summary>
         /// Generate the first step - enter the exploration area
         /// </summary>
-        public override DBRewardQuestStep Generate(List<QuestStepGen> currentSteps, List<DbMob> potentialStepEnemies, DbMob questGiver)
+        public override DBRewardQuestStep Generate(List<QuestStepGen> currentSteps, List<DbMob> potentialStepEnemies, DbMob questGiver, bool ignoreGlobalCheck = false)
         {
             this.ActionType = EPlayerAction.EnterNPCArea;
             Debug($"ExplorationQuest step 1 starting generation");

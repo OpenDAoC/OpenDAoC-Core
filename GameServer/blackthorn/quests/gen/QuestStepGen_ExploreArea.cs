@@ -17,7 +17,7 @@ namespace Blackthorn.GS
         public ExplorationAreaControllerNPC TargetArea { get; set; }
         public DbMob ReportBackNPC { get; set; }
 
-        public override DBRewardQuestStep Generate(List<QuestStepGen> currentSteps, List<DbMob> potentialStepEnemies, DbMob questGiver)
+        public override DBRewardQuestStep Generate(List<QuestStepGen> currentSteps, List<DbMob> potentialStepEnemies, DbMob questGiver, bool ignoreGlobalCheck = false)
         {
             this.ActionType = EPlayerAction.EnterNPCArea;
             Debug($"ExploreArea step starting generation");

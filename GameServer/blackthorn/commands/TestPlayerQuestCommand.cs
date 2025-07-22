@@ -103,10 +103,7 @@ namespace Blackthorn.Commands
                 // Show distance analysis for nearby enemies
                 ShowNearbyEnemyAnalysis(adminPlayer, targetPlayer, difficulty);
 
-                if (stats.UsableItemTypes.Count > 0)
-                {
-                    DisplayMessage(adminPlayer, $"Usable Item Types: {string.Join(", ", stats.UsableItemTypes.Take(3))}...");
-                }
+           
 
                 if (!stats.CanReceiveQuests)
                 {
@@ -126,8 +123,8 @@ namespace Blackthorn.Commands
                     DisplayMessage(adminPlayer, $"Quest Level: {quest.MinLevel}-{quest.MaxLevel}");
                     DisplayMessage(adminPlayer, $"Experience Reward: {quest.RewardXP:N0} XP");
                     DisplayMessage(adminPlayer, $"Money Reward: {quest.RewardMoney:N0} copper");
-                    DisplayMessage(adminPlayer, $"Quest Giver: {quest.Metadata?.GiverName ?? "Unknown"}");
-                    DisplayMessage(adminPlayer, $"Target Zone: {quest.Metadata?.ZoneID ?? 0}");
+               //     DisplayMessage(adminPlayer, $"Quest Giver: {quest.Metadata?.GiverName ?? "Unknown"}");
+                 //   DisplayMessage(adminPlayer, $"Target Zone: {quest.Metadata?.ZoneID ?? 0}");
 
                     // Show quest rewards
                     try

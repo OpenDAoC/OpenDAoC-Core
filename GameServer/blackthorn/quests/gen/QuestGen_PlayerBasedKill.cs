@@ -34,8 +34,7 @@ namespace Blackthorn.GS
             : base(levelRange, allDbSteps)
         {
             _targetPlayer = targetPlayer;
-            _difficulty = difficulty;
-            _usableItemTypes = GetUsableItemTypesForPlayer(targetPlayer);
+            _difficulty = difficulty; 
             _usableArmorSlots = GetUsableArmorSlotsForPlayer(targetPlayer);
         }
 
@@ -130,7 +129,7 @@ namespace Blackthorn.GS
             {
                 var questGenWrapper = new QuestGen(LevelRange, AllDbSteps) { Region = this.Region };
                 QuestStepGen_KillMob killMobStep = new QuestStepGen_KillMob(questGenWrapper);
-                DBRewardQuestStep dbStep = killMobStep.Generate(steps, suitableEnemies, questGiver);
+                DBRewardQuestStep dbStep = killMobStep.Generate(steps, suitableEnemies, questGiver, true);
                 
                 if (dbStep == null)
                 {
@@ -233,7 +232,7 @@ namespace Blackthorn.GS
         /// </summary>
         private List<DbMob> FilterEnemiesByUsefulLootAndDistance(List<DbMob> enemies)
         {
-            var suitableEnemies = new List<(DbMob enemy, double distance, bool isDungeonEnemy, string accessInfo)>();
+            var suitableEnemies = new List<(DbMob enemy, double distance, List<DbItemTemplate> items, bool isDungeonEnemy, string accessInfo)>();
             var playerPosition = new Point3D(_targetPlayer.X, _targetPlayer.Y, _targetPlayer.Z);
 
             // Maximum distance for quest targets (configurable based on player level and region type)
@@ -242,7 +241,9 @@ namespace Blackthorn.GS
             // Process enemies in the same region first
             foreach (var enemy in enemies.Where(e => e.Region == _targetPlayer.CurrentRegion.ID))
             {
-                if (!IsEnemySuitableForPlayer(enemy))
+                var items = IsEnemySuitableForPlayer(enemy);
+
+                if (items.Count == 0)
                     continue;
 
                 // Calculate direct distance for same-region enemies
@@ -252,12 +253,12 @@ namespace Blackthorn.GS
                 // Skip enemies that are too far away
                 if (distance > maxDistance)
                 {
-                    Debug($"Enemy {enemy.Name} is too far away ({distance:F0} units, max: {maxDistance})");
-                    continue;
+                   // Debug($"Enemy {enemy.Name} is too far away ({distance:F0} units, max: {maxDistance})");
+                   // continue;
                 }
 
-                suitableEnemies.Add((enemy, distance, false, "Same region"));
-                Debug($"Added suitable enemy {enemy.Name} at distance {distance:F0}");
+                suitableEnemies.Add((enemy, distance, items, false, "Same region"));
+              //  Debug($"Added suitable enemy {enemy.Name} at distance {distance:F0}");
             }
 
             // If player is not in a dungeon and is high enough level, look for accessible dungeons
@@ -270,6 +271,7 @@ namespace Blackthorn.GS
             // Sort by distance (closest first) and return only the enemy objects
             var sortedEnemies = suitableEnemies
                 .OrderBy(x => x.distance)
+                .Take(10)
                 .Select(x => x.enemy)
                 .ToList();
 
@@ -278,6 +280,10 @@ namespace Blackthorn.GS
             {
                 var closest = suitableEnemies.OrderBy(x => x.distance).First();
                 Debug($"Closest suitable enemy: {closest.enemy.Name} at {closest.distance:F0} units ({closest.accessInfo})");
+                foreach (var item in closest.items)
+                {
+                    Debug($"{item.Name} {GlobalConstants.ObjectTypeToName(item.Object_Type)}");
+                }
             }
 
             return sortedEnemies;
@@ -286,22 +292,23 @@ namespace Blackthorn.GS
         /// <summary>
         /// Check if an enemy is suitable for the player (has useful loot and appropriate level)
         /// </summary>
-        private bool IsEnemySuitableForPlayer(DbMob enemy)
+        private List<DbItemTemplate>  IsEnemySuitableForPlayer(DbMob enemy)
         {
+            List<DbItemTemplate> items = new List<DbItemTemplate>();
             if (string.IsNullOrEmpty(enemy.LootListID))
-                return false;
+                return items;
 
             // Check level range based on difficulty
             var (minLevel, maxLevel) = GetEnemyLevelRange();
             if (enemy.Level < minLevel || enemy.Level > maxLevel)
             {
                 Debug($"Enemy {enemy.Name} level {enemy.Level} outside difficulty range {minLevel}-{maxLevel} ({_difficulty})");
-                return false;
+                return items;
             }
 
             var lootList = LootGeneratorTemplateSets.GetLootTemplatesForName(enemy.LootListID.ToLower());
             if (lootList == null || lootList.Values.Count == 0)
-                return false;
+                return items;
 
             // Check if this enemy drops items useful for the player
             foreach (var lootTemplate in lootList.Values)
@@ -309,19 +316,19 @@ namespace Blackthorn.GS
                 var item = GameServer.Database.FindObjectByKey<DbItemTemplate>(lootTemplate.ItemTemplateID);
                 if (item != null && IsItemUsefulForPlayer(item, _targetPlayer))
                 {
-                    return true;
+                    items.Add(item);
                 }
             }
 
-            return false;
+            return items;
         }
 
         /// <summary>
         /// Find enemies in accessible dungeons via zone points
         /// </summary>
-        private List<(DbMob enemy, double distance, bool isDungeonEnemy, string accessInfo)> FindAccessibleDungeonEnemies(List<DbMob> allEnemies, int maxDistance)
+        private List<(DbMob enemy, double distance, List<DbItemTemplate> items, bool isDungeonEnemy, string accessInfo)> FindAccessibleDungeonEnemies(List<DbMob> allEnemies, int maxDistance)
         {
-            var dungeonEnemies = new List<(DbMob enemy, double distance, bool isDungeonEnemy, string accessInfo)>();
+            var dungeonEnemies = new List<(DbMob enemy, double distance, List<DbItemTemplate> items, bool isDungeonEnemy, string accessInfo)>();
             var playerPosition = new Point3D(_targetPlayer.X, _targetPlayer.Y, _targetPlayer.Z);
 
             try
@@ -342,8 +349,8 @@ namespace Blackthorn.GS
                     // Skip zone points that are too far away
                     if (distanceToZonePoint > maxDistance * 0.7) // Allow slightly further for dungeon access
                     {
-                        Debug($"Zone point to region {zonePoint.TargetRegion} is too far ({distanceToZonePoint:F0} units)");
-                        continue;
+                       // Debug($"Zone point to region {zonePoint.TargetRegion} is too far ({distanceToZonePoint:F0} units)");
+                       // continue;
                     }
 
                     // Check if target region is a dungeon
@@ -368,16 +375,17 @@ namespace Blackthorn.GS
                         {
                             Debug($"Dungeon mob {dungeonMob.Name} level {dungeonMob.Level} outside dungeon difficulty range {minLevel}-{maxLevel} ({_difficulty})");
                             continue;
-                        }
+                        } 
 
-                        if (!IsEnemySuitableForPlayer(dungeonMob))
+                        var dungeonMobItems = IsEnemySuitableForPlayer(dungeonMob);
+                        if (dungeonMobItems.Count == 0)
                             continue;
 
                         // Calculate effective distance (zone point distance + some penalty for being in dungeon)
                         double effectiveDistance = distanceToZonePoint + 1000; // Small penalty for dungeon access
 
                         string accessInfo = $"Via {targetRegion.Name} (ZP: {distanceToZonePoint:F0} units)";
-                        dungeonEnemies.Add((dungeonMob, effectiveDistance, true, accessInfo));
+                        dungeonEnemies.Add((dungeonMob, effectiveDistance, dungeonMobItems,  true, accessInfo));
                         
                         Debug($"Added dungeon enemy {dungeonMob.Name} (Lv.{dungeonMob.Level}) in {targetRegion.Name} with effective distance {effectiveDistance:F0}");
 
@@ -456,8 +464,8 @@ namespace Blackthorn.GS
             playerUsableItems.Shuffle();
 
             // Prioritize by item type - weapons first, then armor, then jewelry
-            var weapons = playerUsableItems.Where(i => _usableItemTypes.Contains((eObjectType)i.Object_Type) && GlobalConstants.IsWeapon(i.Object_Type)).Take(2);
-            var armor = playerUsableItems.Where(i => GlobalConstants.IsArmor(i.Object_Type) && CanPlayerUseArmorSlot(i, player)).Take(2);
+            var weapons = playerUsableItems.Where(i => GlobalConstants.IsWeapon(i.Object_Type)).Take(2);
+            var armor = playerUsableItems.Where(i => GlobalConstants.IsArmor(i.Object_Type) ).Take(2);
             var jewelry = playerUsableItems.Where(i => i.Object_Type == (int)eObjectType.Magical).Take(1);
 
             finalRewards.AddRange(weapons);
@@ -523,60 +531,12 @@ namespace Blackthorn.GS
             if (Math.Abs(item.Level - player.Level) > levelRange)
                 return false;
 
-            // Check if player can use this item type
-            if (GlobalConstants.IsWeapon(item.Object_Type))
-            {
-                return _usableItemTypes.Contains((eObjectType)item.Object_Type);
-            }
-            else if (GlobalConstants.IsArmor(item.Object_Type))
-            {
-                return CanPlayerUseArmorSlot(item, player);
-            }
-            else if (item.Object_Type == (int)eObjectType.Magical)
-            {
-                // Jewelry is generally useful for all classes
-                return true;
-            }
-
-            return false;
+            return BTUtils.IsItemGoodForPlayer(player as BTPlayer, item);  
         }
 
-        /// <summary>
-        /// Check if the player can use armor in the given slot
-        /// </summary>
-        private bool CanPlayerUseArmorSlot(DbItemTemplate item, GamePlayer player)
-        {
-            // Basic armor type restrictions based on class
-            var armorLevel = (eArmorLevel)item.DPS_AF;
-            var playerArmorLevel = player.CharacterClass.HighestArmor;
+    
 
-            // Players can use armor types at or below their class restriction
-            return armorLevel <= playerArmorLevel;
-        }
-
-        /// <summary>
-        /// Get weapon and item types that a player class can use
-        /// </summary>
-        public static List<eObjectType> GetUsableItemTypesForPlayer(GamePlayer player)
-        {
-            var usableTypes = new List<eObjectType>();
-            var playerClass = player.CharacterClass;
-
-            // Add all weapon types the class can use
-            for (int i = (int)eObjectType.GenericWeapon; i <= (int)eObjectType.Scythe; i++)
-            {
-                var objectType = (eObjectType)i;
-                if (playerClass.CanUseWeapon(objectType))
-                {
-                    usableTypes.Add(objectType);
-                }
-            }
-
-            // Add magical items (jewelry, etc.)
-            usableTypes.Add(eObjectType.Magical);
-
-            return usableTypes;
-        }
+ 
 
         /// <summary>
         /// Get armor slots that a player class can use effectively

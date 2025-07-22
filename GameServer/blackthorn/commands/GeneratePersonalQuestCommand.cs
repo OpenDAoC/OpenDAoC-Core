@@ -1,6 +1,7 @@
 using DOL.GS;
 using DOL.GS.Commands;
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 
 namespace Blackthorn.Commands
@@ -241,15 +242,7 @@ namespace Blackthorn.Commands
                 DisplayMessage(player, $"Can Receive Quests: {(stats.CanReceiveQuests ? "Yes" : "No")}");
                 DisplayMessage(player, $"Potential Enemies in Area: {stats.PotentialEnemyCount}");
                 DisplayMessage(player, $"Potential Quest Givers: {stats.PotentialQuestGiverCount}");
-                
-                if (stats.UsableItemTypes.Count > 0)
-                {
-                    DisplayMessage(player, $"Usable Item Types: {string.Join(", ", stats.UsableItemTypes.Take(5))}");
-                    if (stats.UsableItemTypes.Count > 5)
-                    {
-                        DisplayMessage(player, $"  ... and {stats.UsableItemTypes.Count - 5} more");
-                    }
-                }
+                 
 
                 if (stats.CanReceiveQuests)
                 {

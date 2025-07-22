@@ -23,6 +23,7 @@ namespace Blackthorn.GS
         /// <returns>Generated quest or null if generation failed</returns>
         public static async Task<DBRewardQuest> GeneratePersonalizedQuestForPlayer(GamePlayer player, QuestDifficulty difficulty = QuestDifficulty.Medium, DbMob questGiver = null)
         {
+            log.Info("GeneratePersonalizedQuestForPlayer");
             if (player == null)
             {
                 log.Error("Cannot generate quest for null player");
@@ -67,7 +68,7 @@ namespace Blackthorn.GS
                 }
                 else
                 {
-                    log.Info($"Failed to generate personalized quest for player {player.Name}");
+                    log.Info($"Failed to generate personalized quest for player {player.Name}, but giver {questGiver.Name}");
                 }
 
                 return quest;
@@ -204,28 +205,33 @@ namespace Blackthorn.GS
                     // Check if target region is a dungeon
                     var targetRegion = WorldMgr.GetRegion(zonePoint.TargetRegion);
                     if (targetRegion == null || !targetRegion.IsDungeon)
+                    {
+                        QuestGenBase.Debug($"{targetRegion?.Description} is not a dungeon");
                         continue;
+                    }
 
-                    QuestGenBase.Debug($"Checking dungeon region {targetRegion.Name} (ID: {zonePoint.TargetRegion})");
+                    QuestGenBase.Debug($"Checking dungeon region {targetRegion.Description} (ID: {zonePoint.TargetRegion})");
 
                     // Get more restrictive level range for dungeons based on difficulty
                     var (minLevel, maxLevel) = GetDungeonLevelRangeForDifficulty(player.Level, difficulty);
-
+       
                     var dungeonMobs = GameServer.Database.SelectObjects<DbMob>(
                         DB.Column("Region").IsEqualTo(zonePoint.TargetRegion)
                         .And(DB.Column("Level").IsGreaterOrEqualTo(minLevel))
                         .And(DB.Column("Level").IsLessOrEqualTo(maxLevel))
                         .And(DB.Column("Realm").IsEqualTo(0)))
                         .Where(mob => QuestGenBase.IsQuestStepOk(mob))
-                        .ToList();
+                        .ToList();  
 
                     dungeonEnemies.AddRange(dungeonMobs);
-                    QuestGenBase.Debug($"Added {dungeonMobs.Count} enemies from dungeon {targetRegion.Name} (levels {minLevel}-{maxLevel})");
+                    QuestGenBase.Debug($"Added {dungeonMobs.Count} enemies from dungeon {targetRegion.Description} (levels {minLevel}-{maxLevel})");
 
                     // Limit total dungeon enemies to keep performance reasonable
-                    if (dungeonEnemies.Count >= 50)
+                    if (dungeonEnemies.Count >= 22250)
                         break;
                 }
+                Console.WriteLine($"----------- done");
+                Console.WriteLine(" ");
             }
             catch (Exception ex)
             {
@@ -312,8 +318,7 @@ namespace Blackthorn.GS
                 PlayerClass = player?.CharacterClass?.Name ?? "Unknown",
                 CanReceiveQuests = false,
                 PotentialEnemyCount = 0,
-                PotentialQuestGiverCount = 0,
-                UsableItemTypes = new List<string>()
+                PotentialQuestGiverCount = 0, 
             };
 
             if (player == null || player.CurrentRegion == null)
@@ -332,13 +337,7 @@ namespace Blackthorn.GS
                     .Where(mob => QuestGenBase.IsQuestGiverOk(mob))
                     .ToList();
                 stats.PotentialQuestGiverCount = questGivers.Count;
-
-                // Get usable item types for this player class
-                var usableTypes = QuestGen_PlayerBasedKill.GetUsableItemTypesForPlayer(player);
-                if (usableTypes != null)
-                {
-                    stats.UsableItemTypes = usableTypes.Select(t => t.ToString()).ToList();
-                }
+                 
             }
             catch (Exception ex)
             {
@@ -359,7 +358,6 @@ namespace Blackthorn.GS
         public string PlayerClass { get; set; }
         public bool CanReceiveQuests { get; set; }
         public int PotentialEnemyCount { get; set; }
-        public int PotentialQuestGiverCount { get; set; }
-        public List<string> UsableItemTypes { get; set; }
+        public int PotentialQuestGiverCount { get; set; } 
     }
 } 
