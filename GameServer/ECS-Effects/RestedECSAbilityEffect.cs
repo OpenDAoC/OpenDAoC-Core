@@ -11,7 +11,7 @@ namespace DOL.GS
     {
         public override ushort Icon => 520; // Using a suitable icon ID for rested effect
         public override string Name => "Rested";
-        public override bool HasPositiveEffect => OwnerPlayer?.RestedExperience.RestedBuffer > 0;
+        public override bool HasPositiveEffect => true;  
 
         public RestedECSAbilityEffect(ECSGameEffectInitParams initParams) : base(initParams)
         {
