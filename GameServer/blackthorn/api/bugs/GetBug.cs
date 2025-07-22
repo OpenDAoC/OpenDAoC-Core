@@ -1,32 +1,33 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Reflection;
-using System.Threading.Tasks;
 using BlackthornLauncher;
 using DOL.Database;
+using DOL.GS.API;
+using DOL.GS.API.Routes;
+using DOL.GS.Services;
 using log4net;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Newtonsoft.Json;
-using System.Text.Json.Serialization;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using System.Net.Http;
+using System.Reflection;
 using System.Text;
-using DOL.GS.Services;
+using System.Text.Json.Serialization;
+using System.Threading.Tasks;
 
 namespace DOL.GS
 {
-    public class GetBug
+    [APIRoute(APIMethod.GET, "/bugs/{bugId}", "Gets bug info", runOnGameLoop: true)]
+    public class GetBug : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(
             System.Reflection.MethodBase.GetCurrentMethod().DeclaringType
         );
 
-        static GetBug() { }
-
-        public static async Task Handle(HttpContext c)
-        {
+        public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
+        {   
             try
             {
                 // Get the bugId from the route parameters

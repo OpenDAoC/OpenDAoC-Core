@@ -1,36 +1,35 @@
+using BlackthornLauncher;
+using DOL.Database;
+using DOL.GS.API;
+using DOL.GS.API.Routes;
+using DOL.GS.Services;
+using log4net;
+using Microsoft.AspNetCore.Http;
+using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
-using System.Threading.Tasks;
-using BlackthornLauncher;
-using DOL.Database;
-using log4net;
-using Microsoft.AspNetCore.Http;
-using Newtonsoft.Json;
 using System.Text.Json.Serialization;
-using DOL.GS.Services;
+using System.Threading.Tasks;
 
 namespace DOL.GS
 {
-    public class CommentOnTicket
+    [APIRoute(APIMethod.POST, "/bugs/{ticketId}/comment", "Comment on a ticket", runOnGameLoop: true)]
+    public class CommentOnTicket : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(
             System.Reflection.MethodBase.GetCurrentMethod().DeclaringType
         );
-
-        static CommentOnTicket() 
-        {
-        }
-
+ 
         private static async Task EnsureTicketCommentsCollectionExists()
         {
             await TypesenseService.EnsureTicketCommentsCollectionExists();
         }
 
-        public static async Task Handle(HttpContext c)
-        {
+        public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
+        {  
             try
             {
                 Console.WriteLine($"commenting on ticket 1");
