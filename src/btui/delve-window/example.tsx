@@ -1,9 +1,8 @@
-import React from 'react';
-import DelveWindow from './index';
-
+import React from 'react'; 
 // Example usage of the DelveWindow component
 const DelveWindowExample: React.FC = () => {
   // Sample items that would be available for templating
+  /*
   const sampleItems = [
     {
       id: 'clothcap',
@@ -71,12 +70,8 @@ The [spell:Heal] spell is essential for group play, especially when combined wit
 You might also find references to items that don't exist, like this [item:nonexistentitem] which will show up in red to indicate it's missing from our database.
 
 The system supports multiple template types in the same sentence: [player:Arthur] recommends using [spell:Powershot] with the [item:magicdagger] for maximum effectiveness!`;
-
-  return (
-    <DelveWindow 
-      text={sampleText}
-      items={sampleItems}
-    />
+*/
+  return (<></>
   );
 };
 

@@ -6,6 +6,7 @@
     "main",
     "/btui/craft",
     "/btui/bugs",
+    "/btui/delve",
     "/btui/map",
     "/btui/enhance",
     "/btui/salvage",

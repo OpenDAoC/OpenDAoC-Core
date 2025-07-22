@@ -1,6 +1,7 @@
 import { useClientStore } from "../store/clientStore";
 import { useQuery } from "@tanstack/react-query";
 import { invoke } from "@tauri-apps/api/core";
+import { useListen } from "../hooks/useListen";
 
 
 
@@ -10,6 +11,24 @@ interface Props {
 export default function LauncherProvider({ }: Props) {
     const clientStore = useClientStore();
 
+    const isInInput = useClientStore(a => a.isInInput)
+    useListen("request-focus-change", async(_event: any) => {
+        //console.log("requestfocusChange", isInInput);
+        //console.log("requestfocuschange  document.activeElement " + document.activeElement?.tagName ,  document.activeElement);
+        if (document.activeElement?.tagName === "INPUT" || document.activeElement?.tagName === "TEXTAREA") {
+            return;
+        }
+        if (document.activeElement?.tagName === "BODY") {
+            return;
+        }
+        if (isInInput) {
+            return;
+        }
+        //console.log("requestfocuschange calling changeToGame");
+        await invoke('dotnet_request', {
+            request: JSON.stringify({ controller: 'home', action: 'changeToGame', data: document.activeElement?.tagName})
+        })
+    });
     const { } = useQuery(
         ["launcher_config"],
         async () => {

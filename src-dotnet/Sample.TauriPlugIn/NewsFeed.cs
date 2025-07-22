@@ -19,7 +19,7 @@ public class NewsFeed : IHostedService
         this._mediator.NewsFeed = this;
     }
     static ForegroundWindowListener listener = null;
-    public nint daocHwnd = 0;
+    public static nint daocHwnd = 0;
     public bool IsInInput { get; set; } = false;   
     public async Task StartAsync(CancellationToken cancellationToken)
     {
@@ -41,23 +41,23 @@ public class NewsFeed : IHostedService
      
 
         listener = new ForegroundWindowListener();
-        listener.ForegroundWindowChanged += (hwnd) =>
+        listener.ForegroundWindowChanged += async(hwnd) =>
         {
             // Get the title of the foreground window (optional)
             string windowTitle = NativeMethods.GetWindowTitle(hwnd);
             if (string.IsNullOrEmpty(windowTitle) || windowTitle == "Task Switching") {
                 return;
             }
-            
+          //  await Task.Delay(1000);
             // Check if an input control is currently focused in the foreground window
-            bool isInputFocused = NativeMethods.IsInputControlFocused(hwnd);
+          /*  bool isInputFocused = NativeMethods.IsInputControlFocused(hwnd);
             
             // Update the IsInInput property based on the detected focus state
             if (isInputFocused != IsInInput)
             {
                 IsInInput = isInputFocused;
                 Console.WriteLine($"Input focus changed to: {IsInInput}");
-            }
+            }*/
             
             bool isDAoCActive = !string.IsNullOrEmpty(windowTitle) && (windowTitle == "Dark Age of Camelot © 2001-2021 Electronic Arts Inc. All Rights Reserved." || windowTitle.StartsWith("BTUI -"));
             publisher.Publish("isGameActive", isDAoCActive);
@@ -70,7 +70,7 @@ public class NewsFeed : IHostedService
                 Console.WriteLine($"DaoC is not active!");
             }
             if (windowTitle == "Dark Age of Camelot © 2001-2021 Electronic Arts Inc. All Rights Reserved.") {
-                daocHwnd = hwnd;
+                NewsFeed.daocHwnd = hwnd;
                 if (_mediator.KeyInputListener == null) {
                     Console.WriteLine($"null keyInputListener");
                 }
@@ -84,17 +84,18 @@ public class NewsFeed : IHostedService
                     // Register the hotkey (Ctrl + Shift + F1)
                 }
             }
-            if (!string.IsNullOrEmpty(windowTitle) && windowTitle.StartsWith("BTUI") && daocHwnd != 0)
+            if (!string.IsNullOrEmpty(windowTitle) && windowTitle.StartsWith("BTUI") && NewsFeed.daocHwnd != 0)
             {
+                publisher.Publish("request-focus-change", $"now");
                 // Only bring the DaoC window to the foreground if not in input
                 if (!IsInInput)
                 {
                     Console.WriteLine($"Bringing DaoC to the foreground");
-                    NativeMethods.SetForegroundWindow(daocHwnd);
+                    //NativeMethods.SetForegroundWindow(daocHwnd);
                 }
                 else
                 {
-                    Console.WriteLine($"Not bringing DaoC to the foreground because user is in input (detected: {(isInputFocused ? "API" : "property")})");
+                    Console.WriteLine($"Not bringing DaoC to the foreground because user is in input (detected:  )");
                 }
             } 
             switch (windowTitle)
@@ -106,7 +107,7 @@ public class NewsFeed : IHostedService
                     break;
             }
             
-            Console.WriteLine($"{DateTime.UtcNow} Foreground window changed to: {windowTitle} (HWND: {hwnd}) - Input focused: {isInputFocused}");
+            Console.WriteLine($"{DateTime.UtcNow} Foreground window changed to: {windowTitle} (HWND: {hwnd}) - Input focused:");
         };
  
 

@@ -13,12 +13,14 @@ public class HomeController: IHostedService
     AppState state = null;
     IEventPublisher publisher = null;
     ServiceMediator mediator = null;
+    NewsFeed newsFeed = null;
 
-    public HomeController(IEventPublisher publisher, AppState state, ServiceMediator mediator)
+    public HomeController(IEventPublisher publisher, AppState state, ServiceMediator mediator, NewsFeed newsFeed)
     { 
         this.state = state;
         this.publisher = publisher;
         this.mediator = mediator;
+        this.newsFeed = newsFeed;
     }
     public string Greet(string name) =>
         $"Hello, {name}! You've been greeted from C#!";
@@ -83,8 +85,17 @@ public class HomeController: IHostedService
     
     public void inInput(string isInInput) {
         Console.WriteLine($"IsInInput called with: {isInInput}");
-        if (mediator?.NewsFeed != null) {
-            //mediator.NewsFeed.IsInInput = isInInput == "true";
+        if (newsFeed != null) {
+            newsFeed.IsInInput = isInInput == "true";
         }
+    }
+    public void changeToGame(string data) {
+        Console.WriteLine($"changeToGame called with: {data}");
+        if (newsFeed == null){
+            Console.WriteLine($"changeToGame NewsFeed is null");
+            return;
+        }
+        NativeMethods.SetForegroundWindow(NewsFeed.daocHwnd);
+        Console.WriteLine($"changeToGame set foreground window to {NewsFeed.daocHwnd}");
     }
 }

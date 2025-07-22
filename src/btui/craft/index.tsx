@@ -494,7 +494,7 @@ useEffect(() => {
                 </Menu>
 
                 <div className="ml-2 bg-neutral-900 relative w-[100px] h-6 rounded-md">
-                  <div className='absolute inset-0 text-sm leading-none alignMiddle'>{getCraftSkill()}/1100</div>
+                  <div className='absolute inset-0 text-sm leading-none alignMiddle z-50'>{getCraftSkill()}/1100</div>
                   <div className="absolute inset-0 redbar h-6" style={{ width: (getCraftSkill() / 1100) * 100 + '%' }}></div>
                 </div>
               </div>
@@ -574,7 +574,7 @@ useEffect(() => {
                 </Menu>
 
                 <div className="ml-2 bg-neutral-900 relative w-[100px] h-6 rounded-md overflow-hidden">
-                  <div className='absolute inset-0 text-sm mt-px'>{getCraftSkill()}/1100</div>
+                  <div className='absolute inset-0 text-sm mt-px z-50'>{getCraftSkill()}/1100</div>
                   <div className="absolute inset-0 redbar h-6" style={{ width: (getCraftSkill() / 1100) * 100 + '%' }}></div>
                 </div>
               </div>
@@ -617,7 +617,7 @@ useEffect(() => {
                           <div style={{ background: getItemImageUrl2(item?.item?.model, 0.75) }} className="mr-1 rounded-lg cursor-pointer border border-transparent w-[24px] h-[24px]"></div>
 
                         </Tooltip>
-                        <div>{item.name.replace(" " + category.name, "")}</div>
+                        <div>{item.name.replace(" " + category.name, "")} ${getCraftItemClassName(item)}</div>
                         <div className='ml-auto'>{item.skill}</div>
                       </button>
                     ))}
@@ -656,15 +656,15 @@ useEffect(() => {
                     <div className='text-left my-2 text-sm'>Ingredients:</div>
                     <DAoCGold price={totalIngredientsPrice || 0} />
                   </div>
-                  <div className='ag-red-500 flex flex-col items-start justify-start gap-2  overflow-y-auto grid grid-cols-2 h-[175px]'>
+                  <div className='flex justify-start content-start flex-wrap gap-1 overflow-y-auto h-[177px]'>
                     {selectedRecipe?.ingredients.map((ingredient) => (
-                      <div className={`${getIngredientClassName(ingredient)} flex justify-start items-center  rounded-md`}>
+                      <div className={`${getIngredientClassName(ingredient)} flex justify-start items-center rounded-md h-[48px]`}>
 
                         <div style={{ background: getItemImageUrl2(ingredient?.info?.model || 1, 1.5) }} className="relative mr-px rounded-lg cursor-pointer border border-transparent w-[48px] h-[48px]">
 
                         </div>
 
-                        <div className='text-left pl-1 leading-none  rounded-md bg-neutral-800 border border-black h-[48px] flex justify-center items-start flex-col min-w-[145px]'>
+                        <div className='text-left pl-1 leading-none rounded-md bg-neutral-800 border border-black h-[48px] flex justify-center items-start flex-col min-w-[145px]'>
                           <div className='ysabeauBold text-xs'>{ingredient.info?.name}</div>
                           <div className="w-full flex justify-between items-center">
 
@@ -682,7 +682,7 @@ useEffect(() => {
               )}
             </div>
           </div>
-          <div className="mt-auto flex justify-end items-center  w-full h-[35px] relative abg-blue-500">
+          <div className="mt-auto flex justify-end items-center  w-full h-[25px] relative abg-blue-500">
 
             {buyError && (
               <div onClick={() => setBuyError("")} className='absolute w-[300px] left-[80px] top-[-55px] text-sm rounded-md bg-neutral-800 border border-neutral-600 px-4 py-2'>
@@ -690,14 +690,14 @@ useEffect(() => {
               </div>
             )}
             <div className=" flex justify-start items-center">
-              <button className='' onClick={() => setCountToCraft(a => Math.max(1, a - 1))}>
+              <button className='' onClick={(e) => setCountToCraft(a => Math.max(1, a - (e.shiftKey ? 10 : 1)))}>
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-6 h-6">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
                 </svg>
 
               </button>
               <input onFocus={() => setWindowHasFocus(true)} onBlur={() => setWindowHasFocus(false)} onChange={(e) => setCountToCraft(e.target.valueAsNumber)} value={countToCraft} type="number" min={1} max={999} className='w-[40px] text-center bg-neutral-600 border border-black active:outline-none outline-none' />
-              <button onClick={() => setCountToCraft(a => Math.min(999, a + 1))}>
+              <button onClick={(e) => setCountToCraft(a => Math.min(999, a + (e.shiftKey ? 10 : 1)))}>
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-6 h-6">
                   <path strokeLinecap="round" strokeLinejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
                 </svg>

@@ -76,7 +76,7 @@ export class WebSocketService {
 
       switch (message.Type) {
         case MessageType.OpenWindow:
-          openWindow(message.Data);
+          openWindow(message.Data, message.ExtraData);
           break;
         case MessageType.ClientState:
           emit(`clientstateupdate`, { payload: message.Data.state });

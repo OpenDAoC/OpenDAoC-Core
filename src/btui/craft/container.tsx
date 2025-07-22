@@ -15,6 +15,7 @@ import { usePlayerInfo } from '../../hooks/usePlayerInfo';
 import { useClientStore } from '../../store/clientStore';
 import { useEffect, useState } from 'react';
 import Salvage from '../salvage';
+import { useListen } from '../../hooks/useListen';
 
 
 
@@ -30,7 +31,7 @@ function CraftContainer() {
 
   const { inventoryItems, refetchInventory } = usePlayerInventory();
 
-  const { playerInfo, refetchPlayerInfo } = usePlayerInfo();
+  const { playerInfo, setPlayerInfo, refetchPlayerInfo } = usePlayerInfo();
 
   const chosenCraftSkill = useClientStore((state) => state.chosenCraftSkill);
   const setChosenCraftSkill = useClientStore((state) => state.setChosenCraftSkill);
@@ -48,18 +49,27 @@ function CraftContainer() {
     }
   }, [playerInfo]);
 
-
-  const onWebsocketMessage = (message: any) => {
-    if (message.payload.Type == MessageType.ClientState) {
+ 
+  const handlebtwebsocketmessage = (wspayload: any) => {
+    const message = JSON.parse(JSON.parse(wspayload.payload));
+    console.log(`Workaround received new message`, message);
+    if (message.Type == MessageType.ClientState) {
       //close the window when client state changes
       getCurrentWindow().close();
+    } else if (message.Type == MessageType.PlayerInfo) {
+      setPlayerInfo(message.Data);
+
     }
+  }
+  useListen('btwebsocketmessage', handlebtwebsocketmessage); 
+  const onWebsocketMessage = (_message: any) => {
+
   }
 
   const [selectedTab, setSelectedTab] = useState<"Craft" | "Salvage">("Craft");
 
   return (
-    <BTUIWindow width={SIZE.Width} height={SIZE.Height} containerClassName={`w-[${SIZE.Width}px] h-[${SIZE.Height}px]`} type={WindowType.Craft} onWebsocketMessage={onWebsocketMessage}>
+    <BTUIWindow width={SIZE.Width} height={SIZE.Height} containerClassName={`w-[${SIZE.Width}px] h-[${SIZE.Height}px]`} type={WindowType.Craft}onWebsocketMessage={onWebsocketMessage} >
       <div className="ysabeau w-full">
         <div className={`text-sm relative pl-[11px] pr-[34px] bg_61p w-[461px] h-[756px] select-none  overflow-y-auto  text-white text-base flex flex-col justify-start items-start gap-4`}>
 

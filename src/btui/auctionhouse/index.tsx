@@ -44,6 +44,8 @@ export class InventoryItem {
   hand!: number;
   dps_af!: number;
   spd_abs!: number;
+  conditionPercent!: number;
+  quality!: number;
   damage_type?: number;
   isTrash?: number;
 
@@ -75,6 +77,14 @@ export class InventoryItem {
     count: number;
   }
   slot?: number;
+
+  enhancedBy?: string;
+  enchancementType?: number;
+  craftedBy?: string;
+  craftedIn?: string;
+
+  enhancePointsNeeded?: number;
+
 
 
 

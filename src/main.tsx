@@ -27,10 +27,10 @@ import Chat from "./btui/chat";
 import MyTest from "./btui/mytest";
 import GameMap from "./btui/gamemap";
 import MiniMenu from "./btui/minimenu";
-import DelveWindowExample from "./btui/delve-window/example";
 import MyRefreshTest from "./btui/myrefreshtest";
+import DelveWindow from "./btui/delve-window";
 export const getBTToken = async (): Promise<string> => {
-  const defaultToken = "eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJleHAiOjE3NTI2MTg1NzAsImFjY291bnQiOiJnZXNoIiwidmVyc2lvbiI6IjAuNS4yIn0.bib1ugjr2SYoH1MvozfgttG5Y0RKIHdbdFOePCTuLlOz3qxuorthzjP9E6nr4oLHGX5pUjlBb9YM_kXzRikgAMDSU-PlztIva__4VUG8Et5-936V_inMGeA_f-iPFshZWBiyBip6SF3DoczTOfCRC3_QUiFz1p35CNWtNJgp0la4-4c29OQBKbX0HzJsNM4SiqEVBTK2lccMTPRlJHOUsFZOh7meoHYbOjXyUQToRlShXH2Y5h7sfFg2exPse2ow6wbYn-SiogFRhCDVdcirmoJoATp_rDOxVt2IcUuocOohaZYFFujGmSLpqD3jGAuhG9hh7axWU-Ri9kf_bHW8QQ";
+  const defaultToken = "eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJleHAiOjE3NTMwMzA3NzQsImFjY291bnQiOiJnZXNoIiwidmVyc2lvbiI6IjAuNS4yIn0.NtFS-DyQy6GVrIOCsBWOyibucrQIxL_rv3ugbpbabCwGbaq3chgnePSgt7narse-cJ6YbAaEf2qy5SzaSx5Px_pOvcgyhlESVEtphq3vLleUHQLKoDov4MlbPUfI86kM4yt-V1GA4DdJ4tBxzlmCn96FDSbqNpM9WYaHn2nCyEVMgyS3P-B3aa_3evEuG3zSLlusDb5RdqVprhTeLSW_I6fTgqmncU8yFCeXB3eKGB64xby59yzc2Sqs3d9pBsi3h6e97XxPUIbQrl5JxnpFKw2A32SdZeviL4ROUYjDHo40zA2d6DBUVvRmlDodu5D4LMcDq5sR6UkJ_AdLXSJEzQ";
   try {
     return (await invoke("get_token")) || defaultToken;
   }
@@ -64,7 +64,7 @@ const router = createBrowserRouter([
   },
   {
     path: "/btui/delve",
-    element: <DelveWindowExample />,
+    element: <DelveWindow />,
     errorElement: <RouterErrorBoundary />
   },
   {

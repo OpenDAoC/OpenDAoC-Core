@@ -288,8 +288,8 @@ public static class NativeMethods
             "TComboBox",      // Delphi combo box
             "INPUT",          // HTML input (for web-based UIs)
             "TEXTAREA",       // HTML textarea
-            "Chrome_WidgetWin_1", // Chrome/Chromium input controls
-            "Chrome_WidgetWin_0", // Chrome/Chromium windows
+         //   "Chrome_WidgetWin_1", // Chrome/Chromium input controls
+          //  "Chrome_WidgetWin_0", // Chrome/Chromium windows
             "CefBrowserWindow", // CEF (Chromium Embedded Framework)
             "WebView2",       // Microsoft WebView2
             "WebViewHost",    // WebView host

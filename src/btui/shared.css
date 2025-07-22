@@ -319,6 +319,16 @@ input[type=number] {
   background: url(/client/bg_61p.jpg);
   background-size: cover;
 }
+.bg_61pN {
+
+  background: url(/client/bg_61pn.jpg);
+  background-size: cover;
+}
+.bg_81p {
+
+  background: url(/client/bg_81p.jpg);
+  background-size: cover;
+}
 .bg_91p {
 
   background: url(/client/bg_91p.jpg);
@@ -505,4 +515,182 @@ input[type=number] {
 
 .medieval-progress-gem:nth-child(4) {
   --delay: 3s;
+}
+
+/* width goes down, background size goes down same % */
+
+ 
+.daocbutton-normal {
+	background: url('/client/buttons.png') no-repeat 61.538% 48.81%;
+  background-size: 108px 103px;
+	width: 99px;
+	height: 30px;
+  border-radius:4px;
+  @apply text-neutral-400 ;
+}
+.daocbutton-normal:hover {
+	background: url('/client/buttons.png') no-repeat 61.538% 1.983%;
+  background-size: 108px 103px;
+	width: 99px;
+	height: 30px;
+  @apply text-neutral-200 ;
+}
+.daocbutton-normal:active {
+	background: url('/client/buttons.png') no-repeat 61.538% 97.406%;
+  background-size: 108px 103px;
+	width: 99px;
+	height: 30px;
+  @apply text-yellow-500 ;
+}
+
+.char-k {
+  width: 16px;
+  height: 16px;
+  background-image: url('/client/button_12.png');
+  background-position: -176px -96px;
+  display: inline-block;
+}
+
+.char-l {
+  width: 16px;
+  height: 16px;
+  background-image: url('/client/button_12.png');
+  background-position: -192px -96px;
+  display: inline-block;
+}
+
+.char-m {
+  width: 16px;
+  height: 16px;
+  background-image: url('/client/button_12.png');
+  background-position: -208px -96px;
+  display: inline-block;
+}
+
+.char-n {
+  width: 16px;
+  height: 16px;
+  background-image: url('/client/button_12.png');
+  background-position: -224px -96px;
+  display: inline-block;
+}
+
+.char-o {
+  width: 16px;
+  height: 16px;
+  background-image: url('/client/button_12.png');
+  background-position: -240px -96px;
+  display: inline-block;
+}
+
+.char-p {
+  width: 16px;
+  height: 16px;
+  background-image: url('/client/button_12.png');
+  background-position: 0px -112px;
+  display: inline-block;
+}
+
+.char-q {
+  width: 16px;
+  height: 16px;
+  background-image: url('/client/button_12.png');
+  background-position: -16px -112px;
+  display: inline-block;
+}
+
+.char-r {
+  width: 16px;
+  height: 16px;
+  background-image: url('/client/button_12.png');
+  background-position: -32px -112px;
+  display: inline-block;
+}
+
+.char-s {
+  width: 16px;
+  height: 16px;
+  background-image: url('/client/button_12.png');
+  background-position: -48px -112px;
+  display: inline-block;
+}
+
+.char-t {
+  width: 16px;
+  height: 16px;
+  background-image: url('/client/button_12.png');
+  background-position: -64px -112px;
+  display: inline-block;
+}
+/*
+.charCreationButton.current {
+  color: rgb(255, 192, 0);
+  background: url(/client/charbutton_pressedups.jpg);
+  background-size: cover;
+}
+
+.charCreationButton:hover {
+  color: #FF0000;
+  background: url(/client/charbutton_normalhighlightups.jpg);
+  background-size: cover;
+}
+
+.charCreationButton:disabled {
+  background: url(/client/charbutton_disabledups.jpg);
+  background-size: cover;
+  color: rgb(128, 128, 128);
+}
+*/
+
+
+
+.daocbutton-normalah2 {
+	background: url('/client/buttons.png') no-repeat 61.538% 1.983%;
+  background-size: 256px 247px;
+	width: 237px;
+	height: 71px;
+ 
+}
+.daocbutton-normalah {
+	background: url('/client/buttons.png') no-repeat -24px -164px;
+  width: 473px;
+	height: 158px;
+ 
+}
+/*dark red
+filter: brightness(0) saturate(100%) invert(17%) sepia(100%) saturate(7500%) hue-rotate(356deg) brightness(97%) contrast(97%);*/
+
+.sprite-E {
+	background: url('/client/button_characters.png') no-repeat 35.872% 8.409%;
+	background-size: 512px 512px;
+	width: 13px;
+	height: 19px;
+}
+.sprite-N {
+	background: url('/client/button_characters.png') no-repeat 70.523% 8.409%;
+  background-size: 512px 512px;
+	width: 15px;
+	height: 20px;
+}
+.sprite-H {
+	background: url('/client/button_characters.png')  no-repeat 47.629% 8.409%;
+	background-size: 512px 512px;
+	width: 17px;
+	height: 20px;
+}
+
+
+.sprite-J {
+	background: url('/client/button_characters.png') no-repeat -543px -80px;
+	width: 17px;
+	height: 40px;
+  /*dark red*/
+}
+.sprite-O {
+	background: url('/client/button_characters.png') no-repeat -744px -83px;
+	width: 32px;
+	height: 37px;
+  /*dark red
+	filter: brightness(0) saturate(100%) invert(17%) sepia(100%) saturate(7500%) hue-rotate(356deg) brightness(97%) contrast(97%);*/
+
 }

@@ -61,7 +61,7 @@ export default function DAoCGold({ price, includeText }: Props) {
                 </>
             )}
 
-            {metals.copper > 0  && (
+            {(metals.copper > 0 || price === 0) && (
                 <>
                     <div>{metals.copper}</div>
                     <img src="/client/copper.png" className='w-[18px] mt-1 h-[12px] mr-[4px]' />

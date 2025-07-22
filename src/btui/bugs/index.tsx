@@ -11,7 +11,7 @@ import DAoCButton from '../components/DAoCButton';
 import { DBBug, TicketCategory, findRelatedBugs, reportBug, getBugsByClassId, getAllBugs, getUserBugs } from '../api/bugs';
 import { toast, ToastContainer } from 'react-toastify';
 import BugDetails from '../components/BugDetails';
-import BTInput from '../components/BTInput';
+import BTInput from '../components/BTInput'; 
 
 function Bugs() {
   // State for the bug creation form
@@ -173,7 +173,7 @@ function Bugs() {
           <button data-tauri-drag-region className='absolute left-[0px] top-0 w-[20px] h-[20px] cursor-move'></button>
           <button onClick={() => getCurrentWindow().close()} className='absolute right-[0px] top-0 w-[30px] h-[30px]'></button>
 
-          <div className="flex justify-start items-start gap-2 w-full ysabeau h-full">
+          <div className="flex justify-start items-start gap-2 w-full ysabeau h-full"> 
             <div className='border border-black border-opacity-50 rounded-md w-full h-full' >
               <div className='flex justify-between items-center px-2 bg-black rounded-t-md'>
                 <div className="flex items-center gap-2">

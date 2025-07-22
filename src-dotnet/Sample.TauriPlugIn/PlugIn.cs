@@ -8,10 +8,12 @@ public class PlugIn : IPlugIn
     public void Initialize(IServiceCollection services)
     {
         services.AddSingleton<ServiceMediator>();
+        services.AddSingleton<NewsFeed>();
+        services.AddSingleton<KeyInputListener>();
         services.AddSingleton<HomeController>();
         services.AddSingleton<AppState>();
-        services.AddSingleton<IHostedService, NewsFeed>();
-        services.AddSingleton<IHostedService, KeyInputListener>();
+        services.AddSingleton<IHostedService>(provider => provider.GetService<NewsFeed>());
+        services.AddSingleton<IHostedService>(provider => provider.GetService<KeyInputListener>());
  
     }
 }

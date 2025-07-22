@@ -16,7 +16,7 @@ let openWindows: BTWindow[] = [];
 let isMainWindowCloseHandlerSet = false;
 const setupMainWindowCloseHandler = async () => {
     if (isMainWindowCloseHandlerSet) return;
-    
+
     const mainWindow = getCurrentWindow();
     await mainWindow.onCloseRequested(async () => {
         console.log("Main window close requested, closing all child windows");
@@ -30,12 +30,12 @@ const setupMainWindowCloseHandler = async () => {
         }
         openWindows = [];
     });
-    
+
     isMainWindowCloseHandlerSet = true;
 };
-export const openWindow = async (dto: Dto) => {
+export const openWindow = async (dto: Dto, extraData?: any) => {
     console.log("openWindows trying to open " + dto.WindowName, openWindows);
-    
+
     // Ensure main window close handler is set up
     await setupMainWindowCloseHandler();
     let url = "/btui/auctionhouse";
@@ -53,6 +53,13 @@ export const openWindow = async (dto: Dto) => {
                 url = "/btui/bugs";
                 width = 650;
                 type = WindowType.Craft;
+                break;
+            case "Delve":
+                url = "/btui/delve";
+                type = WindowType.Delve;
+                width = 1000;
+                height = 657;
+                localStorage.setItem("WindowExtraData", JSON.stringify(extraData));
                 break;
             case "Journal":
                 url = "/btui/journal";
@@ -148,7 +155,7 @@ export const openWindow = async (dto: Dto) => {
             pos.y = 100;
         }
 
-
+        //console.log(`Create window ${url} with width ${offsetWidth} and height ${offsetHeight}`);
         const d = new WebviewWindow(url, {
             url: `${url}?windowScale=${windowScale}`,
             "title": `BTUI - ${dto.WindowName}`,

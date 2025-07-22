@@ -28,10 +28,11 @@ export const getPropertyLineText = (i: number, item: any) => {
 
   return line;
 
-}
+} 
 export enum WindowType {
   Craft,
   Journal,
+  Delve,
   Map,
   AuctionHouse,
   Enhance,

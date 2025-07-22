@@ -18,6 +18,9 @@ interface ClientState {
     setConfig: (config: any) => void;
     stateMarkers: MapMarker[];
     setStateMarkers: (markers: MapMarker[]) => void;
+
+    isInInput: boolean;
+    setIsInInput: (state: boolean) => void;
 }
 export const useClientStore = create<ClientState>((set) => ({
     chosenCraftSkill: eCraftingSkill.BasicCrafting,
@@ -35,5 +38,7 @@ export const useClientStore = create<ClientState>((set) => ({
         scale: 1
     }],
     stateMarkers: [],
-    setStateMarkers: (markers: MapMarker[]) => set({ stateMarkers: markers }),
+    setStateMarkers: (markers: MapMarker[]) => set({ stateMarkers: markers }),  
+    isInInput: false,
+    setIsInInput: (state: boolean) => set({ isInInput: state }),
 }))

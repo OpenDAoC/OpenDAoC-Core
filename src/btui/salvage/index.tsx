@@ -68,6 +68,8 @@ function Salvage({  inventoryItems, playerInfo }: Props) {
           hand: 0,
           dps_af: 0,
           spd_abs: 0,
+          conditionPercent: 0,
+          quality: 0,
 
         }
         materials.push(existing);

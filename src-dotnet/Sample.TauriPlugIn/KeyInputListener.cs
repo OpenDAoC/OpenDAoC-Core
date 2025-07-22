@@ -14,10 +14,12 @@ public class KeyInputListener : IHostedService
     IEventPublisher publisher = null; 
 
 ServiceMediator _mediator = null;
+NewsFeed _newsFeed = null;
 
-    public KeyInputListener(IEventPublisher publisher, ServiceMediator mediator)
+    public KeyInputListener(IEventPublisher publisher, ServiceMediator mediator, NewsFeed newsFeed)
     { 
         _mediator = mediator;
+        _newsFeed = newsFeed;
         this.publisher = publisher;
         mediator.KeyInputListener = this;
     }
@@ -35,7 +37,7 @@ ServiceMediator _mediator = null;
     public IntPtr RegisterHotkeys() {
         Process[] processes = Process.GetProcessesByName("game1127.dll"); // Fixed: removed .dll extension
         _proc = HookCallback;
-        if (_mediator.NewsFeed == null || _mediator.NewsFeed .daocHwnd == 0) { 
+        if (_newsFeed == null || NewsFeed.daocHwnd == 0) { 
             Console.WriteLine("null sutffs");
         }
         
@@ -46,9 +48,9 @@ ServiceMediator _mediator = null;
         }
         
         Process targetProcess = processes[0];
-          //  NativeMethods.RegisterHotKey(_mediator.NewsFeed.daocHwnd, HOTKEY_ID, 0, (int)VK_J);
-        Console.WriteLine($"HotterKeys daochwnd " + _mediator.NewsFeed .daocHwnd);
-        uint threadIdd = NativeMethods.GetWindowThreadProcessId(_mediator.NewsFeed .daocHwnd , out _);
+          //  NativeMethods.RegisterHotKey(_newsFeed.daocHwnd, HOTKEY_ID, 0, (int)VK_J);
+        Console.WriteLine($"HotterKeys daochwnd " + NewsFeed.daocHwnd);
+        uint threadIdd = NativeMethods.GetWindowThreadProcessId(NewsFeed.daocHwnd , out _);
         uint threadId = GetWindowThreadProcessId(targetProcess.MainWindowHandle, out _);
         Console.WriteLine($"HotterKeys threadId " + threadId);
         Console.WriteLine($"HotterKeys threadId old " + threadIdd);
