@@ -31,7 +31,7 @@ namespace Blackthorn.Unit
             int twoInARow = 0;
             int threeInARow = 0;
 
-            for (int i = 0; i < deck._cards.Count; i++)
+            for (int i = 0; i < deck._cards.Length; i++)
             {
                 //int deckNumber = deck._cards.ElementAt(i);
 
