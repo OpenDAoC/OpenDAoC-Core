@@ -10,6 +10,10 @@ using System.Linq;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
+using DOL.Database;
+using DOL.GS.Housing;
+using DOL.GS.ServerProperties;
+using ECS.Debug;
 
 namespace DOL.GS
 {
@@ -41,9 +45,20 @@ namespace DOL.GS
             using (_lock)
             {
                 _lock.EnterWriteLock();
-                _clients = ServiceObjectStore.UpdateAndGetAll<GameClient>(ServiceObjectType.Client, out _lastValidIndex);
 
-                
+                try
+                {
+                    _clients = ServiceObjectStore.UpdateAndGetAll<GameClient>(ServiceObjectType.Client, out _lastValidIndex);
+                }
+                catch (Exception e)
+                {
+                    if (log.IsErrorEnabled)
+                        log.Error($"{nameof(ServiceObjectStore.UpdateAndGetAll)} failed. Skipping this tick.", e);
+
+                    Diagnostics.StopPerfCounter(SERVICE_NAME);
+                    return;
+                }
+
                 if (FakeClientsToAddToWorld.Count > 0)
                 {
                     if (GameServer.Instance.ServerStatus != EGameServerStatus.GSS_Open)
