@@ -47,7 +47,6 @@
         <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Scripting" Version="4.14.0" />
         <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.10.0" />
         <PackageReference Include="WebSocketSharp-netstandard" Version="1.0.1" />
-        <PackageReference Include="Microsoft.AspNetCore.SpaServices.Extensions" Version="9.0.0" />
         <PackageReference Include="discord-webhook-client" Version="3.1.0" />
         <PackageReference Include="Microsoft.AspNetCore.SpaServices.Extensions" Version="9.0.5" />
         <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.14.0" />
