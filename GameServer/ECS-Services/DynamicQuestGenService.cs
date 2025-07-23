@@ -577,29 +577,6 @@ namespace DOL.GS
             return nearestTown;
         }
 
-        public static string GetDirectionFromHeading(ushort heading)
-        {
-            if (heading < 0)
-                heading += 4096;
-            if (heading >= 3840 || heading <= 256)
-                return "south";
-            else if (heading > 256 && heading < 768)
-                return "southwest";
-            else if (heading >= 768 && heading <= 1280)
-                return "west";
-            else if (heading > 1280 && heading < 1792)
-                return "northwest";
-            else if (heading >= 1792 && heading <= 2304)
-                return "north";
-            else if (heading > 2304 && heading < 2816)
-                return "northeast";
-            else if (heading >= 2816 && heading <= 3328)
-                return "east";
-            else if (heading > 3328 && heading < 3840)
-                return "southeast";
-            return "";
-        }
-
         //badly optimised, we should create a dict initially then just use that but im being lazy
         static Dictionary<int, List<DBRewardQuest>> GetZoneQuestsDict(List<DBRewardQuest> allDbQuests)
         {

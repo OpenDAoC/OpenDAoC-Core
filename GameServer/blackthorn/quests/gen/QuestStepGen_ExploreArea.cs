@@ -72,7 +72,7 @@ namespace Blackthorn.GS
                     var townPoint = new Point2D(nearestTown.X, nearestTown.Y);
                     var areaPoint = new Point2D(TargetArea.X, TargetArea.Y);
                     ushort heading = townPoint.GetHeading(areaPoint);
-                    string direction = DynamicQuestGenService.GetDirectionFromHeading(heading);
+                    string direction = BTUtils.GetDirectionFromHeading(heading);
                     
                     // Add distance descriptor based on distance from town
                     string distanceDescriptor = "";

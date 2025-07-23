@@ -9,6 +9,106 @@ using System.Threading.Tasks;
 namespace Blackthorn.GS
 {
     /// <summary>
+    /// Configuration for player quest generation that specifies acceptable item types
+    /// </summary>
+    public class PlayerQuestConfig
+    {
+        /// <summary>
+        /// List of acceptable (ObjectType, ItemType) pairs for quest rewards
+        /// </summary>
+        public List<(int ObjectType, int ItemType)> AcceptableItemTypes { get; set; } = new List<(int, int)>();
+        
+        /// <summary>
+        /// Optional level range adjustment for items (default ±5 levels)
+        /// </summary>
+        public int ItemLevelTolerance { get; set; } = 5;
+        
+        /// <summary>
+        /// Whether to allow magical items (jewelry, etc.)
+        /// </summary>
+        public bool AllowMagicalItems { get; set; } = true;
+        
+        /// <summary>
+        /// Whether to allow alchemy ingredients
+        /// </summary>
+        public bool AllowAlchemyIngredients { get; set; } = true;
+
+        public PlayerQuestConfig()
+        {
+        }
+
+        /// <summary>
+        /// Create a config with specified item types
+        /// </summary>
+        public PlayerQuestConfig(List<(int ObjectType, int ItemType)> acceptableItems)
+        {
+            AcceptableItemTypes = acceptableItems ?? new List<(int, int)>();
+        }
+
+        /// <summary>
+        /// Create a config that only allows weapons of specific types
+        /// </summary>
+        public static PlayerQuestConfig CreateWeaponsOnlyConfig(params eObjectType[] weaponTypes)
+        {
+            var config = new PlayerQuestConfig();
+            config.AllowMagicalItems = false;
+            config.AllowAlchemyIngredients = false;
+            
+            foreach (var weaponType in weaponTypes)
+            {
+                config.AcceptableItemTypes.Add(((int)weaponType, 0));
+            }
+            
+            return config;
+        }
+
+        /// <summary>
+        /// Create a config that only allows armor of specific types
+        /// </summary>
+        public static PlayerQuestConfig CreateArmorOnlyConfig(params eObjectType[] armorTypes)
+        {
+            var config = new PlayerQuestConfig();
+            config.AllowMagicalItems = false;
+            config.AllowAlchemyIngredients = false;
+            
+            foreach (var armorType in armorTypes)
+            {
+                config.AcceptableItemTypes.Add(((int)armorType, 0));
+            }
+            
+            return config;
+        }
+
+        /// <summary>
+        /// Create a config for specific item types with optional item type filtering
+        /// </summary>
+        public static PlayerQuestConfig CreateCustomConfig(List<(int ObjectType, int ItemType)> itemTypes, bool allowMagical = true, bool allowAlchemy = true, int levelTolerance = 5)
+        {
+            var config = new PlayerQuestConfig(itemTypes)
+            {
+                AllowMagicalItems = allowMagical,
+                AllowAlchemyIngredients = allowAlchemy,
+                ItemLevelTolerance = levelTolerance
+            };
+            
+            return config;
+        }
+
+        /// <summary>
+        /// Create a config that only allows magical items (jewelry)
+        /// </summary>
+        public static PlayerQuestConfig CreateMagicalItemsOnlyConfig()
+        {
+            var config = new PlayerQuestConfig();
+            config.AllowMagicalItems = true;
+            config.AllowAlchemyIngredients = false;
+            // Don't add any specific object types, so only magical items will be allowed
+            
+            return config;
+        }
+    }
+
+    /// <summary>
     /// Difficulty levels for quest generation that affect mob levels and rewards
     /// </summary>
     public enum QuestDifficulty
@@ -29,13 +129,71 @@ namespace Blackthorn.GS
         private List<eObjectType> _usableItemTypes;
         private List<eArmorSlot> _usableArmorSlots;
         private QuestDifficulty _difficulty;
+        private PlayerQuestConfig _config;
 
-        public QuestGen_PlayerBasedKill(LevelRange levelRange, List<DBRewardQuestStep> allDbSteps, GamePlayer targetPlayer, QuestDifficulty difficulty = QuestDifficulty.Medium) 
+        public QuestGen_PlayerBasedKill(LevelRange levelRange, List<DBRewardQuestStep> allDbSteps, GamePlayer targetPlayer, QuestDifficulty difficulty = QuestDifficulty.Medium, PlayerQuestConfig config = null) 
             : base(levelRange, allDbSteps)
         {
             _targetPlayer = targetPlayer;
             _difficulty = difficulty; 
+            _config = config ?? CreateDefaultConfigForPlayer(targetPlayer);
             _usableArmorSlots = GetUsableArmorSlotsForPlayer(targetPlayer);
+        }
+
+        /// <summary>
+        /// Create a default config for a player based on their class
+        /// </summary>
+        private PlayerQuestConfig CreateDefaultConfigForPlayer(GamePlayer player)
+        {
+            var config = new PlayerQuestConfig();
+            
+            // Add common item types that most classes can use
+            // This is a fallback - ideally the config should be provided
+            config.AcceptableItemTypes.Add(((int)eObjectType.Magical, 0)); // Magical items/jewelry
+            config.AcceptableItemTypes.Add(((int)eObjectType.GenericItem, 0)); // Generic items
+            
+            // Add class-specific items based on player's class
+            // This is simplified - you might want to make this more sophisticated
+            if (player?.CharacterClass != null)
+            {
+                switch (player.CharacterClass.ID)
+                {
+                    case (int)eCharacterClass.Fighter:
+                    case (int)eCharacterClass.Paladin:
+                    case (int)eCharacterClass.Armsman:
+                        config.AcceptableItemTypes.Add(((int)eObjectType.Sword, 0));
+                        config.AcceptableItemTypes.Add(((int)eObjectType.Hammer, 0));
+                        config.AcceptableItemTypes.Add(((int)eObjectType.Shield, 0));
+                        config.AcceptableItemTypes.Add(((int)eObjectType.Chain, 0));
+                        config.AcceptableItemTypes.Add(((int)eObjectType.Plate, 0));
+                        break;
+                        
+                    case (int)eCharacterClass.Scout:
+                    case (int)eCharacterClass.Hunter:
+                    case (int)eCharacterClass.Ranger:
+                        config.AcceptableItemTypes.Add(((int)eObjectType.Sword, 0));
+                        config.AcceptableItemTypes.Add(((int)eObjectType.RecurvedBow, 0));
+                        config.AcceptableItemTypes.Add(((int)eObjectType.CompositeBow, 0));
+                        config.AcceptableItemTypes.Add(((int)eObjectType.Studded, 0));
+                        config.AcceptableItemTypes.Add(((int)eObjectType.Leather, 0));
+                        break;
+                        
+                    case (int)eCharacterClass.Wizard:
+                    case (int)eCharacterClass.Sorcerer:
+                    case (int)eCharacterClass.Cabalist:
+                        config.AcceptableItemTypes.Add(((int)eObjectType.Staff, 0));
+                        config.AcceptableItemTypes.Add(((int)eObjectType.Cloth, 0));
+                        break;
+                        
+                    default:
+                        // Add generic weapon types for unknown classes
+                        config.AcceptableItemTypes.Add(((int)eObjectType.Sword, 0));
+                        config.AcceptableItemTypes.Add(((int)eObjectType.Cloth, 0));
+                        break;
+                }
+            }
+            
+            return config;
         }
 
         /// <summary>
@@ -514,24 +672,59 @@ namespace Blackthorn.GS
         }
 
         /// <summary>
-        /// Check if an item is useful for the given player based on class and level
+        /// Check if an item is useful for the given player based on the quest config
         /// </summary>
         private bool IsItemUsefulForPlayer(DbItemTemplate item, GamePlayer player)
         {
-            // Level check - adjust range based on difficulty
-            int levelRange = _difficulty switch
-            {
-                QuestDifficulty.Easy => 3,        // Stricter level range for easy
-                QuestDifficulty.Medium => 5,      // Standard range
-                QuestDifficulty.Hard => 7,        // Wider range for hard
-                QuestDifficulty.Nightmare => 10,  // Very wide range for nightmare
-                _ => 5
-            };
-            
-            if (Math.Abs(item.Level - player.Level) > levelRange)
+            if (item == null || _config == null)
                 return false;
 
-            return BTUtils.IsItemGoodForPlayer(player as BTPlayer, item);  
+
+            if (!BTUtils.IsItemGoodForPlayer(player as BTPlayer, item)) {
+                return false;
+            }
+            // Level check using config tolerance
+            if (Math.Abs(item.Level - player.Level) > _config.ItemLevelTolerance)
+                return false;
+
+            // Special handling for magical items (jewelry)
+            if (item.Object_Type == (int)eObjectType.Magical)
+            {
+                return _config.AllowMagicalItems;
+            }
+
+            // Special handling for alchemy ingredients
+            /*
+            if (GlobalConstants.IsAlchemyIngredient((eObjectType)item.Object_Type))
+            {
+                return _config.AllowAlchemyIngredients;
+            }*/
+
+            // Check if item matches any of the acceptable types in config
+            foreach (var (acceptableObjectType, acceptableItemType) in _config.AcceptableItemTypes)
+            {
+                // If ItemType is 0, match any item of this ObjectType
+                if (acceptableItemType == 0)
+                {
+                    if (item.Object_Type == acceptableObjectType)
+                    {
+                        Debug($"Item {item.Name} matches config - ObjectType: {acceptableObjectType}");
+                        return true;
+                    }
+                }
+                // Otherwise, match both ObjectType and ItemType
+                else
+                {
+                    if (item.Object_Type == acceptableObjectType && item.Item_Type == acceptableItemType)
+                    {
+                        Debug($"Item {item.Name} matches config - ObjectType: {acceptableObjectType}, ItemType: {acceptableItemType}");
+                        return true;
+                    }
+                }
+            }
+
+            Debug($"Item {item.Name} rejected - ObjectType: {item.Object_Type}, ItemType: {item.Item_Type} not in config");
+            return false;
         }
 
     

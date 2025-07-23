@@ -1677,7 +1677,7 @@ namespace DOL.GS
 		/// <param name="player"></param>
 		/// <returns>True if the NPC should show quest indicator, false otherwise</returns>
 		public virtual eQuestIndicator GetQuestIndicator(GamePlayer player)
-        {
+        { 
 			if (player is BTPlayer btp && btp.FindNPC == this.Name && DateTime.UtcNow.Subtract(btp.FindNPCTime).TotalSeconds < 300)
 			{
                 return eQuestIndicator.Available;
@@ -2575,6 +2575,11 @@ namespace DOL.GS
 						GetPronoun(0, true),
 						GetAggroLevelString(player, false),
 						extra);
+
+						if (!player.HasPlayerKilledMob(Name) && GameServer.ServerRules.IsAllowedToAttack(player, this, true))
+						{
+							message += $" This monster will grant you extra experience for killing it, as you have never killed it before.";
+						}
 					break;
 				}
 				default:

@@ -1900,7 +1900,7 @@ namespace DOL.GS
 
 		public void GainExperience(eXPSource xpSource, long exp, bool allowMultiply = false)
 		{
-			GainExperience(new(exp, 0, 0, 0, 0, 0, true, allowMultiply, xpSource));
+			GainExperience(new(null, exp, 0, 0, 0, 0, 0, true, allowMultiply, xpSource));
 		}
 
 		public virtual void GainExperience(GainedExperienceEventArgs arguments, bool notify = true) { }

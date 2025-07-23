@@ -423,7 +423,7 @@ namespace DOL.GS
 				try
 				{
 					var lootList = generator.GenerateLoot(mob, killer);
-					var loot = generator.GetLoot(lootList);
+					var loot = generator.GetLoot(lootList, killer);
 					if (loot != null)
 					{
 						allLoot.AddRange(loot);

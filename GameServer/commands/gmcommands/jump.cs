@@ -146,12 +146,17 @@ namespace DOL.GS.Commands
 
 					if (targetPlayer == null)
 					{
-						GameNPC[] npcs = WorldMgr.GetNPCsByName(args[2], eRealm.None);
+						GameNPC[] npcs = client.Player.GetNPCsInRadius(50000).Where(a => a.Name == args[2]).ToArray();
+						if (npcs.Length == 0)
+						{
+							npcs = WorldMgr.GetNPCsByName(args[2], eRealm.None);
+						}
 
-						if (npcs.Length > 0)
+
+                        if (npcs.Length > 0)
 						{
 							// for multiple npc's first try to jump to the npc in the players current region
-							GameNPC jumpTarget = npcs[0];
+							GameNPC jumpTarget = npcs.OrderBy(a => a.GetDistanceTo(client.Player)).FirstOrDefault();
 
 							foreach (GameNPC npc in npcs)
 							{

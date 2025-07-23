@@ -388,7 +388,7 @@ namespace DOL.GS
             }
             return (int)lootChance;
         }
-        public override List<DbItemTemplate> GetLoot(LootList lootList)
+        public override List<DbItemTemplate> GetLoot(LootList lootList, GameObject killer)
         {
             List<DbItemTemplate> loot = new List<DbItemTemplate>();
             if (lootList.DropCount == 0) return loot;
@@ -398,8 +398,68 @@ namespace DOL.GS
 
                 List<string> addedItems = new List<string>();
                 LootListSet set = LootListSets.Where(a => a.LootListID.ToLower() == lootList.LootListID.ToLower()).FirstOrDefault();
-                for (int i = 1; i <= lootList.DropCount && i <= lootList.m_setItems.Count; i++)
+
+                BTPlayer playerKiller = null;
+                if (killer is BTPlayer)
                 {
+                    playerKiller = (BTPlayer)killer;
+                }
+                if (playerKiller == null)
+                {
+                    log.Error($"GetLoot in sets, killer is not gameplayer, might need a pet check?");
+
+                }
+                //30% chance to prioritise an item a player actually needs
+                if (Util.Chance(30) && lootList.m_setItems.Count >= 1)
+                {
+                    //this list might have to be shuffled?
+                    List<BTPlayer> playersToCheck = new List<BTPlayer>();
+                    if (playerKiller.Group == null)
+                    {
+                        playersToCheck.Add(playerKiller);
+                    } else
+                    {
+                        playersToCheck.AddRange(playerKiller.Group.GetPlayersInTheGroup().Select(a => a as BTPlayer));
+                    }
+                    //playerKiller.Out.SendMessage($"playersToCheck {playersToCheck.Count}", eChatType.CT_Loot, eChatLoc.CL_ChatWindow);
+                    foreach (BTPlayer player in playersToCheck)
+                    {
+                        if (addedItems.Count >= lootList.DropCount) break;
+                        foreach (var item in set.Items.OrderBy(a => System.Guid.NewGuid().ToString()))
+                        {
+                            if (!GlobalConstants.IsArmor(item.Item.Object_Type) && !GlobalConstants.IsWeapon(item.Item.Object_Type))
+                            {
+                                continue;
+                            }
+                            if (addedItems.Contains(item.Item.Id_nb)) continue;
+
+                            if (!lootList.m_setItems.Select(b => b.Id_nb).Contains(item.Item.Id_nb)) continue;
+
+                            if (playerKiller.TempProperties.GetProperty<bool>($"SPECIAL_LOOT_{item.Item.Id_nb}"))
+                            {
+                                //playerKiller.Out.SendMessage($"Already had special loot", eChatType.CT_Loot, eChatLoc.CL_ChatWindow);
+
+                                continue;
+                            }
+                            //playerKiller.Out.SendMessage($"ahhh", eChatType.CT_Loot, eChatLoc.CL_ChatWindow);
+
+                            bool isItemSpecialEnough = false;
+
+                            if (!BTUtils.IsItemGoodForPlayer(playerKiller, item.Item))
+                                continue;
+
+                            item.TotalDrops += 1;
+                            loot.Add(item.Item);
+                            addedItems.Add(item.Item.Id_nb);
+                            //playerKiller.Out.SendMessage($"Pushed {item.Item.Name} to the front of the queue due to special 30% chance", eChatType.CT_Loot, eChatLoc.CL_ChatWindow);
+                            playerKiller.TempProperties.SetProperty($"SPECIAL_LOOT_{item.Item.Id_nb}", true);
+                            break; //only add 1 of these items
+                        }
+                    }
+                }
+                for (int i = addedItems.Count + 1; i <= lootList.DropCount && i <= lootList.m_setItems.Count; i++)
+                {
+                    
                     var item = set.Items.Where(a => !addedItems.Contains(a.Item.Id_nb) && lootList.m_setItems.Select(i => i.Id_nb).Contains(a.Item.Id_nb)).OrderBy(a => a.TotalDrops).Take(2).OrderBy(a => System.Guid.NewGuid()).FirstOrDefault();
                     if (item == null) continue;
                   

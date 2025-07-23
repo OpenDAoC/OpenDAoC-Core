@@ -15,7 +15,21 @@ namespace DOL.AI.Brain
             _brain = brain;
         }
 
-        public override void Think() { }
+        long thinkCount = 0;
+        public override void Think() {
+
+            if (this._brain?.Body != null && this._brain.Body.Realm == 0 && thinkCount % 5 == 0 && !_brain.Body.Flags.HasFlag(GameNPC.eFlags.PEACE))
+            {
+                foreach (GamePlayer player in _brain.Body.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+                {
+                    if (!player.HasPlayerKilledMob(_brain.Body.Name))
+                    {
+                        player.Out.SendSpellEffectAnimation(_brain.Body, _brain.Body, 11306, 0, false, 1);
+                    }
+                }
+            }
+            thinkCount += 1;
+        }
         public override void Enter() { }
         public override void Exit() { }
     }

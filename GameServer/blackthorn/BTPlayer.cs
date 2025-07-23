@@ -27,6 +27,7 @@ using System.Text.RegularExpressions;
 using Blackthorn.GS;
 using System.Threading.Tasks;
 using static DOL.GS.GetEntityInfluence;
+using DOL.GS.Services;
 
 namespace DOL.GS
 {
@@ -454,6 +455,7 @@ namespace DOL.GS
         }
 
         //public event EventHandler<CraftItemEventArgs> OnItemCrafted;
+        /*
         public event EventHandler<SalvageEventArgs> OnItemSalvaged;
         public event EventHandler<ExecuteCommandEventArgs> OnUseCommand;
         public event EventHandler<EnhanceEventArgs> OnEnhanceItem;
@@ -463,7 +465,7 @@ namespace DOL.GS
         public event EventHandler<MoveToEventArgs> OnChangedRegion;
         public event EventHandler<InteractWithEventArgs> OnInteractWithNPC;
         public event EventHandler<EnemyKilledEventArgs> OnEnemyKilled;
-        public event EventHandler<LevelUpEventArgs> OnLevelUpEvent;
+        public event EventHandler<LevelUpEventArgs> OnLevelUpEvent;*/
 
         public List<int> CurrentQuestStepIDs { get; set; } = new();
 
@@ -1188,18 +1190,12 @@ namespace DOL.GS
                     receivedEntryMessage = true;
 
 
-                    Out.SendMessage($"Welcome to the final Blackthorn Alpha Phase!!", eChatType.CT_Group, eChatLoc.CL_ChatWindow);
-                    Out.SendMessage($"Players who earn Realm Rank 5L1 during this test will be awarded a unique title on their account.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                    Out.SendMessage($"How to start?", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                    Out.SendMessage($"The Master Trainers in Costwold, Mularn & Mag Mell will boost your character to level 50 and RR5L0.\nYou will gain free RoG armor with procs, along with 10.000 BPs and 10 platinum.\nFree Barrels can be found on the Bounty Point Merchants.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    string message = $"Welcome to the final Blackthorn Alpha Phase!\nNew things to test:\nCrafted items will now gain levels and quality as they're used, they'll also reward the crafter with skill points!\nKilling a monster for the first time will grant you 3x extra experience.";
+                    foreach (string msg in message.Split('\n'))
+                    {
+                        Out.SendMessage(msg, eChatType.CT_BattleGroup, eChatLoc.CL_ChatWindow);
 
-                    Out.SendMessage($"What to test?\n1. Class mechanics and Realm Abilities\n2. Dynamic Styles and Castsequencing\n3. Active Frontiers System\n4. RvR Participation System\n5. Auto Grouping System\n6. Patterns, Procs, Charges, Buff Barrels & Crafting\n7. Frontiers Milegate and Terrain changes (Pennine & Jamtland)\n8. Keeps & Relics", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-
-                    Out.SendMessage($"For more details , please visit https://www.blackthorn-daoc.com/wiki", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                    Out.SendMessage($"We hope you enjoy your time on Blackthorn!", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                    Out.SendMessage($"Patch: 1st March 2025:", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                    Out.SendMessage($"Fixed issue with loot dropping from other realms", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-                    Out.SendMessage($"Fixed many different issues with quests, please read more in Discord.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    } 
                     string accountVersion = Launcher.GetAccountVersion(Client.Account.Name);
 
                     string latestLauncher = Launcher.GetLatestLauncherVersion().Result; 
@@ -1233,6 +1229,22 @@ namespace DOL.GS
                 case eXPSource.Exploration:
                     Settings.ExplorationExpThisLevel += arguments.ExpTotal;
                     break;
+            }
+            if (arguments.Source != null && arguments.Source is GameNPC npc && arguments.XPSource == eXPSource.NPC)
+            {
+                if (!this.HasPlayerKilledMob(arguments.Source.Name))
+                {
+                    this.AddPlayerKilledMob(arguments.Source.Name);
+                    long experienceValue = arguments.ExpTotal * 2;
+                    if (npc.IsNamed)
+                    {
+                        experienceValue = arguments.ExpTotal * 10;
+                    }
+                    Out.SendMessage($"You gain extra {experienceValue:N0} experience for killing this monster for the first time!", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
+
+                    GainExperience(eXPSource.Other, ExperienceValue, false);
+                }
+                
             }
         } 
         public override void OnRevive(DOLEvent e, object sender, EventArgs args)

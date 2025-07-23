@@ -127,7 +127,7 @@ namespace Blackthorn.GS
         /// <summary>
         /// Generate a personalized quest for a specific player
         /// </summary>
-        public static async Task<DBRewardQuest> GeneratePlayerQuest(GamePlayer player, List<DbMob> potentialStepEnemies, DbMob questGiver, QuestDifficulty difficulty = QuestDifficulty.Medium)
+        public static async Task<DBRewardQuest> GeneratePlayerQuest(GamePlayer player, List<DbMob> potentialStepEnemies, DbMob questGiver, QuestDifficulty difficulty = QuestDifficulty.Medium, PlayerQuestConfig config = null)
         {
             if (player == null)
             {
@@ -147,7 +147,7 @@ namespace Blackthorn.GS
             var validTypes = ValidQuestGeneratorsForPlayer(player);
 
 
-            QuestGenBase generator = new QuestGen_PlayerBasedKill(levelRange, allDbSteps, player, difficulty);
+            QuestGenBase generator = new QuestGen_PlayerBasedKill(levelRange, allDbSteps, player, difficulty, config);
  
 
             generator.Region = player.CurrentRegion;

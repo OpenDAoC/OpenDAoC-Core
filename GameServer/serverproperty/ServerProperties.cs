@@ -2604,7 +2604,10 @@ namespace DOL.GS.ServerProperties
         public static int IMMUNITY_TIMER_ADAPTIVE_LENGTH;
 
         #endregion
-		 
+
+        [ServerProperty("blackthorn", "redis_url", "Redis url?", "")]
+        public static string REDIS_URL;
+
         [ServerProperty("blackthorn", "enable_dynamic_quest_gen", "Enable dynamic quest generator?", false)]
         public static bool ENABLE_DYNAMIC_QUEST_GEN;
 

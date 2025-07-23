@@ -5552,8 +5552,6 @@ namespace DOL.GS
                     break;
                 case eCharacterClass.Healer:
                 case eCharacterClass.Shaman:
-                    weaponTypes.Add(eObjectType.Staff);
-                    weaponTypes.Add(eObjectType.Hammer);
                     weaponTypes.Add(eObjectType.Hammer);
                     weaponTypes.Add(eObjectType.Hammer);
                     weaponTypes.Add(eObjectType.Shield);

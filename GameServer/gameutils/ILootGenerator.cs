@@ -51,7 +51,7 @@ namespace DOL.GS
 		/// <param name="killer"></param>
 		/// <returns>List of DbItemTemplates</returns>
 		LootList GenerateLoot(GameNPC mob, GameObject killer);
-		List<DbItemTemplate> GetLoot(LootList lootList);
+		List<DbItemTemplate> GetLoot(LootList lootList, GameObject killer);
 
     }
 }

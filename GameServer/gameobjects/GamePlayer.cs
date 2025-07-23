@@ -32,6 +32,7 @@ using DOL.Language;
 using JNogueira.Discord.Webhook.Client;
 using Blackthorn.GS;
 using System.Text.Json;
+using DOL.GS.Services;
 
 namespace DOL.GS
 {
@@ -4937,7 +4938,7 @@ namespace DOL.GS
                     {
                         zoneBonus = (long) (zoneBonus * Properties.XP_RATE);
                         Out.SendMessage(ZoneBonus.GetBonusMessage(this, (int) zoneBonus, ZoneBonusType.Xp), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                        GainExperience(new(zoneBonus, 0, 0, 0, 0, 0, false, false, eXPSource.Other), false);
+                        GainExperience(new(null, zoneBonus, 0, 0, 0, 0, 0, false, false, eXPSource.Other), false);
                     }
                 }
 
@@ -6661,7 +6662,7 @@ namespace DOL.GS
                         DeathCount++;
                         m_deathtype = eDeathType.PvE;
                         long xpLoss = (ExperienceForNextLevel - ExperienceForCurrentLevel) * xpLossPercent / 1000;
-                        GainExperience(new(-xpLoss, 0, 0, 0, 0, 0, false, true, eXPSource.Other));
+                        GainExperience(new(null, -xpLoss, 0, 0, 0, 0, 0, false, true, eXPSource.Other));
                         TempProperties.SetProperty(DEATH_EXP_LOSS_PROPERTY, xpLoss);
                     }
 
@@ -11252,6 +11253,10 @@ namespace DOL.GS
             var masterLevelsTask = DOLDB<DbCharacterXMasterLevel>.SelectObjectsAsync(DB.Column("Character_ID").IsEqualTo(QuestPlayerID));
             var loginRewardsTask = DOLDB<DbCharacterLoginReward>.SelectObjectsAsync(DB.Column("Character_ID").IsEqualTo(InternalID));
 
+            //[BT]
+            Console.WriteLine($"FIRST_TIME_KILL_KEY: {FIRST_TIME_KILL_KEY}");
+            var firstTimeMobKillsTask = RedisManager.GetListAsync(FIRST_TIME_KILL_KEY);
+
             // Wait for tasks to complete. This may not be necessary.
             List<Task> tasks =
             [
@@ -11263,7 +11268,8 @@ namespace DOL.GS
                 factionRelationsTask,
                 tasksTask,
                 masterLevelsTask,
-                loginRewardsTask
+                loginRewardsTask,
+                firstTimeMobKillsTask
             ];
             await Task.WhenAll(tasks);
 
@@ -11282,6 +11288,8 @@ namespace DOL.GS
             HandleLoginRewards(await loginRewardsTask);
             HandleStats(); // Should be done after loading gear, abilities, buffs.
             HandleTitles(); // Should be done after loading crafting skills.
+            HandleFirstTimeMobKills(await firstTimeMobKillsTask);
+
 
             VerifySpecPoints();
             GuildMgr.AddPlayerToGuildMemberViews(this); // Needed for starter guilds since they are forced onto the `DBCharacter`.
@@ -11891,6 +11899,13 @@ namespace DOL.GS
                     m_titles.Add(title);
 
                 m_currentTitle = PlayerTitleMgr.GetTitleByTypeName(DBCharacter.CurrentTitleType) ?? PlayerTitleMgr.ClearTitle;
+            }
+
+            //bt
+            void HandleFirstTimeMobKills(List<string> mobNames)
+            {
+                //Console.WriteLine($"{Name} has {mobNames.Count} first time mob kills");
+                m_firstTimeMobKills = mobNames;
             }
         }
 
@@ -12598,6 +12613,36 @@ namespace DOL.GS
         #endregion
 
         #region Quest
+
+        private List<string> m_firstTimeMobKills
+        {
+            get;
+            set;
+        } = new();
+
+
+        string FIRST_TIME_KILL_KEY
+        {
+            get
+            {
+                return $"first_time_mob_kills_{this.InternalID}";
+            }
+        }
+        /// <summary>
+        /// This system tracks the last mobs we killed, and gives players a reward for the first time they kill a new type of monster
+        /// Not super reliable as we only store the last 100
+        /// </summary>
+        /// <param name="name"></param>
+        /// <returns></returns>
+        public bool HasPlayerKilledMob(string name)
+        {
+            return m_firstTimeMobKills.Contains(name);
+        }
+        public void AddPlayerKilledMob(string name)
+        {
+            m_firstTimeMobKills.Add(name);
+            RedisManager.AddToList(FIRST_TIME_KILL_KEY, name, 100);
+        }
 
         /// <summary>
         /// Get the player ID used for quests.  Usually InternalID, provided for customization

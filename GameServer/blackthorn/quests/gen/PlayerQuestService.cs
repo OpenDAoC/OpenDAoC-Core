@@ -20,8 +20,9 @@ namespace Blackthorn.GS
         /// <param name="player">The target player</param>
         /// <param name="difficulty">Quest difficulty level</param>
         /// <param name="questGiver">Optional specific quest giver. If null, will find suitable quest giver</param>
+        /// <param name="config">Optional quest config specifying acceptable item types. If null, will use default for player class</param>
         /// <returns>Generated quest or null if generation failed</returns>
-        public static async Task<DBRewardQuest> GeneratePersonalizedQuestForPlayer(GamePlayer player, QuestDifficulty difficulty = QuestDifficulty.Medium, DbMob questGiver = null)
+        public static async Task<DBRewardQuest> GeneratePersonalizedQuestForPlayer(GamePlayer player, QuestDifficulty difficulty = QuestDifficulty.Medium, DbMob questGiver = null, PlayerQuestConfig config = null)
         {
             log.Info("GeneratePersonalizedQuestForPlayer");
             if (player == null)
@@ -60,7 +61,7 @@ namespace Blackthorn.GS
                 }
 
                 // Generate the quest using the quest manager
-                var quest = await QuestManager.GeneratePlayerQuest(player, potentialEnemies, questGiver, difficulty);
+                var quest = await QuestManager.GeneratePlayerQuest(player, potentialEnemies, questGiver, difficulty, config);
                 
                 if (quest != null)
                 {
@@ -86,14 +87,15 @@ namespace Blackthorn.GS
         /// <param name="player">The target player</param>
         /// <param name="maxQuests">Maximum number of quests to generate</param>
         /// <param name="difficulty">Quest difficulty level</param>
+        /// <param name="config">Optional quest config specifying acceptable item types. If null, will use default for player class</param>
         /// <returns>List of generated quests</returns>
-        public static async Task<List<DBRewardQuest>> GenerateMultiplePersonalizedQuests(GamePlayer player, int maxQuests = 3, QuestDifficulty difficulty = QuestDifficulty.Medium)
+        public static async Task<List<DBRewardQuest>> GenerateMultiplePersonalizedQuests(GamePlayer player, int maxQuests = 3, QuestDifficulty difficulty = QuestDifficulty.Medium, PlayerQuestConfig config = null)
         {
             var quests = new List<DBRewardQuest>();
 
             for (int i = 0; i < maxQuests; i++)
             {
-                var quest = await GeneratePersonalizedQuestForPlayer(player, difficulty);
+                var quest = await GeneratePersonalizedQuestForPlayer(player, difficulty, null, config);
                 if (quest != null)
                 {
                     quests.Add(quest);

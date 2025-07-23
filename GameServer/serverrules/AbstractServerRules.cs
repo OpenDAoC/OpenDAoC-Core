@@ -13,6 +13,7 @@ using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using DOL.GS.Scripts.discord;
 using DOL.GS.ServerProperties;
+using DOL.GS.Services;
 using DOL.Language;
 using static DOL.GS.IGameStaticItemOwner;
 using static DOL.GS.ServerRules.IServerRules;
@@ -1309,7 +1310,7 @@ namespace DOL.GS.ServerRules
             long guildBonus = CalculateGuildBonus();
             long bafBonus = CalculateBafBonus();
             long outpostBonus = CalculateOutpostExperienceBonus(playerToAward, baseXpReward);
-            GainedExperienceEventArgs arguments = new(baseXpReward, campBonus, groupBonus, guildBonus, bafBonus, outpostBonus, true, true, eXPSource.NPC);
+            GainedExperienceEventArgs arguments = new(killedNpc, baseXpReward, campBonus, groupBonus, guildBonus, bafBonus, outpostBonus, true, true, eXPSource.NPC);
             long totalReward = arguments.ExpTotal;
 
             ShowXpStatsToPlayer();
@@ -1610,7 +1611,7 @@ namespace DOL.GS.ServerRules
 
                 return (long) (baseXpReward * brain.BafAddCount * 0.075);
             }
-
+            
             void ShowXpStatsToPlayer()
             {
                 if (playerToAward == null || (playerToAward.XPLogState is not eXPLogState.On && playerToAward.XPLogState is not eXPLogState.Verbose))
