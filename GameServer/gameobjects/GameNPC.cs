@@ -2576,11 +2576,12 @@ namespace DOL.GS
 						GetAggroLevelString(player, false),
 						extra);
 
-						if (!player.HasPlayerKilledMob(Name) && GameServer.ServerRules.IsAllowedToAttack(player, this, true))
+						if (!player.HasPlayerKilledMob(Name) && GameServer.ServerRules.IsAllowedToAttack(player, this, true) && player.GetConLevel(this) >= (int)ConColor.BLUE)
 						{
 							message += $" This monster will grant you extra experience for killing it, as you have never killed it before.";
 						}
-					break;
+
+                    break;
 				}
 				default:
 				{

@@ -536,7 +536,8 @@ namespace DOL.GS
 					}
 				}
 
-				bool shouldAutoEnhance = IsPrimaryEnhancementSkill(eSkill);
+
+				bool shouldAutoEnhance = IsPrimaryEnhancementSkill(eSkill) && recipe.Product.Object_Type != (int)eObjectType.Arrow && recipe.Product.Object_Type != (int)eObjectType.Thrown;
 				
 				if (recipe.IsForUniqueProduct == false && !shouldAutoEnhance)
 				{

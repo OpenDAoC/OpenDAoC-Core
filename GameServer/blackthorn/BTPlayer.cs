@@ -1242,7 +1242,8 @@ namespace DOL.GS
                     }
                     Out.SendMessage($"You gain extra {experienceValue:N0} experience for killing this monster for the first time!", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
 
-                    GainExperience(eXPSource.Other, ExperienceValue, false);
+                    //   GainExperience(eXPSource.Other, experienceValue, false,
+                    GainExperience(new(arguments.Source, experienceValue, 0, 0, 0, 0, 0, false, false, eXPSource.Other));
                 }
                 
             }

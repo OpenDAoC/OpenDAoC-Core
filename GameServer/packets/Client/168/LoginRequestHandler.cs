@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Net;
 using System.Net.Http;
 using System.Reflection;
@@ -69,7 +70,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 			byte build;
 			string password;
 			string userName;
-			
+
 			/// <summary>
 			/// Packet Format Change above 1.115
 			/// </summary>
@@ -442,7 +443,14 @@ namespace DOL.GS.PacketHandler.Client.v168
 
 					client.Out.SendLoginGranted();
 					client.ClientState = GameClient.eClientState.Connecting;
+					Stopwatch watch = new Stopwatch();
+					watch.Start();
 					GameServer.Database.FillObjectRelations(client.Account);
+					watch.Stop();
+					if (watch.ElapsedMilliseconds >= 50)
+					{
+						Log.Info($"FillObjectRelations took {watch.ElapsedMilliseconds}ms for {client.Account.Name}, this is abnormal");
+					}
 
 					// var clIP = ((IPEndPoint) client.Socket.RemoteEndPoint)?.Address.ToString();
 					// var sharedClients = WorldMgr.GetClientsFromIP(clIP);
@@ -454,8 +462,8 @@ namespace DOL.GS.PacketHandler.Client.v168
 					// 		var message = $"DUAL IP LOGIN: {client.Account.Name} is connecting from the same IP {clIP} as {cl.Account.Name} ({cl.Player?.Name} - L{cl.Player?.Level} {cl.Player?.CharacterClass.Name})";
 					// 		GameServer.Instance.LogDualIPAction(message);
 					// 	}
-					// }
-
+					// } 
+					
 					// Log entry
 					AuditMgr.AddAuditEntry(client, AuditType.Account, AuditSubtype.AccountSuccessfulLogin, "", userName);
 				}

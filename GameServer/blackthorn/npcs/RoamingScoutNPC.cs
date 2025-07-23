@@ -41,6 +41,10 @@ namespace Blackthorn.GS
             return true;
         }
 
+        public override eQuestIndicator GetQuestIndicator(GamePlayer player)
+        {
+            return eQuestIndicator.Lore;
+        }
         private void AnalyzePlayerEquipment(GamePlayer player)
         {
             // Get all equipped items
@@ -130,7 +134,8 @@ namespace Blackthorn.GS
                 foreach (var npc in npcsInRegion.OrderBy(a => a.GetDistanceTo(this)))
                 {
                     if (npc == null || string.IsNullOrEmpty(npc.LootListID)) continue;
-
+                    if (npc.Level > player.Level + 3) continue;
+                    if (npc.Level <= player.Level - 3) continue;
                     // Get the loot table for this mob
                     var lootTemplates = LootGeneratorTemplateSets.GetLootTemplatesForName(npc.LootListID.ToLower());
                     if (lootTemplates == null) continue;

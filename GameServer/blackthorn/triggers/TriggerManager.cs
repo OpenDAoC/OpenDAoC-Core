@@ -73,7 +73,7 @@ namespace Blackthorn.GS
         public static void Load()
         {
             if (Loaded) return;
-
+             
             Triggers = new Dictionary<ETriggerOwnerType, Dictionary<EPlayerAction, List<Trigger>>>();
             var dbTriggers = GameServer.Database.SelectAllObjects<DBTrigger>();
             var dbTriggerResults = GameServer.Database.SelectAllObjects<DBTriggerResult>();
