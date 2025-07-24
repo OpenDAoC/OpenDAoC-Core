@@ -65,6 +65,7 @@ namespace DOL.GS
                 BTPlayer player = BlackthornWebSocket.GetPlayerFromToken(btToken);
                 if (player == null)
                 {
+                    log.Info($"Player tried to comment on ticket whilst out of game");
                     await c.Response.WriteAsJsonAsync(
                         new { success = false, error = "no player found" }
                     );
@@ -151,6 +152,10 @@ namespace DOL.GS
                         // Log the error but don't fail the comment creation
                         log.Error($"Error sending comment to Discord thread: {ex.Message}", ex);
                     }
+                }
+                else
+                {
+                    log.Info($"Ticket doesn't have a valid discord thread id");
                 }
 
                 // Return success response

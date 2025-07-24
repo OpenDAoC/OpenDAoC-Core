@@ -1744,16 +1744,35 @@ namespace DOL.GS
                         break;
                     }
 
-                    foreach (AbstractGameKeep keep in GameServer.KeepManager.GetPortalKeepsOfRegion(CurrentRegionID))
-                    {
-                        if (keep.OriginalRealm == Realm)
+                        if (CurrentRegionID == 238)
                         {
-                            relRegion = keep.CurrentRegion.ID;
-                            relX = keep.X;
-                            relY = keep.Y;
-                            relZ = keep.Z;
+                            var healers = WorldMgr.GetNPCsByType(typeof(GameHealer), Realm, CurrentRegionID);
+                            var healer = healers.FirstOrDefault();
+                            if (healer != null)
+                            {
+                                var point = healer.GetPointFromHeading(healer.Heading, Util.Random(100, 200)); 
+                                relX = point.X;
+                                relY = point.Y;
+                                relZ = healer.Z;
+                                relRegion = healer.CurrentRegionID;
+                                relHeading = (ushort)(healer.Heading + (4096 / 2));
+                            } else
+                            {
+                            }
                         }
-                    }
+                        else
+                        {
+                            foreach (AbstractGameKeep keep in GameServer.KeepManager.GetPortalKeepsOfRegion(CurrentRegionID))
+                            {
+                                if (keep.OriginalRealm == Realm)
+                                {
+                                    relRegion = keep.CurrentRegion.ID;
+                                    relX = keep.X;
+                                    relY = keep.Y;
+                                    relZ = keep.Z;
+                                }
+                            }
+                        }
 
                     //if we aren't releasing anywhere, release to the border keeps
                     if (relX == 0)
@@ -1946,13 +1965,12 @@ namespace DOL.GS
                     Out.SendCharStatsUpdate();
                     Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Release.LostConstitution"), eChatType.CT_YouDied, eChatLoc.CL_SystemWindow);
                 }
-            }
-
+            } 
             Health = MaxHealth;
             Endurance = MaxEndurance;
             Mana = MaxMana;
             StartPowerRegeneration();
-            StartEnduranceRegeneration();
+            StartEnduranceRegeneration(); 
             LastDeathPvP = false;
 
             var maxChargeItems = ServerProperties.Properties.MAX_CHARGE_ITEMS;
@@ -1979,7 +1997,9 @@ namespace DOL.GS
             //because for other players the player will be removed in the MoveTo
             //method and added back again (if in view) with full health ... so no
             //revive needed for others...
+             
             Out.SendPlayerRevive(this);
+          
             //			Out.SendUpdatePlayer();
             Out.SendUpdatePoints();
 

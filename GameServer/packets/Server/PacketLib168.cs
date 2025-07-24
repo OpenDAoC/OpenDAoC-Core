@@ -1,11 +1,6 @@
-using System;
-using System.Collections;
-using System.Collections.Generic;
-using System.Linq;
-using System.Net;
-using System.Reflection;
 using DOL.AI.Brain;
 using DOL.Database;
+using DOL.GS.API;
 using DOL.GS.Behaviour;
 using DOL.GS.Effects;
 using DOL.GS.Housing;
@@ -18,6 +13,12 @@ using DOL.GS.ServerProperties;
 using DOL.GS.Styles;
 using DOL.Language;
 using DOL.Network;
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using System.Net;
+using System.Reflection;
 
 namespace DOL.GS.PacketHandler
 {
@@ -2317,7 +2318,12 @@ namespace DOL.GS.PacketHandler
 			if (m_gameClient.Player == null)
 				return;
 
-			using (var pak = GSTCPPacketOut.GetForTick(p => p.Init(GetPacketCode(eServerPackets.VariousUpdate))))
+            if (m_gameClient.Player is BTPlayer btp)
+            {
+                //this is so ugly, but saves so much time:)
+                btp.WebSocket.SendPlayerInfo();
+            }
+            using (var pak = GSTCPPacketOut.GetForTick(p => p.Init(GetPacketCode(eServerPackets.VariousUpdate))))
 			{
 				pak.WriteByte(0x08); //subcode
 				pak.WriteByte((byte) m_gameClient.Player.CraftingSkills.Count); //count
