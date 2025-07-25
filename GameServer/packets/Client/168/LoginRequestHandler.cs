@@ -443,14 +443,6 @@ namespace DOL.GS.PacketHandler.Client.v168
 
 					client.Out.SendLoginGranted();
 					client.ClientState = GameClient.eClientState.Connecting;
-					Stopwatch watch = new Stopwatch();
-					watch.Start();
-					GameServer.Database.FillObjectRelations(client.Account);
-					watch.Stop();
-					if (watch.ElapsedMilliseconds >= 50)
-					{
-						Log.Info($"FillObjectRelations took {watch.ElapsedMilliseconds}ms for {client.Account.Name}, this is abnormal");
-					}
 
 					// var clIP = ((IPEndPoint) client.Socket.RemoteEndPoint)?.Address.ToString();
 					// var sharedClients = WorldMgr.GetClientsFromIP(clIP);

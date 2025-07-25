@@ -7,7 +7,7 @@ using Newtonsoft.Json;
 
 namespace DOL.GS.Utils
 {
-    public class PlayerDeck
+    public class RandomDeck
     {
         private const int DECKS_COUNT = 1;             // The final deck is a concatenation of 1 or more decks.
         private const int CARDS_PER_DECK_COUNT = 100;  // Also represents the highest value + 1.
@@ -23,7 +23,7 @@ namespace DOL.GS.Utils
         private readonly Lock _cardsLock = new();
 
         // [BT] Simple constructor for testing.
-        public PlayerDeck()
+        public RandomDeck()
         {
             for (int i = 0; i < NUM_BUCKETS; i++)
                 _buckets[i] = new();
@@ -31,7 +31,7 @@ namespace DOL.GS.Utils
             InitializeDeck();
         }
 
-        public PlayerDeck(GamePlayer player)
+        public RandomDeck(GamePlayer player)
         {
             for (int i = 0; i < NUM_BUCKETS; i++)
                 _buckets[i] = new();
@@ -67,7 +67,9 @@ namespace DOL.GS.Utils
 
             bool DeserializeCards(DbCoreCharacterXDeck dbDeck)
             {
-                if (dbDeck == null) return false;
+                if (dbDeck == null)
+                    return false;
+
                 string serializedDeck = dbDeck.Deck;
 
                 if (string.IsNullOrEmpty(serializedDeck))

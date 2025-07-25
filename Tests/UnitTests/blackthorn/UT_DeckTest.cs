@@ -24,7 +24,7 @@ namespace Blackthorn.Unit
         [Test]
         public void TestDeck()
         {
-            PlayerDeck deck = new PlayerDeck();
+            RandomDeck deck = new RandomDeck();
             int sequenceCount = 0;
             int missChance = 20;
 
