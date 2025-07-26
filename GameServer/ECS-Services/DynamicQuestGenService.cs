@@ -85,7 +85,8 @@ namespace DOL.GS
         /// <returns>True if the NPC matches ALL of the quest's start criteria</returns>
         public static bool DoesQuestMatchNPC(DBRewardQuest quest, GameNPC npc)
         {
-            var startCriteria = Newtonsoft.Json.JsonConvert.DeserializeObject<Dictionary<string, object>>(Newtonsoft.Json.JsonConvert.SerializeObject(quest.StartObject));
+           // var startCriteria = Newtonsoft.Json.JsonConvert.DeserializeObject<Dictionary<string, object>>(Newtonsoft.Json.JsonConvert.SerializeObject(quest.StartObject));
+            var startCriteria = Newtonsoft.Json.JsonConvert.DeserializeObject<Dictionary<string, object>>(quest.StartObject.ToString());
 
             return BTUtils.DoesNPCMatchStartCriteria(startCriteria, npc.Name, npc.InternalID, npc.GetType().FullName, npc.CurrentRegionID, quest.ID.ToString());
            
@@ -121,6 +122,10 @@ namespace DOL.GS
                 }
                 try
                 {
+                    if (!ServerProperties.Properties.ENABLE_DYNAMIC_QUEST_GEN)
+                    {
+                        return;
+                    }
                     running = true;
                     Task task = Task.Run(() => TryGenerate());
                     task.ContinueWith(task =>
@@ -249,10 +254,7 @@ namespace DOL.GS
         {
             Console.WriteLine("TryGenerate");
 
-            if (!ServerProperties.Properties.ENABLE_DYNAMIC_QUEST_GEN)
-            {
-                return new List<DQRewardQ>();
-            }
+            
             if (allDbZones == null)
             {
                 allDbZones = GameServer.Database.SelectAllObjects<DbZone>().ToList();
@@ -424,6 +426,9 @@ namespace DOL.GS
                         if (newQuestInDb != null)
                         {
                             newQuests.Add(newQuestInDb);
+                        } else
+                        {
+                            log.Error($"newQuestInDb not found for questgen, this'll cause issues");
                         }
 
                         addedQuests += 1;
@@ -441,7 +446,7 @@ namespace DOL.GS
             if (player != null)
             {
                 newQuestRegionIds.Add(player.CurrentRegionID);
-            } 
+            }
             foreach (var quest in newQuests)
             {
                 bool refresh = GameObject.RefreshQuest(quest.ID);

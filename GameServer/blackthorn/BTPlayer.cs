@@ -28,6 +28,7 @@ using Blackthorn.GS;
 using System.Threading.Tasks;
 using static DOL.GS.GetEntityInfluence;
 using DOL.GS.Services;
+using System.Diagnostics;
 
 namespace DOL.GS
 {
@@ -473,31 +474,23 @@ namespace DOL.GS
         { 
             if (TriggerManager.Triggers == null) return false;
 
+            Stopwatch watch = Stopwatch.StartNew();
             List<Trigger> triggers = TriggerManager.GetTriggers(ETriggerOwnerType.AllPlayers, action).ToList();
             triggers.AddRange(TriggerManager.GetTriggers(ETriggerOwnerType.QuestStep, action).Where(a => CurrentQuestStepIDs.Contains(a.OwnerIDInt)));
             //log.Info($"{action.GetStringValue()} - ondoaction {triggers.Count} triggers CurrentQuestStepIDs:{string.Join(',',CurrentQuestStepIDs)}-----");
             bool anyTriggered = false;
             foreach (Trigger trigger in triggers)
-            {
-                //log.Info($"ondoaction - {trigger.DBTrigger.ObjectId}: {trigger.OwnerIDInt} OwnerID");
-                /*
-                if (BTUtils.TriggerOwnerTypeFromString(trigger.DBTrigger.OwnerType) != ETriggerOwnerType.QuestStep)
-                {
-                    var otherlist = TriggerManager.GetTriggers(BTUtils.TriggerOwnerTypeFromString(trigger.DBTrigger.OwnerType), trigger.PlayerAction);
-                    log.Info($"otherList {otherlist.Count}");
-                    int ii = 0;
-                    foreach (var other in otherlist)
-                    {
-                        //Console.WriteLine($"{ii}] Other: {other.DBTrigger.ObjectId}");
-                        ii += 1;
-                    }
-                }*/
-                
+            { 
                 bool result = trigger.TryTrigger(this, eventArgs); 
                 if (result)
                 {
                     anyTriggered = true;
                 }
+            }
+            watch.Stop();
+            if (watch.ElapsedMilliseconds > 30)
+            {
+                log.Info($"[Performance] OnDoAction took a long time ({watch.ElapsedMilliseconds}ms) for {Name} - action {action.GetStringValue()} - {triggers.Count} triggers");
             }
 
             return anyTriggered;
@@ -641,6 +634,11 @@ namespace DOL.GS
             this.OnQuestsChanged();
         }
 
+        /*public List<Trigger> Triggers
+        {
+            get;
+            set;
+        } = new();*/
         /// <summary>
         /// Called whenever anything to do with the players quests change (New quest, abandon quest, current goal changes)
         /// </summary>
@@ -648,6 +646,8 @@ namespace DOL.GS
         {
            // this.CurrentQuestStepIDs = QuestList.Keys.Where(a => a is DQRewardQ).SelectMany(a => (a as DQRewardQ).Goals.Select(a => a.DBStepID)).ToList();
             this.CurrentQuestStepIDs = QuestList.Keys.Where(a => a is DQRewardQ q && q.CurrentGoal != null && q.CurrentGoal.Current < q.CurrentGoal.Target).Select(a => (a as DQRewardQ).CurrentGoal.ID).ToList();
+
+           // Triggers = TriggerManager.GetTriggers(ETriggerOwnerType.AllPlayers, action).ToList();
 
             this.WebSocket?.SendRefetchQuests();
 
@@ -1235,10 +1235,10 @@ namespace DOL.GS
                 if (!this.HasPlayerKilledMob(arguments.Source.Name))
                 {
                     this.AddPlayerKilledMob(arguments.Source.Name);
-                    long experienceValue = arguments.ExpTotal * 2;
+                    long experienceValue = arguments.ExpTotal * 1;
                     if (npc.IsNamed)
                     {
-                        experienceValue = arguments.ExpTotal * 10;
+                        experienceValue = arguments.ExpTotal * 4;
                     }
                     Out.SendMessage($"You gain extra {experienceValue:N0} experience for killing this monster for the first time!", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
 
@@ -1441,6 +1441,19 @@ namespace DOL.GS
                 Console.WriteLine($"Sending quest websocket update");
                 WebSocket.SendUpdateQuestProgress(quest);
             }
+        }
+
+        public override bool WhisperReceive(GameLiving source, string str)
+        {
+            //Console.WriteLine($"Whisper receive {str}");
+            if (source == this) {
+                Dictionary<string, BTDialogMenu> menuActions = this.TempProperties.GetProperty<Dictionary<string, BTDialogMenu>>("currentmenu");
+                if (menuActions != null && menuActions.ContainsKey(str))
+                {
+                    menuActions[str].Action(this, menuActions[str]);
+                }
+            }
+            return base.WhisperReceive(source, str);
         }
         public bool HasAbilityToUseItemMerchant(DbItemTemplate item, int page, int slot)
         {

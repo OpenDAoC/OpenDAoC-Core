@@ -118,7 +118,7 @@ namespace DOL.GS.Commands
                     foreach (var lootTemplate in lootTemplates.Values)
                     {
                         DbItemTemplate item = GameServer.Database.FindObjectByKey<DbItemTemplate>(lootTemplate.ItemTemplateID);
-                        if (item != null)
+                        if (item != null && (item.Realm == 0 || item.Realm == (int)player.Realm))
                         {
                             items.Add(item);
                         }

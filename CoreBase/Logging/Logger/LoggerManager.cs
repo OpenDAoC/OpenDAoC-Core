@@ -131,6 +131,16 @@ namespace DOL.Logging
         {
             public NLogLoggerFactory(string configurationFilePath)
             {
+                if (File.Exists("blackthorn-466915-0f3f6168ebd8.json"))
+                {
+                    Environment.SetEnvironmentVariable(
+                        "GOOGLE_APPLICATION_CREDENTIALS",
+                        "blackthorn-466915-0f3f6168ebd8.json" // <-- change this to your path
+                    );
+                }
+                
+                System.IO.File.WriteAllText($"nlogdebug.txt", File.Exists("blackthorn-466915-0f3f6168ebd8.json") + " exists??");
+
                 NLog.Config.XmlLoggingConfiguration config = new(configurationFilePath);
                 NLog.LogManager.Configuration = config;
             }

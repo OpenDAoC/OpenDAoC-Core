@@ -43,7 +43,7 @@ namespace Blackthorn.GS
 
         public override eQuestIndicator GetQuestIndicator(GamePlayer player)
         {
-            return eQuestIndicator.Lore;
+            return eQuestIndicator.Lesson;
         }
         private void AnalyzePlayerEquipment(GamePlayer player)
         {

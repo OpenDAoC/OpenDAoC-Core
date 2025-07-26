@@ -4,8 +4,10 @@ using Newtonsoft.Json;
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Threading.Tasks;
 
@@ -247,9 +249,10 @@ namespace DOL.GS
            //probably very slow
             foreach (var key in startObjectCriteria.ToList())
             {
-                if (key.Key == null || key.Value == null || string.IsNullOrEmpty(key.Value.ToString()))
+                if  (key.Value == null || string.IsNullOrEmpty(key.Value.ToString()))
                 {
-                    startObjectCriteria.Remove(key.Key);
+                    if (startObjectCriteria.Count <= 0) return false;
+                    startObjectCriteria.Remove(key.Key); 
                 }
             }
             try
@@ -331,7 +334,19 @@ namespace DOL.GS
             }
             return true;
         }
+        public static void MeasurePerformance(
+        Action action,
+        [CallerArgumentExpression("action")] string actionName = "")
+        {
+            if (action == null) throw new ArgumentNullException(nameof(action));
 
+            var stopwatch = Stopwatch.StartNew();
+            action();
+            stopwatch.Stop();
+
+
+            log.Info($"[Performance] {actionName} took {stopwatch.ElapsedMilliseconds} ms to execute.");
+        }
 
 
     }

@@ -7,6 +7,7 @@ using System.Reflection;
 using DOL.Database.Attributes;
 using DOL.Database.Connection;
 using DOL.Database.Handlers;
+using System.Diagnostics;
 
 
 namespace DOL.Database
@@ -717,11 +718,17 @@ namespace DOL.Database
                 throw new DatabaseException(string.Format("Table {0} is not registered for Database Connection...", typeof(TObject).FullName));
             }
 
+			Stopwatch watch = Stopwatch.StartNew();
+			
 			//	var objs = SelectObjectsRawImpl(tableHandler, where, parameters).Select(res => res.OfType<TObject>().ToArray());
 			var objs = SelectObjectsRawImpl(tableHandler, where).Select(res => res as TObject).ToList();
 
             FillObjectRelations(objs.Select(obj => obj), false);
-
+			watch.Stop();
+			if (watch.ElapsedMilliseconds >= 100)
+			{
+				log.Info($"[Performance] slow SelectObjectsRaw - {where}");
+			}
 			return objs;
         }
 

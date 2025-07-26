@@ -9,42 +9,63 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
+using System.Reflection;
 using System.Text;
 using System.Threading.Tasks;
 using static DOL.GS.GameClient;
+using static System.Net.WebRequestMethods;
+using static System.Reflection.Metadata.BlobBuilder;
 
 namespace DOL.GS
 {
     public class PlayerWebSocket
     {
         BTPlayer player = null;
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
         public PlayerWebSocket(BTPlayer p) { this.player = p; }
+
+
         public void SendUpdateInventory()
         {
-            string token = BlackthornWebSocket.GetPlayerToken(player);
-            dynamic msg = new
+            Task.Run(async () =>
             {
-                Type = BTWebSocketMessageType.UpdateInventory,
-                Data = new
+                try
                 {
+                    string token = BlackthornWebSocket.GetPlayerToken(player);
+                    dynamic msg = new
+                    {
+                        Type = BTWebSocketMessageType.UpdateInventory,
+                        Data = new
+                        {
+
+                        }
+                    };
+                    string str = JsonConvert.SerializeObject(msg);
+                    await BTWebSocketServer.SendTo(token, str);
+                }
+                catch (Exception ex)
+                {
+                    log.Error("WebSocket update failed", ex);
 
                 }
-            };
-            string str = JsonConvert.SerializeObject(msg);
-            BTWebSocketServer.SendTo(token, str);
+            });
 
         }
+        
         SalvageCalculator calc = new SalvageCalculator();
         TrashLootSalvageCalculator trashCalc = new TrashLootSalvageCalculator();
         public void SendUpdateInventorySlots(ICollection<eInventorySlot> slots)
         {
+            Stopwatch watch = Stopwatch.StartNew();
+            //return;
             // WriteItemData(pak, m_gameClient.Player.Inventory.GetItem((eInventorySlot)(updatedSlot)));
 
             List<object> itemSlots = new List<object>();
             if (slots != null)
             {
-                foreach (eInventorySlot slot in slots)
+                foreach (eInventorySlot slot in slots.ToList())
                 {
                     var item = player.Inventory.GetItem(slot);
                     AppInventoryItem appItem = null;
@@ -87,106 +108,169 @@ namespace DOL.GS
                 Data = itemSlots
             };
             string str = JsonConvert.SerializeObject(msg);
-            BTWebSocketServer.SendTo(token, str);
-
+            bool f = BTWebSocketServer.SendTo(token, str).Result;
         }
         public void SendUpdateClientState(eClientState state)
         {
-
-            string token = BlackthornWebSocket.GetPlayerToken(player);
-            if (token == null) return;
-            dynamic msg = new
+            Task.Run(async () =>
             {
-                Type = BTWebSocketMessageType.ClientState,
-                Data = new
+                try
                 {
-                    state
+                    string token = BlackthornWebSocket.GetPlayerToken(player);
+                    if (token == null) return;
+                    dynamic msg = new
+                    {
+                        Type = BTWebSocketMessageType.ClientState,
+                        Data = new
+                        {
+                            state
+                        }
+                    };
+                    string str = JsonConvert.SerializeObject(msg);
+                    await BTWebSocketServer.SendTo(token, str);
                 }
-            };
-            string str = JsonConvert.SerializeObject(msg);
-            BTWebSocketServer.SendTo(token, str);
+                catch (Exception ex)
+                {
+
+                    log.Error("WebSocket update failed", ex);
+                }
+            });
         }
         public void SendPlayerInfo()
         {
-
-            string token = BlackthornWebSocket.GetPlayerToken(player);
-            if (token == null) return;
-            dynamic msg = new
+            Task.Run(async () =>
             {
-                Type = BTWebSocketMessageType.PlayerInfo,
-                Data = player.GetBTPlayerInfo()
-            };
-            string str = JsonConvert.SerializeObject(msg);
-            BTWebSocketServer.SendTo(token, str);
+                try
+                {
+                    string token = BlackthornWebSocket.GetPlayerToken(player);
+                    if (token == null) return;
+                    dynamic msg = new
+                    {
+                        Type = BTWebSocketMessageType.PlayerInfo,
+                        Data = player.GetBTPlayerInfo()
+                    };
+                    string str = JsonConvert.SerializeObject(msg);
+                    await BTWebSocketServer.SendTo(token, str);
+                }
+                catch (Exception ex)
+                {
+
+                    log.Error("WebSocket update failed", ex);
+                }
+            });
         }
         public void SendAllMapObjects()
         {
-
-            string token = BlackthornWebSocket.GetPlayerToken(player);
-            if (token == null) return;
-
-            List<BTUIMapMarker> mapMarkers = player.GetMapMarkers();
-            dynamic msg = new
+            Task.Run(async () =>
             {
-                Type = BTWebSocketMessageType.AllMapObjects,
-                Data = mapMarkers
-            };
-            string str = JsonConvert.SerializeObject(msg);
-            BTWebSocketServer.SendTo(token, str);
+                try
+                {
+
+                    string token = BlackthornWebSocket.GetPlayerToken(player);
+                    if (token == null) return;
+
+                    List<BTUIMapMarker> mapMarkers = player.GetMapMarkers();
+                    dynamic msg = new
+                    {
+                        Type = BTWebSocketMessageType.AllMapObjects,
+                        Data = mapMarkers
+                    };
+                    string str = JsonConvert.SerializeObject(msg);
+                    await BTWebSocketServer.SendTo(token, str);
+                }
+                catch (Exception ex)
+                {
+
+                    log.Error("WebSocket update failed", ex);
+                }
+            });
         }
 
         public void SendUpdateMapObjects(List<BTUIMapMarker> updatedMarkers)
         {
-            string token = BlackthornWebSocket.GetPlayerToken(player);
-            if (token == null) return;
-
-            dynamic msg = new
+            Task.Run(async () =>
             {
-                Type = BTWebSocketMessageType.UpdateMapObjects,
-                Data = updatedMarkers
-            };
-            string str = JsonConvert.SerializeObject(msg);
-            BTWebSocketServer.SendTo(token, str);
-        }
-        public void SendUpdateQuestProgress(DQRewardQ quest)
-        {
-            string token = BlackthornWebSocket.GetPlayerToken(player);
-
-            var steps = quest.Goals.Select(a => new
-            {
-                stepId = a.ID,
-                current = a.Current,
-                max = a.Target,
-
-            }).ToList();
-            dynamic msg = new
-            {
-                Type = BTWebSocketMessageType.UpdateQuestProgress,
-                Data = new
+                try
                 {
-                    questId = quest.ID,
-                    currentStepId = quest.CurrentGoal.ID,
-                    isComplete = quest.CheckGoalsCompleted(),
-                    steps
+                    string token = BlackthornWebSocket.GetPlayerToken(player);
+                    if (token == null) return;
+
+                    dynamic msg = new
+                    {
+                        Type = BTWebSocketMessageType.UpdateMapObjects,
+                        Data = updatedMarkers
+                    };
+                    string str = JsonConvert.SerializeObject(msg);
+                    await BTWebSocketServer.SendTo(token, str);
                 }
-            };
-            string str = JsonConvert.SerializeObject(msg);
-            BTWebSocketServer.SendTo(token, str);
+                catch (Exception ex)
+                {
+
+                    log.Error("WebSocket update failed", ex);
+                }
+            });
+        }
+        public void  SendUpdateQuestProgress(DQRewardQ quest)
+        {
+            Task.Run(async () =>
+            {
+                try
+                {
+                    string token = BlackthornWebSocket.GetPlayerToken(player);
+
+                    var steps = quest.Goals.Select(a => new
+                    {
+                        stepId = a.ID,
+                        current = a.Current,
+                        max = a.Target,
+
+                    }).ToList();
+                    dynamic msg = new
+                    {
+                        Type = BTWebSocketMessageType.UpdateQuestProgress,
+                        Data = new
+                        {
+                            questId = quest.ID,
+                            currentStepId = quest.CurrentGoal.ID,
+                            isComplete = quest.CheckGoalsCompleted(),
+                            steps
+                        }
+                    };
+                    string str = JsonConvert.SerializeObject(msg);
+                    await BTWebSocketServer.SendTo(token, str);
+                }
+                catch (Exception ex)
+                {
+                    log.Error("WebSocket update failed", ex);
+
+                }
+            });
 
         }
         public void SendRefetchQuests()
         {
-            string token = BlackthornWebSocket.GetPlayerToken(player);
-
-            dynamic msg = new
+            Task.Run(async () =>
             {
-                Type = BTWebSocketMessageType.RefetchQuests,
-                Data = new
+                try
                 {
+                    string token = BlackthornWebSocket.GetPlayerToken(player);
+
+                    dynamic msg = new
+                    {
+                        Type = BTWebSocketMessageType.RefetchQuests,
+                        Data = new
+                        {
+                        }
+                    };
+                    string str = JsonConvert.SerializeObject(msg);
+                    await BTWebSocketServer.SendTo(token, str);
                 }
-            };
-            string str = JsonConvert.SerializeObject(msg);
-            BTWebSocketServer.SendTo(token, str);
+                catch (Exception ex)
+                {
+                    log.Error("WebSocket update failed", ex);
+
+                }
+            });
 
         }
         
@@ -195,75 +279,74 @@ namespace DOL.GS
         /// </summary>
         /// <param name="dialog">The dialog to send</param>
         /// <returns>True if the dialog was sent successfully, false otherwise</returns>
-        public bool SendDialog(DialogBase dialog)
+        public void SendDialog(DialogBase dialog)
         {
-            if (dialog == null)
+            Task.Run(async () =>
             {
-                return false;
-            }
-            
-            string token = BlackthornWebSocket.GetPlayerToken(player);
-            if (string.IsNullOrEmpty(token))
-            {
-                return false;
-            }
-            
-            WebSocketMessageDto_Dialog dialogDto = new WebSocketMessageDto_Dialog
-            {
-                Dialog = dialog
-            };
-            
-            dynamic msg = new
-            {
-                Type = BTWebSocketMessageType.Dialog,
-                Data = JsonConvert.SerializeObject(dialogDto)
-            };
-            
-            string str = JsonConvert.SerializeObject(msg);
-            return BTWebSocketServer.SendTo(token, str).Result;
-        }
-
-        public bool SendItemDelve(AppInventoryItem item)
-        {
-            string token = BlackthornWebSocket.GetPlayerToken(player);
-            if (string.IsNullOrEmpty(token))
-            {
-                return false;
-            }
-            WebSocketMessageDto_OpenWindow iii = new WebSocketMessageDto_OpenWindow()
-            {
-                WindowName = "Delve"
-            };
-            dynamic msg = new
-            {
-                Type = BTWebSocketMessageType.OpenWindow,
-                Data = iii,
-                ExtraData = new
+                try
                 {
-                    item
+                    if (dialog == null)
+                    {
+                        return;
+                    }
+
+                    string token = BlackthornWebSocket.GetPlayerToken(player);
+                    if (string.IsNullOrEmpty(token))
+                    {
+                        return;
+                    }
+
+                    WebSocketMessageDto_Dialog dialogDto = new WebSocketMessageDto_Dialog
+                    {
+                        Dialog = dialog
+                    };
+
+                    dynamic msg = new
+                    {
+                        Type = BTWebSocketMessageType.Dialog,
+                        Data = JsonConvert.SerializeObject(dialogDto)
+                    };
+
+                    string str = JsonConvert.SerializeObject(msg);
+                    await BTWebSocketServer.SendTo(token, str);
                 }
-            };
-            string str = JsonConvert.SerializeObject(msg);
-            return BTWebSocketServer.SendTo(token, str).Result;
+                catch (Exception ex)
+                {
+                    log.Error("WebSocket update failed", ex);
+
+                }
+            });
         }
-        public bool OpenWindow(string window)
+         
+        public void OpenWindow(string window)
         {
-            string token = BlackthornWebSocket.GetPlayerToken(player);
-            if (string.IsNullOrEmpty(token))
+            Task.Run(async () =>
             {
-                return false;
-            }
-            WebSocketMessageDto_OpenWindow iii = new WebSocketMessageDto_OpenWindow()
-            {
-                WindowName = window
-            };
-            dynamic msg = new
-            {
-                Type = BTWebSocketMessageType.OpenWindow,
-                Data = iii
-            };
-            string str = JsonConvert.SerializeObject(msg);
-            return BTWebSocketServer.SendTo(token, str).Result;
+                try
+                {
+                    string token = BlackthornWebSocket.GetPlayerToken(player);
+                    if (string.IsNullOrEmpty(token))
+                    {
+                        return;
+                    }
+                    WebSocketMessageDto_OpenWindow iii = new WebSocketMessageDto_OpenWindow()
+                    {
+                        WindowName = window
+                    };
+                    dynamic msg = new
+                    {
+                        Type = BTWebSocketMessageType.OpenWindow,
+                        Data = iii
+                    };
+                    string str = JsonConvert.SerializeObject(msg);
+                    await BTWebSocketServer.SendTo(token, str);
+                }
+                catch (Exception ex)
+                {
+                    log.Error("WebSocket update failed", ex);
+
+                }
+            });
         }
     }
 }

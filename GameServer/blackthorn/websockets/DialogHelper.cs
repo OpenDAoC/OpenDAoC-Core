@@ -32,7 +32,8 @@ namespace DOL.GS
                 CallbackId = callbackId
             };
 
-            return player.WebSocket.SendDialog(dialog);
+            player.WebSocket.SendDialog(dialog);
+            return true;
         }
 
         /// <summary>
@@ -61,7 +62,8 @@ namespace DOL.GS
                 CallbackId = callbackId
             };
 
-            return player.WebSocket.SendDialog(dialog);
+            player.WebSocket.SendDialog(dialog);
+            return true;
         }
 
         /// <summary>
@@ -88,7 +90,8 @@ namespace DOL.GS
                 CallbackId = callbackId
             };
 
-            return player.WebSocket.SendDialog(dialog);
+            player.WebSocket.SendDialog(dialog);
+            return true;
         }
 
         /// <summary>
@@ -123,7 +126,8 @@ namespace DOL.GS
                 CallbackId = callbackId
             };
 
-            return player.WebSocket.SendDialog(dialog);
+            player.WebSocket.SendDialog(dialog);
+            return true;
         }
 
         /// <summary>
@@ -160,7 +164,8 @@ namespace DOL.GS
                 CallbackId = callbackId
             };
 
-            return player.WebSocket.SendDialog(dialog);
+            player.WebSocket.SendDialog(dialog);
+            return true;
         }
 
         /// <summary>
@@ -191,7 +196,8 @@ namespace DOL.GS
                 CallbackId = callbackId
             };
 
-            return player.WebSocket.SendDialog(dialog);
+            player.WebSocket.SendDialog(dialog);
+            return true;
         }
 
         /// <summary>

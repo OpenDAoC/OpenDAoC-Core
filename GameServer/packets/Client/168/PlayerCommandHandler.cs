@@ -16,7 +16,9 @@
  * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
  *
  */
+using DOL.Language;
 using System;
+using System.Linq;
 
 
 namespace DOL.GS.PacketHandler.Client.v168
@@ -34,8 +36,16 @@ namespace DOL.GS.PacketHandler.Client.v168
 			{
 				if (cmdLine[0] == '&')
 					cmdLine = "/" + cmdLine.Remove(0, 1);
-				client.Out.SendMessage($"No such command ({cmdLine})", eChatType.CT_System,eChatLoc.CL_SystemWindow);
-			}
+				client.Out.SendMessage($"No such command ({cmdLine}), did you mean one of the following?:", eChatType.CT_System,eChatLoc.CL_SystemWindow);
+                string cmdName = cmdLine.Replace("/", "");
+                var cmdList = ScriptMgr.GetCommands(cmdName);
+                foreach (var cmd in cmdList.OrderBy(a => a.m_cmd))
+                {
+                    if (cmd.m_lvl > client.Account.PrivLevel)
+                        continue;
+                    client.Out.SendMessage($"{cmd.m_cmd.Replace("&", "/")} -  {cmd.m_desc}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                }
+            }
 		}
 	}
 }

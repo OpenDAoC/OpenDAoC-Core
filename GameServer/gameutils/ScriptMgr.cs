@@ -142,6 +142,10 @@ namespace DOL.GS
 
             return new SortedDictionary<ePrivLevel, List<string>>(sortedCommands);
         }
+        public static List<GameCommand> GetCommands(string partialSearch)
+        {
+            return m_gameCommands.Where(a => a.Key.Contains(partialSearch)).Select(a => a.Value).ToList();
+        }
 
         /// <summary>
         /// Parses a directory for all source files

@@ -11,6 +11,7 @@ using System.Collections.Concurrent;
 using System.Xml.Linq;
 using BlackthornLauncher;
 using Newtonsoft.Json;
+using System.Diagnostics;
 
 namespace DOL.GS
 {
@@ -195,6 +196,8 @@ namespace DOL.GS
 
         public static async Task<bool> SendTo(string token, string jsonStr)
         {
+            if (string.IsNullOrEmpty(token)) return false;
+
             AllOpenSockets.TryGetValue(token, out WebSocket webSocket);
             if (webSocket == null || webSocket.State != WebSocketState.Open)
             {

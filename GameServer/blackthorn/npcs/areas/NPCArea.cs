@@ -17,8 +17,12 @@ namespace Blackthorn.GS
     {
         public override bool AddToWorld()
         {
-            NPCAreaBrain sbrain = new NPCAreaBrain();
-            SetOwnBrain(sbrain);
+            if (Brain is not NPCAreaBrain aggroBrain4)
+            {
+                NPCAreaBrain sbrain = new NPCAreaBrain();
+                SetOwnBrain(sbrain);
+            }
+
             return base.AddToWorld();
         }
 
@@ -62,13 +66,21 @@ namespace Blackthorn.GS
             // Trigger the LeaveNPCArea action
             player.OnDoAction(EPlayerAction.LeaveNPCArea, new LeaveNPCAreaEventArgs(this));
         }
+        public override void LoadFromDatabase(DataObject obj)
+        {
+            base.LoadFromDatabase(obj);
+        }
     }
 
     public class NPCAreaBrain :StandardMobBrain
     {
         public override int ThinkInterval => 500;
 
-        public override int AggroRange { get => base.AggroRange > 100 ? base.AggroRange : 100; set => base.AggroRange = value; }
+        public override int AggroRange 
+        { 
+            get => base.AggroRange; 
+            set => base.AggroRange = value;
+        }
 
         HashSet<BTPlayer> entitiesInArea = new HashSet<BTPlayer>();
         public override void Think()
