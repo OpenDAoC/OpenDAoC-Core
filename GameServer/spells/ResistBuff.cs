@@ -67,25 +67,35 @@ namespace DOL.GS.Spells
     [SpellHandler(eSpellType.BodySpiritEnergyBuff)]
     public class BodySpiritEnergyBuff(GameLiving caster, Spell spell, SpellLine line) : AbstractResistBuff(caster, spell, line)
     {
-        public override eBuffBonusCategory BonusCategory1 => eBuffBonusCategory.BaseBuff;
-        public override eBuffBonusCategory BonusCategory2 => eBuffBonusCategory.BaseBuff;
-        public override eBuffBonusCategory BonusCategory3 => eBuffBonusCategory.BaseBuff;
+        public override eBuffBonusCategory BonusCategory1 => IsPaladinCaster() ? eBuffBonusCategory.SpecBuff : eBuffBonusCategory.BaseBuff;
+        public override eBuffBonusCategory BonusCategory2 => IsPaladinCaster() ? eBuffBonusCategory.SpecBuff : eBuffBonusCategory.BaseBuff;
+        public override eBuffBonusCategory BonusCategory3 => IsPaladinCaster() ? eBuffBonusCategory.SpecBuff : eBuffBonusCategory.BaseBuff;
 
         public override eProperty Property1 => eProperty.Resist_Body;
         public override eProperty Property2 => eProperty.Resist_Spirit;
         public override eProperty Property3 => eProperty.Resist_Energy;
+
+        private bool IsPaladinCaster()
+        {
+            return Caster is GamePlayer player && player.CharacterClass.ID == (int)eCharacterClass.Paladin;
+        }
     }
 
     [SpellHandler(eSpellType.HeatColdMatterBuff)]
     public class HeatColdMatterBuff(GameLiving caster, Spell spell, SpellLine line) : AbstractResistBuff(caster, spell, line)
     {
-        public override eBuffBonusCategory BonusCategory1 => eBuffBonusCategory.BaseBuff;
-        public override eBuffBonusCategory BonusCategory2 => eBuffBonusCategory.BaseBuff;
-        public override eBuffBonusCategory BonusCategory3 => eBuffBonusCategory.BaseBuff;
+        public override eBuffBonusCategory BonusCategory1 => IsPaladinCaster() ? eBuffBonusCategory.SpecBuff : eBuffBonusCategory.BaseBuff;
+        public override eBuffBonusCategory BonusCategory2 => IsPaladinCaster() ? eBuffBonusCategory.SpecBuff : eBuffBonusCategory.BaseBuff;
+        public override eBuffBonusCategory BonusCategory3 => IsPaladinCaster() ? eBuffBonusCategory.SpecBuff : eBuffBonusCategory.BaseBuff;
 
         public override eProperty Property1 => eProperty.Resist_Heat;
         public override eProperty Property2 => eProperty.Resist_Cold;
         public override eProperty Property3 => eProperty.Resist_Matter;
+
+        private bool IsPaladinCaster()
+        {
+            return Caster is GamePlayer player && player.CharacterClass.ID == (int)eCharacterClass.Paladin;
+        }
     }
 
     [SpellHandler(eSpellType.AllMagicResistsBuff)]
