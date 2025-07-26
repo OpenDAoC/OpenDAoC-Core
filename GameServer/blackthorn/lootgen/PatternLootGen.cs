@@ -41,7 +41,7 @@ namespace DOL.GS
             if (filteredPatterns?.Count == 0)
                 return null;
     
-            return filteredPatterns?[Util.Random(0, filteredPatterns.Count)];
+            return filteredPatterns?[Util.Random(0, filteredPatterns.Count-1)];
         }
 
         private static void FillPatternCache()
