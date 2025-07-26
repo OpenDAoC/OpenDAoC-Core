@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using DOL.AI.Brain;
 using DOL.GS.Effects;
 using DOL.GS.PacketHandler;
@@ -113,27 +112,35 @@ namespace DOL.GS.Spells
 
 		public override void ApplyEffectOnTarget(GameLiving target)
 		{
-			// Task 5.1: Allow poison reapplication to reset DoT tick timer
-			if (SpellLine.KeyName == GlobalSpellsLines.Mundane_Poisons)
-			{
-				var existingPoisonEffects = target.effectListComponent.GetSpellEffects(eEffect.DamageOverTime)
-					.Where(x => x.SpellHandler is DoTSpellHandler dotHandler &&
-							   dotHandler.SpellLine.KeyName == GlobalSpellsLines.Mundane_Poisons &&
-							   dotHandler.Spell.SpellType == Spell.SpellType &&
-							   dotHandler.Spell.DamageType == Spell.DamageType &&
-							   dotHandler.SpellLine.IsBaseLine == SpellLine.IsBaseLine);
+			//((compare is DoTSpellHandler dot) && Spell.Damage + this.CriticalDamage < compare.Spell.Damage + dot.CriticalDamage)
+			// var dots = target.effectListComponent.GetSpellEffects(eEffect.DamageOverTime)
+			// 									 .Where(x => x.SpellHandler?.Spell != null)
+			// 									 .Select(x => x.SpellHandler)
+			// 									 .Where(x => x.Spell.SpellType == Spell.SpellType &&
+			// 												 x.Spell.DamageType == Spell.DamageType &&
+			// 												 x.SpellLine.IsBaseLine == SpellLine.IsBaseLine);
 
-				foreach (var existingEffect in existingPoisonEffects)
-				{
-					// Reset the DoT tick timer for poison reapplication
-					existingEffect.NextTick = GameLoop.GameLoopTime;
+			// foreach (var dotEffect in dots)
+            // {
+			// 	var dotHandler = (dotEffect as DoTSpellHandler);
+
+			// 	if (dotHandler == null)
+			// 		continue;
+
+			// 	// Check for Overwriting.
+			// 	if (dotEffect.Spell.Damage + dotHandler.CriticalDamage >= Spell.Damage + CriticalDamage)
+			// 	{
+			// 		// Old Spell is Better than new one
+
+			// 		//apply first hit, then quit
+			// 		OnDirectEffect(target, effectiveness);
 					
-					// Apply immediate damage on reapplication
-					OnDirectEffect(target);
-					
-					return; // Don't apply new effect, just reset existing one
-				}
-			}
+			// 		this.MessageToCaster(eChatType.CT_SpellResisted, "{0} already has that effect.", target.GetName(0, true));
+			// 		MessageToCaster("Wait until it expires. Spell Failed.", eChatType.CT_SpellResisted);
+			// 		// Prevent Adding.
+			// 		return;
+			// 	}
+			// }
 
 			base.ApplyEffectOnTarget(target);
 			target.StartInterruptTimer(target.SpellInterruptDuration, AttackData.eAttackType.Spell, Caster);
