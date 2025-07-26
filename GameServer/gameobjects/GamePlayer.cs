@@ -8081,15 +8081,23 @@ namespace DOL.GS
                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.ApplyPoison.CantUsePoison"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return false;
             }
-            if (InCombat)
-            {
-                Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.ApplyPoison.CantApplyRecentCombat"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                return false;
-            }
             if (EffectListService.GetEffectOnTarget(this, eEffect.Mez) != null)
             {
                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.ApplyPoison.CantApplyRecentCombat"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return false;
+            }
+
+            // Check for endurance cost if in combat
+            if (InCombat)
+            {
+                const int ENDURANCE_COST = 10;
+                if (Endurance < ENDURANCE_COST)
+                {
+                    Out.SendMessage("You don't have enough endurance to apply poison while in combat!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return false;
+                }
+                Endurance -= ENDURANCE_COST;
+                Out.SendUpdatePlayer();
             }
 
             //if (toItem.PoisonCharges > 0)
