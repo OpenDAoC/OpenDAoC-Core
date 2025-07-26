@@ -6070,9 +6070,9 @@ namespace DOL.GS
                 if (eaf > eafcap)
                     eaf = eafcap;
                 eaf += (int)Math.Min(LevelToUse * 1.875, SpecBuffBonusCategory[eProperty.ArmorFactor])
-                       - DebuffCategory[(int)eProperty.ArmorFactor]
-                       + OtherBonus[(int)eProperty.ArmorFactor]
-                       + Math.Min(Level, ItemBonus[(int)eProperty.ArmorFactor]);
+                       - DebuffCategory[eProperty.ArmorFactor]
+                       + OtherBonus[eProperty.ArmorFactor]
+                       + Math.Min(Level, ItemBonus[eProperty.ArmorFactor]);
 
                 eaf = (int)(eaf * BuffBonusMultCategory1.Get((int)eProperty.ArmorFactor));
 

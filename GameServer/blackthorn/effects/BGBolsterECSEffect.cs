@@ -252,11 +252,11 @@ namespace DOL.GS
         {
             foreach (var kvp in givenAbilityBonuses)
             {
-                OwnerPlayer.AbilityBonus[(int)kvp.Key] -= kvp.Value;
+                OwnerPlayer.AbilityBonus[kvp.Key] -= kvp.Value;
             }
             foreach (var kvp in givenBuffBonus4Bonuses)
             {
-                OwnerPlayer.OtherBonus[(int)kvp.Key] -= kvp.Value;
+                OwnerPlayer.OtherBonus[kvp.Key] -= kvp.Value;
             }
             /*
             int maxItemBonus = (int)(GamePlayer.BOLSTER_LEVEL * 1.5);
