@@ -3140,7 +3140,7 @@ namespace DOL.GS.Spells
 
 			if (criticalChance > randNum && finalDamage > 0)
 			{
-				int criticalMax = ad.Target is GamePlayer ? (int) finalDamage / 2 : (int) finalDamage;
+				int criticalMax = (ad.Target is GamePlayer || ad.Target is NecromancerPet) ? (int) finalDamage / 2 : (int) finalDamage;
 				criticalDamage = Util.Random((int) finalDamage / 10, criticalMax);
 			}
 

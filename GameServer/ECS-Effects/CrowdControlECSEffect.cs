@@ -93,7 +93,7 @@ namespace DOL.GS
             UpdatePlayerStatus();
 
             // Immediately start the immunity effect for NPCs. This is used for diminishing returns.
-            if (TriggersImmunity && Owner is GameNPC npc && !npc.effectListComponent.ContainsEffectForEffectType(eEffect.NPCStunImmunity))
+            if (TriggersImmunity && Owner is GameNPC npc && npc is not NecromancerPet && !npc.effectListComponent.ContainsEffectForEffectType(eEffect.NPCStunImmunity))
                 new NpcStunImmunityEffect(new ECSGameEffectInitParams(Owner, ImmunityDuration, Effectiveness, SpellHandler));
 
             // "You are stunned!"
