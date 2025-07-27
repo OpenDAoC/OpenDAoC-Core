@@ -306,7 +306,6 @@ namespace DOL.GS
                 //available quests, currently broken
 
                // var questsWhichCanBeAccepted = GameObject.DataQuestCache.Where(A => A.EndTime.Year == 1 || DateTime.UtcNow < A.EndTime).ToList();
-                Console.WriteLine($"GameObject.AllRewardQuests {GameObject.DataQuestCache.Count}");
                 foreach (DQRewardQ quest in GameObject.DataQuestCache)
                 {
                     /*
@@ -477,7 +476,7 @@ namespace DOL.GS
             Stopwatch watch = Stopwatch.StartNew();
             List<Trigger> triggers = TriggerManager.GetTriggers(ETriggerOwnerType.AllPlayers, action).ToList();
             triggers.AddRange(TriggerManager.GetTriggers(ETriggerOwnerType.QuestStep, action).Where(a => CurrentQuestStepIDs.Contains(a.OwnerIDInt)));
-            //log.Info($"{action.GetStringValue()} - ondoaction {triggers.Count} triggers CurrentQuestStepIDs:{string.Join(',',CurrentQuestStepIDs)}-----");
+            log.Info($"{action.GetStringValue()} - ondoaction {triggers.Count} triggers CurrentQuestStepIDs:{string.Join(',',CurrentQuestStepIDs)}-----");
             bool anyTriggered = false;
             foreach (Trigger trigger in triggers)
             { 
@@ -491,6 +490,10 @@ namespace DOL.GS
             if (watch.ElapsedMilliseconds > 30)
             {
                 log.Info($"[Performance] OnDoAction took a long time ({watch.ElapsedMilliseconds}ms) for {Name} - action {action.GetStringValue()} - {triggers.Count} triggers");
+                if (triggers.Count < 5)
+                {
+                    log.Info($"[Performance] long trigger ids: {string.Join(';', triggers.Select(a => a.DBTrigger.ObjectId))}");
+                }
             }
 
             return anyTriggered;
@@ -1399,6 +1402,15 @@ namespace DOL.GS
                     if (effect is Blackthorn_BGBolsterECSEffect) continue;
                     effect.Stop();
                 }
+                foreach (ECSGameEffect effect in this.effectListComponent.GetEffects())
+                {
+                    if (effect is Blackthorn_BGBolsterECSEffect) continue;
+                    effect.Stop();
+                }
+                foreach (ECSGameEffect effect in this.effectListComponent.GetPulseEffects())
+                {
+                    effect.Stop();
+                }
             }
             else
             {
@@ -1408,10 +1420,14 @@ namespace DOL.GS
                     foreach (ECSGameEffect effect in this.effectListComponent.GetEffects())
                     {
                         if (effect is Blackthorn_BGBolsterECSEffect) continue;
+                        effect.Stop(); 
+                    }
+                    foreach (ECSGameEffect effect in this.effectListComponent.GetPulseEffects())
+                    {
                         effect.Stop();
                     }
 
-                    ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(this, eEffect.BGBolster);
+                    ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(this, eEffect.BGBolster); 
                     if (bolsterEffect != null)
                         bolsterEffect.Stop();
                 }

@@ -271,6 +271,11 @@ namespace DOL.GS.Services
             if (string.IsNullOrEmpty(key))
                 throw new ArgumentException("Key cannot be null or empty", nameof(key));
 
+            if (string.IsNullOrEmpty(ServerProperties.Properties.REDIS_URL))
+            {
+                log.Info($"Redis url is null, GetListAsync returning empty");
+                return new List<string>();
+            }
             try
             {
                 EnsureConnection();

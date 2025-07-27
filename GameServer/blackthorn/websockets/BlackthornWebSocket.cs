@@ -2,6 +2,7 @@
 using DOL.Database;
 using DOL.GS;
 using DOL.GS.API;
+using Google.Api;
 using JWT;
 using JWT.Algorithms;
 using JWT.Exceptions;
@@ -23,6 +24,7 @@ namespace BlackthornLauncher
 {
     public class BlackthornWebSocket : WebSocketBehavior
     {
+        private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         private static List<BlackthornWebSocket> connectedClients = new List<BlackthornWebSocket>();
         public static ConcurrentDictionary<string, string> AccountTokens = new ConcurrentDictionary<string, string>()
         {
@@ -116,6 +118,7 @@ namespace BlackthornLauncher
 
         protected override void OnClose(CloseEventArgs e)
         {
+            Log.Info($"WebSocket OnClose called");
             connectedClients.Remove(this);
         }
 

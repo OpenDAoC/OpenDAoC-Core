@@ -380,7 +380,10 @@ namespace DOL.GS
             int originalQuality = GetOriginalItemQuality(item); 
              
             int targetQuality = originalQuality + itemThresholds.levelQualityIncrease;
-            
+            if (targetQuality > 100)
+            {
+                targetQuality = 100;
+            }
             // Calculate quality increase per reward
             int totalQualityToAdd = targetQuality - originalQuality;
             if (totalQualityToAdd <= 0)
@@ -1031,8 +1034,7 @@ namespace DOL.GS
                 return;
 
             string enhancementTypeName = GetEnhancementTypeName(enhancementType);
-            var secondarySkills = GetSecondarySkills(enhancementType);
-            
+            var secondarySkills = GetSecondarySkills(enhancementType); 
             string targetEnhancer;
             if (isPrimary)
             {

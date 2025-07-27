@@ -457,10 +457,11 @@ namespace DOL.GS
                 }
                 foreach (var region in WorldMgr.GetAllRegions())
                 {
-                   if (!newQuestRegionIds.Contains(region.ID)) continue;
+                    if (!newQuestRegionIds.Contains(region.ID)) continue;
                     var npc = region.Objects.Where(a => a != null && a is GameNPC npcObj && DoesQuestMatchNPC(quest, npcObj)).FirstOrDefault();
                     if (npc != null)
                     {
+                        log.Info($"New quest! {quest.Name} - {quest.ID} found npc, adding to it!");
                         Console.WriteLine($"Found npc {npc.DQRewardQList.Count} existing -- newQuests: {newQuests.Count}");
                         npc.LoadDataQuests(null);
 
@@ -468,7 +469,7 @@ namespace DOL.GS
                     }
                     else
                     {
-                        Console.WriteLine($"Missing npc");
+                        log.Error($"New quest! {quest.Name} - {quest.ID} could not find npc, this is going to cause quests to show without a npc to start off");
                     }
                 }
             }

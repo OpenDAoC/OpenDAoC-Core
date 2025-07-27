@@ -17,6 +17,7 @@ namespace DOL.GS
 {
     public class BTWebSocketServer
     {
+        private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         public static async Task StartWebSocketServer()
         {
             HttpListener listener = new HttpListener();
@@ -53,12 +54,11 @@ namespace DOL.GS
             string token = null;
             try
             {
-                Console.WriteLine("ProcessWebSocketRequest");
+                log.Info("ProcessWebSocketRequest");
                 WebSocketContext webSocketContext = await context.AcceptWebSocketAsync(null);
                 webSocket = webSocketContext.WebSocket;
                 string blackthornToken = webSocketContext.Headers["blackthorn-token"];
                 token = blackthornToken;
-                Console.WriteLine($"Received blackthorn-token: {blackthornToken}");
                 CustomWebSocketState customState = new CustomWebSocketState(webSocket);
                 customState.Token = blackthornToken;
 
@@ -75,7 +75,7 @@ namespace DOL.GS
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error in ProcessWebSocketRequest: {ex.Message}");
+                log.Error($"Error in ProcessWebSocketRequest: {ex.Message}");
             }
             finally
             {
@@ -95,7 +95,7 @@ namespace DOL.GS
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error closing WebSocket: {ex.Message}");
+                log.Error($"Error closing WebSocket: {ex.Message}");
             }
 
             // Clean up from dictionary
@@ -130,17 +130,14 @@ namespace DOL.GS
                 byte[] buffer = new byte[1024];
                 while (webSocket.State == WebSocketState.Open)
                 {
-                    Console.WriteLine("Open WebSocket");
                     WebSocketReceiveResult result = await webSocket.ReceiveAsync(new ArraySegment<byte>(buffer), CancellationToken.None);
 
                     if (result.MessageType == WebSocketMessageType.Text)
                     {
                         string message = Encoding.UTF8.GetString(buffer, 0, result.Count);
-                        Console.WriteLine($"Received message: {message}");
                         WebSocketBaseMessage baseMessage = JsonConvert.DeserializeObject<WebSocketBaseMessage>(message);
                         if (handlers.ContainsKey(baseMessage.Type))
                         {
-                            Console.WriteLine($"Have handler :)");
                             WebSocketMessageHandler handler = handlers[baseMessage.Type];
                             try
                             {
@@ -174,23 +171,28 @@ namespace DOL.GS
                     }
                     else if (result.MessageType == WebSocketMessageType.Close)
                     {
-                        Console.WriteLine("Received close message");
+                        log.Info("Received  websocket close message");
                         break; // Exit the loop to trigger cleanup
                     }
                 }
             }
             catch (WebSocketException ex)
             {
-                Console.WriteLine($"WebSocket exception: {ex.Message}");
+                log.Error($"WebSocket exception: {ex.Message}");
+                if (ex.InnerException != null)
+                {
+                    log.Error($"WebSocket Inner Exception: {ex.Message}");
+                }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Unexpected error in HandleWebSocketCommunication: {ex.Message}");
+                log.Error($"Unexpected error in HandleWebSocketCommunication: {ex.Message}");
             }
             finally
             {
                 // Cleanup will be handled by ProcessWebSocketRequest's finally block
-                Console.WriteLine("Exiting WebSocket communication handler");
+                log.Info("Exiting WebSocket communication handler");
+                CleanupWebSocket(webSocket, currentToken);
             }
         }
 
@@ -212,7 +214,7 @@ namespace DOL.GS
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error sending message: {ex.Message}");
+                log.Error($"Error sending websocket message: {ex.Message}");
                 // Remove the problematic connection
                 AllOpenSockets.TryRemove(token, out _);
                 return false;

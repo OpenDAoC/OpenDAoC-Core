@@ -593,13 +593,13 @@ namespace DOL.GS.Quests
         {
             if ((EQuestType)m_questType == EQuestType.DynamicTimed && m_endTime.Year == 1)
             {
-                m_endTime = DateTime.UtcNow.AddHours(1);
+                m_endTime = DateTime.UtcNow.AddHours(8);
                 if (m_dataQuest != null)
                 {
                     m_dataQuest.EndTime = m_endTime;
                     m_dataQuest.AllowAdd = true;
                     GameServer.Database.SaveObject(m_dataQuest);
-                    GameServer.Database.ExecuteNonQuery($"update rewardquest set EndTime = DATE_ADD(NOW(), INTERVAL 1 HOUR) where ID = {m_questID}");
+                    GameServer.Database.ExecuteNonQuery($"update rewardquest set EndTime = DATE_ADD(NOW(), INTERVAL 8 HOUR) where ID = {m_questID}");
                 }
             }
             base.OnQuestAssigned(player);
