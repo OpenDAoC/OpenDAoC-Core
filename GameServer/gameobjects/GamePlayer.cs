@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Reflection;
 using System.Text;
@@ -2716,7 +2717,7 @@ namespace DOL.GS
                 base.Health = value;
 
                 if (DBCharacter != null)
-                    DBCharacter.Health = base.Health;
+                    DBCharacter.Health = base.Health; // Base clamps between 0 and max value.
 
                 if (oldPercent != HealthPercent)
                 {
@@ -2798,7 +2799,7 @@ namespace DOL.GS
                 base.Mana = value;
 
                 if (DBCharacter != null)
-                    DBCharacter.Mana = value;
+                    DBCharacter.Mana = base.Mana; // Base clamps between 0 and max value.
 
                 if (oldPercent != ManaPercent)
                 {
@@ -2819,7 +2820,7 @@ namespace DOL.GS
                 base.Endurance = value;
 
                 if (DBCharacter != null)
-                    DBCharacter.Endurance = value;
+                    DBCharacter.Endurance = base.Endurance; // Base clamps between 0 and max value.
 
                 if (oldPercent != EndurancePercent)
                 {
@@ -6070,9 +6071,9 @@ namespace DOL.GS
                 if (eaf > eafcap)
                     eaf = eafcap;
                 eaf += (int)Math.Min(LevelToUse * 1.875, SpecBuffBonusCategory[eProperty.ArmorFactor])
-                       - DebuffCategory[(int)eProperty.ArmorFactor]
-                       + OtherBonus[(int)eProperty.ArmorFactor]
-                       + Math.Min(Level, ItemBonus[(int)eProperty.ArmorFactor]);
+                       - DebuffCategory[eProperty.ArmorFactor]
+                       + OtherBonus[eProperty.ArmorFactor]
+                       + Math.Min(Level, ItemBonus[eProperty.ArmorFactor]);
 
                 eaf = (int)(eaf * BuffBonusMultCategory1.Get((int)eProperty.ArmorFactor));
 
@@ -6950,6 +6951,8 @@ namespace DOL.GS
         #region Vault/Money/Items/Trading/UseSlot/ApplyPoison
 
         private IGameInventoryObject m_activeInventoryObject;
+
+        public AccountVault AccountVault { get; private set; }
 
         /// <summary>
         /// The currently active InventoryObject
@@ -15077,6 +15080,7 @@ namespace DOL.GS
             m_lastUniqueLocations = new GameLocation[4];
 
             CreateInventory();
+            AccountVault = new(this, 0, AccountVaultKeeper.GetDummyVaultItem(this));
 
             m_characterClass = new DefaultCharacterClass();
             m_groupIndex = 0xFF;

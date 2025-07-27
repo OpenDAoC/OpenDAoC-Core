@@ -246,7 +246,7 @@ namespace DOL.GS.Commands
                 {
                     value = 200;
                 }
-                player.ItemBonus[(int)property] = value;
+                player.ItemBonus[property] = value;
             }
             player.Health = player.MaxHealth;
             player.Mana = player.MaxMana;
@@ -462,7 +462,7 @@ namespace DOL.GS.Commands
                             {
                                 value = 50;
                             }
-                            LinkedPlayer.ItemBonus[(int)property] = value;
+                            LinkedPlayer.ItemBonus[property] = value;
                         }
                         np.Guardian = this;
                         break;
@@ -832,7 +832,7 @@ namespace DOL.GS.Commands
                 {
                     value = 100;
                 }
-                bot.ItemBonus[(int)property] = value;
+                bot.ItemBonus[property] = value;
             }
 
             bot.Health = bot.MaxHealth;
