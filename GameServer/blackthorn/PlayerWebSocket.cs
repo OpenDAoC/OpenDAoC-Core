@@ -29,7 +29,7 @@ namespace DOL.GS
 
         public void SendUpdateInventory()
         {
-            Task.Run(async () =>
+            Task.Run(() =>
             {
                 try
                 {
@@ -43,7 +43,7 @@ namespace DOL.GS
                         }
                     };
                     string str = JsonConvert.SerializeObject(msg);
-                    await BTWebSocketServer.SendTo(token, str);
+                    _ = BTWebSocketServer.SendTo(token, str);
                 }
                 catch (Exception ex)
                 {
@@ -58,61 +58,65 @@ namespace DOL.GS
         TrashLootSalvageCalculator trashCalc = new TrashLootSalvageCalculator();
         public void SendUpdateInventorySlots(ICollection<eInventorySlot> slots)
         {
-            Stopwatch watch = Stopwatch.StartNew();
-            //return;
-            // WriteItemData(pak, m_gameClient.Player.Inventory.GetItem((eInventorySlot)(updatedSlot)));
-
-            List<object> itemSlots = new List<object>();
-            if (slots != null)
+            Task.Run( () =>
             {
-                foreach (eInventorySlot slot in slots.ToList())
+                Stopwatch watch = Stopwatch.StartNew();
+
+                //return;
+                // WriteItemData(pak, m_gameClient.Player.Inventory.GetItem((eInventorySlot)(updatedSlot)));
+
+                List<object> itemSlots = new List<object>();
+                if (slots != null)
                 {
-                    var item = player.Inventory.GetItem(slot);
-                    AppInventoryItem appItem = null;
-                    if (item != null)
+                    foreach (eInventorySlot slot in slots.ToList())
                     {
-                        appItem = new AppInventoryItem(item);
-                        appItem.slot = (int)slot;
+                        var item = player.Inventory.GetItem(slot);
+                        AppInventoryItem appItem = null;
+                        if (item != null)
+                        {
+                            appItem = new AppInventoryItem(item);
+                            appItem.slot = (int)slot;
 
-                        var salvageReturn = calc.GetSalvage(player, item, false);
-                        if (appItem.isTrash)
-                        {
-                            salvageReturn = trashCalc.GetSalvage(player, item);
-                        }
-                        if (!string.IsNullOrEmpty(salvageReturn.ID) && salvageReturn.Count >= 1)
-                        {
-                            DbItemTemplate materialItem = GameServer.Database.FindObjectByKey<DbItemTemplate>(salvageReturn.ID);
-                            if (materialItem == null) continue;
-                            appItem.salvage = new AppInventoryItemSalvageReturn()
+                            var salvageReturn = calc.GetSalvage(player, item, false);
+                            if (appItem.isTrash)
                             {
-                                count = salvageReturn.Count,
-                                id_nb = salvageReturn.ID,
-                                model = materialItem.Model,
-                                name = materialItem.Name,
-                                craftSkill = CraftingMgr.GetSkillFriendlyName(TrashLootSalvageCalculator.GetCraftSkillForLoot(item))
-                            };
+                                salvageReturn = trashCalc.GetSalvage(player, item);
+                            }
+                            if (!string.IsNullOrEmpty(salvageReturn.ID) && salvageReturn.Count >= 1)
+                            {
+                                DbItemTemplate materialItem = GameServer.Database.FindObjectByKey<DbItemTemplate>(salvageReturn.ID);
+                                if (materialItem == null) continue;
+                                appItem.salvage = new AppInventoryItemSalvageReturn()
+                                {
+                                    count = salvageReturn.Count,
+                                    id_nb = salvageReturn.ID,
+                                    model = materialItem.Model,
+                                    name = materialItem.Name,
+                                    craftSkill = CraftingMgr.GetSkillFriendlyName(TrashLootSalvageCalculator.GetCraftSkillForLoot(item))
+                                };
+                            }
                         }
-                    }
 
-                    itemSlots.Add(new
-                    {
-                        slot = (int)slot,
-                        item = item == null ? null : appItem
-                    });
+                        itemSlots.Add(new
+                        {
+                            slot = (int)slot,
+                            item = item == null ? null : appItem
+                        });
+                    }
                 }
-            }
-            string token = BlackthornWebSocket.GetPlayerToken(player);
-            dynamic msg = new
-            {
-                Type = BTWebSocketMessageType.PartialInventoryUpdate,
-                Data = itemSlots
-            };
-            string str = JsonConvert.SerializeObject(msg);
-            bool f = BTWebSocketServer.SendTo(token, str).Result;
+                string token = BlackthornWebSocket.GetPlayerToken(player);
+                dynamic msg = new
+                {
+                    Type = BTWebSocketMessageType.PartialInventoryUpdate,
+                    Data = itemSlots
+                };
+                string str = JsonConvert.SerializeObject(msg);
+                _ = BTWebSocketServer.SendTo(token, str);
+            });
         }
         public void SendUpdateClientState(eClientState state)
         {
-            Task.Run(async () =>
+            Task.Run(() =>
             {
                 try
                 {
@@ -127,7 +131,7 @@ namespace DOL.GS
                         }
                     };
                     string str = JsonConvert.SerializeObject(msg);
-                    await BTWebSocketServer.SendTo(token, str);
+                    _ = BTWebSocketServer.SendTo(token, str);
                 }
                 catch (Exception ex)
                 {
@@ -138,7 +142,7 @@ namespace DOL.GS
         }
         public void SendPlayerInfo()
         {
-            Task.Run(async () =>
+            Task.Run( () =>
             {
                 try
                 {
@@ -150,7 +154,7 @@ namespace DOL.GS
                         Data = player.GetBTPlayerInfo()
                     };
                     string str = JsonConvert.SerializeObject(msg);
-                    await BTWebSocketServer.SendTo(token, str);
+                    _ = BTWebSocketServer.SendTo(token, str);
                 }
                 catch (Exception ex)
                 {
@@ -161,7 +165,7 @@ namespace DOL.GS
         }
         public void SendAllMapObjects()
         {
-            Task.Run(async () =>
+            Task.Run( () =>
             {
                 try
                 {
@@ -176,7 +180,7 @@ namespace DOL.GS
                         Data = mapMarkers
                     };
                     string str = JsonConvert.SerializeObject(msg);
-                    await BTWebSocketServer.SendTo(token, str);
+                    _ = BTWebSocketServer.SendTo(token, str);
                 }
                 catch (Exception ex)
                 {
@@ -188,7 +192,7 @@ namespace DOL.GS
 
         public void SendUpdateMapObjects(List<BTUIMapMarker> updatedMarkers)
         {
-            Task.Run(async () =>
+            Task.Run( () =>
             {
                 try
                 {
@@ -201,7 +205,7 @@ namespace DOL.GS
                         Data = updatedMarkers
                     };
                     string str = JsonConvert.SerializeObject(msg);
-                    await BTWebSocketServer.SendTo(token, str);
+                    _ = BTWebSocketServer.SendTo(token, str);
                 }
                 catch (Exception ex)
                 {
@@ -212,7 +216,7 @@ namespace DOL.GS
         }
         public void  SendUpdateQuestProgress(DQRewardQ quest)
         {
-            Task.Run(async () =>
+            Task.Run( () =>
             {
                 try
                 {
@@ -237,7 +241,7 @@ namespace DOL.GS
                         }
                     };
                     string str = JsonConvert.SerializeObject(msg);
-                    await BTWebSocketServer.SendTo(token, str);
+                    _ = BTWebSocketServer.SendTo(token, str);
                 }
                 catch (Exception ex)
                 {
@@ -249,7 +253,7 @@ namespace DOL.GS
         }
         public void SendRefetchQuests()
         {
-            Task.Run(async () =>
+            Task.Run( () =>
             {
                 try
                 {
@@ -263,7 +267,7 @@ namespace DOL.GS
                         }
                     };
                     string str = JsonConvert.SerializeObject(msg);
-                    await BTWebSocketServer.SendTo(token, str);
+                    _ = BTWebSocketServer.SendTo(token, str);
                 }
                 catch (Exception ex)
                 {
@@ -281,7 +285,7 @@ namespace DOL.GS
         /// <returns>True if the dialog was sent successfully, false otherwise</returns>
         public void SendDialog(DialogBase dialog)
         {
-            Task.Run(async () =>
+            Task.Run( () =>
             {
                 try
                 {
@@ -308,7 +312,7 @@ namespace DOL.GS
                     };
 
                     string str = JsonConvert.SerializeObject(msg);
-                    await BTWebSocketServer.SendTo(token, str);
+                    _ = BTWebSocketServer.SendTo(token, str);
                 }
                 catch (Exception ex)
                 {
@@ -320,7 +324,7 @@ namespace DOL.GS
          
         public void OpenWindow(string window)
         {
-            Task.Run(async () =>
+            Task.Run( () =>
             {
                 try
                 {
@@ -339,7 +343,7 @@ namespace DOL.GS
                         Data = iii
                     };
                     string str = JsonConvert.SerializeObject(msg);
-                    await BTWebSocketServer.SendTo(token, str);
+                    _ = BTWebSocketServer.SendTo(token, str);
                 }
                 catch (Exception ex)
                 {
