@@ -17,11 +17,12 @@ namespace Blackthorn.GS
     {
         public override bool AddToWorld()
         {
+            /*
             if (Brain is not NPCAreaBrain aggroBrain4)
             {
                 NPCAreaBrain sbrain = new NPCAreaBrain();
                 SetOwnBrain(sbrain);
-            }
+            }*/
 
             return base.AddToWorld();
         }
