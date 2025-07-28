@@ -13,15 +13,11 @@ namespace Blackthorn.GS
     public class LauncherVersionTimer
     {
         private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
-        private static Timer _timer;
-
         public static string LauncherVersion = "unset";
 
         static LauncherVersionTimer()
         {
-            Console.WriteLine("Static constructor called");
-          // var timer = new Timer(1000 * 60 * 15);
-            var timer = new Timer(1000 * 30);
+            var timer = new Timer(1000 * 60 * 15);
             timer.Elapsed += OnElapsed;
             timer.AutoReset = true;
             timer.Start();

@@ -1,17 +1,18 @@
+using BlackthornLauncher;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using System;
+using System.Collections;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
 using System.Net;
 using System.Net.WebSockets;
 using System.Text;
-using System.Collections.Generic;
-using System.Collections;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Linq;
-using System.Collections.Concurrent;
 using System.Xml.Linq;
-using BlackthornLauncher;
-using Newtonsoft.Json;
-using System.Diagnostics;
 
 namespace DOL.GS
 {
@@ -98,7 +99,7 @@ namespace DOL.GS
                 log.Error($"Error closing WebSocket: {ex.Message}");
             }
 
-            // Clean up from dictionary
+            // Clean up from AllOpenSockets dictionary
             if (!string.IsNullOrEmpty(token))
             {
                 AllOpenSockets.TryRemove(token, out _);
@@ -110,6 +111,22 @@ namespace DOL.GS
                 if (!string.IsNullOrEmpty(keyToRemove))
                 {
                     AllOpenSockets.TryRemove(keyToRemove, out _);
+                    token = keyToRemove; // Set token for AccountTokens cleanup below
+                }
+            }
+
+            // Clean up from AccountTokens dictionary - find and remove account entries with this token
+            if (!string.IsNullOrEmpty(token))
+            {
+                var accountsToRemove = BlackthornLauncher.BlackthornWebSocket.AccountTokens
+                    .Where(kvp => kvp.Value == token)
+                    .Select(kvp => kvp.Key)
+                    .ToList();
+
+                foreach (var account in accountsToRemove)
+                {
+                    BlackthornLauncher.BlackthornWebSocket.AccountTokens.TryRemove(account, out _);
+                    log.Info($"Removed account token for {account} on WebSocket close");
                 }
             }
         }
@@ -130,6 +147,8 @@ namespace DOL.GS
                 byte[] buffer = new byte[1024];
                 while (webSocket.State == WebSocketState.Open)
                 {
+                   // CleanupWebSocket(webSocket, currentToken);
+                  //  return;
                     WebSocketReceiveResult result = await webSocket.ReceiveAsync(new ArraySegment<byte>(buffer), CancellationToken.None);
 
                     if (result.MessageType == WebSocketMessageType.Text)

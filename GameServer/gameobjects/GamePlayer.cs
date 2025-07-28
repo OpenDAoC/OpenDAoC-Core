@@ -4951,16 +4951,6 @@ namespace DOL.GS
             {
                 expTotal -= baseXp;
 
-                if (Properties.ENABLE_ZONE_BONUSES)
-                {
-                    long zoneBonus = baseXp * ZoneBonus.GetXPBonus(this) / 100;
-                    if (zoneBonus > 0)
-                    {
-                        zoneBonus = (long) (zoneBonus * Properties.XP_RATE);
-                        Out.SendMessage(ZoneBonus.GetBonusMessage(this, (int) zoneBonus, ZoneBonusType.Xp), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                        GainExperience(new(null, zoneBonus, 0, 0, 0, 0, 0, false, false, eXPSource.Other), false);
-                    }
-                }
 
                 if (CurrentRegion.IsRvR || CurrentZone.IsRvR)
                     baseXp = (long) (baseXp * Properties.RvR_XP_RATE);
@@ -4972,6 +4962,16 @@ namespace DOL.GS
                     baseXp += baseXp * xpBonus / 100;
 
                 expTotal += baseXp;
+                if (Properties.ENABLE_ZONE_BONUSES)
+                {
+                    long zoneBonus = baseXp * ZoneBonus.GetXPBonus(this) / 100;
+                    if (zoneBonus > 0)
+                    {
+                        Out.SendMessage($"baseXP is {baseXp}, zoneBonus before boost is {zoneBonus}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow); 
+                        Out.SendMessage(ZoneBonus.GetBonusMessage(this, (int)zoneBonus, ZoneBonusType.Xp), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                        GainExperience(new(null, zoneBonus, 0, 0, 0, 0, 0, false, false, eXPSource.Other), false);
+                    }
+                }
             }
 
             if (expTotal > 0)

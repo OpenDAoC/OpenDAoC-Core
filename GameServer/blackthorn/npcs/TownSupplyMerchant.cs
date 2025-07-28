@@ -135,8 +135,11 @@ namespace Blackthorn.GS
 
                 eRealm realm = this.CurrentRegionID switch
                 {
+                    10 => eRealm.Albion, //camelot
                     239 => eRealm.Albion,
+                    101 => eRealm.Midgard, //jord
                     240 => eRealm.Midgard,
+                    201 => eRealm.Hibernia, //tnn
                     241 => eRealm.Hibernia,
                     _ => eRealm.None
                 };

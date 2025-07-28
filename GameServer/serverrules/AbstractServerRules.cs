@@ -1,9 +1,3 @@
-using System;
-using System.Collections;
-using System.Collections.Generic;
-using System.Linq;
-using System.Reflection;
-using System.Text.RegularExpressions;
 using Blackthorn.GS;
 using DOL.AI.Brain;
 using DOL.Database;
@@ -15,6 +9,13 @@ using DOL.GS.Scripts.discord;
 using DOL.GS.ServerProperties;
 using DOL.GS.Services;
 using DOL.Language;
+using log4net.Core;
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using System.Text.RegularExpressions;
 using static DOL.GS.IGameStaticItemOwner;
 using static DOL.GS.ServerRules.IServerRules;
 
@@ -1426,22 +1427,23 @@ namespace DOL.GS.ServerRules
 
             long CalculateNpcExperience()
             {
+                // [BT] Stuff - IF you're bolstered (real level 10, bolstered to a 35) and kill a blue in Thid, you should be rewarded as if you killed a blue outside of thid
+                if (playerToAward != null && playerToAward.Bolstered && (playerToAward.Group == null || playerToAward.Group.MemberCount == 1))
+                {
+                    int conLevel = GameObject.GetConLevel(playerToAward.LevelToUse, killedNpc.Level);
+                    double doo = ConLevels.GetLevelFromConLevel(playerToAward.Level, conLevel);
+                    return playerToAward.GetExperienceValueForLevel((int)doo);
+                }
                 return killedNpc.ExperienceValue;
             }
 
             long CalculateNpcExperienceModifiedByGroupOrBattlegroup(EntityCountTotalDamagePair entityCountTotalDamagePair)
             {
-                // [BT] Stuff
+                // [BT] Stuff - IF you're bolstered (real level 10, bolstered to a 35) and kill a blue in Thid, you should be rewarded as if you killed a blue outside of thid
                 if (playerToAward != null && playerToAward.Bolstered && (playerToAward.Group == null || playerToAward.Group.MemberCount == 1))
                 {
                     int conLevel = GameObject.GetConLevel(playerToAward.LevelToUse, killedNpc.Level);
                     double doo = ConLevels.GetLevelFromConLevel(playerToAward.Level, conLevel);
-                    if (doo > killedNpc.Level)
-                    {
-                        //Console.WriteLine($"Downgrading from {doo} to {killedNPC.Level}");
-                    }
-                    //Console.WriteLine($"Giving exp based on level {doo} mob {ConLevels.GetConColor(conLevel)} {conLevel}");
-                    //Console.WriteLine($"Giving exp based on level {doo} mob {ConLevels.GetConColor(conLevel)}");
                     return playerToAward.GetExperienceValueForLevel((int)doo);
                 }
 
@@ -2044,7 +2046,9 @@ namespace DOL.GS.ServerRules
 
                 // [BT] No fucking clue.
                 if (killedPlayer.Bolstered && killer is GamePlayer kPlayer)
+                {
                     baseXpReward = kPlayer.ExperienceValue / entityCount;
+                }
                 else
                     baseXpReward = killedPlayer.ExperienceValue / entityCount;
 

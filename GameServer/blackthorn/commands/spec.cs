@@ -13,9 +13,9 @@ namespace DOL.GS.Commands
         "&spec",
         ePrivLevel.Player,
         "Spec command",
-        "/spec active",
-        "/spec activate #",
-        "/spec show #"
+        "/spec active - shows your current active spec (/spec active)",
+        "/spec activate # - active a spec by id (/spec activate 1)",
+        "/spec show # - view a spec by id (/spec show 2)"
     )]
     public class spec : AbstractCommandHandler, ICommandHandler
     {

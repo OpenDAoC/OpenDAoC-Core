@@ -207,7 +207,7 @@ namespace DOL.GS
                 {
                     step.Current = 0;
                     step.isComplete = false;
-                }
+                } 
                 if (quest.Givers.Count > 0)
                 {
                     string desc = $"Talk to {quest.Givers[0].Name} to start the quest";
@@ -228,8 +228,10 @@ namespace DOL.GS
                          isComplete = false,
                          ID = 9999
                     });
+                    availableQuest.CurrentStepId = 9999;
                 } else
                 {
+                    log.Error($"{quest.Name} does not have a giver set. {quest.StartCriteria.Count} startcriteria");
                 }
                 availableQuest.IsComplete = false;
                 //Console.WriteLine($"{availableQuest.Name} has {availableQuest.Steps.Count} steps level {availableQuest.MinLevel} -> {availableQuest.MaxLevel}");
@@ -309,7 +311,7 @@ namespace DOL.GS
             //player level 21
 
 
-            List<BTUIQuest> availableQuests = BTCache.GetOrUpdate<List<BTUIQuest>>($"AVAILABLE_QUESTSs_{player.Realm}_{player.Level}", () => GetAvailableQuests(player.Realm, player.Level), 60);
+            List<BTUIQuest> availableQuests = BTCache.GetOrUpdate<List<BTUIQuest>>($"AVAILABLE_QUESTSss_{player.Realm}_{player.Level}", () => GetAvailableQuests(player.Realm, player.Level), 63);
            // availableQuests = availableQuests.Where(a => !playerQuestIds.Contains(a.ID) && player.Level <= a.MaxLevel && (int)Math.Abs(a.MaxLevel - player.Level) <= 5).ToList();
             availableQuests = availableQuests.Where(a => !playerQuestIds.Contains(a.ID) && !finishedPlayerQuestIds.Contains(a.ID) && player.Level <= a.MaxLevel && player.Level >= a.MinLevel).ToList();
       

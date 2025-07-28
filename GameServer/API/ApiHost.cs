@@ -102,6 +102,7 @@ namespace DOL.GS.API
                 options.ExcludedPaths.Add("/realm");
                 options.ExcludedPaths.Add("/guild");
                 options.ExcludedPaths.Add("/admin");
+                options.ExcludedPaths.Add("/launchererrors/report");
                 options.ExcludedPaths.Add("/map/request-dynamic");
 
                 // Configure endpoint-specific limits
