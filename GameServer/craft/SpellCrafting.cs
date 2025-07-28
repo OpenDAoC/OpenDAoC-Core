@@ -893,7 +893,12 @@ namespace DOL.GS
 		}
 
 
-		public static (string skillName, int value) DoStuffs(BTPlayer player, GameInventoryItem weapon)
+        public static (eProperty property, string skillName, int value) GetLackingStatForPlayer(BTPlayer player, DbInventoryItem weapon)
+		{
+			return GetLackingStatForPlayer(player, new GameInventoryItem(weapon));
+		}
+
+        public static (eProperty property, string skillName, int value) GetLackingStatForPlayer(BTPlayer player, GameInventoryItem weapon)
         {
 			int tierDiff = 2;
 			int tier = 1;
@@ -984,7 +989,7 @@ namespace DOL.GS
 						playerMainProperties.Add(eProperty.Constitution);
 					}
 					playerMainProperties.Shuffle();
-                    int maxStatForLevel = (int)((double)player.Level * 1.5d);
+                    int maxStatForLevel = (int)((double)weapon.Level * 1.5d);
 
                     propertyToAdd = playerMainProperties.Where(a => !previewProperties.Contains(a) && player.ItemBonus[a] < maxStatForLevel).FirstOrDefault();
                     if (propertyToAdd != eProperty.Undefined)
@@ -1015,10 +1020,10 @@ namespace DOL.GS
                         else if (valid >= eProperty.Skill_First && valid <= eProperty.Skill_Last)
                         {
                             maxForLevel = (int)((double)player.Level * 1.1);
-							addedStatValue = 30;// (int)(addedStatUtilityValue / 1); 
-							if (addedStatValue >= player.Level / 5)
+							addedStatValue =  (int)(addedStatUtilityValue / 1); 
+							if (addedStatValue >= weapon.Level / 5)
 							{
-								addedStatValue = player.Level / 5;
+								addedStatValue = weapon.Level / 5;
 
                             }
                         }
@@ -1043,7 +1048,7 @@ namespace DOL.GS
             if (addedStatValue <= 0) addedStatValue = 1;
 
             player.TempProperties.SetProperty(SC_ENHANCE_PROPERTY(tier, weapon), propertyToAdd);
-			return (SkillBase.GetPropertyName(propertyToAdd), (int)addedStatValue);
+			return (propertyToAdd, SkillBase.GetPropertyName(propertyToAdd), (int)addedStatValue);
             //response.Preview.statToAdd = SkillBase.GetPropertyName(propertyToAdd);
            // response.Preview.statToAddValue = (int)addedStatUtilityValue;
         }
