@@ -51,9 +51,39 @@ namespace DOL.GS.Commands
             switch (args[1])
             {
                 case "stat":
-                    var item = new GameInventoryItem(player.Inventory.GetItem(eInventorySlot.Cloak));
-                    var result = SpellCrafting.DoStuffs(player, item);
-                    player.Out.SendMessage($"You would gain +{result.value} to {result.skillName}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    eInventorySlot slot = eInventorySlot.Cloak;
+                    if (args.Length >= 2) { 
+                    
+                        foreach (eInventorySlot slott in Enum.GetValues(typeof(eInventorySlot)))
+                        {
+                            if (slott.ToString().ToLower() == args[2].ToLower())
+                            {
+                                slot = slott;
+                            }
+                        }
+                    }
+                    if (slot == eInventorySlot.Cloak)
+                    {
+                        string msg = "";
+                        foreach (eInventorySlot slott in Enum.GetValues(typeof(eInventorySlot)))
+                        {
+                            if (slott >= eInventorySlot.MinEquipable && slott <= eInventorySlot.MaxEquipable)
+                            {
+                                msg += slott.ToString() + ",";
+                            }
+                        }
+                        player.Out.SendMessage($"Valid slots: {msg}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    }
+                    var baseItem = player.Inventory.GetItem(slot);
+                    if (baseItem == null)
+                    {
+                        player.Out.SendMessage($"No item in {slot.ToString()}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                        return;
+
+                    }
+                    var item = new GameInventoryItem(baseItem);
+                    var result = SpellCrafting.GetLackingStatForPlayer(player, item);
+                    player.Out.SendMessage($"You would gain +{result.value} to {result.skillName} to your {slot.ToString()}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                     break;
             }
              
