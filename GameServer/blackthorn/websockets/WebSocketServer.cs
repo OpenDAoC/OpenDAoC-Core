@@ -224,12 +224,23 @@ namespace DOL.GS
             {
                 return false;
             }
-            
+
             try
             {
-                byte[] buffer = Encoding.UTF8.GetBytes(jsonStr);
-                await webSocket.SendAsync(new ArraySegment<byte>(buffer), WebSocketMessageType.Text, true, CancellationToken.None);
-                return true;
+                using (var cts = new CancellationTokenSource(TimeSpan.FromMilliseconds(30)))
+                {
+                    byte[] buffer = Encoding.UTF8.GetBytes(jsonStr);
+                    await webSocket.SendAsync(new ArraySegment<byte>(buffer), WebSocketMessageType.Text, true, cts.Token);
+                    return true;
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                log.Error($"WebSocket send operation timed out after 30ms for token: {token}");
+                // Remove the problematic connection due to timeout
+                AllOpenSockets.TryRemove(token, out _);
+                webSocket.Abort();
+                return false;
             }
             catch (Exception ex)
             {
