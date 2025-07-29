@@ -3,8 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using DOL.Database;
 using DOL.GS.PacketHandler;
-using DOL.GS.Spells;
-using Blackthorn.GS;
 
 namespace DOL.GS
 {
@@ -765,7 +763,7 @@ namespace DOL.GS
             }
             
             // Return random lacking stat or undefined if none found
-            return possibleStats.Count > 0 ? possibleStats[Util.Random(possibleStats.Count)] : eProperty.Undefined;
+            return possibleStats.Count > 0 ? possibleStats[Util.Random(possibleStats.Count - 1)] : eProperty.Undefined;
         }
 
         /// <summary>
