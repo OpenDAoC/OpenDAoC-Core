@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using System.Reflection;
 using System.Threading;
 using Blackthorn.GS;
@@ -724,7 +725,7 @@ namespace DOL.GS
 					return (int) Math.Round(m_x + movementAmount);
 
 				double absMovementAmount = Math.Abs(movementAmount);
-				return Math.Abs(Destination.X - m_x) < absMovementAmount ? Destination.X : (int) Math.Round(m_x + movementAmount);
+				return (int) (Math.Abs(Destination.X - m_x) < absMovementAmount ? Destination.X : Math.Round(m_x + movementAmount));
 			}
 		}
 
@@ -748,7 +749,7 @@ namespace DOL.GS
 					return (int) Math.Round(m_y + movementAmount);
 
 				double absMovementAmount = Math.Abs(movementAmount);
-				return Math.Abs(Destination.Y - m_y) < absMovementAmount ? Destination.Y : (int) Math.Round(m_y + movementAmount);
+				return (int) (Math.Abs(Destination.Y - m_y) < absMovementAmount ? Destination.Y : Math.Round(m_y + movementAmount));
 			}
 		}
 
@@ -772,7 +773,7 @@ namespace DOL.GS
 					return (int) Math.Round(m_z + movementAmount);
 
 				double absMovementAmount = Math.Abs(movementAmount);
-				return Math.Abs(Destination.Z - m_z) < absMovementAmount ? Destination.Z : (int) Math.Round(m_z + movementAmount);
+				return (int) (Math.Abs(Destination.Z - m_z) < absMovementAmount ? Destination.Z : Math.Round(m_z + movementAmount));
 			}
 		}
 
@@ -835,7 +836,7 @@ namespace DOL.GS
 
 		public long LastVisibleToPlayersTickCount => m_lastVisibleToPlayerTick;
 
-		public IPoint3D Destination => movementComponent.Destination;
+		public ref Vector3 Destination => ref movementComponent.Destination;
 		public GameObject FollowTarget => movementComponent.FollowTarget;
 		public string PathID
 		{
@@ -859,12 +860,22 @@ namespace DOL.GS
 		public bool IsAtDestination => movementComponent.IsAtDestination;
 		public bool CanRoam => movementComponent.CanRoam;
 
-		public virtual void WalkTo(Point3D target, short speed)
+		public void WalkTo(Point3D target, short speed)
+		{
+			WalkTo(new Vector3(target.X, target.Y, target.Z), speed);
+		}
+
+		public virtual void WalkTo(Vector3 target, short speed)
 		{
 			movementComponent.WalkTo(target, speed);
 		}
 
-		public virtual void PathTo(Point3D target, short speed)
+		public void PathTo(Point3D target, short speed)
+		{
+			PathTo(new Vector3(target.X, target.Y, target.Z), speed);
+		}
+
+		public virtual void PathTo(Vector3 target, short speed)
 		{
 			movementComponent.PathTo(target, speed);
 		}
@@ -2146,6 +2157,7 @@ namespace DOL.GS
 			if (IsStealthed)
 				WasStealthed = true;
 
+			movementComponent.PositionForClient = new(X, Y, Z); // Ensure a correct initial state. Movement component can't do it itself.
 			return true;
 		}
 
@@ -3437,30 +3449,11 @@ namespace DOL.GS
 
 		public override void OnAttackedByEnemy(AttackData ad)
 		{
-			if (ad.AttackType is AttackData.eAttackType.Spell && ad.Damage > 0 && Brain is IControlledBrain controlledBrain)
-			{
-				GamePlayer player = controlledBrain.GetPlayerOwner();
-
-				if (player != null)
-				{
-					string modMessage = string.Empty;
-
-					if (ad.Modifier > 0)
-						modMessage = $" (+{ad.Modifier})";
-					else if (ad.Modifier < 0)
-						modMessage = $" ({ad.Modifier})";
-
-					player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.HitsForDamage"), ad.Attacker.GetName(0, true), ad.Target.Name, ad.Damage, modMessage), eChatType.CT_Damaged, eChatLoc.CL_SystemWindow);
-
-					if (ad.CriticalDamage > 0)
-						player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.CriticallyHitsForDamage"), ad.Attacker.GetName(0, true), ad.Target.Name, ad.CriticalDamage), eChatType.CT_Damaged, eChatLoc.CL_SystemWindow);
-				}
-			}
+			Flags &= ~eFlags.STEALTH;
 
 			if (Brain is StandardMobBrain standardMobBrain)
 				standardMobBrain.OnAttackedByEnemy(ad);
 
-			Flags &= ~eFlags.STEALTH;
 			base.OnAttackedByEnemy(ad);
 		}
 

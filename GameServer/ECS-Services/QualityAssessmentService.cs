@@ -3,8 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using DOL.Database;
 using DOL.GS.PacketHandler;
-using DOL.GS.Spells;
-using Blackthorn.GS;
 
 namespace DOL.GS
 {

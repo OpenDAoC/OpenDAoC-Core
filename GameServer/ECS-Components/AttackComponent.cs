@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -33,6 +32,7 @@ namespace DOL.GS
         private BlockRoundHandler _blockRoundHandler;
         private GameObject _startAttackTarget;
         private int _startAttackRequested;
+        private GameLiving[] _broadcastExcludes = new GameLiving[3];
 
         public bool StartAttackRequested
         {
@@ -1093,7 +1093,7 @@ namespace DOL.GS
             GamePlayer playerOwner = owner as GamePlayer;
 
             // Strafing miss.
-            if (playerOwner != null && playerOwner.IsStrafing && ad.Target is GamePlayer && Util.Chance(30))
+            if (playerOwner != null && playerOwner.IsStrafing && ad.IsMeleeAttack && ad.Target is GamePlayer && Util.Chance(30))
             {
                 // Used to tell the difference between a normal miss and a strafing miss.
                 // Ugly, but we shouldn't add a new field to 'AttackData' just for that purpose.
@@ -1249,125 +1249,9 @@ namespace DOL.GS
             // Attacked living may modify the attack data. Primarily used for keep doors and components.
             ad.Target.ModifyAttack(ad);
 
-            string message = string.Empty;
-            bool broadcast = true;
-
-            ArrayList excludes = new()
-            {
-                ad.Attacker,
-                ad.Target
-            };
-
-            switch (ad.AttackResult)
-            {
-                case eAttackResult.Parried:
-                    message = $"{ad.Attacker.GetName(0, true)} attacks {ad.Target.GetName(0, false)} and is parried!";
-                    break;
-                case eAttackResult.Evaded:
-                    message = $"{ad.Attacker.GetName(0, true)} attacks {ad.Target.GetName(0, false)} and is evaded!";
-                    break;
-                case eAttackResult.Fumbled:
-                    message = $"{ad.Attacker.GetName(0, true)} fumbled!";
-                    break;
-                case eAttackResult.Missed:
-                    message = $"{ad.Attacker.GetName(0, true)} attacks {ad.Target.GetName(0, false)} and misses!";
-                    break;
-                case eAttackResult.Blocked:
-                {
-                    message = $"{ad.Attacker.GetName(0, true)} attacks {ad.Target.GetName(0, false)} and is blocked!";
-
-                    // Guard.
-                    if (target != null && target != ad.Target)
-                    {
-                        excludes.Add(target);
-
-                        // Another player blocked for real target.
-                        if (target is GamePlayer playerTarget)
-                            playerTarget.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(playerTarget.Client.Account.Language, "GameLiving.AttackData.BlocksYou") + $" ({ad.BlockChance:0.0}%)", ad.Target.GetName(0, true), ad.Attacker.GetName(0, false)), eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
-
-                        // Blocked for another player.
-                        if (ad.Target is GamePlayer playerTarget2)
-                        {
-                            playerTarget2.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(playerTarget2.Client.Account.Language, "GameLiving.AttackData.YouBlock") + $" ({ad.BlockChance:0.0}%)", ad.Attacker.GetName(0, false), target.GetName(0, false)), eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
-                            playerTarget2.Stealth(false);
-                        }
-                    }
-                    else if (ad.Target is GamePlayer playerTarget)
-                        playerTarget.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(playerTarget.Client.Account.Language, "GameLiving.Attack.Block") + $" ({ad.BlockChance:0.0}%)", ad.Attacker.GetName(0, true)), eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
-
-                    break;
-                }
-                case eAttackResult.HitUnstyled:
-                case eAttackResult.HitStyle:
-                {
-                    if (ad.AttackResult is eAttackResult.HitStyle)
-                    {
-                        if (playerOwner != null)
-                        {
-                            string damageAmount = $" (+{ad.StyleDamage}, GR: {ad.Style.GrowthRate})";
-                            message = LanguageMgr.GetTranslation(playerOwner.Client.Account.Language, "StyleProcessor.ExecuteStyle.PerformPerfectly",ad.Style.Name, damageAmount);
-                            playerOwner.Out.SendMessage(message, eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
-                        }
-                        else if (owner is GameNPC ownerNpc && ownerNpc.Brain is ControlledMobBrain attackerBrain)
-                        {
-                            GamePlayer player = attackerBrain.GetPlayerOwner();
-
-                            if (player != null)
-                            {
-                                string damageAmount = $" (+{ad.StyleDamage}, GR: {ad.Style.GrowthRate})";
-                                message = LanguageMgr.GetTranslation(player.Client.Account.Language, "StyleProcessor.ExecuteStyle.PerformsPerfectly", owner.Name, ad.Style.Name, damageAmount);
-                                player.Out.SendMessage(message, eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
-                            }
-                        }
-                    }
-
-                    if (target != null && target != ad.Target)
-                    {
-                        message = string.Format("{0} attacks {1} but hits {2}!", ad.Attacker.GetName(0, true),
-                            target.GetName(0, false), ad.Target.GetName(0, false));
-                        excludes.Add(target);
-
-                        // intercept for another player
-                        if (target is GamePlayer)
-                            ((GamePlayer) target).Out.SendMessage(
-                                string.Format(
-                                    LanguageMgr.GetTranslation(((GamePlayer) target).Client.Account.Language,
-                                        "GameLiving.AttackData.StepsInFront"), ad.Target.GetName(0, true)),
-                                eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
-
-                        // intercept by player
-                        if (ad.Target is GamePlayer)
-                            ((GamePlayer) ad.Target).Out.SendMessage(
-                                string.Format(
-                                    LanguageMgr.GetTranslation(((GamePlayer) ad.Target).Client.Account.Language,
-                                        "GameLiving.AttackData.YouStepInFront"), target.GetName(0, false)),
-                                eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
-                    }
-                    else
-                    {
-                        if (ad.Attacker is GamePlayer)
-                        {
-                            string hitWeapon = "weapon";
-                            if (weapon != null)
-                                hitWeapon = GlobalConstants.NameToShortName(weapon.Name);
-                            message = string.Format("{0} attacks {1} with {2} {3}!", ad.Attacker.GetName(0, true),
-                                ad.Target.GetName(0, false), ad.Attacker.GetPronoun(1, false), hitWeapon);
-                        }
-                        else
-                        {
-                            message = string.Format("{0} attacks {1} and hits!", ad.Attacker.GetName(0, true),
-                                ad.Target.GetName(0, false));
-                        }
-                    }
-
-                    break;
-                }
-                default:
-                    broadcast = false;
-                    break;
-            }
-
             SendAttackingCombatMessages(action, ad);
+            SendDefendingCombatMessages(ad);
+            BroadcastObserverMessage(ad);
 
             #region Prevent Flight
 
@@ -1401,131 +1285,6 @@ namespace DOL.GS
 
             #endregion
 
-            #region controlled messages
-
-            if (ad.Attacker is GameNPC npc && npc.Brain is IControlledBrain brain)
-            {
-                GamePlayer player = brain.GetPlayerOwner();
-
-                if (player != null)
-                {
-                    excludes.Add(player);
-
-                    switch (ad.AttackResult)
-                    {
-                        case eAttackResult.HitStyle:
-                        case eAttackResult.HitUnstyled:
-                        {
-                            string modMessage;
-
-                            if (ad.Modifier > 0)
-                                modMessage = $" (+{ad.Modifier})";
-                            else if (ad.Modifier < 0)
-                                modMessage = $" ({ad.Modifier})";
-                            else
-                                modMessage = string.Empty;
-
-                            string attackTypeMsg;
-
-                            if (action.ActiveWeaponSlot is eActiveWeaponSlot.Distance)
-                                attackTypeMsg = "shoots";
-                            else
-                                attackTypeMsg = "attacks";
-
-                            player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.YourHits"),
-                                ad.Attacker.Name, attackTypeMsg, ad.Target.GetName(0, false), ad.Damage, modMessage),
-                                eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
-
-                            if (ad.CriticalDamage > 0)
-                            {
-                                player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.YourCriticallyHits"),
-                                    ad.Attacker.Name, ad.Target.GetName(0, false), ad.CriticalDamage) + $" ({ad.CriticalChance}%)",
-                                    eChatType.CT_YouHit,eChatLoc.CL_SystemWindow);
-                            }
-
-                            break;
-                        }
-                        case eAttackResult.Missed:
-                        {
-                            player.Out.SendMessage($"{message} ({ad.MissChance:0.##}%)", eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
-                            break;
-                        }
-                        default:
-                        {
-                            player.Out.SendMessage(message, eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
-                            break;
-                        }
-                    }
-                }
-            }
-
-            if (ad.Target is GameNPC npcTarget && npcTarget.Brain is IControlledBrain targetBrain)
-            {
-                GamePlayer player = targetBrain.GetPlayerOwner();
-                excludes.Add(player);
-
-                if (player != null)
-                {
-                    switch (ad.AttackResult)
-                    {
-                        case eAttackResult.Blocked:
-                        {
-                            player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.Blocked"), ad.Attacker.GetName(0, true), ad.Target.Name), eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
-                            break;
-                        }
-                        case eAttackResult.Parried:
-                        {
-                            player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.Parried"), ad.Attacker.GetName(0, true), ad.Target.Name), eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
-                            break;
-                        }
-                        case eAttackResult.Evaded:
-                        {
-                            player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.Evaded"), ad.Attacker.GetName(0, true), ad.Target.Name), eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
-                            break;
-                        }
-                        case eAttackResult.Fumbled:
-                        {
-                            player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.Fumbled"), ad.Attacker.GetName(0, true)), eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
-                            break;
-                        }
-                        case eAttackResult.Missed:
-                        {
-                            if (ad.AttackType is AttackData.eAttackType.Spell)
-                                break;
-
-                            player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.Misses"), ad.Attacker.GetName(0, true), ad.Target.Name), eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
-                            break;
-                        }
-                        case eAttackResult.HitStyle:
-                        case eAttackResult.HitUnstyled:
-                        {
-                            string modMessage;
-
-                            if (ad.Modifier > 0)
-                                modMessage = $" (+{ad.Modifier})";
-                            else if (ad.Modifier < 0)
-                                modMessage = $" ({ad.Modifier})";
-                            else
-                                modMessage = string.Empty;
-
-                            player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.HitsForDamage"), ad.Attacker.GetName(0, true), ad.Target.Name, ad.Damage, modMessage), eChatType.CT_Damaged, eChatLoc.CL_SystemWindow);
-
-                            if (ad.CriticalDamage > 0)
-                                player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.CriticallyHitsForDamage"), ad.Attacker.GetName(0, true), ad.Target.Name, ad.CriticalDamage), eChatType.CT_Damaged, eChatLoc.CL_SystemWindow);
-
-                            break;
-                        }
-                        default:
-                            break;
-                    }
-                }
-            }
-
-            #endregion
-
-            if (broadcast)
-                Message.SystemToArea(ad.Attacker, message, eChatType.CT_OthersCombat, (GameObject[]) excludes.ToArray(typeof(GameObject)));
-
             // Interrupt the target of the attack.
             ad.Target.StartInterruptTimer(interval, ad.AttackType, ad.Attacker);
 
@@ -1533,6 +1292,7 @@ namespace DOL.GS
             if (ad.IsMeleeAttack)
                 owner.StartInterruptTimer(owner.SelfInterruptDurationOnMeleeAttack, ad.AttackType, ad.Attacker);
 
+            // Handles CC breaks, ablatives...
             owner.OnAttackEnemy(ad);
             return ad;
         }
@@ -1858,6 +1618,7 @@ namespace DOL.GS
 
                     if (guardChance > guardRoll)
                     {
+                        ad.OriginalTarget = ad.Target;
                         ad.Target = source;
                         ad.BlockChance = guardChance * 100;
                         return true;
@@ -1868,98 +1629,10 @@ namespace DOL.GS
             return false;
         }
 
-        public bool CheckDashingDefense(AttackData ad, bool stealthStyle, out eAttackResult result)
+        public static bool CheckDashingDefense(AttackData ad, bool stealthStyle, out eAttackResult result)
         {
             // Not implemented.
-            // Very outdated and needs to be rewritten.
             result = eAttackResult.Any;
-            return false;
-            DashingDefenseEffect dashing = null;
-
-            if (dashing == null ||
-                dashing.GuardSource.ObjectState != eObjectState.Active ||
-                dashing.GuardSource.IsStunned != false ||
-                dashing.GuardSource.IsMezzed != false ||
-                dashing.GuardSource.ActiveWeaponSlot is eActiveWeaponSlot.Distance ||
-                !dashing.GuardSource.IsAlive ||
-                stealthStyle)
-                return false;
-
-            if (!dashing.GuardSource.IsWithinRadius(dashing.GuardTarget, DashingDefenseEffect.GUARD_DISTANCE))
-                return false;
-
-            DbInventoryItem rightHand = dashing.GuardSource.ActiveWeapon;
-            DbInventoryItem leftHand = dashing.GuardSource.ActiveLeftWeapon;
-
-            if ((rightHand == null || rightHand.Hand != 1) && leftHand != null && leftHand.Object_Type == (int) eObjectType.Shield)
-            {
-                int guardLevel = dashing.GuardSource.GetAbilityLevel(Abilities.Guard);
-                double guardchance = dashing.GuardSource.GetModified(eProperty.BlockChance) * leftHand.Quality * 0.00001;
-                guardchance *= guardLevel * 0.25 + 0.05;
-
-                if (guardchance > 0.99)
-                    guardchance = 0.99;
-
-                int shieldSize = 0;
-
-                if (leftHand != null)
-                    shieldSize = leftHand.Type_Damage;
-
-                if (AttackerTracker.Count > shieldSize)
-                    guardchance *= shieldSize / (double) AttackerTracker.Count;
-
-                if (ad.AttackType == AttackData.eAttackType.MeleeDualWield)
-                    guardchance /= 2;
-
-                double parrychance = dashing.GuardSource.GetModified(eProperty.ParryChance);
-
-                if (parrychance != double.MinValue)
-                {
-                    parrychance *= 0.001;
-
-                    if (parrychance > 0.99)
-                        parrychance = 0.99;
-
-                    if (AttackerTracker.Count > 1)
-                        parrychance /= AttackerTracker.Count / 2;
-                }
-
-                if (Util.ChanceDouble(guardchance))
-                {
-                    ad.Target = dashing.GuardSource;
-                    result = eAttackResult.Blocked;
-                    return true;
-                }
-                else if (Util.ChanceDouble(parrychance))
-                {
-                    ad.Target = dashing.GuardSource;
-                    result = eAttackResult.Parried;
-                    return true;
-                }
-            }
-            else
-            {
-                double parrychance = dashing.GuardSource.GetModified(eProperty.ParryChance);
-
-                if (parrychance != double.MinValue)
-                {
-                    parrychance *= 0.001;
-
-                    if (parrychance > 0.99)
-                        parrychance = 0.99;
-
-                    if (AttackerTracker.Count > 1)
-                        parrychance /= AttackerTracker.Count / 2;
-                }
-
-                if (Util.ChanceDouble(parrychance))
-                {
-                    ad.Target = dashing.GuardSource;
-                    result = eAttackResult.Parried;
-                    return true;
-                }
-            }
-
             return false;
         }
 
@@ -2067,6 +1740,7 @@ namespace DOL.GS
             {
                 if (intercept.Source is not GamePlayer || intercept.Stop())
                 {
+                    ad.OriginalTarget = ad.Target;
                     ad.Target = intercept.Source;
                     return eAttackResult.HitUnstyled;
                 }
@@ -2263,37 +1937,24 @@ namespace DOL.GS
             }
         }
 
-        private int GetBonusCapForLevel(int level)
+        private static readonly IReadOnlyDictionary<eAttackResult, string> _simpleAttackMessageKeys = new Dictionary<eAttackResult, string>
         {
-            return (int)Math.Round((35.0 / 50.0) * (level / 5.0)) * 5;
-            int bonusCap = 0;
-            if (level < 15) bonusCap = 0;
-            else if (level < 20) bonusCap = 5;
-            else if (level < 25) bonusCap = 10;
-            else if (level < 30) bonusCap = 15;
-            else if (level < 35) bonusCap = 20;
-            else if (level < 40) bonusCap = 25;
-            else if (level < 45) bonusCap = 30;
-            else bonusCap = 35;
+            [eAttackResult.TargetNotVisible] = "GamePlayer.Attack.NotInView",
+            [eAttackResult.OutOfRange] = "GamePlayer.Attack.TooFarAway",
+            [eAttackResult.TargetDead] = "GamePlayer.Attack.AlreadyDead",
+            [eAttackResult.Blocked] = "GamePlayer.Attack.Blocked",
+            [eAttackResult.Parried] = "GamePlayer.Attack.Parried",
+            [eAttackResult.Evaded] = "GamePlayer.Attack.Evaded",
+            [eAttackResult.NoTarget] = "GamePlayer.Attack.NeedTarget",
+            [eAttackResult.NoValidTarget] = "GamePlayer.Attack.CantBeAttacked",
+        };
 
-            return bonusCap;
-        }
-
-        /// <summary>
-        /// Send the messages to the GamePlayer
-        /// </summary>
-        public void SendAttackingCombatMessages(WeaponAction action, AttackData ad)
+        private void SendAttackingCombatMessages(WeaponAction action, AttackData ad)
         {
-            // Used to prevent combat log spam when the target is out of range, dead, not visible, etc.
-            // A null attackAction means it was cleared up before we had a chance to send combat messages.
-            // This typically happens when a ranged weapon is shot once without auto reloading.
-            // In this case, we simply assume the last round should show a combat message.
-            if (ad.AttackResult is not eAttackResult.Missed
-                and not eAttackResult.HitUnstyled
-                and not eAttackResult.HitStyle
-                and not eAttackResult.Evaded
-                and not eAttackResult.Blocked
-                and not eAttackResult.Parried)
+            if (owner is not GamePlayer player)
+                return;
+
+            if (ShouldSuppressSpamMessage(ad.AttackResult))
             {
                 if (GameLoop.GameLoopTime - attackAction.RoundWithNoAttackTime <= 1500)
                     return;
@@ -2301,269 +1962,235 @@ namespace DOL.GS
                 attackAction.RoundWithNoAttackTime = 0;
             }
 
-            if (owner is GamePlayer)
+            if (_simpleAttackMessageKeys.TryGetValue(ad.AttackResult, out var messageKey))
             {
-                var p = owner as GamePlayer;
+                string targetName = ad.Target?.GetName(0, true, player.Client.Account.Language, ad.Target as GameNPC);
+                SendLocalizedMessage(player, messageKey, targetName);
+                return;
+            }
 
-                GameObject target = ad.Target;
-                DbInventoryItem weapon = ad.Weapon;
-                if (ad.Target is GameNPC)
+            switch (ad.AttackResult)
+            {
+                case eAttackResult.Missed:
                 {
-                    switch (ad.AttackResult)
-                    {
-                        case eAttackResult.TargetNotVisible:
-                            p.Out.SendMessage(LanguageMgr.GetTranslation(p.Client.Account.Language,
-                                    "GamePlayer.Attack.NotInView",
-                                    ad.Target.GetName(0, true, p.Client.Account.Language, (ad.Target as GameNPC))),
-                                eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
-                            break;
-                        case eAttackResult.OutOfRange:
-                            p.Out.SendMessage(LanguageMgr.GetTranslation(p.Client.Account.Language,
-                                    "GamePlayer.Attack.TooFarAway",
-                                    ad.Target.GetName(0, true, p.Client.Account.Language, (ad.Target as GameNPC))),
-                                eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
-                            break;
-                        case eAttackResult.TargetDead:
-                            p.Out.SendMessage(LanguageMgr.GetTranslation(p.Client.Account.Language,
-                                    "GamePlayer.Attack.AlreadyDead",
-                                    ad.Target.GetName(0, true, p.Client.Account.Language, (ad.Target as GameNPC))),
-                                eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
-                            break;
-                        case eAttackResult.Blocked:
-                            p.Out.SendMessage(LanguageMgr.GetTranslation(p.Client.Account.Language,
-                                    "GamePlayer.Attack.Blocked",
-                                    ad.Target.GetName(0, true, p.Client.Account.Language, (ad.Target as GameNPC))),
-                                eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
-                            break;
-                        case eAttackResult.Parried:
-                            p.Out.SendMessage(LanguageMgr.GetTranslation(p.Client.Account.Language,
-                                    "GamePlayer.Attack.Parried",
-                                    ad.Target.GetName(0, true, p.Client.Account.Language, (ad.Target as GameNPC))),
-                                eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
-                            break;
-                        case eAttackResult.Evaded:
-                            p.Out.SendMessage(LanguageMgr.GetTranslation(p.Client.Account.Language,
-                                    "GamePlayer.Attack.Evaded",
-                                    ad.Target.GetName(0, true, p.Client.Account.Language, (ad.Target as GameNPC))),
-                                eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
-                            break;
-                        case eAttackResult.NoTarget:
-                            p.Out.SendMessage(
-                                LanguageMgr.GetTranslation(p.Client.Account.Language, "GamePlayer.Attack.NeedTarget"),
-                                eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
-                            break;
-                        case eAttackResult.NoValidTarget:
-                            p.Out.SendMessage(
-                                LanguageMgr.GetTranslation(p.Client.Account.Language,
-                                    "GamePlayer.Attack.CantBeAttacked"), eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
-                            break;
-                        case eAttackResult.Missed:
-                            string message;
-                            if (ad.MissChance > 0)
-                                message = LanguageMgr.GetTranslation(p.Client.Account.Language, "GamePlayer.Attack.Miss") + $" ({ad.MissChance:0.##}%)";
-                            else
-                                message = LanguageMgr.GetTranslation(p.Client.Account.Language, "GamePlayer.Attack.StrafMiss");
-                            p.Out.SendMessage(message, eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
-                            break;
-                        case eAttackResult.Fumbled:
-                            p.Out.SendMessage(
-                                LanguageMgr.GetTranslation(p.Client.Account.Language, "GamePlayer.Attack.Fumble"),
-                                eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
-                            break;
-                        case eAttackResult.HitStyle:
-                        case eAttackResult.HitUnstyled:
-                            string modMessage;
-
-                            if (ad.Modifier > 0)
-                                modMessage = $" (+{ad.Modifier})";
-                            else if (ad.Modifier < 0)
-                                modMessage = $" ({ad.Modifier})";
-                            else
-                                modMessage = string.Empty;
-
-                            string hitWeapon;
-
-                            if (weapon != null)
-                            {
-                                switch (p.Client.Account.Language)
-                                {
-                                    case "DE":
-                                    {
-                                        hitWeapon = $" {LanguageMgr.GetTranslation(p.Client.Account.Language, "GamePlayer.Attack.WithYour")} {weapon.Name}";
-                                        break;
-                                    }
-                                    default:
-                                    {
-                                        hitWeapon = $" {LanguageMgr.GetTranslation(p.Client.Account.Language, "GamePlayer.Attack.WithYour")} {GlobalConstants.NameToShortName(weapon.Name)}";
-                                        break;
-                                    }
-                                }
-                            }
-                            else
-                                hitWeapon = string.Empty;
-
-                            string attackTypeMsg;
-
-                            if (action.ActiveWeaponSlot is eActiveWeaponSlot.Distance)
-                                attackTypeMsg = LanguageMgr.GetTranslation(p.Client.Account.Language, "GamePlayer.Attack.YouShot");
-                            else
-                                attackTypeMsg = LanguageMgr.GetTranslation(p.Client.Account.Language, "GamePlayer.Attack.YouAttack");
-
-                            // intercept messages
-                            if (target != null && target != ad.Target)
-                            {
-                                p.Out.SendMessage(
-                                    LanguageMgr.GetTranslation(p.Client.Account.Language,
-                                        "GamePlayer.Attack.Intercepted", ad.Target.GetName(0, true),
-                                        target.GetName(0, false)), eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
-                                p.Out.SendMessage(
-                                    LanguageMgr.GetTranslation(p.Client.Account.Language,
-                                        "GamePlayer.Attack.InterceptedHit", attackTypeMsg, target.GetName(0, false),
-                                        hitWeapon, ad.Target.GetName(0, false), ad.Damage, modMessage),
-                                    eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
-                            }
-                            else
-                                p.Out.SendMessage(LanguageMgr.GetTranslation(p.Client.Account.Language,
-                                    "GamePlayer.Attack.InterceptHit", attackTypeMsg,
-                                    ad.Target.GetName(0, false, p.Client.Account.Language, (ad.Target as GameNPC)),
-                                    hitWeapon, ad.Damage, modMessage), eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
-
-                            // critical hit
-                            if (ad.CriticalDamage > 0)
-                                p.Out.SendMessage(LanguageMgr.GetTranslation(p.Client.Account.Language,
-                                        "GamePlayer.Attack.Critical",
-                                        ad.Target.GetName(0, false, p.Client.Account.Language, (ad.Target as GameNPC)),
-                                        ad.CriticalDamage) + $" ({ad.CriticalChance}%)",
-                                    eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
-                            break;
-                    }
+                    SendMissMessage(player, ad);
+                    break;
                 }
-                else
+                case eAttackResult.Fumbled:
                 {
-                    switch (ad.AttackResult)
-                    {
-                        case eAttackResult.TargetNotVisible:
-                            p.Out.SendMessage(
-                                LanguageMgr.GetTranslation(p.Client.Account.Language, "GamePlayer.Attack.NotInView",
-                                    ad.Target.GetName(0, true)), eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
-                            break;
-                        case eAttackResult.OutOfRange:
-                            p.Out.SendMessage(
-                                LanguageMgr.GetTranslation(p.Client.Account.Language, "GamePlayer.Attack.TooFarAway",
-                                    ad.Target.GetName(0, true)), eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
-                            break;
-                        case eAttackResult.TargetDead:
-                            p.Out.SendMessage(
-                                LanguageMgr.GetTranslation(p.Client.Account.Language, "GamePlayer.Attack.AlreadyDead",
-                                    ad.Target.GetName(0, true)), eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
-                            break;
-                        case eAttackResult.Blocked:
-                            p.Out.SendMessage(
-                                LanguageMgr.GetTranslation(p.Client.Account.Language, "GamePlayer.Attack.Blocked",
-                                    ad.Target.GetName(0, true)), eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
-                            break;
-                        case eAttackResult.Parried:
-                            p.Out.SendMessage(
-                                LanguageMgr.GetTranslation(p.Client.Account.Language, "GamePlayer.Attack.Parried",
-                                    ad.Target.GetName(0, true)), eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
-                            break;
-                        case eAttackResult.Evaded:
-                            p.Out.SendMessage(
-                                LanguageMgr.GetTranslation(p.Client.Account.Language, "GamePlayer.Attack.Evaded",
-                                    ad.Target.GetName(0, true)), eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
-                            break;
-                        case eAttackResult.NoTarget:
-                            p.Out.SendMessage(
-                                LanguageMgr.GetTranslation(p.Client.Account.Language, "GamePlayer.Attack.NeedTarget"),
-                                eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
-                            break;
-                        case eAttackResult.NoValidTarget:
-                            p.Out.SendMessage(
-                                LanguageMgr.GetTranslation(p.Client.Account.Language,
-                                    "GamePlayer.Attack.CantBeAttacked"), eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
-                            break;
-                        case eAttackResult.Missed:
-                            string message;
-                            if (ad.MissChance > 0)
-                                message = LanguageMgr.GetTranslation(p.Client.Account.Language, "GamePlayer.Attack.Miss") + $" ({ad.MissChance:0.##}%)";
-                            else
-                                message = LanguageMgr.GetTranslation(p.Client.Account.Language, "GamePlayer.Attack.StrafMiss");
-                            p.Out.SendMessage(message, eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
-                            break;
-                        case eAttackResult.Fumbled:
-                            p.Out.SendMessage(
-                                LanguageMgr.GetTranslation(p.Client.Account.Language, "GamePlayer.Attack.Fumble"),
-                                eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
-                            break;
-                        case eAttackResult.HitStyle:
-                        case eAttackResult.HitUnstyled:
-                            string modMessage;
-
-                            if (ad.Modifier > 0)
-                                modMessage = $" (+{ad.Modifier})";
-                            else if (ad.Modifier < 0)
-                                modMessage = $" ({ad.Modifier})";
-                            else
-                                modMessage = string.Empty;
-
-                            string hitWeapon;
-
-                            if (weapon != null)
-                            {
-                                switch (p.Client.Account.Language)
-                                {
-                                    case "DE":
-                                    {
-                                        hitWeapon = $" {LanguageMgr.GetTranslation(p.Client.Account.Language, "GamePlayer.Attack.WithYour")} {weapon.Name}";
-                                        break;
-                                    }
-                                    default:
-                                    {
-                                        hitWeapon = $" {LanguageMgr.GetTranslation(p.Client.Account.Language, "GamePlayer.Attack.WithYour")} {GlobalConstants.NameToShortName(weapon.Name)}";
-                                        break;
-                                    }
-                                }
-                            }
-                            else
-                                hitWeapon = string.Empty;
-
-                            string attackTypeMsg;
-
-                            if (action.ActiveWeaponSlot is eActiveWeaponSlot.Distance)
-                                attackTypeMsg = LanguageMgr.GetTranslation(p.Client.Account.Language, "GamePlayer.Attack.YouShot");
-                            else
-                                attackTypeMsg = LanguageMgr.GetTranslation(p.Client.Account.Language, "GamePlayer.Attack.YouAttack");
-
-                            // intercept messages
-                            if (target != null && target != ad.Target)
-                            {
-                                p.Out.SendMessage(
-                                    LanguageMgr.GetTranslation(p.Client.Account.Language,
-                                        "GamePlayer.Attack.Intercepted", ad.Target.GetName(0, true),
-                                        target.GetName(0, false)), eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
-                                p.Out.SendMessage(
-                                    LanguageMgr.GetTranslation(p.Client.Account.Language,
-                                        "GamePlayer.Attack.InterceptedHit", attackTypeMsg, target.GetName(0, false),
-                                        hitWeapon, ad.Target.GetName(0, false), ad.Damage, modMessage),
-                                    eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
-                            }
-                            else
-                                p.Out.SendMessage(
-                                    LanguageMgr.GetTranslation(p.Client.Account.Language,
-                                        "GamePlayer.Attack.InterceptHit", attackTypeMsg, ad.Target.GetName(0, false),
-                                        hitWeapon, ad.Damage, modMessage), eChatType.CT_YouHit,
-                                    eChatLoc.CL_SystemWindow);
-
-                            // critical hit
-                            if (ad.CriticalDamage > 0)
-                                p.Out.SendMessage(
-                                    LanguageMgr.GetTranslation(p.Client.Account.Language,
-                                        "GamePlayer.Attack.Critical", ad.Target.GetName(0, false),
-                                        ad.CriticalDamage) + $" ({ad.CriticalChance}%)", eChatType.CT_YouHit,
-                                    eChatLoc.CL_SystemWindow);
-                            break;
-                    }
+                    SendLocalizedMessage(player, "GamePlayer.Attack.Fumble");
+                    break;
                 }
+                case eAttackResult.HitStyle:
+                case eAttackResult.HitUnstyled:
+                {
+                    SendHitMessages(player, action, ad);
+                    break;
+                }
+            }
+
+            static bool ShouldSuppressSpamMessage(eAttackResult result)
+            {
+                return result is not eAttackResult.Missed
+                    and not eAttackResult.HitUnstyled
+                    and not eAttackResult.HitStyle
+                    and not eAttackResult.Evaded
+                    and not eAttackResult.Blocked
+                    and not eAttackResult.Parried;
+            }
+
+            static void SendMissMessage(GamePlayer player, AttackData ad)
+            {
+                string baseKey = ad.MissChance > 0 ? "GamePlayer.Attack.Miss" : "GamePlayer.Attack.StrafMiss";
+                string message = LanguageMgr.GetTranslation(player.Client.Account.Language, baseKey);
+
+                if (ad.MissChance > 0)
+                    message += $" ({ad.MissChance:0.##}%)";
+
+                player.Out.SendMessage(message, eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
+            }
+
+            static void SendHitMessages(GamePlayer player, WeaponAction action, AttackData ad)
+            {
+                if (ad.AttackResult is eAttackResult.HitStyle)
+                {
+                    string damageAmount = $" (+{ad.StyleDamage}, GR: {ad.Style.GrowthRate})";
+                    SendLocalizedMessage(player, "StyleProcessor.ExecuteStyle.PerformPerfectly", ad.Style.Name, damageAmount);
+                }
+
+                bool wasIntercepted = ad.OriginalTarget != null && ad.OriginalTarget != ad.Target;
+
+                // Message: "You attack <OriginalTarget>, but <FinalTarget> steps in the way!"
+                if (wasIntercepted)
+                    SendLocalizedMessage(player, "GamePlayer.Attack.Intercepted", ad.OriginalTarget.GetName(0, true), ad.Target.GetName(0, false));
+
+                // Build and send the main hit message.
+                string attackTypeMsg = GetAttackVerb(player, action);
+                string hitWeapon = GetWeaponNameForMessage(player, ad.Weapon);
+                string modMessage = ad.Modifier == 0 ? string.Empty : $" ({(ad.Modifier > 0 ? "+" : "")}{ad.Modifier})";
+
+                // Use a different key for intercepted hits vs direct hits.
+                string hitMessageKey = wasIntercepted ? "GamePlayer.Attack.InterceptedHit" : "GamePlayer.Attack.InterceptHit";
+
+                SendLocalizedMessage(player, hitMessageKey,
+                    attackTypeMsg,
+                    ad.Target.GetName(0, false, player.Client.Account.Language, ad.Target as GameNPC),
+                    hitWeapon,
+                    ad.Damage,
+                    modMessage);
+
+                // Send critical hit message if applicable.
+                if (ad.CriticalDamage > 0)
+                {
+                    string baseMessage = LanguageMgr.GetTranslation(player.Client.Account.Language, "GamePlayer.Attack.Critical", ad.Target.GetName(0, false, player.Client.Account.Language, ad.Target as GameNPC), ad.CriticalDamage);
+                    string criticalMessage = $"{baseMessage} ({ad.CriticalChance}%)";
+                    player.Out.SendMessage(criticalMessage, eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
+                }
+
+                static string GetWeaponNameForMessage(GamePlayer player, DbInventoryItem weapon)
+                {
+                    if (weapon == null)
+                        return string.Empty;
+
+                    string name = player.Client.Account.Language == "DE" ? weapon.Name : GlobalConstants.NameToShortName(weapon.Name);
+                    string withYour = LanguageMgr.GetTranslation(player.Client.Account.Language, "GamePlayer.Attack.WithYour");
+                    return $" {withYour} {name}";
+                }
+
+                static string GetAttackVerb(GamePlayer player, WeaponAction action)
+                {
+                    string key = action.ActiveWeaponSlot is eActiveWeaponSlot.Distance ? "GamePlayer.Attack.YouShot" : "GamePlayer.Attack.YouAttack";
+                    return LanguageMgr.GetTranslation(player.Client.Account.Language, key);
+                }
+            }
+
+            static void SendLocalizedMessage(GamePlayer player, string key, params object[] args)
+            {
+                string message = LanguageMgr.GetTranslation(player.Client.Account.Language, key, args);
+                player.Out.SendMessage(message, eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
+            }
+        }
+
+        private static void SendDefendingCombatMessages(AttackData ad)
+        {
+            bool wasIntercepted = ad.OriginalTarget != null && ad.OriginalTarget != ad.Target;
+
+            switch (ad.AttackResult)
+            {
+                case eAttackResult.Blocked:
+                {
+                    if (wasIntercepted)
+                    {
+                        if (ad.OriginalTarget is GamePlayer guardedPlayer)
+                            SendLocalizedMessage(guardedPlayer, "GameLiving.AttackData.BlocksYou", ad.BlockChance, ad.Target.GetName(0, true), ad.Attacker.GetName(0, false));
+
+                        if (ad.Target is GamePlayer blockerPlayer)
+                        {
+                            SendLocalizedMessage(blockerPlayer, "GameLiving.AttackData.YouBlock", ad.BlockChance, ad.Attacker.GetName(0, false), ad.OriginalTarget.GetName(0, false));
+                            blockerPlayer.Stealth(false);
+                        }
+                    }
+                    else
+                    {
+                        if (ad.Target is GamePlayer targetPlayer)
+                            SendLocalizedMessage(targetPlayer, "GameLiving.Attack.Block", ad.BlockChance, ad.Attacker.GetName(0, true));
+                    }
+
+                    break;
+                }
+                case eAttackResult.HitUnstyled:
+                case eAttackResult.HitStyle:
+                {
+                    if (wasIntercepted)
+                    {
+                        if (ad.OriginalTarget is GamePlayer originalTargetPlayer)
+                            SendLocalizedMessage(originalTargetPlayer, "GameLiving.AttackData.StepsInFront", 0, ad.Target.GetName(0, true));
+
+                        if (ad.Target is GamePlayer finalTargetPlayer)
+                            SendLocalizedMessage(finalTargetPlayer, "GameLiving.AttackData.YouStepInFront", 0, ad.OriginalTarget.GetName(0, false));
+                    }
+
+                    break;
+                }
+
+                // Note: Most of the missing logic here is currently handled by `GameLiving.OnAttackedByEnemy`.
+            }
+
+            static void SendLocalizedMessage(GamePlayer player, string key, double chance, params object[] args)
+            {
+                string message = LanguageMgr.GetTranslation(player.Client.Account.Language, key, args);
+
+                if (chance > 0)
+                    message += $" ({chance:0.0}%)";
+
+                player.Out.SendMessage(message, eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
+            }
+        }
+
+        private void BroadcastObserverMessage(AttackData ad)
+        {
+            Array.Clear(_broadcastExcludes);
+            AddParticipantToExcludes(ad.Attacker, _broadcastExcludes, 0);
+            AddParticipantToExcludes(ad.Target, _broadcastExcludes, 1);
+            AddParticipantToExcludes(ad.OriginalTarget, _broadcastExcludes, 2);
+
+            string message = ad.AttackResult switch
+            {
+                eAttackResult.Parried  => $"{ad.Attacker.GetName(0, true)} attacks {ad.Target.GetName(0, false)} and is parried!",
+                eAttackResult.Evaded   => $"{ad.Attacker.GetName(0, true)} attacks {ad.Target.GetName(0, false)} and is evaded!",
+                eAttackResult.Fumbled  => $"{ad.Attacker.GetName(0, true)} fumbled!",
+                eAttackResult.Missed   => $"{ad.Attacker.GetName(0, true)} attacks {ad.Target.GetName(0, false)} and misses!",
+                eAttackResult.Blocked  => BuildBlockedBroadcastMessage(ad),
+                eAttackResult.HitUnstyled or eAttackResult.HitStyle => BuildHitBroadcastMessage(ad),
+                _ => string.Empty,
+            };
+
+            if (!string.IsNullOrEmpty(message))
+                Message.SystemToArea(ad.Attacker, message, eChatType.CT_OthersCombat, _broadcastExcludes);
+
+            ad.BroadcastMessage = message;
+
+            static void AddParticipantToExcludes(GameLiving entity, GameLiving[] excludes, int index)
+            {
+                if (entity == null)
+                    return;
+
+                if (entity is GamePlayer)
+                    excludes[index] = entity;
+
+                if (entity is GameNPC npc && npc.Brain is IControlledBrain brain)
+                {
+                    GamePlayer owner = brain.GetPlayerOwner();
+
+                    if (owner != null)
+                        excludes[index] = owner;
+                }
+            }
+
+            static string BuildBlockedBroadcastMessage(AttackData ad)
+            {
+                bool wasGuarded = ad.OriginalTarget != null && ad.Target != ad.OriginalTarget;
+
+                if (wasGuarded)
+                    return $"{ad.Attacker.GetName(0, true)} attacks {ad.OriginalTarget.GetName(0, false)} but is blocked by {ad.Target.GetName(0, false)}!";
+
+                return $"{ad.Attacker.GetName(0, true)} attacks {ad.Target.GetName(0, false)} and is blocked!";
+            }
+
+            static string BuildHitBroadcastMessage(AttackData ad)
+            {
+                bool wasIntercepted = ad.OriginalTarget != null && ad.Target != ad.OriginalTarget;
+
+                if (wasIntercepted)
+                    return $"{ad.Attacker.GetName(0, true)} attacks {ad.OriginalTarget.GetName(0, false)} but hits {ad.Target.GetName(0, false)}!";
+
+                if (ad.Attacker is GamePlayer)
+                {
+                    string weaponName = ad.Weapon != null ? GlobalConstants.NameToShortName(ad.Weapon.Name) : "their weapon";
+                    return $"{ad.Attacker.GetName(0, true)} attacks {ad.Target.GetName(0, false)} with {ad.Attacker.GetPronoun(1, false)} {weaponName}!";
+                }
+
+                return $"{ad.Attacker.GetName(0, true)} attacks {ad.Target.GetName(0, false)} and hits!";
             }
         }
 
@@ -2715,6 +2342,24 @@ namespace DOL.GS
             }
 
             return missChance;
+
+            static int GetBonusCapForLevel(int level)
+            {
+                // [BT]
+                return (int) Math.Round((35.0 / 50.0) * (level / 5.0)) * 5;
+
+                return level switch
+                {
+                    < 15 => 0,
+                    < 20 => 5,
+                    < 25 => 10,
+                    < 30 => 15,
+                    < 35 => 20,
+                    < 40 => 25,
+                    < 45 => 30,
+                    _ => 35
+                };
+            }
         }
 
         /// <summary>
