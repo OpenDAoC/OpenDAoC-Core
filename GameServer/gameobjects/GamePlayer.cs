@@ -4968,7 +4968,6 @@ namespace DOL.GS
                     long zoneBonus = baseXp * ZoneBonus.GetXPBonus(this) / 100;
                     if (zoneBonus > 0)
                     {
-                        Out.SendMessage($"baseXP is {baseXp}, zoneBonus before boost is {zoneBonus}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow); 
                         Out.SendMessage(ZoneBonus.GetBonusMessage(this, (int)zoneBonus, ZoneBonusType.Xp), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                         GainExperience(new(null, zoneBonus, 0, 0, 0, 0, 0, false, false, eXPSource.Other), false);
                     }
