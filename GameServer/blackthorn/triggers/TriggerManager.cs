@@ -3,13 +3,15 @@ using DOL.Database;
 using DOL.Events;
 using DOL.GS;
 using DOL.Logging;
+using Google.Api;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
+using System.Reflection;
 using System.Security.Principal;
-using System.Text;
-using System.Threading.Tasks;
+using System.Text; 
 
 namespace Blackthorn.GS
 {
@@ -17,6 +19,9 @@ namespace Blackthorn.GS
     {
         public static bool Loaded = false;
 
+        private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(
+            System.Reflection.MethodBase.GetCurrentMethod().DeclaringType
+        );
         static TriggerManager()
         {
 
@@ -70,10 +75,67 @@ namespace Blackthorn.GS
             if (!Triggers[ownerType].ContainsKey(actionType)) return new List<Trigger>();
             return Triggers[ownerType][actionType];
         }
+        static List<(EPlayerAction, MethodInfo)> PlayerDoActionFunctions = new List<(EPlayerAction, MethodInfo)>();
+
+        public static bool TryStaticFunctions(EPlayerAction action, GameLiving living, EventArgs args)
+        {
+            object[] argsObj = new object[] { living, args };
+            foreach (var item in PlayerDoActionFunctions)
+            {
+                if (item.Item2 == null) continue;
+                if (item.Item1 != action) continue;
+                Stopwatch watch = Stopwatch.StartNew();
+                try
+                {
+                    item.Item2.Invoke(null, argsObj);
+                }
+                catch (Exception ex)
+                {
+                    log.Error($"TryStaticFunctions invoke failed - {ex.Message}");
+                }
+                watch.Stop();
+                Console.WriteLine($"TryStaticFunctions Invoke took {watch.ElapsedMilliseconds}ms");
+            }
+            return true;
+        }
         public static void Load()
         {
             if (Loaded) return;
-             
+
+            // You can filter to only your game assemblies if needed
+            var assemblies = AppDomain.CurrentDomain.GetAssemblies();
+            PlayerDoActionFunctions = new List<(EPlayerAction, MethodInfo)>();
+            foreach (var assembly in assemblies)
+            {
+                Type[] types;
+
+                try
+                {
+                    types = assembly.GetTypes();
+                }
+                catch (ReflectionTypeLoadException ex)
+                {
+                    types = ex.Types.Where(t => t != null).ToArray();
+                }
+
+                foreach (var type in types)
+                {
+                    var staticMethods = type.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
+
+                    foreach (var method in staticMethods)
+                    {
+                        var attr = (OnPlayerActionAttribute)method
+                        .GetCustomAttributes(typeof(OnPlayerActionAttribute), false)
+                        .FirstOrDefault();
+                        if (attr !=null)
+                        {
+                            PlayerDoActionFunctions.Add((attr.Action, method));
+                        }
+                    }
+                }
+            }
+
+
             Triggers = new Dictionary<ETriggerOwnerType, Dictionary<EPlayerAction, List<Trigger>>>();
             var dbTriggers = GameServer.Database.SelectAllObjects<DBTrigger>();
             var dbTriggerResults = GameServer.Database.SelectAllObjects<DBTriggerResult>();
