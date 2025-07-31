@@ -1244,7 +1244,8 @@ namespace DOL.GS.Spells
 
 		public virtual int CalculateEnduranceCost()
 		{
-			return Spell.IsPulsing || Spell.SpellType is eSpellType.Macro ? 0 : 5;
+			// [BT] Macro check.
+			return Spell.SpellType is eSpellType.Macro ? 0 : 5;
 		}
 
 		/// <summary>
