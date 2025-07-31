@@ -644,7 +644,7 @@ namespace DOL.GS.Quests
                             else
                             {
                                 Console.WriteLine($"{trigger.DBTrigger.Target} has {npcs.ToList().Count} npcs");
-                                List<BTUIMapMarker> npcMarkers = npcs.Select(npc => new BTUIMapMarker()
+                                List<BTUIMapMarker> npcMarkers = npcs.Where(a => a.CurrentZone != null).Select(npc => new BTUIMapMarker()
                                 {
                                     id = $"quest_step_goal_{goal.ID}",
                                     name = $"{goal.Description}",
