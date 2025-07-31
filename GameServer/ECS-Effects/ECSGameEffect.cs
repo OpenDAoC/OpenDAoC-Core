@@ -214,13 +214,14 @@ namespace DOL.GS
         public virtual void OnStopEffect() { }
         public virtual void OnEffectPulse() { }
         public virtual DbPlayerXEffect GetSavedEffect() { return null; }
-        
+
         // [BT]
         public virtual List<string> DelveInfo()
         {
             return null;
         }
-        public void OnEffectAddedToEffectList(EffectListComponent.AddEffectResult result)
+
+        public virtual void OnEffectAddedToEffectList(EffectListComponent.AddEffectResult result)
         {
             try
             {
