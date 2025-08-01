@@ -95,7 +95,7 @@ namespace DOL.GS.Trainer
 				case "Hero":
 					if(player.Race == (int)eRace.Celt || player.Race == (int)eRace.Firbolg || player.Race == (int)eRace.Lurikeen || player.Race == (int)eRace.Shar || player.Race == (int)eRace.Sylvan || player.Race == (int)eRace.HiberniaMinotaur)
 					{
-						player.Out.SendMessage(this.Name + " says, \"I can't tell you something about this class.\"", eChatType.CT_System, eChatLoc.CL_PopupWindow);
+						player.Out.SendMessage(this.Name + " says, \"The Hero is the iron will of Hibernia made flesh. A master of arms, a stalwart defender, and the first to charge into the heart of battle. With unmatched endurance and the ability to wield massive weapons or shields, Heroes anchor the front lines and inspire those who follow.\n\nYou will not find this path written in scrolls or sung by bards. Those called to be Heroes must prove themselves to the Defenders of Hibernia, stationed in Tir na Nog, near the great training circles in the southern quarter of the city. Only there will your training begin, should your heart prove as unbreakable as your blade.\"", eChatType.CT_System, eChatLoc.CL_PopupWindow);
 					}
 					else{
 						player.Out.SendMessage(this.Name + " says, \"The path of a Hero is not available to your race. Please choose another.\"", eChatType.CT_System, eChatLoc.CL_PopupWindow);
@@ -103,7 +103,7 @@ namespace DOL.GS.Trainer
 					return true;
 				case "Champion":
 					if(player.Race == (int) eRace.Celt || player.Race == (int) eRace.Elf || player.Race == (int) eRace.Lurikeen || player.Race == (int) eRace.Shar){
-						player.Out.SendMessage(this.Name + " says, \"I can't tell you something about this class.\"", eChatType.CT_System, eChatLoc.CL_PopupWindow);
+						player.Out.SendMessage(this.Name + " says, \"Champions are noble warriors, chosen not only for their martial might but also for their wisdom and presence. Drawing on ancient rites of the land, they weaken their foes’ will with debuffs while fighting with unmatched precision and purpose. Champions lead not by command, but by example standing tall even when the light fades.\"", eChatType.CT_System, eChatLoc.CL_PopupWindow);
 					}
 					else{
 						player.Out.SendMessage(this.Name + " says, \"The path of a Champion is not available to your race. Please choose another.\"", eChatType.CT_System, eChatLoc.CL_PopupWindow);
@@ -112,7 +112,7 @@ namespace DOL.GS.Trainer
 				case "Blademaster":
 					if(player.Race == (int)eRace.Celt || player.Race == (int)eRace.Elf || player.Race == (int)eRace.Firbolg || player.Race == (int)eRace.Shar || player.Race == (int)eRace.HiberniaMinotaur)
 					{
-						player.Out.SendMessage(this.Name + " says, \"I can't tell you something about this class.\"", eChatType.CT_System, eChatLoc.CL_PopupWindow);
+						player.Out.SendMessage(this.Name + " says, \"Blademasters are agile dual-wielding warriors who overwhelm their foes through relentless offense and unshakable rhythm in battle. They trade brute force for speed and grace, cutting down enemies with flurries of blades and perfectly timed strikes. Though lightly armored, their strength lies in momentum and precision.\"", eChatType.CT_System, eChatLoc.CL_PopupWindow);
 					}
 					else{
 						player.Out.SendMessage(this.Name + " says, \"The path of a Blademaster is not available to your race. Please choose another.\"", eChatType.CT_System, eChatLoc.CL_PopupWindow);
