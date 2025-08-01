@@ -93,7 +93,7 @@ namespace DOL.GS.Trainer
 			switch (text) {
 				case "Ranger":
 					if(player.Race == (int) eRace.Celt || player.Race == (int) eRace.Elf || player.Race == (int) eRace.Lurikeen || player.Race == (int) eRace.Shar){
-						player.Out.SendMessage(this.Name + " says, \"I can't tell you something about this class.\"", eChatType.CT_System, eChatLoc.CL_PopupWindow);
+						player.Out.SendMessage(this.Name + " says, \"Rangers are masters of archery and wilderness survival. They blend the keen eyes of a scout with the cunning of a predator, stalking enemies from the shadows with deadly precision. Blades, Piercing weapons and bows are their tools, nature itself is their ally.\"", eChatType.CT_System, eChatLoc.CL_PopupWindow);
 					}
 					else{
 						player.Out.SendMessage(this.Name + " says, \"The path of an Ranger is not available to your race. Please choose another.\"", eChatType.CT_System, eChatLoc.CL_PopupWindow);
@@ -101,7 +101,7 @@ namespace DOL.GS.Trainer
 					return true;
 				case "Nightshade":
 					if(player.Race == (int) eRace.Elf || player.Race == (int) eRace.Lurikeen){
-						player.Out.SendMessage(this.Name + " says, \"I can't tell you something about this class.\"", eChatType.CT_System, eChatLoc.CL_PopupWindow);
+						player.Out.SendMessage(this.Name + " says, \"Nightshades are silent assassins, striking from the dark with poisoned blades and illusions. Skilled in stealth, critical strikes, and the magic of confusion, they are feared not for their numbers, but for their ability to make enemies disappear without a sound.\"", eChatType.CT_System, eChatLoc.CL_PopupWindow);
 					}
 					else{
 						player.Out.SendMessage(this.Name + " says, \"The path of a Nightshade is not available to your race. Please choose another.\"", eChatType.CT_System, eChatLoc.CL_PopupWindow);
