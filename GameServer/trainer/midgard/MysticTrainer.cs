@@ -89,7 +89,7 @@ namespace DOL.GS.Trainer
 			switch (text) {
 				case "Runemaster":
 					if(player.Race == (int) eRace.Frostalf || player.Race == (int) eRace.Kobold || player.Race == (int) eRace.Norseman || player.Race == (int) eRace.Dwarf){
-						player.Out.SendMessage(this.Name + " says, \"I can't tell you something about this class.\"",eChatType.CT_Say,eChatLoc.CL_PopupWindow);
+						player.Out.SendMessage(this.Name + " says, \"Runemasters wield the elemental forces of fire and earth through the magic of runes. They call forth devastating spells that scorch their foes or bolster their allies with warding symbols. Their mastery of rune magic makes them fearsome combatants and invaluable in battle.\"", eChatType.CT_Say,eChatLoc.CL_PopupWindow);
 					}
 					else{
 						player.Out.SendMessage(this.Name + " says, \"The path of a Runemaster is not available to your race. Please choose another.\"",eChatType.CT_Say,eChatLoc.CL_PopupWindow);
@@ -97,7 +97,7 @@ namespace DOL.GS.Trainer
 					return true;
 				case "Spiritmaster":
 					if(player.Race == (int) eRace.Kobold || player.Race == (int) eRace.Frostalf || player.Race == (int) eRace.Norseman){
-						player.Out.SendMessage(this.Name + " says, \"I can't tell you something about this class.\"",eChatType.CT_Say,eChatLoc.CL_PopupWindow);
+						player.Out.SendMessage(this.Name + " says, \"Spiritmasters call upon spirits and ethereal allies to fight alongside them, binding otherworldly forces to their will. Through spirit magic, they drain life from enemies and shield their allies with protective wards. Their connection to the spirit realm is both mysterious and powerful.\"", eChatType.CT_Say,eChatLoc.CL_PopupWindow);
 					}
 					else{
 						player.Out.SendMessage(this.Name + " says, \"The path of a Spiritmaster is not available to your race. Please choose another.\"",eChatType.CT_Say,eChatLoc.CL_PopupWindow);
