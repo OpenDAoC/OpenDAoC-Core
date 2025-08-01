@@ -101,7 +101,7 @@ namespace DOL.GS.Trainer
 				case "Shaman":
 					if(player.Race == (int)eRace.Frostalf || player.Race == (int)eRace.Kobold || player.Race == (int)eRace.Troll || player.Race == (int)eRace.MidgardMinotaur)
 					{
-						player.Out.SendMessage(this.Name + " says, \"I can't tell you something about this class.\"",eChatType.CT_Say,eChatLoc.CL_PopupWindow);
+						player.Out.SendMessage(this.Name + " says, \"Shaman are tribal spellcasters who specialize in a variety of healing and combat magic. Their healing abilities are primitive in comparison with the cultured Healer class, but good enough to serve as a primary healer in a group when needed. They are best known for their buffing abilities. They have a large selection of buffs they use to enhance the battle abilities of their comrades.\"", eChatType.CT_Say,eChatLoc.CL_PopupWindow);
 					}
 					else{
 						player.Out.SendMessage(this.Name + " says, \"The path of a Shaman is not available to your race. Please choose another.\"",eChatType.CT_Say,eChatLoc.CL_PopupWindow);
@@ -109,7 +109,7 @@ namespace DOL.GS.Trainer
 					return true;
 				case "Healer":
 					if(player.Race == (int) eRace.Dwarf || player.Race == (int) eRace.Frostalf || player.Race == (int) eRace.Norseman){
-						player.Out.SendMessage(this.Name + " says, \"I can't tell you something about this class.\"",eChatType.CT_Say,eChatLoc.CL_PopupWindow);
+						player.Out.SendMessage(this.Name + " says, \"Followers of Eir, the Norse goddess of healing, Healers aid their comrades in battle with a variety of healing and buffing magic as well as very powerful crowd controlling spells. Despite their strong ability to heal, mesmerize, and stun those who come before them, they have little to no offensive abilities. Healers are blessed with their strong spell-working, yet are only capable of swinging a hammer at their enemies if they come too closely.\"", eChatType.CT_Say,eChatLoc.CL_PopupWindow);
 					}
 					else{
 						player.Out.SendMessage(this.Name + " says, \"The path of a Healer is not available to your race. Please choose another.\"",eChatType.CT_Say,eChatLoc.CL_PopupWindow);
