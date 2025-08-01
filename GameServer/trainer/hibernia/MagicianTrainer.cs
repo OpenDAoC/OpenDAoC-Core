@@ -90,7 +90,7 @@ namespace DOL.GS.Trainer
 			switch (text) {
 				case "Eldritch":
 					if(player.Race == (int) eRace.Elf || player.Race == (int) eRace.Lurikeen){
-						player.Out.SendMessage(this.Name + " says, \"I can't tell you something about this class.\"", eChatType.CT_System, eChatLoc.CL_PopupWindow);
+						player.Out.SendMessage(this.Name + " says, \"The Eldritch is a master of arcane manipulation — twisting reality through void, mana, and energy. With devastating magical force and dark control, they unravel their foes from a distance, warping space and time with ancient power. Theirs is a path of precision and focus, not brute strength.\"", eChatType.CT_System, eChatLoc.CL_PopupWindow);
 					}
 					else{
 						player.Out.SendMessage(this.Name + " says, \"The path of a Eldritch is not available to your race. Please choose another.\"", eChatType.CT_System, eChatLoc.CL_PopupWindow);
@@ -98,7 +98,7 @@ namespace DOL.GS.Trainer
 					return true;
 				case "Enchanter":
 					if(player.Race == (int) eRace.Elf || player.Race == (int) eRace.Lurikeen){
-						player.Out.SendMessage(this.Name + " says, \"I can't tell you something about this class.\"", eChatType.CT_System, eChatLoc.CL_PopupWindow);
+						player.Out.SendMessage(this.Name + " says, \"The Enchanter commands illusions, light, and the minds of others. With summoned creatures and mesmerization spells, they control the battlefield through cleverness and confusion. Though fragile in body, their mastery over light magic and charm makes them dangerous and unpredictable foes.\"", eChatType.CT_System, eChatLoc.CL_PopupWindow);
 					}
 					else{
 						player.Out.SendMessage(this.Name + " says, \"The path of a Enchanter is not available to your race. Please choose another.\"", eChatType.CT_System, eChatLoc.CL_PopupWindow);
@@ -107,7 +107,7 @@ namespace DOL.GS.Trainer
 				case "Mentalist":
 					if(player.Race == (int) eRace.Celt || player.Race == (int) eRace.Elf || player.Race == (int) eRace.Lurikeen || player.Race == (int) eRace.Shar)
 					{
-						player.Out.SendMessage(this.Name + " says, \"I can't tell you something about this class.\"", eChatType.CT_System, eChatLoc.CL_PopupWindow);
+						player.Out.SendMessage(this.Name + " says, \"The Mentalist bends the forces of mind and nature through raw concentration. Using enchantments that burn, confuse, heal, or sap, they walk a razor's edge between support and destruction. Mentalists are valued in both warbands and solitude, for few understand the mind’s true power.\"", eChatType.CT_System, eChatLoc.CL_PopupWindow);
 					}
 					else
 					{
