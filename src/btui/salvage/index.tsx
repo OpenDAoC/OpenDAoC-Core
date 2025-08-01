@@ -27,10 +27,8 @@ function Salvage({  inventoryItems, playerInfo }: Props) {
 
   const [selectedItems, setSelectedItems] = useState<Array<InventoryItem>>([]);
   const [selectedItemIds, setSelectedItemIds] = useState<Array<string>>([]);
-
-
-
   const [materialsToReceive, setMaterialsToReceive] = useState<Array<InventoryItem>>([]);
+  const [clickTimeout, setClickTimeout] = useState<NodeJS.Timeout | null>(null);
 
 
   const [slots, setSlots] = useState<number[]>([]);
@@ -81,11 +79,67 @@ function Salvage({  inventoryItems, playerInfo }: Props) {
 
   }, [selectedItems]);
 
+  // Cleanup timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (clickTimeout) {
+        clearTimeout(clickTimeout);
+      }
+    };
+  }, [clickTimeout]);
+
   const onSelectItem = (item: InventoryItem) => {
     if (selectedItemIds.includes(item.objectId)) {
       setSelectedItems([...selectedItems.filter(a => a.objectId !== item.objectId)]);
     } else {
       setSelectedItems([...selectedItems, item]);
+    }
+  }
+
+  const handleSingleClick = (item: InventoryItem) => {
+    // Clear any existing timeout
+    if (clickTimeout) {
+      clearTimeout(clickTimeout);
+    }
+    
+    // Set a new timeout for single click action
+    const timeout = setTimeout(() => {
+      onSelectItem(item);
+      setClickTimeout(null);
+    }, 250); // 250ms delay to allow for double-click detection
+    
+    setClickTimeout(timeout);
+  }
+
+  const onDoubleClickItem = (item: InventoryItem) => {
+    // Clear the single click timeout since this is a double-click
+    if (clickTimeout) {
+      clearTimeout(clickTimeout);
+      setClickTimeout(null);
+    }
+    
+    // Find all items with the same name
+    const itemsWithSameName = salvageableItems.filter(salvageItem => 
+      salvageItem && salvageItem.name === item.name
+    );
+    
+    // Check if all items with this name are already selected
+    const allItemsWithNameSelected = itemsWithSameName.every(nameItem => 
+      selectedItemIds.includes(nameItem.objectId)
+    );
+    
+    if (allItemsWithNameSelected) {
+      // If all items with this name are selected, deselect them all
+      const idsToRemove = itemsWithSameName.map(nameItem => nameItem.objectId);
+      setSelectedItems(selectedItems.filter(selectedItem => 
+        !idsToRemove.includes(selectedItem.objectId)
+      ));
+    } else {
+      // Select all items with this name that aren't already selected
+      const itemsToAdd = itemsWithSameName.filter(nameItem => 
+        !selectedItemIds.includes(nameItem.objectId)
+      );
+      setSelectedItems([...selectedItems, ...itemsToAdd]);
     }
   }
   const getBrightnessAmountForItem = (item: InventoryItem) => {
@@ -123,11 +177,11 @@ function Salvage({  inventoryItems, playerInfo }: Props) {
 
           {salvageableItems.length > 0 && (
             <>
-              <div className='h-[430px] overflow-y-auto  w-[v500px] gap-0'>
+              <div className='max-h-[430px] overflow-y-auto  w-[v500px] gap-0'>
                 {slots.map((slot,) => {
                   const item = salvageableItems[slot];
                   return (
-                    <button className="flex justify-start items-center mt-1" onClick={() => onSelectItem(item)}>
+                    <button className="flex justify-start items-center mt-1" onClick={() => handleSingleClick(item)} onDoubleClick={() => onDoubleClickItem(item)}>
                       {!item && (
                         <div className="w-[32px] h-[32px] bordser border-neutfral-500 rounded-full"></div>
                       )}

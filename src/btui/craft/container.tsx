@@ -5,7 +5,6 @@ import { craftSkills, eCraftingSkill, WindowType } from '../../util'
 import DAoCButton from '../components/DAoCButton';
 
 import 'react-toastify/dist/ReactToastify.css'; 
-import { openWindow } from '../../websockets/handlers/OpenWindowHandler';
 import BTUIWindow from '../components/BTUIWindow';
 import Craft from '.';
 import { MessageType } from '../../websockets/MessageType';
@@ -52,11 +51,12 @@ function CraftContainer() {
  
   const handlebtwebsocketmessage = (wspayload: any) => {
     const message = JSON.parse(JSON.parse(wspayload.payload));
-    console.log(`Workaround received new message`, message);
+    console.log(`Workaround received new message ${MessageType}`, message);
     if (message.Type == MessageType.ClientState) {
       //close the window when client state changes
       getCurrentWindow().close();
     } else if (message.Type == MessageType.PlayerInfo) {
+      console.log("playerInfo updating via handlebt", message.Data);
       setPlayerInfo(message.Data);
 
     }
@@ -89,7 +89,7 @@ function CraftContainer() {
 
           <DAoCButton disabled={selectedTab === 'Salvage'} onClick={() => setSelectedTab("Salvage")} className='ml-4 w-32 rounded-b-lg ysabeauBold'>Salvage</DAoCButton>
 
-          <DAoCButton onClick={() => { openWindow({ WindowName: "Enhance" }) }} className='ml-4 w-32 rounded-b-lg ysabeauBold'>Enhance</DAoCButton>
+          {/*<DAoCButton onClick={() => { openWindow({ WindowName: "Enhance" }) }} className='ml-4 w-32 rounded-b-lg ysabeauBold'>Enhance</DAoCButton>*/}
         </div>
       </div>
     </BTUIWindow>

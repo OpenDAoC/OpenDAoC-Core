@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { getPlayerInfo, PlayerInfo } from '../btui/api/player';
+import { useQuery } from '@tanstack/react-query';
 
  
 
@@ -7,21 +8,27 @@ import { getPlayerInfo, PlayerInfo } from '../btui/api/player';
 
 export function usePlayerInfo() {
 
-  const [playerInfo, setPlayerInfo] = useState<PlayerInfo | undefined>(undefined);
+  const [overridePlayerInfo, setOverridePlayerInfo] = useState<PlayerInfo | undefined>(undefined);
 
-  useEffect(() => {
-    refetch();
-  }, []);
-  const refetch = async () => {
-    const response = await getPlayerInfo();
-    console.log("usePlayerInfo refetch", response);
-    if (response.error) {
-      setPlayerInfo(undefined);
-    } else {
-      setPlayerInfo(response);
-    }
+  const { data: playerInfo, refetch: refetchPlayerInfo , } = useQuery(
+    [`player_info`],
+    async() => {
+      if (overridePlayerInfo) {
+        return overridePlayerInfo;
+      }
+      const response = await getPlayerInfo();
+      return response;
+    },
+    {
+      enabled: true,
+      staleTime: 120000
+    });
+
+
+  async function setPlayerInfo(playerInfo: PlayerInfo) {
+    setOverridePlayerInfo(playerInfo);
+    refetchPlayerInfo();
   }
-  
   /*
   const { error, data: info, refetch } = useQuery(
     [key],
@@ -42,7 +49,7 @@ export function usePlayerInfo() {
     playerInfoError: "",
     setPlayerInfo,
     playerInfo,
-    refetchPlayerInfo: refetch
+    refetchPlayerInfo
   }
 
 }

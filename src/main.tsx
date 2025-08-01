@@ -30,7 +30,7 @@ import MiniMenu from "./btui/minimenu";
 import MyRefreshTest from "./btui/myrefreshtest";
 import DelveWindow from "./btui/delve-window";
 export const getBTToken = async (): Promise<string> => {
-  const defaultToken = "eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJleHAiOjE3NTMwMzA3NzQsImFjY291bnQiOiJnZXNoIiwidmVyc2lvbiI6IjAuNS4yIn0.NtFS-DyQy6GVrIOCsBWOyibucrQIxL_rv3ugbpbabCwGbaq3chgnePSgt7narse-cJ6YbAaEf2qy5SzaSx5Px_pOvcgyhlESVEtphq3vLleUHQLKoDov4MlbPUfI86kM4yt-V1GA4DdJ4tBxzlmCn96FDSbqNpM9WYaHn2nCyEVMgyS3P-B3aa_3evEuG3zSLlusDb5RdqVprhTeLSW_I6fTgqmncU8yFCeXB3eKGB64xby59yzc2Sqs3d9pBsi3h6e97XxPUIbQrl5JxnpFKw2A32SdZeviL4ROUYjDHo40zA2d6DBUVvRmlDodu5D4LMcDq5sR6UkJ_AdLXSJEzQ";
+  const defaultToken = "eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJleHAiOjE3NTM2MzAwMjcsImFjY291bnQiOiJnZXNoIiwidmVyc2lvbiI6IjAuNS4yIn0.I5dF1jMSh0YkPeb6eB5CW4F9QlmPVVyZh4EbE7qyfRWvX9o1fPtJkABwJqE10reVbZe48U-p6eC3xkwI8NRmONqQG8uct4a7D10ebqzFjaArrLswdi9w5LQXU4j08xm8JFrjDOcJq0zTT84xnqLzTWjji2SjWVGqWmEEi3HnpmHmetJxiU53vPMTmMP4scbv-7H4Nw1cT7FQivroT7rP0cymJsDMEeaqT9n7MKyzdGZV-Wdc9ssqPi47J5wxXtlZP_fnUHWFPTIBqJt9rW-fXAMStR0Y3s7Qau1iCxejdrBO6d1gNupuPPAsHzqtrC5s4e0UcA0BsNrcrWkoAKBrCw";
   try {
     return (await invoke("get_token")) || defaultToken;
   }

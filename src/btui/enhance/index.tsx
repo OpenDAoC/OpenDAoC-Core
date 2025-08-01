@@ -145,7 +145,7 @@ function Enhance() {
 
   const onClickItem = (player: string, item: ItemToEnhance) => {
 
-    if (item.enhancementError) return;
+    if (item?.enhancementError) return;
 
     httpPost(`http://${CONFIG.SERVER_IP}:5000/enhance/preview`, {
       player: player,
@@ -159,7 +159,7 @@ function Enhance() {
     });
   }
   const enhanceItem = () => {
-    if (!item || item.enhancementError || !toggledBars) return;
+    if (!item || item?.enhancementError || !toggledBars) return;
     httpPost(`http://${CONFIG.SERVER_IP}:5000/enhance/complete`, {
       player: "",
       itemId: item.objectId,
@@ -314,7 +314,7 @@ function Enhance() {
                         <Disclosure.Panel className="p-2 text-sm text-gray-500">
                           {group.items.map((item) => (
                             <Tooltip overlayClassName='pop-in pointer-events-none' destroyTooltipOnHide={true} placement="top" trigger={['hover']} overlay={<EnhanceItemTooltip playerCrafterName={crafterName} item={item} />}>
-                              <div onClick={() => onClickItem(group.name, item)} className={`${!item.enhancementError ? 'text-white' : 'text-white text-opacity-20'} cursor-pointer flex justify-start items-center  mb-1`}>
+                              <div onClick={() => onClickItem(group.name, item)} className={`${!item?.enhancementError ? 'text-white' : 'text-white text-opacity-20'} cursor-pointer flex justify-start items-center  mb-1`}>
                                 <div style={{ background: getItemImageUrl2(item?.model, 1) }} className="mr-1 cursor-pointer border border-transparent w-[32px] h-[32px]"></div>
                                 <div className="text-sm">{item.name}</div>
                               </div>

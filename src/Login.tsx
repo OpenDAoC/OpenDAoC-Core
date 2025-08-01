@@ -723,7 +723,7 @@ function Login() {
       case "logged in":
         return (
           <div className="text-white flex flex-col items-center">
-            <div className="text-lg mb-4">Logged in</div>
+            <div className="text-lg mb-4" onClick={() => setState("ready to login")}>Logged in</div>
             {false && (
               <DAoCButton onClick={() => setState("keybindings")} className="w-64 py-2 text-xl">
                 BTUI Key Bindings
@@ -862,7 +862,7 @@ function Login() {
               </div>
             </button>
 
-            <DAoCButton className="py-2 my-8 w-64 text-xl" onClick={() => setState("patching")} disabled={config.gamePath === undefined}>Continue</DAoCButton>
+            <DAoCButton className="py-2 my-8 w-64 text-xl" onClick={() => setState("ready to login")} disabled={config.gamePath === undefined}>Continue</DAoCButton>
           </div>
         );
 

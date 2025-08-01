@@ -7,12 +7,12 @@ import { CONFIG } from "../config";
 
 export class WebSocketService {
   private ws: WebSocket | null = null;
- // private token: string = "";
+  private token: string = "";
 
   constructor() {}
 
   async connect(token: string): Promise<void> {
-   // this.token = token;
+    this.token = token;
     
     try {
       this.ws = await WebSocket.connect(`ws://${CONFIG.SERVER_IP}:5001`, {
@@ -43,11 +43,23 @@ export class WebSocketService {
     if (!this.ws) return;
 
     this.ws.addListener((messageStr: any) => {
+      if (typeof messageStr.data === 'object') {
+        console.log("Object! conert to string");
+        messageStr.data = JSON.stringify(messageStr.data);
+      }
       console.log("Received msgstrr", messageStr);
       console.log("Received msgstrr data", messageStr.data);
       
       try {
-        const message = JSON.parse(messageStr.data);
+        let message = JSON.parse(messageStr.data);
+        if (message.reason === "Connection closed") {
+          
+          console.log("connection closed, Reconnecting to websocket");
+          setTimeout(() => {
+            this.connect(this.token);
+          }, 1000);
+          return;
+        }
         
         // Emit the message for other components to listen to
         emit(`websocketmessage`, message);
@@ -66,13 +78,17 @@ export class WebSocketService {
         this.handleMessage(message);
       } catch (error) {
         console.error("Error parsing websocket message:", error);
+        if (messageStr.includes("An existing connection was forcibly closed")) {
+          console.log("Reconnecting to websocket");
+          this.connect(this.token);
+        }
       }
     });
   }
 
   private handleMessage(message: any): void {
     if (message.Type) {
-      console.log("Processing message type:", message.Type);
+      //console.log("Processing message type:", message.Type);
 
       switch (message.Type) {
         case MessageType.OpenWindow:
@@ -97,8 +113,9 @@ export class WebSocketService {
     try {
       await this.ws.send(JSON.stringify(message));
     } catch (error) {
-      console.error("Failed to send websocket message:", error);
-      throw error;
+      console.error("Failed to send websocket message :", error);
+
+      //throw error;
     }
   }
 

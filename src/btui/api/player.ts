@@ -22,6 +22,11 @@ export class PlayerInfo {
     thidParticipationNextTick: number = 0;
     inRvr: boolean = false;
     currentGameLoopTime: number = 0;
+    heatmap?: {
+        x: number;
+        y: number;
+        color: number;
+    }[];
 }
 export const getPlayerInfo = async (): Promise<PlayerInfo> => {
     let data = await httpGet(`http://${CONFIG.SERVER_IP}:5000/player-info`);

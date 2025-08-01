@@ -51,20 +51,35 @@ function Craft({ chosenCraftSkill, setChosenCraftSkill, inventoryItems, refetchI
 
 
   const fetchCraftRecipes = async (): Promise<CraftRecipesResponse> => {
+    const cacheKey = `craftRecipes_${chosenCraftSkill}_realm${playerInfo?.realm}`;
+    if (localStorage.getItem(cacheKey)) {
+      const cachedCraftRecipes = JSON.parse(localStorage.getItem(cacheKey) || "{}") ;
+      if (cachedCraftRecipes.expireTime <= Date.now()) {
+        localStorage.removeItem(cacheKey);
+      } else {
+        console.log("cache yes cachedCraftRecipes " + cacheKey, cachedCraftRecipes);
+        return cachedCraftRecipes;
+      }
+    }
     const response: any = await httpPost(`http://${CONFIG.SERVER_IP}:5000/craft/recipes`, {
       type: chosenCraftSkill,
       realm: playerInfo?.realm
     });
 
-    console.log("response", response);
+    console.log("cache no response " + cacheKey, response);
     if (!response.success) {
       return {
         recipes: [],
         ingredients: []
       }
     }
-    const data: CraftRecipesResponse = response.recipes;
 
+    const data: CraftRecipesResponse = response.recipes;
+    localStorage.setItem(cacheKey, JSON.stringify({
+      recipes: data.recipes,
+      ingredients: data.ingredients,
+      expireTime: Date.now() + 1200000
+    }));
     return data;
   }
   const key = `crafting_${chosenCraftSkill}_realm${playerInfo?.realm}_recipes`;
@@ -81,6 +96,7 @@ function Craft({ chosenCraftSkill, setChosenCraftSkill, inventoryItems, refetchI
 
   const appConfig = useClientStore((state) => state.config);
   console.log("appConfig", appConfig);
+  
   const { data: manualCraftCategories, refetch: refetchManualCraftCategories } = useQuery(
     ["manualCraftCategories"],
     async () => {
@@ -114,6 +130,7 @@ useEffect(() => {
 
   const getCraftSkill = () => {
     if (!chosenCraftSkill) return "";
+    console.log("getCraftSKill", playerInfo);
     //
     switch (chosenCraftSkill) {
       case eCraftingSkill.ArmorCrafting:
@@ -617,7 +634,7 @@ useEffect(() => {
                           <div style={{ background: getItemImageUrl2(item?.item?.model, 0.75) }} className="mr-1 rounded-lg cursor-pointer border border-transparent w-[24px] h-[24px]"></div>
 
                         </Tooltip>
-                        <div>{item.name.replace(" " + category.name, "")} ${getCraftItemClassName(item)}</div>
+                        <div>{item.name.replace(" " + category.name, "")}</div>
                         <div className='ml-auto'>{item.skill}</div>
                       </button>
                     ))}

@@ -112,9 +112,10 @@ export default function DetailedQuest({ quest, inventoryItems, refetchQuests, on
 
 
     if (!quest) {
-        return null;
+        return (<div>Quest not found</div>)
     }
 
+    const currentStep = quest?.steps?.find(step => step.id === quest?.currentStepId);
     return (
         <div className="bg-neutral-900 rounded-md w-full h-[620px] overflow-y-auto text-left">
             {showAbandonDialog && (<ConfirmDialog title="Abandon Quest" text="Are you sure you want to abandon this quest?" onCancel={() => setShowAbandonDialog(false)} onConfirm={onAbandonQuest} />)}
@@ -151,7 +152,7 @@ export default function DetailedQuest({ quest, inventoryItems, refetchQuests, on
                 {quest?.isLocked && (<div className='text-red-500'>{quest.playerRequirementText}</div>)}
                 {(!quest?.isLocked) && (
                     <div className="mt-4 border border-neutral-800 bg-black px-2 py-1">
-                        <div className=' mb-1 font-bold ysabeauBold'>OBJECTIVES:</div>
+                        <div className=' mb-1 font-bold ysabeauBold'>Current Objective:</div>
                         {/*<div className="mb-3 border-b border-neutral-700 border-opacity-80 pb-4">
                         <div className='flex justify-start items-center gap-2' >
                             <div>
@@ -160,21 +161,21 @@ export default function DetailedQuest({ quest, inventoryItems, refetchQuests, on
                         </div>
 
                     </div>*/}
-                        {quest?.steps!.map((step: QuestStep, index: number) => (
-                            <div key={step.id} className="mb-3 border-b border-neutral-700 border-opacity-80 pb-4">
-                                <div className={`flex justify-start items-center gap-2 ${step.id !== quest?.currentStepId && step.current < step.max ? 'opacity-20' : ''}`} key={index}>
-                                    <BoringCheckbox defaultValue={step.isComplete} onToggled={() => { }} />
+                        {currentStep && (
+                            <div className="mb-3 border-b border-neutral-700 border-opacity-80 pb-4">
+                                <div className={`flex justify-start items-center gap-2 ${currentStep?.id !== quest?.currentStepId && currentStep?.current < currentStep?.max ? 'opacity-20' : ''}`}>
+                                    <BoringCheckbox defaultValue={currentStep?.isComplete} onToggled={() => { }} />
                                     <div className="whitespace-nowrap">
 
-                                        <div className="mb-2 text-sm">{renderStepDescription(step)}</div>
+                                        <div className="mb-2 text-sm">{renderStepDescription(currentStep)}</div>
 
-                                        {(step.max > 1) && (
+                                        {(currentStep?.max > 1) && (
                                             <div className="flex justify-start items-center">
                                                 <div className="w-[200px] bg-black border border-neutral-800 h-[5px] relative">
-                                                    <div className="redbar h-[5px] absolute top-0 left-0" style={{ transition: "1s all", width: (200 * (step.current / step.max)) }}></div>
+                                                    <div className="redbar h-[5px] absolute top-0 left-0" style={{ transition: "1s all", width: (200 * (currentStep?.current / currentStep?.max)) }}></div>
                                                 </div>
                                                 <div className="ml-1 text-sm leading-none relative">
-                                                    <div className='absolute left-0 top-0 alignMiddle'>{step.current}/{step.max}</div>
+                                                    <div className='absolute left-0 top-0 alignMiddle'>{currentStep?.current}/{currentStep?.max}</div>
                                                 </div>
                                             </div>
                                         )}
@@ -182,7 +183,10 @@ export default function DetailedQuest({ quest, inventoryItems, refetchQuests, on
                                 </div>
 
                             </div>
-                        ))}
+                        )}
+                        {!currentStep && (
+                            <div>Quest Finished</div>
+                        )}
                     </div>
                 )}
                 {(!quest.isFinished) && (
