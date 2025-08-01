@@ -28,6 +28,9 @@ namespace DOL.GS
     /// </summary>
     public class DiscordGatewayService
     {
+        static DiscordGatewayService _instance = null;
+  
+
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(
             System.Reflection.MethodBase.GetCurrentMethod().DeclaringType
         );
@@ -81,8 +84,6 @@ namespace DOL.GS
                 _isInitialized = true;
                 log.Info("Discord Gateway service initialized successfully");
 
-                GameEventMgr.AddHandler(GamePlayerEvent.LevelUp, new DOLEventHandler(OnPlayerLevelUp));
-                GameEventMgr.AddHandler(GameLivingEvent.EnemyKilled, new DOLEventHandler(OnDragonKilled));
                 GameEventMgr.AddHandler(KeepEvent.KeepTaken, new DOLEventHandler(OnCapturedKeepsChanged));
             }
             catch (Exception ex)
@@ -91,27 +92,24 @@ namespace DOL.GS
             }
         }
 
-        /// <summary>
-        /// Handles player level up event
-        /// </summary>
-        private static async void OnPlayerLevelUp(DOLEvent e, object sender, EventArgs args)
+       
+        [OnPlayerAction(EPlayerAction.LevelUp)]
+        private static async void OnPlayerLevelUp(BTPlayer player, LevelUpEventArgs args)
         {
             try
             {
-                if (sender is GamePlayer player)
+                // Admin/GM-Check
+                if (player.Client?.Account?.PrivLevel > 1)
+                    return;
+
+                var levelUpArgs = new LevelUpEventArgs(player.Name, player.Level, player.Realm);
+                var service = new DiscordGatewayService();
+
+                if (player.Level % 5 == 0 || Util.Chance(30)) //spice it up
                 {
-                    // Admin/GM-Check
-                    if (player.Client?.Account?.PrivLevel > 1)
-                        return;
-
-                    var levelUpArgs = new LevelUpEventArgs(player.Name, player.Level, player.Realm);
-                    var service = new DiscordGatewayService();
-
-                    if (player.Level % 5 == 0)
-                    {
-                        await service.NotifyLevelUp(levelUpArgs);
-                    } 
-                }
+                    await DiscordGatewayService.NotifyLevelUp(levelUpArgs);
+                } 
+                
             }
             catch (Exception ex)
             {
@@ -122,7 +120,7 @@ namespace DOL.GS
         /// <summary>
         /// Notifies Discord about a player level up
         /// </summary>
-        public async Task NotifyLevelUp(LevelUpEventArgs e)
+        public static async Task NotifyLevelUp(LevelUpEventArgs e)
         {
             if (!_isInitialized || _client == null)
                 return;
@@ -167,38 +165,36 @@ namespace DOL.GS
             }
         }
 
-        private static async void OnDragonKilled(DOLEvent e, object sender, EventArgs args)
+        [OnPlayerAction(EPlayerAction.KillMob)]
+        private static async void OnDragonKilled(BTPlayer killer, EnemyKilledEventArgs args)
         {
             try 
             {
-                if (args is EnemyKilledEventArgs killArgs && killArgs.Target is GameEpicBoss dragon)
+                if (!(args.Target is GameEpicBoss dragon)) return;
+
+                if (dragon is AlbGolestandt || dragon is HibCuuldurach || dragon is MidGjalpinulva)
                 {
-                    if (dragon is AlbGolestandt || dragon is HibCuuldurach || dragon is MidGjalpinulva)
-                    {
-                        string dragonId = dragon.InternalID;
+                    string dragonId = dragon.InternalID;
                         
-                        bool isNewKill;
-                        lock (_lockObject)
-                        {
-                            isNewKill = _processedDragonKills.Add(dragonId);
-                        }
+                    bool isNewKill;
+                    lock (_lockObject)
+                    {
+                        isNewKill = _processedDragonKills.Add(dragonId);
+                    }
 
-                        if (isNewKill)
-                        {
-                            var service = new DiscordGatewayService();
-                            GamePlayer killer = sender as GamePlayer;
-                            
-                            // Admin/GM-Check
-                            if (killer?.Client?.Account?.PrivLevel > 1)
-                                return;
+                    if (isNewKill)
+                    {
+                        // Admin/GM-Check
+                        if (killer?.Client?.Account?.PrivLevel > 1)
+                            return;
 
-                            if (killer != null)
-                            {
-                                await service.NotifyDragonKill(dragon, killer);
-                            }
+                        if (killer != null)
+                        {
+                            await DiscordGatewayService.NotifyDragonKill(dragon, killer);
                         }
                     }
                 }
+                
             }
             catch (Exception ex)
             {
@@ -211,7 +207,7 @@ namespace DOL.GS
         /// </summary>
         /// <param name="dragon">The dragon that was killed</param>
         /// <param name="killer">The player who killed the dragon</param>
-        public async Task NotifyDragonKill(GameEpicBoss dragon, GamePlayer killer)
+        public static async Task NotifyDragonKill(GameEpicBoss dragon, GamePlayer killer)
         {
             if (!_isInitialized || _client == null)
                 return;
@@ -274,7 +270,7 @@ namespace DOL.GS
                     if (capturedArgs == null)
                         return;
 
-                    await service.NotifyCapturedKeep(capturedArgs, player);
+                    await DiscordGatewayService.NotifyCapturedKeep(capturedArgs, player);
 
                 }
                 else
@@ -291,7 +287,7 @@ namespace DOL.GS
         /// <summary>
         /// Notifies Discord about players captured a keep
         /// </summary>
-        public async Task NotifyCapturedKeep(KeepEventArgs e, GamePlayer player)
+        public static async Task NotifyCapturedKeep(KeepEventArgs e, GamePlayer player)
         {
             log.Info("NotifyCapturedKeep called");
             var timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
@@ -405,8 +401,6 @@ namespace DOL.GS
                 _isInitialized = false;
                 log.Info("Discord Gateway service shut down successfully");
 
-                GameEventMgr.RemoveHandler(GamePlayerEvent.LevelUp, new DOLEventHandler(OnPlayerLevelUp));
-                GameEventMgr.RemoveHandler(GameLivingEvent.EnemyKilled, new DOLEventHandler(OnDragonKilled));
                 GameEventMgr.RemoveHandler(KeepEvent.KeepTaken, new DOLEventHandler(OnCapturedKeepsChanged));
             }
             catch (Exception ex)

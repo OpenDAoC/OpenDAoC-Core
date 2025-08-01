@@ -17,6 +17,7 @@ using DOL.GS.ServerProperties;
 using DOL.GS.SkillHandler;
 using DOL.GS.Spells;
 using DOL.Language;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using static DOL.GS.AttackData;
 
 namespace DOL.GS
@@ -869,15 +870,14 @@ namespace DOL.GS
 					{
 						int requiredLevel = weapon.Template.LevelRequirement > 0 ? weapon.Template.LevelRequirement : Math.Min(50, weapon.Level);
 
-							if (requiredLevel > LevelToUse)
-							{
-								if (this is GamePlayer)
-								{
-									(this as GamePlayer).Out.SendMessage(LanguageMgr.GetTranslation((this as GamePlayer).Client.Account.Language, "GameLiving.StartWeaponMagicalEffect.NotPowerful"), eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
-								}
-								return;
-							}
+						if (requiredLevel > LevelToUse)
+						{
+							if (this is GamePlayer player)
+								player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.StartWeaponMagicalEffect.NotPowerful"), eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+
+							return;
 						}
+					}
 
 					ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(ad.Attacker, procSpell, spellLine);
 
@@ -885,7 +885,7 @@ namespace DOL.GS
 					{
 						bool rangeCheck = spellHandler.Spell.Target == eSpellTarget.ENEMY && spellHandler.Spell.Range > 0;
 
-						if (!rangeCheck || ad.Attacker.IsWithinRadius(ad.Target, spellHandler.CalculateSpellRange()))
+						if (!rangeCheck || ad.Attacker.IsWithinRadius(ad.Target, procSpell.CalculateEffectiveRange(ad.Attacker)))
 							spellHandler.StartSpell(ad.Target, weapon);
 					}
 				}
@@ -1467,6 +1467,8 @@ namespace DOL.GS
 		/// <param name="ad">information about the attack</param>
 		public virtual void OnAttackedByEnemy(AttackData ad)
 		{
+			HandleControlledPetCombatMessage(ad);
+
 			// Note that this function is called whenever an attack is received, regardless of whether that attack was successful.
 			// i.e. missed melee swings and resisted spells still trigger this.
 
@@ -1551,6 +1553,160 @@ namespace DOL.GS
 			}
 			else if (ad.IsSpellResisted && ad.Target is GameNPC npc)
 				npc.CancelReturnToSpawnPoint();
+
+			void HandleControlledPetCombatMessage(AttackData ad)
+			{
+				if (ad.AttackType is eAttackType.Spell)
+				{
+					if (ad.Damage > 0 && this is GameNPC npc && npc.Brain is IControlledBrain controlledBrain)
+					{
+						GamePlayer player = controlledBrain.GetPlayerOwner();
+
+						if (player != null)
+						{
+							string modMessage = string.Empty;
+
+							if (ad.Modifier > 0)
+								modMessage = $" (+{ad.Modifier})";
+							else if (ad.Modifier < 0)
+								modMessage = $" ({ad.Modifier})";
+
+							player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.HitsForDamage"), ad.Attacker.GetName(0, true), ad.Target.Name, ad.Damage, modMessage), eChatType.CT_Damaged, eChatLoc.CL_SystemWindow);
+
+							if (ad.CriticalDamage > 0)
+								player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.CriticallyHitsForDamage"), ad.Attacker.GetName(0, true), ad.Target.Name, ad.CriticalDamage), eChatType.CT_Damaged, eChatLoc.CL_SystemWindow);
+						}
+					}
+				}
+				else
+				{
+					if (ad.Attacker is GameNPC npc && npc.Brain is IControlledBrain brain)
+					{
+						GamePlayer player = brain.GetPlayerOwner();
+
+						if (player != null)
+						{
+							switch (ad.AttackResult)
+							{
+								case eAttackResult.HitStyle:
+								case eAttackResult.HitUnstyled:
+								{
+									string modMessage;
+
+									if (ad.Modifier > 0)
+										modMessage = $" (+{ad.Modifier})";
+									else if (ad.Modifier < 0)
+										modMessage = $" ({ad.Modifier})";
+									else
+										modMessage = string.Empty;
+
+									string attackTypeMsg;
+
+									if (ad.AttackType is eAttackType.Ranged)
+										attackTypeMsg = "shoots";
+									else
+										attackTypeMsg = "attacks";
+
+									if (ad.AttackResult is eAttackResult.HitStyle)
+									{
+										string damageAmount = $" (+{ad.StyleDamage}, GR: {ad.Style.GrowthRate})";
+										string message = LanguageMgr.GetTranslation(player.Client.Account.Language, "StyleProcessor.ExecuteStyle.PerformPerfectly", ad.Style.Name, damageAmount);
+										player.Out.SendMessage(message, eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
+									}
+
+									player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.YourHits"),
+										ad.Attacker.Name, attackTypeMsg, ad.Target.GetName(0, false), ad.Damage, modMessage),
+										eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
+
+									if (ad.CriticalDamage > 0)
+									{
+										player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.YourCriticallyHits"),
+											ad.Attacker.Name, ad.Target.GetName(0, false), ad.CriticalDamage) + $" ({ad.CriticalChance}%)",
+											eChatType.CT_YouHit,eChatLoc.CL_SystemWindow);
+									}
+
+									break;
+								}
+								case eAttackResult.Missed:
+								{
+									if (!string.IsNullOrEmpty(ad.BroadcastMessage))
+										player.Out.SendMessage($"{ad.BroadcastMessage} ({ad.MissChance:0.##}%)", eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
+
+									break;
+								}
+								default:
+								{
+									if (!string.IsNullOrEmpty(ad.BroadcastMessage))
+										player.Out.SendMessage(ad.BroadcastMessage, eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
+
+									break;
+								}
+							}
+						}
+					}
+
+					if (ad.Target is GameNPC npcTarget && npcTarget.Brain is IControlledBrain targetBrain)
+					{
+						GamePlayer player = targetBrain.GetPlayerOwner();
+
+						if (player != null)
+						{
+							switch (ad.AttackResult)
+							{
+								case eAttackResult.Blocked:
+								{
+									player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.Blocked"), ad.Attacker.GetName(0, true), ad.Target.Name), eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
+									break;
+								}
+								case eAttackResult.Parried:
+								{
+									player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.Parried"), ad.Attacker.GetName(0, true), ad.Target.Name), eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
+									break;
+								}
+								case eAttackResult.Evaded:
+								{
+									player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.Evaded"), ad.Attacker.GetName(0, true), ad.Target.Name), eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
+									break;
+								}
+								case eAttackResult.Fumbled:
+								{
+									player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.Fumbled"), ad.Attacker.GetName(0, true)), eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
+									break;
+								}
+								case eAttackResult.Missed:
+								{
+									if (ad.AttackType is eAttackType.Spell)
+										break;
+
+									player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.Misses"), ad.Attacker.GetName(0, true), ad.Target.Name), eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
+									break;
+								}
+								case eAttackResult.HitStyle:
+								case eAttackResult.HitUnstyled:
+								{
+									string modMessage;
+
+									if (ad.Modifier > 0)
+										modMessage = $" (+{ad.Modifier})";
+									else if (ad.Modifier < 0)
+										modMessage = $" ({ad.Modifier})";
+									else
+										modMessage = string.Empty;
+
+									player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.HitsForDamage"), ad.Attacker.GetName(0, true), ad.Target.Name, ad.Damage, modMessage), eChatType.CT_Damaged, eChatLoc.CL_SystemWindow);
+
+									if (ad.CriticalDamage > 0)
+										player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.CriticallyHitsForDamage"), ad.Attacker.GetName(0, true), ad.Target.Name, ad.CriticalDamage), eChatType.CT_Damaged, eChatLoc.CL_SystemWindow);
+
+									break;
+								}
+								default:
+									break;
+							}
+						}
+					}
+				}
+			}
 		}
 
 		/// <summary>
@@ -1713,12 +1869,15 @@ namespace DOL.GS
 		{
 			lock (XpGainersLock)
 			{
-				if (m_xpGainers.TryGetValue(xpGainer, out double value))
-					m_xpGainers[xpGainer] = value + damageAmount;
-				else
-					m_xpGainers[xpGainer] = damageAmount;
+				m_xpGainers[xpGainer] = m_xpGainers.TryGetValue(xpGainer, out double value) ? value + damageAmount : damageAmount;
 			}
 		}
+
+		// Temporary locks to help a little with the race condition mess around health, endurance, and power.
+		// This is mainly helpful for concurrent heals / regen ticks. Attacks don't do damage via `ChangeHealth`.
+		private Lock _changeHealthLock = new();
+		private Lock _changeManaLock = new();
+		private Lock _changeEnduranceLock = new();
 
 		/// <summary>
 		/// Changes the health
@@ -1729,26 +1888,33 @@ namespace DOL.GS
 		/// <returns>the amount really changed</returns>
 		public virtual int ChangeHealth(GameObject changeSource, eHealthChangeType healthChangeType, int changeAmount)
 		{
-			int oldHealth = Health;
-			Health += changeAmount;
-			int healthChanged = Health - oldHealth;
-
-			//Notify our enemies that we were healed by other means than
-			//natural regeneration, this allows for aggro on healers!
-			if (healthChanged > 0 && healthChangeType != eHealthChangeType.Regenerate)
+			lock (_changeHealthLock)
 			{
-				EnemyHealedEventArgs args = new(this, changeSource, healthChangeType, healthChanged);
+				int oldHealth = Health;
 
-				foreach (GameLiving attacker in attackComponent.AttackerTracker.Attackers)
+				if (oldHealth <= 0)
+					return 0;
+
+				Health += changeAmount;
+				int healthChanged = Health - oldHealth;
+
+				//Notify our enemies that we were healed by other means than
+				//natural regeneration, this allows for aggro on healers!
+				if (healthChanged > 0 && healthChangeType != eHealthChangeType.Regenerate)
 				{
-					if (attacker is not GameLiving attackerLiving)
-						continue;
+					EnemyHealedEventArgs args = new(this, changeSource, healthChangeType, healthChanged);
 
-					attackerLiving.Notify(GameLivingEvent.EnemyHealed, attacker, args);
+					foreach (GameLiving attacker in attackComponent.AttackerTracker.Attackers)
+					{
+						if (attacker is not GameLiving attackerLiving)
+							continue;
+
+						attackerLiving.Notify(GameLivingEvent.EnemyHealed, attacker, args);
+					}
 				}
-			}
 
-			return healthChanged;
+				return healthChanged;
+			}
 		}
 
 		/// <summary>
@@ -1760,9 +1926,12 @@ namespace DOL.GS
 		/// <returns>the amount really changed</returns>
 		public virtual int ChangeMana(GameObject changeSource, eManaChangeType manaChangeType, int changeAmount)
 		{
-			int oldMana = Mana;
-			Mana += changeAmount;
-			return Mana - oldMana;
+			lock (_changeManaLock)
+			{
+				int oldMana = Mana;
+				Mana += changeAmount;
+				return Mana - oldMana;
+			}
 		}
 
 		/// <summary>
@@ -1774,9 +1943,12 @@ namespace DOL.GS
 		/// <returns>the amount really changed</returns>
 		public virtual int ChangeEndurance(GameObject changeSource, eEnduranceChangeType enduranceChangeType, int changeAmount)
 		{
-			int oldEndurance = Endurance;
-			Endurance += changeAmount;
-			return Endurance - oldEndurance;
+			lock (_changeEnduranceLock)
+			{
+				int oldEndurance = Endurance;
+				Endurance += changeAmount;
+				return Endurance - oldEndurance;
+			}
 		}
 
 		/// <summary>

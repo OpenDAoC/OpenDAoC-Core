@@ -209,7 +209,7 @@ namespace DOL.GS.PacketHandler
                 if (log.IsWarnEnabled)
                 {
                     if (stopTick - startTick > Diagnostics.LongTickThreshold)
-                        log.Warn($"Long {nameof(PacketProcessor)}.{nameof(ProcessInboundPacket)} (code: 0x{packet.Code:X}) for {_client.Player?.Name}({_client.Player?.ObjectID}) Time: {stopTick - startTick}ms");
+                        log.Warn($"Long {nameof(PacketProcessor)}.{nameof(ProcessInboundPacket)} ({(eClientPackets) packet.Code}) for {_client.Player?.Name}({_client.Player?.ObjectID}) Time: {stopTick - startTick}ms");
                 }
             }
             catch (Exception e)
@@ -238,7 +238,7 @@ namespace DOL.GS.PacketHandler
             catch (Exception e)
             {
                 if (log.IsErrorEnabled)
-                    log.Error($"{nameof(QueuePacket)} failed when adding to ({nameof(_tcpPacketQueue)}. Skipping this packet.", e);
+                    log.Error($"{nameof(QueuePacket)} failed when adding to {nameof(_tcpPacketQueue)}. Skipping this packet.", e);
             }
         }
 
@@ -268,7 +268,7 @@ namespace DOL.GS.PacketHandler
                 catch (Exception e)
                 {
                     if (log.IsErrorEnabled)
-                        log.Error($"{nameof(QueuePacket)} failed when adding to ({nameof(_udpPacketQueue)}. Skipping this packet.", e);
+                        log.Error($"{nameof(QueuePacket)} failed when adding to {nameof(_udpPacketQueue)}. Skipping this packet.", e);
                 }
             }
             else
@@ -280,7 +280,7 @@ namespace DOL.GS.PacketHandler
                 catch (Exception e)
                 {
                     if (log.IsErrorEnabled)
-                        log.Error($"{nameof(QueuePacket)} failed when adding to ({nameof(_udpToTcpPacketQueue)}. Skipping this packet.", e);
+                        log.Error($"{nameof(QueuePacket)} failed when adding to {nameof(_udpToTcpPacketQueue)}. Skipping this packet.", e);
                 }
             }
         }
@@ -294,7 +294,7 @@ namespace DOL.GS.PacketHandler
             catch (Exception e)
             {
                 if (log.IsErrorEnabled)
-                    log.Error($"{nameof(SendPendingPackets)} failed when draining ({nameof(_tcpPacketQueue)}. Skipping this tick.", e);
+                    log.Error($"{nameof(SendPendingPackets)} failed when draining {nameof(_tcpPacketQueue)}. Skipping this tick.", e);
             }
 
             try
@@ -304,7 +304,7 @@ namespace DOL.GS.PacketHandler
             catch (Exception e)
             {
                 if (log.IsErrorEnabled)
-                    log.Error($"{nameof(SendPendingPackets)} failed when draining ({nameof(_udpToTcpPacketQueue)}. Skipping this tick.", e);
+                    log.Error($"{nameof(SendPendingPackets)} failed when draining {nameof(_udpToTcpPacketQueue)}. Skipping this tick.", e);
             }
 
             SendTcp();
@@ -316,7 +316,7 @@ namespace DOL.GS.PacketHandler
             catch (Exception e)
             {
                 if (log.IsErrorEnabled)
-                    log.Error($"{nameof(SendPendingPackets)} failed when draining ({nameof(_udpPacketQueue)}. Skipping this tick.", e);
+                    log.Error($"{nameof(SendPendingPackets)} failed when draining {nameof(_udpPacketQueue)}. Skipping this tick.", e);
             }
 
             SendUdp();

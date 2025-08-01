@@ -36,7 +36,7 @@ using WebSocketSharp.Server;
 namespace DOL.GS.Commands
 {
     [Cmd(
-        "&test",
+        "&testdebug",
         ePrivLevel.Player,
         "test.",
         "test"

@@ -16,10 +16,12 @@ using NLog.Targets;
 using OpenTelemetry.Resources;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Diagnostics.Tracing;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using System.Xml.Linq;
 
 namespace DOL.GS
 {
@@ -411,11 +413,17 @@ namespace DOL.GS
                 );
                 return false;
             }
-            log.Info($"TryTrigger - {DBTrigger.ObjectId}");
+//log.Info($"TryTrigger - {DBTrigger.ObjectId}");
 
             if (!LoadedPredicate)
             {
+                Stopwatch watch = Stopwatch.StartNew();
                 LoadPredicate();
+                watch.Stop();
+                if (watch.ElapsedMilliseconds > 20)
+                {
+                    log.Info($"[Performance] TryTrigger, LoadPredicate took a long time ({watch.ElapsedMilliseconds}ms) for {DBTrigger.ObjectId}");
+                }
             }
             bool playerPredicateValid =
                 PlayerPredicate == null || PlayerPredicate(player);
@@ -454,7 +462,6 @@ namespace DOL.GS
                     }
                 }
 
-                Console.WriteLine($"-----TryTrigger 3");
                 /*
                 if (PlayerAction == EPlayerAction.GiveItemToNPCAutoDestroy)
                 {
@@ -861,7 +868,6 @@ namespace DOL.GS
 
                                 // Call the Handle method on the handler
                                 handler.Handle(player, this, eventArgs, triggerResult.DBTriggerResult.Data2);
-                                log.Info($"[Trigger] {DBTrigger.ObjectId} successfully executed TriggerResultHandler {classType}");
                             }
                             catch (Exception e)
                             {

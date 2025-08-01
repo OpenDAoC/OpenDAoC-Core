@@ -593,13 +593,13 @@ namespace DOL.GS.Quests
         {
             if ((EQuestType)m_questType == EQuestType.DynamicTimed && m_endTime.Year == 1)
             {
-                m_endTime = DateTime.UtcNow.AddHours(1);
+                m_endTime = DateTime.UtcNow.AddHours(8);
                 if (m_dataQuest != null)
                 {
                     m_dataQuest.EndTime = m_endTime;
                     m_dataQuest.AllowAdd = true;
                     GameServer.Database.SaveObject(m_dataQuest);
-                    GameServer.Database.ExecuteNonQuery($"update rewardquest set EndTime = DATE_ADD(NOW(), INTERVAL 1 HOUR) where ID = {m_questID}");
+                    GameServer.Database.ExecuteNonQuery($"update rewardquest set EndTime = DATE_ADD(NOW(), INTERVAL 8 HOUR) where ID = {m_questID}");
                 }
             }
             base.OnQuestAssigned(player);
@@ -626,6 +626,7 @@ namespace DOL.GS.Quests
                 goal.MapMarkers = new List<BTUIMapMarker>();
                 foreach (Trigger trigger in goal.Triggers)
                 {
+                    if (string.IsNullOrEmpty(trigger.DBTrigger?.Target)) continue; //A lot of triggers will probably have an empty trigger, this might cause no markers for some quests
                     if (trigger.DBTrigger.Type == EPlayerAction.KillMob.GetStringValue()
                         || trigger.DBTrigger.Type == EPlayerAction.LootItem.GetStringValue())
                     {
@@ -643,7 +644,7 @@ namespace DOL.GS.Quests
                             else
                             {
                                 Console.WriteLine($"{trigger.DBTrigger.Target} has {npcs.ToList().Count} npcs");
-                                List<BTUIMapMarker> npcMarkers = npcs.Select(npc => new BTUIMapMarker()
+                                List<BTUIMapMarker> npcMarkers = npcs.Where(a => a.CurrentZone != null).Select(npc => new BTUIMapMarker()
                                 {
                                     id = $"quest_step_goal_{goal.ID}",
                                     name = $"{goal.Description}",

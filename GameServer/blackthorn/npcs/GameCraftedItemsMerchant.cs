@@ -149,18 +149,16 @@ namespace Blackthorn.GS
                         
 
                         row.DbMerchantItem.StockCount = newStock;
+                        row.DbMerchantItem.Dirty = true;
+                        GameServer.Database.SaveObject(row.DbMerchantItem);
 
+                        /*
                         var merchantItem = DOLDB<DbMerchantItem>.SelectObject(
                                     DB.Column("ItemListID").IsEqualTo(ItemsListID)
                                     .And(DB.Column("PageNumber").IsEqualTo(page))
                                     .And(DB.Column("SlotPosition").IsEqualTo(slot))
-                                    .And(DB.Column("ItemTemplateID").IsEqualTo(itemTemplateId)));
+                                    .And(DB.Column("ItemTemplateID").IsEqualTo(itemTemplateId)));*/
 
-                        if (merchantItem != null)
-                        {
-                            merchantItem.StockCount = newStock;
-                            GameServer.Database.SaveObject(merchantItem);
-                        }
 
                         return true;
                     }

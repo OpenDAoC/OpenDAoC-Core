@@ -2716,7 +2716,7 @@ namespace DOL.GS
                 base.Health = value;
 
                 if (DBCharacter != null)
-                    DBCharacter.Health = base.Health;
+                    DBCharacter.Health = base.Health; // Base clamps between 0 and max value.
 
                 if (oldPercent != HealthPercent)
                 {
@@ -2798,7 +2798,7 @@ namespace DOL.GS
                 base.Mana = value;
 
                 if (DBCharacter != null)
-                    DBCharacter.Mana = value;
+                    DBCharacter.Mana = base.Mana; // Base clamps between 0 and max value.
 
                 if (oldPercent != ManaPercent)
                 {
@@ -2819,7 +2819,7 @@ namespace DOL.GS
                 base.Endurance = value;
 
                 if (DBCharacter != null)
-                    DBCharacter.Endurance = value;
+                    DBCharacter.Endurance = base.Endurance; // Base clamps between 0 and max value.
 
                 if (oldPercent != EndurancePercent)
                 {
@@ -4951,16 +4951,6 @@ namespace DOL.GS
             {
                 expTotal -= baseXp;
 
-                if (Properties.ENABLE_ZONE_BONUSES)
-                {
-                    long zoneBonus = baseXp * ZoneBonus.GetXPBonus(this) / 100;
-                    if (zoneBonus > 0)
-                    {
-                        zoneBonus = (long) (zoneBonus * Properties.XP_RATE);
-                        Out.SendMessage(ZoneBonus.GetBonusMessage(this, (int) zoneBonus, ZoneBonusType.Xp), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                        GainExperience(new(null, zoneBonus, 0, 0, 0, 0, 0, false, false, eXPSource.Other), false);
-                    }
-                }
 
                 if (CurrentRegion.IsRvR || CurrentZone.IsRvR)
                     baseXp = (long) (baseXp * Properties.RvR_XP_RATE);
@@ -4972,6 +4962,15 @@ namespace DOL.GS
                     baseXp += baseXp * xpBonus / 100;
 
                 expTotal += baseXp;
+                if (Properties.ENABLE_ZONE_BONUSES)
+                {
+                    long zoneBonus = baseXp * ZoneBonus.GetXPBonus(this) / 100;
+                    if (zoneBonus > 0)
+                    {
+                        Out.SendMessage(ZoneBonus.GetBonusMessage(this, (int)zoneBonus, ZoneBonusType.Xp), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                        GainExperience(new(null, zoneBonus, 0, 0, 0, 0, 0, false, false, eXPSource.Other), false);
+                    }
+                }
             }
 
             if (expTotal > 0)
@@ -6070,9 +6069,9 @@ namespace DOL.GS
                 if (eaf > eafcap)
                     eaf = eafcap;
                 eaf += (int)Math.Min(LevelToUse * 1.875, SpecBuffBonusCategory[eProperty.ArmorFactor])
-                       - DebuffCategory[(int)eProperty.ArmorFactor]
-                       + OtherBonus[(int)eProperty.ArmorFactor]
-                       + Math.Min(Level, ItemBonus[(int)eProperty.ArmorFactor]);
+                       - DebuffCategory[eProperty.ArmorFactor]
+                       + OtherBonus[eProperty.ArmorFactor]
+                       + Math.Min(Level, ItemBonus[eProperty.ArmorFactor]);
 
                 eaf = (int)(eaf * BuffBonusMultCategory1.Get((int)eProperty.ArmorFactor));
 
@@ -6413,6 +6412,16 @@ namespace DOL.GS
                 }
             );
             client.SendToDiscord(discordMessage);
+        }
+
+        public override void AddXPGainer(GameLiving xpGainer, double damageAmount)
+        {
+            // In case a player is attacked by a player of the same realm (e.g. in a duel, due to a confusion spell, a bug, etc.).
+            // This also means the amount of damage dealt by the xp gainer won't be taken into account when awarding XP, RPs, BPs.
+            if (xpGainer.Realm == Realm)
+                return;
+
+            base.AddXPGainer(xpGainer, damageAmount);
         }
 
         /// <summary>
@@ -6872,6 +6881,12 @@ namespace DOL.GS
             m_nextSpellTarget = null;
         }
 
+        public override bool CastSpell(Spell spell, SpellLine line, ISpellCastingAbilityHandler spellCastingAbilityHandler = null)
+        {
+            // Don't pass the current target to the casting component. It's supposed to be the one at cast time, not the one at queue time.
+            return castingComponent.RequestStartCastSpell(spell, line, spellCastingAbilityHandler);
+        }
+
         public override bool CastSpell(ISpellCastingAbilityHandler ab)
         {
             bool casted = false;
@@ -6950,6 +6965,8 @@ namespace DOL.GS
         #region Vault/Money/Items/Trading/UseSlot/ApplyPoison
 
         private IGameInventoryObject m_activeInventoryObject;
+
+        public AccountVault AccountVault { get; private set; }
 
         /// <summary>
         /// The currently active InventoryObject
@@ -10693,7 +10710,7 @@ namespace DOL.GS
             }
             else
             {
-                gameItem = new WorldInventoryItem(item);
+                gameItem = new PlayerDiscardedWorldInventoryItem(item);
 
                 Point2D itemloc = this.GetPointFromHeading(this.Heading, 30);
                 gameItem.X = itemloc.X;
@@ -15085,6 +15102,7 @@ namespace DOL.GS
             m_lastUniqueLocations = new GameLocation[4];
 
             CreateInventory();
+            AccountVault = new(this, 0, AccountVaultKeeper.GetDummyVaultItem(this));
 
             m_characterClass = new DefaultCharacterClass();
             m_groupIndex = 0xFF;

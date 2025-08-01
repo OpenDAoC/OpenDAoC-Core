@@ -481,8 +481,7 @@ namespace DOL.GS
             player.Notify(GamePlayerEvent.SalvageItem, player, new SalvageEventArgs(itemToSalvage));
 			player.OnDoAction(EPlayerAction.SalvageItem, new SalvageEventArgs(itemToSalvage));
 
-            player.WebSocket.SendUpdateInventory();
-
+            
             if (itemList == null) return 0;
 			player.CraftTimer?.Stop();
 			player.CraftTimer = null;

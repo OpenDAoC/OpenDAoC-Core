@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using DOL.AI.Brain;
 using DOL.GS.PacketHandler;
+using DOL.GS.Quests;
 using DOL.GS.Scripts;
 using DOL.Language;
 
@@ -60,10 +61,20 @@ namespace DOL.GS
                     hasTrainers = m_NearCache.Where(A => A is GameTrainer).ToList().Count > 0;
                 }
                 string msg = $"Hello {player.Name}";
+                bool hasTask = KillTask.CheckAvailability(player, this) && KillTask.GetRandomMob(player) != null;
+                if (hasTask)
+                {
+                    msg += ". I have a [task] for you.\n\n";
+                    SendReply(player, msg);
+                }
 
-                if (hasCraftMasters || hasTrainers)
+                if ((hasCraftMasters || hasTrainers) && !hasTask)
                 {
                     msg += ", what are you interested in finding?\n";
+                }
+                if ((hasCraftMasters || hasTrainers) && hasTask)
+                {
+                    msg += "Or perhaps you're interested in finding someone?\n";
                 }
                 if (hasCraftMasters)
                 {
@@ -134,7 +145,7 @@ namespace DOL.GS
             if (!(source is GamePlayer)) return false;
             BTPlayer player = (BTPlayer)source;
             TurnTo(player.X, player.Y, 10000);
-            ClearChat(player);
+            //ClearChat(player);
             if (m_NearCache == null) return true;
 
             if (str == "Class Trainers")

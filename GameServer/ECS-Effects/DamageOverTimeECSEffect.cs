@@ -5,12 +5,16 @@ namespace DOL.GS
 {
     public class DamageOverTimeECSGameEffect : ECSGameSpellEffect
     {
-        public DamageOverTimeECSGameEffect(in ECSGameEffectInitParams initParams) : base(initParams)
-        {
-            NextTick = GameLoop.GameLoopTime;
-        }
+        public DamageOverTimeECSGameEffect(in ECSGameEffectInitParams initParams) : base(initParams) { }
 
-        public override void OnStartEffect() { }
+        public override void OnStartEffect()
+        {
+            // Tick on application.
+            // This allows two poisons to do damage when being applied during the same server tick.
+            // Otherwise, only one will call `OnEffectPulse`.
+            OnEffectPulse();
+            NextTick += PulseFreq;
+        }
 
         public override void OnStopEffect()
         {

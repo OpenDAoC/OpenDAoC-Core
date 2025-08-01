@@ -1,7 +1,7 @@
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
@@ -20,6 +20,7 @@ namespace DOL.GS
         private const int NO_QUEUE_INPUT_BUFFER = 250; // 250ms is roughly equivalent to the delay between inputs imposed by the client.
 
         private Queue<StartSkillRequest> _startSkillRequests = new(); // This isn't the actual spell queue. Also contains abilities.
+        private Lock _startSkillRequestsLock = new();
 
         public GameLiving Owner { get; }
         public SpellHandler SpellHandler { get; protected set; }
@@ -59,7 +60,9 @@ namespace DOL.GS
             }
 
             SpellHandler?.Tick();
-            ProcessStartSkillRequests();
+
+            while (_startSkillRequests.TryDequeue(out StartSkillRequest startSkillRequest))
+                startSkillRequest.StartSkill();
 
             if (SpellHandler == null && QueuedSpellHandler == null && _startSkillRequests.Count == 0)
                 ServiceObjectStore.Remove(this);
@@ -160,7 +163,11 @@ namespace DOL.GS
                 }
             }
 
-            _startSkillRequests.Enqueue(startCastSpellRequest);
+            lock (_startSkillRequestsLock)
+            {
+                _startSkillRequests.Enqueue(startCastSpellRequest);
+            }
+
             return true;
         }
 
@@ -184,14 +191,20 @@ namespace DOL.GS
         public virtual void RequestStartUseAbility(Ability ability)
         {
             // Always allowed. The handler will check if the ability can be used or not.
-            _startSkillRequests.Enqueue(new StartUseAbilityRequest(this, ability));
+            StartUseAbilityRequest startUseAbilityRequest = new(this, ability);
+
+            lock (_startSkillRequestsLock)
+            {
+                _startSkillRequests.Enqueue(startUseAbilityRequest);
+            }
+
             ServiceObjectStore.Add(this);
         }
 
-        protected virtual void ProcessStartSkillRequests()
+        public int CalculateSpellRange(Spell spell)
         {
-            while (_startSkillRequests.TryDequeue(out StartSkillRequest startSkillRequest))
-                startSkillRequest.StartSkill();
+            const int minRange = 32;
+            return spell == null ? minRange : Math.Max(minRange, (int) (spell.Range * Owner.GetModified(eProperty.SpellRange) * 0.01));
         }
 
         public void InterruptCasting(bool moving)

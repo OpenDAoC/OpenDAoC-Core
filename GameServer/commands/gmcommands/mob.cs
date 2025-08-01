@@ -287,11 +287,46 @@ namespace DOL.GS.Commands
 
 			foreach (Assembly script in ScriptMgr.GameServerScripts)
 			{
+				List<string> matches = new List<string>();
+				foreach (var scriptType in script.GetTypes())
+				{
+					if (string.IsNullOrEmpty(scriptType.FullName)) continue;
+					if (scriptType.FullName.ToLower().Contains(theType.ToLower())) {
+
+						bool valid = scriptType.BaseType == typeof(GameNPC) || scriptType.BaseType?.BaseType == typeof(GameNPC);
+						if (!valid) continue;
+
+						matches.Add(scriptType.FullName);
+
+
+                    }
+				}
+				if (matches.Count == 1)
+				{
+					theType = matches.FirstOrDefault();
+					client.Player.Out.SendMessage($"Matched to {theType}, creating that instead", eChatType.CT_System, eChatLoc.CL_ChatWindow);
+				} else
+				{
+					foreach (var match in matches)
+					{
+                        client.Player.Out.SendMessage($"Found potential classType match {match}", eChatType.CT_System, eChatLoc.CL_ChatWindow);
+                    }
+				}
+			}
+			foreach (Assembly script in ScriptMgr.GameServerScripts)
+			{
 				try
 				{
 					client.Out.SendDebugMessage(script.FullName);
 					mob = (GameNPC)script.CreateInstance(theType, false);
 
+					foreach (var test in script.GetTypes())
+					{
+						if (test.FullName.Contains("Trainer"))
+						{
+							//Console.WriteLine($"Found {test.FullName}");
+						}
+					}
 					if (mob != null)
 						break;
 				}
@@ -1491,7 +1526,7 @@ namespace DOL.GS.Commands
 			{
 				level = Convert.ToByte(args[2]);
 				targetMob.Level = level;
-				targetMob.AutoSetStats();
+				targetMob.SetStats();
 				targetMob.SaveIntoDatabase();
 				client.Out.SendMessage("Mob level changed to: " + targetMob.Level + " and stats adjusted", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			}
@@ -1506,7 +1541,7 @@ namespace DOL.GS.Commands
 
 			try
 			{
-				targetMob.AutoSetStats();
+				targetMob.SetStats();
 				targetMob.SaveIntoDatabase();
 				client.Out.SendMessage("Mob stats adjusted to level " + targetMob.Level, eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			}

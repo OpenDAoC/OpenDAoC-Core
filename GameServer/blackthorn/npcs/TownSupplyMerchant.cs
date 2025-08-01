@@ -12,6 +12,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Collections.Specialized;
+using System.Diagnostics;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -134,8 +135,11 @@ namespace Blackthorn.GS
 
                 eRealm realm = this.CurrentRegionID switch
                 {
+                    10 => eRealm.Albion, //camelot
                     239 => eRealm.Albion,
+                    101 => eRealm.Midgard, //jord
                     240 => eRealm.Midgard,
+                    201 => eRealm.Hibernia, //tnn
                     241 => eRealm.Hibernia,
                     _ => eRealm.None
                 };
@@ -713,87 +717,91 @@ namespace Blackthorn.GS
                         eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
                     return;
                 }
-
-                // Get filter state
-                bool wearableOnly = _playerFilterStates.ContainsKey(player.Name) ? _playerFilterStates[player.Name] : true;
-
-                // Build new MerchantTradeItems for this player
-                StockTrackingMerchantTradeItems tempTradeItems = new StockTrackingMerchantTradeItems($"temp_{player.Name}_{DateTime.Now.Ticks}");
-                tempTradeItems.ParentList = StockTradeItems;
-                // Get all items from the stock trade items
-                var allMerchantData = StockTradeItems.GetAllMerchantData();
-                int tempSlot = 0;
-                // Add items to the temporary trade items list
-                foreach (var merchantItemGrp in allMerchantData.OrderBy(a => a.DbItemTemplate.Object_Type).ThenBy(a => a.DbItemTemplate.Level).ThenBy(a => a.DbItemTemplate.Item_Type).GroupBy(a => new { page =  a.DbMerchantItem.PageNumber, slot = a.DbMerchantItem.SlotPosition}))
+                string cacheKey = $"dynamic_merchant_items_{InternalID}";
+                StockTrackingMerchantTradeItems tempTradeItems = player.TempProperties.GetProperty<StockTrackingMerchantTradeItems>(cacheKey);
+                if (tempTradeItems == null)
                 {
-                    MerchantRow merchantItem = merchantItemGrp.FirstOrDefault(a => a.DbMerchantItem.StockCount > 0);
-                    if (merchantItem == null)
+
+                    // Build new MerchantTradeItems for this player
+                    tempTradeItems = new StockTrackingMerchantTradeItems($"temp_{player.Name}_{DateTime.Now.Ticks}");
+                    tempTradeItems.ParentList = StockTradeItems;
+                    // Get all items from the stock trade items
+                    var allMerchantData = StockTradeItems.GetAllMerchantData();
+                    int tempSlot = 0;
+                    // Add items to the temporary trade items list
+                    foreach (var merchantItemGrp in allMerchantData.OrderBy(a => a.DbItemTemplate.Object_Type).ThenBy(a => a.DbItemTemplate.Level).ThenBy(a => a.DbItemTemplate.Item_Type).GroupBy(a => new { page = a.DbMerchantItem.PageNumber, slot = a.DbMerchantItem.SlotPosition }))
                     {
-                        merchantItem = merchantItemGrp.FirstOrDefault();
-                    }
-                    bool isItemValid = false;
-                    
-                    // Check if item is in stock
-                    if (!StockTradeItems.IsInStock(merchantItem.DbItemTemplate.Name))
-                    {
-                        //continue; // Skip out of stock items
+                        MerchantRow merchantItem = merchantItemGrp.FirstOrDefault(a => a.DbMerchantItem.StockCount > 0);
+                        if (merchantItem == null)
+                        {
+                            merchantItem = merchantItemGrp.FirstOrDefault();
+                        }
+                        bool isItemValid = false;
+
+                        // Check if item is in stock
+                        if (!StockTradeItems.IsInStock(merchantItem.DbItemTemplate.Name))
+                        {
+                            //continue; // Skip out of stock items
+                        }
+
+                        // Apply custom filters for armor and weapon types
+                        DbItemTemplate item = merchantItem.DbItemTemplate;
+                        if (GlobalConstants.IsArmor(item.Object_Type))
+                        {
+                            eObjectType playerArmorType = LootGeneratorUniqueItem.GetArmorType(player.Realm, (eCharacterClass)player.CharacterClass.ID, player.Level);
+                            if (playerArmorType != (eObjectType)item.Object_Type)
+                            {
+                                continue;
+                            }
+                        }
+                        else if (GlobalConstants.IsWeapon(item.Object_Type))
+                        {
+                            List<eObjectType> weaponTypes = new();
+                            switch (player.Realm)
+                            {
+                                case eRealm.Albion:
+                                    weaponTypes = GeneratedUniqueItem.GetAlbionWeaponTypes((eCharacterClass)player.CharacterClass.ID);
+                                    break;
+                                case eRealm.Midgard:
+                                    weaponTypes = GeneratedUniqueItem.GetMidgardWeaponTypes((eCharacterClass)player.CharacterClass.ID);
+                                    break;
+                                case eRealm.Hibernia:
+                                    weaponTypes = GeneratedUniqueItem.GetHiberniaWeaponTypes((eCharacterClass)player.CharacterClass.ID);
+                                    break;
+                            }
+                            if (!weaponTypes.Contains((eObjectType)item.Object_Type))
+                            {
+                                continue;
+                            }
+                        }
+
+                        // Apply wearable filter if needed
+                        if (!GameServer.ServerRules.CheckAbilityToUseItem(player, merchantItem.DbItemTemplate))
+                        {
+                            continue; // Skip items the player can't wear
+                        }
+
+                        // Calculate page and slot from tempSlot position
+                        int page = tempSlot / MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS;
+                        int slot = tempSlot % MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS;
+
+
+                        // Add to temporary trade items
+                        tempTradeItems.AddTradeItem(new MerchantRow()
+                        {
+                            DbItemTemplate = merchantItem.DbItemTemplate,
+                            DbMerchantItem = new DbMerchantItem()
+                            {
+                                PageNumber = page,
+                                SlotPosition = slot,
+                                StockCount = merchantItem.DbMerchantItem.StockCount,
+                                AllowAdd = false
+                            }
+                        });
+                        tempSlot++;
                     }
 
-                    // Apply custom filters for armor and weapon types
-                    DbItemTemplate item = merchantItem.DbItemTemplate;
-                    if (GlobalConstants.IsArmor(item.Object_Type))
-                    {
-                        eObjectType playerArmorType = LootGeneratorUniqueItem.GetArmorType(player.Realm, (eCharacterClass)player.CharacterClass.ID, player.Level);
-                        if (playerArmorType != (eObjectType)item.Object_Type)
-                        {
-                            continue;
-                        }
-                    } 
-                    else if (GlobalConstants.IsWeapon(item.Object_Type))
-                    {
-                        List<eObjectType> weaponTypes = new();
-                        switch (player.Realm)
-                        {
-                            case eRealm.Albion:
-                                weaponTypes = GeneratedUniqueItem.GetAlbionWeaponTypes((eCharacterClass)player.CharacterClass.ID);
-                                break;
-                            case eRealm.Midgard:
-                                weaponTypes = GeneratedUniqueItem.GetMidgardWeaponTypes((eCharacterClass)player.CharacterClass.ID);
-                                break;
-                            case eRealm.Hibernia:
-                                weaponTypes = GeneratedUniqueItem.GetHiberniaWeaponTypes((eCharacterClass)player.CharacterClass.ID);
-                                break;
-                        }
-                        if (!weaponTypes.Contains((eObjectType)item.Object_Type))
-                        {
-                            continue;
-                        }
-                    }
-
-                    // Apply wearable filter if needed
-                    if (wearableOnly && !GameServer.ServerRules.CheckAbilityToUseItem(player, merchantItem.DbItemTemplate))
-                    {
-                        continue; // Skip items the player can't wear
-                    }
-                    
-                    // Calculate page and slot from tempSlot position
-                    int page = tempSlot / MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS;
-                    int slot = tempSlot % MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS;
-
-        
-                    // Add to temporary trade items
-                    tempTradeItems.AddTradeItem(new MerchantRow()
-                    {
-                        DbItemTemplate = merchantItem.DbItemTemplate,
-                        DbMerchantItem = new DbMerchantItem()
-                        {
-                            PageNumber = page,
-                            SlotPosition = slot,
-                            StockCount = merchantItem.DbMerchantItem.StockCount,
-                            AllowAdd = false
-                        }
-                    });
-                    tempSlot++;
+                    player.TempProperties.SetProperty(cacheKey, tempTradeItems);
                 }
 
                 // Store the temporary trade items and original items in player's temp properties
@@ -809,7 +817,6 @@ namespace Blackthorn.GS
                     "GameMerchant.GetExamineMessages.BuyItemsFor", this.Name, "gold"),
                     eChatType.CT_Say, eChatLoc.CL_ChatWindow);
 
-                log.Debug($"Showed dynamic merchant list to {player.Name} with {tempSlot} items, has {allMerchantData.Count} items");
             }
             catch (Exception ex)
             {
@@ -829,6 +836,7 @@ namespace Blackthorn.GS
         {
             try
             {
+                log.Info($"TownSupplyMerchant Buy");
                 // Get the item template from temp properties first
                 int pagenumber = item_slot / MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS;
                 int slotnumber = item_slot % MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS;
@@ -890,16 +898,20 @@ namespace Blackthorn.GS
                     player.Out.SendMessage("This item is currently out of stock.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     return;
                 }
-
+                Stopwatch finalStageWatch = Stopwatch.StartNew();
                 // Process the purchase (use base merchant logic)
-                ProcessItemPurchase(player, template, number);
+                BTUtils.MeasurePerformance(() => ProcessItemPurchase(player, template, number));
 
                 // Decrement stock count using original page and slot
-                originalTradeItems.DecrementStock(originalPage, originalSlot, template.Id_nb);
+                BTUtils.MeasurePerformance(() => originalTradeItems.DecrementStock(originalPage, originalSlot, template.Id_nb));
 
                 // Refresh the merchant window
-                ShowDynamicMerchantList(player);
-                CalculateLowestStockItems();
+                BTUtils.MeasurePerformance(() => ShowDynamicMerchantList(player));
+                BTUtils.MeasurePerformance(() => CalculateLowestStockItems());
+
+
+                finalStageWatch.Stop();
+                log.Info($"[PERFORMANCE] finalStageWatch took {finalStageWatch.ElapsedMilliseconds}ms");
 
                 log.Debug($"{player.Name} bought {template.Name} from dynamic merchant {this.Name}");
             }
@@ -940,6 +952,7 @@ namespace Blackthorn.GS
                 }
                 var item = GameInventoryItem.Create(template);
 
+                Stopwatch watch3 = Stopwatch.StartNew();
                 // Check if player has inventory space
                 if (!player.Inventory.AddTemplate(item, amountToBuy,
                     eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
@@ -949,6 +962,8 @@ namespace Blackthorn.GS
                         eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     return;
                 }
+                watch3.Stop();
+                log.Info($"[PERFORMANCE] ProcessItemPurchase(main) took {watch3.ElapsedMilliseconds}ms");
 
                 // Remove money from player
                 if (!player.RemoveMoney(totalValue))
@@ -963,11 +978,19 @@ namespace Blackthorn.GS
                     "GameMerchant.OnPlayerBuy.Bought", template.Name, Money.GetString(totalValue)),
                     eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
 
+
                 BTPlayer btPlayer = player as BTPlayer;
+                Stopwatch watch = Stopwatch.StartNew();
                 btPlayer.OnDoAction(EPlayerAction.BuyItemFromMerchant, new BuyItemFromMerchantEventArgs(item));
+                watch.Stop();
+                log.Info($"[PERFORMANCE] OnDoAction(BuyFromMerchant) took {watch.ElapsedMilliseconds}ms");
                 // Log the transaction
+
+                Stopwatch watch2 = Stopwatch.StartNew();
                 InventoryLogging.LogInventoryAction(this, player, eInventoryActionType.Merchant, template, amountToBuy);
                 InventoryLogging.LogInventoryAction(player, this, eInventoryActionType.Merchant, totalValue);
+                watch2.Stop();
+                log.Info($"[PERFORMANCE] LogInventory took {watch2.ElapsedMilliseconds}ms");
             }
         }
 

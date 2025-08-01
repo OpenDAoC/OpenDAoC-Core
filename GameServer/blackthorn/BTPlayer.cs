@@ -1,33 +1,37 @@
-using System;
-using System.Collections.Generic;
+using Blackthorn.GS;
+using DOL.Database;
 using DOL.Events;
+using DOL.GS.API;
+using DOL.GS.Commands; 
+using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
+using DOL.GS.PropertyCalc;
+using DOL.GS.Quests;
+using DOL.GS.Scripts.discord;
+using DOL.GS.Services;
+using DOL.GS.Spells;
 using DOL.Language;
-using System.Reflection;
+using ECS.Debug;
 using JNogueira.Discord.Webhook.Client;
 using log4net;
-using DOL.GS.Keeps;
-using DOL.Database;
-using ECS.Debug;
-using DOL.GS.API;
-using System.Linq;
-using DOL.GS.Quests;
-using System.Collections;
-using System.Numerics;
-using log4net.Repository.Hierarchy;
-using DOL.GS.Spells;
-using static DOL.Database.DbArtifactBonus;
-using System.Runtime;
 using log4net.Core;
-using DOL.GS.PropertyCalc;
+using log4net.Repository.Hierarchy;
+using System;
+using System.Collections;
 using System.Collections.Concurrent;
-using DOL.GS.Commands; 
-using DOL.GS.Scripts.discord;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.Linq;
+using System.Numerics;
+using System.Reflection;
+using System.Runtime;
+using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
-using Blackthorn.GS;
 using System.Threading.Tasks;
+using static DOL.Database.DbArtifactBonus;
 using static DOL.GS.GetEntityInfluence;
-using DOL.GS.Services;
+using static DOL.GS.WarMapMgr;
 
 namespace DOL.GS
 {
@@ -227,6 +231,63 @@ namespace DOL.GS
                     tierValue = (int)tier
                 };
             }).ToList();
+
+            int cellSize = 2048; //4096
+            int width = (int)65536 / cellSize;
+            int height = (int)65536 / cellSize;
+          //  int[,] heatmap = new int[width, height];
+            List<HeatmapBlob> heatmap = new List<HeatmapBlob>();
+           
+            if (Client?.Account.Name == "gesh")
+            {
+                List<GameNPC>[,] heatmapInitial = new List<GameNPC>[width, height];
+                foreach (GameNPC npc in CurrentZone.GetNPCsOfZone(eRealm.None))
+                {
+                   // if (npc.Name != "rattling skeleton") continue;
+                    int xIndex = (int)((npc.X - npc.CurrentZone.XOffset) / cellSize);
+                    int yIndex = (int)((npc.Y - npc.CurrentZone.YOffset) / cellSize);
+                    if (xIndex >= 0 && xIndex < width && yIndex >= 0 && yIndex < height)
+                    {
+                        if (heatmapInitial[xIndex, yIndex] == null)
+                        {
+                            heatmapInitial[xIndex, yIndex] = new List<GameNPC>();
+                        }
+                        heatmapInitial[xIndex, yIndex].Add(npc);
+                    }
+                }
+                for (int x = 0; x < width; x++)
+                {
+                    for (int y = 0; y < height; y++)
+                    {
+                        List<GameNPC> npcs = heatmapInitial[x, y];
+                        if (npcs == null || npcs.Count == 0) continue;
+                        Dictionary<ConColor, int> conColorXCount = new Dictionary<ConColor, int>();
+                        foreach (GameNPC npc in npcs)
+                        {
+                             var color = (ConColor)this.GetConLevel(npc);
+                            //var color = (ConColor)npc.GetConLevel(this);
+                            //Console.WriteLine($"{npc.Name} has level {npc.Level} v player {Level}, color is {color}");
+                            if (!conColorXCount.ContainsKey(color))
+                            {
+                                conColorXCount.Add(color, 0);
+                            }
+                            conColorXCount[color] += 1;
+                        }
+                        var highest = conColorXCount.OrderByDescending(a => a.Value).FirstOrDefault();
+                        if (highest.Key == ConColor.GREY) continue;
+                        heatmap.Add(new HeatmapBlob()
+                        {
+                            X = x,
+                            Y=  y,
+                            Color = highest.Key
+                        });
+
+                      //  heatmap[x, y] = (int)highest.Key;
+                        //Console.WriteLine($"At {x}, {y} concolor is {highest.Key}");
+                    }
+                }
+
+            }
             return new
             {
                 level = Level,
@@ -247,7 +308,9 @@ namespace DOL.GS
                 reputation = influenceDtos,
                 thidParticipationEffort = ThidParticipant?.TotalEffort,
                 thidParticipationNextTick = ThidrankiParticipationService.NextTick,
-                currentGameLoopTime = GameLoop.GameLoopTime
+                currentGameLoopTime = GameLoop.GameLoopTime,
+                cellSize,
+                heatmap,
             };
         }
 
@@ -305,7 +368,6 @@ namespace DOL.GS
                 //available quests, currently broken
 
                // var questsWhichCanBeAccepted = GameObject.DataQuestCache.Where(A => A.EndTime.Year == 1 || DateTime.UtcNow < A.EndTime).ToList();
-                Console.WriteLine($"GameObject.AllRewardQuests {GameObject.DataQuestCache.Count}");
                 foreach (DQRewardQ quest in GameObject.DataQuestCache)
                 {
                     /*
@@ -431,22 +493,33 @@ namespace DOL.GS
 
         // this is for the BT Launcher Map, this is updated every 2-3s by the launcher, then we check below if it has been updated in the last 5s, if so we send the players position to the launcher!
         public long LastTrackPositionChangeTime = 0;
+
+        BTUIMapMarker playerMarker = null;
         public void HandlePlayerPositionChange()
         {
             //Console.WriteLine($"HandlePlayerPositionChange {GameLoop.GameLoopTime}");
             if (GameLoop.GameLoopTime >= LastTrackPositionChangeTime - 5000)
             {
                 List<BTUIMapMarker> markers = new List<BTUIMapMarker>();
-                markers.Add(new BTUIMapMarker()
+                if (playerMarker == null)
                 {
-                    id = $"main_player",
-                    name = this.Name,
-                    type = EMapMarkerType.MainPlayer.GetStringValue(),
-                    x = X - (CurrentZone.XOffset),
-                    y = Y - (CurrentZone.YOffset),
-                    z = Z,
-                    zoneId = CurrentZone.ID
-                });
+                    playerMarker = new BTUIMapMarker()
+                    {
+
+                        id = $"main_player",
+                        name = this.Name,
+                        type = EMapMarkerType.MainPlayer.GetStringValue(),
+                        x = X - (CurrentZone.XOffset),
+                        y = Y - (CurrentZone.YOffset),
+                        z = Z,
+                        zoneId = CurrentZone.ID
+                    };
+                }
+                playerMarker.x = X - (CurrentZone.XOffset);
+                playerMarker.y = Y - (CurrentZone.YOffset);
+                playerMarker.z = Y - Z;
+                playerMarker.zoneId = CurrentZone.ID;
+                markers.Add(playerMarker);
 
                 WebSocket.SendUpdateMapObjects(markers);
                 //Console.WriteLine($"Sending {markers.Count} dynamic markers");
@@ -473,30 +546,26 @@ namespace DOL.GS
         { 
             if (TriggerManager.Triggers == null) return false;
 
+            Stopwatch watch = Stopwatch.StartNew();
             List<Trigger> triggers = TriggerManager.GetTriggers(ETriggerOwnerType.AllPlayers, action).ToList();
             triggers.AddRange(TriggerManager.GetTriggers(ETriggerOwnerType.QuestStep, action).Where(a => CurrentQuestStepIDs.Contains(a.OwnerIDInt)));
-            //log.Info($"{action.GetStringValue()} - ondoaction {triggers.Count} triggers CurrentQuestStepIDs:{string.Join(',',CurrentQuestStepIDs)}-----");
+            log.Info($"{action.GetStringValue()} - ondoaction {triggers.Count} triggers CurrentQuestStepIDs:{string.Join(',',CurrentQuestStepIDs)}-----");
             bool anyTriggered = false;
             foreach (Trigger trigger in triggers)
-            {
-                //log.Info($"ondoaction - {trigger.DBTrigger.ObjectId}: {trigger.OwnerIDInt} OwnerID");
-                /*
-                if (BTUtils.TriggerOwnerTypeFromString(trigger.DBTrigger.OwnerType) != ETriggerOwnerType.QuestStep)
-                {
-                    var otherlist = TriggerManager.GetTriggers(BTUtils.TriggerOwnerTypeFromString(trigger.DBTrigger.OwnerType), trigger.PlayerAction);
-                    log.Info($"otherList {otherlist.Count}");
-                    int ii = 0;
-                    foreach (var other in otherlist)
-                    {
-                        //Console.WriteLine($"{ii}] Other: {other.DBTrigger.ObjectId}");
-                        ii += 1;
-                    }
-                }*/
-                
+            { 
                 bool result = trigger.TryTrigger(this, eventArgs); 
                 if (result)
                 {
                     anyTriggered = true;
+                }
+            }
+            watch.Stop();
+            if (watch.ElapsedMilliseconds > 30)
+            {
+                log.Info($"[Performance] OnDoAction took a long time ({watch.ElapsedMilliseconds}ms) for {Name} - action {action.GetStringValue()} - {triggers.Count} triggers");
+                if (triggers.Count < 5)
+                {
+                    log.Info($"[Performance] long trigger ids: {string.Join(';', triggers.Select(a => a.DBTrigger.ObjectId))}");
                 }
             }
 
@@ -641,6 +710,11 @@ namespace DOL.GS
             this.OnQuestsChanged();
         }
 
+        /*public List<Trigger> Triggers
+        {
+            get;
+            set;
+        } = new();*/
         /// <summary>
         /// Called whenever anything to do with the players quests change (New quest, abandon quest, current goal changes)
         /// </summary>
@@ -648,6 +722,8 @@ namespace DOL.GS
         {
            // this.CurrentQuestStepIDs = QuestList.Keys.Where(a => a is DQRewardQ).SelectMany(a => (a as DQRewardQ).Goals.Select(a => a.DBStepID)).ToList();
             this.CurrentQuestStepIDs = QuestList.Keys.Where(a => a is DQRewardQ q && q.CurrentGoal != null && q.CurrentGoal.Current < q.CurrentGoal.Target).Select(a => (a as DQRewardQ).CurrentGoal.ID).ToList();
+
+           // Triggers = TriggerManager.GetTriggers(ETriggerOwnerType.AllPlayers, action).ToList();
 
             this.WebSocket?.SendRefetchQuests();
 
@@ -1198,7 +1274,7 @@ namespace DOL.GS
                     } 
                     string accountVersion = Launcher.GetAccountVersion(Client.Account.Name);
 
-                    string latestLauncher = Launcher.GetLatestLauncherVersion().Result; 
+                    string latestLauncher = LauncherVersionTimer.LauncherVersion;
                   //  Out.SendMessage($"Latest launcher version: {latestLauncher}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
 
                     if (latestLauncher != accountVersion)
@@ -1235,10 +1311,10 @@ namespace DOL.GS
                 if (!this.HasPlayerKilledMob(arguments.Source.Name))
                 {
                     this.AddPlayerKilledMob(arguments.Source.Name);
-                    long experienceValue = arguments.ExpTotal * 2;
+                    long experienceValue = arguments.ExpTotal * 1;
                     if (npc.IsNamed)
                     {
-                        experienceValue = arguments.ExpTotal * 10;
+                        experienceValue = arguments.ExpTotal * 4;
                     }
                     Out.SendMessage($"You gain extra {experienceValue:N0} experience for killing this monster for the first time!", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
 
@@ -1399,6 +1475,15 @@ namespace DOL.GS
                     if (effect is Blackthorn_BGBolsterECSEffect) continue;
                     effect.Stop();
                 }
+                foreach (ECSGameEffect effect in this.effectListComponent.GetEffects())
+                {
+                    if (effect is Blackthorn_BGBolsterECSEffect) continue;
+                    effect.Stop();
+                }
+                foreach (ECSGameEffect effect in this.effectListComponent.GetPulseEffects())
+                {
+                    effect.Stop();
+                }
             }
             else
             {
@@ -1408,10 +1493,14 @@ namespace DOL.GS
                     foreach (ECSGameEffect effect in this.effectListComponent.GetEffects())
                     {
                         if (effect is Blackthorn_BGBolsterECSEffect) continue;
+                        effect.Stop(); 
+                    }
+                    foreach (ECSGameEffect effect in this.effectListComponent.GetPulseEffects())
+                    {
                         effect.Stop();
                     }
 
-                    ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(this, eEffect.BGBolster);
+                    ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(this, eEffect.BGBolster); 
                     if (bolsterEffect != null)
                         bolsterEffect.Stop();
                 }
@@ -1441,6 +1530,19 @@ namespace DOL.GS
                 Console.WriteLine($"Sending quest websocket update");
                 WebSocket.SendUpdateQuestProgress(quest);
             }
+        }
+
+        public override bool WhisperReceive(GameLiving source, string str)
+        {
+            //Console.WriteLine($"Whisper receive {str}");
+            if (source == this) {
+                Dictionary<string, BTDialogMenu> menuActions = this.TempProperties.GetProperty<Dictionary<string, BTDialogMenu>>("currentmenu");
+                if (menuActions != null && menuActions.ContainsKey(str))
+                {
+                    menuActions[str].Action(this, menuActions[str]);
+                }
+            }
+            return base.WhisperReceive(source, str);
         }
         public bool HasAbilityToUseItemMerchant(DbItemTemplate item, int page, int slot)
         {

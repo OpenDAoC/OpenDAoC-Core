@@ -65,7 +65,7 @@ namespace DOL.GS
             {
                 radius = 10000;
             }*/
-            foreach (GameNPC npc in player.GetNPCsInRadius(radius))
+            foreach (GameNPC npc in player.GetNPCsInRadius(radius).ToList())
             {
                 if (npc is GameMerchant merchant)
                 {

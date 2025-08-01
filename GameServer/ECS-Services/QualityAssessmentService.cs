@@ -3,8 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using DOL.Database;
 using DOL.GS.PacketHandler;
-using DOL.GS.Spells;
-using Blackthorn.GS;
 
 namespace DOL.GS
 {
@@ -380,7 +378,10 @@ namespace DOL.GS
             int originalQuality = GetOriginalItemQuality(item); 
              
             int targetQuality = originalQuality + itemThresholds.levelQualityIncrease;
-            
+            if (targetQuality > 100)
+            {
+                targetQuality = 100;
+            }
             // Calculate quality increase per reward
             int totalQualityToAdd = targetQuality - originalQuality;
             if (totalQualityToAdd <= 0)
@@ -492,26 +493,23 @@ namespace DOL.GS
         /// </summary>
         private static void ApplyGradualSpellcraftingStatBonus(GamePlayer player, DbInventoryItem item, int rewardsToGive, int totalRewards, int preEnhancementLevel)
         {
+            /*
             // Find a beneficial stat to add or enhance existing one
-            var lackingStat = FindPlayerLackingStat(player as BTPlayer, item);
-            if (lackingStat != eProperty.Undefined)
+            var lackingStatData = SpellCrafting.GetLackingStatForPlayer(player, item);
+            if (lackingStatData.property != eProperty.Undefined)
             {
                 // Calculate total utility based on original enhancement level
                 double totalUtility = preEnhancementLevel;
                 double utilityPerReward = totalUtility / totalRewards;
                 double utilityToAddNow = rewardsToGive * utilityPerReward;
                 
-                int statValueToAdd = CalculateStatValueFromUtility(lackingStat, utilityToAddNow);
-                
-                if (statValueToAdd > 0)
-                {
-                    // Try to add to existing stat or create new one
-                    AddOrEnhanceStatToItem(item, lackingStat, statValueToAdd);
+                // Try to add to existing stat or create new one
+                AddOrEnhanceStatToItem(item, lackingStat, statValueToAdd);
                     
-                    player.Out.SendMessage($"Your {item.Name} has gained +{statValueToAdd} {GetPropertyDisplayName(lackingStat)} from spellcrafting!", 
-                        eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                }
-            }
+                player.Out.SendMessage($"Your {item.Name} has gained +{statValueToAdd} {GetPropertyDisplayName(lackingStat)} from spellcrafting!", 
+                    eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                
+            }*/
         }
 
         /// <summary>
@@ -523,26 +521,7 @@ namespace DOL.GS
             player.Out.SendMessage($"Your {item.Name} alchemy enhancement is strengthening...", 
                 eChatType.CT_Important, eChatLoc.CL_SystemWindow);
         }
-
-        /// <summary>
-        /// Adds stat to item or enhances existing stat
-        /// </summary>
-        private static void AddOrEnhanceStatToItem(DbInventoryItem item, eProperty property, int value)
-        {
-            // First check if the stat already exists and enhance it
-            for (int i = 1; i <= 10; i++)
-            {
-                if (GetBonusType(item, i) == (int)property)
-                {
-                    int currentValue = GetBonus(item, i);
-                    SetBonus(item, i, currentValue + value);
-                    return;
-                }
-            }
-            
-            // If stat doesn't exist, add it to first empty slot
-            AddStatToItem(item, property, value);
-        }
+         
 
         /// <summary>
         /// Applies the actual enhancement effects to the item during quality assessment completion
@@ -709,81 +688,20 @@ namespace DOL.GS
             utilityValue = Math.Max(1, utilityValue); // Minimum 1 utility
 
             // Find a stat the player is lacking
-            var lackingStat = FindPlayerLackingStat(player, item);
-            if (lackingStat != eProperty.Undefined)
+            var lackingStatData = SpellCrafting.GetLackingStatForPlayer(player, item);
+            if (lackingStatData.property != eProperty.Undefined)
             {
-                // Convert utility to stat value based on property type
-                int statValue = CalculateStatValueFromUtility(lackingStat, utilityValue);
                 
                 // Add the stat to the item
-                AddStatToItem(item, lackingStat, statValue);
+                AddStatToItem(item, lackingStatData.property, lackingStatData.value);
                 
                 player.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { item });
-                player.Out.SendMessage($"Your {item.Name} has gained +{statValue} {GetPropertyDisplayName(lackingStat)}!", 
+                player.Out.SendMessage($"Your {item.Name} has gained +{lackingStatData.value} {lackingStatData.skillName}!", 
                     eChatType.CT_Important, eChatLoc.CL_SystemWindow);
             }
         }
 
-        /// <summary>
-        /// Finds a stat that the player is lacking
-        /// </summary>
-        private static eProperty FindPlayerLackingStat(BTPlayer player, DbInventoryItem item)
-        {
-            var possibleStats = new List<eProperty>();
-            
-            // Check stats (1-8)
-            for (int i = (int)eProperty.Stat_First; i <= (int)eProperty.Stat_Last; i++)
-            {
-                var property = (eProperty)i;
-                if (player.GetModified(property) < GetStatCap(player, property))
-                    possibleStats.Add(property);
-            }
-            
-            // Check resists (11-19)
-            for (int i = (int)eProperty.Resist_First; i <= (int)eProperty.Resist_Last; i++)
-            {
-                var property = (eProperty)i;
-                if (player.GetModified(property) < GetResistCap(player, property))
-                    possibleStats.Add(property);
-            }
-            
-            // Check health and power
-            if (player.GetModified(eProperty.MaxHealth) < GetHealthCap(player))
-                possibleStats.Add(eProperty.MaxHealth);
-            if (player.GetModified(eProperty.MaxMana) < GetPowerCap(player))
-                possibleStats.Add(eProperty.MaxMana);
-            
-            // Check relevant skills based on item type
-            var relevantSkills = GetRelevantSkills(player, item);
-            foreach (var skill in relevantSkills)
-            {
-                if (player.GetModified(skill) < GetSkillCap(player, skill))
-                    possibleStats.Add(skill);
-            }
-            
-            // Return random lacking stat or undefined if none found
-            return possibleStats.Count > 0 ? possibleStats[Util.Random(possibleStats.Count)] : eProperty.Undefined;
-        }
 
-        /// <summary>
-        /// Calculates stat value from utility value based on property type
-        /// </summary>
-        private static int CalculateStatValueFromUtility(eProperty property, double utilityValue)
-        {
-            // Different property types have different utility-to-value ratios
-            if (property >= eProperty.Stat_First && property <= eProperty.Stat_Last)
-                return (int)(utilityValue / 0.6667); // Stats: utility * 0.6667
-            else if (property >= eProperty.Resist_First && property <= eProperty.Resist_Last)
-                return (int)(utilityValue / 2.0); // Resists: utility * 2
-            else if (property == eProperty.MaxHealth)
-                return (int)(utilityValue / 0.25); // Health: utility * 0.25
-            else if (property == eProperty.MaxMana)
-                return (int)(utilityValue / 1.0); // Power: utility * 1
-            else if (property >= eProperty.Skill_First && property <= eProperty.Skill_Last)
-                return (int)(utilityValue / 5.0); // Skills: utility * 5
-            else
-                return (int)utilityValue; // Default 1:1 ratio
-        }
 
         /// <summary>
         /// Adds a stat to an item
@@ -1031,8 +949,7 @@ namespace DOL.GS
                 return;
 
             string enhancementTypeName = GetEnhancementTypeName(enhancementType);
-            var secondarySkills = GetSecondarySkills(enhancementType);
-            
+            var secondarySkills = GetSecondarySkills(enhancementType); 
             string targetEnhancer;
             if (isPrimary)
             {

@@ -9,6 +9,7 @@ namespace DOL.GS
     {
         public GameLiving Attacker { get; set; }
         public GameLiving Target { get; set; }
+        public GameLiving OriginalTarget { get; set; } // Non-null if the attack was redirected to a different target.
         public eDamageType DamageType { get; set; }
         public eAttackType AttackType { get; set; } = eAttackType.Unknown;
         public eAttackResult AttackResult { get; set; } = eAttackResult.Any;
@@ -32,6 +33,9 @@ namespace DOL.GS
         public bool IsSpellResisted { get; set; }
         public int Modifier { get; set; } // Resisted damage.
         public int AnimationId { get; set; }
+        // Temporary property set by `AttackComponent.BroadcastAttackMessageToOtherPlayers`.
+        // Used by pets in `GameNPC.OnAttackedByEnemy` for convenience.
+        public string BroadcastMessage { get; set; }
 
         public bool IsMeleeAttack => AttackType is eAttackType.MeleeOneHand or eAttackType.MeleeTwoHand or eAttackType.MeleeDualWield;
 

@@ -2,6 +2,7 @@
 using DOL.Database;
 using DOL.GS;
 using DOL.GS.API;
+using Google.Api;
 using JWT;
 using JWT.Algorithms;
 using JWT.Exceptions;
@@ -23,7 +24,9 @@ namespace BlackthornLauncher
 {
     public class BlackthornWebSocket : WebSocketBehavior
     {
+        private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         private static List<BlackthornWebSocket> connectedClients = new List<BlackthornWebSocket>();
+        private string connectionToken = null; // Track the token for this specific connection
         public static ConcurrentDictionary<string, string> AccountTokens = new ConcurrentDictionary<string, string>()
         {
             };
@@ -71,9 +74,35 @@ namespace BlackthornLauncher
             }
             return null;
         }
+
+        /// <summary>
+        /// Clean up stale tokens from AccountTokens dictionary for tokens that are no longer in AllOpenSockets
+        /// </summary>
+        public static void CleanupStaleTokens()
+        {
+            var staleTokens = AccountTokens
+                .Where(kvp => !BTWebSocketServer.AllOpenSockets.ContainsKey(kvp.Value))
+                .Select(kvp => kvp.Key)
+                .ToList();
+
+            foreach (var account in staleTokens)
+            {
+                if (AccountTokens.TryRemove(account, out string removedToken))
+                {
+                    log.Info($"Removed stale account token for {account}");
+                    // Also clean up from TokenXPlayer
+                    TokenXPlayer.TryRemove(removedToken, out _);
+                }
+            }
+        }
         protected override void OnOpen()
         {
             connectedClients.Add(this);
+        }
+
+        public void SetConnectionToken(string token)
+        {
+            connectionToken = token;
         }
 
 
@@ -116,7 +145,26 @@ namespace BlackthornLauncher
 
         protected override void OnClose(CloseEventArgs e)
         {
+            log.Info($"WebSocket OnClose called");
             connectedClients.Remove(this);
+            
+            // Clean up from AccountTokens dictionary if we have a token for this connection
+            if (!string.IsNullOrEmpty(connectionToken))
+            {
+                var accountsToRemove = AccountTokens
+                    .Where(kvp => kvp.Value == connectionToken)
+                    .Select(kvp => kvp.Key)
+                    .ToList();
+
+                foreach (var account in accountsToRemove)
+                {
+                    AccountTokens.TryRemove(account, out _);
+                    log.Info($"Removed account token for {account} on WebSocket close");
+                }
+                
+                // Also clean up from TokenXPlayer if this token exists there
+                TokenXPlayer.TryRemove(connectionToken, out _);
+            }
         }
 
         protected override void OnMessage(MessageEventArgs e)

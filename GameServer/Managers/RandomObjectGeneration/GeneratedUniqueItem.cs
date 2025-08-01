@@ -5055,7 +5055,6 @@ namespace DOL.GS
                     weaponTypes.Add(eObjectType.Staff);
                     weaponTypes.Add(eObjectType.Staff);
                     weaponTypes.Add(eObjectType.CrushingWeapon);
-                    weaponTypes.Add(eObjectType.Shield);
                     break;
                 case eCharacterClass.Armsman:
                     weaponTypes.Add(eObjectType.PolearmWeapon);
@@ -5109,7 +5108,6 @@ namespace DOL.GS
                     weaponTypes.Add(eObjectType.ThrustWeapon);
                     weaponTypes.Add(eObjectType.ThrustWeapon);
                     weaponTypes.Add(eObjectType.Crossbow);
-                    weaponTypes.Add(eObjectType.Shield);
                     break;
                 case eCharacterClass.Scout:
                     weaponTypes.Add(eObjectType.SlashingWeapon);
@@ -5126,11 +5124,9 @@ namespace DOL.GS
                     weaponTypes.Add(eObjectType.SlashingWeapon);
                     weaponTypes.Add(eObjectType.ThrustWeapon);
                     weaponTypes.Add(eObjectType.CrushingWeapon);
-                    weaponTypes.Add(eObjectType.Shield);
                     break;
                 case eCharacterClass.Cleric:
                     weaponTypes.Add(eObjectType.CrushingWeapon);
-                    weaponTypes.Add(eObjectType.Staff);
                     weaponTypes.Add(eObjectType.Shield);
                     break;
                 default:
@@ -5748,7 +5744,6 @@ namespace DOL.GS
                     weaponTypes.Add(eObjectType.Blades);
                     weaponTypes.Add(eObjectType.Piercing);
                     weaponTypes.Add(eObjectType.Piercing);
-                    weaponTypes.Add(eObjectType.Shield);
                     break;
                 case eCharacterClass.Ranger:
                     weaponTypes.Add(eObjectType.Blades);
@@ -5758,7 +5753,6 @@ namespace DOL.GS
                     weaponTypes.Add(eObjectType.RecurvedBow);
                     weaponTypes.Add(eObjectType.RecurvedBow);
                     weaponTypes.Add(eObjectType.RecurvedBow);
-                    weaponTypes.Add(eObjectType.Shield);
                     break;
                 case eCharacterClass.Champion:
                     weaponTypes.Add(eObjectType.Blades);
@@ -5793,7 +5787,6 @@ namespace DOL.GS
                     weaponTypes.Add(eObjectType.Piercing);
                     weaponTypes.Add(eObjectType.Blunt);
                     weaponTypes.Add(eObjectType.Fired); //shortbow
-                    weaponTypes.Add(eObjectType.Shield);
                     break;
                 case eCharacterClass.Warden:
                     weaponTypes.Add(eObjectType.Blades);
@@ -5807,7 +5800,6 @@ namespace DOL.GS
                     weaponTypes.Add(eObjectType.Blades);
                     weaponTypes.Add(eObjectType.Blunt);
                     weaponTypes.Add(eObjectType.Shield);
-                    weaponTypes.Add(eObjectType.Staff);
                     break;
                 case eCharacterClass.Bard:
                     weaponTypes.Add(eObjectType.Blades);

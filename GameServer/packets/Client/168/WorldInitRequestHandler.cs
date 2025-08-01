@@ -1,7 +1,8 @@
+using DOL.Database;
+using DOL.GS.API;
 using System;
 using System.Reflection;
 using System.Threading.Tasks;
-using DOL.Database;
 
 namespace DOL.GS.PacketHandler.Client.v168
 {
@@ -15,6 +16,12 @@ namespace DOL.GS.PacketHandler.Client.v168
             if (client.ClientState is not GameClient.eClientState.CharScreen and not GameClient.eClientState.Playing)
                 return;
 
+            // If the player is a BTPlayer, send the login granted packet again to change the server id depending on active spec
+            if (client.Player is BTPlayer)
+            {
+                client.Out.SendLoginGranted();
+                log.Info($"SendLoginGranted to player for active spec");
+            }
             // Only load the player if we're coming from the char screen. This will also update the internal cache of the player's skills.
             bool loadPlayer = client.Account.Characters != null && client.ClientState is GameClient.eClientState.CharScreen;
 

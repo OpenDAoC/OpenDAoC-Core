@@ -21,6 +21,13 @@ public class ExplorationAreaControllerNPC : NPCArea
         bool added = base.AddToWorld();
         if (added)
         {
+            if (Brain is NPCAreaBrain aggroBrain)
+            {
+                if (aggroBrain.AggroRange < 100)
+                {
+                    aggroBrain.AggroRange = 100;
+                }
+            }
         } 
         return added;
     }
