@@ -13,7 +13,7 @@ namespace DOL.GS
 {
     public class DownLevelECSEffect : ECSGameAbilityEffect
     {
-        public DownLevelECSEffect(ECSGameEffectInitParams initParams)
+        public DownLevelECSEffect(in ECSGameEffectInitParams initParams)
             : base(initParams)
         {
             EffectType = eEffect.DownLevel;
@@ -212,7 +212,7 @@ namespace DOL.GS
                     //OwnerPlayer.Say($"Giving {toGive}");
 
                     //OwnerPlayer.Say($"Receiving {toGive} to {property} (bolstering to {OwnerPlayer.BolsterLevel})");
-                    OwnerPlayer.BlackthornCategory[(int)property] += toGive;
+                    OwnerPlayer.BlackthornCategory[property] += toGive;
                     AddGivenAbilityBonus(property, toGive);
                 }
 
@@ -222,18 +222,18 @@ namespace DOL.GS
                 {
                     if (OwnerPlayer.CharacterClass.PrimaryStat != eStat.UNDEFINED)
                     {
-                        OwnerPlayer.BlackthornCategory[(int)OwnerPlayer.CharacterClass.PrimaryStat] -= 1;
+                        OwnerPlayer.BlackthornCategory[(eProperty) OwnerPlayer.CharacterClass.PrimaryStat] -= 1;
                         AddGivenAbilityBonus((eProperty)OwnerPlayer.CharacterClass.PrimaryStat, -1);
                         prim += 1;
                     }
                     if (OwnerPlayer.CharacterClass.SecondaryStat != eStat.UNDEFINED && ((i - 6) % 2 == 0))
                     {
-                        OwnerPlayer.BlackthornCategory[(int)OwnerPlayer.CharacterClass.SecondaryStat] -= 1;
+                        OwnerPlayer.BlackthornCategory[(eProperty) OwnerPlayer.CharacterClass.SecondaryStat] -= 1;
                         AddGivenAbilityBonus((eProperty)OwnerPlayer.CharacterClass.SecondaryStat, -1);
                     }
                     if (OwnerPlayer.CharacterClass.TertiaryStat != eStat.UNDEFINED && ((i - 6) % 3 == 0))
                     {
-                        OwnerPlayer.BlackthornCategory[(int)OwnerPlayer.CharacterClass.TertiaryStat] -= 1;
+                        OwnerPlayer.BlackthornCategory[(eProperty) OwnerPlayer.CharacterClass.TertiaryStat] -= 1;
                         AddGivenAbilityBonus((eProperty)OwnerPlayer.CharacterClass.TertiaryStat, -1);
                     }
                 }
@@ -269,11 +269,11 @@ namespace DOL.GS
         {
             foreach (var kvp in givenAbilityBonuses)
             {
-                OwnerPlayer.BlackthornCategory[(int)kvp.Key] -= kvp.Value;
+                OwnerPlayer.BlackthornCategory[kvp.Key] -= kvp.Value;
             }
             foreach (var kvp in givenBuffBonus4Bonuses)
             {
-                OwnerPlayer.BlackthornCategory[(int)kvp.Key] -= kvp.Value;
+                OwnerPlayer.BlackthornCategory[kvp.Key] -= kvp.Value;
             }
             /*
             int maxItemBonus = (int)(GamePlayer.BOLSTER_LEVEL * 1.5);

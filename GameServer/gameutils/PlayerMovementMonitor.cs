@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Reflection;
 
 namespace DOL.GS 
@@ -7,23 +8,15 @@ namespace DOL.GS
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
-        private const int SPEEDHACK_ACTION_THRESHOLD = 3;     // Number of consecutive speed hack detections before action is taken.
-        private const int TELEPORT_THRESHOLD = 3;             // Number of consecutive teleports before kicking.
-        private const int BASE_SPEED_TOLERANCE = 25;          // Base tolerance in units/second for measurement errors.
-        private const int LATENCY_BUFFER = 650;               // Buffer time to account for latency when checking speed changes.
-        private const int RESET_COUNTER_DELAY = 1250;         // Delay in milliseconds since the last speed hack detection to reset counters.
-
-        private readonly GamePlayer _player;                  // Player being monitored for movement and speed hacks.
-        private PositionSample _previous;                     // Previous position sample recorded.
-        private PositionSample _current;                      // Current position sample being recorded.
-        private PositionSample _teleport;                     // Position sample to use to teleport the player back to if a speed hack is detected.
-        private int _speedHackCount;                          // Counter for consecutive speed hack detections.
-        private int _teleportCount;                           // Counter for consecutive teleports due to speed hacks.
-        private long _resetCountersTime;                      // Time when the counters were last reset, used to determine if they should be reset again.
-        private long _pausedUntil;                            // Time until which recording is paused after a teleport.
-        private long _lastSpeedDecreaseTime;                  // Time when the last speed decrease was recorded, used to handle latency issues.
-        private short _previousMaxSpeed;                      // Previous maximum speed of the player, used to determine if speed has decreased.
-        private long _previousTimestamp;                      // Timestamp of the last movement validation, used to adjust time differences between position samples.
+        private readonly GamePlayer _player;                   // Player being monitored for movement and speed hacks.
+        private PositionSample _previous;                      // Previous position sample recorded.
+        private PositionSample _current;                       // Current position sample being recorded.
+        private PositionSample _teleport;                      // Position sample to use to teleport the player back to if a speed hack is detected.
+        private readonly Queue<long> _violationTimestamps;     // Queue of timestamps for recent violations.
+        private int _teleportCount;                            // Counter for consecutive teleports due to speed hacks.
+        private long _pausedUntil;                             // Time until which recording is paused after a teleport.
+        private long _lastSpeedDecreaseTime;                   // Time when the last speed decrease was recorded, used to handle latency issues.
+        private short _previousMaxSpeed;                       // Previous maximum speed of the player, used to determine if speed has decreased.
 
         // Cached values to avoid recalculating player max speed too often.
         // This is a workaround for the fact that `GamePlayer.MaxSpeed` currently recalculates on every access.
@@ -31,9 +24,16 @@ namespace DOL.GS
         private short _cachedMaxSpeed;
         private long _cachedMaxSpeedTick;
 
+        public static int ViolationThreshold { get; set; } = 3;           // Number of consecutive speed hack detections before action is taken.
+        public static int ViolationValidityDuration { get; set; } = 1000; // Duration in milliseconds for which speed hack violations are considered valid.
+        public static int TeleportThreshold { get; set; } = 3;            // Number of consecutive teleports before kicking.
+        public static int BaseSpeedTolerance { get; set; } = 25;          // Base tolerance in units/second for measurement errors.
+        public static int LatencyBuffer { get; set; } = 650;              // Buffer time to account for latency when checking speed changes.
+
         public PlayerMovementMonitor(GamePlayer player)
         {
             _player = player ?? throw new ArgumentNullException(nameof(player));
+            _violationTimestamps = new();
         }
 
         public void RecordPosition()
@@ -42,13 +42,6 @@ namespace DOL.GS
 
             if (_pausedUntil > timestamp)
                 return;
-
-            if (_teleport.Timestamp > 0 && _resetCountersTime <= timestamp)
-            {
-                _speedHackCount = 0;
-                _teleportCount = 0;
-                _teleport = default;
-            }
 
             short currentMaxSpeed = GetCachedPlayerMaxSpeed();
 
@@ -74,25 +67,22 @@ namespace DOL.GS
 
         public void ValidateMovement()
         {
+            // We don't know when the position update was actually received, only when it was processed by the game loop.
+            // We account for processing delay uncertainty by adding a small buffer to the time difference, equal to one game loop tick.
+            // Ad a side effect, if the server is lagging, the speed hack detection becomes more lenient.
+
             long timeDiff = _current.Timestamp - _previous.Timestamp;
 
             // Skip if timestamps are invalid (should not happen).
             if (timeDiff <= 0)
                 return;
 
-            long timestamp = GameLoop.GetRealTime();
-
-            // Account for processing delay uncertainty.
-            // We don't know when the position update was actually received, only when it was processed by the game loop.
-            // However, we know how much time has passed since the last game loop tick, and we can be safe by assuming the previous packet was processed late.
-            // In practice, this means adding the difference between the current time and the previous time to the time difference.
-            timeDiff += timestamp - _previousTimestamp;
-            _previousTimestamp = timestamp;
+            timeDiff += GameLoop.TickDuration;
             bool distancedViolationDetected = false;
             long dx = _current.X - _previous.X;
             long dy = _current.Y - _previous.Y;
             long squaredDistance = dx * dx + dy * dy;
-            double allowedMaxSpeed = CalculateAllowedMaxSpeed(_current, timestamp) + BASE_SPEED_TOLERANCE;
+            double allowedMaxSpeed = CalculateAllowedMaxSpeed(_current) + BaseSpeedTolerance;
             double allowedMaxDistance = allowedMaxSpeed * timeDiff / 1000.0;
             double allowedMaxDistanceSquared = allowedMaxDistance * allowedMaxDistance;
 
@@ -101,7 +91,16 @@ namespace DOL.GS
 
             if (distancedViolationDetected)
             {
-                _resetCountersTime = timestamp + RESET_COUNTER_DELAY;
+                int validViolationCount = GetAndUpdateValidViolationCount(_current.Timestamp);
+
+                if (validViolationCount == 0)
+                {
+                    _teleportCount = 0;
+                    _teleport = default;
+                }
+
+                _violationTimestamps.Enqueue(_current.Timestamp);
+                validViolationCount++;
 
                 // Set the teleport position on the first speed violation.
                 if (_teleport.Timestamp == 0)
@@ -119,7 +118,7 @@ namespace DOL.GS
                     }
                 }
 
-                if (++_speedHackCount >= SPEEDHACK_ACTION_THRESHOLD)
+                if (validViolationCount >= ViolationThreshold)
                 {
                     if (!_player.IsAllowedToFly && (ePrivLevel) _player.Client.Account.PrivLevel <= ePrivLevel.Player)
                     {
@@ -128,7 +127,7 @@ namespace DOL.GS
                         HandleSpeedHack(actualDistance, allowedMaxDistance, actualSpeed, allowedMaxSpeed);
                     }
 
-                    _speedHackCount = 0;
+                    _violationTimestamps.Clear();
                 }
             }
         }
@@ -137,18 +136,27 @@ namespace DOL.GS
         {
             _previous = default;
             _current = default;
-            _pausedUntil = GameLoop.GetRealTime() + LATENCY_BUFFER;
+            _pausedUntil = GameLoop.GetRealTime() + LatencyBuffer;
         }
 
-        private double CalculateAllowedMaxSpeed(PositionSample current, long timestamp)
+        private double CalculateAllowedMaxSpeed(PositionSample current)
         {
             double newerSpeed = current.MaxSpeed;
 
             // If within latency buffer after a speed decrease, allow previous max speed.
-            if (_lastSpeedDecreaseTime > 0 && (timestamp - _lastSpeedDecreaseTime) <= LATENCY_BUFFER)
+            if (_lastSpeedDecreaseTime > 0 && (current.Timestamp - _lastSpeedDecreaseTime) <= LatencyBuffer)
                 return Math.Max(_previousMaxSpeed, newerSpeed);
 
             return newerSpeed;
+        }
+
+        private int GetAndUpdateValidViolationCount(long currentTimestamp)
+        {
+            // Remove expired violations from the front of the queue.
+            while (_violationTimestamps.Count > 0 && currentTimestamp - _violationTimestamps.Peek() > ViolationValidityDuration)
+                _violationTimestamps.Dequeue();
+
+            return _violationTimestamps.Count;
         }
 
         private void HandleSpeedHack(double actualDistance, double allowedMaxDistance, double actualSpeed, double allowedMaxSpeed)
@@ -157,12 +165,12 @@ namespace DOL.GS
             if (_previous.Timestamp == 0)
                 return;
 
-            string action = _teleportCount >= TELEPORT_THRESHOLD ? "kick" : "teleport";
+            string action = _teleportCount >= TeleportThreshold ? "kick" : "teleport";
             string msg = BuildSpeedHackMessage(action, actualDistance, allowedMaxDistance, actualSpeed, allowedMaxSpeed, _teleportCount);
             GameServer.Instance.LogCheatAction(msg);
 
             // If we've teleported too many times consecutively, kick the player.
-            if (_teleportCount >= TELEPORT_THRESHOLD)
+            if (_teleportCount >= TeleportThreshold)
             {
                 _player.Out.SendPlayerQuit(true);
                 _player.SaveIntoDatabase();

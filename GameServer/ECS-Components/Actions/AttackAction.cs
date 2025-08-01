@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Linq;
 using DOL.Database;
 using DOL.GS.Styles;
 
@@ -57,12 +58,7 @@ namespace DOL.GS
             if (!ShouldTick())
                 return true;
 
-            if (!CanPerformAction())
-            {
-                _interval = TICK_INTERVAL_FOR_NON_ATTACK;
-                return true;
-            }
-
+            // This must be checked after `ShouldTick` so that the last attack data remains valid for the whole attack interval.
             if (!AttackComponent.AttackState)
             {
                 CleanUp();
@@ -73,7 +69,7 @@ namespace DOL.GS
             _leftWeapon = _owner.ActiveLeftWeapon;
             _effectiveness = _owner.Effectiveness;
 
-            if (_owner.ActiveWeaponSlot != eActiveWeaponSlot.Distance)
+            if (_owner.ActiveWeaponSlot is not eActiveWeaponSlot.Distance)
                 TickMeleeAttack();
             else
                 TickRangedAttack();
@@ -111,18 +107,25 @@ namespace DOL.GS
 
         public void OnStopAttack()
         {
+            // This method serves three purposes:
+            // * Ensure we're not buffering (NPCs) or delaying (players) ranged attacks. For this, we need to update `_nextRangedTick` so that it's never higher than `GameLoop.GameLoopTime`.
+            // * Delay the next melee attack a little after aborting a ranged attack, or getting interrupted.
+            // * Clean up ranged attack type and state.
+
+            _nextRangedTick = GameLoop.GameLoopTime;
+
             if (_owner.ActiveWeaponSlot is not eActiveWeaponSlot.Distance)
                 return;
 
             RangeAttackComponent rangeAttackComponent = _owner.rangeAttackComponent;
+
+            if (rangeAttackComponent.RangedAttackState is not eRangedAttackState.None)
+            {
+                long _nextDelayedMeleeTick = GameLoop.GameLoopTime + MINIMUM_MELEE_DELAY_AFTER_RANGED_ATTACK;
+                _nextMeleeTick = Math.Max(_nextMeleeTick, _nextDelayedMeleeTick);
+            }
+
             rangeAttackComponent.RangedAttackType = eRangedAttackType.Normal;
-
-            if (rangeAttackComponent.RangedAttackState is eRangedAttackState.None)
-                return;
-
-            if (GameLoop.GameLoopTime - _nextMeleeTick > MINIMUM_MELEE_DELAY_AFTER_RANGED_ATTACK)
-                _nextMeleeTick = GameLoop.GameLoopTime + MINIMUM_MELEE_DELAY_AFTER_RANGED_ATTACK;
-
             rangeAttackComponent.RangedAttackState = eRangedAttackState.None;
         }
 
@@ -161,20 +164,28 @@ namespace DOL.GS
 
         private bool ShouldTick()
         {
-            return _owner.ActiveWeaponSlot != eActiveWeaponSlot.Distance
-                ? ServiceUtils.ShouldTick(_nextMeleeTick)
-                : ServiceUtils.ShouldTick(_nextRangedTick);
-        }
-
-        protected virtual bool CanPerformAction()
-        {
-            if (_owner.IsMezzed || _owner.IsStunned || _owner.IsEngaging)
+            if (!IsTickDue())
                 return false;
 
-            if (_owner.CurrentSpellHandler?.Spell.Uninterruptible == false)
+            if (!IsAllowedToTick())
+            {
+                _firstTick = true; // Important to not buffer attacks.
                 return false;
+            }
 
             return true;
+
+            bool IsTickDue()
+            {
+                return _owner.ActiveWeaponSlot is not eActiveWeaponSlot.Distance ? ServiceUtils.ShouldTick(_nextMeleeTick) : ServiceUtils.ShouldTick(_nextRangedTick);
+            }
+
+            bool IsAllowedToTick()
+            {
+                // 1.82 changed the reactionary window to a fixed 3 seconds. This made placing reactionary styles easier against fast attacks,
+                // but it's also suspected that this is when it became impossible to spam them when the target is stunned.
+                return !_owner.IsCrowdControlled && !_owner.IsEngaging && (_owner.CurrentSpellHandler?.Spell.Uninterruptible) != false;
+            }
         }
 
         protected virtual bool PrepareMeleeAttack()
@@ -210,9 +221,9 @@ namespace DOL.GS
             {
                 // Cancel the styles if they were registered too long ago.
                 // Nature's Shield stays active forever and falls back to a non-backup style.
-                if (StyleComponent.NextCombatBackupStyle?.ID == 394)
+                if (StyleComponent.NextCombatBackupStyle?.Procs.Where(x => x.Spell.SpellType is eSpellType.NaturesShield).FirstOrDefault() != null)
                     StyleComponent.NextCombatStyle = StyleComponent.NextCombatBackupStyle;
-                else if (StyleComponent.NextCombatStyle?.ID != 394)
+                else if (StyleComponent.NextCombatStyle?.Procs.Where(x => x.Spell.SpellType is eSpellType.NaturesShield).FirstOrDefault() == null)
                     StyleComponent.NextCombatStyle = null;
 
                 StyleComponent.NextCombatBackupStyle = null;
@@ -263,7 +274,6 @@ namespace DOL.GS
             else if (rangeCheckResult == eCheckRangeAttackStateResult.Stop || _target == null)
             {
                 AttackComponent.StopAttack();
-                AttackComponent.attackAction.CleanUp();
                 return false;
             }
 
@@ -398,7 +408,9 @@ namespace DOL.GS
             _owner.rangeAttackComponent.AttackStartTime = GameLoop.GameLoopTime;
             _owner.rangeAttackComponent.RangedAttackState = eRangedAttackState.Aim;
 
-            if (_owner.rangeAttackComponent.RangedAttackType is not eRangedAttackType.Long)
+            if (_owner.rangeAttackComponent.RangedAttackType is eRangedAttackType.Long)
+                (EffectListService.GetEffectOnTarget(_owner, eEffect.TrueShot) as TrueShotECSGameEffect)?.Cancel(true);
+            else
             {
                 _owner.rangeAttackComponent.RangedAttackType = eRangedAttackType.Normal;
 
@@ -406,7 +418,7 @@ namespace DOL.GS
                     _owner.rangeAttackComponent.RangedAttackType = eRangedAttackType.SureShot;
                 else if (_owner.effectListComponent.ContainsEffectForEffectType(eEffect.RapidFire))
                     _owner.rangeAttackComponent.RangedAttackType = eRangedAttackType.RapidFire;
-                else if (_owner.effectListComponent.ContainsEffectForEffectType(eEffect.SureShot))
+                else if (_owner.effectListComponent.ContainsEffectForEffectType(eEffect.TrueShot))
                     _owner.rangeAttackComponent.RangedAttackType = eRangedAttackType.Long;
             }
 

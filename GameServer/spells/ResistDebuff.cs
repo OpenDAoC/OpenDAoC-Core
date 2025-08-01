@@ -16,7 +16,7 @@ namespace DOL.GS.Spells
         public abstract string DebuffTypeName { get; }
         public override eBuffBonusCategory BonusCategory1 => eBuffBonusCategory.Debuff;
 
-        public override ECSGameSpellEffect CreateECSEffect(ECSGameEffectInitParams initParams)
+        public override ECSGameSpellEffect CreateECSEffect(in ECSGameEffectInitParams initParams)
         {
             return new StatDebuffECSEffect(initParams);
         }
@@ -39,17 +39,6 @@ namespace DOL.GS.Spells
         public override void ApplyEffectOnTarget(GameLiving target)
         {
             base.ApplyEffectOnTarget(target);
-
-            if (target.Realm == 0 || Caster.Realm == 0)
-            {
-                target.LastAttackedByEnemyTickPvE = GameLoop.GameLoopTime;
-                Caster.LastAttackTickPvE = GameLoop.GameLoopTime;
-            }
-            else
-            {
-                target.LastAttackedByEnemyTickPvP = GameLoop.GameLoopTime;
-                Caster.LastAttackTickPvP = GameLoop.GameLoopTime;
-            }
 
             if (target is GameNPC npc && npc.Brain is StandardMobBrain brain)
                 brain.AddToAggroList(Caster, 1);

@@ -40,8 +40,23 @@ namespace DOL.GS
         [StringValue("This item can not be enhanced!")]
         CanNotBeEnhanced = 9,
 
-        [StringValue("Items over Level 45 can not be enhanced!")]
-        ItemTooHighLevel = 10
+        [StringValue("Items over Level 49 can not be enhanced!")]
+        ItemTooHighLevel = 10,
+
+        [StringValue("You need to be near the appropriate crafting station!")]
+        NoCraftingStation = 11,
+
+        [StringValue("Your crafting skill is too low to enhance this item!")]
+        SkillTooLow = 12,
+
+        [StringValue("This item has already been enhanced!")]
+        OneEnhancementPerItem = 13,
+
+        [StringValue("This item requires primary enhancement before secondary enhancement!")]
+        PrimaryEnhancementRequired = 14,
+
+        [StringValue("This item has already received secondary enhancement!")]
+        SecondaryAlreadyComplete = 15
 
     }
 }

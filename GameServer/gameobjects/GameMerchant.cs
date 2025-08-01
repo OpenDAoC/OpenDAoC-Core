@@ -1,12 +1,14 @@
-using System;
-using System.Collections;
-using System.Collections.Generic;
+using Discord;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
+using DOL.GS.API;
 using DOL.GS.PacketHandler;
 using DOL.GS.Quests;
 using DOL.Language;
+using System;
+using System.Collections;
+using System.Collections.Generic;
 using static System.Net.WebRequestMethods;
 
 namespace DOL.GS
@@ -82,16 +84,21 @@ namespace DOL.GS
 		public virtual void SendMerchantWindow(GamePlayer player)
 		{
 			player.Out.SendMerchantWindow(m_tradeItems, eMerchantWindowType.Normal);
-		}
+        }
+        public virtual DbItemTemplate GetItem(GamePlayer player, byte pageNumber, eMerchantWindowSlot slot)
+        {
+            return TradeItems.GetItem(pageNumber, (eMerchantWindowSlot)slot);
+        }
 
-		#endregion
 
-		#region Items List
+        #endregion
 
-		/// <summary>
-		/// Items available for sale
-		/// </summary>
-		protected MerchantTradeItems m_tradeItems;
+        #region Items List
+
+        /// <summary>
+        /// Items available for sale
+        /// </summary>
+        protected MerchantTradeItems m_tradeItems;
 
 		/// <summary>
 		/// Gets the items available from this merchant
@@ -105,6 +112,76 @@ namespace DOL.GS
 		#endregion
 
 		#region Buy / Sell / Apparaise
+
+		/// <summary>
+		/// Tracks when an item is purchased in a town for quality assessment eligibility (static method)
+		/// </summary>
+		/// <param name="player">The player who purchased the item</param>
+		/// <param name="item">The item that was purchased</param>
+		private static void TrackStaticTownPurchase(GamePlayer player, DbInventoryItem item)
+		{
+			// Check if the player is in a town (since we don't have merchant reference)
+			var townController = DynamicQuestGenService.FindTownInfluenceController(
+				player.CurrentRegionID, player.X, player.Y, player.Z);
+			
+			if (townController != null && !string.IsNullOrEmpty(item.Id_nb))
+			{
+				// Create or update DbItemData record to track town purchase
+				var itemData = GameServer.Database.FindObjectByKey<DbItemData>(item.Id_nb);
+				if (itemData == null)
+				{
+					itemData = new DbItemData
+					{
+						Id_nb = item.Id_nb,
+						BoughtInTown = townController.Name,
+						CraftedBy = string.Empty,
+						EnhancedBy = string.Empty,
+						IsCrafted = false
+					};
+					GameServer.Database.AddObject(itemData);
+				}
+				else
+				{
+					itemData.BoughtInTown = townController.Name;
+					GameServer.Database.SaveObject(itemData);
+				}
+			}
+		}
+
+		/// <summary>
+		/// Tracks when an item is purchased in a town for quality assessment eligibility
+		/// </summary>
+		/// <param name="player">The player who purchased the item</param>
+		/// <param name="item">The item that was purchased</param>
+		private void TrackTownPurchase(GamePlayer player, DbInventoryItem item)
+		{
+			// Check if the merchant is in a town
+			var townController = DynamicQuestGenService.FindTownInfluenceController(
+				this.CurrentRegionID, this.X, this.Y, this.Z);
+			
+			if (townController != null && !string.IsNullOrEmpty(item.Id_nb))
+			{
+				// Create or update DbItemData record to track town purchase
+				var itemData = GameServer.Database.FindObjectByKey<DbItemData>(item.Id_nb);
+				if (itemData == null)
+				{
+					itemData = new DbItemData
+					{
+						Id_nb = item.Id_nb,
+						BoughtInTown = townController.Name,
+						CraftedBy = string.Empty,
+						EnhancedBy = string.Empty,
+						IsCrafted = false
+					};
+					GameServer.Database.AddObject(itemData);
+				}
+				else
+				{
+					itemData.BoughtInTown = townController.Name;
+					GameServer.Database.SaveObject(itemData);
+				}
+			}
+		}
 
 		/// <summary>
 		/// Called when a player buys an item
@@ -145,12 +222,17 @@ namespace DOL.GS
 					player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameMerchant.OnPlayerSell.TooFarAway", GetName(0, true)), eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
 					return;
 				}
+				var item = GameInventoryItem.Create(template);
 
-				if (!player.Inventory.AddTemplate(GameInventoryItem.Create(template), amountToBuy, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
+                if (!player.Inventory.AddTemplate(item, amountToBuy, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
 				{
 					player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameMerchant.OnPlayerBuy.NotInventorySpace"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 					return;
 				}
+				
+				// Track item purchase in town for quality assessment system
+				TrackTownPurchase(player, item);
+				
 				InventoryLogging.LogInventoryAction(this, player, eInventoryActionType.Merchant, template, amountToBuy);
 				//Generate the buy message
 				string message;
@@ -165,7 +247,10 @@ namespace DOL.GS
 					throw new Exception("Money amount changed while adding items.");
 				}
 				InventoryLogging.LogInventoryAction(player, this, eInventoryActionType.Merchant, totalValue);
-			}
+
+                BTPlayer btPlayer = player as BTPlayer;
+                btPlayer.OnDoAction(EPlayerAction.BuyItemFromMerchant, new BuyItemFromMerchantEventArgs(item));
+            }
 		}
 
 		public virtual bool OnPlayerBuy(GamePlayer player, int item_slot, int pagenumber, int number, bool ignoreRangeRequirement = false)
@@ -201,11 +286,16 @@ namespace DOL.GS
                     return false;
 				}
 
-				if (!player.Inventory.AddTemplate(GameInventoryItem.Create(template), amountToBuy, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
+                var item = GameInventoryItem.Create(template);
+                if (!player.Inventory.AddTemplate(item, amountToBuy, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
 				{
 					player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameMerchant.OnPlayerBuy.NotInventorySpace"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     return false;
 				}
+				
+				// Track item purchase in town for quality assessment system
+				TrackTownPurchase(player, item);
+				
 				InventoryLogging.LogInventoryAction(this, player, eInventoryActionType.Merchant, template, amountToBuy);
 				//Generate the buy message
 				string message;
@@ -219,7 +309,12 @@ namespace DOL.GS
 				{
 					throw new Exception("Money amount changed while adding items.");
 				}
-				InventoryLogging.LogInventoryAction(player, this, eInventoryActionType.Merchant, totalValue);
+
+
+                BTPlayer btPlayer = player as BTPlayer;
+                btPlayer.OnDoAction(EPlayerAction.BuyItemFromMerchant, new BuyItemFromMerchantEventArgs(item));
+
+                InventoryLogging.LogInventoryAction(player, this, eInventoryActionType.Merchant, totalValue);
 			}
 			return true;
 		}
@@ -260,12 +355,17 @@ namespace DOL.GS
 					player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameMerchant.OnPlayerBuy.YouNeed", Money.GetString(totalValue)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 					return;
 				}
+				var item = GameInventoryItem.Create(template);
 
-				if (!player.Inventory.AddTemplate(GameInventoryItem.Create(template), amountToBuy, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
+                if (!player.Inventory.AddTemplate(item, amountToBuy, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
 				{
 					player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameMerchant.OnPlayerBuy.NotInventorySpace"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 					return;
 				}
+				
+				// Track item purchase in town for quality assessment system
+				TrackStaticTownPurchase(player, item);
+				
 				InventoryLogging.LogInventoryAction("(TRADEITEMS;" + TradeItems.ItemsListID + ")", player, eInventoryActionType.Merchant, template, amountToBuy);
 				//Generate the buy message
 				string message;
@@ -279,7 +379,10 @@ namespace DOL.GS
 				{
 					throw new Exception("Money amount changed while adding items.");
 				}
-				InventoryLogging.LogInventoryAction(player, "(TRADEITEMS;" + TradeItems.ItemsListID + ")", eInventoryActionType.Merchant, totalValue);
+
+				BTPlayer btPlayer = player as BTPlayer;
+                btPlayer.OnDoAction(EPlayerAction.BuyItemFromMerchant, new BuyItemFromMerchantEventArgs(item));
+                InventoryLogging.LogInventoryAction(player, "(TRADEITEMS;" + TradeItems.ItemsListID + ")", eInventoryActionType.Merchant, totalValue);
 			}
 		}
 
@@ -322,6 +425,9 @@ namespace DOL.GS
 				}, itemValue, message, eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
 				InventoryLogging.LogInventoryAction(player, this, eInventoryActionType.Merchant, item.Template, item.Count);
 				InventoryLogging.LogInventoryAction(this, player, eInventoryActionType.Merchant, itemValue);
+				
+				// Mark item as deleted in database
+				QualityAssessmentService.MarkItemAsDeleted(item);
 				
 				// Check if the item is trashloot and the merchant is in a town
 				if (item.PackageID == "trashloot" && player is BTPlayer btPlayer)
@@ -926,7 +1032,7 @@ namespace DOL.GS
             return true;
 
         }
-
+		
     }
     
 	public class GameBloodSealsMerchant : GameItemCurrencyMerchant

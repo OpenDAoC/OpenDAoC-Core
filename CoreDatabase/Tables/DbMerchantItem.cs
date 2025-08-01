@@ -9,10 +9,12 @@ namespace DOL.Database
 		private string		m_id_nb;
 		private int			m_page_number;
 		private int			m_slot_pos;
+		private int			m_stock_count;
 
 
 		public DbMerchantItem()
 		{
+			m_stock_count = 1; // Default to 1 item in stock
 		}
 
 		[DataElement(AllowDbNull=false, Index=true)]
@@ -68,6 +70,20 @@ namespace DOL.Database
 			{
 				Dirty = true;
 				m_slot_pos = value;
+			}
+		}
+
+		[DataElement(AllowDbNull=false)]
+		public int StockCount
+		{
+			get
+			{
+				return m_stock_count;
+			}
+			set
+			{
+				Dirty = true;
+				m_stock_count = value;
 			}
 		}
 	}

@@ -136,7 +136,7 @@ namespace DOL.GS.SalvageCalc
         Metal = 4,
 
     }
-    public struct SalvageReturn
+    public class SalvageReturn
     {
         /// <summary>
         /// The ID_nb of the material in the database

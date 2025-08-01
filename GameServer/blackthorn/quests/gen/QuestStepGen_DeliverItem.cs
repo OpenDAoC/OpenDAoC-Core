@@ -23,7 +23,7 @@ namespace Blackthorn.GS
             // We'll find the target NPC based on the source mob location
         }
 
-        public override DBRewardQuestStep Generate(List<QuestStepGen> currentSteps, List<DbMob> potentialStepEnemies, List<DbMob> regionPotentialGiversNPCs)
+        public override DBRewardQuestStep Generate(List<QuestStepGen> currentSteps, List<DbMob> potentialStepEnemies, DbMob questGiver, bool ignoreGlobalCheck = false)
         {
             this.ActionType = EPlayerAction.GiveItemToNPC;
             Debug($"DeliverItem step for item {ItemToDeliver?.Name}");
@@ -45,7 +45,7 @@ namespace Blackthorn.GS
             DbMob sourceMob = collectStep.SourceMob;
 
             // Find a friendly NPC to give the item to
-            TargetNPC = FindTargetNPC(sourceMob, regionPotentialGiversNPCs);
+            TargetNPC = null;// FindTargetNPC(sourceMob, regionPotentialGiversNPCs);
             if (TargetNPC == null)
             {
                 Debug($"{QuestGen.LevelRange.Min}>{QuestGen.LevelRange.Max}: Can't find suitable NPC to give item to");
@@ -86,7 +86,7 @@ namespace Blackthorn.GS
                     var townPoint = new Point2D(nearestTown.X, nearestTown.Y);
                     var targetNPCPoint = new Point2D(TargetNPC.X, TargetNPC.Y);
                     ushort heading = townPoint.GetHeading(targetNPCPoint);
-                    string direction = DynamicQuestGenService.GetDirectionFromHeading(heading);
+                    string direction = BTUtils.GetDirectionFromHeading(heading);
                     
                     // Add distance descriptor based on distance from town
                     string distanceDescriptor = "";
@@ -124,7 +124,8 @@ namespace Blackthorn.GS
                 YOffset = yOffset,
                 ZoneID = zoneID,
                 Dirty = true,
-                RepeatNo = 1 // Only need to deliver one item
+                RepeatNo = 1, // Only need to deliver one item, 
+          
             };
 
             // Create trigger for talking to the NPC without the required item
@@ -135,7 +136,7 @@ namespace Blackthorn.GS
                     OwnerType = $"quest_step",
                     OwnerID = "",
                     Type = EPlayerAction.InteractWithNPC.GetStringValue(),
-                    CustomActionPredicate = $"args => args.Target.Name == \"{TargetNPC.Name}\" && (args.Source as BTPlayer)..Inventory.CountItemTemplate(\"{ItemToDeliver.Id_nb}\", eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack) < 1",
+                    CustomActionPredicate = $"args => args.Target.Name == \"{TargetNPC.Name}\" && (args.Source as BTPlayer).Inventory.CountItemTemplate(\"{ItemToDeliver.Id_nb}\", eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack) < 1",
                     Target = TargetNPC.Name,
                     AllowAdd = true,
                 },
@@ -181,10 +182,10 @@ namespace Blackthorn.GS
             return DBStep;
         }
 
-        private DbMob FindTargetNPC(DbMob sourceMob, List<DbMob> regionPotentialGiversNPCs)
+        private DbMob FindTargetNPC(DbMob sourceMob, DbMob questGiver)
         {
             // Find NPCs in the same region as the source mob
-            var sameRegionNPCs = regionPotentialGiversNPCs.Where(npc => npc.Region == sourceMob.Region).ToList();
+            var sameRegionNPCs = new List<DbMob>();// regionPotentialGiversNPCs.Where(npc => npc.Region == sourceMob.Region).ToList();
             
             if (sameRegionNPCs.Count == 0)
             {

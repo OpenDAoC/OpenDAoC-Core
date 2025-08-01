@@ -1,4 +1,4 @@
-using System;
+    using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
@@ -31,7 +31,14 @@ namespace DOL.GS
        // private const long TICK_INTERVAL = 300000; // 5 minutes = 300000 ms
         private const long TICK_INTERVAL = 300000; // 5 minutes = 300000 ms
 
-
+        
+        public static long NextTick
+        {
+            get
+            {
+                return lastAwardTick + TICK_INTERVAL;
+            }
+        }
         public static void Debug(string msg)
         {
             /*
@@ -76,7 +83,12 @@ namespace DOL.GS
                         if (rewarded)
                         {
                             participant.Participator.Out.SendMessage($"Your war efforts have been rewarded with experience and realm points!\nYou now have a total of {participant.TotalEffort} contribution points.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                            if (participant.Participator is BTPlayer p && p.WebSocket != null)
+                            {
+                                p.WebSocket.SendPlayerInfo();
+                            }
                         }
+
                     }
                     catch (Exception e)
                     {
@@ -194,7 +206,12 @@ namespace DOL.GS
             if (gained > 0)
             {
                 part.Participator.Out.SendMessage($"Your war efforts have been rewarded with {gained} contribution points.\nYou now have a total of {part.TotalEffort} contribution points.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                if (part.Participator is BTPlayer p && p.WebSocket != null)
+                {
+                    p.WebSocket.SendPlayerInfo();
+                }
             }
+
             //part.Participator.Out.SendMessage($"You now have {part.TotalEffort} participation points.", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
         }
 

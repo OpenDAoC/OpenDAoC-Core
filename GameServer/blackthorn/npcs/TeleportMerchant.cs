@@ -162,18 +162,18 @@ namespace DOL.GS
 
     public class TeleportMerchantTradeItems : MerchantTradeItems
     {
-        HybridDictionary cachedPageData = null;
+        Dictionary<int, MerchantRow> cachedPageData = null;
         Dictionary<string, DbMob> cachedMobData = null;
         public TeleportMerchantTradeItems(string itemsListId) : base(itemsListId)
         {
         }
 
-        public override IDictionary GetItemsInPage(int page)
+        public override Dictionary<int, MerchantRow> GetItemsInPage(int page)
         {
             if (cachedPageData != null) return cachedPageData;
 
             Console.WriteLine($"CAlculating itemsinpage");
-            HybridDictionary itemsInPage = new HybridDictionary(MAX_ITEM_IN_TRADEWINDOWS);
+            Dictionary<int, MerchantRow> itemsInPage = new Dictionary<int, MerchantRow>(MAX_ITEM_IN_TRADEWINDOWS);
             cachedMobData = new Dictionary<string, DbMob>();
             List<DbMob> teleportPoints = GameServer.Database.SelectObjects<DbMob>(DB.Column("ClassType").IsEqualTo("DOL.GS.TeleportPoint")).ToList();
             int index = 0;
@@ -217,7 +217,14 @@ namespace DOL.GS
                     cachedMobData.Add(mob.Name, mob);
                 }
                 Console.WriteLine($"added {mob.Name}");
-                itemsInPage.Add(index, teleportTicket);
+                itemsInPage.Add(index, new MerchantRow()
+                {
+                     DbItemTemplate = teleportTicket,
+                     DbMerchantItem = new DbMerchantItem()
+                     {
+                         SlotPosition = index
+                     }
+                });
                 index += 1;
             }
 
@@ -240,8 +247,7 @@ namespace DOL.GS
                 return null;
             }
             int sll = (int)slot + (page * MAX_ITEM_IN_TRADEWINDOWS);
-            Console.WriteLine($"sll {sll}");
-            return cachedPageData[(int)slot + (page * MAX_ITEM_IN_TRADEWINDOWS)] as DbItemTemplate;
+            return cachedPageData[(int)slot + (page * MAX_ITEM_IN_TRADEWINDOWS)].DbItemTemplate as DbItemTemplate;
         }
 
         public void Refresh()

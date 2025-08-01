@@ -339,18 +339,23 @@ namespace DOL.GS
 
         private void MakeAttack(AttackData attackData)
         {
-            // Notify the target of our attack (sends damage messages, should be before damage)
-            attackData.Target.OnAttackedByEnemy(attackData);
+            GameLiving target = attackData.Target;
+
+            // Notify the target of our attack (sends damage messages, should be before damage).
+            target.OnAttackedByEnemy(attackData);
 
             // Deal damage and start effects.
+            // `AttackData` doesn't contain the armor / shield hit, so we must again fetch it from the target's inventory.
             if (attackData.AttackResult is eAttackResult.HitUnstyled or eAttackResult.HitStyle)
             {
                 _owner.DealDamage(attackData);
-                _owner.CheckWeaponMagicalEffect(attackData, attackData.Weapon);
+                _owner.CheckWeaponMagicalEffect(attackData);
                 HandleDamageAdd(_owner, attackData);
+                target.OnArmorHit(attackData, target.Inventory?.GetItem((eInventorySlot) attackData.ArmorHitLocation));
+                HandleDamageShields(attackData);
             }
-
-            HandleDamageShields(attackData);
+            else if (attackData.AttackResult is eAttackResult.Blocked)
+                target.OnArmorHit(attackData, target.ActiveLeftWeapon);
 
             if (_target is GameLiving livingTarget && livingTarget.effectListComponent.ContainsEffectForEffectType(eEffect.ReflexAttack))
                 HandleReflexAttack(_owner, attackData.Target, attackData.AttackResult, _interval);
@@ -370,11 +375,11 @@ namespace DOL.GS
             // 1 - Apply the DmgAdds that are unaffected by stacking (usually RA-based DmgAdds, EffectGroup 99999) first regardless of their damage.
             foreach (ECSGameSpellEffect damageAdd in damageAddEffects)
             {
-                if (damageAdd.IsActive && damageAdd.SpellHandler.Spell.EffectGroup == 99999)
-                {
-                    damageAddsUnaffectedByStacking.Add(damageAdd);
-                    (damageAdd.SpellHandler as DamageAddSpellHandler).Handle(ad, 1);
-                }
+                if (!damageAdd.IsActive || damageAdd.SpellHandler.Spell.EffectGroup != 99999)
+                    continue;
+
+                damageAddsUnaffectedByStacking.Add(damageAdd);
+                (damageAdd.SpellHandler as DamageAddSpellHandler).Handle(ad, 1);
             }
 
             // 2 - Apply regular damage adds. We only start reducing to 50% effectiveness if there is more than one regular damage add being applied.
@@ -383,11 +388,11 @@ namespace DOL.GS
 
             foreach (ECSGameSpellEffect damageAdd in damageAddEffects.Except(damageAddsUnaffectedByStacking).OrderByDescending(e => e.SpellHandler.Spell.Damage))
             {
-                if (damageAdd.IsActive)
-                {
-                    (damageAdd.SpellHandler as DamageAddSpellHandler).Handle(ad, numRegularDmgAddsApplied > 0 ? 0.5 : 1.0);
-                    numRegularDmgAddsApplied++;
-                }
+                if (!damageAdd.IsActive)
+                    continue;
+
+                (damageAdd.SpellHandler as DamageAddSpellHandler).Handle(ad, numRegularDmgAddsApplied > 0 ? 0.5 : 1.0);
+                numRegularDmgAddsApplied++;
             }
         }
 
@@ -399,7 +404,12 @@ namespace DOL.GS
                 return;
 
             foreach (ECSGameSpellEffect damageShield in damageShieldEffects)
+            {
+                if (!damageShield.IsActive)
+                    continue;
+
                 (damageShield.SpellHandler as DamageShieldSpellHandler).Handle(ad, 1);
+            }
         }
 
         private static void HandleReflexAttack(GameLiving attacker, GameLiving target, eAttackResult attackResult, int interval)

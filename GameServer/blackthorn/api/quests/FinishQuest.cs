@@ -1,16 +1,17 @@
-using System.IO;
-using System.Linq;
-using System.Reflection;
-using System.Collections.Generic;
-using System.Threading.Tasks;
 using BlackthornLauncher;
 using DOL.Database;
+using DOL.Events;
 using DOL.GS.API;
 using DOL.GS.API.Routes;
 using DOL.GS.Quests;
 using log4net;
 using Microsoft.AspNetCore.Http;
 using Newtonsoft.Json;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Threading.Tasks;
 
 namespace DOL.GS
 {
@@ -78,10 +79,35 @@ namespace DOL.GS
                 });
                 return;
 
-            }/*
+            }
+            if (quest.CharDataQuest.Step == 0)
+            {
+                player.OnQuestsChanged();
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = "Already complete"
+                });
+                return;
+
+            }
+            /*
             quest.FinishQuest(player);
             player.WebSocket.SendRefetchQuests();*/
-            player.Out.SendQuestRewardWindow(player, player, quest); 
+
+            if (dto.newSystem)
+            {
+                bool res = quest.TryFinish(dto.selectedOptionalRewards);
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = res,
+                });
+                return;
+            }
+            else
+            {
+                player.Out.SendQuestRewardWindow(player, player, quest);
+            }
             await c.Response.WriteAsJsonAsync(new
             {
                 success = true,
@@ -92,6 +118,16 @@ namespace DOL.GS
     public class FinishQuestDto
     {
         public int questId
+        {
+            get;
+            set;
+        }
+        public bool newSystem
+        {
+            get;
+            set;
+        }
+        public List<string> selectedOptionalRewards
         {
             get;
             set;

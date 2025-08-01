@@ -127,16 +127,39 @@ namespace DOL.GS.Quests
                 m_dbQuest.Character_ID = QuestPlayer.QuestPlayerID;
             }
         }
+        string m_name = "undefined name";
+        public virtual string Name
+        {
+            get
+            {
+                return m_name;
+            }
+            set
+            {
+                m_name = value;
+            }
+        }
 
-        public virtual string Name => "QUEST NAME UNDEFINED!";
-
+        /*
         public virtual string Description => Step switch
         {
             -2 => "You have completed the quest!",
             -1 => "You have failed the quest!",
             _ => "QUEST DESCRIPTION UNDEFINED!",
         };
-
+        */
+        string m_description = "no description";
+        public virtual string Description
+        {
+            get
+            {
+                return m_description;
+            }
+            set
+            {
+                m_description = value;
+            }
+        }
         public virtual int Level
         {
             get => m_questLevel;
@@ -364,6 +387,9 @@ namespace DOL.GS.Quests
                 {
                     player.Inventory.RemoveItem(item);
                     InventoryLogging.LogInventoryAction(player, target, eInventoryActionType.Quest, item.Template, item.Count);
+                    
+                    // Mark item as deleted in database
+                    QualityAssessmentService.MarkItemAsDeleted(item);
 
                     if (target != null)
                         player.Out.SendMessage($"You give the {itemTemplate.Name} to {target.GetName(0, false)}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -387,6 +413,9 @@ namespace DOL.GS.Quests
                 {
                     player.Inventory.RemoveItem(item);
                     InventoryLogging.LogInventoryAction(player, target, eInventoryActionType.Quest, item.Template, item.Count);
+                    
+                    // Mark item as deleted in database
+                    QualityAssessmentService.MarkItemAsDeleted(item);
 
                     if (target != null)
                         player.Out.SendMessage($"You give the {item.Name} to {target.GetName(0, false)}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -414,6 +443,10 @@ namespace DOL.GS.Quests
                 {
                     player.Inventory.RemoveItem(item);
                     InventoryLogging.LogInventoryAction(player, target, eInventoryActionType.Quest, item.Template, item.Count);
+                    
+                    // Mark item as deleted in database
+                    QualityAssessmentService.MarkItemAsDeleted(item);
+                    
                     itemsRemoved++;
                     item = player.Inventory.GetFirstItemByID(itemTemplate.Id_nb, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
                 }

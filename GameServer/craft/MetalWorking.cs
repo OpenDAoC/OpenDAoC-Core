@@ -59,7 +59,12 @@ namespace DOL.GS
             if (Util.Chance(CalculateChanceToGainPoint(player, recipe.Level)))
             {
                 if (player.GetCraftingSkillValue(eCraftingSkill.MetalWorking) < subSkillCap)
+                {
                     player.GainCraftingSkill(eCraftingSkill.MetalWorking, 1);
+                    
+                    // Check for extra craft points spell and grant bonus
+                    CheckForExtraCraftPointsSpell(player, eCraftingSkill.MetalWorking);
+                }
 
                 player.Out.SendUpdateCraftingSkills();
             }

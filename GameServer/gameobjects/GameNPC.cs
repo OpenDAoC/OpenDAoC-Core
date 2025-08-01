@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using System.Reflection;
 using System.Threading;
 using Blackthorn.GS;
@@ -170,82 +171,109 @@ namespace DOL.GS
 			set
 			{
 				base.Level = value;
-				AutoSetStats();
+				SetStats();
 
 				if (m_health > MaxHealth)
 					m_health = MaxHealth;
 			}
 		}
 
-		/// <summary>
-		/// Auto set stats based on DB entry, npcTemplate, and level.
-		/// </summary>
-		/// <param name="dbMob">Mob DB entry to load stats from, retrieved from DB if null</param>
-		public virtual void AutoSetStats(DbMob dbMob = null)
+		public virtual void SetStats(DbMob dbMob = null)
 		{
-			// Don't set stats for mobs until their level is set
-			if (Level < 1)
-				return;
+			bool autoSetStats = Properties.FORCE_MOB_AUTOSET_STATS;
 
-			// We have to check both the DB and template values to account for mobs changing levels.
-			// Otherwise, high level mobs retain their stats when their level is lowered by a GM.
-			if (NPCTemplate != null && NPCTemplate.ReplaceMobValues)
+			if (!autoSetStats)
 			{
-				Strength = NPCTemplate.Strength;
-				Constitution = NPCTemplate.Constitution;
-				Quickness = NPCTemplate.Quickness;
-				Dexterity = NPCTemplate.Dexterity;
-				Intelligence = NPCTemplate.Intelligence;
-				Empathy = NPCTemplate.Empathy;
-				Piety = NPCTemplate.Piety;
-				Charisma = NPCTemplate.Charisma;
-			}
-			else
-			{
-				DbMob mob = dbMob;
-
-				if (mob == null && !string.IsNullOrEmpty(InternalID))
-					// This should only happen when a GM command changes level on a mob with no npcTemplate,
-					mob = GameServer.Database.FindObjectByKey<DbMob>(InternalID);
-
-				if (mob != null)
+				// Use either the NPCTemplate or the DbMob to set stats.
+				if (NPCTemplate != null && NPCTemplate.ReplaceMobValues)
 				{
-					Strength = mob.Strength;
-					Constitution = mob.Constitution;
-					Quickness = mob.Quickness;
-					Dexterity = mob.Dexterity;
-					Intelligence = mob.Intelligence;
-					Empathy = mob.Empathy;
-					Piety = mob.Piety;
-					Charisma = mob.Charisma;
+					Strength = NPCTemplate.Strength;
+					Constitution = NPCTemplate.Constitution;
+					Dexterity = NPCTemplate.Dexterity;
+					Quickness = NPCTemplate.Quickness;
+					Intelligence = NPCTemplate.Intelligence;
+					Empathy = NPCTemplate.Empathy;
+					Piety = NPCTemplate.Piety;
+					Charisma = NPCTemplate.Charisma;
+				}
+				else
+				{
+					DbMob mob = dbMob;
+
+					if (mob == null && !string.IsNullOrEmpty(InternalID))
+						mob = GameServer.Database.FindObjectByKey<DbMob>(InternalID);
+
+					if (mob != null)
+					{
+						Strength = mob.Strength;
+						Constitution = mob.Constitution;
+						Dexterity = mob.Dexterity;
+						Quickness = mob.Quickness;
+						Intelligence = mob.Intelligence;
+						Empathy = mob.Empathy;
+						Piety = mob.Piety;
+						Charisma = mob.Charisma;
+					}
 				}
 			}
 
+			// Handle auto-setting stats for NPCs that don't have them set.
 			int levelMinusOne = Level - 1;
+			double martialStatPenaltyFactor = CalculateMartialStatPenaltyFactor();
 
-			if (Strength < 1)
-				Strength = (short) (Properties.MOB_AUTOSET_STR_BASE + levelMinusOne * Properties.MOB_AUTOSET_STR_MULTIPLIER);
+			if (autoSetStats || Strength < 1)
+				Strength = (short) Math.Max(1, (Properties.MOB_AUTOSET_STR_BASE + levelMinusOne * Properties.MOB_AUTOSET_STR_MULTIPLIER) * martialStatPenaltyFactor);
 
-			if (Constitution < 1)
-				Constitution = (short) (Properties.MOB_AUTOSET_CON_BASE + levelMinusOne * Properties.MOB_AUTOSET_CON_MULTIPLIER);
+			if (autoSetStats || Constitution < 1)
+				Constitution = (short) Math.Max(1, (Properties.MOB_AUTOSET_CON_BASE + levelMinusOne * Properties.MOB_AUTOSET_CON_MULTIPLIER) * martialStatPenaltyFactor);
 
-			if (Quickness < 1)
-				Quickness = (short) (Properties.MOB_AUTOSET_QUI_BASE + levelMinusOne * Properties.MOB_AUTOSET_QUI_MULTIPLIER);
+			// NPCs only use their dexterity for casting speed, and thus doesn't count as a martial stat.
+			if (autoSetStats || Dexterity < 1)
+				Dexterity = (short) Math.Max(1, Properties.MOB_AUTOSET_DEX_BASE + levelMinusOne * Properties.MOB_AUTOSET_DEX_MULTIPLIER);
 
-			if (Dexterity < 1)
-				Dexterity = (short) (Properties.MOB_AUTOSET_DEX_BASE + levelMinusOne * Properties.MOB_AUTOSET_DEX_MULTIPLIER);
+			if (autoSetStats || Quickness < 1)
+				Quickness = (short) Math.Max(1, (Properties.MOB_AUTOSET_QUI_BASE + levelMinusOne * Properties.MOB_AUTOSET_QUI_MULTIPLIER) * martialStatPenaltyFactor);
 
-			if (Intelligence < 1)
-				Intelligence = (short) (Properties.MOB_AUTOSET_INT_BASE + levelMinusOne * Properties.MOB_AUTOSET_INT_MULTIPLIER);
+			if (autoSetStats || Intelligence < 1)
+				Intelligence = (short) Math.Max(1, Properties.MOB_AUTOSET_INT_BASE + levelMinusOne * Properties.MOB_AUTOSET_INT_MULTIPLIER);
 
-			if (Empathy < 1)
+			if (autoSetStats || Empathy < 1)
 				Empathy = (short) (30 + levelMinusOne);
 
-			if (Piety < 1)
+			if (autoSetStats || Piety < 1)
 				Piety = (short) (30 + levelMinusOne);
 
-			if (Charisma < 1)
+			if (autoSetStats || Charisma < 1)
 				Charisma = (short) (30 + levelMinusOne);
+
+			double CalculateMartialStatPenaltyFactor()
+			{
+				// Intended to be used only when auto-setting stats for NPCs.
+				int spellCount = 0;
+
+				if (CanCastHarmfulSpells)
+					spellCount += 2;
+
+				if (CanCastInstantHarmfulSpells)
+					spellCount += InstantHarmfulSpells.Count;
+
+				if (CanCastHealSpells)
+					spellCount += 1;
+
+				if (CanCastInstantHealSpells)
+					spellCount += InstantHealSpells.Count;
+
+				if (CanCastMiscSpells)
+					spellCount += MiscSpells.Count;
+
+				if (CanCastInstantMiscSpells)
+					spellCount += InstantMiscSpells.Count;
+
+				if (spellCount == 1)
+					return 1.0;
+
+				return Math.Pow(0.85, spellCount);
+			}
 		}
 
 		/*
@@ -476,11 +504,12 @@ namespace DOL.GS
 		/// </summary>
 		public virtual short Constitution
 		{
-			get
+			get => m_charStat[eStat.CON - eStat._First];
+			set
 			{
-				return m_charStat[eStat.CON - eStat._First];
+				m_charStat[eStat.CON - eStat._First] = value;
+				m_health = MaxHealth;
 			}
-			set { m_charStat[eStat.CON - eStat._First] = value; }
 		}
 
 		/// <summary>
@@ -488,8 +517,8 @@ namespace DOL.GS
 		/// </summary>
 		public virtual short Dexterity
 		{
-			get { return m_charStat[eStat.DEX - eStat._First]; }
-			set { m_charStat[eStat.DEX - eStat._First] = value; }
+			get => m_charStat[eStat.DEX - eStat._First];
+			set => m_charStat[eStat.DEX - eStat._First] = value;
 		}
 
 		/// <summary>
@@ -497,8 +526,8 @@ namespace DOL.GS
 		/// </summary>
 		public virtual short Strength
 		{
-			get { return m_charStat[eStat.STR - eStat._First]; }
-			set { m_charStat[eStat.STR - eStat._First] = value; }
+			get => m_charStat[eStat.STR - eStat._First];
+			set => m_charStat[eStat.STR - eStat._First] = value;
 		}
 
 		/// <summary>
@@ -506,8 +535,8 @@ namespace DOL.GS
 		/// </summary>
 		public virtual short Quickness
 		{
-			get { return m_charStat[eStat.QUI - eStat._First]; }
-			set { m_charStat[eStat.QUI - eStat._First] = value; }
+			get => m_charStat[eStat.QUI - eStat._First];
+			set => m_charStat[eStat.QUI - eStat._First] = value;
 		}
 
 		/// <summary>
@@ -515,8 +544,8 @@ namespace DOL.GS
 		/// </summary>
 		public virtual short Intelligence
 		{
-			get { return m_charStat[eStat.INT - eStat._First]; }
-			set { m_charStat[eStat.INT - eStat._First] = value; }
+			get => m_charStat[eStat.INT - eStat._First];
+			set => m_charStat[eStat.INT - eStat._First] = value;
 		}
 
 		/// <summary>
@@ -524,8 +553,8 @@ namespace DOL.GS
 		/// </summary>
 		public virtual short Piety
 		{
-			get { return m_charStat[eStat.PIE - eStat._First]; }
-			set { m_charStat[eStat.PIE - eStat._First] = value; }
+			get => m_charStat[eStat.PIE - eStat._First];
+			set => m_charStat[eStat.PIE - eStat._First] = value;
 		}
 
 		/// <summary>
@@ -533,8 +562,8 @@ namespace DOL.GS
 		/// </summary>
 		public virtual short Empathy
 		{
-			get { return m_charStat[eStat.EMP - eStat._First]; }
-			set { m_charStat[eStat.EMP - eStat._First] = value; }
+			get => m_charStat[eStat.EMP - eStat._First];
+			set => m_charStat[eStat.EMP - eStat._First] = value;
 		}
 
 		/// <summary>
@@ -542,8 +571,8 @@ namespace DOL.GS
 		/// </summary>
 		public virtual short Charisma
 		{
-			get { return m_charStat[eStat.CHR - eStat._First]; }
-			set { m_charStat[eStat.CHR - eStat._First] = value; }
+			get => m_charStat[eStat.CHR - eStat._First];
+			set => m_charStat[eStat.CHR - eStat._First] = value;
 		}
 		#endregion
 
@@ -724,7 +753,7 @@ namespace DOL.GS
 					return (int) Math.Round(m_x + movementAmount);
 
 				double absMovementAmount = Math.Abs(movementAmount);
-				return Math.Abs(Destination.X - m_x) < absMovementAmount ? Destination.X : (int) Math.Round(m_x + movementAmount);
+				return (int) (Math.Abs(Destination.X - m_x) < absMovementAmount ? Destination.X : Math.Round(m_x + movementAmount));
 			}
 		}
 
@@ -748,7 +777,7 @@ namespace DOL.GS
 					return (int) Math.Round(m_y + movementAmount);
 
 				double absMovementAmount = Math.Abs(movementAmount);
-				return Math.Abs(Destination.Y - m_y) < absMovementAmount ? Destination.Y : (int) Math.Round(m_y + movementAmount);
+				return (int) (Math.Abs(Destination.Y - m_y) < absMovementAmount ? Destination.Y : Math.Round(m_y + movementAmount));
 			}
 		}
 
@@ -772,7 +801,7 @@ namespace DOL.GS
 					return (int) Math.Round(m_z + movementAmount);
 
 				double absMovementAmount = Math.Abs(movementAmount);
-				return Math.Abs(Destination.Z - m_z) < absMovementAmount ? Destination.Z : (int) Math.Round(m_z + movementAmount);
+				return (int) (Math.Abs(Destination.Z - m_z) < absMovementAmount ? Destination.Z : Math.Round(m_z + movementAmount));
 			}
 		}
 
@@ -835,7 +864,7 @@ namespace DOL.GS
 
 		public long LastVisibleToPlayersTickCount => m_lastVisibleToPlayerTick;
 
-		public IPoint3D Destination => movementComponent.Destination;
+		public ref Vector3 Destination => ref movementComponent.Destination;
 		public GameObject FollowTarget => movementComponent.FollowTarget;
 		public string PathID
 		{
@@ -859,12 +888,22 @@ namespace DOL.GS
 		public bool IsAtDestination => movementComponent.IsAtDestination;
 		public bool CanRoam => movementComponent.CanRoam;
 
-		public virtual void WalkTo(Point3D target, short speed)
+		public void WalkTo(Point3D target, short speed)
+		{
+			WalkTo(new Vector3(target.X, target.Y, target.Z), speed);
+		}
+
+		public virtual void WalkTo(Vector3 target, short speed)
 		{
 			movementComponent.WalkTo(target, speed);
 		}
 
-		public virtual void PathTo(Point3D target, short speed)
+		public void PathTo(Point3D target, short speed)
+		{
+			PathTo(new Vector3(target.X, target.Y, target.Z), speed);
+		}
+
+		public virtual void PathTo(Vector3 target, short speed)
 		{
 			movementComponent.PathTo(target, speed);
 		}
@@ -1052,9 +1091,8 @@ namespace DOL.GS
 			Flags = (eFlags)dbMob.Flags;
 			m_packageID = dbMob.PackageID;
 			m_level = dbMob.Level;
-			AutoSetStats(); // Uses level and npctemplate (should be null at this point).
-			m_health = MaxHealth;
-			LootListID = dbMob.LootListID;
+			SetStats(); // Uses level and npctemplate (should be null at this point).
+			LootListID = dbMob.LootListID; // [BT]
 			MeleeDamageType = (eDamageType)dbMob.MeleeDamageType;
 
 			if (MeleeDamageType == 0)
@@ -1289,10 +1327,10 @@ namespace DOL.GS
 				NPCTemplate = template as NpcTemplate;
 				HandleTemplateOnlyProperties();
 				HandleLevelFromNewTemplate();
-				AutoSetStats();
 				HandleSpells();
 				HandleStyles();
 				HandleAbilities();
+				SetStats(); // Must be set after spells, in case auto set stats are used.
 			}
 			else
             {
@@ -1300,8 +1338,8 @@ namespace DOL.GS
                 if (HandleLevel())
 				{
 					// If the level has changed.
-					AutoSetStats();
 					HandleSpells();
+					SetStats();
 					// Styles and abilities currently don't need to be refreshed.
 				}
 			}
@@ -1523,6 +1561,10 @@ namespace DOL.GS
 		/// <param name="slot">the new eActiveWeaponSlot</param>
 		public override void SwitchWeapon(eActiveWeaponSlot slot)
 		{
+			// `AttackState` is normally false here, unless `SwitchWeapon` was called directly. This is the case with scripted NPCs.
+			// We use `wasInAttackState` and `OnForcedWeaponSwitch so that automatic weapon switch works as intended.
+			// Eventually, this behavior should be able to be disabled for scripted NPCs. but for now, they must comply.
+
 			bool wasInAttackState = attackComponent.AttackState;
 
 			// Stop attack before changing weapon so that animations play correctly.
@@ -1532,8 +1574,6 @@ namespace DOL.GS
 			eActiveWeaponSlot previousActiveWeaponSlot = ActiveWeaponSlot;
 			base.SwitchWeapon(slot);
 
-			// Resume attack and notify `attackAction` (disables or reenables automatic ranged weapon switch for NPCs).
-			// This is to comply with scripted NPCs and doesn't happen if `StartAttackWithMeleeWeapon` was called instead.
 			if (wasInAttackState)
 			{
 				attackComponent.attackAction.OnForcedWeaponSwitch();
@@ -1679,7 +1719,7 @@ namespace DOL.GS
 		/// <param name="player"></param>
 		/// <returns>True if the NPC should show quest indicator, false otherwise</returns>
 		public virtual eQuestIndicator GetQuestIndicator(GamePlayer player)
-        {
+        { 
 			if (player is BTPlayer btp && btp.FindNPC == this.Name && DateTime.UtcNow.Subtract(btp.FindNPCTime).TotalSeconds < 300)
 			{
                 return eQuestIndicator.Available;
@@ -1746,11 +1786,12 @@ namespace DOL.GS
 		{
 			foreach (var pair in player.QuestList)
 			{
-				// Handle Data Reward Quest here. 
-                if (pair.Key is DQRewardQ dqrQuest)
-                { 
+                // Handle Data Reward Quest here. 
 
-                    if (dqrQuest != null && dqrQuest.CheckGoalsCompleted() && dqrQuest.DBDataQuest.StartObjectID == InternalID)
+
+                if (pair.Key is DQRewardQ dqrQuest && dqrQuest.CurrentGoal != null)
+                {
+                    if (dqrQuest != null && dqrQuest.CheckGoalsCompleted() && dqrQuest.FinisherInternalIDs.Contains(this.InternalID))
                     {
                         return true;
                     }
@@ -1759,7 +1800,7 @@ namespace DOL.GS
                     if (dqrQuest != null && dqrQuest.CurrentGoal != null)
                     {
                         var allGoals = dqrQuest.Goals.OrderBy(g => g.GoalIndex).ToList();
-                        var currentGoalIndex = allGoals.FindIndex(g => g.DBStepID == dqrQuest.CurrentGoal.DBStepID);
+                        var currentGoalIndex = allGoals.FindIndex(g => g.ID == dqrQuest.CurrentGoal.ID);
                         
                         // Check if this is the last goal
                         if (currentGoalIndex >= 0 && currentGoalIndex == allGoals.Count - 1)
@@ -2147,6 +2188,7 @@ namespace DOL.GS
 			if (IsStealthed)
 				WasStealthed = true;
 
+			movementComponent.PositionForClient = new(X, Y, Z); // Ensure a correct initial state. Movement component can't do it itself.
 			return true;
 		}
 
@@ -2576,7 +2618,13 @@ namespace DOL.GS
 						GetPronoun(0, true),
 						GetAggroLevelString(player, false),
 						extra);
-					break;
+
+						if (!player.HasPlayerKilledMob(Name) && GameServer.ServerRules.IsAllowedToAttack(player, this, true) && player.GetConLevel(this) >= (int)ConColor.GREEN)
+						{
+							message += $" This monster will grant you extra experience for killing it, as you have never killed it before.";
+						}
+
+                    break;
 				}
 				default:
 				{
@@ -2990,24 +3038,6 @@ namespace DOL.GS
 			return Math.Max(1, weaponSkill * GetModified(eProperty.WeaponSkill) * 0.01);
 		}
 
-		public void SetLastMeleeAttackTick()
-		{
-			if (TargetObject?.Realm == 0 || Realm == 0)
-				m_lastAttackTickPvE = GameLoop.GameLoopTime;
-			else
-				m_lastAttackTickPvP = GameLoop.GameLoopTime;
-		}
-
-		/// <summary>
-		/// Returns the Damage this NPC does on an attack, adding 2H damage bonus if appropriate
-		/// </summary>
-		/// <param name="weapon">the weapon used for attack</param>
-		/// <returns></returns>
-		public virtual double AttackDamage(DbInventoryItem weapon)
-		{
-			return attackComponent.AttackDamage(weapon, null, out _);
-		}
-
 		/// <summary>
 		/// Gets/sets the object health
 		/// </summary>
@@ -3340,6 +3370,7 @@ namespace DOL.GS
 			}
 		}
 
+		//RespawningEntity m_respawningEntity = null;
 		/// <summary>
 		/// Starts the Respawn Timer
 		/// </summary>
@@ -3366,15 +3397,35 @@ namespace DOL.GS
 				}
 
 				m_respawnTimer.Start(RespawnInterval);
-			}
-		}
+				/*
+                m_respawningEntity = new RespawningEntity()
+				{
+					NPC = this,
+					Timer = m_respawnTimer
+				};
 
+				ReaperService.AddRespawningEntity(m_respawningEntity);*/
+
+            }
+		}
+		public void StopRespawnTimer()
+		{
+            lock (_respawnTimerLock)
+            {
+                if (m_respawnTimer != null)
+                {
+                    m_respawnTimer.Stop();
+                    m_respawnTimer = null;
+                }
+            }
+		
+        }
 		/// <summary>
 		/// The callback that will respawn this mob
 		/// </summary>
 		/// <param name="respawnTimer">the timer calling this callback</param>
 		/// <returns>the new interval</returns>
-		protected virtual int RespawnTimerCallback(ECSGameTimer respawnTimer)
+		public virtual int RespawnTimerCallback(ECSGameTimer respawnTimer)
 		{
 			lock (_respawnTimerLock)
 			{
@@ -3384,8 +3435,13 @@ namespace DOL.GS
 					m_respawnTimer = null;
 				}
 			}
+			/*
+			if (m_respawningEntity != null)
+			{
+				ReaperService.RemoveRespawningEntity(m_respawningEntity);
+			}*/
 
-			if (IsAlive || ObjectState == eObjectState.Active)
+            if (IsAlive || ObjectState == eObjectState.Active)
 				return 0;
 
 			LoadTemplate(NPCTemplate);
@@ -3424,30 +3480,11 @@ namespace DOL.GS
 
 		public override void OnAttackedByEnemy(AttackData ad)
 		{
-			if (ad.AttackType is AttackData.eAttackType.Spell && ad.Damage > 0 && Brain is IControlledBrain controlledBrain)
-			{
-				GamePlayer player = controlledBrain.GetPlayerOwner();
-
-				if (player != null)
-				{
-					string modMessage = string.Empty;
-
-					if (ad.Modifier > 0)
-						modMessage = $" (+{ad.Modifier})";
-					else if (ad.Modifier < 0)
-						modMessage = $" ({ad.Modifier})";
-
-					player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.HitsForDamage"), ad.Attacker.GetName(0, true), ad.Target.Name, ad.Damage, modMessage), eChatType.CT_Damaged, eChatLoc.CL_SystemWindow);
-
-					if (ad.CriticalDamage > 0)
-						player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.CriticallyHitsForDamage"), ad.Attacker.GetName(0, true), ad.Target.Name, ad.CriticalDamage), eChatType.CT_Damaged, eChatLoc.CL_SystemWindow);
-				}
-			}
+			Flags &= ~eFlags.STEALTH;
 
 			if (Brain is StandardMobBrain standardMobBrain)
 				standardMobBrain.OnAttackedByEnemy(ad);
 
-			Flags &= ~eFlags.STEALTH;
 			base.OnAttackedByEnemy(ad);
 		}
 
@@ -3603,12 +3640,12 @@ namespace DOL.GS
 			}
 		}
 
-		public List<Spell> HarmfulSpells { get; set; } = null;
-		public List<Spell> InstantHarmfulSpells { get; set; } = null;
-		public List<Spell> HealSpells { get; set; } = null;
-		public List<Spell> InstantHealSpells { get; set; } = null;
-		public List<Spell> MiscSpells { get; set; } = null;
-		public List<Spell> InstantMiscSpells { get; set; } = null;
+		public List<Spell> HarmfulSpells { get; set; }
+		public List<Spell> InstantHarmfulSpells { get; set; }
+		public List<Spell> HealSpells { get; set; }
+		public List<Spell> InstantHealSpells { get; set; }
+		public List<Spell> MiscSpells { get; set; }
+		public List<Spell> InstantMiscSpells { get; set; }
 
 		// These should only be used to check if the lists have something in them.
 		public bool CanCastHarmfulSpells => HarmfulSpells != null && HarmfulSpells.Count > 0;
@@ -4231,7 +4268,7 @@ namespace DOL.GS
 						{
 							if (quest is DQRewardQ dq)
 							{
-								if (!dq.Goals.Exists(a => a.DBStepID == behavior.RequiredQuestStep))
+								if (!dq.Goals.Exists(a => a.ID == behavior.RequiredQuestStep))
 								{
 									Console.WriteLine($"Step does not exist! {behavior.RequiredQuestStep}");
 									mxa.Remove(behavior);

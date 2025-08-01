@@ -5,16 +5,15 @@ namespace DOL.GS
 {
     public class DamageOverTimeECSGameEffect : ECSGameSpellEffect
     {
-        public DamageOverTimeECSGameEffect(ECSGameEffectInitParams initParams) : base(initParams)
-        {
-            NextTick = GameLoop.GameLoopTime;
-        }
+        public DamageOverTimeECSGameEffect(in ECSGameEffectInitParams initParams) : base(initParams) { }
 
         public override void OnStartEffect()
         {
-            // Remove stealth on first application.
-            if (OwnerPlayer != null && !OwnerPlayer.effectListComponent.ContainsEffectForEffectType(eEffect.Vanish))
-                OwnerPlayer.Stealth(false);
+            // Tick on application.
+            // This allows two poisons to do damage when being applied during the same server tick.
+            // Otherwise, only one will call `OnEffectPulse`.
+            OnEffectPulse();
+            NextTick += PulseFreq;
         }
 
         public override void OnStopEffect()
@@ -43,12 +42,18 @@ namespace DOL.GS
 
         protected void FinalizeEffectPulse()
         {
+            // DoTs subsequent ticks set `AttackData.CausesCombat` to false, but we need them to keep the victim (and only the victim) in combat.
+            // We however respect the `IsAlive` check.
+            if (!SpellHandler.Caster.IsAlive)
+                return;
+
             if (Owner.Realm == 0 || SpellHandler.Caster.Realm == 0)
                 Owner.LastAttackTickPvE = GameLoop.GameLoopTime;
             else
                 Owner.LastAttackTickPvP = GameLoop.GameLoopTime;
 
-            if (SpellHandler.Caster is GameSummonedPet)
+            // NPCs interrupt with every DoT tick.
+            if (SpellHandler.Caster is GameNPC)
                 Owner.StartInterruptTimer(SpellHandler.Caster.SpellInterruptDuration, AttackData.eAttackType.Spell, SpellHandler.Caster);
         }
     }

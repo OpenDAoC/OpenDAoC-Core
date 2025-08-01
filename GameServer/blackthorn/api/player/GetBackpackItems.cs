@@ -41,10 +41,14 @@ namespace DOL.GS
                 {
                     AppInventoryItem appItem = new AppInventoryItem(item);
                     appItem.slot = item.SlotPosition;
-                    var salvageReturn = calc.GetSalvage(player, item, false);
+
+                    SalvageReturn salvageReturn = null;
                     if (appItem.isTrash)
                     {
                         salvageReturn = trashCalc.GetSalvage(player, item);
+                    } else
+                    {
+                        salvageReturn = calc.GetSalvage(player, item, false);
                     }
                     if (!string.IsNullOrEmpty(salvageReturn.ID) && salvageReturn.Count >= 1)
                     {
@@ -52,7 +56,7 @@ namespace DOL.GS
                         if (materialItem == null) continue;
                         appItem.salvage = new AppInventoryItemSalvageReturn()
                         {
-                            count = salvageReturn.Count,
+                            count = salvageReturn.Count * appItem.count,
                             id_nb = salvageReturn.ID,
                             model = materialItem.Model,
                             name = materialItem.Name,

@@ -11,13 +11,17 @@ namespace DOL.GS.Spells
 	[SpellHandler(eSpellType.SpeedDecrease)]
 	public class SpeedDecreaseSpellHandler : UnbreakableSpeedDecreaseSpellHandler
 	{
-		public override ECSGameSpellEffect CreateECSEffect(ECSGameEffectInitParams initParams)
+		public override ECSGameSpellEffect CreateECSEffect(in ECSGameEffectInitParams initParams)
 		{
 			return new StatDebuffECSEffect(initParams);
 		}
 
 		protected override double GetDebuffEffectivenessCriticalModifier()
 		{
+			// Roots are not allowed to crit, since the lack of walking animation is very confusing.
+			if (Spell.Value == 99)
+				return 1.0;
+
 			int criticalChance = Caster.DebuffCriticalChance;
 
 			if (criticalChance <= 0)
@@ -43,9 +47,9 @@ namespace DOL.GS.Spells
 			if (Spell.Value == 99 && (target.effectListComponent.ContainsEffectForEffectType(eEffect.SnareImmunity) || target.effectListComponent.ContainsEffectForEffectType(eEffect.SpeedOfSound)))
 				//FindStaticEffectOnTarget(target, typeof(MezzRootImmunityEffect)) != null)
 			{
-				MessageToCaster("Your target is immune!", eChatType.CT_SpellResisted);
+				MessageToCaster("Your target is immune to this effect!", eChatType.CT_SpellResisted);
 				target.StartInterruptTimer(target.SpellInterruptDuration, AttackData.eAttackType.Spell, Caster);
-				OnSpellResisted(target);
+				OnSpellNegated(target, SpellNegatedReason.Immune);
 				return;
 			}
 

@@ -49,14 +49,14 @@ namespace DOL.GS.Commands
         {
             BTPlayer player = client.Player as BTPlayer;
             player.Out.SendMessage($"generating", eChatType.CT_Say, eChatLoc.CL_ChatWindow);
-            var newQuests = DynamicQuestGenService.TryGenerate(1, player).Result;
+            var newQuests = DynamicQuestGenService.TryGenerate(1, player, player.TargetObject as GameNPC).Result;
             player.Out.SendMessage($"Generated {newQuests.Count} quests", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
             foreach (DQRewardQ quest in newQuests)
             {
-                player.Out.SendMessage($"Level {quest.Level} Starts at {quest.StartObject?.Name} in {quest.StartObject?.CurrentZone.Description}, {quest.Goals.Count} steps", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                player.Out.SendMessage($"{quest.Name} Level {quest.Level} Starts at {quest.Givers[0]?.Name} in {quest.Givers[0]?.CurrentZone.Description}, {quest.Goals.Count} steps", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                 foreach (var step in quest.Goals)
                 {
-                    player.Out.SendMessage($"step: {step.Description} id: {step.DBStepID}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    player.Out.SendMessage($"step: {step.Description} id: {step.ID}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
 
                 }
 

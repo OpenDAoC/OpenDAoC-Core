@@ -1,4 +1,10 @@
-﻿using System;
+﻿using DOL.Database;
+using DOL.GS.API;
+using DOL.GS.Commands;
+using DOL.GS.Housing;
+using DOL.GS.ServerProperties;
+using ECS.Debug;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -39,9 +45,21 @@ namespace DOL.GS
             using (_lock)
             {
                 _lock.EnterWriteLock();
-                _clients = ServiceObjectStore.UpdateAndGetAll<GameClient>(ServiceObjectType.Client, out _lastValidIndex);
 
-                /*
+                try
+                {
+                    _clients = ServiceObjectStore.UpdateAndGetAll<GameClient>(ServiceObjectType.Client, out _lastValidIndex);
+                }
+                catch (Exception e)
+                {
+                    if (log.IsErrorEnabled)
+                        log.Error($"{nameof(ServiceObjectStore.UpdateAndGetAll)} failed. Skipping this tick.", e);
+
+                    _lastValidIndex = -1;
+                    Diagnostics.StopPerfCounter(SERVICE_NAME);
+                    return;
+                }
+
                 if (FakeClientsToAddToWorld.Count > 0)
                 {
                     if (GameServer.Instance.ServerStatus != EGameServerStatus.GSS_Open)
@@ -56,22 +74,21 @@ namespace DOL.GS
                             {
                                 log.Error($"FakeClient player is null, skipping");
                                 continue;
-                            }
-                            if (!client.EntityManagerId.IsSet)
-                            {
-                                log.Error($"FakeClient does not have a sessionId yet");
-                                continue;
-                            }
-                            client.Player.AddToWorld();
-                            client.Player.LastPositionUpdatePoint = new(client.Player.X, client.Player.Y, client.Player.Z);
+                            } 
+                            bool added = client.Player.AddToWorld();
+                            log.Info($"Fake client added? {added}");
+                           // client.Player.LastPositionUpdatePoint = new(client.Player.X, client.Player.Y, client.Player.Z);
                             client.Player.LastPositionUpdateZone = client.Player.CurrentZone;
                             client.Player.LastPositionUpdatePacketReceivedTime = GameLoop.GameLoopTime;
-                            FakePlayerService.FakePlayers.Add(client.Player);
+                            client.Player.Health = client.Player.MaxHealth;
+                            client.Player.Mana = client.Player.MaxMana;
+                            client.Player.Endurance = client.Player.MaxEndurance;
+                            FakePlayerService.FakePlayers.Add(client.Player as FakePlayer);
                             log.Info($"Spawned fake client");
                             FakeClientsToAddToWorld.Remove(client);
                         }
                     }
-                }*/
+                }
             }
 
             GameLoop.ExecuteWork(_lastValidIndex + 1, BeginTickInternal);
@@ -186,6 +203,11 @@ namespace DOL.GS
 
         private static void Send(GameClient client)
         {
+            if (client.PacketProcessor == null)
+            {
+                //bots don't have a packetprocessor
+                return;
+            }
             long startTick = GameLoop.GetRealTime();
             client.PacketProcessor.SendPendingPackets();
             long stopTick = GameLoop.GetRealTime();
@@ -204,7 +226,7 @@ namespace DOL.GS
                             $"(Client: {client})" +
                             $"(Existing Client: {registeredClient})");
             }
-
+            Console.WriteLine($"Setting client.SessionId.Value at {client.SessionId.Value}");
             // Let's just overwrite the existing client. Most likely `OnClientDisconnect` was not called for some reason.
             _clientsBySessionId[client.SessionId.Value] = client;
 
@@ -372,6 +394,10 @@ namespace DOL.GS
         public static GamePlayer GetPlayerByExactName(string playerName)
         {
             GamePlayer player = _playerNameTrie.FindExact(playerName);
+            if (player == null) return null;
+
+            if (player == null)
+                return null;
 
             if (!player.Client.IsPlaying || player.ObjectState is not GameObject.eObjectState.Active)
             {
@@ -395,42 +421,51 @@ namespace DOL.GS
                 return null;
             }
 
-            GamePlayer player = matches[0];
+            GamePlayer candidate = matches[0];
 
-            // The first element may be an exact match.
-            if (player.Name.Length == playerName.Length)
+            // If the player is found but inactive, remove them from the trie and try the search again.
+            // This handles the case for both exact and partial matches in one place.
+            if (!ValidateAndRemoveIfInactive(candidate))
+                return GetPlayerByPartialName(playerName, out result);
+
+            // Exact match: the found player's name is the same length as the search query.
+            if (candidate.Name.Length == playerName.Length)
             {
-                if (ValidateAndRemoveIfInactive(player))
-                    return GetPlayerByPartialName(playerName, out result);
-
                 result = PlayerGuessResult.FOUND_EXACT;
-                return player;
+                return candidate;
             }
 
-            // Partial match found.
+            // A single, partial match was found.
             if (matches.Count == 1)
             {
-                if (ValidateAndRemoveIfInactive(player))
-                    return GetPlayerByPartialName(playerName, out result);
-
                 result = PlayerGuessResult.FOUND_PARTIAL;
-                return player;
+                return candidate;
             }
 
-            // Multiple matches found.
+            // Multiple partial matches were found.
             result = PlayerGuessResult.FOUND_MULTIPLE;
             return null;
 
-            bool ValidateAndRemoveIfInactive(GamePlayer player)
+            static bool ValidateAndRemoveIfInactive(GamePlayer player)
             {
                 if (player.Client.IsPlaying && player.ObjectState is GameObject.eObjectState.Active)
-                    return false;
+                    return true;
 
                 if (log.IsErrorEnabled)
                     log.Error($"Player was found in the trie, but is not playing or is not active. Removing from trie. (Player: {player})");
 
-                _playerNameTrie.Remove(playerName, player);
-                return true;
+                bool removed = _playerNameTrie.Remove(player.Name, player);
+
+                if (!removed)
+                {
+                    if (log.IsErrorEnabled)
+                        log.Error($"Failed to remove inactive player from trie: (Player: {player})");
+
+                    // If removal failed, treat the player as valid to prevent infinite recursion.
+                    return true;
+                }
+
+                return false;
             }
         }
 

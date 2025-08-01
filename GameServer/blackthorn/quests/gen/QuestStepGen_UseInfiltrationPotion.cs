@@ -17,7 +17,7 @@ namespace Blackthorn.GS
         {
         }
 
-        public override DBRewardQuestStep Generate(List<QuestStepGen> currentSteps, List<DbMob> potentialStepEnemies, List<DbMob> regionPotentialGiversNPCs)
+        public override DBRewardQuestStep Generate(List<QuestStepGen> currentSteps, List<DbMob> potentialStepEnemies, DbMob questGiver, bool ignoreGlobalCheck = false)
         {
             this.ActionType = EPlayerAction.UseItem;
             Debug($"UseInfiltrationPotion step starting generation");

@@ -17,7 +17,7 @@ namespace Blackthorn.GS
         public ExplorationAreaControllerNPC TargetArea { get; set; }
         public DbMob ReportBackNPC { get; set; }
 
-        public override DBRewardQuestStep Generate(List<QuestStepGen> currentSteps, List<DbMob> potentialStepEnemies, List<DbMob> regionPotentialGiversNPCs)
+        public override DBRewardQuestStep Generate(List<QuestStepGen> currentSteps, List<DbMob> potentialStepEnemies, DbMob questGiver, bool ignoreGlobalCheck = false)
         {
             this.ActionType = EPlayerAction.EnterNPCArea;
             Debug($"ExploreArea step starting generation");
@@ -72,7 +72,7 @@ namespace Blackthorn.GS
                     var townPoint = new Point2D(nearestTown.X, nearestTown.Y);
                     var areaPoint = new Point2D(TargetArea.X, TargetArea.Y);
                     ushort heading = townPoint.GetHeading(areaPoint);
-                    string direction = DynamicQuestGenService.GetDirectionFromHeading(heading);
+                    string direction = BTUtils.GetDirectionFromHeading(heading);
                     
                     // Add distance descriptor based on distance from town
                     string distanceDescriptor = "";

@@ -42,6 +42,10 @@ namespace DOL.GS
                 if (player.GetCraftingSkillValue(eCraftingSkill.GemCutting) < subSkillCap)
                 {
                     player.GainCraftingSkill(eCraftingSkill.GemCutting, 1);
+                    
+                    // Check for extra craft points spell and grant bonus
+                    CheckForExtraCraftPointsSpell(player, eCraftingSkill.GemCutting);
+                    
                     player.Out.SendUpdateCraftingSkills();
                 }
 			}

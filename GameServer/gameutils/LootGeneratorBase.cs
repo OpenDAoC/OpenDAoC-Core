@@ -46,8 +46,8 @@ namespace DOL.GS
 		{
 		}
 
-        public virtual List<DbItemTemplate> GetLoot(LootList lootList)
-		{
+        public virtual List<DbItemTemplate> GetLoot(LootList lootList, GameObject killer)
+        {
 			return null;
 		}
 

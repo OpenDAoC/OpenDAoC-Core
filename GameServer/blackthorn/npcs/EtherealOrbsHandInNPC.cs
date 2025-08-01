@@ -22,10 +22,21 @@ public class EtherealOrbsHandInNPC : GameNPC
             return true;
         }
         return false;
-    }
-
+    } 
     public override bool ReceiveItem(GameLiving source, DbInventoryItem item)
     {
+        bool triggerResult = false;
+        if (source is BTPlayer pl)
+        { 
+            var eventArgs = new ReceiveItemEventArgs(source, this, item);
+            triggerResult = pl.OnDoAction(EPlayerAction.GiveItemToNPC, eventArgs);
+
+            bool secondResult = pl.OnDoAction(EPlayerAction.GiveItemToNPCAutoDestroy, eventArgs);
+            if (!triggerResult && secondResult)
+            {
+                triggerResult = secondResult;
+            } 
+        }
         if (source is GamePlayer player)
         {
             eObjectType objectType = eObjectType.AlchemyTincture;
@@ -67,7 +78,7 @@ public class EtherealOrbsHandInNPC : GameNPC
             } 
             else
             {
-                rogItem.Quality = Util.Random(90, 93);
+                rogItem.Quality = Util.Random(90, 93); 
             }
             GameServer.Database.AddObject(rogItem);
             DbInventoryItem invitem = GameInventoryItem.Create<DbItemUnique>(rogItem);

@@ -32,11 +32,7 @@ namespace Blackthorn.Tests
             if (previewsResponse == null)
             {
                 return $"test1 - Something went wrong getting previews";
-            }
-            if (previewsResponse.Previews.Count <= 1)
-            {
-                return $"test1 - not enough previews generated";
-            }
+            } 
             AlchemyEnhancementResult response = craftSkill.HandleEnhancement(player, weapon, EnhancementManager.GetSecondaries(player.CraftingPrimarySkill), "arcanite_metal_bars") as AlchemyEnhancementResult;
             if (response == null)
             {

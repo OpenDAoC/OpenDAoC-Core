@@ -42,6 +42,9 @@ namespace DOL.GS
                 if (player.GetCraftingSkillValue(eCraftingSkill.WoodWorking) < subSkillCap)
                 {
                     player.GainCraftingSkill(eCraftingSkill.WoodWorking, 1);
+                    
+                    // Check for extra craft points spell and grant bonus
+                    CheckForExtraCraftPointsSpell(player, eCraftingSkill.WoodWorking);
                 }
 				player.Out.SendUpdateCraftingSkills();
 			}

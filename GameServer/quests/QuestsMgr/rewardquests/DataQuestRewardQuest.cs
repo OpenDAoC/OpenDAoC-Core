@@ -1,26 +1,26 @@
-using System;
-using System.Linq;
-using System.Collections.Generic;
-using System.Reflection;
-
+using Blackthorn.GS;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
-using DOL.Language;
-using DOL.GS.Behaviour;
-using DOL.GS.PacketHandler;
-
-using log4net;
-using System.Collections.Specialized;
-using System.Text;
-using Newtonsoft.Json.Linq;
-using static DOL.GS.Quests.DQRQuestGoal;
 using DOL.GS.API;
+using DOL.GS.Behaviour;
+using DOL.GS.Behaviour.Triggers;
+using DOL.GS.PacketHandler;
+using DOL.Language;
+using log4net;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using System;
 using System.Collections;
-using Blackthorn.GS;
-using System.Numerics;
+using System.Collections;
+using System.Collections.Generic;
+using System.Collections.Specialized;
 using System.Diagnostics;
+using System.Linq;
+using System.Numerics;
+using System.Reflection;
+using System.Text;
+using static DOL.GS.Quests.DQRQuestGoal;
 
 namespace DOL.GS.Quests
 {
@@ -35,11 +35,46 @@ namespace DOL.GS.Quests
         protected int m_step = 1;
         protected DBRewardQuest m_dataQuest = null;
         protected DbCharacterXRewardQuest m_charQuest = null;
-        protected GameObject m_startObject = null;
+        protected Dictionary<string, object> m_startObject = null;
         protected GameNPC m_startNPC = null;
         protected IDQRewardQStep m_customQuestStep = null;
         protected DQRQuestGoal newgoals = null;
         protected string m_lastErrorText = "";
+
+        public bool TriggersLoaded = false;
+
+
+        // Properties extracted from DB objects to remove dependencies
+        private string m_name;
+        private string m_storyText;
+        private string m_acceptText;
+        private string m_finishText;
+        private string m_summary;
+        private int m_questID;
+        private ushort m_clientQuestID;
+        private int m_minLevel;
+        private int m_maxLevel;
+        private int m_maxCount;
+        private long m_rewardMoney;
+        private long m_rewardXP;
+        private long m_rewardCLXP;
+        private long m_rewardRP;
+        private long m_rewardBP;
+        private string m_finishNPC;
+        private string m_questDependency;
+        private string m_allowedClasses;
+        private string m_classType;
+        private string m_additionalData;
+        private bool m_autoComplete;
+        private int m_questType;
+        private DateTime m_endTime; 
+        private int m_startQuestOnFinish;
+        private int m_rewardType;
+        private string m_reward;
+        private byte m_numOptionalRewardsChoice;
+        private object m_playerRequirement;
+        private int m_finishType;
+        private int m_position;
 
         /// <summary>
         /// In order to avoid conflicts with scripted quests data quest ID's are added to this number when sending a quest ID to the client
@@ -55,7 +90,25 @@ namespace DOL.GS.Quests
             set { m_lastErrorText = value; }
         }
 
+        public Dictionary<string, object> StartObject
+        {
+            get
+            {
+                return m_startObject;
+            }
+            set
+            {
+                m_startObject = value;
 
+                StartCriteria = value;// JsonConvert.DeserializeObject<Dictionary<string, object>>(value);
+
+            }
+        }
+        public Dictionary<string, object> StartCriteria
+        {
+            get;
+            set;
+        }
         /// <summary>
         /// How does this quest start
         /// </summary>
@@ -102,14 +155,12 @@ namespace DOL.GS.Quests
         protected List<DQRQuestGoal> m_goals = new List<DQRQuestGoal>(); // list of all the goals for this quest
         protected DQRQuestGoal m_currentStep = null;
 
-        byte m_numOptionalRewardsChoice = 0; // how many optional rewards a player can choose at end of quest
+       // byte m_numOptionalRewardsChoice = 0; // how many optional rewards a player can choose at end of quest
         protected List<DbItemTemplate> m_optionalRewards = new List<DbItemTemplate>(); // itemtemplates of optional rewards
         protected List<DbItemTemplate> m_optionalRewardChoice = new List<DbItemTemplate>(); // itemtemplates of the chosen optional rewards upon completion
-        protected int[] m_rewardItemsChosen = null; // position of reward item chosen, sent in packet
+
         protected List<DbItemTemplate> m_finalRewards = new List<DbItemTemplate>(); // standard rewards for this quest		
-        protected List<string> m_questDependencies = new List<string>(); // quests that needed completion before this quest is offered
-        protected List<byte> m_allowedClasses = new List<byte>(); // allowed classes for this quest		
-        string m_classType = ""; // the optional classtype/script that can be called to implement custom actions during the quest.
+        protected List<string> m_questDependencies = new List<string>(); // quests that needed completion before this quest is offered 
                                  // location info of goal to put red dot on map
         protected List<int> m_xOffset = new List<int>();
         protected List<int> m_yOffset = new List<int>();
@@ -131,7 +182,6 @@ namespace DOL.GS.Quests
         // BP added
         protected List<long> m_rewardBPs = new List<long>();
         protected List<long> m_rewardMoneys = new List<long>();
-        string m_additionalData = "";
 
         #region Construction
 
@@ -155,19 +205,52 @@ namespace DOL.GS.Quests
             set;
         } = new List<BTUIMapMarker>();
 
+        public string MessageOnReceive
+        {
+            get;
+            set;
+        }
+        public string Category
+        {
+            get;
+            set;
+        }
+        public List<GameObject> Givers
+        {
+            get;
+            set;
+        } = new List<GameObject>();
+        public List<string> FinisherInternalIDs
+        {
+            get;
+            set;
+        } = new List<string>();
+        public string CustomDesign
+        {
+            get;
+            set;
+        }
         /// <summary>
         /// DQRewardQ object assigned to an object or NPC that is used to start or offer the quest
         /// </summary>
         /// <param name="dbQuest"></param>
-        public DQRewardQ(DBRewardQuest dataQuest, List<DBRewardQuestStep> steps, GameObject startingObject)
+        public DQRewardQ(DBRewardQuest dataQuest, List<DBRewardQuestStep> steps)
         {
             m_questPlayer = null;
             m_step = 1;
-            m_dataQuest = dataQuest;
-            m_startObject = startingObject;
+            m_dataQuest = dataQuest; 
             m_lastErrorText = "";
+
+            // Extract properties from DB object
+            ExtractPropertiesFromDataQuest(dataQuest);
+
             //ParseSearchAreas();
+            Stopwatch watch = new Stopwatch();
+            watch.Start();
             ParseQuestData(null, steps);
+            watch.Stop();
+           // Console.WriteLine($"Load {dataQuest.Name} has {steps.Count} steps - parse took {watch.ElapsedMilliseconds}ms");
+
             if (Goals.Count > 0)
             {
                 CurrentGoal = Goals[0];
@@ -178,24 +261,25 @@ namespace DOL.GS.Quests
                 Zone = WorldMgr.GetZone((ushort)metadata.ZoneID);
             }
 
+            /*
             if (this.StartObject == null)
             {
-                this.StartObject = WorldMgr.GetNPCByInternalID(this.DBDataQuest.StartObjectID);
+                this.StartObject = FindStartNPC();
             }
             if (this.StartObject != null)
             {
                 Markers.Add(new BTUIMapMarker()
                 {
-                    id = $"quest_{dataQuest.ID}",
-                    name = $"{dataQuest.Name}",
+                    id = $"quest_{m_questID}",
+                    name = $"{m_name}",
                     type = EMapMarkerType.QuestAccept.GetStringValue(),
                     x = this.StartObject.X - (this.StartObject.CurrentZone.XOffset),
                     y = this.StartObject.Y - (this.StartObject.CurrentZone.YOffset),
                     z = this.StartObject.Z,
                     zoneId = this.StartObject.CurrentZone.ID,
-                    questId = dataQuest.ID,
+                    questId = m_questID,
                 });
-            }
+            }*/
         }
 
         /// <summary>
@@ -212,10 +296,10 @@ namespace DOL.GS.Quests
                 //reimplement this using the trigger stuff
                 return false;
                 /*
-                if (DBDataQuest.PlayerRequirement == null) return false;
+                if (m_playerRequirement == null) return false;
                 if (m_questPlayer == null) return false;
 
-                JObject questJson = JObject.Parse(DBDataQuest.PlayerRequirement.ToString());
+                JObject questJson = JObject.Parse(m_playerRequirement.ToString());
 
                 if (questJson.ContainsKey("equalsOrOver") && !DQRQuestGoal.CheckPropertiesPayload(m_questPlayer, questJson["equalsOrOver"], eRequirementCheckType.EqualsOrOver))
                 {
@@ -255,45 +339,236 @@ namespace DOL.GS.Quests
             }
         }
          
-        /// <summary>
-        /// This is a DQRewardQ that belongs to a player
-        /// </summary>
-        /// <param name="questingPlayer"></param>
-        /// <param name="dbQuest"></param>
-        /// <param name="charQuest"></param>
-        public DQRewardQ(GamePlayer questingPlayer, List<DBRewardQuestStep> steps, GameObject sourceObject, DBRewardQuest dataQuest, DbCharacterXRewardQuest charQuest)
+
+        //
+        public DQRewardQ(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, DQRewardQ baseQuest)
         {
+            if (!baseQuest.TriggersLoaded || true)
+            {
+                baseQuest.LoadTriggers();
+            }
+            //log.Info($"{baseQuest.Name} All goals count {baseQuest.Goals.SelectMany(a => a.MapMarkers).ToList().Count}");
+            //log.Info($"{baseQuest.Name} All goals count {baseQuest.Goals.SelectMany(a => a.MapMarkers).ToList().Count}");
             m_questPlayer = questingPlayer;
             m_step = 1;
-            m_dataQuest = dataQuest;
             m_charQuest = charQuest;
+            ParseDQCustomProperties();
 
-            if (sourceObject != null)
+            // Copy all properties from baseQuest
+            if (baseQuest != null)
             {
-                if (sourceObject is GameNPC)
+                m_name = baseQuest.m_name;
+                m_storyText = baseQuest.m_storyText;
+                m_acceptText = baseQuest.m_acceptText;
+                m_finishText = baseQuest.m_finishText;
+                m_summary = baseQuest.m_summary;
+                m_questID = baseQuest.m_questID;
+                m_clientQuestID = baseQuest.m_clientQuestID;
+                m_minLevel = baseQuest.m_minLevel;
+                m_maxLevel = baseQuest.m_maxLevel;
+                m_maxCount = baseQuest.m_maxCount;
+                m_rewardMoney = baseQuest.m_rewardMoney;
+                m_rewardXP = baseQuest.m_rewardXP;
+                m_rewardCLXP = baseQuest.m_rewardCLXP;
+                m_rewardRP = baseQuest.m_rewardRP;
+                m_rewardBP = baseQuest.m_rewardBP;
+                m_finishNPC = baseQuest.m_finishNPC;
+                m_questDependency = baseQuest.m_questDependency;
+                m_allowedClasses = baseQuest.m_allowedClasses;
+                m_classType = baseQuest.m_classType;
+                m_additionalData = baseQuest.m_additionalData;
+                m_autoComplete = baseQuest.m_autoComplete;
+                m_questType = baseQuest.m_questType;
+                m_endTime = baseQuest.m_endTime;
+                StartObject = baseQuest.m_startObject;
+                m_startQuestOnFinish = baseQuest.m_startQuestOnFinish;
+                m_rewardType = baseQuest.m_rewardType;
+                m_reward = baseQuest.m_reward;
+                m_numOptionalRewardsChoice = baseQuest.m_numOptionalRewardsChoice;
+                m_playerRequirement = baseQuest.m_playerRequirement;
+                m_finishType = baseQuest.m_finishType;
+                m_position = baseQuest.m_position;
+                MessageOnReceive = baseQuest.MessageOnReceive;
+                CustomDesign = baseQuest.CustomDesign;
+
+                // Copy data quest reference
+                m_dataQuest = baseQuest.m_dataQuest;
+
+                // Copy collections
+                m_goals = baseQuest.Goals.Select(a => new DQRQuestGoal(a, this)).ToList(); 
+                m_optionalRewards = new List<DbItemTemplate>(baseQuest.m_optionalRewards);
+                m_optionalRewardChoice = new List<DbItemTemplate>(baseQuest.m_optionalRewardChoice);
+                m_finalRewards = new List<DbItemTemplate>(baseQuest.m_finalRewards);
+                m_questDependencies = new List<string>(baseQuest.m_questDependencies);
+                m_xOffset = new List<int>(baseQuest.m_xOffset);
+                m_yOffset = new List<int>(baseQuest.m_yOffset);
+                m_zoneID = new List<int>(baseQuest.m_zoneID);
+
+
+                m_sourceTexts = new List<string>(baseQuest.m_sourceTexts);
+                m_targetNames = new List<string>(baseQuest.m_targetNames);
+                m_targetRegions = new List<ushort>(baseQuest.m_targetRegions);
+                m_targetTexts = new List<string>(baseQuest.m_targetTexts);
+                m_stepTexts = new List<string>(baseQuest.m_stepTexts);
+                m_stepItemTemplates = new List<string>(baseQuest.m_stepItemTemplates);
+                m_rewardXPs = new List<long>(baseQuest.m_rewardXPs);
+                m_rewardCLXPs = new List<long>(baseQuest.m_rewardCLXPs);
+                m_rewardRPs = new List<long>(baseQuest.m_rewardRPs);
+                m_rewardBPs = new List<long>(baseQuest.m_rewardBPs);
+                m_rewardMoneys = new List<long>(baseQuest.m_rewardMoneys);
+                FinisherInternalIDs = baseQuest.FinisherInternalIDs ?? new List<string>();
+                Category = baseQuest.Category;
+
+                // Copy other properties
+                Zone = baseQuest.Zone;
+                Markers = new List<BTUIMapMarker>(baseQuest.Markers);
+                Givers = new List<GameObject>(baseQuest.Givers);
+
+
+                // Set current goal
+                var firstUncompleteStep = Goals.OrderBy(A => A.GoalIndex).Where(A => A.Current < A.Target).FirstOrDefault();
+                if (firstUncompleteStep != null)
                 {
-                    m_startNPC = sourceObject as GameNPC;
+                    CurrentGoal = firstUncompleteStep;
+                    CurrentGoal.Load();
+                } else if (Goals.Count > 0 && Goals.All(b => b.Current >= b.Target))
+                {
+                    CurrentGoal = Goals.OrderByDescending(A => A.GoalIndex).ToList()[0];
+                    CurrentGoal.Load();
+
                 }
 
-                m_startObject = sourceObject;
+                // QuestFinishers = Givers.ToList();
+                /*bool customFinishSystem = Goals.SelectMany(a => a.Triggers).ToList().Exists(A => A.PlayerAction == EPlayerAction.InteractWithNPC && A.TriggerResults.Exists(b => b.ResultType == ETriggerResult.FinishQuestAtNPC));
+                Console.WriteLine($"customFinishSystem {this.Name} {customFinishSystem}");
+                if (!customFinishSystem)
+                {
+                    //Quests without a FinishQuestAtNPC trigger action will just all finish @ the startobjects
+                    QuestFinishers = Givers.ToList();
+                } else
+                {
+                    QuestFinishers = new List<GameObject>();
+                    var interactTriggers = Goals.SelectMany(A => A.Triggers).Where(a => a.PlayerAction == EPlayerAction.InteractWithNPC);
+                    foreach (var giver in Givers)
+                    {
+                        var passedTriggers = interactTriggers.Where(a => a.TryTrigger(questingPlayer as BTPlayer, new InteractWithEventArgs(giver, questingPlayer)));
+                        if (passedTriggers.Any())
+                        {
+                            QuestFinishers.Add(giver);
+                            Console.WriteLine($"")
+                        }
+                    }
+                    Console.WriteLine($"QuestFinishers {QuestFinishers.Count}");
+                }*/
             }
 
-            ParseDQCustomProperties();
-            ParseQuestData(questingPlayer, steps);
+        }
 
 
-            var firstUncompleteStep = Goals.OrderBy(A => A.GoalIndex).Where(A => A.Current < A.Target).FirstOrDefault();
-            if (firstUncompleteStep != null)
+        /// <summary>
+        /// Find the first NPC that matches the StartObject criteria
+        /// </summary>
+        /// <returns>The matching NPC or null if none found</returns>
+        private GameNPC FindStartNPC()
+        {
+            if (m_startObject== null)
+                return null;
+
+            try
             {
-                CurrentGoal = firstUncompleteStep;
-                CurrentGoal.Load();
+                var startCriteria = m_startObject;
+                
+                // Try InternalID first (most specific)
+                if (startCriteria.ContainsKey("InternalID"))
+                {
+                    string targetInternalID = startCriteria["InternalID"].ToString();
+                    var npc = WorldMgr.GetNPCByInternalID(targetInternalID);
+                    if (npc != null)
+                        return npc;
+                }
+
+                // Then try Name
+                if (startCriteria.ContainsKey("Name"))
+                {
+                    string targetName = startCriteria["Name"].ToString();
+                    var npcs = WorldMgr.GetNPCsByName(targetName);
+                    if (npcs.Any())
+                    {
+                        // If RegionID is specified, filter by it
+                        if (startCriteria.ContainsKey("RegionID") && int.TryParse(startCriteria["RegionID"].ToString(), out int targetRegionID))
+                        {
+                            var regionNpc = npcs.FirstOrDefault(n => n.CurrentRegionID == targetRegionID);
+                            if (regionNpc != null)
+                                return regionNpc;
+                        }
+                        return npcs.First();
+                    }
+                }
+
+                // Finally try RegionID only (least specific)
+                if (startCriteria.ContainsKey("RegionID") && int.TryParse(startCriteria["RegionID"].ToString(), out int regionID))
+                {
+                    var allNPCs = WorldMgr.GetAllNPCs();
+                    return allNPCs.FirstOrDefault(n => n.CurrentRegionID == regionID);
+                }
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Error finding start NPC for quest {m_questID}: {ex.Message}");
             }
 
-            if (dataQuest.Metadata != null)
+            return null;
+        }
+
+        /// <summary>
+        /// Extract properties from the database quest object and store them as instance variables
+        /// </summary>
+        private void ExtractPropertiesFromDataQuest(DBRewardQuest dataQuest)
+        {
+            if (dataQuest == null) return;
+
+            m_name = dataQuest.Name;
+            m_storyText = dataQuest.StoryText;
+            m_acceptText = dataQuest.AcceptText;
+            m_finishText = dataQuest.FinishText;
+            m_summary = dataQuest.Summary;
+            m_questID = dataQuest.ID;
+            m_clientQuestID = (ushort)(dataQuest.ID + DQREWARDQ_CLIENTOFFSET);
+            m_minLevel = dataQuest.MinLevel;
+            m_maxLevel = dataQuest.MaxLevel;
+            m_maxCount = dataQuest.MaxCount;
+            m_rewardMoney = dataQuest.RewardMoney;
+            m_rewardXP = dataQuest.RewardXP;
+            m_rewardCLXP = dataQuest.RewardCLXP;
+            m_rewardRP = dataQuest.RewardRP;
+            m_rewardBP = dataQuest.RewardBP;
+            m_finishNPC = dataQuest.FinishNPC;
+            m_questDependency = dataQuest.QuestDependency;
+            m_allowedClasses = dataQuest.AllowedClasses;
+            m_classType = dataQuest.ClassType;
+           // m_additionalData = dataQuest.AdditionalData;
+            m_autoComplete = dataQuest.Autocomplete;
+            m_questType = dataQuest.Type;
+            m_endTime = dataQuest.EndTime;
+            try
             {
-                QuestMetadata metadata = JsonConvert.DeserializeObject<QuestMetadata>(dataQuest.Metadata.ToString());
-                Zone = WorldMgr.GetZone((ushort)metadata.ZoneID);
+                StartObject = Newtonsoft.Json.JsonConvert.DeserializeObject<Dictionary<string, object>>(dataQuest.StartObject.ToString());
             }
+            catch (Exception ex)
+            {
+                log.Error($"Failed to load quest startobject {dataQuest.ID} - {dataQuest.StartObject.ToString()}");
+                StartObject = new Dictionary<string, object>();
+            }
+            m_startQuestOnFinish = dataQuest.StartQuestOnFinish;
+            m_rewardType = dataQuest.RewardType;
+            m_reward = dataQuest.Reward;
+            m_numOptionalRewardsChoice = dataQuest.NumberOfOptionalRewards;
+            m_finishType = dataQuest.FinishType;
+            m_position = dataQuest.Position;
+            MessageOnReceive = dataQuest.MessageOnReceive;
+            Category = dataQuest.Category;
+            FinisherInternalIDs = dataQuest.FinishInternalIDs?.Split(',').ToList();
+            CustomDesign = dataQuest.CustomDesign;
         }
 
         [ScriptLoadedEvent]
@@ -311,24 +586,86 @@ namespace DOL.GS.Quests
         {
             get
             {
-                return this.DBDataQuest.EndTime.Year == 1
-                    || DateTime.UtcNow < this.DBDataQuest.EndTime;
+                return m_endTime.Year == 1 || DateTime.UtcNow < m_endTime;
             }
         }
         public override void OnQuestAssigned(GamePlayer player)
         {
-            if ((EQuestType)this.DBDataQuest.Type == EQuestType.DynamicTimed && this.DBDataQuest.EndTime.Year == 1)
+            if ((EQuestType)m_questType == EQuestType.DynamicTimed && m_endTime.Year == 1)
             {
-                this.DBDataQuest.EndTime = DateTime.UtcNow.AddHours(1);
-                this.DBDataQuest.AllowAdd = true;
-                GameServer.Database.SaveObject(this.DBDataQuest);
-                GameServer.Database.ExecuteNonQuery($"update rewardquest set EndTime = DATE_ADD(NOW(), INTERVAL 1 HOUR) where ID = {this.DBDataQuest.ID}");
-
+                m_endTime = DateTime.UtcNow.AddHours(8);
+                if (m_dataQuest != null)
+                {
+                    m_dataQuest.EndTime = m_endTime;
+                    m_dataQuest.AllowAdd = true;
+                    GameServer.Database.SaveObject(m_dataQuest);
+                    GameServer.Database.ExecuteNonQuery($"update rewardquest set EndTime = DATE_ADD(NOW(), INTERVAL 8 HOUR) where ID = {m_questID}");
+                }
             }
             base.OnQuestAssigned(player);
         }
         #region Parse Quest Data
 
+
+        public void LoadTriggers()
+        {
+            foreach (DQRQuestGoal goal in Goals)
+            {
+                goal.Triggers = new List<Trigger>();
+
+
+
+                foreach (var kvp in TriggerManager.Triggers[ETriggerOwnerType.QuestStep].ToList())
+                {
+                    var validTriggers = kvp.Value.Where(a => a != null && a.OwnerIDInt == goal.ID).ToList();
+
+                    goal.Triggers.AddRange(validTriggers);
+                }
+
+                List<GameNPC> worldNPCs = WorldMgr.GetAllNPCs();
+                goal.MapMarkers = new List<BTUIMapMarker>();
+                foreach (Trigger trigger in goal.Triggers)
+                {
+                    if (string.IsNullOrEmpty(trigger.DBTrigger?.Target)) continue; //A lot of triggers will probably have an empty trigger, this might cause no markers for some quests
+                    if (trigger.DBTrigger.Type == EPlayerAction.KillMob.GetStringValue()
+                        || trigger.DBTrigger.Type == EPlayerAction.LootItem.GetStringValue())
+                    {
+                        string cacheKey = $"mapmarkerse_{trigger.DBTrigger.Target},{goal.ID}";
+                        List<BTUIMapMarker> cachedMarkers = BTCache.Get<List<BTUIMapMarker>>(cacheKey);
+                        if (cachedMarkers == null)
+                        {
+                            //var npcs = WorldMgr.GetNPCsByName(trigger.DBTrigger.Target);
+                            var npcs = worldNPCs.Where(a => a.Name == trigger.DBTrigger.Target).ToList();
+                            if (npcs.Count == 0)
+                            {
+                                log.Error($"Failed to find NPCs for mapmarker {trigger.DBTrigger.Target}, skipping cache");
+                                cachedMarkers = new List<BTUIMapMarker>();
+                            }
+                            else
+                            {
+                                Console.WriteLine($"{trigger.DBTrigger.Target} has {npcs.ToList().Count} npcs");
+                                List<BTUIMapMarker> npcMarkers = npcs.Where(a => a.CurrentZone != null).Select(npc => new BTUIMapMarker()
+                                {
+                                    id = $"quest_step_goal_{goal.ID}",
+                                    name = $"{goal.Description}",
+                                    type = EMapMarkerType.QuestStepGoal.GetStringValue(),
+                                    x = npc.X - (npc.CurrentZone.XOffset),
+                                    y = npc.Y - (npc.CurrentZone.YOffset),
+                                    z = npc.Z,
+                                    zoneId = npc.CurrentZone.ID,
+                                    objectId = npc.InternalID
+                                }).ToList();
+                                BTCache.Set(cacheKey, () => npcMarkers, 600);
+                                cachedMarkers = npcMarkers;
+                            }
+
+                        }
+                        goal.MapMarkers.AddRange(cachedMarkers);
+                    }
+
+                }
+            }
+        }
         /// <summary>
         /// Split the quest strings into individual step data
         /// It's important to remember that there must be an entry, even if empty, for each column for each step.
@@ -376,60 +713,24 @@ namespace DOL.GS.Quests
                     goal.XOffset = step.XOffset;
                     goal.YOffset = step.YOffset;
                     goal.ZoneID = step.ZoneID;
+                    goal.Current = 0;
+                    goal.Target = step.RepeatNo;
+                   // Console.WriteLine($"Added goal to {this.Name} with {goal.Current}/{goal.Target}, db repeat is {step.RepeatNo}");
 
-                    goal.Triggers = new List<Trigger>();
-
-                     
-
-                    foreach (var kvp in TriggerManager.Triggers[ETriggerOwnerType.QuestStep].ToList())
-                    {
-                        var validTriggers = kvp.Value.Where(a => a != null && a.OwnerIDInt == goal.DBStepID).ToList();
-
-                        goal.Triggers.AddRange(validTriggers);
-                    } 
-                     
-                    List<GameNPC> worldNPCs = WorldMgr.GetAllNPCs();
-                    goal.MapMarkers = new List<BTUIMapMarker>();
                     m_goals.Add(goal);
-                    foreach (Trigger trigger in goal.Triggers)
-                    {
-                        if (trigger.DBTrigger.Type == EPlayerAction.KillMob.GetStringValue()
-                            || trigger.DBTrigger.Type == EPlayerAction.LootItem.GetStringValue())
-                        {
-                            string cacheKey = $"mapmarkers_{trigger.DBTrigger.Target},{step.ID}";
-                            List<BTUIMapMarker> cachedMarkers = BTCache.Get<List<BTUIMapMarker>>(cacheKey);
-                            if (cachedMarkers == null)
-                            {
-                                //var npcs = WorldMgr.GetNPCsByName(trigger.DBTrigger.Target);
-                                var npcs = worldNPCs.Where(a => a.Name == trigger.DBTrigger.Target);
-                                List<BTUIMapMarker> npcMarkers = npcs.Select(npc => new BTUIMapMarker()
-                                {
-                                    id = $"quest_step_goal_{step.ID}",
-                                    name = $"{step.Description}",
-                                    type = EMapMarkerType.QuestStepGoal.GetStringValue(),
-                                    x = npc.X - (npc.CurrentZone.XOffset),
-                                    y = npc.Y - (npc.CurrentZone.YOffset),
-                                    z = npc.Z,
-                                    zoneId = npc.CurrentZone.ID,
-                                }).ToList();
-                                BTCache.Set(cacheKey, () => npcMarkers, 600);
-                                cachedMarkers = npcMarkers; 
 
-                            }
-                            goal.MapMarkers.AddRange(cachedMarkers);
-                        }
-
-                    } 
                 }
                 lastParseType = "after steps";
 
+                LoadTriggers();
 
                 // list of optional rewards for this quest - load from DBRewardQuestReward table
                 lastParseType = "OptionalRewards";
-                m_numOptionalRewardsChoice = m_dataQuest.NumberOfOptionalRewards;
-                 
+
                 // Get all optional rewards for this quest from the DBRewardQuestReward table
-                var optionalRewards = GameServer.Database.SelectObjects<DBRewardQuestReward>(DB.Column("QuestID").IsEqualTo(m_dataQuest.ID).And(DB.Column("IsOptional").IsEqualTo(1)));
+
+                //var optionalRewards = GameServer.Database.SelectObjects<DBRewardQuestReward>(DB.Column("QuestID").IsEqualTo(m_questID).And(DB.Column("IsOptional").IsEqualTo(1)));
+                var optionalRewards = GameObject.QuestRewardCache.Where(a => a.QuestID == m_questID && a.IsOptional).ToList();
                 if (optionalRewards != null && optionalRewards.Count > 0)
                 {
                     foreach (var reward in optionalRewards)
@@ -454,8 +755,9 @@ namespace DOL.GS.Quests
                 lastParseType = "FinalRewards";
                 
                 // Get all final rewards for this quest from the DBRewardQuestReward table
-              //  var finalRewards = GameServer.Database.SelectObjects<DBRewardQuestReward>("QuestID = ? AND IsOptional = '0'", m_dataQuest.ID);
-                var finalRewards = GameServer.Database.SelectObjects<DBRewardQuestReward>(DB.Column("QuestID").IsEqualTo(m_dataQuest.ID).And(DB.Column("IsOptional").IsEqualTo(0)));
+              //  var finalRewards = GameServer.Database.SelectObjects<DBRewardQuestReward>("QuestID = ? AND IsOptional = '0'", m_questID);
+               // var finalRewards = GameServer.Database.SelectObjects<DBRewardQuestReward>(DB.Column("QuestID").IsEqualTo(m_questID).And(DB.Column("IsOptional").IsEqualTo(0)));
+                var finalRewards = GameObject.QuestRewardCache.Where(a => a.QuestID == m_questID && a.IsOptional == false).ToList();
                 if (finalRewards != null && finalRewards.Count > 0)
                 {
                     foreach (var reward in finalRewards)
@@ -478,7 +780,7 @@ namespace DOL.GS.Quests
                 } 
 
                 // quest dependency required to start this quest
-                lastParse = m_dataQuest.QuestDependency;
+                lastParse = m_questDependency;
                 lastParseType = "QuestDependency";
                 if (!string.IsNullOrEmpty(lastParse))
                 {
@@ -492,29 +794,12 @@ namespace DOL.GS.Quests
                     }
                 }
                 // allowed classes who can be offered this quest
-                lastParse = m_dataQuest.AllowedClasses;
-                lastParseType = "AllowedClasses";
-                if (!string.IsNullOrEmpty(lastParse))
-                {
-                    parse1 = lastParse.Split('|');
-                    foreach (string str in parse1)
-                    {
-                        m_allowedClasses.Add(Convert.ToByte(str));
-                    }
-                }
-                // quest classtype, used if tying to implement custom code to execute with this quest
-                lastParse = m_dataQuest.ClassType;
-                lastParseType = "ClassType";
-                if (!string.IsNullOrEmpty(lastParse))
-                {
-                    m_classType = lastParse;
-                }
   
             }
 
             catch (Exception ex)
             {
-                string errorText = "Error parsing quest data for " + m_dataQuest.Name + " (" + m_dataQuest.ID + "), last string to parse = '" + lastParse + "'. " + lastParseType;
+                string errorText = "Error parsing quest data for " + m_name + " (" + m_questID + "), last string to parse = '" + lastParse + "'. " + lastParseType;
                 log.Error(errorText, ex);
                 m_lastErrorText += " " + errorText + " " + ex.Message;
             }
@@ -523,7 +808,7 @@ namespace DOL.GS.Quests
         /// <summary>
         /// The current goal that is being checked for data
         /// </summary>
-        public DQRQuestGoal CurrentGoal { get; private set; }
+        public DQRQuestGoal CurrentGoal { get; set; }
 
 
         /// <summary>
@@ -608,7 +893,8 @@ namespace DOL.GS.Quests
         /// </summary>
         public override string Name
         {
-            get { return m_dataQuest.Name; }
+            get { return m_name; }
+            set { m_name = value; }
         }
 
 
@@ -621,7 +907,8 @@ namespace DOL.GS.Quests
         /// </summary>
         public string Story
         {
-            get { return m_dataQuest.StoryText; }
+            get { return m_storyText; }
+            set { m_storyText = value; }
         }
 
         /// <summary>
@@ -629,7 +916,7 @@ namespace DOL.GS.Quests
         /// </summary>
         public string AcceptText
         {
-            get { return m_dataQuest.AcceptText; }
+            get { return m_acceptText; }
         }
 
         /// <summary>
@@ -640,6 +927,7 @@ namespace DOL.GS.Quests
             get { return m_finalRewards; }
         }
 
+        /*
 
         /// <summary>
         /// What object started this quest
@@ -649,7 +937,7 @@ namespace DOL.GS.Quests
             get { return m_startObject; }
             set { m_startObject = value; }
         }
-
+        */
 
         /// <summary>
         /// How many optional items can the player choose
@@ -676,15 +964,7 @@ namespace DOL.GS.Quests
         {
             get { return m_optionalRewardChoice; }
         }
-
-        /// <summary>
-        /// Array of each optional reward item choice (0-7)
-        /// </summary>
-        public virtual int[] RewardItemsChosen
-        {
-            get { return m_rewardItemsChosen; }
-        }
-
+         
         /// <summary>
         /// Final text to display to player when quest is finished
         /// </summary>
@@ -692,12 +972,12 @@ namespace DOL.GS.Quests
         {
             get
             {
-                return BehaviourUtils.GetPersonalizedMessage(m_dataQuest.FinishText, m_questPlayer);
+                return BehaviourUtils.GetPersonalizedMessage(m_finishText, m_questPlayer);
             }
         }
 
         /// <summary>
-        /// The DBDQRewardQ for this quest
+        /// The DBDQRewardQ for this quest - kept for backward compatibility but use should be minimized
         /// </summary>
         public virtual DBRewardQuest DBDataQuest
         {
@@ -718,7 +998,8 @@ namespace DOL.GS.Quests
         /// </summary>
         public virtual int ID
         {
-            get { return m_dataQuest.ID; }
+            get { return m_questID; }
+            set  { m_questID = value; }
         }
 
         /// <summary>
@@ -726,7 +1007,7 @@ namespace DOL.GS.Quests
         /// </summary>
         public virtual ushort ClientQuestID
         {
-            get { return (ushort)(m_dataQuest.ID + DQREWARDQ_CLIENTOFFSET); }
+            get { return m_clientQuestID; }
         }
 
 
@@ -735,7 +1016,7 @@ namespace DOL.GS.Quests
         /// </summary>
         public override int Level
         {
-            get { return m_dataQuest.MinLevel; }
+            get { return m_minLevel; }
         }
 
 
@@ -744,7 +1025,7 @@ namespace DOL.GS.Quests
         /// </summary>
         public virtual int MaxLevel
         {
-            get { return m_dataQuest.MaxLevel; }
+            get { return m_maxLevel; }
         }
 
         /// <summary>
@@ -800,10 +1081,10 @@ namespace DOL.GS.Quests
         {
             get
             {
-                if (m_dataQuest.MaxCount == 0)
+                if (m_maxCount == 0)
                     return int.MaxValue;
 
-                return m_dataQuest.MaxCount;
+                return m_maxCount;
             }
         }
 
@@ -813,10 +1094,9 @@ namespace DOL.GS.Quests
         public override string Description
         {
             get {
-
-                string summary = m_dataQuest.Summary;
+                string summary = m_summary;
                 /*
-                if (m_dataQuest.Summary.Contains("{trashloot}"))
+                if (m_summary.Contains("{trashloot}"))
                 {
                     if (this.QuestPlayer != null)
                     {
@@ -830,6 +1110,10 @@ namespace DOL.GS.Quests
                     }
                 }*/
                 return summary;
+            }
+            set
+            {
+                m_summary = value;
             }
         }
 
@@ -862,6 +1146,30 @@ namespace DOL.GS.Quests
             get { return m_additionalData; }
         }
 
+        /// <summary>
+        /// Player requirement for this quest
+        /// </summary>
+        public object PlayerRequirement
+        {
+            get { return m_playerRequirement; }
+        }
+
+        /// <summary>
+        /// Finish type for this quest
+        /// </summary>
+        public int FinishType
+        {
+            get { return m_finishType; }
+        }
+
+        /// <summary>
+        /// Position for this quest
+        /// </summary>
+        public int Position
+        {
+            get { return m_position; }
+        }
+
         #endregion Properties
 
         #region Utility
@@ -886,6 +1194,20 @@ namespace DOL.GS.Quests
             return charQuest;
         }
 
+        public EQuestType Type
+        {
+            get
+            {
+                return (EQuestType)m_questType;
+            }
+        }
+        public DateTime EndTime
+        {
+            get
+            {
+                return m_endTime;
+            }
+        }
         /// <summary>
         /// Can this player do this quest
         /// </summary>
@@ -893,28 +1215,29 @@ namespace DOL.GS.Quests
         /// <returns></returns>
         public override bool CheckQuestQualification(GamePlayer player)
         {
-            if (player.Level < m_dataQuest.MinLevel || player.Level > m_dataQuest.MaxLevel)
+            if (player.Level < m_minLevel || player.Level > m_maxLevel)
             {
                 return false;
             }
              
-            if (DBDataQuest.Type == (int)EQuestType.DynamicTimed && DBDataQuest.EndTime.Year > 1 && DateTime.UtcNow.AddMinutes(2) > DBDataQuest.EndTime)
+            if (m_questType == (int)EQuestType.DynamicTimed && m_endTime.Year > 1 && DateTime.UtcNow.AddMinutes(2) > m_endTime)
             {
                 return false;
             }
 
             if (this.m_goals.Count == 0)
             {
-                log.Error($"Quest {DBDataQuest.ID} has no steps, player can not qualify");
+                log.Error($"Quest {m_questID} has no steps, player can not qualify");
                 return false;
             } 
+            /*
             if (m_allowedClasses.Count > 0)
             {
                 if (!m_allowedClasses.Contains((byte)player.CharacterClass.ID))
                 {
                     return false;
                 }
-            }
+            }(/*/
 
             foreach (AbstractQuest q in player.QuestList.Keys)
             {
@@ -922,8 +1245,7 @@ namespace DOL.GS.Quests
                 { 
                     return false;  // player is currently doing this quest
                 }
-            }
-            Console.WriteLine($"CheckQuestQualification 3");
+            } 
 
             foreach (AbstractQuest q in player.GetFinishedQuests())
             {
@@ -937,23 +1259,27 @@ namespace DOL.GS.Quests
             }
 
             // check to see if this quest requires another to be done first TODO change questdependancy to check for quest id maybe?
-            if (m_questDependencies.Count > 0)
+            if (!string.IsNullOrEmpty(m_questDependency))
             {
+                string[] dependencies = m_questDependency.Split('|');
                 int numFound = 0;
 
-                foreach (string str in m_questDependencies)
+                foreach (string str in dependencies)
                 {
-                    foreach (AbstractQuest q in player.GetFinishedQuests())
+                    if (str != "")
                     {
-                        if (q is DQRewardQ && (q as DQRewardQ).Name.ToLower() == str.ToLower())
+                        foreach (AbstractQuest q in player.GetFinishedQuests())
                         {
-                            numFound++;
-                            break;
+                            if (q is DQRewardQ && (q as DQRewardQ).Name.ToLower() == str.ToLower())
+                            {
+                                numFound++;
+                                break;
+                            }
                         }
                     }
                 }
 
-                if (numFound < m_questDependencies.Count)
+                if (numFound < dependencies.Where(d => !string.IsNullOrEmpty(d)).Count())
                 {
                     return false;
                 }
@@ -993,7 +1319,7 @@ namespace DOL.GS.Quests
             {
                 try
                 {
-                    return m_dataQuest.FinishNPC;
+                    return m_finishNPC;
                 }
                 catch (Exception ex)
                 {
@@ -1008,7 +1334,7 @@ namespace DOL.GS.Quests
         /// </summary>
         public long RewardMoney
         {
-            get { return m_dataQuest.RewardMoney; }
+            get { return m_rewardMoney; }
         }
 
 
@@ -1017,7 +1343,7 @@ namespace DOL.GS.Quests
         /// </summary>
         protected long RewardXP
         {
-            get { return m_dataQuest.RewardXP; }
+            get { return m_rewardXP; }
         }
 
         /// <summary>
@@ -1025,7 +1351,7 @@ namespace DOL.GS.Quests
         /// </summary>
         protected long RewardCLXP
         {
-            get { return m_dataQuest.RewardCLXP; }
+            get { return m_rewardCLXP; }
         }
 
         /// <summary>
@@ -1033,7 +1359,7 @@ namespace DOL.GS.Quests
         /// </summary>
         protected long RewardRP
         {
-            get { return m_dataQuest.RewardRP; }
+            get { return m_rewardRP; }
         }
 
         /// <summary>
@@ -1041,8 +1367,10 @@ namespace DOL.GS.Quests
         /// </summary>
         protected long RewardBP
         {
-            get { return m_dataQuest.RewardBP; }
+            get { return m_rewardBP; }
         }
+
+        //public List<GameObject> QuestFinishers { get; private set; }
 
         /// <summary>
         /// Gets money reward for reward quests. Used for sending packet info to dialog popup window.
@@ -1179,7 +1507,7 @@ namespace DOL.GS.Quests
                     {
                         CurrentGoal = goal;
                         CurrentGoal.Load();
-                        m_questPlayer.Debug($"Now on step {goal.DBStepID}");
+                        m_questPlayer.Debug($"Now on step {goal.ID}");
                         break;
                     }
                 }
@@ -1228,13 +1556,16 @@ namespace DOL.GS.Quests
 
                     if (CurrentGoal.Current >= CurrentGoal.Target)
                     {
+                        if (m_questPlayer is BTPlayer btp2)
+                            btp2.OnDoAction(EPlayerAction.QuestStepFininshed, new QuestStepFininshedEventArgs(this.ID, CurrentGoal.ID));
+
                         m_questPlayer.Debug($"Going to next step");
                         foreach (var goal in Goals.OrderBy(a => a.GoalIndex))
                         {
                             if (goal.Current < goal.Target)
                             {
                                 CurrentGoal = goal;
-                                m_questPlayer.Debug($"Now on step {goal.DBStepID}");
+                                m_questPlayer.Debug($"Now on step {goal.ID}");
                                 break;
                             }
                         }
@@ -1314,8 +1645,22 @@ namespace DOL.GS.Quests
         {
             if (key == null)
                 throw new ArgumentNullException("key");
-
             return (string)m_DQcustomProperties[key];
+        }
+        public void PrintCustomProperties()
+        {
+            Console.WriteLine(" ");
+            Console.WriteLine($"GetDQCustomProperty {m_DQcustomProperties.Keys.Count} keys");
+
+            var builder = new StringBuilder();
+            foreach (string hKey in m_DQcustomProperties.Keys)
+            {
+                builder.Append(hKey);
+                builder.Append("=");
+                builder.Append(m_DQcustomProperties[hKey]);
+                builder.Append(";");
+            }
+            Console.WriteLine($"builder {builder.ToString()}");
         }
         /// <summary>
         /// This method clears the custom property string to remove problems with repeatable quests
@@ -1344,20 +1689,20 @@ namespace DOL.GS.Quests
                     var a = args as InteractEventArgs;
                     var o = sender as GameObject;
                     var p = a.Source as GamePlayer;
-                    Console.WriteLine($"DQRQRQRQRQ INTERACT");
+                    Console.WriteLine($"DQRQRQRQRQ INTERACT {this.Name}");
 
                     if (p != null && o != null)
                     {
                         if (this.CheckQuestQualification(p))
                         {
-                            if (DBDataQuest.Autocomplete)
+                            if (m_autoComplete)
                             {
                                 // m_questPlayer.AddQuest
 
                                 Console.WriteLine($"autocomplete yes?");
                                 p.Out.SendQuestRewardWindow(o, p, this);
                             }
-                            else if (!DBDataQuest.Autocomplete)
+                            else if (!m_autoComplete)
                             {
                                 Console.WriteLine($"ChekcOffer?");
                                 CheckOfferQuest(p, o);
@@ -1368,7 +1713,7 @@ namespace DOL.GS.Quests
                             }
                         } else
                         {
-                            Console.WriteLine($"Player does not qualify"); 
+                            Console.WriteLine($"Player does not qualify {this.Name}"); 
 
                         }
                     } else
@@ -1381,15 +1726,10 @@ namespace DOL.GS.Quests
                 BTPlayer player = sender as BTPlayer;
                 if (e == GameObjectEvent.InteractWith)
                 {
-                    Console.WriteLine($"DQRQRQRQRQ INTERACT wwith");
                     var a = args as InteractWithEventArgs;
 
-                    bool canFinish = player != null && a.Target != null && a.Target.InternalID == this.DBDataQuest.StartObjectID;
-                    if (!canFinish)
-                    {
-                        canFinish = player != null && a.Target != null && a.Target is GameNPC n && a.Source is BTPlayer p && n.CanFinishOneQuest(p);
-                    }
-
+                    //bool canFinish = player != null && a.Target != null && a.Target is GameNPC targetNpc && targetNpc.DoesNPCMatchStartCriteria(this.StartObject, this.ID.ToString());
+                    bool canFinish = player != null && a.Target != null && a.Target is GameNPC n && a.Source is BTPlayer p && n.CanFinishOneQuest(p);
                     if (canFinish)
                     {
                         if (this.GoalsCompleted())
@@ -1422,7 +1762,6 @@ namespace DOL.GS.Quests
                     }
 
                     m_optionalRewardChoice.Clear();
-                    m_rewardItemsChosen = rewardArgs.ItemsChosen;
 
                     if (ExecuteCustomQuestStep(QuestPlayer, 0, eGoalTypeCheck.RewardsChosen))
                     {
@@ -1456,6 +1795,33 @@ namespace DOL.GS.Quests
             }
         }
 
+        public bool TryFinish(List<string> chosenRewards)
+        {
+            BTPlayer player = QuestPlayer as BTPlayer;
+            m_optionalRewardChoice.Clear();
+            if (OptionalRewards != null && OptionalRewards.Count > 0)
+            {
+                for (int i = 0; i < OptionalRewards.Count; i++)
+                {
+                    if (chosenRewards.Contains(OptionalRewards[i].Id_nb))
+                    {
+                        m_optionalRewardChoice.Add(OptionalRewards[i]);
+                    }
+                }
+            }
+
+            if (m_optionalRewardChoice.Count != chosenRewards.Count)
+            {
+                log.Error($"QuestError - {Name} - Player chose {chosenRewards.Count}, only found {m_optionalRewardChoice.Count}");
+                player.OnQuestsChanged();
+                return false;
+            }
+
+            FinishQuest(null);
+            player.OnQuestsChanged();
+            return true;
+
+        }
         public bool CanFinishQuestAtNPC(GameNPC npc)
         {
             if (CurrentGoal.Triggers != null)
@@ -1490,14 +1856,14 @@ namespace DOL.GS.Quests
                     GamePlayer player = qargs.Player;
                     GameLiving giver = qargs.Source;
 
-                    foreach (DBRewardQuest quest in GameObject.DataQuestCache)
+                    foreach (DQRewardQ quest in GameObject.DataQuestCache)
                     {
                         if ((quest.ID + DQREWARDQ_CLIENTOFFSET) == qargs.QuestID)
                         {
                             DbCharacterXRewardQuest charQuest = GetCharacterQuest(player, quest.ID, true);
                             List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == quest.ID).ToList();
                             Console.WriteLine($"Accepted quest, has {steps.Count} steps for quest ID {quest.ID}");
-                            var dq = new DQRewardQ(player, steps, giver, quest, charQuest);
+                            var dq = new DQRewardQ(player, charQuest, quest);
                             dq.Step = 1;
                             player.AddQuest(dq);
                            
@@ -1509,7 +1875,8 @@ namespace DOL.GS.Quests
                             player.Out.SendSoundEffect(7, 0, 0, 0, 0, 0);
                             if (dq.Name != "Treasure Chest")
                             {
-                                player.Out.SendMessage("You have acquired the quest: " + dq.Name, eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
+                                string msg = !string.IsNullOrEmpty(dq.MessageOnReceive) ? dq.MessageOnReceive : "You have acquired the quest: " + dq.Name;
+                                player.Out.SendMessage(msg, eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
                                 if (!string.IsNullOrWhiteSpace(dq.AcceptText))
                                 {
                                     var formatMsg = dq.AcceptText.Replace(@"\n", "\n");
@@ -1618,16 +1985,16 @@ namespace DOL.GS.Quests
                         m_questPlayer.SendSystemMessage($"You are awarded {Money.GetString(RewardMoney)} ({RewardMoney} copper)!");
                         InventoryLogging.LogInventoryAction("(QUEST;" + Name + ")", QuestPlayer, eInventoryActionType.Quest, RewardMoney);
                     }
-                    if (DBDataQuest.RewardType != 0 && !string.IsNullOrEmpty(DBDataQuest.Reward))
+                    if (m_rewardType != 0 && !string.IsNullOrEmpty(m_reward))
                     {
                         Console.WriteLine($"Custom reward!!");
-                        switch (DBDataQuest.RewardType)
+                        switch (m_rewardType)
                         {
                             case (int)eQuestRewardType.Macro:
-                                DBMacroTemplate template = GameServer.Database.FindObjectByKey<DBMacroTemplate>(DBDataQuest.Reward);
+                                DBMacroTemplate template = GameServer.Database.FindObjectByKey<DBMacroTemplate>(m_reward);
                                 if (template == null)
                                 {
-                                    log.Error($"{DBDataQuest.Reward} macro template is missing from the database for player {m_questPlayer.Name}!");
+                                    log.Error($"{m_reward} macro template is missing from the database for player {m_questPlayer.Name}!");
                                 } else
                                 {
                                     ((BTPlayer)m_questPlayer).AddMacroTemplate(template);
@@ -1678,7 +2045,6 @@ namespace DOL.GS.Quests
             {
                 if (q is DQRewardQ && (q as DQRewardQ).ID == ID)
                 {
-                    Console.WriteLine($"Eww nooooo");
                     (q as DQRewardQ).CharDataQuest.Step = 0;
                     (q as DQRewardQ).CharDataQuest.Count++;
                     addq = false;
@@ -1715,11 +2081,11 @@ namespace DOL.GS.Quests
                 UpdateQuestIndicator(npc, m_questPlayer);
             }
 
-            if (DBDataQuest.StartQuestOnFinish > 0)
+            if (m_startQuestOnFinish > 0)
             {
-                Console.WriteLine($"Giving quest {DBDataQuest.StartQuestOnFinish}");
+                Console.WriteLine($"Giving quest {m_startQuestOnFinish}");
                 BTPlayer bPlayer = m_questPlayer as BTPlayer;
-                bPlayer.GiveQuest(DBDataQuest.StartQuestOnFinish);
+                bPlayer.GiveQuest(m_startQuestOnFinish);
             }
             return true;
         }
@@ -1755,7 +2121,6 @@ namespace DOL.GS.Quests
                     }
                 } else
                 {
-
                     Console.WriteLine("can not offer");
                 }
             }
@@ -1819,12 +2184,38 @@ namespace DOL.GS.Quests
                 }
                 foreach (DQRQuestGoal goal in Goals)
                 {
-                    if (!goal.IsAchieved && (goal.Type == DQRQuestGoal.GoalType.Interact || goal.Type == DQRQuestGoal.GoalType.InteractDeliver || goal.Type == DQRQuestGoal.GoalType.InteractWhisper) && goal.TargetObject == target.Name)
+                    if (goal.IsAchieved) continue;
+                    if ((goal.Type == DQRQuestGoal.GoalType.Interact || goal.Type == DQRQuestGoal.GoalType.InteractDeliver || goal.Type == DQRQuestGoal.GoalType.InteractWhisper) && goal.TargetObject == target.Name)
                     {
                         CurrentGoal = goal;
 
                         return true;
                     }
+                    if (goal.InteractInternalIDs.Contains(target.InternalID))
+                    {
+                        return true;
+                    }
+                    /*
+                     *  var interactTriggers = Goals.SelectMany(A => A.Triggers).Where(a => a.PlayerAction == EPlayerAction.InteractWithNPC);
+                        foreach (var giver in Givers)
+                        {
+                            var passedTriggers = interactTriggers.Where(a => a.TryTrigger(questingPlayer as BTPlayer, new InteractWithEventArgs(giver, questingPlayer)));
+                            if (passedTriggers.Any())
+                            {
+                                QuestFinishers.Add(giver);
+                            }
+                        }
+                    */
+                    //   if (goal.Triggers.Any(a => a.CalculatedTargetInternalIDs(goal))).
+                    if (goal.CachedInteractObjects == null)
+                    {
+                        //convert interact triggers to a CalculatedTarget (a => a.Target.Name == "Bob")
+                        //conert interact triggers to a CAlculatedTargets List<string> of InternalIDs
+
+                       // var interactTriggers = goal.Triggers.Where(a => a.PlayerAction == EPlayerAction.InteractWithNPC);
+                       // var passedTriggers = interactTriggers.Where(a => a.TryTrigger(questingPlayer as BTPlayer, new InteractWithEventArgs(giver, questingPlayer)));
+                    }
+                     
                 }
                 return false;
             }
@@ -1888,6 +2279,7 @@ namespace DOL.GS.Quests
         /// </summary>
         public override void SaveIntoDatabase()
         {
+            if (m_charQuest == null) return;
             if (m_charQuest.IsPersisted)
                 GameServer.Database.SaveObject(m_charQuest);
             else

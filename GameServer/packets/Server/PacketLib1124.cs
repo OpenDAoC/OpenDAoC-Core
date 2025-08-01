@@ -243,7 +243,7 @@ namespace DOL.GS.PacketHandler
 					if (questIndicator == eQuestIndicator.Pending)
 						flags3 |= 0x20;
 
-					pak.WriteByte(flags3); // new in 1.71 (region instance ID from StoC_0x20) OR flags 3?
+                    pak.WriteByte(flags3); // new in 1.71 (region instance ID from StoC_0x20) OR flags 3?
 					pak.WriteShort(0x00); // new in 1.71 unknown
 
 					string name = npc.Name;
@@ -532,7 +532,11 @@ namespace DOL.GS.PacketHandler
                 if (offer)
                 {
                     String personalizedStory = BehaviourUtils.GetPersonalizedMessage(quest.Story, player);
+					if (personalizedStory == null)
+					{
+						personalizedStory = $"Missing story";
 
+                    }
                     if (personalizedStory.Length > MAX_STORY_LENGTH)
                     {
                         pak.WriteShort(MAX_STORY_LENGTH);
@@ -568,7 +572,10 @@ namespace DOL.GS.PacketHandler
                 pak.WriteByte((byte)quest.Goals.Count); // #goals count
                 foreach (DQRQuestGoal goal in quest.Goals)
                 {
-                    pak.WritePascalString(String.Format("{0}\r", goal.Description));
+					if (!goal.HideFromJournal) 
+                    {
+						pak.WritePascalString(String.Format("{0}\r", goal.Description));
+					}
                 }
                 pak.WriteInt((uint)(quest.RewardMoney));
                 pak.WriteByte((byte)quest.ExperiencePercent(player));
@@ -800,7 +807,8 @@ namespace DOL.GS.PacketHandler
                     pak.WriteByte((byte)index);
                     pak.WriteByte((byte)rquest.Name.Length);
                     var currentGoal = rquest.CurrentGoal;
-                    List<DQRQuestGoal> validGoals = rquest.Goals.Where(A => A.GoalIndex <= (currentGoal == null ? 0 : currentGoal.GoalIndex)).ToList();
+					//  List<DQRQuestGoal> validGoals = rquest.Goals.Where(A => A.GoalIndex <= (currentGoal == null ? 0 : currentGoal.GoalIndex)).ToList();
+					List<DQRQuestGoal> validGoals = new List<DQRQuestGoal>() { currentGoal };
                     if (currentGoal == null && rquest.Goals != null && rquest.Goals.Count > 0)
                     {
                         Console.WriteLine($"CurrentGoal is null with quests.. uhh {rquest.QuestPlayer.ObjectID} - {rquest.ID}");
@@ -810,7 +818,7 @@ namespace DOL.GS.PacketHandler
 						//Console.WriteLine($"CurrentGoal id {currentGoal.DBStepID} index:{currentGoal.GoalIndex}");
 						foreach (var step in rquest.Goals)
 						{
-							Console.WriteLine($"	Step {step.DBStepID} - index: {step.GoalIndex}");
+							Console.WriteLine($"	Step {step.ID} - index: {step.GoalIndex}");
 						}
 					}
 
@@ -825,13 +833,17 @@ namespace DOL.GS.PacketHandler
 					}
                     pak.WritePascalString(description);
                     int goalindex = 0;
+
 					
                     foreach (DQRQuestGoal goal in validGoals)
                     {
                         goalindex++;
                         String goalDesc = String.Format("{0}\r", goal.Description);
-                        pak.WriteShortLowEndian((ushort)goalDesc.Length);
-                        pak.WriteStringBytes(goalDesc);
+						if (!goal.HideFromJournal)
+						{
+							pak.WriteShortLowEndian((ushort)goalDesc.Length);
+							pak.WriteStringBytes(goalDesc);
+						}	
                         // TODO commented out until i find out what these are used for
                         //pak.WriteShortLowEndian((ushort)goal.ZoneID2);
                         //pak.WriteShortLowEndian((ushort)goal.XOffset2);
@@ -840,7 +852,7 @@ namespace DOL.GS.PacketHandler
                         pak.WriteShortLowEndian(0x00);  // unknown
                         pak.WriteShortLowEndian((ushort)goal.Type);
                         pak.WriteShortLowEndian(0x00);  // unknown
-						if (rquest.CurrentGoal == null || rquest.CurrentGoal.DBStepID != goal.DBStepID)
+						if (rquest.CurrentGoal == null || rquest.CurrentGoal.ID != goal.ID)
                         {
                             pak.WriteShortLowEndian(0);
                             pak.WriteShortLowEndian(0);

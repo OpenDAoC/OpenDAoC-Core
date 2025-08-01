@@ -128,14 +128,10 @@ namespace DOL.GS
         public Dictionary<string, List<string>> CustomParamsDictionary
         {
             get => _customParams;
-            set
-            {
-                Account.CustomParams = value.SelectMany(kv => kv.Value.Select(val => new DbAccountXCustomParam(Account.Name, kv.Key, val))).ToArray();
-                _customParams = value;
-            }
+            set => _customParams = value;
         }
 
-        public bool IsPlaying => _clientState is eClientState.Playing or eClientState.Linkdead;
+        public bool IsPlaying => ClientState is eClientState.Playing or eClientState.Linkdead;
         public ushort SessionID => SessionId.Value;
         public ServiceObjectId ServiceObjectId { get; set; } = new(ServiceObjectType.Client);
         public bool HasSeenPatchNotes { get; set; }
@@ -191,7 +187,6 @@ namespace DOL.GS
 
         public async Task LoadPlayer(int accountIndex)
         {
-            await DOLDB<DbAccount>.FillObjectRelationsAsync(_account);
             DbCoreCharacter dolChar = _account.Characters[accountIndex];
             ActiveCharIndex = 0;
 
@@ -202,6 +197,7 @@ namespace DOL.GS
                 ActiveCharIndex++;
             }
 
+            await DOLDB<DbCoreCharacter>.FillObjectRelationsAsync(dolChar);
             Assembly gameServerAssembly = Assembly.GetAssembly(typeof(GameServer));
             object playerObject = null;
 

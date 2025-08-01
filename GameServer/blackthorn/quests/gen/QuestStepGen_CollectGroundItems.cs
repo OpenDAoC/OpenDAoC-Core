@@ -19,9 +19,9 @@ namespace Blackthorn.GS
         {
         }
 
-        public override DBRewardQuestStep Generate(List<QuestStepGen> currentSteps, List<DbMob> potentialStepEnemies, List<DbMob> regionPotentialGiversNPCs)
+        public override DBRewardQuestStep Generate(List<QuestStepGen> currentSteps, List<DbMob> potentialStepEnemies, DbMob questGiver, bool ignoreGlobalCheck = false)
         {
-            this.ActionType = EPlayerAction.CollectFromStaticItem;
+            this.ActionType = EPlayerAction.InteractWithObject;
             Debug($"CollectGroundItems step starting generation");
 
             if (TargetMob == null)

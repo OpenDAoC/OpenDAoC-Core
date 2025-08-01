@@ -47,7 +47,6 @@ namespace DOL.GS
             {
                 var (context, player, taskCompletionSource, objectIds) = state;
                 var items = player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack).Where(a => objectIds.Contains(a.ObjectId)).ToList();
-                Console.WriteLine("Salvaging " + items.Count + " items");
                 player.SalvageItemList(items);
 
                 await context.Response.WriteAsJsonAsync(new

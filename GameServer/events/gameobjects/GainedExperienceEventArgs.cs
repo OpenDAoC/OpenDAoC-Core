@@ -16,8 +16,11 @@ namespace DOL.Events
         public bool AllowMultiply { get; }
         public eXPSource XPSource { get; }
 
-        public GainedExperienceEventArgs(long expBase, long expCampBonus, long expGroupBonus, long expGuildBonus, long expBafBonus, long expOutpostBonus, bool sendMessage, bool allowMultiply, eXPSource xpSource)
+        public GameLiving Source { get; }
+ 
+        public GainedExperienceEventArgs(GameLiving source, long expBase, long expCampBonus, long expGroupBonus, long expGuildBonus, long expBafBonus, long expOutpostBonus, bool sendMessage, bool allowMultiply, eXPSource xpSource)
         {
+            Source = source;
             ExpBase = expBase;
             ExpCampBonus = expCampBonus;
             ExpGroupBonus = expGroupBonus;

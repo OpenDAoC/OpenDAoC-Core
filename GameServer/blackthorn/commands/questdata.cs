@@ -63,8 +63,10 @@ namespace DOL.GS.Commands
                 txt.Add($"Level {grp.Key}:");
                 foreach (var item in grp)
                 {
-                    txt.Add($"{item.StartObject.Name}");
+                    string giver = item.Givers.Count > 0 ? item.Givers[0].Name : "missing";
+                    txt.Add($"{item.Name} given by {giver}"); 
                 }
+                txt.Add(" ");
             }
             Console.WriteLine(txt);
             player.Out.SendCustomTextWindow("Quest Data", txt);

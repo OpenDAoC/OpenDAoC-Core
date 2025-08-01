@@ -54,7 +54,8 @@ namespace DOL.GS.API.RateLimiting
                 var response = new 
                 {
                     success = false,
-                    error = "Rate limit exceeded. Please try again later."
+                    error = "Rate limit exceeded. Please try again later.",
+                    errorCode = "rate_limit"
                 };
                 
                 await context.Response.WriteAsync(JsonConvert.SerializeObject(response));

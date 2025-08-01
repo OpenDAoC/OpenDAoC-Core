@@ -34,6 +34,9 @@ namespace DOL.GS
 			if (Util.Chance( CalculateChanceToGainPoint(player, recipe.Level)))
 			{
 				player.GainCraftingSkill(eCraftingSkill.Alchemy, 1);
+				
+				// Check for extra craft points spell and grant bonus
+				CheckForExtraCraftPointsSpell(player, eCraftingSkill.Alchemy);
 
 				if (player.GetCraftingSkillValue(eCraftingSkill.HerbalCrafting) < subSkillCap)
 					player.GainCraftingSkill(eCraftingSkill.HerbalCrafting, 1);
@@ -190,36 +193,36 @@ namespace DOL.GS
         {
             EnhancementPreviewResponse response = base.PreviewEnhancement(player, weapon, inclBars, silent);
             if (!string.IsNullOrEmpty(response.Error)) return response;
-            foreach (var preview in response.Previews)
+            if (response.Preview != null)
             {
-                if (preview.EffectiveTierDifference < -4)
+                if (response.Preview.EffectiveTierDifference < -4)
                 {
-                    preview.EffectiveTierDifference = -4;
+                    response.Preview.EffectiveTierDifference = -4;
                 }
 
-                preview.procValues = new Dictionary<string, int>();
+                response.Preview.procValues = new Dictionary<string, int>();
                 if (weapon.Object_Type >= (int)eObjectType._FirstArmor && weapon.Object_Type <= (int)eObjectType._LastArmor)
                 {
-                    preview.procValues.Add("Melee Health Buffer", (int)((double)weapon.Level * 1.5));
-                    preview.procValues.Add("Heal", (int)((double)weapon.Level * 1.25));
-                    preview.procValues.Add("DoT", (int)((double)weapon.Level * 1.1));
-                    preview.procValues.Add("Lifedrain", (int)((double)weapon.Level * 1.1));
+                    response.Preview.procValues.Add("Melee Health Buffer", (int)((double)weapon.Level * 1.5));
+                    response.Preview.procValues.Add("Heal", (int)((double)weapon.Level * 1.25));
+                    response.Preview.procValues.Add("DoT", (int)((double)weapon.Level * 1.1));
+                    response.Preview.procValues.Add("Lifedrain", (int)((double)weapon.Level * 1.1));
                 }
                 else if ((weapon.Object_Type >= (int)eObjectType._FirstWeapon && weapon.Object_Type <= (int)eObjectType._LastWeapon) || weapon.Object_Type == (int)eObjectType.Shield)
                 {
 
-                    preview.procValues.Add("Cold DD", (int)((double)weapon.Level * 1.5));
-                    preview.procValues.Add("Heat DD", (int)((double)weapon.Level * 1.5));
-                    preview.procValues.Add("Spirit DD", (int)((double)weapon.Level * 1.5));
-                    preview.procValues.Add("Energy DD", (int)((double)weapon.Level * 1.5));
-                    preview.procValues.Add("DoT", (int)((double)weapon.Level * 1.1));
-                    preview.procValues.Add("Lifedrain", (int)((double)weapon.Level * 1.1));
+                    response.Preview.procValues.Add("Cold DD", (int)((double)weapon.Level * 1.5));
+                    response.Preview.procValues.Add("Heat DD", (int)((double)weapon.Level * 1.5));
+                    response.Preview.procValues.Add("Spirit DD", (int)((double)weapon.Level * 1.5));
+                    response.Preview.procValues.Add("Energy DD", (int)((double)weapon.Level * 1.5));
+                    response.Preview.procValues.Add("DoT", (int)((double)weapon.Level * 1.1));
+                    response.Preview.procValues.Add("Lifedrain", (int)((double)weapon.Level * 1.1));
                 }
-                foreach (var kvp in preview.procValues.ToList())
+                foreach (var kvp in response.Preview.procValues.ToList())
                 {
-                    int newValue = (int)((double)kvp.Value * (Math.Pow(0.85d, preview.EffectiveTierDifference)));
-                    preview.procValues.Remove(kvp.Key);
-                    preview.procValues.Add(kvp.Key, newValue);
+                    int newValue = (int)((double)kvp.Value * (Math.Pow(0.85d, response.Preview.EffectiveTierDifference)));
+                    response.Preview.procValues.Remove(kvp.Key);
+                    response.Preview.procValues.Add(kvp.Key, newValue);
 
                 }
 

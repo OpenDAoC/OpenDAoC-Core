@@ -510,7 +510,7 @@ public class AchievementReskinVendor : GameNPC
 
     private void LoopAnimation(GamePlayer player, DbInventoryItem item, GameNPC display, AttackData ad)
     {
-        var _lastAnimation = 0l;
+        var _lastAnimation = 0L;
         while (GameLoop.GameLoopTime < display.SpawnTick)
         {
             if (GameLoop.GameLoopTime - _lastAnimation > 2000)
@@ -995,9 +995,12 @@ public class AchievementReskinVendor : GameNPC
             VendorItemList.Add(new DbSkinVendorItem("TOA Lute (Exceptional)", 2117, Slot.TWOHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.None, (int)eCharacterClass.Unknown, (int)eObjectType.Instrument, (int)eDamageType.Thrust, exceptional));
             VendorItemList.Add(new DbSkinVendorItem("TOA Drum (Exceptional)", 2114, Slot.TWOHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.None, (int)eCharacterClass.Unknown, (int)eObjectType.Instrument, (int)eDamageType.Crush, exceptional));
             VendorItemList.Add(new DbSkinVendorItem("TOA Harp (Exceptional)", 2116, Slot.TWOHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.None, (int)eCharacterClass.Unknown, (int)eObjectType.Instrument, (int)eDamageType._FirstResist, exceptional));
-            VendorItemList.Add(new DbSkinVendorItem("Malice Hammer 2h (Legendary)", 3449, Slot.TWOHAND, 0, 6, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.LargeWeapons, (int)eDamageType.Crush, exceptional));
-            VendorItemList.Add(new DbSkinVendorItem("Malice Hammer 2h (Legendary)", 3449, Slot.TWOHAND, 0, 6, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Hammer, (int)eDamageType.Crush, exceptional));
-            VendorItemList.Add(new DbSkinVendorItem("Malice Hammer 2h (Legendary)", 3449, Slot.TWOHAND, 0, 6, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.TwoHandedWeapon, (int)eDamageType.Crush, exceptional));
+            VendorItemList.Add(new DbSkinVendorItem("Malice Hammer 2h (Exceptional)", 3449, Slot.TWOHAND, 0, 6, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.LargeWeapons, (int)eDamageType.Crush, exceptional));
+            VendorItemList.Add(new DbSkinVendorItem("Malice Hammer 2h (Exceptional)", 3449, Slot.TWOHAND, 0, 6, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Hammer, (int)eDamageType.Crush, exceptional));
+            VendorItemList.Add(new DbSkinVendorItem("Malice Hammer 2h (Exceptional)", 3449, Slot.TWOHAND, 0, 6, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.TwoHandedWeapon, (int)eDamageType.Crush, exceptional));
+            VendorItemList.Add(new DbSkinVendorItem("Battler Hammer 2h (Exceptional)", 3448, Slot.TWOHAND, 0, 6, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.LargeWeapons, (int)eDamageType.Slash, exceptional));
+            VendorItemList.Add(new DbSkinVendorItem("Battler Hammer 2h (Exceptional)", 3448, Slot.TWOHAND, 0, 6, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Sword, (int)eDamageType.Slash, exceptional));
+            VendorItemList.Add(new DbSkinVendorItem("Battler Hammer 2h (Exceptional)", 3448, Slot.TWOHAND, 0, 6, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.TwoHandedWeapon, (int)eDamageType.Slash, exceptional));
 
 
             //LEGENDARY TWOHANDED PATTERNS
@@ -1017,12 +1020,43 @@ public class AchievementReskinVendor : GameNPC
             VendorItemList.Add(new DbSkinVendorItem("Dragonslayer Spear (Legendary)", 3921, Slot.TWOHAND, 0, 0, 25, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Spear, (int)eDamageType.Slash, legendary));
             VendorItemList.Add(new DbSkinVendorItem("Dragonsworn Scythe (Legendary)", 3825, Slot.TWOHAND, 0, 0, 10, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Scythe, (int)eDamageType.Slash, legendary));
             VendorItemList.Add(new DbSkinVendorItem("Dragonslayer Scythe (Legendary)", 3885, Slot.TWOHAND, 0, 0, 25, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Scythe, (int)eDamageType.Slash, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Dragonslayer Scythe (Legendary)", 3926, Slot.TWOHAND, 0, 0, 25, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Scythe, (int)eDamageType.Slash, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Dragonslayer Scythe (Legendary)", 3962, Slot.TWOHAND, 0, 0, 25, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Scythe, (int)eDamageType.Slash, legendary));
             VendorItemList.Add(new DbSkinVendorItem("Dragonsworn Mandolin (Legendary)", 3848, Slot.TWOHAND, 0, 0, 10, 0, 0, 0, (int)eRealm.None, (int)eCharacterClass.Unknown, (int)eObjectType.Instrument, (int)eDamageType._FirstResist, legendary));
             VendorItemList.Add(new DbSkinVendorItem("Dragonslayer Harp (Legendary)", 3985, Slot.TWOHAND, 0, 0, 25, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Instrument, (int)eDamageType._FirstResist, legendary));
             VendorItemList.Add(new DbSkinVendorItem("Dragonslayer Harp (Legendary)", 3908, Slot.TWOHAND, 0, 0, 25, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Instrument, (int)eDamageType._FirstResist, legendary));
             VendorItemList.Add(new DbSkinVendorItem("Dragonslayer Harp (Legendary)", 3949, Slot.TWOHAND, 0, 0, 25, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Instrument, (int)eDamageType._FirstResist, legendary));
-
-
+            VendorItemList.Add(new DbSkinVendorItem("Labyrinth Thrust Sword 2h (Legendary)", 3657, Slot.TWOHAND, 0, 6, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.LargeWeapons, (int)eDamageType.Slash, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Labyrinth Thrust Sword 2h (Legendary)", 3657, Slot.TWOHAND, 0, 6, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Sword, (int)eDamageType.Slash, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Labyrinth Thrust Sword 2h (Legendary)", 3657, Slot.TWOHAND, 0, 6, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.TwoHandedWeapon, (int)eDamageType.Slash, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Labyrinth Thrust Sword 2h (Legendary)", 3657, Slot.TWOHAND, 0, 6, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.TwoHandedWeapon, (int)eDamageType.Thrust, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Labyrinth Slash Sword 2h (Legendary)", 3658, Slot.TWOHAND, 0, 6, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.LargeWeapons, (int)eDamageType.Slash, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Labyrinth Slash Sword 2h (Legendary)", 3658, Slot.TWOHAND, 0, 6, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Sword, (int)eDamageType.Slash, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Labyrinth Slash Sword 2h (Legendary)", 3658, Slot.TWOHAND, 0, 6, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.TwoHandedWeapon, (int)eDamageType.Slash, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Labyrinth Thrust Spear (Legendary)", 3659, Slot.TWOHAND, 0, 0, 10, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.CelticSpear, (int)eDamageType.Thrust, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Labyrinth Slash Spear (Legendary)", 3660, Slot.TWOHAND, 0, 0, 10, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.CelticSpear, (int)eDamageType.Slash, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Labyrinth Thrust Spear (Legendary)", 3659, Slot.TWOHAND, 0, 0, 10, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Spear, (int)eDamageType.Thrust, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Labyrinth Slash Spear (Legendary)", 3660, Slot.TWOHAND, 0, 0, 10, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Spear, (int)eDamageType.Slash, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Labyrinth Hammer 2h (Legendary)", 3661, Slot.TWOHAND, 0, 6, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.LargeWeapons, (int)eDamageType.Slash, exceptional));
+            VendorItemList.Add(new DbSkinVendorItem("Labyrinth Hammer 2h (Legendary)", 3661, Slot.TWOHAND, 0, 6, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Sword, (int)eDamageType.Slash, exceptional));
+            VendorItemList.Add(new DbSkinVendorItem("Labyrinth Hammer 2h (Legendary)", 3661, Slot.TWOHAND, 0, 6, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.TwoHandedWeapon, (int)eDamageType.Slash, exceptional));
+            VendorItemList.Add(new DbSkinVendorItem("Labyrinth Polearm (Legendary)", 3671, Slot.TWOHAND, 0, 0, 10, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.PolearmWeapon, (int)eDamageType.Thrust, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Labyrinth Polearm (Legendary)", 3672, Slot.TWOHAND, 0, 0, 10, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.PolearmWeapon, (int)eDamageType.Slash, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Labyrinth Polearm (Legendary)", 3673, Slot.TWOHAND, 0, 0, 10, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.PolearmWeapon, (int)eDamageType.Crush, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Labyrinth Harp (Legendary)", 3688, Slot.TWOHAND, 0, 0, 25, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Instrument, (int)eDamageType._FirstResist, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Labyrinth Harp (Legendary)", 3688, Slot.TWOHAND, 0, 0, 25, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Instrument, (int)eDamageType._FirstResist, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Dragonsworn Greathammer 2h (Legendary)", 3821, Slot.TWOHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Hammer, (int)eDamageType.Crush, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Dragonsworn Greathammer 2h (Legendary)", 3821, Slot.TWOHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.LargeWeapons, (int)eDamageType.Crush, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Dragonsworn Greathammer 2h (Legendary)", 3821, Slot.TWOHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.TwoHandedWeapon, (int)eDamageType.Crush, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Dragonsworn Sword Slash 2h (Legendary)", 3818, Slot.TWOHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.LargeWeapons, (int)eDamageType.Slash, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Dragonsworn Sword Thrust 2h (Legendary)", 3817, Slot.TWOHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.LargeWeapons, (int)eDamageType.Slash, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Dragonsworn Sword Slash 2h (Legendary)", 3818, Slot.TWOHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Sword, (int)eDamageType.Slash, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Dragonsworn Sword Thrust 2h (Legendary)", 3817, Slot.TWOHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Sword, (int)eDamageType.Slash, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Dragonsworn Sword Slash 2h (Legendary)", 3818, Slot.TWOHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.TwoHandedWeapon, (int)eDamageType.Slash, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Dragonsworn Sword Thrust 2h (Legendary)", 3817, Slot.TWOHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.TwoHandedWeapon, (int)eDamageType.Thrust, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Dragonsworn Greataxe 2h (Legendary)", 3822, Slot.TWOHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.TwoHandedWeapon, (int)eDamageType.Slash, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Dragonsworn Greataxe 2h (Legendary)", 3822, Slot.TWOHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Axe, (int)eDamageType.Slash, legendary));
+            
             //RARE STAFF PATTERNS
             VendorItemList.Add(new DbSkinVendorItem("Claw Hand Staff (Rare)", 828, Slot.TWOHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.None, (int)eCharacterClass.Unknown, (int)eObjectType.Staff, (int)eDamageType.Crush, rare));
 
@@ -1042,6 +1076,8 @@ public class AchievementReskinVendor : GameNPC
             VendorItemList.Add(new DbSkinVendorItem("Dragonslayer Mage Staff (Legendary)", 3964, Slot.TWOHAND, 0, 0, 25, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Staff, (int)eDamageType.Crush, legendary));
             VendorItemList.Add(new DbSkinVendorItem("Dragonslayer Mage Staff (Legendary)", 3928, Slot.TWOHAND, 0, 0, 25, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Staff, (int)eDamageType.Crush, legendary));
             VendorItemList.Add(new DbSkinVendorItem("Dragonslayer Mage Staff (Legendary)", 3887, Slot.TWOHAND, 0, 0, 25, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Staff, (int)eDamageType.Crush, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Labyrinth Quarter Staff (Legendary)", 3666, Slot.TWOHAND, 0, 0, 10, 0, 0, 0, (int)eRealm.None, (int)eCharacterClass.Unknown, (int)eObjectType.Staff, (int)eDamageType.Crush, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Labyrinth Staff (Legendary)", 3667, Slot.TWOHAND, 0, 0, 10, 0, 0, 0, (int)eRealm.None, (int)eCharacterClass.Unknown, (int)eObjectType.Staff, (int)eDamageType.Crush, legendary));
 
 
             // EXCEPTIONAL RANGED PATTERNS
@@ -1061,6 +1097,7 @@ public class AchievementReskinVendor : GameNPC
             VendorItemList.Add(new DbSkinVendorItem("Dragonsworn Shortbow (Legendary)", 3824, Slot.RANGED, 0, 0, 10, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Longbow, (int)eDamageType.Thrust, legendary));
             VendorItemList.Add(new DbSkinVendorItem("Dragonsworn Crossbow (Legendary)", 3816, Slot.RANGED, 0, 0, 10, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Crossbow, (int)eDamageType.Thrust, legendary));
             VendorItemList.Add(new DbSkinVendorItem("Dragonslayer Crossbow (Legendary)", 3876, Slot.RANGED, 0, 0, 25, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Crossbow, (int)eDamageType.Thrust, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Labyrinth Crossbow (Legendary)", 3656, Slot.RANGED, 0, 0, 25, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Crossbow, (int)eDamageType.Thrust, legendary));
             VendorItemList.Add(new DbSkinVendorItem("Dragonsworn Longbow (Legendary)", 3823, Slot.RANGED, 0, 0, 10, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.CompositeBow, (int)eDamageType.Thrust, legendary));
             VendorItemList.Add(new DbSkinVendorItem("Dragonsworn Shortbow (Legendary)", 3824, Slot.RANGED, 0, 0, 10, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.CompositeBow, (int)eDamageType.Thrust, legendary));
             VendorItemList.Add(new DbSkinVendorItem("Dragonsworn Longbow (Legendary)", 3823, Slot.RANGED, 0, 0, 10, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.RecurvedBow, (int)eDamageType.Thrust, legendary));
@@ -1071,10 +1108,16 @@ public class AchievementReskinVendor : GameNPC
             VendorItemList.Add(new DbSkinVendorItem("Dragonslayer Shortbow (Legendary)", 3925, Slot.RANGED, 0, 0, 25, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.CompositeBow, (int)eDamageType.Thrust, legendary));
             VendorItemList.Add(new DbSkinVendorItem("Dragonslayer Longbow (Legendary)", 3883, Slot.RANGED, 0, 0, 25, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.RecurvedBow, (int)eDamageType.Thrust, legendary));
             VendorItemList.Add(new DbSkinVendorItem("Dragonslayer Shortbow (Legendary)", 3884, Slot.RANGED, 0, 0, 25, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.RecurvedBow, (int)eDamageType.Thrust, legendary));
-
-
-
-
+            VendorItemList.Add(new DbSkinVendorItem("Bonedancer Longbow (Legendary)", 3467, Slot.RANGED, 0, 0, 25, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.RecurvedBow, (int)eDamageType.Thrust, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Bonedancer Longbow (Legendary)", 3467, Slot.RANGED, 0, 0, 25, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Longbow, (int)eDamageType.Thrust, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Labyrinth Longbow (Legendary)", 3663, Slot.RANGED, 0, 0, 25, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.RecurvedBow, (int)eDamageType.Thrust, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Labyrinth Longbow (Legendary)", 3663, Slot.RANGED, 0, 0, 25, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Longbow, (int)eDamageType.Thrust, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Labyrinth Longbow (Legendary)", 3663, Slot.RANGED, 0, 0, 25, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.CompositeBow, (int)eDamageType.Thrust, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Labyrinth Shortbow (Legendary)", 3664, Slot.RANGED, 0, 0, 25, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.RecurvedBow, (int)eDamageType.Thrust, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Labyrinth Shortbow (Legendary)", 3664, Slot.RANGED, 0, 0, 25, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Longbow, (int)eDamageType.Thrust, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Labyrinth Shortbow (Legendary)", 3664, Slot.RANGED, 0, 0, 25, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.CompositeBow, (int)eDamageType.Thrust, legendary));
+            
+            
             //Albion Two Handed Weapons
 
             //COMMON TWO HANDED PATTERN
@@ -1114,6 +1157,13 @@ public class AchievementReskinVendor : GameNPC
             VendorItemList.Add(new DbSkinVendorItem("Albion Drum (Rare)", 2977, Slot.TWOHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Instrument, (int)eDamageType.Crush, rare));
             VendorItemList.Add(new DbSkinVendorItem("Albion Flute (Rare)", 2975, Slot.TWOHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Instrument, (int)eDamageType.Slash, rare));
 
+            //LEGENDARY TWO HANDED PATTERN
+            VendorItemList.Add(new DbSkinVendorItem("Labyrinth Greataxe 2h (Legendary)", 3662, Slot.TWOHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.TwoHandedWeapon, (int)eDamageType.Slash, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Dragonslayer Sword Slash 2h (Legendary)", 3955, Slot.TWOHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.TwoHandedWeapon, (int)eDamageType.Slash, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Dragonslayer Sword Thrust 2h (Legendary)", 3954, Slot.TWOHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.TwoHandedWeapon, (int)eDamageType.Thrust, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Dragonslayer Hammer 2h (Legendary)", 3958, Slot.TWOHAND, 0, 6, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.TwoHandedWeapon, (int)eDamageType.Crush, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Dragonslayer Greataxe 2h (Legendary)", 3959, Slot.TWOHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.TwoHandedWeapon, (int)eDamageType.Slash, legendary));
+            
             //COMMON STAFF PATTERN
             VendorItemList.Add(new DbSkinVendorItem("Briton Mage Staff (Common)", 19, Slot.TWOHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Staff, (int)eDamageType.Crush, common));
             VendorItemList.Add(new DbSkinVendorItem("Quarterstaff (Common)", 442, Slot.TWOHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Staff, (int)eDamageType.Crush, common));
@@ -1232,7 +1282,18 @@ public class AchievementReskinVendor : GameNPC
             VendorItemList.Add(new DbSkinVendorItem("Kobold Great Club 2h (Rare)", 1031, Slot.TWOHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Hammer, (int)eDamageType.Crush, rare));
             VendorItemList.Add(new DbSkinVendorItem("Kobold Great Sword 2h (Rare)", 1032, Slot.TWOHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Sword, (int)eDamageType.Slash, rare));
 
+            //EXCEPTIONAL TWO HANDED PATTERN
+            VendorItemList.Add(new DbSkinVendorItem("Bonedancer Great Club 2h (Exceptional)", 3465, Slot.TWOHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Hammer, (int)eDamageType.Crush, exceptional));
+            VendorItemList.Add(new DbSkinVendorItem("Bonedancer Great Sword 2h (Exceptional)", 3462, Slot.TWOHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Sword, (int)eDamageType.Slash, exceptional));
+            VendorItemList.Add(new DbSkinVendorItem("Bonedancer Greataxe 2h (Exceptional)", 3468, Slot.TWOHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Axe, (int)eDamageType.Slash, exceptional));
 
+            //LEGENDARY TWO HANDED PATTERN
+            VendorItemList.Add(new DbSkinVendorItem("Labyrinth Greataxe 2h (Legendary)", 3662, Slot.TWOHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Axe, (int)eDamageType.Slash, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Dragonslayer Great Sword 2h Slash (Legendary)", 3919, Slot.TWOHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Sword, (int)eDamageType.Slash, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Dragonslayer Great Sword 2h (Legendary)", 3918, Slot.TWOHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Sword, (int)eDamageType.Slash, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Dragonslayer Great Hammer 2h (Legendary)", 3922, Slot.TWOHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Hammer, (int)eDamageType.Crush, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Dragonslayer Greataxe 2h (Legendary)", 3923, Slot.TWOHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Axe, (int)eDamageType.Slash, legendary));
+            
             //COMMON STAFF PATTERN
             VendorItemList.Add(new DbSkinVendorItem("Norse Staff (Common)", 323, Slot.TWOHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Staff, (int)eDamageType.Crush, common));
             VendorItemList.Add(new DbSkinVendorItem("Norse Shod Staff (Common)", 565, Slot.TWOHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Staff, (int)eDamageType.Crush, common));
@@ -1244,10 +1305,12 @@ public class AchievementReskinVendor : GameNPC
             VendorItemList.Add(new DbSkinVendorItem("Imported Hibernian Staff 3 (Rare)", 1178, Slot.TWOHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Staff, (int)eDamageType.Crush, rare));
             VendorItemList.Add(new DbSkinVendorItem("Norse Focus Staff (Rare)", 566, Slot.TWOHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Staff, (int)eDamageType.Crush, rare));
 
+            //EXCEPTIONAL STAFF PATTERN
+            VendorItemList.Add(new DbSkinVendorItem("Bonedancer Staff (Exceptional)", 3464, Slot.TWOHAND, 0, 0, 10, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Staff, (int)eDamageType.Crush, exceptional));
+
 
             //COMMON RANGED PATTERN
             VendorItemList.Add(new DbSkinVendorItem("Norse Composite Bow (Common)", 564, Slot.RANGED, 0, 0, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.CompositeBow, (int)eDamageType.Thrust, common));
-
 
             //RARE RANGED PATTERN
             VendorItemList.Add(new DbSkinVendorItem("Dwarven Bow (Rare)", 1037, Slot.RANGED, 0, 0, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.CompositeBow, (int)eDamageType.Thrust, rare));
@@ -1255,6 +1318,9 @@ public class AchievementReskinVendor : GameNPC
             VendorItemList.Add(new DbSkinVendorItem("Kobold Fang Bow (Rare)", 1038, Slot.RANGED, 0, 2, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.CompositeBow, (int)eDamageType.Thrust, rare));
             VendorItemList.Add(new DbSkinVendorItem("Skinners Bow (Rare)", 851, Slot.RANGED, 0, 2, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.CompositeBow, (int)eDamageType.Thrust, rare));
             VendorItemList.Add(new DbSkinVendorItem("Thorn Bow (Rare)", 852, Slot.RANGED, 0, 2, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.CompositeBow, (int)eDamageType.Thrust, rare));
+
+            //EXCEPTIONAL RANGED PATTERN
+            VendorItemList.Add(new DbSkinVendorItem("Bonedancer Longbow (Exceptional)", 3467, Slot.RANGED, 0, 0, 25, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.CompositeBow, (int)eDamageType.Thrust, exceptional));
 
 
             // No Legendary Skins
@@ -1339,7 +1405,14 @@ public class AchievementReskinVendor : GameNPC
             //EXCEPTIONAL TWO HANDED PATTERN
             VendorItemList.Add(new DbSkinVendorItem("Magma Scythe (Exceptional)", 2213, Slot.TWOHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Scythe, (int)eDamageType.Slash, exceptional));
             VendorItemList.Add(new DbSkinVendorItem("Serpent Scythe (Exceptional)", 2111, Slot.TWOHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Scythe, (int)eDamageType.Slash, exceptional));
+            VendorItemList.Add(new DbSkinVendorItem("Spear of Kings (Exceptional)", 3450, Slot.TWOHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Spear, (int)eDamageType.Slash, exceptional));
 
+            //LEGENDARY TWO HANDED PATTERN
+            VendorItemList.Add(new DbSkinVendorItem("Labyrinth Scythe (Legendary)", 3665, Slot.TWOHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Scythe, (int)eDamageType.Slash, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Dragonslayer Sword 2h Slash (Legendary)", 3877, Slot.TWOHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.LargeWeapons, (int)eDamageType.Slash, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Dragonslayer Sword 2h (Legendary)", 3878, Slot.TWOHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.LargeWeapons, (int)eDamageType.Slash, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Dragonslayer Axe 2h (Legendary)", 3882, Slot.TWOHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.LargeWeapons, (int)eDamageType.Slash, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Dragonslayer Hammer 2h (Legendary)", 3881, Slot.TWOHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.LargeWeapons, (int)eDamageType.Crush, legendary));
 
             //COMMON STAF PATTERN
             VendorItemList.Add(new DbSkinVendorItem("Magus Staff (Common)", 19, Slot.TWOHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Staff, (int)eDamageType.Crush, common));
@@ -1461,7 +1534,26 @@ public class AchievementReskinVendor : GameNPC
             VendorItemList.Add(new DbSkinVendorItem("Scepter of the Meritorious (Exceptional)", 1672, Slot.RIGHTHAND, 0, 6, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Hammer, (int)eDamageType.Crush, exceptional));
             VendorItemList.Add(new DbSkinVendorItem("Scepter of the Meritorious (Exceptional)", 1672, Slot.RIGHTHAND, 0, 6, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.CrushingWeapon, (int)eDamageType.Crush, exceptional));
 
-
+            //LEGENDARY CRUSH PATTERN
+            VendorItemList.Add(new DbSkinVendorItem("Labyrinth Hammer 1h (Legendary)", 3676, Slot.RIGHTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.CrushingWeapon, (int)eDamageType.Crush, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Labyrinth Hammer 1h Main (Legendary)", 3677, Slot.RIGHTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.CrushingWeapon, (int)eDamageType.Crush, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Dragonsworn Hammer 1h (Legendary)", 3836, Slot.RIGHTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.CrushingWeapon, (int)eDamageType.Crush, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Dragonsworn Hammer 1h Main (Legendary)", 3837, Slot.RIGHTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.CrushingWeapon, (int)eDamageType.Crush, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Dragonslayer Hammer 1h (Legendary)", 3973, Slot.RIGHTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.CrushingWeapon, (int)eDamageType.Crush, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Dragonslayer Hammer 1h Main (Legendary)", 3974, Slot.RIGHTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.CrushingWeapon, (int)eDamageType.Crush, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Labyrinth Hammer 1h (Legendary)", 3676, Slot.RIGHTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Hammer, (int)eDamageType.Crush, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Labyrinth Hammer 1h Main (Legendary)", 3677, Slot.RIGHTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Hammer, (int)eDamageType.Crush, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Dragonsworn Hammer 1h (Legendary)", 3836, Slot.RIGHTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Hammer, (int)eDamageType.Crush, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Dragonsworn Hammer 1h Main (Legendary)", 3837, Slot.RIGHTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Hammer, (int)eDamageType.Crush, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Dragonslayer Hammer 1h (Legendary)", 3937, Slot.RIGHTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Hammer, (int)eDamageType.Crush, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Dragonslayer Hammer 1h Main (Legendary)", 3938, Slot.RIGHTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Hammer, (int)eDamageType.Crush, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Labyrinth Hammer 1h (Legendary)", 3676, Slot.RIGHTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Blunt, (int)eDamageType.Crush, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Labyrinth Hammer 1h Main (Legendary)", 3677, Slot.RIGHTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Blunt, (int)eDamageType.Crush, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Dragonsworn Hammer 1h (Legendary)", 3836, Slot.RIGHTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Blunt, (int)eDamageType.Crush, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Dragonsworn Hammer 1h Main (Legendary)", 3837, Slot.RIGHTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Blunt, (int)eDamageType.Crush, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Dragonslayer Hammer 1h (Legendary)", 3896, Slot.RIGHTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Blunt, (int)eDamageType.Crush, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Dragonslayer Hammer 1h Main (Legendary)", 3897, Slot.RIGHTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Blunt, (int)eDamageType.Crush, legendary));
+            
             //EXCEPTIONAL THRUST PATTERN
             VendorItemList.Add(new DbSkinVendorItem("Traitor's Dagger 1h (Exceptional)", 1668, Slot.RIGHTHAND, 0, 6, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Piercing, (int)eDamageType.Thrust, exceptional));
             VendorItemList.Add(new DbSkinVendorItem("Traitor's Dagger 1h (Exceptional)", 1668, Slot.RIGHTHAND, 0, 6, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.ThrustWeapon, (int)eDamageType.Thrust, exceptional));
@@ -1497,7 +1589,13 @@ public class AchievementReskinVendor : GameNPC
             //EXCEPTIONAL SLASH PATTERN
             VendorItemList.Add(new DbSkinVendorItem("Snakecharmer's Whip (Exceptional)", 2119, Slot.RIGHTHAND, 0, 6, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Flexible, (int)eDamageType.Slash, exceptional));
 
-
+            //LEGENDARY SLASH PATTERN
+            VendorItemList.Add(new DbSkinVendorItem("Labyrinth Flex Slash (Legendary)", 3654, Slot.RIGHTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Flexible, (int)eDamageType.Slash, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Dragonsworn Flex Slash (Legendary)", 3814, Slot.RIGHTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Flexible, (int)eDamageType.Slash, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Dragonslayer Flex Slash Mid (Legendary)", 3915, Slot.RIGHTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Flexible, (int)eDamageType.Slash, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Dragonslayer Flex Slash Hib (Legendary)", 3874, Slot.RIGHTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Flexible, (int)eDamageType.Slash, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Dragonslayer Flex Slash Alb (Legendary)", 3951, Slot.RIGHTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Flexible, (int)eDamageType.Slash, legendary));
+            
             //COMMON CRUSH PATTERN
             VendorItemList.Add(new DbSkinVendorItem("Flex Chain (Common)", 857, Slot.RIGHTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Flexible, (int)eDamageType.Crush, common));
             VendorItemList.Add(new DbSkinVendorItem("Flex Flail (Common)", 861, Slot.RIGHTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Flexible, (int)eDamageType.Crush, common));
@@ -1521,7 +1619,15 @@ public class AchievementReskinVendor : GameNPC
             //EXCEPTIONAL CRUSH PATTERN
             VendorItemList.Add(new DbSkinVendorItem("Scoprion Flex Mace (Exceptional)", 2132, Slot.RIGHTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Flexible, (int)eDamageType.Crush, exceptional));
 
-
+            //LEGENDARY CRUSH PATTERN
+            VendorItemList.Add(new DbSkinVendorItem("Labyrinth Flex Whip Crush (Legendary)", 3653, Slot.RIGHTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Flexible, (int)eDamageType.Crush, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Dragonsworn Whip Crush (Legendary)", 3815, Slot.RIGHTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Flexible, (int)eDamageType.Crush, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Dragonslayer Whip Crush Mid (Legendary)", 3916, Slot.RIGHTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Flexible, (int)eDamageType.Crush, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Dragonslayer Whip Crush Hib (Legendary)", 3875, Slot.RIGHTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Flexible, (int)eDamageType.Crush, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Dragonslayer Whip Crush Alb (Legendary)", 3952, Slot.RIGHTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Flexible, (int)eDamageType.Crush, legendary));
+            
+            
+            
             //COMMON THRUST PATTERN
             VendorItemList.Add(new DbSkinVendorItem("Flex Dagger Flail (Common)", 860, Slot.RIGHTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Flexible, (int)eDamageType.Thrust, common));
             VendorItemList.Add(new DbSkinVendorItem("Flex Whip Dagger (Common)", 868, Slot.RIGHTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Flexible, (int)eDamageType.Thrust, common));
@@ -1540,7 +1646,12 @@ public class AchievementReskinVendor : GameNPC
             VendorItemList.Add(new DbSkinVendorItem("Parrying Dagger 1h (Rare)", 887, Slot.RIGHTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.ThrustWeapon, (int)eDamageType.Thrust, rare));
             VendorItemList.Add(new DbSkinVendorItem("Parrying Rapier 1h (Rare)", 888, Slot.RIGHTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.ThrustWeapon, (int)eDamageType.Thrust, rare));
 
-
+            //LEGENDARY THRUST PATTERN
+            VendorItemList.Add(new DbSkinVendorItem("Labyrinth Flex Thrust (Legendary)", 3655, Slot.RIGHTHAND, 0, 6, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Flexible, (int)eDamageType.Thrust, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Dragonsworn Flex Thrust (Legendary)", 3813, Slot.RIGHTHAND, 0, 6, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Flexible, (int)eDamageType.Thrust, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Dragonslayer Flex Thrust Mid (Legendary)", 3914, Slot.RIGHTHAND, 0, 6, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Flexible, (int)eDamageType.Thrust, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Dragonslayer Flex Thrust Hib (Legendary)", 3873, Slot.RIGHTHAND, 0, 6, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Flexible, (int)eDamageType.Thrust, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Dragonslayer Flex Thrust Alb (Legendary)", 3950, Slot.RIGHTHAND, 0, 6, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Flexible, (int)eDamageType.Thrust, legendary));
 
 
 
@@ -1684,6 +1795,8 @@ public class AchievementReskinVendor : GameNPC
             VendorItemList.Add(new DbSkinVendorItem("Kobold Sap 1h (Rare)", 1016, Slot.RIGHTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Hammer, (int)eDamageType.Crush, rare));
             VendorItemList.Add(new DbSkinVendorItem("Kobold War Club 1h (Rare)", 1019, Slot.RIGHTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Hammer, (int)eDamageType.Crush, rare));
 
+            //LEGENDARY THRUST PATTERN
+            VendorItemList.Add(new DbSkinVendorItem("Bonedancer Hammer 1h (Legendary)", 3466, Slot.RIGHTHAND, 0, 6, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Hammer, (int)eDamageType.Crush, legendary));
 
             //COMMON THRUST PATTERN
             VendorItemList.Add(new DbSkinVendorItem("Claw Greave (Common)", 963, Slot.RIGHTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.HandToHand, (int)eDamageType.Thrust, common));
@@ -1725,10 +1838,10 @@ public class AchievementReskinVendor : GameNPC
 
             // Generic Shields (all realms)
             //COMMON SHIELD PATTERN
-            VendorItemList.Add(new DbSkinVendorItem("Round Shield (Common)", 59, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, common));
-            VendorItemList.Add(new DbSkinVendorItem("Heater Shield (Common)", 60, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, common));
-            VendorItemList.Add(new DbSkinVendorItem("Lined Heater Shield (Common)", 61, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, common));
-            VendorItemList.Add(new DbSkinVendorItem("Heater SHield (Common)", 79, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Slash, common));
+            VendorItemList.Add(new DbSkinVendorItem("Round Shield (Common)", 59, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.None, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, common));
+            VendorItemList.Add(new DbSkinVendorItem("Heater Shield (Common)", 60, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.None, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, common));
+            VendorItemList.Add(new DbSkinVendorItem("Lined Heater Shield (Common)", 61, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.None, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, common));
+            VendorItemList.Add(new DbSkinVendorItem("Heater SHield (Common)", 79, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.None, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, common));
 
 
             //EXCEPTIONAL SHIELD PATTERN
@@ -1736,19 +1849,24 @@ public class AchievementReskinVendor : GameNPC
             VendorItemList.Add(new DbSkinVendorItem("Aerus Small Shield (Exceptional)", 2210, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.None, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, exceptional));
             VendorItemList.Add(new DbSkinVendorItem("Magma Small Shield (Exceptional)", 2218, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.None, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, exceptional));
             VendorItemList.Add(new DbSkinVendorItem("Stygia Small Shield (Exceptional)", 2200, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.None, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, exceptional));
-            VendorItemList.Add(new DbSkinVendorItem("Oceanus Medium Shield (Exceptional)", 2193, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.None, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Slash, exceptional));
-            VendorItemList.Add(new DbSkinVendorItem("Aerus Medium Shield (Exceptional)", 2211, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.None, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Slash, exceptional));
-            VendorItemList.Add(new DbSkinVendorItem("Magma Medium Shield (Exceptional)", 2219, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.None, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Slash, exceptional));
-            VendorItemList.Add(new DbSkinVendorItem("Stygia Medium Shield (Exceptional)", 2201, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.None, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Slash, exceptional));
-            VendorItemList.Add(new DbSkinVendorItem("Aten's Shield (Exceptional)", 1663, Slot.LEFTHAND, 0, 6, 0, 0, 0, 0, (int)eRealm.None, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, exceptional));
-            VendorItemList.Add(new DbSkinVendorItem("Cyclop's Eye (Exceptional)", 1664, Slot.LEFTHAND, 0, 6, 0, 0, 0, 0, (int)eRealm.None, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, exceptional));
-            VendorItemList.Add(new DbSkinVendorItem("Cyclop's Eye (Exceptional)", 1664, Slot.LEFTHAND, 0, 6, 0, 0, 0, 0, (int)eRealm.None, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Slash, exceptional));
+            VendorItemList.Add(new DbSkinVendorItem("Oceanus Medium Shield (Exceptional)", 2193, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.None, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, exceptional));
+            VendorItemList.Add(new DbSkinVendorItem("Aerus Medium Shield (Exceptional)", 2211, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.None, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, exceptional));
+            VendorItemList.Add(new DbSkinVendorItem("Magma Medium Shield (Exceptional)", 2219, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.None, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, exceptional));
+            VendorItemList.Add(new DbSkinVendorItem("Stygia Medium Shield (Exceptional)", 2201, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.None, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, exceptional));
+            VendorItemList.Add(new DbSkinVendorItem("Aten's Shield (Exceptional)", 1663, Slot.LEFTHAND, 0, 6, 0, 0, 0, 0, (int)eRealm.None, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, exceptional));
             VendorItemList.Add(new DbSkinVendorItem("Cyclop's Eye (Exceptional)", 1664, Slot.LEFTHAND, 0, 6, 0, 0, 0, 0, (int)eRealm.None, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, exceptional));
-            VendorItemList.Add(new DbSkinVendorItem("Shield Of Khaos (Exceptional)", 1665, Slot.LEFTHAND, 0, 6, 0, 0, 0, 0, (int)eRealm.None, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, exceptional));
-            VendorItemList.Add(new DbSkinVendorItem("Oceanus Large Shield (Exceptional)", 2194, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.None, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, exceptional));
-            VendorItemList.Add(new DbSkinVendorItem("Aerus Large Shield (Exceptional)", 2212, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.None, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, exceptional));
-            VendorItemList.Add(new DbSkinVendorItem("Magma Large Shield (Exceptional)", 2220, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.None, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, exceptional));
-            VendorItemList.Add(new DbSkinVendorItem("Stygia Large Shield (Exceptional)", 2202, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.None, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, exceptional));
+            VendorItemList.Add(new DbSkinVendorItem("Cyclop's Eye (Exceptional)", 1664, Slot.LEFTHAND, 0, 6, 0, 0, 0, 0, (int)eRealm.None, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, exceptional));
+            VendorItemList.Add(new DbSkinVendorItem("Cyclop's Eye (Exceptional)", 1664, Slot.LEFTHAND, 0, 6, 0, 0, 0, 0, (int)eRealm.None, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, exceptional));
+            VendorItemList.Add(new DbSkinVendorItem("Shield Of Khaos (Exceptional)", 1665, Slot.LEFTHAND, 0, 6, 0, 0, 0, 0, (int)eRealm.None, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, exceptional));
+            VendorItemList.Add(new DbSkinVendorItem("Oceanus Large Shield (Exceptional)", 2194, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.None, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, exceptional));
+            VendorItemList.Add(new DbSkinVendorItem("Aerus Large Shield (Exceptional)", 2212, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.None, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, exceptional));
+            VendorItemList.Add(new DbSkinVendorItem("Magma Large Shield (Exceptional)", 2220, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.None, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, exceptional));
+            VendorItemList.Add(new DbSkinVendorItem("Stygia Large Shield (Exceptional)", 2202, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.None, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, exceptional));
+
+            //LEGENDARY SHIELD PATTERNS
+            VendorItemList.Add(new DbSkinVendorItem("Labyrinth Buckler (Legendary)", 3668, Slot.LEFTHAND, 0, 0, 4, 0, 0, 0, (int)eRealm.None, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Labyrinth Medium Shield (Legendary)", 3669, Slot.LEFTHAND, 0, 0, 4, 0, 0, 0, (int)eRealm.None, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Labyrinth Large Shield (Legendary)", 3670, Slot.LEFTHAND, 0, 0, 4, 0, 0, 0, (int)eRealm.None, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, legendary));
 
 
 
@@ -1757,50 +1875,50 @@ public class AchievementReskinVendor : GameNPC
             VendorItemList.Add(new DbSkinVendorItem("Leather Buckler (Rare)", 1040, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, common));
             VendorItemList.Add(new DbSkinVendorItem("Metal Buckler (Rare)", 1041, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, common));
             VendorItemList.Add(new DbSkinVendorItem("Wood Buckler (Rare)", 1042, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, common));
-            VendorItemList.Add(new DbSkinVendorItem("Leather Medium Heater (Rare)", 1049, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Slash, common));
-            VendorItemList.Add(new DbSkinVendorItem("Metal Medium Heater (Rare)", 1050, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Slash, common));
-            VendorItemList.Add(new DbSkinVendorItem("Wood Medium Heater (Rare)", 1051, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Slash, common));
-            VendorItemList.Add(new DbSkinVendorItem("Leather Medium Tower (Rare)", 1085, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Slash, common));
-            VendorItemList.Add(new DbSkinVendorItem("Metal Medium Tower (Rare)", 1086, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Slash, common));
-            VendorItemList.Add(new DbSkinVendorItem("Wood Medium Tower (Rare)", 1087, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Slash, common));
-            VendorItemList.Add(new DbSkinVendorItem("Leather Large Heater (Rare)", 1067, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, common));
-            VendorItemList.Add(new DbSkinVendorItem("Metal Large Heater (Rare)", 1068, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, common));
-            VendorItemList.Add(new DbSkinVendorItem("Wood Large Heater (Rare)", 1069, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, common));
-            VendorItemList.Add(new DbSkinVendorItem("Leather Large Tower (Rare)", 1058, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, common));
-            VendorItemList.Add(new DbSkinVendorItem("Metal Large Tower (Rare)", 1059, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, common));
-            VendorItemList.Add(new DbSkinVendorItem("Wood Large Tower (Rare)", 1060, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, common));
-            VendorItemList.Add(new DbSkinVendorItem("Leather Large Round (Rare)", 1076, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, common));
-            VendorItemList.Add(new DbSkinVendorItem("Metal Large Round (Rare)", 1077, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, common));
-            VendorItemList.Add(new DbSkinVendorItem("Wood Large Round (Rare)", 1078, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, common));
+            VendorItemList.Add(new DbSkinVendorItem("Leather Medium Heater (Rare)", 1049, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, common));
+            VendorItemList.Add(new DbSkinVendorItem("Metal Medium Heater (Rare)", 1050, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, common));
+            VendorItemList.Add(new DbSkinVendorItem("Wood Medium Heater (Rare)", 1051, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, common));
+            VendorItemList.Add(new DbSkinVendorItem("Leather Medium Tower (Rare)", 1085, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, common));
+            VendorItemList.Add(new DbSkinVendorItem("Metal Medium Tower (Rare)", 1086, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, common));
+            VendorItemList.Add(new DbSkinVendorItem("Wood Medium Tower (Rare)", 1087, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, common));
+            VendorItemList.Add(new DbSkinVendorItem("Leather Large Heater (Rare)", 1067, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, common));
+            VendorItemList.Add(new DbSkinVendorItem("Metal Large Heater (Rare)", 1068, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, common));
+            VendorItemList.Add(new DbSkinVendorItem("Wood Large Heater (Rare)", 1069, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, common));
+            VendorItemList.Add(new DbSkinVendorItem("Leather Large Tower (Rare)", 1058, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, common));
+            VendorItemList.Add(new DbSkinVendorItem("Metal Large Tower (Rare)", 1059, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, common));
+            VendorItemList.Add(new DbSkinVendorItem("Wood Large Tower (Rare)", 1060, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, common));
+            VendorItemList.Add(new DbSkinVendorItem("Leather Large Round (Rare)", 1076, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, common));
+            VendorItemList.Add(new DbSkinVendorItem("Metal Large Round (Rare)", 1077, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, common));
+            VendorItemList.Add(new DbSkinVendorItem("Wood Large Round (Rare)", 1078, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, common));
 
 
             //RARE SHIELD PATTERN
             VendorItemList.Add(new DbSkinVendorItem("Leather Tri-Tip Buckler (Rare)", 1103, Slot.LEFTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
             VendorItemList.Add(new DbSkinVendorItem("Metal Tri-Tip Buckler (Rare)", 1104, Slot.LEFTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
             VendorItemList.Add(new DbSkinVendorItem("Wood Tri-Tip Buckler (Rare)", 1105, Slot.LEFTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
-            VendorItemList.Add(new DbSkinVendorItem("Leather Medium Horned (Rare)", 1112, Slot.LEFTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Slash, rare));
-            VendorItemList.Add(new DbSkinVendorItem("Metal Medium Horned (Rare)", 1113, Slot.LEFTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Slash, rare));
-            VendorItemList.Add(new DbSkinVendorItem("Wood Medium Horned (Rare)", 1114, Slot.LEFTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Slash, rare));
-            VendorItemList.Add(new DbSkinVendorItem("Leather Large Horned (Rare)", 1106, Slot.LEFTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, rare));
-            VendorItemList.Add(new DbSkinVendorItem("Metal Large Horned (Rare)", 1107, Slot.LEFTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, rare));
-            VendorItemList.Add(new DbSkinVendorItem("Wood Large Horned (Rare)", 1108, Slot.LEFTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, rare));
+            VendorItemList.Add(new DbSkinVendorItem("Leather Medium Horned (Rare)", 1112, Slot.LEFTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
+            VendorItemList.Add(new DbSkinVendorItem("Metal Medium Horned (Rare)", 1113, Slot.LEFTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
+            VendorItemList.Add(new DbSkinVendorItem("Wood Medium Horned (Rare)", 1114, Slot.LEFTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
+            VendorItemList.Add(new DbSkinVendorItem("Leather Large Horned (Rare)", 1106, Slot.LEFTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
+            VendorItemList.Add(new DbSkinVendorItem("Metal Large Horned (Rare)", 1107, Slot.LEFTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
+            VendorItemList.Add(new DbSkinVendorItem("Wood Large Horned (Rare)", 1108, Slot.LEFTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
             VendorItemList.Add(new DbSkinVendorItem("Leather Kite Buckler (Rare)", 1118, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
             VendorItemList.Add(new DbSkinVendorItem("Metal Kite Buckler (Rare)", 1119, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
             VendorItemList.Add(new DbSkinVendorItem("Wood Kite Buckler (Rare)", 1120, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
-            VendorItemList.Add(new DbSkinVendorItem("Leather Medium Kite (Rare)", 1115, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Slash, rare));
-            VendorItemList.Add(new DbSkinVendorItem("Metal Medium Kite (Rare)", 1116, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Slash, rare));
-            VendorItemList.Add(new DbSkinVendorItem("Wood Medium Kite (Rare)", 1117, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Slash, rare));
-            VendorItemList.Add(new DbSkinVendorItem("Leather Large Kite (Rare)", 1109, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, rare));
-            VendorItemList.Add(new DbSkinVendorItem("Metal Large Kite (Rare)", 1110, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, rare));
-            VendorItemList.Add(new DbSkinVendorItem("Wood Large Kite (Rare)", 1111, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, rare));
-            VendorItemList.Add(new DbSkinVendorItem("Leather Studded Tower (Rare)", 1121, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, rare));
-            VendorItemList.Add(new DbSkinVendorItem("Metal Studded Tower (Rare)", 1122, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, rare));
-            VendorItemList.Add(new DbSkinVendorItem("Wood Studded Tower (Rare)", 1123, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, rare));
+            VendorItemList.Add(new DbSkinVendorItem("Leather Medium Kite (Rare)", 1115, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
+            VendorItemList.Add(new DbSkinVendorItem("Metal Medium Kite (Rare)", 1116, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
+            VendorItemList.Add(new DbSkinVendorItem("Wood Medium Kite (Rare)", 1117, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
+            VendorItemList.Add(new DbSkinVendorItem("Leather Large Kite (Rare)", 1109, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
+            VendorItemList.Add(new DbSkinVendorItem("Metal Large Kite (Rare)", 1110, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
+            VendorItemList.Add(new DbSkinVendorItem("Wood Large Kite (Rare)", 1111, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
+            VendorItemList.Add(new DbSkinVendorItem("Leather Studded Tower (Rare)", 1121, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
+            VendorItemList.Add(new DbSkinVendorItem("Metal Studded Tower (Rare)", 1122, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
+            VendorItemList.Add(new DbSkinVendorItem("Wood Studded Tower (Rare)", 1123, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
 
             //LEGENDARY SHIELD PATTERN
-            VendorItemList.Add(new DbSkinVendorItem("Albion Dragonslayer Buckler (Legendary)", 3965, Slot.LEFTHAND, 0, 0, 25, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, legendary));
-            VendorItemList.Add(new DbSkinVendorItem("Albion Dragonslayer Medium (Legendary)", 3966, Slot.LEFTHAND, 0, 0, 25, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Slash, legendary));
-            VendorItemList.Add(new DbSkinVendorItem("Albion Dragonslayer Large (Legendary)", 3967, Slot.LEFTHAND, 0, 0, 25, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Albion Dragonslayer Buckler (Legendary)", 3828, Slot.LEFTHAND, 0, 0, 25, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Albion Dragonslayer Medium (Legendary)", 3829, Slot.LEFTHAND, 0, 0, 25, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Albion Dragonslayer Large (Legendary)", 3830, Slot.LEFTHAND, 0, 0, 25, 0, 0, 0, (int)eRealm.Albion, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, legendary));
 
 
             //Hibernia Shields
@@ -1808,51 +1926,51 @@ public class AchievementReskinVendor : GameNPC
             VendorItemList.Add(new DbSkinVendorItem("Leather Buckler (Rare)", 1046, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, common));
             VendorItemList.Add(new DbSkinVendorItem("Metal Buckler (Rare)", 1047, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, common));
             VendorItemList.Add(new DbSkinVendorItem("Wood Buckle (Rare)", 1048, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, common));
-            VendorItemList.Add(new DbSkinVendorItem("Leather Medium Heater (Rare)", 1055, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Slash, common));
-            VendorItemList.Add(new DbSkinVendorItem("Metal Medium Heater (Rare)", 1056, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Slash, common));
-            VendorItemList.Add(new DbSkinVendorItem("Wood Medium Heater (Rare)", 1057, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Slash, common));
-            VendorItemList.Add(new DbSkinVendorItem("Leather Medium Tower (Rare)", 1088, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Slash, common));
-            VendorItemList.Add(new DbSkinVendorItem("Metal Medium Tower (Rare)", 1089, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Slash, common));
-            VendorItemList.Add(new DbSkinVendorItem("Wood Medium Tower (Rare)", 1090, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Slash, common));
-            VendorItemList.Add(new DbSkinVendorItem("Leather Large Heater (Rare)", 1073, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, common));
-            VendorItemList.Add(new DbSkinVendorItem("Metal Large Heater (Rare)", 1074, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, common));
-            VendorItemList.Add(new DbSkinVendorItem("Wood Large Heater (Rare)", 1075, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, common));
-            VendorItemList.Add(new DbSkinVendorItem("Leather Large Tower (Rare)", 1064, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, common));
-            VendorItemList.Add(new DbSkinVendorItem("Metal Large Tower (Rare)", 1065, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, common));
-            VendorItemList.Add(new DbSkinVendorItem("Wood Large Tower (Rare)", 1066, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, common));
-            VendorItemList.Add(new DbSkinVendorItem("Leather Large Round (Rare)", 1082, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, common));
-            VendorItemList.Add(new DbSkinVendorItem("Metal Large Round (Rare)", 1083, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, common));
-            VendorItemList.Add(new DbSkinVendorItem("Wood Large Round (Rare)", 1084, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, common));
+            VendorItemList.Add(new DbSkinVendorItem("Leather Medium Heater (Rare)", 1055, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, common));
+            VendorItemList.Add(new DbSkinVendorItem("Metal Medium Heater (Rare)", 1056, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, common));
+            VendorItemList.Add(new DbSkinVendorItem("Wood Medium Heater (Rare)", 1057, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, common));
+            VendorItemList.Add(new DbSkinVendorItem("Leather Medium Tower (Rare)", 1088, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, common));
+            VendorItemList.Add(new DbSkinVendorItem("Metal Medium Tower (Rare)", 1089, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, common));
+            VendorItemList.Add(new DbSkinVendorItem("Wood Medium Tower (Rare)", 1090, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, common));
+            VendorItemList.Add(new DbSkinVendorItem("Leather Large Heater (Rare)", 1073, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, common));
+            VendorItemList.Add(new DbSkinVendorItem("Metal Large Heater (Rare)", 1074, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, common));
+            VendorItemList.Add(new DbSkinVendorItem("Wood Large Heater (Rare)", 1075, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, common));
+            VendorItemList.Add(new DbSkinVendorItem("Leather Large Tower (Rare)", 1064, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, common));
+            VendorItemList.Add(new DbSkinVendorItem("Metal Large Tower (Rare)", 1065, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, common));
+            VendorItemList.Add(new DbSkinVendorItem("Wood Large Tower (Rare)", 1066, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, common));
+            VendorItemList.Add(new DbSkinVendorItem("Leather Large Round (Rare)", 1082, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, common));
+            VendorItemList.Add(new DbSkinVendorItem("Metal Large Round (Rare)", 1083, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, common));
+            VendorItemList.Add(new DbSkinVendorItem("Wood Large Round (Rare)", 1084, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, common));
 
 
             //RARE SHIELD PATTERN
             VendorItemList.Add(new DbSkinVendorItem("Leather Celtic Buckler (Rare)", 1148, Slot.LEFTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
             VendorItemList.Add(new DbSkinVendorItem("Metal Celtic Buckler (Rare)", 1149, Slot.LEFTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
             VendorItemList.Add(new DbSkinVendorItem("Wood Celtic Buckler (Rare)", 1150, Slot.LEFTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
-            VendorItemList.Add(new DbSkinVendorItem("Leather Medium Celtic (Rare)", 1145, Slot.LEFTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Slash, rare));
-            VendorItemList.Add(new DbSkinVendorItem("Metal Medium Celtic (Rare)", 1146, Slot.LEFTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Slash, rare));
-            VendorItemList.Add(new DbSkinVendorItem("Wood Medium Celtic (Rare)", 1147, Slot.LEFTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Slash, rare));
-            VendorItemList.Add(new DbSkinVendorItem("Leather Large Celtic (Rare)", 1154, Slot.LEFTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, rare));
-            VendorItemList.Add(new DbSkinVendorItem("Metal Large Celtic (Rare)", 1155, Slot.LEFTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, rare));
-            VendorItemList.Add(new DbSkinVendorItem("Wood Large Celtic (Rare)", 1156, Slot.LEFTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, rare));
+            VendorItemList.Add(new DbSkinVendorItem("Leather Medium Celtic (Rare)", 1145, Slot.LEFTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
+            VendorItemList.Add(new DbSkinVendorItem("Metal Medium Celtic (Rare)", 1146, Slot.LEFTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
+            VendorItemList.Add(new DbSkinVendorItem("Wood Medium Celtic (Rare)", 1147, Slot.LEFTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
+            VendorItemList.Add(new DbSkinVendorItem("Leather Large Celtic (Rare)", 1154, Slot.LEFTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
+            VendorItemList.Add(new DbSkinVendorItem("Metal Large Celtic (Rare)", 1155, Slot.LEFTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
+            VendorItemList.Add(new DbSkinVendorItem("Wood Large Celtic (Rare)", 1156, Slot.LEFTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
             VendorItemList.Add(new DbSkinVendorItem("Leather Leaf Buckler (Rare)", 1163, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
             VendorItemList.Add(new DbSkinVendorItem("Metal Leaf Buckler (Rare)", 1164, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
             VendorItemList.Add(new DbSkinVendorItem("Wood Leaf Buckler (Rare)", 1165, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
-            VendorItemList.Add(new DbSkinVendorItem("Leather Medium Leaf (Rare)", 1160, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Slash, rare));
-            VendorItemList.Add(new DbSkinVendorItem("Metal Medium Leaf (Rare)", 1161, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Slash, rare));
-            VendorItemList.Add(new DbSkinVendorItem("Wood Medium Leaf (Rare)", 1162, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Slash, rare));
-            VendorItemList.Add(new DbSkinVendorItem("Leather Large Leaf (Rare)", 1157, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, rare));
-            VendorItemList.Add(new DbSkinVendorItem("Metal Large Leaf (Rare)", 1158, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, rare));
-            VendorItemList.Add(new DbSkinVendorItem("Wood Large Leaf (Rare)", 1159, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, rare));
-            VendorItemList.Add(new DbSkinVendorItem("Leather Celtic Tower (Rare)", 1151, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, rare));
-            VendorItemList.Add(new DbSkinVendorItem("Metal Celtic Tower (Rare)", 1152, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, rare));
-            VendorItemList.Add(new DbSkinVendorItem("Wood Celtic Tower (Rare)", 1153, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, rare));
+            VendorItemList.Add(new DbSkinVendorItem("Leather Medium Leaf (Rare)", 1160, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
+            VendorItemList.Add(new DbSkinVendorItem("Metal Medium Leaf (Rare)", 1161, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
+            VendorItemList.Add(new DbSkinVendorItem("Wood Medium Leaf (Rare)", 1162, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
+            VendorItemList.Add(new DbSkinVendorItem("Leather Large Leaf (Rare)", 1157, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
+            VendorItemList.Add(new DbSkinVendorItem("Metal Large Leaf (Rare)", 1158, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
+            VendorItemList.Add(new DbSkinVendorItem("Wood Large Leaf (Rare)", 1159, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
+            VendorItemList.Add(new DbSkinVendorItem("Leather Celtic Tower (Rare)", 1151, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
+            VendorItemList.Add(new DbSkinVendorItem("Metal Celtic Tower (Rare)", 1152, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
+            VendorItemList.Add(new DbSkinVendorItem("Wood Celtic Tower (Rare)", 1153, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
 
             
             //LEGENDARY SHIELD PATTERN
             VendorItemList.Add(new DbSkinVendorItem("Hibernia Dragonslayer Buckler (Legendary)", 3888, Slot.LEFTHAND, 0, 0, 25, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, legendary));
-            VendorItemList.Add(new DbSkinVendorItem("Hibernia Dragonslayer Medium (Legendary)", 3889, Slot.LEFTHAND, 0, 0, 25, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Slash, legendary));
-            VendorItemList.Add(new DbSkinVendorItem("Hibernia Dragonslayer Large (Legendary)", 3890, Slot.LEFTHAND, 0, 0, 25, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Hibernia Dragonslayer Medium (Legendary)", 3889, Slot.LEFTHAND, 0, 0, 25, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Hibernia Dragonslayer Large (Legendary)", 3890, Slot.LEFTHAND, 0, 0, 25, 0, 0, 0, (int)eRealm.Hibernia, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, legendary));
 
 
             //Midgard Shields
@@ -1860,51 +1978,51 @@ public class AchievementReskinVendor : GameNPC
             VendorItemList.Add(new DbSkinVendorItem("Leather Buckler (Rare)", 1043, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, common));
             VendorItemList.Add(new DbSkinVendorItem("Metal Buckler (Rare)", 1044, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, common));
             VendorItemList.Add(new DbSkinVendorItem("Wood Buckler (Rare)", 1045, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, common));
-            VendorItemList.Add(new DbSkinVendorItem("Leather Medium Heater (Rare)", 1052, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Slash, common));
-            VendorItemList.Add(new DbSkinVendorItem("Metal Medium Heater (Rare)", 1053, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Slash, common));
-            VendorItemList.Add(new DbSkinVendorItem("Wood Medium Heater (Rare)", 1054, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Slash, common));
-            VendorItemList.Add(new DbSkinVendorItem("Leather Medium Tower (Rare)", 1091, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Slash, common));
-            VendorItemList.Add(new DbSkinVendorItem("Metal Medium Tower (Rare)", 1092, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Slash, common));
-            VendorItemList.Add(new DbSkinVendorItem("Wood Medium Tower (Rare)", 1093, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Slash, common));
-            VendorItemList.Add(new DbSkinVendorItem("Leather Large Heater (Rare)", 1070, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, common));
-            VendorItemList.Add(new DbSkinVendorItem("Metal Large Heater (Rare)", 1071, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, common));
-            VendorItemList.Add(new DbSkinVendorItem("Wood Large Heater (Rare)", 1072, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, common));
-            VendorItemList.Add(new DbSkinVendorItem("Leather Large Tower (Rare)", 1061, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, common));
-            VendorItemList.Add(new DbSkinVendorItem("Metal Large Tower (Rare)", 1062, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, common));
-            VendorItemList.Add(new DbSkinVendorItem("Wood Large Tower (Rare)", 1063, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, common));
-            VendorItemList.Add(new DbSkinVendorItem("Leather Large Round (Rare)", 1079, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, common));
-            VendorItemList.Add(new DbSkinVendorItem("Metal Large Round (Rare)", 1080, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, common));
-            VendorItemList.Add(new DbSkinVendorItem("Wood Large Round (Rare)", 1081, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, common));
+            VendorItemList.Add(new DbSkinVendorItem("Leather Medium Heater (Rare)", 1052, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, common));
+            VendorItemList.Add(new DbSkinVendorItem("Metal Medium Heater (Rare)", 1053, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, common));
+            VendorItemList.Add(new DbSkinVendorItem("Wood Medium Heater (Rare)", 1054, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, common));
+            VendorItemList.Add(new DbSkinVendorItem("Leather Medium Tower (Rare)", 1091, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, common));
+            VendorItemList.Add(new DbSkinVendorItem("Metal Medium Tower (Rare)", 1092, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, common));
+            VendorItemList.Add(new DbSkinVendorItem("Wood Medium Tower (Rare)", 1093, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, common));
+            VendorItemList.Add(new DbSkinVendorItem("Leather Large Heater (Rare)", 1070, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, common));
+            VendorItemList.Add(new DbSkinVendorItem("Metal Large Heater (Rare)", 1071, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, common));
+            VendorItemList.Add(new DbSkinVendorItem("Wood Large Heater (Rare)", 1072, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, common));
+            VendorItemList.Add(new DbSkinVendorItem("Leather Large Tower (Rare)", 1061, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, common));
+            VendorItemList.Add(new DbSkinVendorItem("Metal Large Tower (Rare)", 1062, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, common));
+            VendorItemList.Add(new DbSkinVendorItem("Wood Large Tower (Rare)", 1063, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, common));
+            VendorItemList.Add(new DbSkinVendorItem("Leather Large Round (Rare)", 1079, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, common));
+            VendorItemList.Add(new DbSkinVendorItem("Metal Large Round (Rare)", 1080, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, common));
+            VendorItemList.Add(new DbSkinVendorItem("Wood Large Round (Rare)", 1081, Slot.LEFTHAND, 0, 0, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, common));
 
 
             //RARE SHIELD PATTERN
             VendorItemList.Add(new DbSkinVendorItem("Leather Norse Buckler (Rare)", 1139, Slot.LEFTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
             VendorItemList.Add(new DbSkinVendorItem("Metal Norse Buckler (Rare)", 1140, Slot.LEFTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
             VendorItemList.Add(new DbSkinVendorItem("Wood Norse Buckler (Rare)", 1141, Slot.LEFTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
-            VendorItemList.Add(new DbSkinVendorItem("Leather Medium Crescent (Rare)", 1124, Slot.LEFTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Slash, rare));
-            VendorItemList.Add(new DbSkinVendorItem("Metal Medium Crescent (Rare)", 1125, Slot.LEFTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Slash, rare));
-            VendorItemList.Add(new DbSkinVendorItem("Wood Medium Crescent (Rare)", 1126, Slot.LEFTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Slash, rare));
-            VendorItemList.Add(new DbSkinVendorItem("Leather Large Crescent (Rare)", 1133, Slot.LEFTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, rare));
-            VendorItemList.Add(new DbSkinVendorItem("Metal Large Crescent (Rare)", 1134, Slot.LEFTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, rare));
-            VendorItemList.Add(new DbSkinVendorItem("Wood Large Crescent (Rare)", 1135, Slot.LEFTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, rare));
+            VendorItemList.Add(new DbSkinVendorItem("Leather Medium Crescent (Rare)", 1124, Slot.LEFTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
+            VendorItemList.Add(new DbSkinVendorItem("Metal Medium Crescent (Rare)", 1125, Slot.LEFTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
+            VendorItemList.Add(new DbSkinVendorItem("Wood Medium Crescent (Rare)", 1126, Slot.LEFTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
+            VendorItemList.Add(new DbSkinVendorItem("Leather Large Crescent (Rare)", 1133, Slot.LEFTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
+            VendorItemList.Add(new DbSkinVendorItem("Metal Large Crescent (Rare)", 1134, Slot.LEFTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
+            VendorItemList.Add(new DbSkinVendorItem("Wood Large Crescent (Rare)", 1135, Slot.LEFTHAND, 0, 2, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
             VendorItemList.Add(new DbSkinVendorItem("Leather Grave Buckler (Rare)", 1130, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
             VendorItemList.Add(new DbSkinVendorItem("Metal Grave Buckler (Rare)", 1131, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
             VendorItemList.Add(new DbSkinVendorItem("Wood Grave Buckler (Rare)", 1132, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
-            VendorItemList.Add(new DbSkinVendorItem("Leather Medium Grave (Rare)", 1127, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Slash, rare));
-            VendorItemList.Add(new DbSkinVendorItem("Metal Medium Grave (Rare)", 1128, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Slash, rare));
-            VendorItemList.Add(new DbSkinVendorItem("Wood Medium Grave (Rare)", 1129, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Slash, rare));
-            VendorItemList.Add(new DbSkinVendorItem("Leather Large Grave (Rare)", 1136, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, rare));
-            VendorItemList.Add(new DbSkinVendorItem("Metal Large Grave (Rare)", 1137, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, rare));
-            VendorItemList.Add(new DbSkinVendorItem("Wood Large Grave (Rare)", 1138, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, rare));
-            VendorItemList.Add(new DbSkinVendorItem("Leather Norse Tower (Rare)", 1142, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, rare));
-            VendorItemList.Add(new DbSkinVendorItem("Metal Norse Tower (Rare)", 1143, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, rare));
-            VendorItemList.Add(new DbSkinVendorItem("Wood Norse Tower (Rare)", 1144, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, rare));
+            VendorItemList.Add(new DbSkinVendorItem("Leather Medium Grave (Rare)", 1127, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
+            VendorItemList.Add(new DbSkinVendorItem("Metal Medium Grave (Rare)", 1128, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
+            VendorItemList.Add(new DbSkinVendorItem("Wood Medium Grave (Rare)", 1129, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
+            VendorItemList.Add(new DbSkinVendorItem("Leather Large Grave (Rare)", 1136, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
+            VendorItemList.Add(new DbSkinVendorItem("Metal Large Grave (Rare)", 1137, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
+            VendorItemList.Add(new DbSkinVendorItem("Wood Large Grave (Rare)", 1138, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
+            VendorItemList.Add(new DbSkinVendorItem("Leather Norse Tower (Rare)", 1142, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
+            VendorItemList.Add(new DbSkinVendorItem("Metal Norse Tower (Rare)", 1143, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
+            VendorItemList.Add(new DbSkinVendorItem("Wood Norse Tower (Rare)", 1144, Slot.LEFTHAND, 0, 4, 0, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, rare));
 
 
-            //EXCEPTIONAL SHIELD PATTERN
+            //LEGENDARY SHIELD PATTERN
             VendorItemList.Add(new DbSkinVendorItem("Midgard Dragonslayer Buckler (Legendary)", 3929, Slot.LEFTHAND, 0, 0, 25, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, legendary));
-            VendorItemList.Add(new DbSkinVendorItem("Midgard Dragonslayer Medium (Legendary)", 3930, Slot.LEFTHAND, 0, 0, 25, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Slash, legendary));
-            VendorItemList.Add(new DbSkinVendorItem("Midgard Dragonslayer Large (Legendary)", 3931, Slot.LEFTHAND, 0, 0, 25, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Thrust, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Midgard Dragonslayer Medium (Legendary)", 3930, Slot.LEFTHAND, 0, 0, 25, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, legendary));
+            VendorItemList.Add(new DbSkinVendorItem("Midgard Dragonslayer Large (Legendary)", 3931, Slot.LEFTHAND, 0, 0, 25, 0, 0, 0, (int)eRealm.Midgard, (int)eCharacterClass.Unknown, (int)eObjectType.Shield, (int)eDamageType.Crush, legendary));
 
 
 

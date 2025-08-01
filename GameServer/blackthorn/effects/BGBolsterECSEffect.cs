@@ -13,7 +13,7 @@ namespace DOL.GS
 {
     public class Blackthorn_BGBolsterECSEffect : ECSGameAbilityEffect
     {
-        public Blackthorn_BGBolsterECSEffect(ECSGameEffectInitParams initParams)
+        public Blackthorn_BGBolsterECSEffect(in ECSGameEffectInitParams initParams)
             : base(initParams)
         {
             EffectType = eEffect.BGBolster;
@@ -21,7 +21,7 @@ namespace DOL.GS
         }
 
 
-        public override ushort Icon { get { return 2044; } }
+        public override ushort Icon { get { return 3092; } }
         public override string Name { get { return LanguageMgr.GetTranslation(OwnerPlayer.Client, "Thidranki Bolster"); } }
 
         public override bool HasPositiveEffect { get { return true; } }
@@ -252,11 +252,11 @@ namespace DOL.GS
         {
             foreach (var kvp in givenAbilityBonuses)
             {
-                OwnerPlayer.AbilityBonus[(int)kvp.Key] -= kvp.Value;
+                OwnerPlayer.AbilityBonus[kvp.Key] -= kvp.Value;
             }
             foreach (var kvp in givenBuffBonus4Bonuses)
             {
-                OwnerPlayer.OtherBonus[(int)kvp.Key] -= kvp.Value;
+                OwnerPlayer.OtherBonus[kvp.Key] -= kvp.Value;
             }
             /*
             int maxItemBonus = (int)(GamePlayer.BOLSTER_LEVEL * 1.5);

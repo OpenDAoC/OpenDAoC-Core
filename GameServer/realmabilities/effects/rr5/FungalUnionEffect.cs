@@ -12,7 +12,7 @@ namespace DOL.GS.Effects
 
 	public class FungalUnionEffect : ECSGameAbilityEffect
 	{
-		public FungalUnionEffect(ECSGameEffectInitParams initParams) : base(initParams)
+		public FungalUnionEffect(in ECSGameEffectInitParams initParams) : base(initParams)
 		{
 			Start();
 		}

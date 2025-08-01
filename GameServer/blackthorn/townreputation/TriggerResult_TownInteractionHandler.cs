@@ -31,6 +31,9 @@ namespace Blackthorn.GS
             {
                 return;
             }
+            if (npc.CanShowOneQuest(player)) return; //no interactions from npcs with quests, feels too dd
+            if (npc.CanShowInteractIndicator(player)) return; //no interactions from npcs with quests, feels too dd
+
 
             if (player == null) player = Trigger.PlayerFromEventArgs(args);
             if (player == null)

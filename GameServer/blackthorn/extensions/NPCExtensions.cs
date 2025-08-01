@@ -1,4 +1,5 @@
 ﻿using Blackthorn.GS;
+using DOL.Events;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.Tracing;
@@ -17,11 +18,15 @@ namespace DOL.GS
             //  List<Trigger> triggers = TriggerManager.GetTriggers(ETriggerOwnerType.AllPlayers, action);
             //   triggers.AddRange(TriggerManager.GetTriggers(ETriggerOwnerType.QuestStep, action).Where(a => CurrentQuestStepIDs.Contains(a.OwnerIDInt)));
             List<Trigger> triggers = TriggerManager.GetTriggers(ETriggerOwnerType.NPC, action).Where(a => a.DBTrigger.OwnerID == npc.InternalID).ToList();
-            Console.WriteLine($"{npc.Name} has {triggers.Count} triggers");
             bool anyTriggered = false;
+            BTPlayer player = null;
+            if (eventArgs is InteractWithEventArgs interactArgs)
+            {
+                player = interactArgs.Source as BTPlayer;
+            }
             foreach (Trigger trigger in triggers)
             {
-                bool result = trigger.TryTrigger(null, eventArgs);
+                bool result = trigger.TryTrigger(player, eventArgs);
                 if (result)
                 {
                     anyTriggered = true;

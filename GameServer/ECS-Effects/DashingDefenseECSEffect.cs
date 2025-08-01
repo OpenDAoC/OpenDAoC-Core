@@ -10,7 +10,7 @@ namespace DOL.GS
 {
     public class DashingDefenseECSEffect : ECSGameAbilityEffect
     {
-        public DashingDefenseECSEffect(ECSGameEffectInitParams initParams, GameLiving source)
+        public DashingDefenseECSEffect(in ECSGameEffectInitParams initParams, GameLiving source)
             : base(initParams)
         {
             Source = source;

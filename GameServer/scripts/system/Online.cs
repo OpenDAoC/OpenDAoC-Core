@@ -123,6 +123,7 @@ namespace DOL.GS.Commands
             // Number of Alb, Mid and Hib tanks:
             foreach (GameClient c in clients)
             {
+                if (c is FakeClient) continue;
                 #region count GMs, and different client states
                 if (c.ClientState == GameClient.eClientState.Connecting)
                     ++connecting;

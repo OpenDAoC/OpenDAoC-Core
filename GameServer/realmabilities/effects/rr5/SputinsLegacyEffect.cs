@@ -33,7 +33,7 @@ namespace DOL.GS.Effects
 	{
 		private GamePlayer m_player = null;
 
-		public SputinsLegacyEffect(ECSGameEffectInitParams initParams) : base(initParams)
+		public SputinsLegacyEffect(in ECSGameEffectInitParams initParams) : base(initParams)
 		{
 			Start();
 
@@ -70,7 +70,7 @@ namespace DOL.GS.Effects
 
 	public class SputinsLegacyRezzEffect : ECSGameAbilityEffect
 	{
-		public SputinsLegacyRezzEffect(ECSGameEffectInitParams initParams) : base(initParams)
+		public SputinsLegacyRezzEffect(in ECSGameEffectInitParams initParams) : base(initParams)
 		{
 			AllowWhileDead = true;
 			EffectType = eEffect.SputinsLegacyRezz;

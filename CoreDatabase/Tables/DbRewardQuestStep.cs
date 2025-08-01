@@ -205,10 +205,16 @@ namespace DOL.Database
 
 
         [DataElement(AllowDbNull = true)]
-        public object PlayerRequirement
+        public string MessageOnAdvance
         {
-            get { return m_playerRequirement; }
-            set { m_playerRequirement = value; Dirty = true; }
+            get;
+            set;
         } 
+        [DataElement(AllowDbNull = true)]
+        public string InteractInternalIDs
+        {
+            get;
+            set;
+        }
     }
 }

@@ -2,13 +2,13 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
 using DOL.Language;
-using Microsoft.AspNetCore.Http;
 
 namespace DOL.GS.Keeps
 {
@@ -506,7 +506,7 @@ namespace DOL.GS.Keeps
         /// </summary>
         /// <param name="respawnTimer"></param>
         /// <returns></returns>
-        protected override int RespawnTimerCallback(ECSGameTimer respawnTimer)
+        public override int RespawnTimerCallback(ECSGameTimer respawnTimer)
         {
             int temp = base.RespawnTimerCallback(respawnTimer);
             RefreshTemplate();
@@ -769,19 +769,19 @@ namespace DOL.GS.Keeps
             }
         }
 
-        /// <summary>
-        /// Adding special handling for walking to a point for patrol guards to be in a formation
-        /// </summary>
-        public override void WalkTo(Point3D target, short speed)
-        {
-            int offX = 0;
-            int offY = 0;
+		/// <summary>
+		/// Adding special handling for walking to a point for patrol guards to be in a formation
+		/// </summary>
+		public override void WalkTo(Vector3 target, short speed)
+		{
+			int offX = 0;
+			int offY = 0;
 
             if (IsMovingOnPath && PatrolGroup != null)
                 PatrolGroup.GetMovementOffset(this, out offX, out offY);
 
-            base.WalkTo(new Point3D(target.X - offX, target.Y - offY, target.Z), speed);
-        }
+			base.WalkTo(new Vector3(target.X - offX, target.Y - offY, target.Z), speed);
+		}
 
         public override void ReturnToSpawnPoint(short speed)
         {
@@ -817,7 +817,7 @@ namespace DOL.GS.Keeps
 			SetLevel();
 			SetSpells();
 			SetResists();
-			AutoSetStats();
+			SetStats();
 			SetAggression();
 			ClothingMgr.EquipGuard(this);
 			ClothingMgr.SetEmblem(this);
@@ -898,14 +898,14 @@ namespace DOL.GS.Keeps
 			}
 		}
 
-        public override void AutoSetStats(DbMob dbMob = null)
-        {
-            Strength = (short) (Properties.GUARD_AUTOSET_STR_BASE + Level * Properties.GUARD_AUTOSET_STR_MULTIPLIER);
-            Constitution = (short) (Properties.GUARD_AUTOSET_CON_BASE + Level * Properties.GUARD_AUTOSET_CON_MULTIPLIER);
-            Dexterity = (short) (Properties.GUARD_AUTOSET_DEX_BASE + Level * Properties.GUARD_AUTOSET_DEX_MULTIPLIER);
-            Quickness = (short) (Properties.GUARD_AUTOSET_QUI_BASE + Level * Properties.GUARD_AUTOSET_QUI_MULTIPLIER);
-            Intelligence = (short) (Properties.GUARD_AUTOSET_INT_BASE + Level * Properties.GUARD_AUTOSET_INT_MULTIPLIER);
-        }
+		public override void SetStats(DbMob dbMob = null)
+		{
+			Strength = (short) Math.Max(1, Properties.GUARD_AUTOSET_STR_BASE + Level * Properties.GUARD_AUTOSET_STR_MULTIPLIER);
+			Constitution = (short) Math.Max(1, Properties.GUARD_AUTOSET_CON_BASE + Level * Properties.GUARD_AUTOSET_CON_MULTIPLIER);
+			Dexterity = (short) Math.Max(1, Properties.GUARD_AUTOSET_DEX_BASE + Level * Properties.GUARD_AUTOSET_DEX_MULTIPLIER);
+			Quickness = (short) Math.Max(1, Properties.GUARD_AUTOSET_QUI_BASE + Level * Properties.GUARD_AUTOSET_QUI_MULTIPLIER);
+			Intelligence = (short) Math.Max(1, Properties.GUARD_AUTOSET_INT_BASE + Level * Properties.GUARD_AUTOSET_INT_MULTIPLIER);
+		}
 
         private void SetRealm()
         {

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Net;
 using System.Net.Http;
 using System.Reflection;
@@ -53,8 +54,8 @@ namespace DOL.GS.PacketHandler.Client.v168
 		/// </summary>
 		private static readonly Logging.Logger Log = Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
-		private static DateTime m_lastAccountCreateTime;
-		private readonly Dictionary<string, LockCount> m_locks = new Dictionary<string, LockCount>();
+		private static DateTime _lastAccountCreateTime;
+		private static Lock _accountCreateLock = new();
 		private static HttpClient _httpClient = new HttpClient();
 
 		public void HandlePacket(GameClient client, GSPacketIn packet)
@@ -69,7 +70,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 			byte build;
 			string password;
 			string userName;
-			
+
 			/// <summary>
 			/// Packet Format Change above 1.115
 			/// </summary>
@@ -158,7 +159,6 @@ namespace DOL.GS.PacketHandler.Client.v168
 				password = packet.ReadIntPascalStringLowEndian();
 			}
 
-			
 			/*
 			if (c2 == 0 && c3 == 0x05000000 && c4 == 0xF4000000)
 			{
@@ -194,9 +194,6 @@ namespace DOL.GS.PacketHandler.Client.v168
 				if (Log.IsErrorEnabled)
 					Log.Error("Error shutting down Client after IsAllowedToConnect failed!", e);
 			}
-
-			// Handle connection.
-			EnterLock(userName);
 
 			try
 			{
@@ -260,7 +257,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 							Log.Info("Invalid symbols in account name \"" + userName + "\" found!");
 
 						if (client != null && client.Out != null)
-							client.Out.SendLoginDenied(eLoginError.AccountInvalid);
+							client.Out.SendLoginDenied(eLoginError.InvalidAccount);
 						else if (Log.IsWarnEnabled)
 							Log.Warn("Client or Client.Out null on invalid name failure.  Disconnecting.");
 
@@ -274,14 +271,11 @@ namespace DOL.GS.PacketHandler.Client.v168
 
 						if (playerAccount == null)
 						{
-							//check autocreate ...
-
 							if (GameServer.Instance.Configuration.AutoAccountCreation && Properties.ALLOW_AUTO_ACCOUNT_CREATION)
 							{
-								// autocreate account
 								if (string.IsNullOrEmpty(password))
 								{
-									client.Out.SendLoginDenied(eLoginError.AccountInvalid);
+									client.Out.SendLoginDenied(eLoginError.InvalidAccount);
 									client.IsConnected = false;
 
 									if (Log.IsInfoEnabled)
@@ -290,51 +284,58 @@ namespace DOL.GS.PacketHandler.Client.v168
 									return;
 								}
 
-								// check for account bombing
-								TimeSpan ts;
-								var allAccByIp = DOLDB<DbAccount>.SelectObjects(DB.Column("LastLoginIP").IsEqualTo(ipAddress));
-								int totalacc = 0;
-								foreach (DbAccount ac in allAccByIp)
+								// Try to prevent account creation bombing.
+								// This should eventually be made async.
+								lock (_accountCreateLock)
 								{
-									ts = DateTime.Now - ac.CreationDate;
-									if (ts.TotalMinutes < Properties.TIME_BETWEEN_ACCOUNT_CREATION_SAMEIP && totalacc > 1)
+									TimeSpan timeSpan;
+									int totalAccount = 0;
+									var accountsFromSameIp = DOLDB<DbAccount>.SelectObjects(DB.Column("LastLoginIP").IsEqualTo(ipAddress));
+
+									foreach (DbAccount ac in accountsFromSameIp)
+									{
+										timeSpan = DateTime.Now - ac.CreationDate;
+
+										if (timeSpan.TotalMinutes < Properties.TIME_BETWEEN_ACCOUNT_CREATION_SAMEIP)
+										{
+											if (Log.IsWarnEnabled)
+												Log.Warn($"Account creation: too many from same IP within set minutes - {userName}:{ipAddress}");
+
+											client.Out.SendLoginDenied(eLoginError.ServiceNotAvailable);
+											client.IsConnected = false;
+											return;
+										}
+
+										totalAccount++;
+									}
+
+									if (totalAccount >= Properties.TOTAL_ACCOUNTS_ALLOWED_SAMEIP)
 									{
 										if (Log.IsWarnEnabled)
-											Log.Warn("Account creation: too many from same IP within set minutes - " + userName + " : " + ipAddress);
+											Log.Warn($"Account creation: too many accounts created from same ip - {userName}:{ipAddress}");
 
-										client.Out.SendLoginDenied(eLoginError.PersonalAccountIsOutOfTime);
+										client.Out.SendLoginDenied(eLoginError.ServiceNotAvailable);
 										client.IsConnected = false;
 										return;
 									}
 
-									totalacc++;
-								}
-								if (totalacc >= Properties.TOTAL_ACCOUNTS_ALLOWED_SAMEIP)
-								{
-									if (Log.IsWarnEnabled)
-										Log.Warn("Account creation: too many accounts created from same ip - " + userName + " : " + ipAddress);
-
-									client.Out.SendLoginDenied(eLoginError.AccountNoAccessThisGame);
-									client.IsConnected = false;
-									return;
-								}
-
-								// per timeslice - for preventing account bombing via different ip
-								if (Properties.TIME_BETWEEN_ACCOUNT_CREATION > 0)
-								{
-									ts = DateTime.Now - m_lastAccountCreateTime;
-									if (ts.TotalMinutes < Properties.TIME_BETWEEN_ACCOUNT_CREATION)
+									if (Properties.TIME_BETWEEN_ACCOUNT_CREATION > 0)
 									{
-										if (Log.IsWarnEnabled)
-											Log.Warn("Account creation: time between account creation too small - " + userName + " : " + ipAddress);
+										timeSpan = DateTime.Now - _lastAccountCreateTime;
 
-										client.Out.SendLoginDenied(eLoginError.PersonalAccountIsOutOfTime);
-										client.IsConnected = false;
-										return;
+										if (timeSpan.TotalMinutes < Properties.TIME_BETWEEN_ACCOUNT_CREATION)
+										{
+											if (Log.IsWarnEnabled)
+												Log.Warn($"Account creation: time between account creation too small - {userName}:{ipAddress}");
+
+											client.Out.SendLoginDenied(eLoginError.ServiceNotAvailable);
+											client.IsConnected = false;
+											return;
+										}
 									}
-								}
 
-								m_lastAccountCreateTime = DateTime.Now;
+									_lastAccountCreateTime = DateTime.Now;
+								}
 
 								playerAccount = new DbAccount();
 								playerAccount.Name = userName;
@@ -380,7 +381,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 								if (Log.IsInfoEnabled)
 									Log.Info("(" + client.TcpEndpointAddress + ") Wrong password!");
 
-								client.Out.SendLoginDenied(eLoginError.WrongPassword);
+								client.Out.SendLoginDenied(eLoginError.IncorrectPassword);
 								client.IsConnected = false;
 
 								// Log failure
@@ -390,11 +391,11 @@ namespace DOL.GS.PacketHandler.Client.v168
 
 							// QUEUE SERVICE :^)
 							if (!playerAccount.IsTester && playerAccount.PrivLevel == 1 && !string.IsNullOrEmpty(Properties.QUEUE_API_URI))
-                            {
+							{
 								var data = new Dictionary<string, string>()
-                                {
+								{
 									{ "name", playerAccount.Name }
-                                };
+								};
 								var payload = new FormUrlEncodedContent(data);
 								var webRequest = new HttpRequestMessage(HttpMethod.Post, Properties.QUEUE_API_URI + "/api/v1/whitelist/check")
 								{
@@ -404,7 +405,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 								var statusCode = response.StatusCode;
 
 								if (statusCode != HttpStatusCode.OK)
-                                {
+								{
 									if (Log.IsInfoEnabled)
 										Log.Info("No such account found in queue service whitelist!");
 
@@ -442,7 +443,6 @@ namespace DOL.GS.PacketHandler.Client.v168
 
 					client.Out.SendLoginGranted();
 					client.ClientState = GameClient.eClientState.Connecting;
-					GameServer.Database.FillObjectRelations(client.Account);
 
 					// var clIP = ((IPEndPoint) client.Socket.RemoteEndPoint)?.Address.ToString();
 					// var sharedClients = WorldMgr.GetClientsFromIP(clIP);
@@ -454,8 +454,8 @@ namespace DOL.GS.PacketHandler.Client.v168
 					// 		var message = $"DUAL IP LOGIN: {client.Account.Name} is connecting from the same IP {clIP} as {cl.Account.Name} ({cl.Player?.Name} - L{cl.Player?.Level} {cl.Player?.CharacterClass.Name})";
 					// 		GameServer.Instance.LogDualIPAction(message);
 					// 	}
-					// }
-
+					// } 
+					
 					// Log entry
 					AuditMgr.AddAuditEntry(client, AuditType.Account, AuditSubtype.AccountSuccessfulLogin, "", userName);
 				}
@@ -465,7 +465,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 				if (Log.IsErrorEnabled)
 					Log.Error("LoginRequestHandler", e);
 
-				client.Out.SendLoginDenied(eLoginError.CannotAccessUserAccount);
+				client.Out.SendLoginDenied(eLoginError.Error);
 				client.IsConnected = false;
 			}
 			catch (Exception e)
@@ -473,7 +473,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 				if (Log.IsErrorEnabled)
 					Log.Error("LoginRequestHandler", e);
 
-				client.Out.SendLoginDenied(eLoginError.CannotAccessUserAccount);
+				client.Out.SendLoginDenied(eLoginError.Error);
 				client.IsConnected = false;
 			}
 			finally
@@ -482,8 +482,6 @@ namespace DOL.GS.PacketHandler.Client.v168
 
 				if (client.IsConnected == false)
 					client.Disconnect();
-
-				ExitLock(userName);
 			}
 		}
 
@@ -507,83 +505,5 @@ namespace DOL.GS.PacketHandler.Client.v168
 
 			return stringBuilder.ToString();
 		}
-
-		/// <summary>
-		/// Acquires the lock on account.
-		/// </summary>
-		/// <param name="accountName">Name of the account.</param>
-		private void EnterLock(string accountName)
-		{
-			LockCount lockObj = null;
-			lock (m_locks)
-			{
-				// Get/create lock object
-				if (!m_locks.TryGetValue(accountName, out lockObj))
-				{
-					lockObj = new LockCount();
-					m_locks.Add(accountName, lockObj);
-				}
-
-				if (lockObj == null)
-				{
-					if (Log.IsErrorEnabled)
-						Log.Error("(Enter) No lock object for account: '" + accountName + "'");
-				}
-				else
-				{
-					// Increase count of locks
-					lockObj.count++;
-				}
-			}
-
-			if (lockObj != null)
-			{
-				Monitor.Enter(lockObj);
-			}
-		}
-
-		/// <summary>
-		/// Releases the lock on account.
-		/// </summary>
-		/// <param name="accountName">Name of the account.</param>
-		private void ExitLock(string accountName)
-		{
-			LockCount lockObj = null;
-			lock (m_locks)
-			{
-				// Get lock object
-				if (!m_locks.TryGetValue(accountName, out lockObj))
-				{
-					if (Log.IsErrorEnabled)
-						Log.Error("(Exit) No lock object for account: '" + accountName + "'");
-				}
-
-				// Remove lock object if no more locks on it
-				if (lockObj != null)
-				{
-					if (--lockObj.count <= 0)
-					{
-						m_locks.Remove(accountName);
-					}
-				}
-			}
-
-			Monitor.Exit(lockObj);
-		}
-
-		#region Nested type: LockCount
-
-		/// <summary>
-		/// This class is used as lock object. Contains the count of locks held.
-		/// </summary>
-		private class LockCount
-		{
-			/// <summary>
-			/// Count of locks held.
-			/// </summary>
-			public int count;
-		}
-
-		#endregion
 	}
 }

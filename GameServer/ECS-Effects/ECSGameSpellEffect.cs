@@ -1,4 +1,3 @@
-using System;
 using DOL.Database;
 using DOL.GS.Effects;
 using DOL.GS.PacketHandler;
@@ -21,26 +20,26 @@ namespace DOL.GS
         public override bool HasPositiveEffect => SpellHandler != null && SpellHandler.HasPositiveEffect;
         public bool IsAllowedToPulse => NextTick > 0 && PulseFreq > 0;
 
-        public ECSGameSpellEffect(ECSGameEffectInitParams initParams) : base(initParams)
+        public ECSGameSpellEffect(in ECSGameEffectInitParams initParams) : base(initParams)
         {
             SpellHandler = initParams.SpellHandler;
             Spell spell = SpellHandler.Spell;
             EffectType = EffectService.GetEffectFromSpell(SpellHandler.Spell);
             PulseFreq = spell.Frequency;
 
-            if (spell.SpellType is eSpellType.SpeedDecrease or eSpellType.StyleSpeedDecrease or eSpellType.UnbreakableSpeedDecrease)
+            if (spell.IsSnare)
             {
                 PulseFreq = 250;
                 NextTick = 1 + Duration / 2 + StartTick + PulseFreq;
-
-                if (!spell.Name.Equals("Prevent Flight", StringComparison.OrdinalIgnoreCase) && !spell.IsFocus)
-                    TriggersImmunity = true;
+                TriggersImmunity = spell.IsTriggeringImmunitySnare;
             }
             else if (spell.IsConcentration)
             {
                 PulseFreq = 2500;
                 NextTick = StartTick + PulseFreq;
             }
+            else if (PulseFreq > 0)
+                NextTick = StartTick;
 
             // These classes start their effects themselves.
             if (this is not ECSImmunityEffect and not ECSPulseEffect and not BleedECSEffect)
@@ -64,29 +63,18 @@ namespace DOL.GS
 
         public override void TryApplyImmunity()
         {
-            if (TriggersImmunity)
-            {
-                if (OwnerPlayer != null)
-                {
-                    if ((EffectType == eEffect.Stun && SpellHandler.Caster is GameSummonedPet) || SpellHandler is UnresistableStunSpellHandler)
-                        return;
+            // Only handle players. NPCs have their own immunity logic.
+            if (!TriggersImmunity || OwnerPlayer == null)
+                return;
 
-                    new ECSImmunityEffect(Owner, SpellHandler, ImmunityDuration, (int)PulseFreq, Effectiveness);
-                }
-                else if (Owner is GameNPC)
-                {
-                    if (EffectType == eEffect.Stun)
-                    {
-                        if (EffectListService.GetEffectOnTarget(Owner, eEffect.NPCStunImmunity) is not NPCECSStunImmunityEffect)
-                            new NPCECSStunImmunityEffect(new ECSGameEffectInitParams(Owner, ImmunityDuration, Effectiveness, SpellHandler));
-                    }
-                    else if (EffectType == eEffect.Mez)
-                    {
-                        if (EffectListService.GetEffectOnTarget(Owner, eEffect.NPCMezImmunity) is not NPCECSMezImmunityEffect)
-                            new NPCECSMezImmunityEffect(new ECSGameEffectInitParams(Owner, ImmunityDuration, Effectiveness, SpellHandler));
-                    }
-                }
-            }
+            // Summoned pets don't give stun immunities (maybe tweak their spells instead?)
+            if (EffectType is eEffect.Stun && SpellHandler.Caster is GameSummonedPet)
+                return;
+
+            if (SpellHandler is UnresistableStunSpellHandler)
+                return;
+
+            new ECSImmunityEffect(Owner, SpellHandler, ImmunityDuration, (int) PulseFreq, Effectiveness);
         }
 
         public override DbPlayerXEffect GetSavedEffect()
@@ -134,7 +122,7 @@ namespace DOL.GS
             int effectiveValue = (int) (value * effectiveness);
 
             if (owner is GamePlayer player && player.UseDetailedCombatLog)
-                player.Out.SendMessage($"BonusCategory: {bonusCategory} | Property: {property}\nValue: {value} | Effectiveness: {effectiveness} | EffectiveValue: {effectiveValue}", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage($"BonusCategory: {bonusCategory} | Property: {property}\nValue: {value:0.##} | Effectiveness: {effectiveness:0.##} | EffectiveValue: {effectiveValue}", eChatType.CT_DamageAdd, eChatLoc.CL_SystemWindow);
 
             GetPropertyIndexer(owner, bonusCategory)[property] += effectiveValue;
         }

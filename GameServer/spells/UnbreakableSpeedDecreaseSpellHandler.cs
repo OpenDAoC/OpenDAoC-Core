@@ -12,7 +12,7 @@ namespace DOL.GS.Spells
 	{
 		private const string EFFECT_PROPERTY = "UnbreakableSpeedDecreaseProperty";
 
-		public override ECSGameSpellEffect CreateECSEffect(ECSGameEffectInitParams initParams)
+		public override ECSGameSpellEffect CreateECSEffect(in ECSGameEffectInitParams initParams)
 		{
 			return new StatDebuffECSEffect(initParams);
 		}
@@ -27,8 +27,8 @@ namespace DOL.GS.Spells
 				&& !Spell.Name.Equals("Prevent Flight"))
 			{
 				//EffectService.RequestCancelEffect(effect);
-				MessageToCaster(target.Name + " is immune to this effect!", eChatType.CT_SpellResisted);
-				OnSpellResisted(target);
+				MessageToCaster("Your target is immune to this effect!", eChatType.CT_SpellResisted);
+				OnSpellNegated(target, SpellNegatedReason.Immune);
 				return;
 			}
 			if (target.EffectList.GetOfType<ChargeEffect>() != null)

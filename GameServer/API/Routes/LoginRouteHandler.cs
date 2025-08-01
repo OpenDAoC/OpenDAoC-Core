@@ -30,7 +30,7 @@ namespace DOL.GS.API.Routes
             try
             {
                 using var reader = new StreamReader(c.Request.Body);
-                var body = await reader.ReadToEndAsync(); 
+                var body = await reader.ReadToEndAsync();
                 // As well as a bound model
                 dynamic request = JsonConvert.DeserializeObject<ExpandoObject>(body);
                 string username = request.username;
@@ -50,7 +50,6 @@ namespace DOL.GS.API.Routes
                 {
 
                 }
-
                 const int MINIMUM_VERSION = 45;
                 Console.WriteLine($"creatingCharacter: {creatingCharacter}");
                 if (string.IsNullOrEmpty(version))
@@ -185,6 +184,7 @@ namespace DOL.GS.API.Routes
                 }
 
 
+                log.Info($"LoginDebug 13");
                 await c.Response.WriteAsJsonAsync(new
                 {
                     success = true,

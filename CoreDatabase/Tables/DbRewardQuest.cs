@@ -79,15 +79,16 @@ namespace DOL.Database
             set { m_name = value; Dirty = true; }
         }
 
-        private string m_startObjectID;
+        private object m_startObject;
         /// <summary>
-        /// The id of the object that starts this quest
+        /// JSON object containing properties to match NPCs that can start this quest
+        /// Valid properties: InternalID, RegionID, Name
         /// </summary>
-        [DataElement(Varchar = 100, AllowDbNull = false)]
-        public string StartObjectID
+        [DataElement(AllowDbNull = false)]
+        public object StartObject
         {
-            get { return m_startObjectID; }
-            set { m_startObjectID = value; Dirty = true; }
+            get { return m_startObject; }
+            set { m_startObject = value; Dirty = true; }
         }
 
 
@@ -329,6 +330,38 @@ namespace DOL.Database
         }
         [DataElement(AllowDbNull = true, Unique =true)] 
         public string UUID
+        {
+            get;
+            set;
+        }
+        [DataElement(AllowDbNull = true)]
+        public string Creator
+        {
+            get;
+            set;
+        }
+        [DataElement(AllowDbNull = true)]
+        public string Category
+        {
+            get;
+            set;
+        }
+        [DataElement(AllowDbNull = true)]
+        public string MessageOnReceive
+        {
+            get;
+            set;
+        }
+
+
+        [DataElement(AllowDbNull = true)]
+        public string FinishInternalIDs
+        {
+            get;
+            set;
+        }
+        [DataElement(AllowDbNull = true)]
+        public string CustomDesign
         {
             get;
             set;

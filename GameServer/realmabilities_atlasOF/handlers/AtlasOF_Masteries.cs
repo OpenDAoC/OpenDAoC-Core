@@ -24,7 +24,7 @@ namespace DOL.GS.RealmAbilities
         public override int MaxLevel => 9;
         public AtlasOF_MasteryOfParrying(DbAbility dba, int level) : base(dba, level) { }
         public override bool CheckRequirement(GamePlayer player, int level) { return AtlasRAHelpers.HasBlackthornPrerequirements(player, level, eStat.DEX);  }
-        public override int GetAmountForLevel(int level) { return AtlasRAHelpers.BlackthornMasteryHelperMediumScaling(level); }
+        public override int GetAmountForLevel(int level) { return AtlasRAHelpers.BlackthornMasteryHelperLowScaling(level); }
         public override int CostForUpgrade(int level) { return AtlasRAHelpers.GetNNFUpgradeCostFor9LevelRA(level); }
     }
 
@@ -36,7 +36,7 @@ namespace DOL.GS.RealmAbilities
         public override int MaxLevel => 9;
         public AtlasOF_MasteryOfBlocking(DbAbility dba, int level) : base(dba, level) { }
         public override bool CheckRequirement(GamePlayer player, int level) { return AtlasRAHelpers.HasBlackthornPrerequirements(player, level, eStat.DEX);  }
-        public override int GetAmountForLevel(int level) { return AtlasRAHelpers.BlackthornMasteryHelperMediumScaling(level); }
+        public override int GetAmountForLevel(int level) { return AtlasRAHelpers.BlackthornMasteryHelperLowScaling(level); }
         public override int CostForUpgrade(int level) { return AtlasRAHelpers.GetNNFUpgradeCostFor9LevelRA(level); }
     }
 
@@ -136,7 +136,7 @@ namespace DOL.GS.RealmAbilities
         public override int MaxLevel => 9;
         public AtlasOF_MasteryOfWater(DbAbility dba, int level) : base(dba, level, eProperty.WaterSpeed) { }
         protected override string ValueUnit { get { return "%"; } }
-        public override int GetAmountForLevel(int level) { return AtlasRAHelpers.BlackthornMasteryHelperMediumScaling(level); }
+        public override int GetAmountForLevel(int level) { return AtlasRAHelpers.BlackthornMasteryHelperLowScaling(level); }
         public override int CostForUpgrade(int level) { return AtlasRAHelpers.GetNNFUpgradeCostFor9LevelRA(level); }
     }
 
@@ -155,6 +155,7 @@ namespace DOL.GS.RealmAbilities
 
     /// <summary>
     /// Mastery of Stealth ability
+    /// NOTE: Currently unused, we are using the MasteryOfStealthAbility (3 ranks) for now.
     /// </summary>
     public class AtlasOF_MasteryOfStealth : MasteryOfStealthAbility
 	{
@@ -162,7 +163,7 @@ namespace DOL.GS.RealmAbilities
         public AtlasOF_MasteryOfStealth(DbAbility dba, int level) : base(dba, level) { }
         protected override string ValueUnit { get { return "%"; } }
         public override bool CheckRequirement(GamePlayer player, int level) { return AtlasRAHelpers.HasBlackthornPrerequirements(player, level, eStat.QUI);  }
-        public override int GetAmountForLevel(int level) { return AtlasRAHelpers.BlackthornMasteryHelperMediumScaling(level); }
+        public override int GetAmountForLevel(int level) { return AtlasRAHelpers.BlackthornMasteryHelperLowScaling(level); }
         public override int CostForUpgrade(int level) { return AtlasRAHelpers.GetNNFUpgradeCostFor9LevelRA(level); }
     }
     

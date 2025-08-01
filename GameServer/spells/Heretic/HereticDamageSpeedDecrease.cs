@@ -23,10 +23,10 @@ namespace DOL.GS.Spells
             return 0;
         }
 
-        public override bool IsOverwritable(ECSGameEffect compare)
+        public override bool HasConflictingEffectWith(ISpellHandler compare)
         {
-            if (base.IsOverwritable(compare) == false) return false;
-            if (compare.SpellHandler.Spell.Duration != Spell.Duration) return false;
+            if (base.HasConflictingEffectWith(compare) == false) return false;
+            if (compare.Spell.Duration != Spell.Duration) return false;
             return true;
         }
 
@@ -112,7 +112,14 @@ namespace DOL.GS.Spells
                 RemoveEffect();
                 return;
             }
-            if ( !m_caster.IsAlive || !effect.Owner.IsAlive || m_caster.Mana < Spell.PulsePower || !m_caster.IsWithinRadius( effect.Owner, Spell.Range ) || m_caster.IsMezzed || m_caster.IsStunned || ( m_caster.TargetObject is GameLiving ? effect.Owner != m_caster.TargetObject as GameLiving : true ) )
+            if ( !m_caster.IsAlive ||
+                !effect.Owner.IsAlive ||
+                m_caster.Mana < Spell.PulsePower ||
+                !m_caster.IsWithinRadius(effect.Owner, Spell.CalculateEffectiveRange(m_caster)) ||
+                m_caster.IsMezzed ||
+                m_caster.IsStunned ||
+                m_caster.TargetObject is not GameLiving ||
+                effect.Owner != (m_caster.TargetObject as GameLiving))
             {
                 RemoveEffect();
             }
@@ -232,16 +239,6 @@ namespace DOL.GS.Spells
                 IOldAggressiveBrain aggroBrain = ((GameNPC)target).Brain as IOldAggressiveBrain;
                 if (aggroBrain != null)
                     aggroBrain.AddToAggroList(Caster, 1);
-			}
-			if (target.Realm == 0 || Caster.Realm == 0)
-			{
-				target.LastAttackedByEnemyTickPvE = target.CurrentRegion.Time;
-				Caster.LastAttackTickPvE = Caster.CurrentRegion.Time;
-			}
-			else
-			{
-				target.LastAttackedByEnemyTickPvP = target.CurrentRegion.Time;
-				Caster.LastAttackTickPvP = Caster.CurrentRegion.Time;
 			}
         }
 

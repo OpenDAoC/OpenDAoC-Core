@@ -68,7 +68,7 @@ namespace Blackthorn.GS
         {
             Console.WriteLine(msg);
         }
-        public virtual DBRewardQuestStep Generate(List<QuestStepGen> currentSteps, List<DbMob> potentialStepEnemies, List<DbMob> regionPotentialGiversNPCs)
+        public virtual DBRewardQuestStep Generate(List<QuestStepGen> currentSteps, List<DbMob> potentialStepEnemies, DbMob questGiver,bool ignoreGlobalCheck = false)
         {
             return null;
         }

@@ -7,6 +7,7 @@ namespace DOL.GS
     {
         public GamePlayer Owner { get; }
         public CraftAction CraftAction { get; set; }
+        public EnhancementCraftAction EnhancementCraftAction { get; set; }
         public bool CraftState { get; set; }
         public ServiceObjectId ServiceObjectId { get; set; } = new(ServiceObjectType.CraftComponent);
         public List<Recipe> Recipes { get; } = new();
@@ -43,8 +44,9 @@ namespace DOL.GS
         public void Tick()
         {
             CraftAction?.Tick();
+            EnhancementCraftAction?.Tick();
 
-            if (CraftAction == null)
+            if (CraftAction == null && EnhancementCraftAction == null)
                 ServiceObjectStore.Remove(this);
         }
 

@@ -54,6 +54,9 @@ namespace DOL.GS.PacketHandler.Client.v168
 				{
 					client.Out.SendMessage($"You destroy the {item.Name}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 					InventoryLogging.LogInventoryAction(client.Player, "(destroy)", eInventoryActionType.Other, item.Template, item.Count);
+					
+					// Mark item as deleted in database
+					QualityAssessmentService.MarkItemAsDeleted(item);
 				}
 			}
 		}

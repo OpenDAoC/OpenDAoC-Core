@@ -26,6 +26,7 @@ namespace DOL.GS
             return version;
         }
         private static HttpClient _httpClient = new HttpClient();
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         public static async Task<string> GetLatestLauncherVersion()
         {
@@ -41,10 +42,18 @@ namespace DOL.GS
                     _httpClient = new HttpClient();
                 }
                 var result = await _httpClient.GetStringAsync("https://blackthorn-daoc.com/api/version");
-                Console.WriteLine("Result is" + result);
-                dynamic obj = Newtonsoft.Json.JsonConvert.DeserializeObject<dynamic>(result);
-                version = obj.version;
-                _cache.Set("LAUNCHER_VERSION", version, TimeSpan.FromMinutes(15));
+                log.Info($"Launcher api version response {result}");
+                try
+                {
+                    dynamic obj = Newtonsoft.Json.JsonConvert.DeserializeObject<dynamic>(result);
+                    version = obj.version;
+                    _cache.Set("LAUNCHER_VERSION", version, TimeSpan.FromMinutes(15));
+                }
+                catch (Exception e)
+                {
+                    log.Error($"Error occured getting launcher version... {result} - {e.Message}");
+
+                }
             }
             return version;
         }

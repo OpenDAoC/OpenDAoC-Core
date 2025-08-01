@@ -1,10 +1,12 @@
-using System;
-using System.Collections.Generic;
-using System.Reflection;
+using Discord;
 using DOL.Database;
 using DOL.GS.PacketHandler;
 using DOL.GS.Spells;
 using DOL.Language;
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Reflection;
 
 namespace DOL.GS
 {
@@ -15,7 +17,9 @@ namespace DOL.GS
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
         protected GamePlayer m_owner = null;
+        protected DbItemData m_itemData = null;
 
+ 
         public GameInventoryItem()
             : base()
         {
@@ -197,7 +201,14 @@ namespace DOL.GS
         public virtual void OnReceive(GamePlayer player)
         {
             m_owner = player;
+            
+            // Load item data from database if it exists
+            if (!string.IsNullOrEmpty(Id_nb))
+            {
+                m_itemData = GameServer.Database.FindObjectByKey<DbItemData>(Id_nb);
+            }
         }
+
 
         /// <summary>
         /// Player loses this item (removed from inventory)
@@ -215,7 +226,7 @@ namespace DOL.GS
         /// <returns></returns>
         public virtual WorldInventoryItem Drop(GamePlayer player)
         {
-            WorldInventoryItem worldItem = new WorldInventoryItem(this);
+            PlayerDiscardedWorldInventoryItem worldItem = new(this);
 
             Point2D itemloc = player.GetPointFromHeading(player.Heading, 30);
             worldItem.X = itemloc.X;
@@ -380,6 +391,7 @@ namespace DOL.GS
                 return;
 
             //Show Item Realm Information
+            /*
             if (Realm != 0)
             {
                 switch (Realm)
@@ -398,13 +410,32 @@ namespace DOL.GS
                 }
                 
                 delve.Add(" ");
-            }
+            }*/
             //**********************************
             //show crafter name
             //**********************************
             if (IsCrafted)
-            {
-                delve.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "DetailDisplayHandler.HandlePacket.CrafterName", Creator));
+            { 
+                DbItemData itemData = this.GetItemData();
+                if (itemData != null && !string.IsNullOrEmpty(itemData.CraftedInTown) && !string.IsNullOrEmpty(itemData.CraftedBy))
+                {
+                    string msg = $"Crafted by {itemData.CraftedBy ?? ""} in {itemData.CraftedInTown}";
+                    if (!string.IsNullOrEmpty(itemData.EnhancedBy))
+                    {
+                        msg += $", Enhanced by {itemData.EnhancedBy}";
+                    }
+                    delve.Add(msg);
+                    if (!string.IsNullOrEmpty(itemData.EnhancedBy))
+                    {
+                        double percent = ((double)itemData.QualityAssessmentXP / 100) / QualityAssessmentService.GetPointsNeededForCompletion(itemData.ItemLevelPreEnhancement);
+                        delve.Add($"Quality Assessment {Math.Floor(percent * 100)}%");
+                       // delve.Add($"")
+                    }
+                }
+                else
+                {
+                    //delve.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "DetailDisplayHandler.HandlePacket.CrafterName", Creator));
+                }
                 delve.Add(" ");
             }
             else if (Description != null && Description != string.Empty)

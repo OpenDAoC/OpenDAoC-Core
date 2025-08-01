@@ -9,6 +9,7 @@ namespace DOL.GS.Spells
     /// </summary>
     public abstract class SingleStatBuff(GameLiving caster, Spell spell, SpellLine line) : PropertyChangingSpell(caster, spell, line)
     {
+        public virtual bool BuffReceivesSpecBonus => false;
         public override eBuffBonusCategory BonusCategory1 => eBuffBonusCategory.BaseBuff;
 
         protected override void SendUpdates(GameLiving target)
@@ -23,30 +24,15 @@ namespace DOL.GS.Spells
 
             if (SpellLine.KeyName is GlobalSpellsLines.Potions_Effects or GlobalSpellsLines.Item_Effects or GlobalSpellsLines.Combat_Styles_Effect or GlobalSpellsLines.Realm_Spells || Spell.Level <= 0)
                 effectiveness = 1.0;
-            else if (Spell.IsBuff)
-            {
-                if (playerCaster != null && playerCaster.CharacterClass.ClassType is not eClassType.ListCaster && (eCharacterClass) playerCaster.CharacterClass.ID is not eCharacterClass.Savage)
-                    effectiveness = CalculateEffectivenessFromSpec(playerCaster); // Non list caster buffs (savage excluded).
-                else
-                    effectiveness = 1.0; // List caster buffs or NPC.
-            }
-            else if (Spell.IsDebuff)
+            else if ((Spell.IsBuff && BuffReceivesSpecBonus) || Spell.IsDebuff)
             {
                 if (Caster is NecromancerPet necromancerPet && necromancerPet.Owner is GamePlayer playerOwner)
-                {
                     playerCaster = playerOwner;
+
+                if (playerCaster != null)
                     effectiveness = CalculateEffectivenessFromSpec(playerCaster);
-
-                    if (Spell.SpellType is eSpellType.ArmorFactorDebuff)
-                        effectiveness *= 1 + Target.GetArmorAbsorb(eArmorSlot.TORSO);
-                }
                 else
-                    playerCaster = Caster as GamePlayer;
-
-                if (playerCaster != null && playerCaster.CharacterClass.ClassType is eClassType.ListCaster)
-                    effectiveness = CalculateEffectivenessFromSpec(playerCaster); // List caster debuffs.
-                else
-                    effectiveness = 1.0; // Non list caster debuffs or NPC (necromancer pet excluded).
+                    effectiveness = 1.0; // NPC (necromancer pet excluded).
             }
             else
                 effectiveness = 1.0; // Neither a potion, item, buff, or debuff.
@@ -63,34 +49,30 @@ namespace DOL.GS.Spells
             }
         }
 
-        public override ECSGameSpellEffect CreateECSEffect(ECSGameEffectInitParams initParams)
+        public override ECSGameSpellEffect CreateECSEffect(in ECSGameEffectInitParams initParams)
         {
             return new StatBuffECSEffect(initParams);
         }
 
-        /// <summary>
-        /// Determines wether this spell is compatible with given spell
-        /// and therefore overwritable by better versions
-        /// spells that are overwritable cannot stack
-        /// </summary>
-        public override bool IsOverwritable(ECSGameEffect compare)
+        public override bool HasConflictingEffectWith(ISpellHandler compare)
         {
-            if (Spell.EffectGroup != 0 || compare.SpellHandler.Spell.EffectGroup != 0)
-                return Spell.EffectGroup == compare.SpellHandler.Spell.EffectGroup;
+            if (Spell.EffectGroup != 0 || compare.Spell.EffectGroup != 0)
+                return Spell.EffectGroup == compare.Spell.EffectGroup;
 
-            if (!base.IsOverwritable(compare))
+            if (!base.HasConflictingEffectWith(compare))
                 return false;
 
-            if (Spell.Duration > 0 && compare.SpellHandler.Spell.Concentration > 0)
-                return compare.SpellHandler.Spell.Value >= Spell.Value;
+            if (Spell.Duration > 0 && compare.Spell.Concentration > 0)
+                return compare.Spell.Value >= Spell.Value;
 
-            return compare.SpellHandler.SpellLine.IsBaseLine == SpellLine.IsBaseLine;
+            return compare.SpellLine.IsBaseLine == SpellLine.IsBaseLine;
         }
     }
 
     [SpellHandler(eSpellType.StrengthBuff)]
     public class StrengthBuff(GameLiving caster, Spell spell, SpellLine line) : SingleStatBuff(caster, spell, line)
     {
+        public override bool BuffReceivesSpecBonus => true;
         public override eProperty Property1 => eProperty.Strength;
 
         public override void ApplyEffectOnTarget(GameLiving target)
@@ -108,6 +90,7 @@ namespace DOL.GS.Spells
     [SpellHandler(eSpellType.DexterityBuff)]
     public class DexterityBuff(GameLiving caster, Spell spell, SpellLine line) : SingleStatBuff(caster, spell, line)
     {
+        public override bool BuffReceivesSpecBonus => true;
         public override eProperty Property1 => eProperty.Dexterity;
 
         public override void ApplyEffectOnTarget(GameLiving target)
@@ -125,6 +108,7 @@ namespace DOL.GS.Spells
     [SpellHandler(eSpellType.ConstitutionBuff)]
     public class ConstitutionBuff(GameLiving caster, Spell spell, SpellLine line) : SingleStatBuff(caster, spell, line)
     {
+        public override bool BuffReceivesSpecBonus => true;
         public override eProperty Property1 => eProperty.Constitution;
 
         public override void ApplyEffectOnTarget(GameLiving target)
@@ -142,12 +126,15 @@ namespace DOL.GS.Spells
     [SpellHandler(eSpellType.ArmorFactorBuff)]
     public abstract class ArmorFactorBuff(GameLiving caster, Spell spell, SpellLine line) : SingleStatBuff(caster, spell, line)
     {
+        public override bool BuffReceivesSpecBonus => true;
         public override eProperty Property1 => eProperty.ArmorFactor;
     }
 
     [SpellHandler(eSpellType.BaseArmorFactorBuff)]
     public class BaseArmorFactorBuff(GameLiving caster, Spell spell, SpellLine line) : ArmorFactorBuff(caster, spell, line)
     {
+        // List caster AF buffs use their delve value as is.
+        public override bool BuffReceivesSpecBonus => Caster is GamePlayer player ? player.CharacterClass.ClassType is not eClassType.ListCaster : true;
         public override eBuffBonusCategory BonusCategory1 => eBuffBonusCategory.BaseBuff;
     }
 
@@ -213,12 +200,14 @@ namespace DOL.GS.Spells
     [SpellHandler(eSpellType.AcuityBuff)]
     public class AcuityBuff(GameLiving caster, Spell spell, SpellLine line) : SingleStatBuff(caster, spell, line)
     {
+        public override bool BuffReceivesSpecBonus => true;
         public override eProperty Property1 => eProperty.Acuity;
     }
 
     [SpellHandler(eSpellType.QuicknessBuff)]
     public class QuicknessBuff(GameLiving caster, Spell spell, SpellLine line) : SingleStatBuff(caster, spell, line)
     {
+        public override bool BuffReceivesSpecBonus => true;
         public override eProperty Property1 => eProperty.Quickness;
     }
 

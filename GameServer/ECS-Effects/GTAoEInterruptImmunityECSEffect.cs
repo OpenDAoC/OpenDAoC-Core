@@ -8,7 +8,7 @@ public class GTAoEInterruptImmunityECSEffect : ECSImmunityEffect
     {
     }
 
-    protected GTAoEInterruptImmunityECSEffect(ECSGameEffectInitParams initParams) : base(initParams)
+    protected GTAoEInterruptImmunityECSEffect(in ECSGameEffectInitParams initParams) : base(initParams)
     {
     }
 }

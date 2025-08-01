@@ -5,6 +5,7 @@ using System.Text;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
+using DOL.GS.Commands;
 using DOL.GS.Effects;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
@@ -111,17 +112,6 @@ namespace DOL.GS.Spells
 		public const string INTERRUPT_TIMEOUT_PROPERTY = "CAST_INTERRUPT_TIMEOUT";
 
 		private long _lastDuringCastLosCheckTime;
-		protected bool m_useMinVariance = false;
-
-		/// <summary>
-		/// Should this spell use the minimum variance for the type?
-		/// Followup style effects, for example, always use the minimum variance
-		/// </summary>
-		public bool UseMinVariance
-		{
-			get { return m_useMinVariance; }
-			set { m_useMinVariance = value; }
-		}
 
 		/// <summary>
 		/// Can this SpellHandler Coexist with other Overwritable Spell Effect
@@ -286,7 +276,7 @@ namespace DOL.GS.Spells
 
 		#endregion
 
-		public virtual ECSGameSpellEffect CreateECSEffect(ECSGameEffectInitParams initParams)
+		public virtual ECSGameSpellEffect CreateECSEffect(in ECSGameEffectInitParams initParams)
 		{
 			return new ECSGameSpellEffect(initParams);
 		}
@@ -400,7 +390,14 @@ namespace DOL.GS.Spells
 				return false;
 			}
 
-			Target = selectedTarget;
+			GamePlayer playerCaster = m_caster as GamePlayer;
+
+			// Even with the spell queue disabled, spells are allowed to be queued silently to help counteract the client's anti spam feature.
+			// But this means we should use the most up-to-date target, as no actual queuing behavior is expected.
+			if (playerCaster != null && !playerCaster.SpellQueue)
+				Target = playerCaster.TargetObject as GameLiving;
+			else
+				Target = selectedTarget;
 
 			switch (Spell.Target)
 			{
@@ -436,6 +433,7 @@ namespace DOL.GS.Spells
 			}
 
 			// Initial LoS state.
+			// Note: This may be wrong for players. This is the LoS state for the currently selected target, not necessarily for the one the spell will be casted on.
 			HasLos = Caster.TargetInView;
 
 			if (Caster is GameNPC npcOwner)
@@ -452,6 +450,13 @@ namespace DOL.GS.Spells
 				if (npcOwner != Target)
 					npcOwner.TurnTo(Target);
 			}
+			if (Caster is FakePlayer fakePlayer)
+			{
+				HasLos = true;
+
+            //    if (fakePlayer != Target)
+                   // ..//.TurnTo(Target);
+            }
 
 			if (m_spell.IsPulsing && m_spell.Frequency > 0)
 			{
@@ -468,13 +473,11 @@ namespace DOL.GS.Spells
 				}
 			}
 
-			CancelFocusSpells(false);
+			CancelFocusSpells();
 			_quickcast = EffectListService.GetAbilityEffectOnTarget(m_caster, eEffect.QuickCast) as QuickCastECSGameEffect;
 
 			if (IsQuickCasting)
 				_quickcast.ExpireTick = GameLoop.GameLoopTime + _quickcast.Duration;
-
-			GamePlayer playerCaster = m_caster as GamePlayer;
 
 			if (playerCaster != null)
 			{
@@ -525,7 +528,7 @@ namespace DOL.GS.Spells
 			if (Target !=null && Target.HasAbility("DamageImmunity") && Spell.SpellType == eSpellType.DirectDamage && Spell.Radius == 0)
 			{
 				if (!quiet)
-					MessageToCaster(Target.Name + " is immune to this effect!", eChatType.CT_SpellResisted);
+					MessageToCaster("Your target is immune to this effect!", eChatType.CT_SpellResisted);
 
 				return false;
 			}
@@ -624,7 +627,7 @@ namespace DOL.GS.Spells
 				}
 				case eSpellTarget.AREA:
 				{
-					if (!m_caster.IsWithinRadius(m_caster.GroundTarget, CalculateSpellRange()))
+					if (!m_caster.IsWithinRadius(m_caster.GroundTarget, Spell.CalculateEffectiveRange(m_caster)))
 					{
 						if (!quiet)
 							MessageToCaster("Your area target is out of range. Select a closer target.", eChatType.CT_SpellResisted);
@@ -650,7 +653,7 @@ namespace DOL.GS.Spells
 						return false;
 					}
 
-					if (!m_caster.IsWithinRadius(Target, CalculateSpellRange()))
+					if (!m_caster.IsWithinRadius(Target, Spell.CalculateEffectiveRange(m_caster)))
 					{
 						if (Caster is GamePlayer && !quiet)
 							MessageToCaster("That target is too far away!", eChatType.CT_SpellResisted);
@@ -658,7 +661,7 @@ namespace DOL.GS.Spells
 						Caster.Notify(GameLivingEvent.CastFailed, new CastFailedEventArgs(this, CastFailedEventArgs.Reasons.TargetTooFarAway));
 
 						if (Caster is GameNPC npc)
-							npc.Follow(Target, Spell.Range - 100, npc.StickMaximumRange);
+							npc.Follow(Target, m_spell.CalculateEffectiveRange(npc) - 100, npc.StickMaximumRange);
 
 						return false;
 					}
@@ -892,7 +895,7 @@ namespace DOL.GS.Spells
 
 			if (m_spell.Target is eSpellTarget.AREA)
 			{
-				if (!m_caster.IsWithinRadius(m_caster.GroundTarget, CalculateSpellRange()))
+				if (!m_caster.IsWithinRadius(m_caster.GroundTarget, Spell.CalculateEffectiveRange(m_caster)))
 				{
 					if (verbose)
 						MessageToCaster("Your area target is out of range. Select a closer target.", eChatType.CT_SpellResisted);
@@ -922,7 +925,7 @@ namespace DOL.GS.Spells
 					}
 				}
 
-				if (!m_caster.IsWithinRadius(target, CalculateSpellRange()))
+				if (!m_caster.IsWithinRadius(target, Spell.CalculateEffectiveRange(m_caster)))
 				{
 					if (verbose)
 						MessageToCaster("That target is too far away!", eChatType.CT_SpellResisted);
@@ -1044,6 +1047,11 @@ namespace DOL.GS.Spells
 			}
 
 			return true;
+		}
+
+		public bool IsCastEndingSoon(int millisecondsBeforeEnd)
+		{
+			return ServiceUtils.ShouldTick(_castEndTick - millisecondsBeforeEnd);
 		}
 
 		#endregion
@@ -1236,19 +1244,8 @@ namespace DOL.GS.Spells
 
 		public virtual int CalculateEnduranceCost()
 		{
-			return Spell.IsPulsing || Spell.SpellType is eSpellType.Macro ? 0 : 5;
-		}
-
-		/// <summary>
-		/// Calculates the range to target needed to cast the spell
-		/// NOTE: This method returns a minimum value of 32
-		/// </summary>
-		/// <returns></returns>
-		public virtual int CalculateSpellRange()
-		{
-			int range = Math.Max(32, (int)(Spell.Range * Caster.GetModified(eProperty.SpellRange) * 0.01));
-			return range;
-			//Dinberg: add for warlock range primer
+			// [BT] Macro check.
+			return Spell.SpellType is eSpellType.Macro ? 0 : 5;
 		}
 
 		/// <summary>
@@ -1590,7 +1587,7 @@ namespace DOL.GS.Spells
 
 					GameNPC pet = target as GameNPC;
 
-					if (pet != null && Caster.IsWithinRadius(pet, Spell.Range))
+					if (pet != null && Caster.IsWithinRadius(pet, Spell.CalculateEffectiveRange(Caster)))
 					{
 						if (Caster.IsControlledNPC(pet))
 							list.Add(pet);
@@ -1599,16 +1596,16 @@ namespace DOL.GS.Spells
 					// Check 'ControlledBrain' if 'target' isn't a valid target.
 					if (list.Count == 0 && Caster.ControlledBrain != null)
 					{
-						if (Caster is GamePlayer player && player.CharacterClass.Name.Equals("bonedancer", StringComparison.OrdinalIgnoreCase))
+						if (Caster is GamePlayer player && (eCharacterClass) player.CharacterClass.ID is eCharacterClass.Bonedancer)
 						{
-							foreach (GameNPC npcInRadius in player.GetNPCsInRadius((ushort) Spell.Range))
+							foreach (GameNPC npcInRadius in player.GetNPCsInRadius((ushort) Spell.CalculateEffectiveRange(player)))
 							{
 								if (npcInRadius is CommanderPet commander && commander.Owner == player)
 									list.Add(commander);
-								else if (npcInRadius is BdSubPet {Brain: IControlledBrain brain} subpet && brain.GetPlayerOwner() == player)
+								else if (npcInRadius is BdSubPet subPet && subPet.Brain is IControlledBrain brain && brain.GetPlayerOwner() == player)
 								{
 									if (!Spell.IsHealing)
-										list.Add(subpet);
+										list.Add(subPet);
 								}
 							}
 						}
@@ -1616,7 +1613,7 @@ namespace DOL.GS.Spells
 						{
 							pet = Caster.ControlledBrain.Body;
 
-							if (pet != null && Caster.IsWithinRadius(pet, Spell.Range))
+							if (pet != null && Caster.IsWithinRadius(pet, Spell.CalculateEffectiveRange(Caster)))
 								list.Add(pet);
 						}
 					}
@@ -1806,7 +1803,7 @@ namespace DOL.GS.Spells
 					if (Spell.Range == 0)
 						spellRange = modifiedRadius;
 					else
-						spellRange = CalculateSpellRange();
+						spellRange = Spell.CalculateEffectiveRange(m_caster);
 
 					if (group == null)
 					{
@@ -1894,9 +1891,7 @@ namespace DOL.GS.Spells
 				}
 				case eSpellTarget.CONE:
 				{
-					target = Caster;
-
-					foreach (GamePlayer player in target.GetPlayersInRadius((ushort) Spell.Range))
+					foreach (GamePlayer player in Caster.GetPlayersInRadius((ushort) Spell.CalculateEffectiveRange(Caster)))
 					{
 						if (player == Caster)
 							continue;
@@ -1910,7 +1905,7 @@ namespace DOL.GS.Spells
 						list.Add(player);
 					}
 
-					foreach (GameNPC npc in target.GetNPCsInRadius((ushort) Spell.Range))
+					foreach (GameNPC npc in Caster.GetNPCsInRadius((ushort) Spell.CalculateEffectiveRange(Caster)))
 					{
 						if (npc == Caster)
 							continue;
@@ -1991,17 +1986,17 @@ namespace DOL.GS.Spells
 
 				if (subControlledBrains != null)
 				{
-					foreach (IControlledBrain subControlledBrain in subControlledBrains.Where(x => x != null && Caster.IsWithinRadius(x.Body, spell.Range)))
+					foreach (IControlledBrain subControlledBrain in subControlledBrains.Where(x => x != null && Caster.IsWithinRadius(x.Body, Spell.CalculateEffectiveRange(Caster))))
 						livingsInRange.Add(subControlledBrain.Body);
 				}
 
 				if (controlledBrain != null)
 				{
-					if (Caster.IsWithinRadius(controlledBrain.Body, spell.Range))
+					if (Caster.IsWithinRadius(controlledBrain.Body, Spell.CalculateEffectiveRange(Caster)))
 						livingsInRange.Add(controlledBrain.Body);
 				}
 
-				if (Caster == living || Caster.IsWithinRadius(living, spell.Range))
+				if (Caster == living || Caster.IsWithinRadius(living, Spell.CalculateEffectiveRange(Caster)))
 					livingsInRange.Add(living);
 			}
 
@@ -2035,9 +2030,9 @@ namespace DOL.GS.Spells
 
 			if (Target != null)
 			{
-				if (Spell.IsFocus && (!Target.IsAlive || !Caster.IsWithinRadius(Target, Spell.Range)))
+				if (Spell.IsFocus && (!Target.IsAlive || !Caster.IsWithinRadius(Target, Spell.CalculateEffectiveRange(Caster))))
 				{
-					CancelFocusSpells(false);
+					CancelFocusSpells();
 					return false;
 				}
 
@@ -2109,7 +2104,7 @@ namespace DOL.GS.Spells
 					if (Spell.Target == eSpellTarget.AREA)
 						DistanceFallOff = CalculateDistanceFallOff(targetInList.GetDistanceTo(Caster.GroundTarget), Spell.Radius);
 					else if (Spell.Target == eSpellTarget.CONE)
-						DistanceFallOff = CalculateDistanceFallOff(targetInList.GetDistanceTo(Caster), Spell.Range);
+						DistanceFallOff = CalculateDistanceFallOff(targetInList.GetDistanceTo(Caster), Spell.CalculateEffectiveRange(Caster));
 					else
 						DistanceFallOff = CalculateDistanceFallOff(targetInList.GetDistanceTo(Target), Spell.Radius);
 
@@ -2245,25 +2240,16 @@ namespace DOL.GS.Spells
 				Caster.OnAttackEnemy(ad);
 
 				// Harmful spells that deal no damage (ie. debuffs) should still trigger OnAttackedByEnemy.
-				// Exception for DoTs here since the initial landing of the DoT spell reports 0 damage
-				// and the first tick damage is done by the pulsing effect, which takes care of firing OnAttackedByEnemy.
-				if (ad.Damage == 0 && ad.SpellHandler.Spell.SpellType is not eSpellType.DamageOverTime)
+				if (ad.Damage == 0)
 					target.OnAttackedByEnemy(ad);
 			}
 		}
 
-		/// <summary>
-		/// Determines wether this spell is compatible with given spell
-		/// and therefore overwritable by better versions
-		/// spells that are overwritable cannot stack
-		/// </summary>
-		/// <param name="compare"></param>
-		/// <returns></returns>
-		public virtual bool IsOverwritable(ECSGameEffect compare)
+		public virtual bool HasConflictingEffectWith(ISpellHandler compare)
 		{
-			if (Spell.EffectGroup != 0 || compare.SpellHandler.Spell.EffectGroup != 0)
-				return Spell.EffectGroup == compare.SpellHandler.Spell.EffectGroup;
-			if (compare.SpellHandler.Spell.SpellType != Spell.SpellType)
+			if (Spell.EffectGroup != 0 || compare.Spell.EffectGroup != 0)
+				return Spell.EffectGroup == compare.Spell.EffectGroup;
+			if (compare.Spell.SpellType != Spell.SpellType)
 				return false;
 			return true;
 		}
@@ -2300,7 +2286,7 @@ namespace DOL.GS.Spells
 			return false;
 		}
 
-		public void OnDurationEffectApply(GameLiving target)
+		public virtual void OnDurationEffectApply(GameLiving target)
 		{
 			if (!target.IsAlive || target.effectListComponent == null)
 				return;
@@ -2384,11 +2370,6 @@ namespace DOL.GS.Spells
 				spellLevel = m_caster.EffectiveLevel; // NPCs go there too.
 			else
 			{
-				spellLevel = Spell.Level + playerCaster.GetModified(eProperty.SpellLevel);
-
-				if (spellLevel > playerCaster.MaxLevel)
-					spellLevel = playerCaster.MaxLevel;
-
 				if (m_spellLine.KeyName is GlobalSpellsLines.Combat_Styles_Effect || m_spellLine.KeyName.StartsWith(GlobalSpellsLines.Champion_Lines_StartWith))
 				{
 					Style style = playerCaster.attackComponent.attackAction.LastAttackData?.Style;
@@ -2403,6 +2384,10 @@ namespace DOL.GS.Spells
 					else
 						spellLevel = style.Level;
 				}
+				else
+					spellLevel = Spell.Level;
+
+				spellLevel = Math.Min(playerCaster.MaxLevel, spellLevel + playerCaster.GetModified(eProperty.SpellLevel));
 			}
 
 			/*
@@ -2435,7 +2420,7 @@ namespace DOL.GS.Spells
 			{
 				// 1 per level difference.
 				hitChance += m_caster.EffectiveLevel - target.EffectiveLevel;
-				hitChance += Math.Max(0, target.attackComponent.Attackers.Count - 1) * Properties.MISSRATE_REDUCTION_PER_ATTACKERS;
+				hitChance += Math.Max(0, target.attackComponent.AttackerTracker.Count - 1) * Properties.MISSRATE_REDUCTION_PER_ATTACKERS;
 			}
 
 			GameLiving casterToUse = playerCaster ?? m_caster;
@@ -2478,7 +2463,7 @@ namespace DOL.GS.Spells
 				double spellResistRoll;
 
 				if (!Properties.OVERRIDE_DECK_RNG && Caster is GamePlayer player)
-					spellResistRoll = player.RandomNumberDeck.GetPseudoDouble();
+					spellResistRoll = player.RandomDeck.GetPseudoDouble();
 				else
 					spellResistRoll = Util.RandomDouble();
 
@@ -2492,7 +2477,7 @@ namespace DOL.GS.Spells
 
 				if (spellResistChance > spellResistRoll)
 				{
-					OnSpellResisted(target);
+					OnSpellNegated(target, SpellNegatedReason.Resisted);
 					return true;
 				}
 			}
@@ -2500,16 +2485,17 @@ namespace DOL.GS.Spells
 			return false;
 		}
 
-		/// <summary>
-		/// When spell was resisted
-		/// </summary>
-		protected virtual void OnSpellResisted(GameLiving target)
+		protected virtual void OnSpellNegated(GameLiving target, SpellNegatedReason reason)
 		{
-			SendSpellResistAnimation(target);
-			SendSpellResistMessages(target);
-			SendSpellResistNotification(target);
-			StartSpellResistInterruptTimer(target);
-			StartSpellResistLastAttackTimer(target);
+			if (reason is SpellNegatedReason.Resisted)
+			{
+				SendSpellResistAnimation(target);
+				SendSpellResistMessages(target);
+			}
+
+			SendSpellNegatedNotification(target);
+			StartSpellNegatedInterruptTimer(target);
+			StartSpellNegatedLastAttackTimer(target);
 		}
 
 		/// <summary>
@@ -2547,7 +2533,7 @@ namespace DOL.GS.Spells
 		/// <summary>
 		/// Send Spell Attack Data Notification to Target when Spell is Resisted
 		/// </summary>
-		public virtual void SendSpellResistNotification(GameLiving target)
+		public virtual void SendSpellNegatedNotification(GameLiving target)
 		{
 			// Report resisted spell attack data to any type of living object, no need
 			// to decide here what to do. For example, NPCs will use their brain.
@@ -2566,20 +2552,19 @@ namespace DOL.GS.Spells
 		/// <summary>
 		/// Start Spell Interrupt Timer when Spell is Resisted
 		/// </summary>
-		public virtual void StartSpellResistInterruptTimer(GameLiving target)
+		public virtual void StartSpellNegatedInterruptTimer(GameLiving target)
 		{
-			// Spells that would have caused damage or are not instant will still
-			// interrupt a casting player.
-			if(!(Spell.SpellType.ToString().IndexOf("debuff", StringComparison.OrdinalIgnoreCase) >= 0 && Spell.CastTime == 0))
+			// Spells that would have caused damage or are not instant will still interrupt.
+			if (Spell.Damage > 0 || Spell.CastTime != 0)
 				target.StartInterruptTimer(target.SpellInterruptDuration, AttackData.eAttackType.Spell, Caster);
 		}
 
 		/// <summary>
 		/// Start Last Attack Timer when Spell is Resisted
 		/// </summary>
-		public virtual void StartSpellResistLastAttackTimer(GameLiving target)
+		public virtual void StartSpellNegatedLastAttackTimer(GameLiving target)
 		{
-			if (target.Realm == 0 || Caster.Realm == 0)
+			if (target.Realm is eRealm.None || Caster.Realm is eRealm.None)
 			{
 				target.LastAttackedByEnemyTickPvE = GameLoop.GameLoopTime;
 				Caster.LastAttackTickPvE = GameLoop.GameLoopTime;
@@ -2608,6 +2593,14 @@ namespace DOL.GS.Spells
 				GamePlayer playerOwner = npcCasterBrain.GetPlayerOwner();
 				playerOwner?.MessageToSelf(message, type);
 			}
+
+			if (Caster is FakePlayer fp)
+			{
+				foreach (GamePlayer p in fp.GetPlayersInRadius(500))
+				{
+					p.Out.SendMessage($"{fp.Name} has a message for you: {message}", type, eChatLoc.CL_ChatWindow);
+				}
+			}
 		}
 
 		/// <summary>
@@ -2621,26 +2614,16 @@ namespace DOL.GS.Spells
 			}
 		}
 
-		public virtual void CancelFocusSpells(bool moving)
+		public virtual void CancelFocusSpells()
 		{
 			CastState = eCastState.Cleanup;
-			bool cancelled = false;
 
 			foreach (ECSGameSpellEffect pulseSpell in Caster.effectListComponent.GetSpellEffects(eEffect.Pulse))
 			{
 				if (!pulseSpell.SpellHandler.Spell.IsFocus)
 					continue;
 
-				if (pulseSpell.Stop())
-					cancelled = true;
-			}
-
-			if (cancelled)
-			{
-				if (moving)
-					MessageToCaster("You move and interrupt your focus!", eChatType.CT_Important);
-				else
-					MessageToCaster($"You lose your focus on your {Spell.Name} spell.", eChatType.CT_SpellExpires);
+				pulseSpell.Stop();
 			}
 		}
 
@@ -2925,11 +2908,9 @@ namespace DOL.GS.Spells
 				// Further research should be done on these.
 				// The variance range is tied to the base damage calculation.
 				case GlobalSpellsLines.Mob_Spells:
-				case GlobalSpellsLines.Combat_Styles_Effect:
 				case GlobalSpellsLines.Nightshade:
 				{
 					// Mob spells are modified by acuity stats.
-					// Style effects use a custom damage calculation currently expecting the upper bound to be 1.0.
 					// Nightshade spells aren't tied to any trainable specialization and thus require a fixed variance.
 					// Lower bound is similar to what the variance calculation would return if we used 31 for the specialization and 50 for the target level.
 					max = 1.0;
@@ -2941,11 +2922,13 @@ namespace DOL.GS.Spells
 				{
 					// Procs and charges normally aren't modified by any stat, but are shown to be able to do about 25% more damage than their base value.
 					max = 1.25;
-					min = UseMinVariance ? 1.25 : 0.75; // 0.6 * 1.25
+					min = 0.75; // 1.25 * 0.6.
 					break;
 				}
+				case GlobalSpellsLines.Combat_Styles_Effect:
 				case GlobalSpellsLines.Reserved_Spells:
 				{
+					// Neither RAs or combat styles have any variance.
 					max = 1.0;
 					min = 1.0;
 					break;
@@ -2982,31 +2965,45 @@ namespace DOL.GS.Spells
 		{
 			double spellDamage = Spell.Damage;
 
+			// Life drain spells receive a bonus based on the life drain return value.
 			if (Spell.SpellType is eSpellType.Lifedrain)
 				spellDamage *= 1 + Spell.LifeDrainReturn * 0.001;
 
-			// Combat style effects have their own calculation, using weapon spec and stat.
-			// Item effects (procs, charges), potion effects, and poisons don't use stats.
+			// Item effects (procs, charges), potion effects, and poisons don't scale with anything.
+			if (SpellLine.KeyName is GlobalSpellsLines.Item_Effects or GlobalSpellsLines.Potions_Effects or GlobalSpellsLines.Mundane_Poisons or GlobalSpellsLines.Realm_Spells)
+				return Math.Max(0, spellDamage);
+
+			double stat = 0.0;
+			double spec = 0.0;
+
+			// Special handling for combat styles.
+			// Based on live testing, June 2025.
+			// Test parameters:
+			// Class: Valewalker.
+			// Level: 50.
+			// Delve: 125, 150, 198.
+			// Strength: 149~343.
+			// Skill bonus: 0, 4, 8.
+			// Target: Dummy.
+			// No ToA or relic bonus.
+			// Scales with weapon skill (not weapon stat directly) and specialization bonus from items.
+			// Results overestimated damage by 0.1% on average.
 			if (SpellLine.KeyName is GlobalSpellsLines.Combat_Styles_Effect)
 			{
-				int weaponStat = Caster.GetWeaponStat(Caster.ActiveWeapon);
-				double weaponSkillScalar = (3 + 0.02 * weaponStat) / (1 + 0.005 * weaponStat);
-				spellDamage *= (Caster.GetWeaponSkill(Caster.ActiveWeapon) * weaponSkillScalar / 3.0 + 100) / 200.0;
+				stat = Caster.GetWeaponSkill(Caster.ActiveWeapon);
+				spec = Caster.ItemBonus[SkillBase.SpecToSkill(m_spellLine.Spec)]; // Only item bonus increases damage.
+				spellDamage = stat * (spellDamage / 124 + 1 / 23) * (1 + spec * 0.004);
 				return Math.Max(0, spellDamage);
 			}
-			else if (SpellLine.KeyName is GlobalSpellsLines.Item_Effects or GlobalSpellsLines.Potions_Effects or GlobalSpellsLines.Mundane_Poisons or GlobalSpellsLines.Realm_Spells)
-				return Math.Max(0, spellDamage);
 
 			// Stats are only partially transferred to the necromancer pet, so we don't use its intelligence at all.
 			// Other pets use their own stats and level.
 			GameLiving modifiedCaster = Caster is NecromancerPet necromancerPet ? necromancerPet.Owner : Caster;
-			double acuity = 0.0;
-			double specBonus = 0.0;
 
             if (target is GameKeepDoor) spellDamage *= .1;
 
 			if (modifiedCaster is GameNPC)
-				acuity = modifiedCaster.GetModified(eProperty.Intelligence);
+				stat = modifiedCaster.GetModified(eProperty.Intelligence);
 			else if (modifiedCaster is GamePlayer playerCaster)
 			{
 				switch ((eCharacterClass) playerCaster.CharacterClass.ID)
@@ -3021,15 +3018,15 @@ namespace DOL.GS.Spells
 						// Special rule for Nightshade.
 						// Spell damage seems to be based on strength around 1.65, but the mana stat is dexterity.
 						// 1.62 made them benefit from Augmented Acuity, but the calculator isn't adding it to prevent melee damage from increasing too, so we have to do it here.
-						acuity = playerCaster.GetModified((eProperty) playerCaster.Strength) + playerCaster.AbilityBonus[eProperty.Acuity];
+						stat = playerCaster.GetModified((eProperty) playerCaster.Strength) + playerCaster.AbilityBonus[eProperty.Acuity];
 						break;
 					}
 					default:
 					{
 						if (playerCaster.CharacterClass.ManaStat is not eStat.UNDEFINED)
-							acuity = playerCaster.GetModified((eProperty) playerCaster.CharacterClass.ManaStat);
+							stat = playerCaster.GetModified((eProperty) playerCaster.CharacterClass.ManaStat);
 
-						specBonus = playerCaster.ItemBonus[SkillBase.SpecToSkill(m_spellLine.Spec)]; // Only item bonus increases damage.
+						spec = playerCaster.ItemBonus[SkillBase.SpecToSkill(m_spellLine.Spec)]; // Only item bonus increases damage.
 						break;
 					}
 				}
@@ -3037,7 +3034,7 @@ namespace DOL.GS.Spells
 
 			// A nerf of about 10% to spell damage was supposedly applied around 2014. We are not applying it.
 			// This formula is also somewhat inaccurate. Even with that nerf applied, the intelligence modifier is too high when comparing damage on live at low level.
-			spellDamage *= (1 + acuity * 0.005) * (1 + specBonus * 0.005);
+			spellDamage *= (1 + stat * 0.005) * (1 + spec * 0.005);
 			return Math.Max(0, spellDamage);
 		}
 
@@ -3059,6 +3056,7 @@ namespace DOL.GS.Spells
 				Attacker = m_caster,
 				Target = target,
 				AttackType = AttackData.eAttackType.Spell,
+				Weapon = m_caster.ActiveWeapon,
 				SpellHandler = this,
 				AttackResult = eAttackResult.HitUnstyled
 			};
@@ -3236,20 +3234,6 @@ namespace DOL.GS.Spells
 			{
 				if (targetNpc.Brain is IOldAggressiveBrain brain)
 					brain.AddToAggroList(Caster, 1);
-
-				if (this is not DoTSpellHandler and not StyleBleeding)
-				{
-					if (Caster.Realm == 0 || ad.Target.Realm == 0)
-					{
-						ad.Target.LastAttackedByEnemyTickPvE = GameLoop.GameLoopTime;
-						Caster.LastAttackTickPvE = GameLoop.GameLoopTime;
-					}
-					else
-					{
-						ad.Target.LastAttackedByEnemyTickPvP = GameLoop.GameLoopTime;
-						Caster.LastAttackTickPvP = GameLoop.GameLoopTime;
-					}
-				}
 			}
 
 			if (ad.Damage > 0)
@@ -4029,5 +4013,11 @@ namespace DOL.GS.Spells
 		}
 
 		#endregion
+
+		protected enum SpellNegatedReason
+		{
+			Resisted,
+			Immune
+		}
 	}
 }

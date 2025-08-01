@@ -132,7 +132,7 @@ namespace DOL.GS.Spells
                 case eSpellTarget.GROUP:
                 {
                     Group group = caster.Group;
-                    int spellRange = spellHandler.CalculateSpellRange();
+                    int spellRange = spell.CalculateEffectiveRange(caster);
 
                     if (spellRange == 0)
                         spellRange = spell.Radius;
@@ -449,7 +449,7 @@ namespace DOL.GS.Spells
         protected bool Friendly = true;
         protected ushort sRadius = 350;
 
-        public override bool IsOverwritable(ECSGameEffect compare)
+        public override bool HasConflictingEffectWith(ISpellHandler compare)
         {
             return false;
         }
@@ -519,7 +519,7 @@ namespace DOL.GS.Spells
         protected bool DestroyOnEffect = true;
         protected ushort sRadius = 350;
 
-        public override bool IsOverwritable(ECSGameEffect compare)
+        public override bool HasConflictingEffectWith(ISpellHandler compare)
         {
             return false;
         }

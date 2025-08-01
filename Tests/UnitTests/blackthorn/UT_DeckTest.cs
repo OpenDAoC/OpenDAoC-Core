@@ -24,14 +24,14 @@ namespace Blackthorn.Unit
         [Test]
         public void TestDeck()
         {
-            PlayerDeck deck = new PlayerDeck();
+            RandomDeck deck = new RandomDeck();
             int sequenceCount = 0;
             int missChance = 20;
 
             int twoInARow = 0;
             int threeInARow = 0;
 
-            for (int i = 0; i < deck._cards.Count; i++)
+            for (int i = 0; i < deck._cards.Length; i++)
             {
                 //int deckNumber = deck._cards.ElementAt(i);
 

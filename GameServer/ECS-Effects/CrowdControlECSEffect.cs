@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using DOL.AI;
 using DOL.GS.Effects;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
@@ -9,7 +10,7 @@ namespace DOL.GS
 {
     public abstract class AbstractCrowdControlECSEffect : ECSGameSpellEffect
     {
-        public AbstractCrowdControlECSEffect(ECSGameEffectInitParams initParams)
+        public AbstractCrowdControlECSEffect(in ECSGameEffectInitParams initParams)
             : base(initParams)
         {
             if (Properties.IMMUNITY_TIMER_USE_ADAPTIVE)
@@ -28,9 +29,11 @@ namespace DOL.GS
             Owner.attackComponent.StopAttack();
             Owner.StopCurrentSpellcast();
             Owner.DisableTurning(true);
+
             if (Owner is GameNPC npc)
                 npc.StopMoving();
-            if(Owner.effectListComponent.GetEffects().FirstOrDefault(x => x.GetType() == typeof(SpeedOfSoundECSEffect)) == null)
+
+            if (Owner.effectListComponent.GetEffects().FirstOrDefault(x => x.GetType() == typeof(SpeedOfSoundECSEffect)) == null)
                 UpdatePlayerStatus();
             return true;
         }
@@ -39,6 +42,10 @@ namespace DOL.GS
         {
             Owner.DisableTurning(false);
             UpdatePlayerStatus();
+
+            // Re-schedule the next think so that the NPC can resume its attack immediately for example.
+            if (Owner is GameNPC npc && npc.Brain is ABrain brain)
+                brain.NextThinkTick = GameLoop.GameLoopTime;
 
             if (SpellHandler.Caster.Realm == 0 || Owner.Realm == 0)
                 Owner.LastAttackedByEnemyTickPvE = GameLoop.GameLoopTime;
@@ -69,7 +76,7 @@ namespace DOL.GS
     /// </summary>
     public class StunECSGameEffect : AbstractCrowdControlECSEffect
     {
-        public StunECSGameEffect(ECSGameEffectInitParams initParams)
+        public StunECSGameEffect(in ECSGameEffectInitParams initParams)
             : base(initParams)
         {
             if (initParams.SpellHandler.Caster is GameSummonedPet)
@@ -84,11 +91,14 @@ namespace DOL.GS
             if(!success) return;
             Owner.IsStunned = true;
             UpdatePlayerStatus();
-            
+
+            // Immediately start the immunity effect for NPCs. This is used for diminishing returns.
+            if (TriggersImmunity && Owner is GameNPC npc && !npc.effectListComponent.ContainsEffectForEffectType(eEffect.NPCStunImmunity))
+                new NpcStunImmunityEffect(new ECSGameEffectInitParams(Owner, ImmunityDuration, Effectiveness, SpellHandler));
+
             // "You are stunned!"
             // "{0} is stunned!"
             OnEffectStartsMsg(true, true, true);
-
         }
 
         public override void OnStopEffect()
@@ -96,11 +106,10 @@ namespace DOL.GS
             Owner.IsStunned = false;
             OnHardCCStop();
             UpdatePlayerStatus();
-            
+
             // "You recover from the stun.."
             // "{0} recovers from the stun."
             OnEffectExpiresMsg(true, false, true);
-
         }
     }
 
@@ -108,7 +117,7 @@ namespace DOL.GS
     // Minimum melee stun immunity is 30 seconds. 7, 8, 9 and 10s stun immunities have 6x adaptive scaling. �� 7s stun = 42s immunity, 8s stun = 48s immunity, 9s stun = 54s immunity, 10s stun = 60s immunity
     public class MeleeStunECSGameEffect : StunECSGameEffect
     {
-        public MeleeStunECSGameEffect(ECSGameEffectInitParams initParams) : base(initParams)
+        public MeleeStunECSGameEffect(in ECSGameEffectInitParams initParams) : base(initParams)
         {
             ImmunityDuration = Math.Min(Math.Max(30000, 6 * (int)Duration), 60000); //min duration of 30s, max duration of 60s
         }
@@ -119,7 +128,7 @@ namespace DOL.GS
     /// </summary>
     public class MezECSGameEffect : AbstractCrowdControlECSEffect
     {
-        public MezECSGameEffect(ECSGameEffectInitParams initParams)
+        public MezECSGameEffect(in ECSGameEffectInitParams initParams)
             : base(initParams)
         {
             TriggersImmunity = true;
@@ -131,7 +140,11 @@ namespace DOL.GS
             if(!success) return;
             Owner.IsMezzed = true;
             UpdatePlayerStatus();
-            
+
+            // Immediately start the immunity effect for NPCs. This is used for diminishing returns.
+            if (TriggersImmunity && Owner is GameNPC npc && !npc.effectListComponent.ContainsEffectForEffectType(eEffect.NPCMezImmunity))
+                new NpcMezImmunityEffect(new ECSGameEffectInitParams(Owner, ImmunityDuration, Effectiveness, SpellHandler));
+
             // "You are entranced!"
             // "You are mesmerized!"
             OnEffectStartsMsg(true, true, true);
@@ -142,7 +155,7 @@ namespace DOL.GS
             Owner.IsMezzed = false;
             OnHardCCStop();
             UpdatePlayerStatus();
-            
+
             // "You are no longer entranced."
             // "You recover from the mesmerize."
             OnEffectExpiresMsg(true, false, true);

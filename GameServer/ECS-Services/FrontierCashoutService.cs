@@ -41,6 +41,11 @@ namespace DOL.GS
 
         public static FrontierParticipant GetParticipant(string playerId)
         {
+            if (string.IsNullOrEmpty(playerId))
+            {
+                log.Info($"PlayerId is null for GetParticipant, maybe bots?");
+                return null;
+            }
             if (_participants.TryGetValue(playerId, out var holder))
             {
                 if (!holder.IsExpired())

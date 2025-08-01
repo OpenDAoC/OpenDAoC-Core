@@ -9,7 +9,7 @@ namespace DOL.GS
 {
     public class CharmECSGameEffect : ECSGameSpellEffect
     {
-        public CharmECSGameEffect(ECSGameEffectInitParams initParams) : base(initParams) { }
+        public CharmECSGameEffect(in ECSGameEffectInitParams initParams) : base(initParams) { }
 
         public override void OnStartEffect()
         {
@@ -86,7 +86,7 @@ namespace DOL.GS
                 }
 
                 // Remove NPC with new brain from all attackers aggro list.
-                foreach (GameLiving attacker in charmNpc.attackComponent.Attackers.Keys)
+                foreach (GameLiving attacker in charmNpc.attackComponent.AttackerTracker.Attackers)
                 {
                     if (attacker is GameNPC npcAttacker && npcAttacker.Brain is IOldAggressiveBrain attackerAggroBrain)
                     {

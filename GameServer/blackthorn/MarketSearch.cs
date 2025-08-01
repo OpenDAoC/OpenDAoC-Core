@@ -1,5 +1,4 @@
-﻿
-using DOL.Database;
+﻿using DOL.Database;
 using DOL.GS;
 using System.Collections.Generic;
 using System;
@@ -7,6 +6,12 @@ using System.Linq;
 
 namespace DOL.GS
 {
+    public class ItemSearchCriteria
+    {
+        public int objectType { get; set; }
+        public int itemType { get; set; }
+    }
+
     public class MarketSearchDto
     {
         public string searchTerm
@@ -28,6 +33,7 @@ namespace DOL.GS
             get;
             set;
         }
+        public List<ItemSearchCriteria> searchCriteria { get; set; }
         public bool effects
         {
             get;
@@ -126,30 +132,72 @@ namespace DOL.GS
                     continue;
                 }
                 if (item.Realm > 0 && item.Realm != (int)player.Realm) continue;
-                if (search.objectType != 0 && item.Object_Type != search.objectType) continue;
+                
+                // Check itemType/objectType criteria
+                bool matchesCriteria = true;
+                if (search.searchCriteria != null && search.searchCriteria.Count > 0)
+                {
+                    // Use new multi-criteria search
+                    matchesCriteria = false;
+                    foreach (var criteria in search.searchCriteria)
+                    {
+                        bool objectTypeMatch = criteria.objectType == 0 || item.Object_Type == criteria.objectType;
+                        bool itemTypeMatch = criteria.itemType == 0 || item.Item_Type == criteria.itemType;
+                        
+                        // Handle special cases for bracers and rings
+                        if (criteria.itemType != 0)
+                        {
+                            if (criteria.itemType == (int)eInventorySlot.LeftBracer || criteria.itemType == (int)eInventorySlot.RightBracer)
+                            {
+                                itemTypeMatch = item.Item_Type == (int)eInventorySlot.LeftBracer || item.Item_Type == (int)eInventorySlot.RightBracer;
+                            }
+                            else if (criteria.itemType == (int)eInventorySlot.LeftRing || criteria.itemType == (int)eInventorySlot.RightRing)
+                            {
+                                itemTypeMatch = item.Item_Type == (int)eInventorySlot.LeftRing || item.Item_Type == (int)eInventorySlot.RightRing;
+                            }
+                            else
+                            {
+                                itemTypeMatch = item.Item_Type == criteria.itemType;
+                            }
+                        }
+                        
+                        if (objectTypeMatch && itemTypeMatch)
+                        {
+                            matchesCriteria = true;
+                            break;
+                        }
+                    }
+                }
+                else
+                {
+                    // Use legacy single objectType/itemType search for backward compatibility
+                    if (search.objectType != 0 && item.Object_Type != search.objectType) matchesCriteria = false;
+                    if (search.itemType != 0 && item.Item_Type != search.itemType) matchesCriteria = false;
+                    if (search.itemType != 0)
+                    {
+                        if (search.itemType == (int)eInventorySlot.LeftBracer || search.itemType == (int)eInventorySlot.RightBracer)
+                        {
+                            if (item.Item_Type != (int)eInventorySlot.LeftBracer && item.Item_Type != (int)eInventorySlot.RightBracer)
+                            {
+                                matchesCriteria = false;
+                            }
+                        }
+                        if (search.itemType == (int)eInventorySlot.LeftRing || search.itemType == (int)eInventorySlot.RightRing)
+                        {
+                            if (item.Item_Type != (int)eInventorySlot.LeftRing && item.Item_Type != (int)eInventorySlot.RightRing)
+                            {
+                                matchesCriteria = false;
+                            }
+                        }
+                    }
+                }
+                
+                if (!matchesCriteria) continue;
+                
                 if (search.minLevel > 0 && item.Level < search.minLevel) continue;
                 if (search.maxLevel > 0 && item.Level > search.maxLevel) continue;
                 if (search.maxPrice > 0 && item.SellPrice > search.maxPrice) continue;
 
-
-                if (search.itemType != 0 && item.Item_Type != search.itemType) continue;
-                if (search.itemType != 0)
-                {
-                    if (search.itemType == (int)eInventorySlot.LeftBracer || search.itemType == (int)eInventorySlot.RightBracer)
-                    {
-                        if (item.Item_Type != (int)eInventorySlot.LeftBracer && item.Item_Type != (int)eInventorySlot.RightBracer)
-                        {
-                            continue;
-                        }
-                    }
-                    if (search.itemType == (int)eInventorySlot.LeftRing || search.itemType == (int)eInventorySlot.RightRing)
-                    {
-                        if (item.Item_Type != (int)eInventorySlot.LeftRing && item.Item_Type != (int)eInventorySlot.RightRing)
-                        {
-                            continue;
-                        }
-                    }
-                }
                 if (item.Quality < search.quality) continue;
                 if (search.effects && item.Effect == 0) continue;
                 if (search.useableOnly && !GameServer.ServerRules.CheckAbilityToUseItem(player, item.Template))

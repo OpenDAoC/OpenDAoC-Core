@@ -101,7 +101,7 @@ namespace DOL.GS.Commands
                     var quest = new DBRewardQuest
                     {
                         Name = $"Chest {npc.Name}",
-                        StartObjectID = $"{npc.Name}",
+                        StartObject = $"{{\"Name\": \"{npc.Name}\"}}",
                         Summary = $"Open the chest to get a reward",
                         StoryText = $"Open the chest to get a reward",
                         AcceptText = "",

@@ -95,27 +95,15 @@ namespace DOL.GS
                 {
                     _owner.Out.SendMessage(LanguageMgr.GetTranslation(_owner.Client.Account.Language, "AbstractCraftingSkill.MakeItem.NotAllMaterials"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
-                    if (_owner.Client.Account.PrivLevel == 1)
-                    {
                         CleanupCraftAction();
                         return;
-                    }
+                    
                 }
 
                 _owner.TempProperties.SetProperty(CRAFT_QUEUE_REMAINING_PROPERTY, --remainingToCraft);
                 skill.BuildCraftedItem(_owner, recipe);
-
-                List<eCraftingSkill> validSkills = EnhancementManager.GetSecondaries(player.CraftingPrimarySkill);
-                validSkills.Add(player.CraftingPrimarySkill);
-                if (validSkills.Contains(recipe.RequiredCraftingSkill))
-                {
-                    skill.GainCraftingSkillPoints(_owner, recipe);
-                } else
-                {
-                    player.Out.SendMessage($"You gain no skill points due to this not being your primary crafting skill!", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
-
-                }
-                if (player.CraftingPrimarySkill == recipe.RequiredCraftingSkill)
+                skill.GainCraftingSkillPoints(_owner, recipe);
+                if (player.CraftingPrimarySkill == recipe.RequiredCraftingSkill)    
                 {
                     long xp = CraftingMgr.GetXPGainForRecipe(recipe.Level, player.Level);
                     long currentLevelExp = player.ExperienceForNextLevel - player.ExperienceForCurrentLevel;
@@ -132,7 +120,7 @@ namespace DOL.GS
                     
                 } else
                 {
-                    player.Out.SendMessage($"[debug] {recipe.RequiredCraftingSkill} is not your primary skill - no xp gained", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                   // player.Out.SendMessage($"[debug] {recipe.RequiredCraftingSkill} is not your primary skill - no xp gained", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                 }
             }
             else

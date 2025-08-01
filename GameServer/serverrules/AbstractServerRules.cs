@@ -1,9 +1,3 @@
-using System;
-using System.Collections;
-using System.Collections.Generic;
-using System.Linq;
-using System.Reflection;
-using System.Text.RegularExpressions;
 using Blackthorn.GS;
 using DOL.AI.Brain;
 using DOL.Database;
@@ -13,7 +7,15 @@ using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using DOL.GS.Scripts.discord;
 using DOL.GS.ServerProperties;
+using DOL.GS.Services;
 using DOL.Language;
+using log4net.Core;
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using System.Text.RegularExpressions;
 using static DOL.GS.IGameStaticItemOwner;
 using static DOL.GS.ServerRules.IServerRules;
 
@@ -69,7 +71,7 @@ namespace DOL.GS.ServerRules
             objs = DOLDB<DbBans>.SelectObjects(DB.Column("Type").IsEqualTo("A").Or(DB.Column("Type").IsEqualTo("B")).And(DB.Column("Account").IsEqualTo(username)));
             if (objs.Count > 0)
             {
-                client.Out.SendLoginDenied(eLoginError.AccountIsBannedFromThisServerType);
+                client.Out.SendLoginDenied(eLoginError.BannedAccount);
 
                 if (log.IsDebugEnabled)
                     log.Debug("IsAllowedToConnect deny access to username " + username);
@@ -83,7 +85,7 @@ namespace DOL.GS.ServerRules
             objs = DOLDB<DbBans>.SelectObjects(DB.Column("Type").IsEqualTo("I").Or(DB.Column("Type").IsEqualTo("B")).And(DB.Column("Ip").IsLike(accip)));
             if (objs.Count > 0)
             {
-                client.Out.SendLoginDenied(eLoginError.AccountIsBannedFromThisServerType);
+                client.Out.SendLoginDenied(eLoginError.BannedAccount);
 
                 if (log.IsDebugEnabled)
                     log.Debug("IsAllowedToConnect deny access to IP " + accip);
@@ -95,7 +97,7 @@ namespace DOL.GS.ServerRules
             GameClient.eClientVersion min = (GameClient.eClientVersion)Properties.CLIENT_VERSION_MIN;
             if (min != GameClient.eClientVersion.VersionNotChecked && client.Version < min)
             {
-                client.Out.SendLoginDenied(eLoginError.ClientVersionTooLow);
+                client.Out.SendLoginDenied(eLoginError.IncorrectClientVersion);
 
                 if (log.IsDebugEnabled)
                     log.Debug("IsAllowedToConnect deny access to client version (too low) " + client.Version);
@@ -107,7 +109,7 @@ namespace DOL.GS.ServerRules
             GameClient.eClientVersion max = (GameClient.eClientVersion)Properties.CLIENT_VERSION_MAX;
             if (max != GameClient.eClientVersion.VersionNotChecked && client.Version > max)
             {
-                client.Out.SendLoginDenied(eLoginError.NotAuthorizedToUseExpansionVersion);
+                client.Out.SendLoginDenied(eLoginError.IncorrectClientVersion);
 
                 if (log.IsDebugEnabled)
                     log.Debug("IsAllowedToConnect deny access to client version (too high) " + client.Version);
@@ -121,7 +123,7 @@ namespace DOL.GS.ServerRules
                 GameClient.eClientType type = (GameClient.eClientType)Properties.CLIENT_TYPE_MAX;
                 if ((int)client.ClientType > (int)type)
                 {
-                    client.Out.SendLoginDenied(eLoginError.ExpansionPacketNotAllowed);
+                    client.Out.SendLoginDenied(eLoginError.NotAuthorizedToUseExpansionVersion);
 
                     if (log.IsDebugEnabled)
                         log.Debug("IsAllowedToConnect deny access to expansion pack.");
@@ -234,7 +236,7 @@ namespace DOL.GS.ServerRules
                     
                     if (otherClient != null)
                     {
-                        client.Out.SendLoginDenied(eLoginError.AccountAlreadyLoggedIntoOtherServer);
+                        client.Out.SendLoginDenied(eLoginError.ServiceNotAvailable);
 
                         if (log.IsDebugEnabled)
                             log.Debug("IsAllowedToConnect deny access; dual login not allowed");
@@ -475,26 +477,26 @@ namespace DOL.GS.ServerRules
             // 	}
             // }
 
-            if (attacker is GameNPC attacknpc && defender is GameNPC defendnpc)
+            if (attacker is GameNPC npcAttacker && defender is GameNPC npcDefender)
             {
-                // Mobs can't attack keep guards
-                if (defender is GameKeepGuard && attacker.Realm == 0)
+                // Mobs can't attack keep guards or training dummies.
+                if (npcAttacker.Realm is eRealm.None && npcDefender is GameKeepGuard or GameTrainingDummy)
                     return false;
 
-                // Town guards however can attack mobs
-                if (attacknpc is GameGuard)
+                // Town guards however can attack mobs, but not training dummies.
+                if (npcDefender.Realm is eRealm.None && npcAttacker is GameGuard && npcDefender is not GameTrainingDummy)
                     return true;
 
-                // Anything can attack pets
-                if (defender is GameSummonedPet || defendnpc.Brain is ControlledMobBrain)
+                // Anything can attack pets.
+                if (npcDefender is GameSummonedPet || npcDefender.Brain is ControlledMobBrain)
                     return true;
 
-                // Pets can attack everything else
-                if (attacknpc is GameSummonedPet || attacknpc.Brain is ControlledMobBrain)
+                // Pets can attack everything.
+                if (npcAttacker is GameSummonedPet || npcAttacker.Brain is ControlledMobBrain)
                     return true;
 
                 // Mobs can attack mobs only if they both have a faction or if any is confused.
-                if ((defendnpc.Faction == null || attacknpc.Faction == null) && !defendnpc.IsConfused && !attacknpc.IsConfused)
+                if ((npcDefender.Faction == null || npcAttacker.Faction == null) && !npcDefender.IsConfused && !npcAttacker.IsConfused)
                     return false;
             }
 
@@ -1120,6 +1122,14 @@ namespace DOL.GS.ServerRules
 
                 if (!string.IsNullOrEmpty(killCredit))
                     player.Achieve(killCredit);
+
+                // Set the temp property for the dig command feature
+                string lootListId = killedNpc.LootListID;
+                if (!string.IsNullOrEmpty(lootListId))
+                {
+                    player.TempProperties.SetProperty("last_mob_kill", lootListId);
+                    player.TempProperties.SetProperty($"last_mob_kill_location", new Point3D(killedNpc.X, killedNpc.Y, killedNpc.Z));
+                }
             }
 
             // Camp bonus drops by 2% per kill.
@@ -1368,7 +1378,7 @@ namespace DOL.GS.ServerRules
             long guildBonus = CalculateGuildBonus();
             long bafBonus = CalculateBafBonus();
             long outpostBonus = CalculateOutpostExperienceBonus(playerToAward, baseXpReward);
-            GainedExperienceEventArgs arguments = new(baseXpReward, campBonus, groupBonus, guildBonus, bafBonus, outpostBonus, true, true, eXPSource.NPC);
+            GainedExperienceEventArgs arguments = new(killedNpc, baseXpReward, campBonus, groupBonus, guildBonus, bafBonus, outpostBonus, true, true, eXPSource.NPC);
             long totalReward = arguments.ExpTotal;
 
             ShowXpStatsToPlayer();
@@ -1484,22 +1494,23 @@ namespace DOL.GS.ServerRules
 
             long CalculateNpcExperience()
             {
+                // [BT] Stuff - IF you're bolstered (real level 10, bolstered to a 35) and kill a blue in Thid, you should be rewarded as if you killed a blue outside of thid
+                if (playerToAward != null && playerToAward.Bolstered && (playerToAward.Group == null || playerToAward.Group.MemberCount == 1))
+                {
+                    int conLevel = GameObject.GetConLevel(playerToAward.LevelToUse, killedNpc.Level);
+                    double doo = ConLevels.GetLevelFromConLevel(playerToAward.Level, conLevel);
+                    return playerToAward.GetExperienceValueForLevel((int)doo);
+                }
                 return killedNpc.ExperienceValue;
             }
 
             long CalculateNpcExperienceModifiedByGroupOrBattlegroup(EntityCountTotalDamagePair entityCountTotalDamagePair)
             {
-                // [BT] Stuff
+                // [BT] Stuff - IF you're bolstered (real level 10, bolstered to a 35) and kill a blue in Thid, you should be rewarded as if you killed a blue outside of thid
                 if (playerToAward != null && playerToAward.Bolstered && (playerToAward.Group == null || playerToAward.Group.MemberCount == 1))
                 {
                     int conLevel = GameObject.GetConLevel(playerToAward.LevelToUse, killedNpc.Level);
                     double doo = ConLevels.GetLevelFromConLevel(playerToAward.Level, conLevel);
-                    if (doo > killedNpc.Level)
-                    {
-                        //Console.WriteLine($"Downgrading from {doo} to {killedNPC.Level}");
-                    }
-                    //Console.WriteLine($"Giving exp based on level {doo} mob {ConLevels.GetConColor(conLevel)} {conLevel}");
-                    //Console.WriteLine($"Giving exp based on level {doo} mob {ConLevels.GetConColor(conLevel)}");
                     return playerToAward.GetExperienceValueForLevel((int)doo);
                 }
 
@@ -1669,7 +1680,7 @@ namespace DOL.GS.ServerRules
 
                 return (long) (baseXpReward * brain.BafAddCount * 0.075);
             }
-
+            
             void ShowXpStatsToPlayer()
             {
                 if (playerToAward == null || (playerToAward.XPLogState is not eXPLogState.On && playerToAward.XPLogState is not eXPLogState.Verbose))
@@ -2102,7 +2113,9 @@ namespace DOL.GS.ServerRules
 
                 // [BT] No fucking clue.
                 if (killedPlayer.Bolstered && killer is GamePlayer kPlayer)
+                {
                     baseXpReward = kPlayer.ExperienceValue / entityCount;
+                }
                 else
                     baseXpReward = killedPlayer.ExperienceValue / entityCount;
 
@@ -2237,9 +2250,9 @@ namespace DOL.GS.ServerRules
                     var killerBounty = PredatorService.GetBountyForPredator(p);
                     var deadBounty = PredatorService.GetBountyForPredator(killedPlayer);
 
-                    if (deadBounty.Prey == p && killerBounty.Prey != killedPlayer)
+                    if (deadBounty?.Prey == p && killerBounty?.Prey != killedPlayer)
                         PredatorService.PreyKillsPredator(deadBounty);
-                    else if(killerBounty.Prey == killedPlayer)
+                    else if(killerBounty?.Prey == killedPlayer)
                         PredatorService.PredatorKillsPrey(killerBounty);
                 }
             }

@@ -1,16 +1,21 @@
+using DOL.Database;
 using DOL.GS;
+using Newtonsoft.Json;
 using System;
+using System.Collections;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Threading.Tasks;
-using DOL.Database;
 
 namespace DOL.GS
 {
     public static class BTUtils
     {
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         /// <summary>
         /// Will get the string value for a given enums value, this will
         /// only work if you assign the StringValue attribute to
@@ -108,8 +113,31 @@ namespace DOL.GS
             }
 
             return eRealm.None; // Unknown realm
+        }   
+        public static string GetDirectionFromHeading(ushort heading)
+        {
+            if (heading < 0)
+                heading += 4096;
+            if (heading >= 3840 || heading <= 256)
+                return "south";
+            else if (heading > 256 && heading < 768)
+                return "southwest";
+            else if (heading >= 768 && heading <= 1280)
+                return "west";
+            else if (heading > 1280 && heading < 1792)
+                return "northwest";
+            else if (heading >= 1792 && heading <= 2304)
+                return "north";
+            else if (heading > 2304 && heading < 2816)
+                return "northeast";
+            else if (heading >= 2816 && heading <= 3328)
+                return "east";
+            else if (heading > 3328 && heading < 3840)
+                return "southeast";
+            return "";
         }
-        
+
+
         /// <summary>
         /// Creates a quest item with the specified model and name, and adds it to the database.
         /// The item is stackable and suitable for use in quests.
@@ -163,5 +191,163 @@ namespace DOL.GS
             
             return item;
         }
+
+        public static bool DoesNPCMatchStartCriteriao(this GameNPC npc, Dictionary<string, object> startObjectCriteria, string questId)
+        {
+            if (startObjectCriteria == null) return false;
+            try
+            { 
+
+                // Check InternalID - if specified, must match
+                if (startObjectCriteria.ContainsKey("InternalID"))
+                {
+                    string targetInternalID = startObjectCriteria["InternalID"].ToString();
+                    if (npc.InternalID != targetInternalID)
+                        return false;
+                }
+
+                // Check RegionID - if specified, must match
+                if (startObjectCriteria.ContainsKey("RegionID"))
+                {
+                    if (int.TryParse(startObjectCriteria["RegionID"].ToString(), out int targetRegionID))
+                    {
+                        if (npc.CurrentRegionID != targetRegionID)
+                            return false;
+                    }
+                }
+
+                // Check Name - if specified, must match
+                if (startObjectCriteria.ContainsKey("Name"))
+                {
+                    string targetName = startObjectCriteria["Name"].ToString();
+                    if (!string.Equals(npc.Name, targetName, StringComparison.OrdinalIgnoreCase))
+                        return false;
+                }
+                if (startObjectCriteria.ContainsKey("ClassType"))
+                {
+                    string targetClass = startObjectCriteria["ClassType"].ToString();
+                    if (!string.Equals(npc.GetType().FullName, targetClass, StringComparison.OrdinalIgnoreCase))
+                        return false;
+                }
+
+                // If we get here, all specified criteria matched
+                return true;
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Error parsing StartObject JSON for quest {questId}: {ex.Message}");
+            }
+
+            return false;
+        }
+
+        public static bool DoesNPCMatchStartCriteria(Dictionary<string, object> startObjectCriteria, string npcName, string internalId, string classType, int regionId, string questId)
+        {
+            if (startObjectCriteria == null) return false;
+            if (startObjectCriteria.Count <= 0) return false;
+           //startObjectCriteria = startObjectCriteria.Where(a => !string.IsNullOrEmpty(a.Value.ToString())).ToDictionary(x => x, Xaga => )
+           //probably very slow
+            foreach (var key in startObjectCriteria.ToList())
+            {
+                if  (key.Value == null || string.IsNullOrEmpty(key.Value.ToString()))
+                {
+                    if (startObjectCriteria.Count <= 0) return false;
+                    startObjectCriteria.Remove(key.Key); 
+                }
+            }
+            try
+            {
+                // Check InternalID - if specified, must match
+                if (startObjectCriteria.ContainsKey("InternalID"))
+                {
+                    string targetInternalID = startObjectCriteria["InternalID"].ToString();
+                    if (internalId != targetInternalID)
+                        return false;
+                }
+
+                // Check RegionID - if specified, must match
+                if (startObjectCriteria.ContainsKey("RegionID"))
+                {
+                    if (int.TryParse(startObjectCriteria["RegionID"].ToString(), out int targetRegionID))
+                    {
+                        if (regionId!= targetRegionID)
+                            return false;
+                    }
+                }
+
+                // Check Name - if specified, must match
+                if (startObjectCriteria.ContainsKey("Name"))
+                {
+                    string targetName = startObjectCriteria["Name"].ToString();
+                    if (!string.Equals(npcName, targetName, StringComparison.OrdinalIgnoreCase))
+                        return false;
+                }
+                if (startObjectCriteria.ContainsKey("ClassType"))
+                {
+                    string targetClass = startObjectCriteria["ClassType"].ToString();
+                    if (!string.Equals(classType, targetClass, StringComparison.OrdinalIgnoreCase))
+                        return false;
+                }
+
+                // If we get here, all specified criteria matched
+                return true;
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Error parsing StartObject JSON for quest {questId}: {ex.Message}");
+            }
+
+            return false;
+        }
+
+        public static DbItemData GetItemData(this DbInventoryItem item)
+        {
+            return GameServer.Database.FindObjectByKey<DbItemData>(item.Id_nb); 
+        }
+
+
+        //For a skald, this'll only return true for Chain etc, but not Studded.
+        //
+        public static bool IsItemGoodForPlayer(BTPlayer player, DbItemTemplate item)
+        {
+            if (GlobalConstants.IsArmor(item.Object_Type))
+            {
+                eObjectType playerArmorType = LootGeneratorUniqueItem.GetArmorType(player.Realm, (eCharacterClass)player.CharacterClass.ID, player.Level);
+                return playerArmorType == (eObjectType)item.Object_Type;
+            }
+            else if (GlobalConstants.IsWeapon(item.Object_Type))
+            {
+                List<eObjectType> weaponTypes = new();
+                switch (player.Realm)
+                {
+                    case eRealm.Albion:
+                        weaponTypes = GeneratedUniqueItem.GetAlbionWeaponTypes((eCharacterClass)player.CharacterClass.ID);
+                        break;
+                    case eRealm.Midgard:
+                        weaponTypes = GeneratedUniqueItem.GetMidgardWeaponTypes((eCharacterClass)player.CharacterClass.ID);
+                        break;
+                    case eRealm.Hibernia:
+                        weaponTypes = GeneratedUniqueItem.GetHiberniaWeaponTypes((eCharacterClass)player.CharacterClass.ID);
+                        break;
+                }
+                return weaponTypes.Contains((eObjectType)item.Object_Type);
+            }
+            return true;
+        }
+        public static void MeasurePerformance(
+        Action action,
+        [CallerArgumentExpression("action")] string actionName = "")
+        {
+            if (action == null) throw new ArgumentNullException(nameof(action));
+
+            var stopwatch = Stopwatch.StartNew();
+            action();
+            stopwatch.Stop();
+
+
+            log.Info($"[Performance] {actionName} took {stopwatch.ElapsedMilliseconds} ms to execute.");
+        }
+
+
     }
 }

@@ -102,6 +102,7 @@ namespace DOL.GS.API
                 options.ExcludedPaths.Add("/realm");
                 options.ExcludedPaths.Add("/guild");
                 options.ExcludedPaths.Add("/admin");
+                options.ExcludedPaths.Add("/launchererrors/report");
                 options.ExcludedPaths.Add("/map/request-dynamic");
 
                 // Configure endpoint-specific limits
@@ -177,14 +178,11 @@ namespace DOL.GS.API
             // ItemsForSale route moved to handler
              
             api.MapPost("/macros/create", async c => await CreateMacro.Handle(c));
-
-            api.MapGet("/bugs/{bugId}", async c => await GetBug.Handle(c));
+             
             api.MapGet("/bugs/user", async c => await GetUserBugs.Handle(c));
             api.MapPost("/bugs/report", async c => await ReportBug.Handle(c));
-            api.MapPost("/bugs/find-related", async c => await FindRelated.Handle(c));
-            api.MapPost("/bugs/recreate-collection", async c => await RecreateCollection.Handle(c));
+            api.MapPost("/bugs/find-related", async c => await FindRelated.Handle(c)); 
             api.MapPost("/bugs/{ticketId}/vote", async c => await VoteOnTicket.Handle(c));
-            api.MapPost("/bugs/{ticketId}/comment", async c => await CommentOnTicket.Handle(c));
             api.MapPost("/bugs/{bugId}/edit", async c => await EditBug.Handle(c));
             
             // Discord webhook endpoint for thread messages
@@ -198,24 +196,7 @@ namespace DOL.GS.API
                 });
 
             });
-
-
-            api.MapGet("/internal_gen_rog/{realm}/{level}/{class}", async c => {
-                Console.WriteLine($"gen rog level    {c.Request.RouteValues["level"].ToString()}");
-                Console.WriteLine($"gen rog class {c.Request.RouteValues["class"].ToString()}");
-                Console.WriteLine($"gen rog realm    {c.Request.RouteValues["realm"].ToString()}");
-                eRealm realm = (eRealm)Enum.Parse(typeof(eRealm), c.Request.RouteValues["realm"].ToString());
-
-                sbyte level = sbyte.Parse(c.Request.RouteValues["level"].ToString());
-                
-                if (level < 1)
-                {
-                    level = 1;
-                }
-                int classid = int.Parse(c.Request.RouteValues["class"].ToString());
-                Console.WriteLine($"level {level}");
-                await c.Response.WriteAsJsonAsync(AtlasROGManager.GetROG(false, (byte)level, realm, (eCharacterClass)classid));
-            });
+ 
 
             // Utils/discordstatus route moved to handler
             // Utils/query_clients route moved to handler
@@ -545,6 +526,50 @@ namespace DOL.GS.API
             get;
             set;
         }
+        public int condition
+        {
+            get;
+            set;
+        }
+        public int maxCondition
+        {
+            get;
+            set;
+        }
+        public int conditionPercent
+        {
+            get;
+            set;
+        }
+        public int quality
+        {
+            get;
+            set;
+        }
+        public string enhancedBy
+        {
+            get;
+            set;
+        }
+        public int enchancementType
+        {
+            get;
+            set;
+        }
+        public string craftedBy {
+            get;
+            set;
+        }
+        public string craftedIn
+        {
+            get;
+            set;
+        }
+        public int enhancePointsNeeded
+        {
+            get;
+            set;
+        }
         public AppInventoryItemSalvageReturn salvage { get; set; }
 
         public AppInventoryItem(DbInventoryItem item)
@@ -581,15 +606,48 @@ namespace DOL.GS.API
             this.damage_type = item.Type_Damage;
             this.dps_af = item.DPS_AF;
             this.spd_abs = item.SPD_ABS;
+            this.condition = item.Condition;
+            this.maxCondition = item.MaxCondition;
+            this.conditionPercent = item.ConditionPercent;
+            this.quality = item.Quality;
 
-            this.price = item.SellPrice;
+            int itemCount = Math.Max(1, item.Count);
+            int packSize = Math.Max(1, item.PackSize);
+            long val = item.Price * itemCount / packSize * ServerProperties.Properties.ITEM_SELL_RATIO / 100;
+
+            if (item.Price == 1 && val == 0)
+                val = item.Price * itemCount / packSize;
+
+            this.price = (int)val;
             this.secondsSinceList = DateTimeOffset.UtcNow.ToUnixTimeSeconds() - item.ListedTime;
             this.count = item.Count;
             this.level = item.Level;
             this.isTradable = item.IsTradable;
             this.isTrash = item.PackageID.Contains("trashloot");
 
+            DbItemData itemData = GameServer.Database.FindObjectByKey<DbItemData>(item.Id_nb);
+            if (itemData != null)
+            {
+                this.enhancedBy = itemData.EnhancedBy;
+                this.enchancementType = itemData.EnhancementType;
+
+                this.craftedBy = itemData.CraftedBy;
+                this.craftedIn = itemData.CraftedInTown;
+                this.enhancePointsNeeded = QualityAssessmentService.GetItemThresholds(itemData.ItemLevelPreEnhancement).pointsNeeded;
+
+            }
+            this.enhancePointsNeeded = QualityAssessmentService.GetItemThresholds(item.Level).pointsNeeded;
+
+
             // this.secondsSinceList = (ulong)DateTime.Now.Subtract(DateTime.UnixEpoch).TotalSeconds;
         }
+
+        public AppInventoryItem(DbItemTemplate template) : this(new DbInventoryItem(template))
+        {
+        }
+    }
+    public class AppEnhancementData
+    {
+
     }
 }

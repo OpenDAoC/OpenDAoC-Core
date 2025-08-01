@@ -94,7 +94,7 @@ namespace DOL.Tests.Unit.Gameserver
             var caster = new FakeNPC();
             caster.Level = level;
             caster.CurrentRegionID = 238;
-            caster.AutoSetStats();
+            caster.SetStats();
             return caster;
         }
         FakePlayer CreatePlayerWithLevel(byte level)

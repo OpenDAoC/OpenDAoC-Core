@@ -21,6 +21,8 @@ namespace DOL.GS
         // Pending effects.
         private ConcurrentQueue<ECSGameEffect> _pendingEffects = new();     // Queue for pending effects to be processed in the next tick.
         private int _pendingEffectCount;                                    // Number of pending effects to be processed.
+        private Queue<ECSGameEffect> _effectsToStop = new();                // Queue for effects to be stopped after their state has been finalized following a removal or disabling.
+        private Queue<ECSGameEffect> _effectsToStart = new();               // Queue for effects to be started after their state has been finalized following an addition or enabling.
 
         // Concentration.
         private List<ECSGameSpellEffect> _concentrationEffects = new(20);   // List of concentration effects currently active on the player.
@@ -41,8 +43,10 @@ namespace DOL.GS
             Owner = owner;
         }
 
-        public void Tick()
+        public void BeginTick()
         {
+            // Process pending effects. This modifies local collections and finalizes the effect's immediate state.
+            // External interactions are queued for `ApplyEffectChanges`.
             if (Volatile.Read(ref _pendingEffectCount) > 0)
             {
                 Interlocked.Exchange(ref _pendingEffectCount, 0);
@@ -50,26 +54,77 @@ namespace DOL.GS
                 while (_pendingEffects.TryDequeue(out ECSGameEffect effect))
                     TickPendingEffect(effect);
             }
+        }
 
-            if (_effects.Count != 0)
+        public void EndTick()
+        {
+            // Every effect that had its state changed during `BeginTick` is actually started or stopped here.
+            // This allows these effects to call getters on other `EffectListComponent` in a thread-safe manner.
+            while (_effectsToStop.TryDequeue(out ECSGameEffect effect))
             {
-                if (Owner.Health <= 0) // Don't check `IsAlive`, since it returns false during region change.
-                    CancelAll();
-                else
-                {
-                    foreach (var pair in _effects)
-                    {
-                        List<ECSGameEffect> list = pair.Value;
-
-                        for (int i = list.Count - 1; i >= 0; i--)
-                            TickEffect(list[i]);
-                    }
-                }
+                effect.OnStopEffect();
+                effect.TryApplyImmunity();
+                TryEnableBestEffectOfSameType(effect);
             }
-            else
+
+            while (_effectsToStart.TryDequeue(out ECSGameEffect effect))
+                effect.OnStartEffect();
+
+            // Keep ticking even if `ObjectState == Inactive` (region change).
+            if (_effects.Count == 0 || Owner.ObjectState is GameObject.eObjectState.Deleted)
+            {
                 ServiceObjectStore.Remove(this);
+                SendPlayerUpdates();
+                return;
+            }
+
+            // Don't check `IsAlive`, since it returns false during region change.
+            if (Owner.Health <= 0)
+            {
+                CancelAll();
+                SendPlayerUpdates();
+                return;
+            }
+
+            // `Tick` isn't intended to write to `_effects` or `_effectIdToEffect`.
+            // When an effect is stopped (if it expires), it's enqueued to `_pendingEffects` and processed on the next game loop tick.
+            foreach (var pair in _effects)
+            {
+                List<ECSGameEffect> list = pair.Value;
+
+                for (int i = list.Count - 1; i >= 0; i--)
+                    TickEffect(list[i]);
+            }
 
             SendPlayerUpdates();
+
+            void TryEnableBestEffectOfSameType(ECSGameEffect effect)
+            {
+                if (_effects.TryGetValue(effect.EffectType, out var effects))
+                {
+                    if (effects.Count == 0)
+                        return;
+
+                    ECSGameEffect disabledEffect = null;
+                    double highestSpellValue = double.MinValue;
+
+                    foreach (ECSGameEffect existingEffect in effects)
+                    {
+                        if (!existingEffect.IsDisabled || existingEffect == effect || existingEffect is not ECSGameSpellEffect)
+                            continue;
+
+                        double spellValue = existingEffect.SpellHandler.Spell.Value;
+
+                        if (spellValue <= highestSpellValue)
+                            continue;
+
+                        highestSpellValue = spellValue;
+                        disabledEffect = existingEffect;
+                    }
+
+                    disabledEffect?.Enable();
+                }
+            }
         }
 
         public void AddPendingEffect(ECSGameEffect effect)
@@ -173,8 +228,10 @@ namespace DOL.GS
         {
             List<ECSGameSpellEffect> temp = new();
 
-            foreach (List<ECSGameEffect> effects in _effects.Values)
+            foreach (var pair in _effects)
             {
+                List<ECSGameEffect> effects = pair.Value;
+
                 for (int i = effects.Count - 1; i >= 0; i--)
                 {
                     if (effects[i] is ECSGameSpellEffect spellEffect)
@@ -205,8 +262,10 @@ namespace DOL.GS
         {
             List<ECSGameAbilityEffect> temp = new();
 
-            foreach (List<ECSGameEffect> effects in _effects.Values)
+            foreach (var pair in _effects)
             {
+                List<ECSGameEffect> effects = pair.Value;
+
                 for (int i = effects.Count - 1; i >= 0; i--)
                 {
                     if (effects[i] is ECSGameAbilityEffect abilityEffect)
@@ -246,7 +305,7 @@ namespace DOL.GS
 
         public bool ContainsEffectForEffectType(eEffect effectType)
         {
-            return _effects.ContainsKey(effectType);
+            return _effects.TryGetValue(effectType, out var effects) && effects.Count > 0;
         }
 
         public void CancelAll()
@@ -319,8 +378,11 @@ namespace DOL.GS
                 {
                     // A pulse effect cancels its own child effects to prevent them from being cancelled and immediately reapplied.
                     // So only cancel them if their source is no longer active.
-                    if (!spell.IsPulsing || spellHandler.PulseEffect?.IsActive != true)
+                    if (spellHandler.PulseEffect?.IsActive != true)
+                    {
                         spellEffect.Stop();
+                        return;
+                    }
                 }
 
                 // Make sure the effect actually has a next tick scheduled since some spells are marked as pulsing but actually don't.
@@ -448,7 +510,7 @@ namespace DOL.GS
                             }
                         }
                     }
-                    else if (spellEffect is not ECSImmunityEffect && spellEffect.EffectType is not eEffect.Pulse && spellEffect.SpellHandler.Spell.SpellType is eSpellType.SpeedDecrease or eSpellType.StyleSpeedDecrease)
+                    else if (spellEffect is not ECSImmunityEffect && spellEffect.EffectType is not eEffect.Pulse && spell.IsSnare)
                     {
                         double factor = 2.0 - (spellEffect.Duration - spellEffect.GetRemainingTimeForClient()) / (spellEffect.Duration * 0.5);
 
@@ -457,7 +519,8 @@ namespace DOL.GS
                         else if (factor > 1)
                             factor = 1;
 
-                        spellEffect.Owner.BuffBonusMultCategory1.Set((int) eProperty.MaxSpeed, spellEffect.EffectType, 1.0 - spellEffect.SpellHandler.Spell.Value * factor * 0.01);
+                        factor *= spellEffect.Effectiveness; // Includes critical hit.
+                        spellEffect.Owner.BuffBonusMultCategory1.Set((int) eProperty.MaxSpeed, spellEffect, 1.0 - spellEffect.SpellHandler.Spell.Value * factor * 0.01);
                         spellEffect.Owner.OnMaxSpeedChange();
 
                         if (factor <= 0)
@@ -478,7 +541,12 @@ namespace DOL.GS
             AddEffectResult result = AddEffectInternal(effect);
 
             if (result is not AddEffectResult.Failed)
-                OnEffectAdded(effect);
+            {
+                bool shouldStart = OnEffectAdded(effect);
+
+                if (shouldStart)
+                    _effectsToStart.Enqueue(effect);
+            }
             else
                 OnEffectNotAdded(effect);
 
@@ -486,7 +554,7 @@ namespace DOL.GS
             {
                 try
                 {
-                    // Dead owners don't get effects
+                    // Dead owners don't get effects.
                     if (!Owner.IsAlive && !effect.AllowWhileDead) // [BT] Unknown
                         return AddEffectResult.Failed;
 
@@ -537,93 +605,49 @@ namespace DOL.GS
                                     || (existingSpell.IsConcentration && existingEffect == effect)
                                     || existingSpell.ID == newSpell.ID)
                                 {
-                                    if (newSpell.IsPoisonEffect && effect.EffectType is eEffect.DamageOverTime)
+                                    AddEffectResult result;
+
+                                    // Most of the time, we want to stop the current effect and let the new one be started normally but silently.
+                                    // Not calling `OnStopEffect` on the current effect and `OnStartEffect` on the new effect means some initialization may not be performed.
+                                    // To give some examples:
+                                    // * Effectiveness changes from resurrection illness expiring.
+                                    // * Champion debuffs being forced to spec debuffs in `OnStartEffect`.
+                                    // This doesn't work will pulsing charm spells, and it's probably safer to exclude every pulsing spell for now.
+                                    // This should also ignore effects currently disabled, or being reenabled.
+                                    // `IsDisabled` is set to false before this is called, so both need to be checked.
+                                    if (!existingEffect.IsDisabled && !effect.IsEnabling && !newSpell.IsPulsing)
                                     {
-                                        existingEffect.ExpireTick = effect.ExpireTick;
-                                        return AddEffectResult.RenewedActive;
+                                        // This is ugly, but we really want to stop the effect first and there isn't really any elegant way to do it.
+                                        // The call to stop updates the effect's internal state and should add it to the queue.
+                                        // Abort the process if anything doesn't work as expected.
+                                        if (!existingEffect.Stop(false, false) || !existingEffect.IsStopping)
+                                            return AddEffectResult.Failed;
+
+                                        existingEffect.IsSilent = true;
+                                        TickPendingEffect(existingEffect);
+                                        effect.IsSilent = true;
+                                        existingGameEffects.Add(effect);
+                                        result = AddEffectResult.Added;
                                     }
                                     else
                                     {
-                                        AddEffectResult result;
-
-                                        // Most of the time, we want to stop the current effect and let the new one be started normally but silently.
-                                        // Not calling `OnStopEffect` on the current effect and `OnStartEffect` on the new effect means some initialization may not be performed.
-                                        // To give some examples:
-                                        // * Effectiveness changes from resurrection illness expiring.
-                                        // * Champion debuffs being forced to spec debuffs in `OnStartEffect`.
-                                        // * Movement speed debuffs effectiveness decreasing over time.
-                                        // This doesn't work will pulsing charm spells, and it's probably safer to exclude every pulsing spell for now.
-                                        // This should also ignore effects currently disabled, or being reenabled.
-                                        // `IsDisabled` is set to false before this is called, so both need to be checked.
-                                        if ((!existingEffect.IsDisabled && !effect.IsEnabling && !newSpell.IsPulsing) ||
-                                            existingSpell.SpellType is eSpellType.SpeedDecrease or eSpellType.UnbreakableSpeedDecrease)
-                                        {
-                                            // This is ugly, but we really want to stop the effect first and there isn't really any elegant way to do it.
-                                            // The call to stop updates the effect's internal state and should add it to the queue.
-                                            // Abort the process if anything doesn't work as expected.
-                                            if (existingEffect.Stop())
-                                            {
-                                                if (_pendingEffects.TryDequeue(out ECSGameEffect pendingEffect))
-                                                {
-                                                    if (pendingEffect != existingEffect)
-                                                    {
-                                                        _pendingEffects.Enqueue(pendingEffect);
-                                                        // Log error.
-                                                        return AddEffectResult.Failed;
-                                                    }
-
-                                                    existingEffect.IsSilent = true;
-                                                    TickPendingEffect(pendingEffect);
-                                                }
-                                                else
-                                                {
-                                                    // log error
-                                                    return AddEffectResult.Failed;
-                                                }
-                                            }
-                                            else
-                                            {
-                                                // log error
-                                                return AddEffectResult.Failed;
-                                            }
-
-                                            effect.IsSilent = true;
-                                            existingGameEffects.Add(effect);
-                                            result = AddEffectResult.Added;
-                                        }
-                                        else
-                                        {
-                                            effect.PreviousPosition = GetEffects().IndexOf(existingEffect);
-                                            existingGameEffects[i] = effect;
-                                            result = existingEffect.IsActive ? AddEffectResult.RenewedActive : AddEffectResult.RenewedDisabled;
-                                        }
-
-                                        _effects.TryAdd(effect.EffectType, existingGameEffects);
-                                        _effectIdToEffect[effect.Icon] = effect;
-                                        return result;
+                                        effect.PreviousPosition = GetEffects().IndexOf(existingEffect);
+                                        existingGameEffects[i] = effect;
+                                        result = existingEffect.IsActive ? AddEffectResult.RenewedActive : AddEffectResult.RenewedDisabled;
                                     }
+
+                                    _effects.TryAdd(effect.EffectType, existingGameEffects);
+                                    _effectIdToEffect[effect.Icon] = effect;
+                                    return result;
                                 }
                             }
 
                             return AddEffectResult.Added;
                         }
-                        else if (effect.EffectType is eEffect.SavageBuff or eEffect.ArmorAbsorptionBuff)
-                        {
-                            // Player doesn't have this buff yet.
-                            if (!existingGameEffects.Where(e => e.SpellHandler.Spell.SpellType == effect.SpellHandler.Spell.SpellType).Any())
-                            {
-                                _effects.TryAdd(effect.EffectType, [effect]);
-                                _effectIdToEffect[effect.Icon] = effect;
-                                return AddEffectResult.Added;
-                            }
-                            else
-                                return AddEffectResult.Failed;
-                        }
                         else
                         {
                             AddEffectResult result = AddEffectResult.Failed;
-                            // foundIsOverwritableEffect is a bool for if we find an overwritable effect when looping over existing effects. Will be used to later to add effects that are not in same effect group.
-                            bool foundIsOverwritableEffect = false;
+                            bool foundConflictingEffect = false;
 
                             for (int i = 0; i < existingGameEffects.Count; i++)
                             {
@@ -631,10 +655,10 @@ namespace DOL.GS
                                 ISpellHandler existingSpellHandler = existingEffect.SpellHandler;
                                 Spell existingSpell = existingSpellHandler.Spell;
 
-                                // Check if existingEffect is overwritable by new effect.
-                                if (existingSpellHandler.IsOverwritable(effect) || effect.EffectType is eEffect.MovementSpeedDebuff)
+                                // Check if the existing effect is compatible with the new effect.
+                                if (existingSpellHandler.HasConflictingEffectWith(effect.SpellHandler) || effect.EffectType is eEffect.MovementSpeedDebuff)
                                 {
-                                    foundIsOverwritableEffect = true;
+                                    foundConflictingEffect = true;
 
                                     if (effect.EffectType is eEffect.Bladeturn)
                                     {
@@ -698,8 +722,8 @@ namespace DOL.GS
                                 }
                             }
 
-                            // No overwritable effects found that match new spell effect, so add it.
-                            if (!foundIsOverwritableEffect)
+                            // No incompatible effect found, so add the new one.
+                            if (!foundConflictingEffect)
                                 result = AddEffectResult.Added;
 
                             if (result is AddEffectResult.Failed)
@@ -769,7 +793,7 @@ namespace DOL.GS
                 }
             }
 
-            void OnEffectAdded(ECSGameEffect effect)
+            bool OnEffectAdded(ECSGameEffect effect)
             {
                 try
                 {
@@ -796,20 +820,23 @@ namespace DOL.GS
                         }
                         else if (spellEffect is not ECSImmunityEffect)
                             EffectService.SendSpellAnimation(spellEffect);
+
                         if (effect is StatDebuffECSEffect && spell.CastTime == 0)
                             StatDebuffECSEffect.TryDebuffInterrupt(spell, effect.OwnerPlayer, spellHandler?.Caster);
                     }
 
-                    effect.OnEffectAddedToEffectList(result);
+                    return effect.FinalizeAddedState(result);
                 }
                 catch (Exception e)
                 {
                     if (log.IsErrorEnabled)
                         log.Error($"Failed processing an effect added to {effect.Owner}'s effect list", e);
+
+                    return false;
                 }
             }
 
-            void OnEffectNotAdded(ECSGameEffect effect)
+            static void OnEffectNotAdded(ECSGameEffect effect)
             {
                 try
                 {
@@ -844,7 +871,12 @@ namespace DOL.GS
             RemoveEffectResult result = RemoveEffectInternal(effect);
 
             if (result is not RemoveEffectResult.Failed)
-                OnEffectRemoved(effect);
+            {
+                bool shouldBeStopped = OnEffectRemoved(effect);
+
+                if (shouldBeStopped)
+                    _effectsToStop.Enqueue(effect);
+            }
 
             RemoveEffectResult RemoveEffectInternal(ECSGameEffect effect)
             {
@@ -895,20 +927,20 @@ namespace DOL.GS
                 }
             }
 
-            void OnEffectRemoved(ECSGameEffect effect)
+            bool OnEffectRemoved(ECSGameEffect effect)
             {
                 try
                 {
                     RequestPlayerUpdate(EffectService.GetPlayerUpdateFromEffect(effect.EffectType));
-                    effect.TryApplyImmunity();
+                    return effect.FinalizeRemovedState(result);
                 }
                 catch (Exception e)
                 {
                     if (log.IsErrorEnabled)
                         log.Error($"Failed processing an effect removed from {effect.Owner}'s effect list", e);
-                }
 
-                effect.OnEffectRemovedFromEffectList(result);
+                    return false;
+                }
             }
         }
 

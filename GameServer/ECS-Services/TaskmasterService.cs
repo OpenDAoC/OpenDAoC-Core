@@ -25,6 +25,9 @@ namespace DOL.GS
         private static long _lastTick;
         private static readonly long _tickInterval = 30 * 1000; // 30 seconds for more responsive intel
     
+        private static long _lastStealthTick;
+        private static readonly long _stealthTickInterval = STEALTH_CHECK_INTERVAL_MS; // 3 seconds for stealth detection
+        
         private static long _allPrimariesActiveTimestamp;
         private const long RESPAWN_DELAY_MS = 30 * 1000;
         //private const long RESPAWN_DELAY_MS = 15 * 60 * 1000;
@@ -41,17 +44,40 @@ namespace DOL.GS
         private const int INTEL_RADIUS = 5000;
         private const long INTEL_FREQUENCY_MS = 60 * 1000; // 1 minute
 
+        // Stealth Detection
+        private static readonly Dictionary<string, long> _lastStealthWarningTimestamp = new Dictionary<string, long>();
+        private const int STEALTH_DETECTION_RADIUS = 500; // Players can see stealthed players within this radius
+        private const int STEALTH_WARNING_RADIUS = 1500; // Stealthed players get warnings within this radius
+        private const long STEALTH_WARNING_FREQUENCY_MS = 30 * 1000; // 30 seconds between warnings
+        private const long STEALTH_CHECK_INTERVAL_MS = 3 * 1000; // Check every 3 seconds for more responsive updates
+
         // Passive Rewards
         private static readonly List<string> _completedTaskPlayers = new List<string>();
 
         public static void Tick()
         {
-            if (_lastTick + _tickInterval > GameLoop.GameLoopTime) return;
+            long currentTime = GameLoop.GameLoopTime;
             
-            _lastTick = GameLoop.GameLoopTime;
-            CheckTaskmasterSpawnConditions();
-            if(IsTaskmasterActive)
-                ProvideAreaIntel();
+            // Main tick - every 30 seconds
+            if (_lastTick + _tickInterval <= currentTime)
+            {
+                _lastTick = currentTime;
+                CheckTaskmasterSpawnConditions();
+                if(IsTaskmasterActive)
+                {
+                    ProvideAreaIntel();
+                }
+            }
+            
+            // Stealth detection tick - every 3 seconds
+            if (_lastStealthTick + _stealthTickInterval <= currentTime)
+            {
+                _lastStealthTick = currentTime;
+                if(IsTaskmasterActive)
+                {
+                    HandleStealthDetection();
+                }
+            }
         }
 
         private static void ProvideAreaIntel()
@@ -74,10 +100,18 @@ namespace DOL.GS
 
                 if (_lastIntelTimestamp.TryGetValue(player.Name, out var lastIntel) && GameLoop.GameLoopTime - lastIntel < INTEL_FREQUENCY_MS) continue;
                 
+                // Filter out the current player from the enemy list and only include other players
+                var otherEnemiesNearTaskmaster = enemiesNearTaskmaster
+                    .Where(enemy => enemy != player) // Exclude the player themselves
+                    .ToList();
+
+                // Don't send intel if the player is the only one near the taskmaster
+                if (!otherEnemiesNearTaskmaster.Any()) continue;
+                
                 var sightedGroups = new HashSet<Group>();
                 var loneEnemies = new List<GamePlayer>();
 
-                foreach(var enemy in enemiesNearTaskmaster)
+                foreach(var enemy in otherEnemiesNearTaskmaster)
                 {
                     if (enemy.Realm == player.Realm) continue;
 
@@ -107,15 +141,73 @@ namespace DOL.GS
             }
         }
         
+        private static void HandleStealthDetection()
+        {
+            if (ActiveTaskmasterBt == null) return;
+
+            var allPlayersNearTaskmaster = ActiveTaskmasterBt.GetPlayersInRadius(STEALTH_WARNING_RADIUS);
+            if (!allPlayersNearTaskmaster.Any()) return;
+
+            var stealthedPlayers = allPlayersNearTaskmaster.Where(p => p.IsStealthed).ToList();
+            var nonStealthedPlayers = allPlayersNearTaskmaster.Where(p => !p.IsStealthed).ToList();
+
+            // Send warnings to stealthed players
+            foreach (var stealthedPlayer in stealthedPlayers)
+            {
+                var distanceToTaskmaster = stealthedPlayer.GetDistanceTo(ActiveTaskmasterBt);
+                
+                if (_lastStealthWarningTimestamp.TryGetValue(stealthedPlayer.Name, out var lastWarning) && 
+                    GameLoop.GameLoopTime - lastWarning < STEALTH_WARNING_FREQUENCY_MS) 
+                    continue;
+
+                if (distanceToTaskmaster <= STEALTH_DETECTION_RADIUS)
+                {
+                    // Player is in detection radius - they are visible
+                    stealthedPlayer.Out.SendMessage("The Taskmaster's presence reveals your stealth! You are visible to all nearby players.", 
+                        eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    _lastStealthWarningTimestamp[stealthedPlayer.Name] = GameLoop.GameLoopTime;
+                }
+                else if (distanceToTaskmaster <= STEALTH_WARNING_RADIUS)
+                {
+                    // Player is in warning radius - warn them
+                    stealthedPlayer.Out.SendMessage("You sense the Taskmaster's presence nearby. Your stealth will be compromised if you get closer.", 
+                        eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    _lastStealthWarningTimestamp[stealthedPlayer.Name] = GameLoop.GameLoopTime;
+                }
+            }
+        }
+        
+        /// <summary>
+        /// Check if a player is within the taskmaster's stealth detection radius
+        /// </summary>
+        /// <param name="player">The player to check</param>
+        /// <returns>True if the player is within the detection radius</returns>
+        public static bool IsPlayerInTaskmasterDetectionRadius(GamePlayer player)
+        {
+            if (!IsTaskmasterActive || ActiveTaskmasterBt == null) return false;
+            return player.GetDistanceTo(ActiveTaskmasterBt) <= STEALTH_DETECTION_RADIUS;
+        }
+        
+        /// <summary>
+        /// Check if a player is within the taskmaster's stealth warning radius
+        /// </summary>
+        /// <param name="player">The player to check</param>
+        /// <returns>True if the player is within the warning radius</returns>
+        public static bool IsPlayerInTaskmasterWarningRadius(GamePlayer player)
+        {
+            if (!IsTaskmasterActive || ActiveTaskmasterBt == null) return false;
+            return player.GetDistanceTo(ActiveTaskmasterBt) <= STEALTH_WARNING_RADIUS;
+        }
+        
         private static string GetGroupSizeDescription(TaskGroupSize size)
         {
             return size switch
             {
-                TaskGroupSize.Solo => "A lone enemy",
-                TaskGroupSize.Small => "A small group of enemies",
-                TaskGroupSize.Medium => "A medium sized group of enemies",
-                TaskGroupSize.Large => "A large group of enemies",
-                _ => "Enemies"
+                TaskGroupSize.Solo => "a lone figure",
+                TaskGroupSize.Small => "a small group",
+                TaskGroupSize.Medium => "a medium sized group",
+                TaskGroupSize.Large => "a large group",
+                _ => "figures"
             };
         }
 
@@ -235,6 +327,7 @@ namespace DOL.GS
             
             ActiveTaskmasterBt = taskmaster;
             IsTaskmasterActive = true;
+            _lastStealthTick = GameLoop.GameLoopTime; // Initialize stealth tick timing
             log.Info($"Taskmaster spawned for {realm} in region {regionId}.");
         }
 

@@ -1,22 +1,25 @@
 ﻿
-using System;
-using System.Collections;
-using System.Linq;
-using System.Collections.Generic;
+using Blackthorn.GS;
+using Discord;
+using DOL.AI;
+using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
+using DOL.GS.API;
 using DOL.GS.Effects;
+using DOL.GS.Friends;
 using DOL.GS.Housing;
 using DOL.GS.PacketHandler;
 using DOL.GS.Quests;
-using DOL.GS.Friends;
-using DOL.GS.API;
-using log4net;
 using DOL.Network;
-using System.Threading.Tasks;
+using log4net;
+using System;
+using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
-using DOL.AI.Brain;
+using System.Linq;
 using System.Numerics;
+using System.Threading.Tasks;
 
 namespace DOL.GS.Commands
 {
@@ -34,6 +37,7 @@ namespace DOL.GS.Commands
         {
             GamePlayer clientPlayer = client.Player;
             clientPlayer.Say($"args.Length {args.Length}");
+            
             if (args.Length >= 2 && (args[1] == "remove" || args[1] == "delete"))
             {
                 GamePlayer targetPlayer = client.Player.TargetObject as GamePlayer;
@@ -43,8 +47,15 @@ namespace DOL.GS.Commands
                 }
                 return;
             }
+            
+            if (args.Length >= 2 && args[1] == "bot")
+            {
+                BotFakePlayer.CreateBot(client.Player);
+                clientPlayer.Say("Created BotFakePlayer!");
+                return;
+            }
+            
             FakePlayer.Create(client.Player);
-
         }
     }
     public class FakeClient : GameClient
@@ -82,15 +93,26 @@ namespace DOL.GS.Commands
             { eCharacterClass.Armsman, eRealm.Albion },
             { eCharacterClass.Infiltrator, eRealm.Albion },
             { eCharacterClass.Wizard, eRealm.Albion },
+            { eCharacterClass.Cabalist, eRealm.Albion },
+            { eCharacterClass.Sorcerer, eRealm.Albion },
+            { eCharacterClass.Scout, eRealm.Albion },
 
             { eCharacterClass.Warrior, eRealm.Midgard },
             { eCharacterClass.Shadowblade, eRealm.Midgard },
             { eCharacterClass.Runemaster, eRealm.Midgard },
+            { eCharacterClass.Spiritmaster, eRealm.Midgard },
+            { eCharacterClass.Berserker, eRealm.Midgard },
+            { eCharacterClass.Hunter, eRealm.Midgard },
+            { eCharacterClass.Healer, eRealm.Midgard },
+            { eCharacterClass.Shaman, eRealm.Midgard },
 
 
             { eCharacterClass.Hero, eRealm.Hibernia },
             { eCharacterClass.Nightshade, eRealm.Hibernia },
             { eCharacterClass.Enchanter, eRealm.Hibernia },
+            { eCharacterClass.Druid, eRealm.Hibernia },
+            { eCharacterClass.Warden, eRealm.Hibernia },
+            { eCharacterClass.Ranger, eRealm.Hibernia },
 
         };
         public FakePlayer(GameClient client, DbCoreCharacter dbChar) : base(client, dbChar)
@@ -100,18 +122,78 @@ namespace DOL.GS.Commands
         public override void SaveIntoDatabase()
         { 
         }
+        public void OnRez()
+        {
+            foreach (var tuple in this.GetAllUsableListSpells(true))
+            {
+                foreach (var aa in tuple.Item2)
+                {
+                    if (aa is Spell spell)
+                    {
+                        if ((spell.Target == eSpellTarget.SELF || spell.Target == eSpellTarget.REALM) && spell.Duration > 300)
+                        {
+                            SpellQueue.Add(new Tuple<Spell, SpellLine>(spell, tuple.Item1));
+                        }
+                    }
+                }
+            }
+            foreach (var tuple in this.GetAllUsableSkills(true))
+            {
+                if (tuple.Item1 is Spell spell)
+                {
+                    if ((spell.Target == eSpellTarget.SELF || spell.Target == eSpellTarget.REALM) && spell.Duration > 300)
+                    {
+                        SpellQueue.Add(new Tuple<Spell, SpellLine>(spell, tuple.Item2 as SpellLine));
+                    }
+                }
+
+            }
+        }
+        public override bool AddToWorld()
+        {
+            if  (base.AddToWorld())
+            {
+                OnRez();
+                
+               // Console.WriteLine($"SpellQueue has {SpellQueue.Count} for {CharacterClass.Name} class at level {Level}");
+                return true;
+            }
+            return false;
+        }
 
         static Dictionary<eRealm, string> RANDOM_NAMES = new();
         public override void Die(GameObject killer)
         {
             this.TempProperties.SetProperty("DEAD_TIME", GameLoop.GameLoopTime);
             base.Die(killer);
+            this.UpdateFake();
         }
 
+        public List<Tuple<Spell, SpellLine>> SpellQueue = new List<Tuple<Spell, SpellLine>>();
+        public void UpdateFake()
+        {
+            this.Mana = this.MaxMana;
+            if (Health == 0)
+            {
+                StateFlags |= DOL.GS.PacketHandler.Client.v168.PlayerPositionUpdateHandler.StateFlags.DEAD;
+            }
+            else
+            {
+                StateFlags &= ~DOL.GS.PacketHandler.Client.v168.PlayerPositionUpdateHandler.StateFlags.DEAD;
+            }
 
+            if (SpellQueue.Count > 0)
+            {
+                var tuple = SpellQueue[0];
+                this.castingComponent.RequestStartCastSpell(tuple.Item1, tuple.Item2, null, this);
+                SpellQueue.RemoveAt(0);
+            }
+
+            OnPositionUpdateFromPacket();
+        }
+         
         public static void Create(GameLiving living)
         {
-            return;
             DbAccount account = GameServer.Database.FindObjectByKey<DbAccount>("geshi");
             Console.WriteLine(account.Name);
             // DbCoreCharacter character = GameServer.Database.FindObjectByKey<DbCoreCharacter>("bc551aef-5c8b-4cd1-8400-5d2a79724271");
@@ -119,19 +201,24 @@ namespace DOL.GS.Commands
             {
                 
             };
+            character.Name = living.Name;
             character.Xpos = living.X;
             character.Ypos = living.Y;
             character.Zpos = living.Z;
             character.Region = living.CurrentRegionID;
+           // character.Realm = 1;
             character.GuildID = "";
-            character.Name = living.Name;
+            //character.Name = living.Name;
             character.Level = living.Level;
 
             Console.WriteLine(character.Name);
             FakeClient fakeClient = new FakeClient();
+            SessionId sessionId = GameServer.Instance.GetNewSessionId();
+            fakeClient.Version = GameClient.eClientVersion.Version1127;
             fakeClient.ClientType = GameClient.eClientType.LabyrinthOfTheMinotaur;
             fakeClient.Account = account;
             fakeClient.Out = new DummyPacketLib();
+            fakeClient.OnConnect(sessionId);
 
             FakePlayer player = new FakePlayer(fakeClient, character);
             fakeClient.Player = player;
@@ -159,20 +246,22 @@ namespace DOL.GS.Commands
                 {
                     value = 200;
                 }
-                player.ItemBonus[(int)property] = value;
+                player.ItemBonus[property] = value;
             }
             player.Health = player.MaxHealth;
             player.Mana = player.MaxMana;
             player.Endurance = player.MaxEndurance;
-           
 
-            ClientService.OnClientConnect(fakeClient);
+            player.LoadFromDatabase(character);
+            //    ClientService.OnClientConnect(fakeClient);
 
+
+            var options = classXRealm.Where(A => A.Value == living.Realm).ToList();
+            options.Shuffle();
+            var clss = options.FirstOrDefault();
+            player.ChangeClass(clss.Key);
 
             ClientService.FakeClientsToAddToWorld.Add(fakeClient);
-
-            var clss = classXRealm.Where(A => A.Value == living.Realm).FirstOrDefault();
-            player.ChangeClass(clss.Key);
 
           
             /*
@@ -205,6 +294,16 @@ namespace DOL.GS.Commands
                 this.ChangeBaseStat(kvp.Key, (short)kvp.Value);
             }
             this.LoadClassSpecializations(false);
+            
+            // Set all specializations to max level
+            foreach (var spec in this.GetSpecList())
+            {
+                if (spec != null)
+                {
+                    spec.Level = Math.Max((byte)50, this.Level);
+                }
+            }
+            
             List<eInventorySlot> bodySlots = new List<eInventorySlot>();
             bodySlots.Add(eInventorySlot.ArmsArmor);
             bodySlots.Add(eInventorySlot.FeetArmor);
@@ -214,7 +313,7 @@ namespace DOL.GS.Commands
             bodySlots.Add(eInventorySlot.TorsoArmor);
 
             foreach (var item in this.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
-            {
+            {   
 
                 this.Inventory.RemoveItem(item);
             }
@@ -277,7 +376,23 @@ namespace DOL.GS.Commands
                 }
                 //player.Out.SendMessage("Generated: " + item.Name, eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
+            /*
+            List<eObjectType> weaponTypes = new List<eObjectType>();
+            switch (Realm)
+            {
+                case eRealm.Albion:
+                    weaponTypes = GeneratedUniqueItem.GetAlbionWeaponTypes(classs);
+                    break;
+                case eRealm.Midgard:
+                    weaponTypes = GeneratedUniqueItem.GetAlbionWeaponTypes(classs);
+                    break;
+                case eRealm.Hibernia:
+                    weaponTypes = GeneratedUniqueItem.GetAlbionWeaponTypes(classs);
+                    break;
+            }
+            */
 
+            List<eObjectType> weapons = LootGeneratorUniqueItem.GenerateWeaponsForClass(charclass, this);
             this.effectListComponent.CancelAll();
 
 
@@ -347,7 +462,7 @@ namespace DOL.GS.Commands
                             {
                                 value = 50;
                             }
-                            LinkedPlayer.ItemBonus[(int)property] = value;
+                            LinkedPlayer.ItemBonus[property] = value;
                         }
                         np.Guardian = this;
                         break;
@@ -357,7 +472,8 @@ namespace DOL.GS.Commands
             }
             if (LinkedPlayer != null)
             {
-                string msg = $"Do you want to make {LinkedPlayer.Name}'s [level 50]? or how about [level 10] or maybe change their [class]?\n\nStats:\n";
+                string msg = $"Do you want to make {LinkedPlayer.Name}'s [level 50]? or how about [level 10] or maybe change their [class]?\n\n";
+                msg += $"Or would you like {LinkedPlayer.Name} to [cast a spell] on you?\n\nStats:\n";
                 msg += $"Health: {LinkedPlayer.Health}/{LinkedPlayer.MaxHealth}\n";
                 msg += $"Strength: {LinkedPlayer.GetModified(eProperty.Strength)}\n";
                 msg += $"Constitution: {LinkedPlayer.GetModified(eProperty.Constitution)}\n";
@@ -452,18 +568,103 @@ namespace DOL.GS.Commands
                     } 
                     SayTo(player, str);
                     break;
-                default:
-                    var kvp = FakePlayer.classXRealm.FirstOrDefault(a => a.Key.ToString().ToLower() == text.ToLower());
-                    if (kvp.Key == null)
+                case "cast a spell":
+                    string spellStr = "Available spell types:\n\n";
+                    var spellLines = LinkedPlayer.GetAllUsableListSpells(true);
+                    foreach (var tuple in spellLines)
                     {
-                        this.Say($"woo ao");
-                        SayTo(player, "nooo");
+                        var spellLine = tuple.Item1;
+                        var abilities = tuple.Item2;
+                        
+                        bool hasSpells = false;
+                        foreach (var ability in abilities)
+                        {
+                            if (ability is Spell spell)
+                            {
+                                hasSpells = true;
+                                break;
+                            }
+                        }
+                        
+                        if (hasSpells)
+                        {
+                            spellStr += $"[{spellLine.Name}]\n";
+                        }
+                    }
+                    SayTo(player, spellStr);
+                    break;
+                default:
+                    // Check if it's a spell line name
+                    var allSpellLines = LinkedPlayer.GetAllUsableListSpells(true);
+                    var matchingSpellLine = allSpellLines.FirstOrDefault(tuple => tuple.Item1.Name.ToLower() == text.ToLower());
+                    if (matchingSpellLine?.Item1 != null)
+                    {
+                        string spellLineStr = $"Spells from {matchingSpellLine.Item1.Name}:\n\n";
+                        foreach (var ability in matchingSpellLine.Item2)
+                        {
+                            if (ability is Spell spell)
+                            {
+                                spellLineStr += $"[{spell.Name}] (Level {spell.Level})\n";
+                            }
+                        }
+                        SayTo(player, spellLineStr);
                         break;
                     }
-                    this.Say($"wooo");
-                    LinkedPlayer.ChangeClass(kvp.Key);
-                    break;
 
+                    // Check if it's a class name
+                    bool foundClass = false;
+                    foreach (eCharacterClass clazz in Enum.GetValues(typeof(eCharacterClass)))
+                    {
+                        if (clazz.ToString().ToLower() == text.ToLower())
+                        {
+                            foundClass = true;
+
+                            this.Say($"Changing {LinkedPlayer.Name}'s class to {clazz}!");
+                            LinkedPlayer.ChangeClass(clazz);
+                            break;
+                        }
+
+                    } 
+                    if (foundClass)
+                    {
+                        break;
+                    }
+                    
+                    // Check if it's a spell name
+                    Spell targetSpell = null;
+                    SpellLine targetSpellLine = null;
+                    
+                    foreach (var tuple in allSpellLines)
+                    {
+                        foreach (var ability in tuple.Item2)
+                        {
+                            if (ability is Spell spell && spell.Name.ToLower() == text.ToLower())
+                            {
+                                targetSpell = spell;
+                                targetSpellLine = tuple.Item1;
+                                break;
+                            }
+                        }
+                        if (targetSpell != null) break;
+                    }
+                    
+                    if (targetSpell != null)
+                    {
+                        this.Say($"{LinkedPlayer.Name} is casting {targetSpell.Name} on {player.Name}!");
+                        LinkedPlayer.TargetObject = player;
+                        LinkedPlayer.Mana = LinkedPlayer.MaxMana;
+                        //  guardian2.LinkedPlayer.castingComponent.RequestStartCastSpell(tuple.Item1, tuple.Item2, null, guardian2.LinkedPlayer);
+                        LinkedPlayer.castingComponent.RequestStartCastSpell(targetSpell, targetSpellLine, null, player);
+
+
+                      //  FakePlayerGuardianBrain brain = this.Brain as FakePlayerGuardianBrain;
+                      //  brain.SpellQueue.Add(new Tuple<Spell, SpellLine>(targetSpell, targetSpellLine));
+                    }
+                    else
+                    {
+                        SayTo(player, "I don't understand that command.");
+                    }
+                    break;
             }
             return true;
         }
@@ -504,7 +705,7 @@ namespace DOL.GS.Commands
         {
             foreach (GamePlayer player in this.Body.GetPlayersInRadius(500))
             { 
-                if (player is FakePlayer fake && this.Body is FakePlayerGuardian guardian && guardian.LinkedPlayer?.Name == player.Name && guardian.LinkedPlayer.Health < guardian.LinkedPlayer.MaxHealth)
+                if (player is FakePlayer fake && this.Body is FakePlayerGuardian guardian && guardian.LinkedPlayer?.Name == player.Name && guardian.LinkedPlayer?.Health < guardian.LinkedPlayer.MaxHealth)
                 { 
                     this.Body.TargetObject = fake;
 
@@ -549,6 +750,604 @@ namespace DOL.GS.Commands
                 }
                 return m_Heal;
             }
+        }
+    }
+
+    public class BotFakePlayer : FakePlayer
+    {
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private BotQuestManager questManager;
+
+        public BotFakePlayer(GameClient client, DbCoreCharacter dbChar) : base(client, dbChar)
+        {
+            questManager = new BotQuestManager(this);
+        }
+
+        public override bool AddToWorld()
+        {
+            if (base.AddToWorld())
+            {
+                // Start the quest automation timer
+                questManager.StartAutomation();
+                return true;
+            }
+            return false;
+        }
+
+        public override void Delete()
+        {
+            questManager?.StopAutomation();
+            base.Delete();
+        }
+
+        public static void CreateBot(GameLiving living)
+        {
+            DbAccount account = GameServer.Database.FindObjectByKey<DbAccount>("geshi");
+            if (account == null)
+            {
+                log.Error("Could not find account 'geshi' for BotFakePlayer");
+                return;
+            }
+
+            DbCoreCharacter character = new DbCoreCharacter()
+            {
+                Name = $"QuestBot {System.Guid.NewGuid().ToString().Substring(0, 3)}",
+                Xpos = living.X,
+                Ypos = living.Y,
+                Zpos = living.Z,
+                Region = living.CurrentRegionID,
+                Realm = 1,
+                GuildID = "",
+                Level = Math.Max(1, living.Level - 2) // Slightly lower level than the spawner
+            };
+
+            FakeClient fakeClient = new FakeClient();
+            SessionId sessionId = GameServer.Instance.GetNewSessionId();
+            fakeClient.ClientType = GameClient.eClientType.LabyrinthOfTheMinotaur;
+            fakeClient.Account = account;
+            fakeClient.Out = new DummyPacketLib();
+            fakeClient.Version = GameClient.eClientVersion.Version1127;
+            fakeClient.OnConnect(sessionId);
+
+            BotFakePlayer bot = new BotFakePlayer(fakeClient, character);
+            fakeClient.Player = bot;
+
+            // Set up basic stats
+            foreach (eProperty property in Enum.GetValues(typeof(eProperty)))
+            {
+                int value = 0;
+                if (property >= eProperty.Stat_First && property <= eProperty.Stat_Last)
+                {
+                    value = 200;
+                }
+                if (property >= eProperty.Resist_First && property <= eProperty.Resist_Last)
+                {
+                    value = 25;
+                }
+                if (property >= eProperty.Skill_First && property <= eProperty.Skill_Last)
+                {
+                    value = 25;
+                }
+                if (property == eProperty.MaxHealth)
+                {
+                    value = 100;
+                }
+                bot.ItemBonus[property] = value;
+            }
+
+            bot.Health = bot.MaxHealth;
+            bot.Mana = bot.MaxMana;
+            bot.Endurance = bot.MaxEndurance;
+
+            bot.LoadFromDatabase(character);
+            ClientService.FakeClientsToAddToWorld.Add(fakeClient);
+
+            // Set to a basic class
+            var clss = classXRealm.Where(A => A.Value == living.Realm).FirstOrDefault();
+            //bot.ChangeClass(clss.Key);
+            bot.ChangeClass(eCharacterClass.Hero);
+            bot.SwitchWeapon(eActiveWeaponSlot.Standard);
+
+            FakePlayerService.FakePlayers.Add(bot);
+            log.Info($"BotFakePlayer {bot.Name} created at {bot.X}, {bot.Y}, {bot.Z}");
+        }
+    }
+
+    public class BotQuestManager
+    {
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private const int AUTOMATION_INTERVAL = 3000; // 3 seconds
+        private const int QUEST_SEARCH_RADIUS = 10000; // 10k units
+
+        private BotFakePlayer Bot;
+        private System.Threading.Timer automationTimer;
+        private DateTime lastAction = DateTime.Now;
+        private BotState currentState = BotState.FindingQuest;
+        private GameNPC currentTarget = null;
+        private DQRewardQ currentQuest = null;
+
+        public BotQuestManager(BotFakePlayer bot)
+        {
+            Bot = bot;
+        }
+
+        public void StartAutomation()
+        {
+            if (automationTimer == null)
+            {
+                automationTimer = new System.Threading.Timer(AutomationTick, null, AUTOMATION_INTERVAL, AUTOMATION_INTERVAL);
+                log.Info($"Bot {Bot.Name} quest automation started");
+            }
+        }
+
+        public void StopAutomation()
+        {
+            if (automationTimer != null)
+            {
+                automationTimer.Dispose();
+                automationTimer = null;
+                log.Info($"Bot {Bot.Name} quest automation stopped");
+            }
+        }
+
+        private void AutomationTick(object state)
+        {
+            try
+            {
+                if (Bot == null || !Bot.IsAlive || Bot.ObjectState != GameObject.eObjectState.Active)
+                    return;
+
+                switch (currentState)
+                {
+                    case BotState.FindingQuest:
+                        HandleFindingQuest();
+                        break;
+                    case BotState.GettingQuest:
+                        HandleGettingQuest();
+                        break;
+                    case BotState.DoingQuest:
+                        HandleDoingQuest();
+                        break;
+                    case BotState.CompletingQuest:
+                        HandleCompletingQuest();
+                        break;
+                    case BotState.Idle:
+                        HandleIdle();
+                        break;
+                }
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Error in BotQuestManager.AutomationTick(): {ex.Message}");
+            }
+        }
+
+        private void HandleFindingQuest()
+        {
+            // Check if we already have a quest
+            if (Bot.QuestList.Count > 0)
+            {
+                currentQuest = Bot.QuestList.Keys.FirstOrDefault(q => q is DQRewardQ && q.Name != "For a better experience") as DQRewardQ;
+                if (currentQuest != null)
+                {
+                    currentState = BotState.DoingQuest;
+                    log.Info($"Bot {Bot.Name} has quest: {currentQuest.Name}");
+                    return;
+                }
+            }
+             
+            // Find available quests in the current region
+            var availableQuests = FindAvailableQuests();
+            log.Info("HandleFindingQuest");
+            if (availableQuests.Count > 0)
+            { 
+                var quest = availableQuests.FirstOrDefault();
+                if (quest != null)
+                {
+                    log.Info("HandleFindingQuest 1 not null");
+                    // Find quest giver
+                    var questGiver = FindQuestGiver(quest);
+                    if (questGiver != null)
+                    {
+                        log.Info("HandleFindingQuest 3");
+                        log.Info($"Bot {Bot.Name} found quest giver: {questGiver.Name}");
+                        TeleportToNPC(questGiver);
+                        currentTarget = questGiver;
+                        currentState = BotState.GettingQuest;
+                    }
+                }
+            }
+            else
+            {
+                // No quests available, wait and try again
+                currentState = BotState.Idle;
+                log.Info($"Bot {Bot.Name} found no available quests");
+            }
+        }
+
+        private void HandleGettingQuest()
+        {
+            if (currentTarget == null)
+            {
+                currentState = BotState.FindingQuest;
+                return;
+            }
+
+            try
+            {
+                // Check if we're close enough to the quest giver
+                if (Bot.IsWithinRadius(currentTarget, 200))
+                {
+                    // Try to interact with the NPC to get the quest
+                    InteractWithNPC(currentTarget);
+                    
+                    // If we have a quest to get, use the proper API
+                    var availableQuests = FindAvailableQuests();
+                    log.Info("HandleGettingQuest");
+                    if (availableQuests.Count > 0)
+                    {
+                        var questToGet = availableQuests.FirstOrDefault();
+                        if (questToGet != null && Bot is BTPlayer btPlayer)
+                        {
+                            btPlayer.GiveQuest(questToGet.ID, true); // true = silent
+                            log.Info($"Bot {Bot.Name} received quest: {questToGet.Name}");
+                        }
+                    }
+                    
+                    // Check if we got a quest
+                    if (Bot.QuestList.Count > 0)
+                    {
+                        currentQuest = Bot.QuestList.Keys.FirstOrDefault(q => q is DQRewardQ && q.Name != "For a better experience") as DQRewardQ;
+                        if (currentQuest != null)
+                        {
+                            currentState = BotState.DoingQuest;
+                            log.Info($"Bot {Bot.Name} now doing quest: {currentQuest.Name}");
+                        }
+                        else
+                        {
+                            currentState = BotState.Idle;
+                        }
+                    }
+                    else
+                    {
+                        // Failed to get quest, try again later
+                        currentState = BotState.Idle;
+                    }
+                }
+                else
+                {
+                    // Not close enough, teleport again
+                    TeleportToNPC(currentTarget);
+                }
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Error in HandleGettingQuest for bot {Bot.Name}: {ex.Message}");
+                currentState = BotState.Idle;
+            }
+        }
+
+        private void HandleDoingQuest()
+        {
+            if (currentQuest == null)
+            {
+                currentState = BotState.FindingQuest;
+                return;
+            }
+
+            // Check if quest is complete
+            if (IsQuestComplete())
+            {
+                currentState = BotState.CompletingQuest;
+                return;
+            } 
+
+            // Find mobs to kill for the quest
+            var questMobs = FindQuestMobs();
+            if (questMobs.Count > 0)
+            {
+                var target = questMobs.FirstOrDefault();
+                if (target != null && target.IsAlive)
+                {
+                    // Teleport to the mob and attack it
+                    Bot.Health = Bot.MaxHealth;
+                    // Bot.MoveTo(npc.CurrentRegionID, npc.X, npc.Y, npc.Z, npc.Heading);
+                    if (Bot.GetDistanceTo(target) > 100)
+                    {
+                        TeleportToNPC(target);
+                    }
+                    AttackMob(target);
+                    log.Info($"Bot {Bot.Name} attacking {target.Name} Progress: {currentQuest?.CurrentGoal?.Current}/{currentQuest?.CurrentGoal?.Target}");
+                }
+            }
+            else
+            {
+                // No mobs found, might need to wait for respawn
+                currentState = BotState.Idle;
+            }
+        }
+
+        private void HandleCompletingQuest()
+        {
+            if (currentQuest == null)
+            {
+                currentState = BotState.FindingQuest;
+                return;
+            }
+
+            // Find quest completion NPC
+            var questFinisher = FindQuestFinisher();
+            if (questFinisher != null)
+            {
+                TeleportToNPC(questFinisher);
+                
+                if (Bot.IsWithinRadius(questFinisher, 200))
+                {
+                    // Complete the quest
+                    CompleteQuest(questFinisher);
+                    currentQuest = null;
+                    currentState = BotState.FindingQuest;
+                    log.Info($"Bot {Bot.Name} completed quest");
+                }
+            }
+            else
+            {
+                // Can't find quest finisher, might be auto-complete
+                currentQuest.FinishQuest();
+                currentQuest = null;
+                currentState = BotState.FindingQuest;
+            }
+        }
+
+        private void HandleIdle()
+        {
+            // Wait a bit before trying to find quests again
+            if (DateTime.Now - lastAction > TimeSpan.FromSeconds(10))
+            {
+                currentState = BotState.FindingQuest;
+                lastAction = DateTime.Now;
+            }
+        }
+
+        private List<DQRewardQ> FindAvailableQuests()
+        {
+            var availableQuests = new List<DQRewardQ>();
+            
+            try
+            {
+                // Use GameObject.DataQuestCache to get all available quests
+                var allQuests = GameObject.DataQuestCache;
+                if (allQuests == null || allQuests.Count == 0)
+                {
+                    log.Info($"Bot {Bot.Name} - No quests in DataQuestCache");
+                    return availableQuests;
+                }
+
+                // Filter quests that the bot can accept
+                foreach (var quest in allQuests)
+                {
+                    if (quest != null && quest.Givers.Count > 0 && quest.Name != "For a better experience" && quest.CheckQuestQualification(Bot) && quest.Givers[0].CurrentRegionID == Bot.CurrentRegionID && quest.Goals.Count > 0)
+                    {
+                        // Additional checks for bot-specific criteria
+                        
+                        availableQuests.Add(quest);
+                        log.Info($"Bot {Bot.Name} found available quest: {quest.Name} (Level {quest.Level})");
+                        
+                    }
+                }
+
+                log.Info($"Bot {Bot.Name} found {availableQuests.Count} availa fble quests out of {allQuests.Count} total");
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Error in FindAvailableQuests for bot {Bot.Name}: {ex.Message}");
+            }
+            availableQuests.Shuffle();
+            return availableQuests;
+        }
+
+        private GameNPC FindQuestGiver(DQRewardQ quest)
+        {
+            try
+            {
+                // Use the quest's Givers property to find NPCs that can give this quest
+                if (quest.Givers != null && quest.Givers.Count > 0)
+                {
+                    log.Info($"josh?");
+                    foreach (var giver in quest.Givers)
+                    {
+                        if (giver is GameNPC npc && npc.IsAlive && npc.CurrentRegionID == Bot.CurrentRegionID)
+                        {
+                            log.Info($"Bot {Bot.Name} found quest giver: {npc.Name} for quest: {quest.Name}");
+                            return npc;
+                        } else if (giver is GameNPC npc2)
+                        {
+                            log.Info($"no.. {npc2.Name}");
+                        }
+                    }
+                }
+
+                log.Info($"josh nah?");
+                // Fallback: look for NPCs in the current region that might give this quest
+                var npcs = WorldMgr.GetNPCsFromRegion(Bot.CurrentRegionID);
+                var potentialGiver = npcs.FirstOrDefault(npc => npc != null && npc.IsAlive && 
+                                                               npc.Realm == Bot.Realm && 
+                                                               npc.RewardQuestList.Contains(quest));
+                
+                if (potentialGiver != null)
+                {
+                    log.Info($"Bot {Bot.Name} found fallback quest giver: {potentialGiver.Name} for quest: {quest.Name}");
+                }
+                
+                return potentialGiver;
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Error finding quest giver for bot {Bot.Name}, quest {quest.Name}: {ex.Message}");
+                return null;
+            }
+        }
+
+        private GameNPC FindQuestFinisher()
+        {
+            try
+            {
+                if (currentQuest == null)
+                    return null;
+
+                // Use the quest's FinisherInternalIDs to find NPCs that can finish this quest
+                if (currentQuest.FinisherInternalIDs != null && currentQuest.FinisherInternalIDs.Count > 0)
+                {
+                    var npcs = WorldMgr.GetNPCsFromRegion(Bot.CurrentRegionID);
+                    foreach (var npc in npcs)
+                    {
+                        if (npc != null && npc.IsAlive && 
+                            currentQuest.FinisherInternalIDs.Contains(npc.InternalID))
+                        {
+                            log.Info($"Bot {Bot.Name} found quest finisher: {npc.Name} for quest: {currentQuest.Name}");
+                            return npc;
+                        }
+                    }
+                }
+
+                // Fallback: look for quest giver if no specific finisher is defined
+                var questGiver = FindQuestGiver(currentQuest);
+                if (questGiver != null)
+                {
+                    log.Info($"Bot {Bot.Name} using quest giver as finisher: {questGiver.Name} for quest: {currentQuest.Name}");
+                    return questGiver;
+                }
+
+                // Last resort: find any NPC in the same realm
+                var npcsInRegion = WorldMgr.GetNPCsFromRegion(Bot.CurrentRegionID);
+                var fallbackFinisher = npcsInRegion.FirstOrDefault(npc => npc != null && npc.IsAlive && npc.Realm == Bot.Realm);
+                
+                if (fallbackFinisher != null)
+                {
+                    log.Info($"Bot {Bot.Name} using fallback finisher: {fallbackFinisher.Name} for quest: {currentQuest.Name}");
+                }
+                
+                return fallbackFinisher;
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Error finding quest finisher for bot {Bot.Name}, quest {currentQuest?.Name}: {ex.Message}");
+                return null;
+            }
+        }
+
+        private List<GameNPC> FindQuestMobs()
+        {
+            if (currentQuest.CurrentGoal != null)
+            {
+                log.Info($"Goal not null, lets go {currentQuest.CurrentGoal.MapMarkers.Count} markers");
+                if (currentQuest.CurrentGoal.MapMarkers.Count == 0)
+                {
+                    currentQuest.LoadTriggers();
+                    foreach (var goal in currentQuest.Goals)
+                    {
+                        Console.WriteLine($"Goal has {goal.MapMarkers.Count} markers");
+                    }
+                }
+                foreach (var marker in currentQuest.CurrentGoal.MapMarkers)
+                {
+                    var npc = WorldMgr.GetNPCByInternalID(marker.objectId);
+                    if (npc != null)
+                    {
+                        return new List<GameNPC>() { npc };
+                    }
+                }
+            } else
+            {
+                log.Error($"CurrentQuest.currentgoal is null!");
+            }
+            var questMobs = new List<GameNPC>();
+            return questMobs;
+        }
+
+        private bool IsQuestComplete()
+        {
+            if (currentQuest == null)
+                return false;
+                
+            try
+            {
+                // Use the quest's CheckGoalsCompleted method
+                bool isComplete = currentQuest.CheckGoalsCompleted();
+                
+                if (isComplete)
+                {
+                    log.Info($"Bot {Bot.Name} quest {currentQuest.Name} is complete!");
+                }
+                
+                return isComplete;
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Error checking quest completion for bot {Bot.Name}, quest {currentQuest.Name}: {ex.Message}");
+                return false;
+            }
+        }
+
+        private void TeleportToNPC(GameNPC npc)
+        {
+            if (npc != null)
+            {
+                Bot.MoveTo(npc.CurrentRegionID, npc.X, npc.Y, npc.Z, npc.Heading);
+                log.Info($"Bot {Bot.Name} teleported to {npc.Name} at {npc.X}, {npc.Y}, {npc.Z}");
+            }
+        }
+
+        private void AttackMob(GameNPC mob)
+        {
+            if (mob != null && mob.IsAlive)
+            {
+                Bot.Heading = Bot.GetHeading(new Point2D(mob.X, mob.Y));
+                Bot.TargetObject = mob;
+                Bot.attackComponent.RequestStartAttack(mob);
+            }
+        }
+
+        private void InteractWithNPC(GameNPC npc)
+        {
+            if (npc != null)
+            {
+                Bot.TargetObject = npc;
+                npc.Interact(Bot);
+            }
+        }
+
+        private void CompleteQuest(GameNPC npc)
+        {
+            if (npc != null && currentQuest != null)
+            {
+                try
+                {
+                    // Interact with the NPC first
+                    InteractWithNPC(npc);
+                    
+                    // Complete the quest using the proper API
+                    currentQuest.FinishQuest();
+                    
+                    log.Info($"Bot {Bot.Name} completed quest: {currentQuest.Name}");
+                    
+                    // Clear the current quest reference
+                    currentQuest = null;
+                }
+                catch (Exception ex)
+                {
+                    log.Error($"Error completing quest for bot {Bot.Name}: {ex.Message}");
+                }
+            }
+        }
+
+        private enum BotState
+        {
+            FindingQuest,
+            GettingQuest,
+            DoingQuest,
+            CompletingQuest,
+            Idle
         }
     }
 }

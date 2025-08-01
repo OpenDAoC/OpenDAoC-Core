@@ -909,112 +909,115 @@ namespace DOL.GS.ServerProperties
 		/// <summary>
 		/// Doppelganger realm point value
 		/// </summary>
-		[ServerProperty("npc", "doppelganger_realm_points", "Realm point value of doppelgangers. ", 400)]
+		[ServerProperty("npc", "doppelganger_realm_points", "Realm point value of doppelgangers.", 400)]
 		public static int DOPPELGANGER_REALM_POINTS;
 
 		/// <summary>
 		/// Doppelganger bounty point value
 		/// </summary>
-		[ServerProperty("npc", "doppelganger_bounty_points", "Bounty point value of doppelgangers. ", 250)]
+		[ServerProperty("npc", "doppelganger_bounty_points", "Bounty point value of doppelgangers.", 250)]
 		public static int DOPPELGANGER_BOUNTY_POINTS;
+
+		[ServerProperty("npc", "force_mob_autoset_stats", "Should standard NPCs have their stat automatically set using server properties (discarding database values).", true)]
+		public static bool FORCE_MOB_AUTOSET_STATS;
 
 		/// <summary>
 		/// Base Value to use when auto-setting STR stat.
 		/// </summary>
-		[ServerProperty("npc", "mob_autoset_str_base", "Base Value to use when auto-setting STR stat. ", (short)30)]
+		[ServerProperty("npc", "mob_autoset_str_base", "Base Value to use when auto-setting STR stat.", (short)30)]
 		public static short MOB_AUTOSET_STR_BASE;
 
 		/// <summary>
 		/// Multiplier to use when auto-setting STR stat.
 		/// </summary>
-		[ServerProperty("npc", "mob_autoset_str_multiplier", "Multiplier to use when auto-setting STR stat. Multiplied by 10 when applied. ", 1.0)]
+		[ServerProperty("npc", "mob_autoset_str_multiplier", "Multiplier to use when auto-setting STR stat. Multiplied by 10 when applied.", 1.0)]
 		public static double MOB_AUTOSET_STR_MULTIPLIER;
 
 		/// <summary>
 		/// Base Value to use when auto-setting CON stat.
 		/// </summary>
-		[ServerProperty("npc", "mob_autoset_con_base", "Base Value to use when auto-setting CON stat. ", (short)30)]
+		[ServerProperty("npc", "mob_autoset_con_base", "Base Value to use when auto-setting CON stat.", (short)30)]
 		public static short MOB_AUTOSET_CON_BASE;
 
 		/// <summary>
 		/// Multiplier to use when auto-setting CON stat.
 		/// </summary>
-		[ServerProperty("npc", "mob_autoset_con_multiplier", "Multiplier to use when auto-setting CON stat. ", 1.0)]
+		[ServerProperty("npc", "mob_autoset_con_multiplier", "Multiplier to use when auto-setting CON stat.", 1.0)]
 		public static double MOB_AUTOSET_CON_MULTIPLIER;
-
-		/// <summary>
-		/// Base Value to use when auto-setting QUI stat.
-		/// </summary>
-		[ServerProperty("npc", "mob_autoset_qui_base", "Base Value to use when auto-setting qui stat. ", (short)30)]
-		public static short MOB_AUTOSET_QUI_BASE;
-
-		/// <summary>
-		/// Multiplier to use when auto-setting QUI stat.
-		/// </summary>
-		[ServerProperty("npc", "mob_autoset_qui_multiplier", "Multiplier to use when auto-setting QUI stat. ", 1.0)]
-		public static double MOB_AUTOSET_QUI_MULTIPLIER;
 
 		/// <summary>
 		/// Base Value to use when auto-setting DEX stat.
 		/// </summary>
-		[ServerProperty("npc", "mob_autoset_dex_base", "Base Value to use when auto-setting DEX stat. ", (short)30)]
+		[ServerProperty("npc", "mob_autoset_dex_base", "Base Value to use when auto-setting DEX stat.", (short)30)]
 		public static short MOB_AUTOSET_DEX_BASE;
 
 		/// <summary>
 		/// Multiplier to use when auto-setting DEX stat.
 		/// </summary>
-		[ServerProperty("npc", "mob_autoset_dex_multiplier", "Multiplier to use when auto-setting DEX stat. ", 1.0)]
+		[ServerProperty("npc", "mob_autoset_dex_multiplier", "Multiplier to use when auto-setting DEX stat.", 1.0)]
 		public static double MOB_AUTOSET_DEX_MULTIPLIER;
+
+		/// <summary>
+		/// Base Value to use when auto-setting QUI stat.
+		/// </summary>
+		[ServerProperty("npc", "mob_autoset_qui_base", "Base Value to use when auto-setting qui stat.", (short)30)]
+		public static short MOB_AUTOSET_QUI_BASE;
+
+		/// <summary>
+		/// Multiplier to use when auto-setting QUI stat.
+		/// </summary>
+		[ServerProperty("npc", "mob_autoset_qui_multiplier", "Multiplier to use when auto-setting QUI stat.", 1.0)]
+		public static double MOB_AUTOSET_QUI_MULTIPLIER;
 
 		/// <summary>
 		/// Base Value to use when auto-setting INT stat.
 		/// </summary>
-		[ServerProperty("npc", "mob_autoset_int_base", "Base Value to use when auto-setting INT stat. ", (short)30)]
+		[ServerProperty("npc", "mob_autoset_int_base", "Base Value to use when auto-setting INT stat.", (short)30)]
 		public static short MOB_AUTOSET_INT_BASE;
 
 		/// <summary>
 		/// Multiplier to use when auto-setting INT stat.
 		/// </summary>
-		[ServerProperty("npc", "mob_autoset_int_multiplier", "Multiplier to use when auto-setting INT stat. ", 1.0)]
+		[ServerProperty("npc", "mob_autoset_int_multiplier", "Multiplier to use when auto-setting INT stat.", 1.0)]
 		public static double MOB_AUTOSET_INT_MULTIPLIER;
 
 		/// <summary>
 		/// Base Value to use when auto-setting pet STR stat.
 		/// </summary>
-		[ServerProperty("npc", "pet_autoset_str_base", "Base Value to use when auto-setting Pet STR stat. ", (short)30)]
+		[ServerProperty("npc", "pet_autoset_str_base", "Base Value to use when auto-setting Pet STR stat.", (short)30)]
 		public static short PET_AUTOSET_STR_BASE;
 
 		/// <summary>
 		/// Multiplier to use when auto-setting pet STR stat.
 		/// </summary> 
-		[ServerProperty("npc", "pet_autoset_str_multiplier", "Multiplier to use when auto-setting Pet STR stat. Multiplied by 10 when applied. ", 1.0)]
+		[ServerProperty("npc", "pet_autoset_str_multiplier", "Multiplier to use when auto-setting Pet STR stat. Multiplied by 10 when applied.", 1.0)]
 		public static double PET_AUTOSET_STR_MULTIPLIER;
 		
 		/// Base Value to use when auto-setting pet CON stat.
 		/// </summary>
-		[ServerProperty("npc", "pet_autoset_con_base", "Base Value to use when auto-setting Pet CON stat. ", (short)30)]
+		[ServerProperty("npc", "pet_autoset_con_base", "Base Value to use when auto-setting Pet CON stat.", (short)30)]
 		public static short PET_AUTOSET_CON_BASE;
 
 		/// <summary>
 		/// Multiplier to use when auto-setting pet CON stat.
 		/// </summary>
-		[ServerProperty("npc", "pet_autoset_con_multiplier", "Multiplier to use when auto-setting Pet CON stat. ", 1.0)]
+		[ServerProperty("npc", "pet_autoset_con_multiplier", "Multiplier to use when auto-setting Pet CON stat.", 1.0)]
 		public static double PET_AUTOSET_CON_MULTIPLIER;
 
 		/// Base Value to use when auto-setting Pet DEX stat.
 		/// </summary>
-		[ServerProperty("npc", "pet_autoset_dex_base", "Base Value to use when auto-setting Pet DEX stat. ", (short)30)]
+		[ServerProperty("npc", "pet_autoset_dex_base", "Base Value to use when auto-setting Pet DEX stat.", (short)30)]
 		public static short PET_AUTOSET_DEX_BASE;
 
 		/// <summary>
 		/// Multiplier to use when auto-setting pet DEX stat.
 		/// </summary>
-		[ServerProperty("npc", "pet_autoset_dex_multiplier", "Multiplier to use when auto-setting Pet DEX stat. ", 1.0)]
+		[ServerProperty("npc", "pet_autoset_dex_multiplier", "Multiplier to use when auto-setting Pet DEX stat.", 1.0)]
 		public static double PET_AUTOSET_DEX_MULTIPLIER;
 
 		/// Base Value to use when auto-setting Pet QUI stat.
 		/// </summary>
-		[ServerProperty("npc", "pet_autoset_qui_base", "Base Value to use when auto-setting Pet QUI stat. ", (short)30)]
+		[ServerProperty("npc", "pet_autoset_qui_base", "Base Value to use when auto-setting Pet QUI stat.", (short)30)]
 		public static short PET_AUTOSET_QUI_BASE;
 
 		/// <summary>
@@ -1027,14 +1030,14 @@ namespace DOL.GS.ServerProperties
 		/// Multiplier to use when auto-setting pet INT stat.
 		/// INT is the stat used for spell damage for mobs/pets
 		/// </summary>
-		[ServerProperty("npc", "pet_autoset_int_base", "Multiplier to use when auto-setting Pet INT stat. ", (short)30)]
+		[ServerProperty("npc", "pet_autoset_int_base", "Multiplier to use when auto-setting Pet INT stat.", (short)30)]
 		public static short PET_AUTOSET_INT_BASE;
 
 		/// <summary>
 		/// Multiplier to use when auto-setting pet INT stat.
 		/// INT is the stat used for spell damage for mobs/pets
 		/// </summary>
-		[ServerProperty("npc", "pet_autoset_int_multiplier", "Multiplier to use when auto-setting Pet INT stat. ", 1.0)]
+		[ServerProperty("npc", "pet_autoset_int_multiplier", "Multiplier to use when auto-setting Pet INT stat.", 1.0)]
 		public static double PET_AUTOSET_INT_MULTIPLIER;
 
 		// Necro pet stat properties
@@ -1291,13 +1294,13 @@ namespace DOL.GS.ServerProperties
 		/// <summary>
 		/// PvP Immunity Timer - Killed by Mobs
 		/// </summary>
-		[ServerProperty("pvp", "Timer_Killed_By_Mob", "Immunity Timer When player killed in PvP, in seconds", 30)]
+		[ServerProperty("pvp", "Timer_Killed_By_Mob", "Immunity Timer When player killed in PvP, in seconds", 10)]
 		public static int TIMER_KILLED_BY_MOB;
 
 		/// <summary>
 		/// PvP Immunity Timer - Killed by Player
 		/// </summary>
-		[ServerProperty("pvp", "Timer_Killed_By_Player", "Immunity Timer When player killed in PvP, in seconds", 120)]
+		[ServerProperty("pvp", "Timer_Killed_By_Player", "Immunity Timer When player killed in PvP, in seconds", 10)]
 		public static int TIMER_KILLED_BY_PLAYER;
 
 		/// <summary>
@@ -1315,7 +1318,7 @@ namespace DOL.GS.ServerProperties
 		/// <summary>
 		/// PvP Immunity Timer - Teleport
 		/// </summary>
-		[ServerProperty("pvp", "Timer_PvP_Teleport", "Immunity Timer when player teleports within the same region, in seconds", 30)]
+		[ServerProperty("pvp", "Timer_PvP_Teleport", "Immunity Timer when player teleports within the same region, in seconds", 10)]
 		public static int TIMER_PVP_TELEPORT;
 
 		/// <summary>
@@ -2453,7 +2456,7 @@ namespace DOL.GS.ServerProperties
 		/// <summary>
 		/// Account IP bombing prevention
 		/// </summary>
-		[ServerProperty("account", "time_between_account_creation_sameip", "The time in minutes between accounts creation from the same ip after 2 creations.", 15)]
+		[ServerProperty("account", "time_between_account_creation_sameip", "The time in minutes between accounts creation from the same ip.", 15)]
 		public static int TIME_BETWEEN_ACCOUNT_CREATION_SAMEIP;
 
 		/// <summary>
@@ -2587,10 +2590,7 @@ namespace DOL.GS.ServerProperties
 		
 		[ServerProperty("atlas", "of_teleport_interval", "The seconds between OF porting ceremonies", 120)]
 		public static int OF_REPORT_INTERVAL;
-		
-		[ServerProperty("atlas", "epics_dmg_multiplier", "Use this to scale up/down the damage of epic mobs", 1)]
-        public static int EPICS_DMG_MULTIPLIER;
-        
+
         [ServerProperty("atlas", "patch_notes_url", "The URL of the remote patch notes .txt to display with /sn", "")]
         public static string PATCH_NOTES_URL;
         
@@ -2607,11 +2607,17 @@ namespace DOL.GS.ServerProperties
         public static int IMMUNITY_TIMER_ADAPTIVE_LENGTH;
 
         #endregion
-		 
+
+        [ServerProperty("blackthorn", "redis_url", "Redis url?", "")]
+        public static string REDIS_URL;
+
         [ServerProperty("blackthorn", "enable_dynamic_quest_gen", "Enable dynamic quest generator?", false)]
         public static bool ENABLE_DYNAMIC_QUEST_GEN;
-		
-		[ServerProperty("blackthorn", "discord_blackthorn_errors_webhook", "errors webook hurl", "")]
+
+        [ServerProperty("blackthorn", "openai_api_key", "openai api key", "")]
+        public static string OPENAI_API_KEY;
+
+        [ServerProperty("blackthorn", "discord_blackthorn_errors_webhook", "errors webook hurl", "")]
         public static string DISCORD_BLACKTHORN_ERRORS_WEBHOOK;
 
         [ServerProperty("blackthorn", "frontier_participation_rp_reward", "How many RPs per tick for Frontier participation", 300)]
@@ -2647,7 +2653,7 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "autogroup_messaging_cooldown", "How long (in seconds) between messages to players waiting for an automatic group", 10)]
         public static int AUTOGROUP_MESSAGING_COOLDOWN;
 
-        [ServerProperty("blackthorn", "player_xp_value_multiplier", "Value multiplied against base experience value for player kills", 5.0)]
+        [ServerProperty("blackthorn", "player_xp_value_multiplier", "Value multiplied against base experience value for player kills", 5)]
         public static int PLAYER_XP_VALUE_MULTIPLIER;
         
         [ServerProperty("blackthorn", "frontier_dynamic_zone_XPmodifier", "XP modifier applied the active Frontier zones (multiplies the existing zone bonus)", 2.0)]
@@ -2705,7 +2711,39 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "discord_bot_token", "Discord bot token for API access", "")]
         public static string DISCORD_BOT_TOKEN;
 
-		// Server property for Discord webhook verification token
+        // Server property for Blackthorn Charplaner Link
+        [ServerProperty("blackthorn", "blackthorn_charplaner_link", "Blackthorn Charplaner Link for Discord Command", "https://blackthorn-daoc.com/class")]
+        public static string BLACKTHORN_CHARPLANER_LINK;
+
+        // Server property for Blackthorn Wiki Link
+        [ServerProperty("blackthorn", "blackthorn_wiki_link", "Blackthorn Wiki Link for Discord Command", "https://blackthorn-daoc.com/wiki")]
+        public static string BLACKTHORN_WIKI_LINK;
+
+        // Server property for Blackthorn Homepage Link
+        [ServerProperty("blackthorn", "blackthorn_homepage_link", "Blackthorn Homepage Link for Discord Command", "https://blackthorn-daoc.com")]
+        public static string BLACKTHORN_HOMEPAGE_LINK;
+
+        // Server property for Blackthorn How to Connect Link
+        [ServerProperty("blackthorn", "blackthorn_connect_link", "Blackthorn How to Connect Link for Discord Command", "https://bt.camelot.sk/install.html")]
+        public static string BLACKTHORN_CONNECT_LINK;
+
+        // Server property for Blackthorn Mega Download Link
+        [ServerProperty("blackthorn", "blackthorn_megadownload_link", "Mega Download Link of Game Installation for Discord Command", "https://mega.nz/file/0asAVKqB#v71ocxOcvdtfMMh3On0iR_xWrb0NlyeBkkl6rPZCLvs")]
+        public static string BLACKTHORN_MEGADOWNLOAD_LINK;
+
+        // Server property for Blackthorn Mediafire Download Link
+        [ServerProperty("blackthorn", "blackthorn_mediadownload_link", "Mediafire Download Link of Game Installation for Discord Command", "https://www.mediafire.com/file/a2pghpjc17az1pf/btdaoc.zip/file")]
+        public static string BLACKTHORN_MEDIADOWNLOAD_LINK;
+
+        // Server property for Blackthorn Launcher Download Link
+        [ServerProperty("blackthorn", "blackthorn_launcherdownload_link", "Blackthorn Launcher Download Link of Game Installation for Discord Command", "https://blackthorn-daoc.com/launcher")]
+        public static string BLACKTHORN_LAUNCHERDOWNLOAD_LINK;
+
+        // Server property for Blackthorn Net 8.0 Download Link for Launcher
+        [ServerProperty("blackthorn", "blackthorn_net8.0_link", "Net 8.0 Desktop Runtime Download Link for Launcher Installation for Discord Command", "https://dotnet.microsoft.com/en-us/download/dotnet/thank-you/runtime-desktop-8.0.16-windows-x64-installer")]
+        public static string BLACKTHORN_NET8_DOWNLOAD_LINK;
+
+        // Server property for Discord webhook verification token
         [ServerProperty("blackthorn", "discord_webhook_verification_token", "Discord webhook verification token", "")]
         public static string DISCORD_WEBHOOK_VERIFICATION_TOKEN;
 

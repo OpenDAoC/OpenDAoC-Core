@@ -7,7 +7,7 @@ namespace DOL.GS
     {
         private CombatCheckTimer _combatCheckTimer;
 
-        public DamageShieldECSEffect(ECSGameEffectInitParams initParams) : base(initParams) { }
+        public DamageShieldECSEffect(in ECSGameEffectInitParams initParams) : base(initParams) { }
 
         public override void OnStartEffect()
         {
@@ -84,7 +84,7 @@ namespace DOL.GS
                     return Interval;
                 }
 
-                (_pulseEffect.SpellHandler as SpellHandler).CancelFocusSpells(false);
+                (_pulseEffect.SpellHandler as SpellHandler).CancelFocusSpells();
                 return 0;
             }
         }

@@ -162,7 +162,7 @@ namespace DOL.GS.Commands
                        // playerLevel = GamePlayer.GetLevelForExp(totalExp);
                         if (expToGive > 0)
                         {
-                            player.GainExperience(new(expToGive, 0, 0, 0, 0, 0, false, false, eXPSource.Crafting));
+                            player.GainExperience(new(null, expToGive, 0, 0, 0, 0, 0, false, false, eXPSource.Crafting));
                             for (int i = 1; i <= 3; i++)
                             {
                                 //player.GainExperience(eXPSource.Other, 0, 0, 0, 0, 0, false);//levelup

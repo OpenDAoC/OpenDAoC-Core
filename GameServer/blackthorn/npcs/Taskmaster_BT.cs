@@ -10,8 +10,8 @@ namespace DOL.GS
         {
             // Set some basic properties to ensure proper functioning
             this.Level = 50;
-            this.Model = 2351; // A reasonable default model (guard-like NPC)
-            this.Size = 250;
+            this.Model = 98; // A reasonable default model (guard-like NPC)
+            this.Size = 75;
             this.MaxSpeedBase = 0;
             this.RespawnInterval = -1; // No auto-respawn, managed by service
             this.Flags = GameNPC.eFlags.PEACE; // Cannot be attacked
@@ -47,7 +47,7 @@ namespace DOL.GS
                 else
                 {
                     // Player has no task, offer one or BP cash-in
-                    SayTo(btPlayer, "Greetings, warrior. Our realm needs your aid.");
+                    SayTo(btPlayer, "Greetings, warrior. Your realm needs your aid.");
                     SayTo(btPlayer, "You may [Accept Task] or [Cash In Bounty Points].");
                 }
                 return true;

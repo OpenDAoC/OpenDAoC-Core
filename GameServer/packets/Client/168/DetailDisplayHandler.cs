@@ -1,14 +1,16 @@
+using DOL.Database;
+using DOL.GS.API;
+using DOL.GS.Quests;
+using DOL.GS.RealmAbilities;
+using DOL.GS.SalvageCalc;
+using DOL.GS.Spells;
+using DOL.GS.Styles;
+using DOL.Language;
 using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
-using DOL.Database;
-using DOL.GS.Quests;
-using DOL.GS.RealmAbilities;
-using DOL.GS.Spells;
-using DOL.GS.Styles;
-using DOL.Language;
 
 namespace DOL.GS.PacketHandler.Client.v168
 {
@@ -27,6 +29,8 @@ namespace DOL.GS.PacketHandler.Client.v168
 		{
 			if (client?.Player == null) 
 				return;
+
+			
 
 			ushort objectType = packet.ReadShort();
 			uint extraId = packet.ReadInt();
@@ -97,24 +101,59 @@ namespace DOL.GS.PacketHandler.Client.v168
 								return;
 						}
 
-						// Aredhel: Start of a more sophisticated item delve system.
-						// The idea is to have every item inherit from an item base class,
-						// this base class will provide a method
-						//
-						// public virtual void Delve(List<String>, GamePlayer player)
-						//
-						// which can be overridden in derived classes to provide additional
-						// information. Same goes for spells, just add the spell delve
-						// in the Delve() hierarchy. This will on one hand make this class
-						// much more concise (1800 lines at the time of this writing) and
-						// on the other hand the whole delve system much more flexible, for
-						// example when adding new item types (artifacts, for example) you
-						// provide *only* an overridden Delve() method, use the base
-						// Delve() and you're done, spells, charges and everything else.
+                        BTPlayer player = client.Player as BTPlayer;
+						/*
+                        if (player.WebSocket != null)
+                        {
+                            AppInventoryItem appItem = new AppInventoryItem(invItem);
+                            appItem.slot = invItem.SlotPosition;
 
-						// Let the player class create the appropriate item to delve
-						caption = invItem.Name;
+                            SalvageReturn salvageReturn = null;
+                            if (appItem.isTrash)
+                            {
+                                TrashLootSalvageCalculator trashCalc = new TrashLootSalvageCalculator();
+                                salvageReturn = trashCalc.GetSalvage(player, invItem);
+                            }
+                            else
+                            {
+                                SalvageCalculator calc = new SalvageCalculator();
+                                salvageReturn = calc.GetSalvage(player, invItem, false);
+                            }
+                            if (!string.IsNullOrEmpty(salvageReturn.ID) && salvageReturn.Count >= 1)
+                            {
+                                DbItemTemplate materialItem = GameServer.Database.FindObjectByKey<DbItemTemplate>(salvageReturn.ID);
+                                if (materialItem == null) return;
+                                appItem.salvage = new AppInventoryItemSalvageReturn()
+                                {
+                                    count = salvageReturn.Count * appItem.count,
+                                    id_nb = salvageReturn.ID,
+                                    model = materialItem.Model,
+                                    name = materialItem.Name,
+                                    craftSkill = CraftingMgr.GetSkillFriendlyName(TrashLootSalvageCalculator.GetCraftSkillForLoot(invItem))
+                                };
+                            }
+							player.WebSocket.SendItemDelve(appItem);
+                           // return;
 
+                        }*/
+
+                        // Aredhel: Start of a more sophisticated item delve system.
+                        // The idea is to have every item inherit from an item base class,
+                        // this base class will provide a method
+                        //
+                        // public virtual void Delve(List<String>, GamePlayer player)
+                        //
+                        // which can be overridden in derived classes to provide additional
+                        // information. Same goes for spells, just add the spell delve
+                        // in the Delve() hierarchy. This will on one hand make this class
+                        // much more concise (1800 lines at the time of this writing) and
+                        // on the other hand the whole delve system much more flexible, for
+                        // example when adding new item types (artifacts, for example) you
+                        // provide *only* an overridden Delve() method, use the base
+                        // Delve() and you're done, spells, charges and everything else.
+
+                        // Let the player class create the appropriate item to delve
+                        caption = invItem.Name; 
 						if (client.Player.DelveItem(invItem, objectInfo))
 							break;
 
@@ -316,8 +355,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 
 							byte pagenumber = (byte)(objectId / MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS);
 							short slotnumber = (short)(objectId % MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS);
-
-							item = merchant.TradeItems.GetItem(pagenumber, (eMerchantWindowSlot)slotnumber);
+							item = merchant.GetItem(client.Player, pagenumber, (eMerchantWindowSlot)slotnumber);
 						}
 						else if (objectType == 19)
 						{
@@ -337,7 +375,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 							}
 							else // Data quest support, check for RewardQuest type
 							{
-								DQRewardQ dqrq = GameObject.AllRewardQuests.FirstOrDefault(a => a.ID == questID - DQRewardQ.DQREWARDQ_CLIENTOFFSET);
+							//	DQRewardQ dqrq = GameObject.AllRewardQuests.FirstOrDefault(a => a.ID == questID - DQRewardQ.DQREWARDQ_CLIENTOFFSET);
 								/*
                                 foreach (DBRewardQuest d in GameObject.DQRewardCache)
                                 {
@@ -978,9 +1016,9 @@ namespace DOL.GS.PacketHandler.Client.v168
 					#endregion
 			}
 
-			if (objectInfo.Count > 0)
-				client.Out.SendCustomTextWindow(caption, objectInfo);
-			else if ((objectType < 24 || objectType > 28) && objectType < 150) // only warn for non v1.110+ objects
+            if (objectInfo.Count > 0)
+                client.Out.SendCustomTextWindow(caption, objectInfo);
+            else if ((objectType < 24 || objectType > 28) && objectType < 150) // only warn for non v1.110+ objects
 				log.Warn($"DetailDisplayHandler no info for objectID {objectId} of type {objectType}. Item: {item?.Id_nb ?? (invItem?.Id_nb ?? "null")}, client: {client}");
 		}
 

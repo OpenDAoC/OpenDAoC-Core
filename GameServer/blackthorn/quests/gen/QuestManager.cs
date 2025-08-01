@@ -19,23 +19,56 @@ namespace Blackthorn.GS
         /// </summary>
         private static readonly Type[] QuestGeneratorTypes = new Type[]
         {
-            typeof(QuestGen_KillMobs),
-            typeof(QuestGen_LootItemAndDeliver),
+             typeof(QuestGen_KillMobs),
+          //   typeof(QuestGen_PlayerBasedKill),
+            //typeof(QuestGen_LootItemAndDeliver),
+        //    typeof(QuestGen_CraftedItemsMerchantTask),
             //typeof(QuestGen_ExploreArea),
             //typeof(QuestGen_InfiltrateAndCollect)
         };
 
+        public static Type[] ValidQuestGeneratorsForQuestGiver(DbMob questGiver)
+        {
+            /*
+            if (questGiver.ClassType == typeof(GameCraftedItemsMerchant).FullName)
+            {
+                return new Type[]
+                {
+                    typeof(QuestGen_CraftedItemsMerchantTask)
+                };
+            }*/
+            return new Type[]
+            {
+                typeof(QuestGen_KillMobs),
+                typeof(QuestGen_PlayerBasedKill)
+            };
+
+        }
+
+        /// <summary>
+        /// Valid quest generators for player-specific quest generation
+        /// </summary>
+        public static Type[] ValidQuestGeneratorsForPlayer(GamePlayer player)
+        {
+            // For now, only support kill mob quests for players
+            // This can be expanded in the future to include class-specific quest types
+            return new Type[]
+            {
+                typeof(QuestGen_PlayerBasedKill)
+            };
+        }
+
         /// <summary>
         /// Generate a quest using weighted random selection of quest types
         /// </summary>
-        public static async Task<DBRewardQuest> GenerateQuest(Region region, LevelRange levelRange, List<DbMob> potentialStepEnemies, List<DbMob> regionPotentialGiversNPCs)
+        public static async Task<DBRewardQuest> GenerateQuest(Region region, LevelRange levelRange, List<DbMob> potentialStepEnemies, DbMob questGiver)
         {
             List<DBRewardQuestStep> allDbSteps = new List<DBRewardQuestStep>();
             
             // Create instances of all quest generators with their weights
             var questGenerators = new List<(QuestGenBase generator, int weight)>();
-            
-            foreach (var generatorType in QuestGeneratorTypes)
+            var validTypes = ValidQuestGeneratorsForQuestGiver(questGiver);
+            foreach (var generatorType in QuestGeneratorTypes.Where(a => validTypes.Contains(a)))
             {
                 try
                 {
@@ -46,7 +79,6 @@ namespace Blackthorn.GS
                     int weight = generator.GetProbabilityWeight();
                     if (weight == 0)
                     {
-                        Console.WriteLine($"Generator weight 0, skip");
                         continue;
                     }
                     questGenerators.Add((generator, weight));
@@ -77,64 +109,100 @@ namespace Blackthorn.GS
             
             try
             {
-                var quest = await selectedGenerator.Generate(potentialStepEnemies, regionPotentialGiversNPCs);
+                var quest = await selectedGenerator.Generate(potentialStepEnemies, questGiver);
                 if (quest != null)
                 {
                     QuestGen.Debug($"Successfully generated quest: {quest.Name} using {selectedGenerator.GetQuestTypeName()}");
-                }
-                else
-                {
-                    QuestGen.Debug($"Quest generation failed for {selectedGenerator.GetQuestTypeName()}, trying fallback...");
-                    
-                    // Try fallback generators if the selected one fails
-                    quest = await TryFallbackGenerators(questGenerators, selectedGenerator, potentialStepEnemies, regionPotentialGiversNPCs);
-                }
+                } 
                 
                 return quest;
             }
             catch (Exception ex)
             {
-                log.Error($"Error generating quest with {selectedGenerator.GetQuestTypeName()}: {ex.Message}");
-                
-                // Try fallback generators
-                return await TryFallbackGenerators(questGenerators, selectedGenerator, potentialStepEnemies, regionPotentialGiversNPCs);
+                log.Error($"Error generating quest with {selectedGenerator.GetQuestTypeName()}: {ex.Message}"); 
             }
+            return null;
         }
-        
+
         /// <summary>
-        /// Try fallback quest generators if the primary one fails
+        /// Generate a personalized quest for a specific player
         /// </summary>
-        private static async Task<DBRewardQuest> TryFallbackGenerators(
-            List<(QuestGenBase generator, int weight)> questGenerators,
-            QuestGenBase failedGenerator,
-            List<DbMob> potentialStepEnemies,
-            List<DbMob> regionPotentialGiversNPCs)
+        public static async Task<DBRewardQuest> GeneratePlayerQuest(GamePlayer player, List<DbMob> potentialStepEnemies, DbMob questGiver, QuestDifficulty difficulty = QuestDifficulty.Medium, PlayerQuestConfig config = null)
         {
-            var remainingGenerators = questGenerators.Where(qg => qg.generator != failedGenerator).ToList();
-            
-            foreach (var (generator, weight) in remainingGenerators.OrderByDescending(qg => qg.weight))
+            if (player == null)
             {
-                try
-                {
-                    QuestGen.Debug($"Trying fallback generator: {generator.GetQuestTypeName()}");
-                    
-                    var quest = await generator.Generate(potentialStepEnemies, regionPotentialGiversNPCs);
-                    if (quest != null)
-                    {
-                        QuestGen.Debug($"Fallback successful with {generator.GetQuestTypeName()}");
-                        return quest;
-                    }
-                }
-                catch (Exception ex)
-                {
-                    log.Error($"Fallback generator {generator.GetQuestTypeName()} also failed: {ex.Message}");
-                }
+                log.Error("Cannot generate quest for null player");
+                return null;
+            }
+
+            // Create level range based on player level
+            int minLevel = Math.Max(1, player.Level - 2);
+            int maxLevel = Math.Min(50, player.Level + 2);
+            var levelRange = new LevelRange(minLevel, maxLevel);
+             
+            List<DBRewardQuestStep> allDbSteps = new List<DBRewardQuestStep>();
+            
+            // Create instances of player-specific quest generators with their weights
+            var questGenerators = new List<(QuestGenBase generator, int weight)>();
+            var validTypes = ValidQuestGeneratorsForPlayer(player);
+
+
+            QuestGenBase generator = new QuestGen_PlayerBasedKill(levelRange, allDbSteps, player, difficulty, config);
+ 
+
+            generator.Region = player.CurrentRegion;
+            generator.LevelRange = levelRange;
+
+            int weight = generator.GetProbabilityWeight();
+            if (weight == 0)
+            {
+                log.Info($"GeneratePlayerQuest weight 0");
+                return null;
+            }
+            questGenerators.Add((generator, weight));
+
+            QuestGen.Debug($"Added player quest generator: {generator.GetQuestTypeName()} with weight {weight}");
+
+
+            if (questGenerators.Count == 0)
+            {
+                QuestGen.Error($"No player quest generators available for {player.Name}");
+                return null;
             }
             
-            QuestGen.Error("All quest generators failed");
+            // Select a quest generator using weighted random selection
+            var selectedGenerator = SelectWeightedRandom(questGenerators);
+            if (selectedGenerator == null)
+            {
+                QuestGen.Error("Failed to select a player quest generator");
+                return null;
+            }
+            
+            QuestGen.Debug($"Selected player quest generator: {selectedGenerator.GetQuestTypeName()}");
+            
+            try
+            {
+                var quest = await selectedGenerator.Generate(potentialStepEnemies, questGiver);
+                if (quest != null)
+                {
+                    QuestGen.Debug($"Successfully generated player quest: {quest.Name} for {player.Name} using {selectedGenerator.GetQuestTypeName()}");
+                }  
+                else
+                {
+
+                    log.Info($"GeneratePlayerQuest null");
+                }
+
+                    return quest;
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Error generating player quest with {selectedGenerator.GetQuestTypeName()}: {ex.Message}"); 
+            }
             return null;
         }
         
+ 
         /// <summary>
         /// Select a quest generator using weighted random selection
         /// </summary>

@@ -209,7 +209,7 @@ namespace DOL.GS.PacketHandler
                 if (log.IsWarnEnabled)
                 {
                     if (stopTick - startTick > Diagnostics.LongTickThreshold)
-                        log.Warn($"Long {nameof(PacketProcessor)}.{nameof(ProcessInboundPacket)} (code: 0x{packet.Code:X}) for {_client.Player?.Name}({_client.Player?.ObjectID}) Time: {stopTick - startTick}ms");
+                        log.Warn($"Long {nameof(PacketProcessor)}.{nameof(ProcessInboundPacket)} ({(eClientPackets) packet.Code}) for {_client.Player?.Name}({_client.Player?.ObjectID}) Time: {stopTick - startTick}ms");
                 }
             }
             catch (Exception e)
@@ -231,7 +231,15 @@ namespace DOL.GS.PacketHandler
             if (!packet.IsSizeSet)
                 packet.WritePacketLength();
 
-            _tcpPacketQueue.Add(packet);
+            try
+            {
+                _tcpPacketQueue.Add(packet);
+            }
+            catch (Exception e)
+            {
+                if (log.IsErrorEnabled)
+                    log.Error($"{nameof(QueuePacket)} failed when adding to {nameof(_tcpPacketQueue)}. Skipping this packet.", e);
+            }
         }
 
         public void QueuePacket(GSUDPPacketOut packet, bool forced)
@@ -252,17 +260,65 @@ namespace DOL.GS.PacketHandler
 
             // If UDP is unavailable, send via TCP instead.
             if (_udpSendArgs.RemoteEndPoint != null && (forced || _client.UdpConfirm))
-                _udpPacketQueue.Add(packet);
+            {
+                try
+                {
+                    _udpPacketQueue.Add(packet);
+                }
+                catch (Exception e)
+                {
+                    if (log.IsErrorEnabled)
+                        log.Error($"{nameof(QueuePacket)} failed when adding to {nameof(_udpPacketQueue)}. Skipping this packet.", e);
+                }
+            }
             else
-                _udpToTcpPacketQueue.Add(packet);
+            {
+                try
+                {
+                    _udpToTcpPacketQueue.Add(packet);
+                }
+                catch (Exception e)
+                {
+                    if (log.IsErrorEnabled)
+                        log.Error($"{nameof(QueuePacket)} failed when adding to {nameof(_udpToTcpPacketQueue)}. Skipping this packet.", e);
+                }
+            }
         }
 
         public void SendPendingPackets()
         {
-            _tcpPacketQueue.DrainTo(static (packet, processor) => processor.AppendTcpPacketToTcpSendBuffer(packet), this);
-            _udpToTcpPacketQueue.DrainTo(static (packet, processor) => processor.AppendUdpPacketToTcpSendBuffer(packet), this);
+            try
+            {
+                _tcpPacketQueue.DrainTo(static (packet, processor) => processor.AppendTcpPacketToTcpSendBuffer(packet), this);
+            }
+            catch (Exception e)
+            {
+                if (log.IsErrorEnabled)
+                    log.Error($"{nameof(SendPendingPackets)} failed when draining {nameof(_tcpPacketQueue)}. Skipping this tick.", e);
+            }
+
+            try
+            {
+                _udpToTcpPacketQueue.DrainTo(static (packet, processor) => processor.AppendUdpPacketToTcpSendBuffer(packet), this);
+            }
+            catch (Exception e)
+            {
+                if (log.IsErrorEnabled)
+                    log.Error($"{nameof(SendPendingPackets)} failed when draining {nameof(_udpToTcpPacketQueue)}. Skipping this tick.", e);
+            }
+
             SendTcp();
-            _udpPacketQueue.DrainTo(static (packet, processor) => processor.AppendUdpPacketToUdpSendBuffer(packet), this);
+
+            try
+            {
+                _udpPacketQueue.DrainTo(static (packet, processor) => processor.AppendUdpPacketToUdpSendBuffer(packet), this);
+            }
+            catch (Exception e)
+            {
+                if (log.IsErrorEnabled)
+                    log.Error($"{nameof(SendPendingPackets)} failed when draining {nameof(_udpPacketQueue)}. Skipping this tick.", e);
+            }
+
             SendUdp();
         }
 
@@ -287,9 +343,13 @@ namespace DOL.GS.PacketHandler
             // Drain all pending packets on the next game loop tick to avoid concurrent modification issues.
             GameLoopService.PostAfterTick(static (state) =>
             {
-                state._tcpPacketQueue.DrainTo(static state => { });
-                state._udpToTcpPacketQueue.DrainTo(static state => { });
-                state._udpPacketQueue.DrainTo(static state => { });
+                try
+                {
+                    state._tcpPacketQueue.DrainTo(static state => { });
+                    state._udpToTcpPacketQueue.DrainTo(static state => { });
+                    state._udpPacketQueue.DrainTo(static state => { });
+                }
+                catch { }
             }, this);
         }
 
@@ -439,7 +499,16 @@ namespace DOL.GS.PacketHandler
                 log.Error($"{Marshal.ToHexDump(description, packetBuffer)}\n{Environment.StackTrace}");
             }
 
-            _client.Out.SendMessage($"Oversized packet detected and discarded (code: 0x{packetBuffer[2]:X2}) (size: {packetSize}). Please report this issue!", eChatType.CT_Staff, eChatLoc.CL_SystemWindow);
+            GameLoopService.PostBeforeTick(static state =>
+            {
+                state.Client.Out.SendMessage($"Oversized packet detected and discarded (code: 0x{state.Code:X2}) (size: {state.Size}). Please report this issue!", eChatType.CT_Staff, eChatLoc.CL_SystemWindow);
+            }, new
+            {
+                Client = _client,
+                Code = packetBuffer[2],
+                Size = packetSize
+            });
+
             return false;
         }
 
@@ -571,6 +640,10 @@ namespace DOL.GS.PacketHandler
 
         private void SavePacket(IPacket packet)
         {
+            // Temporarily disabled. Packets should no longer be stored since they're rented for one game loop tick.
+            // A copy would need to be made, but that's expensive.
+            return;
+
             if (!Properties.SAVE_PACKETS)
                 return;
 

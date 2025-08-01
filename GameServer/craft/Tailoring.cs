@@ -105,15 +105,19 @@ namespace DOL.GS
             return base.GetSecondaryCraftingSkillMinimumLevel(recipe);
         }
 
-		public override void GainCraftingSkillPoints(GamePlayer player, Recipe recipe)
-        {
-            if (Util.Chance(CalculateChanceToGainPoint(player, recipe.Level)))
-            {
-                player.GainCraftingSkill(eCraftingSkill.Tailoring, 1);
-                base.GainCraftingSkillPoints(player, recipe);
-                player.Out.SendUpdateCraftingSkills();
-            }
-        }
+				public override void GainCraftingSkillPoints(GamePlayer player, Recipe recipe)
+		{
+			if (Util.Chance(CalculateChanceToGainPoint(player, recipe.Level)))
+			{
+				player.GainCraftingSkill(eCraftingSkill.Tailoring, 1);
+				
+				// Check for extra craft points spell and grant bonus
+				CheckForExtraCraftPointsSpell(player, eCraftingSkill.Tailoring);
+				
+				base.GainCraftingSkillPoints(player, recipe);
+				player.Out.SendUpdateCraftingSkills();
+			}
+		}
 
         public override bool CombineItems(GamePlayer player)
         {
@@ -141,12 +145,12 @@ namespace DOL.GS
         {
             EnhancementPreviewResponse response = base.PreviewEnhancement(player, weapon, inclBars, silent);
             if (!string.IsNullOrEmpty(response.Error)) return response;
-            foreach (var preview in response.Previews)
+            if (response.Preview != null)
             {
-                int qualLevelBuff = (5 - preview.EffectiveTierDifference);
+                int qualLevelBuff = (5 - response.Preview.EffectiveTierDifference);
                 if (qualLevelBuff > 5) qualLevelBuff = 5;
-                preview.QualityIncrease = qualLevelBuff;
-                preview.LevelIncrease = qualLevelBuff;
+                response.Preview.QualityIncrease = qualLevelBuff;
+                response.Preview.LevelIncrease = qualLevelBuff;
             }
             return response;
         }

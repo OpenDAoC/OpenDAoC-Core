@@ -1,10 +1,13 @@
+using DOL.Database;
+using DOL.GS.API;
+using DOL.GS.PacketHandler;
+using DOL.Language;
 using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
-using DOL.Database;
-using DOL.GS.PacketHandler;
-using DOL.Language;
+using System.Numerics;
+using static Google.Cloud.Logging.V2.TailLogEntriesResponse.Types.SuppressionInfo.Types;
 
 namespace DOL.GS
 {
@@ -85,14 +88,17 @@ namespace DOL.GS
 		}
 
 		#region Classic craft functions
-		public override void GainCraftingSkillPoints(GamePlayer player, Recipe recipe)
+				public override void GainCraftingSkillPoints(GamePlayer player, Recipe recipe)
 		{
 			if (Util.Chance(CalculateChanceToGainPoint(player, recipe.Level)))
 			{
 				player.GainCraftingSkill(eCraftingSkill.SpellCrafting, 1);
+				
+				// Check for extra craft points spell and grant bonus
+				CheckForExtraCraftPointsSpell(player, eCraftingSkill.SpellCrafting);
 
 				if (player.GetCraftingSkillValue(eCraftingSkill.GemCutting) < subSkillCap)
-	                player.GainCraftingSkill(eCraftingSkill.GemCutting, 1);
+					player.GainCraftingSkill(eCraftingSkill.GemCutting, 1);
 
 				player.Out.SendUpdateCraftingSkills();
 			}
@@ -113,6 +119,15 @@ namespace DOL.GS
                 }
             }
 			return true;
+        }
+
+        public override bool HasItemCraftSkillCheck
+        {
+            get
+            {
+                // SpellCrafting can enhance any item as secondary enhancement
+                return false;
+            }
         }
 		#region Requirement check
 
@@ -725,21 +740,15 @@ namespace DOL.GS
 
 		#endregion
 
-		public string SC_ENHANCE_PROPERTY (int tier, GameInventoryItem weapon) => $"SC_ENHANCE_PROPERTY_{weapon.Id_nb}_t:{tier}";
+		public static string SC_ENHANCE_PROPERTY (int tier, GameInventoryItem weapon) => $"SC_ENHANCE_PROPERTY_{weapon.Id_nb}_t:{tier}";
 
-        public override bool HasItemCraftSkillCheck
-        {
-            get
-            {
-                return false;
-            }
-        }
+ 
         public override EnhancementPreviewResponse PreviewEnhancement(BTPlayer player, GameInventoryItem weapon, bool inclBars, bool silent = false)
         {
             EnhancementPreviewResponse response = base.PreviewEnhancement(player, weapon, inclBars, silent);
 			if (!string.IsNullOrEmpty(response.Error)) return response;
 			List<eProperty> previewProperties = new List<eProperty>();
-			foreach (var preview in response.Previews)
+			if (response.Preview != null)
 			{
                 List<eProperty> validStatsToPick = new List<eProperty>() {
 
@@ -765,16 +774,16 @@ namespace DOL.GS
                 }
 
                 eProperty propertyToAdd = eProperty.Undefined;
-				if (player.TempProperties.GetProperty<eProperty>(SC_ENHANCE_PROPERTY(preview.Tier, weapon)) != default(eProperty))
+				if (player.TempProperties.GetProperty<eProperty>(SC_ENHANCE_PROPERTY(response.Preview.Tier, weapon)) != default(eProperty))
 				{
-					propertyToAdd = player.TempProperties.GetProperty<eProperty>(SC_ENHANCE_PROPERTY(preview.Tier, weapon));
+					propertyToAdd = player.TempProperties.GetProperty<eProperty>(SC_ENHANCE_PROPERTY(response.Preview.Tier, weapon));
 					previewProperties.Add(propertyToAdd);
                 }
 
 				//double div = (double)(4 + preview.EffectiveTierDifference);
 				//double div = (double)(preview.EffectiveTierDifference * 2);
 				//double div = (double)(((double)preview.EffectiveTierDifference * (double)preview.EffectiveTierDifference * (double)preview.EffectiveTierDifference) / 1);
-				double div = (double)(((double)preview.EffectiveTierDifference));
+				double div = (double)(((double)response.Preview.EffectiveTierDifference));
                 if (div > 16)
                     div = 16;
 
@@ -804,7 +813,7 @@ namespace DOL.GS
 					addedStatUtilityValue = 55 - itemUtility;
                 }
 
-                player.Debug($"{preview.Name} addedStatUtilityValue {addedStatUtilityValue} for effectiveTierDifference {preview.EffectiveTierDifference} div {div}, wepUtil {wepUtil} level {weapon.Level}   afterutil: {itemUtility + addedStatUtilityValue}");
+                player.Debug($"{response.Preview.Name} addedStatUtilityValue {addedStatUtilityValue} for effectiveTierDifference {response.Preview.EffectiveTierDifference} div {div}, wepUtil {wepUtil} level {weapon.Level}   afterutil: {itemUtility + addedStatUtilityValue}");
 
                 int addedStatValue = 0;
                 //idk why loop . i im tired
@@ -874,14 +883,175 @@ namespace DOL.GS
 				previewProperties.Add(propertyToAdd);
                 if (addedStatValue <= 0) addedStatValue = 1;
 
-				player.TempProperties.SetProperty(SC_ENHANCE_PROPERTY(preview.Tier, weapon), propertyToAdd);
-				preview.statToAdd = SkillBase.GetPropertyName(propertyToAdd);
-				preview.statToAddValue = (int)addedStatUtilityValue;
+				player.TempProperties.SetProperty(SC_ENHANCE_PROPERTY(response.Preview.Tier, weapon), propertyToAdd);
+                response.Preview.statToAdd = SkillBase.GetPropertyName(propertyToAdd);
+                response.Preview.statToAddValue = (int)addedStatUtilityValue;
 
             }
 
             return response;
 		}
+
+
+        public static (eProperty property, string skillName, int value) GetLackingStatForPlayer(BTPlayer player, DbInventoryItem weapon)
+		{
+			return GetLackingStatForPlayer(player, new GameInventoryItem(weapon));
+		}
+
+        public static (eProperty property, string skillName, int value) GetLackingStatForPlayer(BTPlayer player, GameInventoryItem weapon)
+        {
+			int tierDiff = 2;
+			int tier = 1;
+
+            List<eProperty> previewProperties = new List<eProperty>();
+            List<eProperty> validStatsToPick = new List<eProperty>() {
+
+                    eProperty.MaxHealth,
+                    eProperty.Resist_Body,
+                    eProperty.Resist_Cold,
+                    eProperty.Resist_Crush,
+                    eProperty.Resist_Energy,
+                    eProperty.Resist_Heat,
+                    eProperty.Resist_Matter,
+                    eProperty.Resist_Slash,
+                    eProperty.Resist_Spirit,
+                    eProperty.Resist_Thrust,
+                };
+            for (int skill = (int)eProperty.Skill_First; skill <= (int)eProperty.Skill_Last; skill++)
+            {
+                if (skill >= (int)eProperty.Skill_Dementia) continue;
+                eProperty prop = (eProperty)skill;
+                if (prop.SkillIsValidForMagical((eCharacterClass)player.CharacterClass.ID))
+                {
+                    validStatsToPick.Add((eProperty)skill);
+                }
+            }
+
+            eProperty propertyToAdd = eProperty.Undefined;
+			/*
+            if (player.TempProperties.GetProperty<eProperty>(SC_ENHANCE_PROPERTY(tier, weapon)) != default(eProperty))
+            {
+                propertyToAdd = player.TempProperties.GetProperty<eProperty>(SC_ENHANCE_PROPERTY(tier, weapon));
+                previewProperties.Add(propertyToAdd);
+            }*/
+
+            //double div = (double)(4 + preview.EffectiveTierDifference);
+            //double div = (double)(preview.EffectiveTierDifference * 2);
+            //double div = (double)(((double)preview.EffectiveTierDifference * (double)preview.EffectiveTierDifference * (double)preview.EffectiveTierDifference) / 1);
+            double div = (double)(((double)tierDiff));
+            if (div > 16)
+                div = 16;
+
+            if (div < 1)
+                div = 1;
+
+
+
+            double wepUtil = weapon.GetTotalUtility();
+            if (weapon.IsCrafted || wepUtil == 0)
+            {
+                wepUtil = weapon.Level * 1;
+            }
+
+            double addedStatUtilityValue = wepUtil / div;
+
+            if (addedStatUtilityValue < 2)
+                addedStatUtilityValue = 2;
+
+            GameInventoryItem ginv = new GameInventoryItem(weapon);
+            double itemUtility = ginv.GetTotalUtility();
+
+            //cap total util after enhancement to 55
+            if (itemUtility + addedStatUtilityValue > 55)
+            {
+                //addedStatUtilityValue = 5;
+                addedStatUtilityValue = 55 - itemUtility;
+            }
+
+            player.Debug($"addedStatUtilityValue {addedStatUtilityValue} for effectiveTierDifference {tierDiff} div {div}, wepUtil {wepUtil} level {weapon.Level}   afterutil: {itemUtility + addedStatUtilityValue}");
+
+            int addedStatValue = 0;
+            //idk why loop . i im tired
+            for (int i = 1; i < 100; i++)
+            {
+                if (propertyToAdd != eProperty.Undefined) break;
+                if (Util.Chance(60))
+                {
+                    List<eProperty> playerMainProperties = new List<eProperty>()
+                        {
+                            player.CharacterClass.PrimaryStat.StatToProperty(),
+                            player.CharacterClass.SecondaryStat.StatToProperty(),
+                            player.CharacterClass.TertiaryStat.StatToProperty(),
+                            player.CharacterClass.ManaStat.StatToProperty(),
+                        };
+					if (!playerMainProperties.Contains(eProperty.Constitution))
+					{
+						playerMainProperties.Add(eProperty.Constitution);
+					}
+					playerMainProperties.Shuffle();
+                    int maxStatForLevel = (int)((double)weapon.Level * 1.5d);
+
+                    propertyToAdd = playerMainProperties.Where(a => !previewProperties.Contains(a) && player.ItemBonus[a] < maxStatForLevel).FirstOrDefault();
+                    if (propertyToAdd != eProperty.Undefined)
+                    {
+                        player.Debug($"Set stat to one of the main stats as it's below {maxStatForLevel}");
+                        addedStatValue = (int)(addedStatUtilityValue / 0.6667d);
+                        break;
+                    }
+                }
+                else
+                {
+                    validStatsToPick = validStatsToPick.OrderBy(a => System.Guid.NewGuid().ToString()).ToList();
+                    foreach (var valid in validStatsToPick)
+                    {
+                        if (previewProperties.Contains(valid)) continue;
+
+                        int maxForLevel = 0;
+                        if (valid >= eProperty.Resist_First && valid <= eProperty.Resist_Last)
+                        {
+                            maxForLevel = (int)((double)player.Level);
+                            addedStatValue = (int)(addedStatUtilityValue / 2);
+                        }
+                        else if (valid == eProperty.MaxHealth)
+                        {
+                            maxForLevel = (int)((double)player.Level * 1.5);
+                            addedStatValue = (int)(addedStatUtilityValue / 0.25);
+                        }
+                        else if (valid >= eProperty.Skill_First && valid <= eProperty.Skill_Last)
+                        {
+                            maxForLevel = (int)((double)player.Level * 1.1);
+							addedStatValue =  (int)(addedStatUtilityValue / 1); 
+							if (addedStatValue >= weapon.Level / 5)
+							{
+								addedStatValue = weapon.Level / 5;
+
+                            }
+                        }
+                        else
+                        {
+                            player.Debug($"Invalid stat found {valid.ToString()}");
+                        }
+
+                        if (player.ItemBonus[valid] < maxForLevel)
+                        {
+                            propertyToAdd = valid;
+
+                            player.Debug($"Set stat to random property ({propertyToAdd} as its below {maxForLevel}, addedStatValue: {addedStatValue}");
+
+                            break;
+                        }
+                    }
+
+                }
+            }
+            previewProperties.Add(propertyToAdd);
+            if (addedStatValue <= 0) addedStatValue = 1;
+
+            player.TempProperties.SetProperty(SC_ENHANCE_PROPERTY(tier, weapon), propertyToAdd);
+			return (propertyToAdd, SkillBase.GetPropertyName(propertyToAdd), (int)addedStatValue);
+            //response.Preview.statToAdd = SkillBase.GetPropertyName(propertyToAdd);
+           // response.Preview.statToAddValue = (int)addedStatUtilityValue;
+        }
         public override EnhancementResult EnhanceItem(GamePlayer player, EnhancementPreview preview, DbItemUnique unique, GameInventoryItem originalItem)
         {
             if (string.IsNullOrEmpty(preview.statToAdd) || preview.statToAddValue == 0)

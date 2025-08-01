@@ -5,8 +5,7 @@ namespace DOL.GS
 {
     public class SavageBuffECSGameEffect : StatBuffECSEffect
     {
-        public SavageBuffECSGameEffect(ECSGameEffectInitParams initParams)
-            : base(initParams) { }
+        public SavageBuffECSGameEffect(in ECSGameEffectInitParams initParams) : base(initParams) { }
 
         public override void OnStartEffect()
         {
@@ -26,21 +25,28 @@ namespace DOL.GS
         public override void OnStopEffect()
         {
             ApplyBonus(Owner, (SpellHandler as AbstractSavageBuff).BonusCategory1, (SpellHandler as AbstractSavageBuff).Property1, SpellHandler.Spell.Value, Effectiveness, true);
-            OnHealthCost();           
+            OnHealthCost();
         }
 
         private void OnHealthCost()
         {
-            if (SpellHandler.Spell.Power != 0)
-            {
-                int cost = 0;
-                if (SpellHandler.Spell.Power < 0)
-                    cost = (int)(SpellHandler.Caster.MaxHealth * Math.Abs(SpellHandler.Spell.Power) * 0.01);
-                else
-                    cost = SpellHandler.Spell.Power;
-                if (Owner.Health > cost)
-                    Owner.ChangeHealth(Owner, eHealthChangeType.Spell, -cost);
-            }
+            if (SpellHandler.Spell.Power == 0)
+                return;
+
+            int cost;
+            int maxHp = SpellHandler.Caster.MaxHealth;
+
+            if (SpellHandler.Spell.Power < 0)
+                cost = (int) (maxHp * Math.Abs(SpellHandler.Spell.Power) * 0.01);
+            else
+                cost = SpellHandler.Spell.Power;
+
+            // Costs at least 1 HP, leaves at least 1 HP.
+            cost = Math.Min(Math.Max(1, cost), Owner.Health - 1);
+
+            // This can be negative if the owner is dead.
+            if (cost > 0)
+                Owner.ChangeHealth(Owner, eHealthChangeType.Spell, -cost);
         }
     }
 }

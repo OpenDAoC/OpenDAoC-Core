@@ -17,6 +17,7 @@ using DOL.GS.ServerProperties;
 using DOL.GS.SkillHandler;
 using DOL.GS.Spells;
 using DOL.Language;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using static DOL.GS.AttackData;
 
 namespace DOL.GS
@@ -217,108 +218,33 @@ namespace DOL.GS
 		{
 		}
 
-		/// <summary>
-		/// last attack tick in either pve or pvp
-		/// </summary>
-		public virtual long LastAttackTick
+		public virtual long LastAttackTickPvE { get; set; }
+		public virtual long LastAttackTickPvP { get; set; }
+		public virtual long LastAttackedByEnemyTickPvE { get; set; }
+		public virtual long LastAttackedByEnemyTickPvP { get; set; }
+
+		public long LastAttackTick => Math.Max(LastAttackTickPvE, LastAttackTickPvP);
+		public long LastAttackedByEnemyTick => Math.Max(LastAttackedByEnemyTickPvE, LastAttackedByEnemyTickPvP);
+		public long LastCombatTickPvP => Math.Max(LastAttackTickPvP, LastAttackedByEnemyTickPvP);
+		public long LastCombatTickPvE => Math.Max(LastAttackTickPvE, LastAttackedByEnemyTickPvE);
+
+		public virtual bool InCombatPvE => LastCombatTickPvE > 0 && LastCombatTickPvE + IN_COMBAT_DURATION >= GameLoop.GameLoopTime;
+		public virtual bool InCombatPvP => LastCombatTickPvP > 0 && LastCombatTickPvP + IN_COMBAT_DURATION >= GameLoop.GameLoopTime;
+		public virtual bool InCombat => InCombatInLast(IN_COMBAT_DURATION);
+
+		public virtual bool InCombatInLast(int milliseconds)
 		{
-			get
-			{
-				if (m_lastAttackTickPvE > m_lastAttackTickPvP)
-					return m_lastAttackTickPvE;
-				return m_lastAttackTickPvP;
-			}
+			return InCombatPvEInLast(milliseconds) || InCombatPvPInLast(milliseconds);
 		}
 
-		/// <summary>
-		/// last attack tick for pve
-		/// </summary>
-		protected long m_lastAttackTickPvE;
-		/// <summary>
-		/// gets/sets gametick when this living has attacked its target in pve
-		/// </summary>
-		public virtual long LastAttackTickPvE
+		public virtual bool InCombatPvPInLast(int milliseconds)
 		{
-			get => m_lastAttackTickPvE;
-			set => m_lastAttackTickPvE = value;
+			return LastCombatTickPvP > 0 && LastCombatTickPvP + milliseconds >= GameLoop.GameLoopTime;
 		}
 
-		/// <summary>
-		/// last attack tick for pvp
-		/// </summary>
-		protected long m_lastAttackTickPvP;
-		/// <summary>
-		/// gets/sets gametick when this living has attacked its target in pvp
-		/// </summary>
-		public virtual long LastAttackTickPvP
+		public virtual bool InCombatPvEInLast(int milliseconds)
 		{
-			get => m_lastAttackTickPvP;
-			set => m_lastAttackTickPvP = value;
-		}
-
-		/// <summary>
-		/// gets the last attack or attackedbyenemy tick in pvp
-		/// </summary>
-		public long LastCombatTickPvP
-		{
-			get
-			{
-				if (m_lastAttackTickPvP > m_lastAttackedByEnemyTickPvP)
-					return m_lastAttackTickPvP;
-				else return m_lastAttackedByEnemyTickPvP;
-			}
-		}
-
-		/// <summary>
-		/// gets the last attack or attackedbyenemy tick in pve
-		/// </summary>
-		public long LastCombatTickPvE
-		{
-			get
-			{
-				if (m_lastAttackTickPvE > m_lastAttackedByEnemyTickPvE)
-					return m_lastAttackTickPvE;
-				else return m_lastAttackedByEnemyTickPvE;
-			}
-		}
-
-		/// <summary>
-		/// last attacked by enemy tick in either pvp or pve
-		/// </summary>
-		public virtual long LastAttackedByEnemyTick
-		{
-			get
-			{
-				if (m_lastAttackedByEnemyTickPvP > m_lastAttackedByEnemyTickPvE)
-					return m_lastAttackedByEnemyTickPvP;
-				return m_lastAttackedByEnemyTickPvE;
-			}
-		}
-
-		/// <summary>
-		/// last attacked by enemy tick in pve
-		/// </summary>
-		protected long m_lastAttackedByEnemyTickPvE;
-		/// <summary>
-		/// gets/sets gametick when this living was last time attacked by an enemy in pve
-		/// </summary>
-		public virtual long LastAttackedByEnemyTickPvE
-		{
-			get => m_lastAttackedByEnemyTickPvE;
-			set => m_lastAttackedByEnemyTickPvE = value;
-		}
-
-		/// <summary>
-		/// last attacked by enemy tick in pve
-		/// </summary>
-		protected long m_lastAttackedByEnemyTickPvP;
-		/// <summary>
-		/// gets/sets gametick when this living was last time attacked by an enemy in pvp
-		/// </summary>
-		public virtual long LastAttackedByEnemyTickPvP
-		{
-			get => m_lastAttackedByEnemyTickPvP;
-			set => m_lastAttackedByEnemyTickPvP = value;
+			return LastCombatTickPvE > 0 && LastCombatTickPvE + milliseconds >= GameLoop.GameLoopTime;
 		}
 
         /// <summary>
@@ -400,7 +326,7 @@ namespace DOL.GS
 		/// <returns></returns>
 		public virtual double GetArmorAF(eArmorSlot slot)
 		{
-			return GetModified(eProperty.ArmorFactor) / 6.0;
+			return Math.Max(0, GetModified(eProperty.ArmorFactor) / 6.0);
 		}
 
 		/// <summary>
@@ -547,45 +473,6 @@ namespace DOL.GS
 			{
 				m_isMuted = value;
 			}
-		}
-
-		/// <summary>
-		/// Check this flag to see if this living is involved in combat
-		/// </summary>
-		public virtual bool InCombat => InCombatPvE || InCombatPvP;
-
-		/// <summary>
-		/// Check this flag to see if this living has been involved in combat in the given milliseconds
-		/// </summary>
-		public virtual bool InCombatInLast(int milliseconds)
-		{
-			return InCombatPvEInLast(milliseconds) || InCombatPvPInLast(milliseconds);
-		}
-
-		/// <summary>
-		/// checks if the living is involved in pvp combat
-		/// </summary>
-		public virtual bool InCombatPvP => LastCombatTickPvP > 0 && LastCombatTickPvP + IN_COMBAT_DURATION >= GameLoop.GameLoopTime;
-
-		/// <summary>
-		/// checks if the living is involved in pvp combat in the given milliseconds
-		/// </summary>
-		public virtual bool InCombatPvPInLast(int milliseconds)
-		{
-			return LastCombatTickPvP > 0 && LastCombatTickPvP + milliseconds >= GameLoop.GameLoopTime;
-		}
-
-		/// <summary>
-		/// checks if the living is involved in pve combat
-		/// </summary>
-		public virtual bool InCombatPvE => LastCombatTickPvE > 0 && LastCombatTickPvE + IN_COMBAT_DURATION >= GameLoop.GameLoopTime;
-
-		/// <summary>
-		/// checks if the living is involved in pve combat in the given milliseconds
-		/// </summary>
-		public virtual bool InCombatPvEInLast(int milliseconds)
-		{
-			return LastCombatTickPvE > 0 && LastCombatTickPvE + milliseconds >= GameLoop.GameLoopTime;
 		}
 
 		/// <summary>
@@ -893,10 +780,10 @@ namespace DOL.GS
 		/// <summary>
 		/// Check if we can make a proc on a weapon go off.  Weapon Procs
 		/// </summary>
-		/// <param name="ad"></param>
-		/// <param name="weapon"></param>
-		public virtual void CheckWeaponMagicalEffect(AttackData ad, DbInventoryItem weapon)
+		public virtual void CheckWeaponMagicalEffect(AttackData ad)
 		{
+			DbInventoryItem weapon = ad.Weapon;
+
 			if (weapon == null || (ad.AttackResult != eAttackResult.HitStyle && ad.AttackResult != eAttackResult.HitUnstyled))
 				return;
 
@@ -983,15 +870,14 @@ namespace DOL.GS
 					{
 						int requiredLevel = weapon.Template.LevelRequirement > 0 ? weapon.Template.LevelRequirement : Math.Min(50, weapon.Level);
 
-							if (requiredLevel > LevelToUse)
-							{
-								if (this is GamePlayer)
-								{
-									(this as GamePlayer).Out.SendMessage(LanguageMgr.GetTranslation((this as GamePlayer).Client.Account.Language, "GameLiving.StartWeaponMagicalEffect.NotPowerful"), eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
-								}
-								return;
-							}
+						if (requiredLevel > LevelToUse)
+						{
+							if (this is GamePlayer player)
+								player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.StartWeaponMagicalEffect.NotPowerful"), eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+
+							return;
 						}
+					}
 
 					ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(ad.Attacker, procSpell, spellLine);
 
@@ -999,11 +885,49 @@ namespace DOL.GS
 					{
 						bool rangeCheck = spellHandler.Spell.Target == eSpellTarget.ENEMY && spellHandler.Spell.Range > 0;
 
-						if (!rangeCheck || ad.Attacker.IsWithinRadius(ad.Target, spellHandler.CalculateSpellRange()))
+						if (!rangeCheck || ad.Attacker.IsWithinRadius(ad.Target, procSpell.CalculateEffectiveRange(ad.Attacker)))
 							spellHandler.StartSpell(ad.Target, weapon);
 					}
 				}
 			}
+		}
+
+		public virtual void OnArmorHit(AttackData ad, DbInventoryItem armor)
+		{
+			if (ad == null || armor == null)
+				return;
+
+			(armor as GameInventoryItem)?.OnStruckByEnemy(this, ad.Attacker);
+			CheckArmorMagicalEffect(ad, armor);
+		}
+
+		protected virtual void CheckArmorMagicalEffect(AttackData ad, DbInventoryItem armor)
+		{
+			int requiredLevel = armor.Template.LevelRequirement > 0 ? armor.Template.LevelRequirement : Math.Min(50, armor.Level);
+
+			if (requiredLevel > Level)
+				return;
+
+			int chance = armor.ProcChance > 0 ? armor.ProcChance : 10;
+			SpellLine spellLine = SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects);
+
+			if (armor.ProcSpellID != 0 && Util.Chance(chance))
+				StartArmorMagicalEffect(armor, ad.Attacker, SkillBase.FindSpell(armor.ProcSpellID, spellLine), spellLine);
+
+			if (armor.ProcSpellID1 != 0 && Util.Chance(chance))
+				StartArmorMagicalEffect(armor, ad.Attacker, SkillBase.FindSpell(armor.ProcSpellID1, spellLine), spellLine);
+		}
+
+		protected virtual void StartArmorMagicalEffect(DbInventoryItem armor, GameLiving attacker, Spell spell, SpellLine spellLine)
+		{
+			if (armor == null || attacker == null || spell == null)
+				return;
+
+			if (spellLine == null)
+				spellLine = SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects);
+
+			ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(this, spell, spellLine);
+			spellHandler?.StartSpell(attacker, armor);
 		}
 
 		/// <summary>
@@ -1037,7 +961,7 @@ namespace DOL.GS
 			}
 		}
 
-		public virtual double TryEvade(AttackData ad, AttackData lastAD, int attackerCount)
+		public virtual double TryEvade(AttackData ad, AttackData lastAD)
 		{
 			// 1. A: It isn't possible to give a simple answer. The formula includes such elements
 			// as your level, your target's level, your level of evade, your QUI, your DEX, your
@@ -1071,9 +995,6 @@ namespace DOL.GS
 			{
 				evadeChance *= 0.001;
 
-				if (attackerCount > 1)
-					evadeChance -= (attackerCount - 1) * 0.03;
-
 				// Kelgor's Claw 15% evade.
 				if (lastAD != null && lastAD.Style != null && lastAD.Style.ID == 380)
 					evadeChance += 15 * 0.01;
@@ -1084,23 +1005,20 @@ namespace DOL.GS
 				if (ad.AttackType == eAttackType.Ranged)
 					evadeChance /= 5.0;
 
-				if (evadeChance > Properties.EVADE_CAP && ad.Attacker is GamePlayer && ad.Target is GamePlayer)
-					evadeChance = Properties.EVADE_CAP; // 50% evade cap RvR only. http://www.camelotherald.com/more/664.shtml
-
-				if (evadeChance > 0.99)
-					evadeChance = 0.99;
-				
 				if (ad.AttackType is eAttackType.MeleeDualWield)
 					evadeChance *= ad.Attacker.DualWieldDefensePenetrationFactor;
-			}
 
-			// Infiltrator RR5.
-			if (player != null)
-			{
-				OverwhelmEffect Overwhelm = player.EffectList.GetOfType<OverwhelmEffect>();
+				// Infiltrator RR5.
+				if (player != null)
+				{
+					OverwhelmEffect Overwhelm = player.EffectList.GetOfType<OverwhelmEffect>();
 
-				if (Overwhelm != null)
-					evadeChance = Math.Max(evadeChance - OverwhelmAbility.BONUS, 0);
+					if (Overwhelm != null)
+						evadeChance = Math.Max(evadeChance - OverwhelmAbility.BONUS, 0);
+				}
+
+				if (evadeChance > Properties.EVADE_CAP && ad.Attacker is GamePlayer && ad.Target is GamePlayer)
+					evadeChance = Properties.EVADE_CAP;
 			}
 
 			return evadeChance;
@@ -1166,8 +1084,10 @@ namespace DOL.GS
 				{
 					parryChance *= 0.001;
 
+					// Parry chance is divided by the number of attackers.
+					// The penalty was reduced in 1.87.
 					if (attackerCount > 0)
-						parryChance /= (attackerCount + 1) / 2.0;
+						parryChance /= attackerCount;
 
 					// Tribal Wrath 25% evade.
 					if (lastAD != null && lastAD.Style != null && lastAD.Style.ID == 381)
@@ -1176,24 +1096,21 @@ namespace DOL.GS
 					// Reduce chance by attacker's defense penetration.
 					parryChance *= 1 - ad.DefensePenetration;
 
+					if (ad.AttackType is eAttackType.MeleeTwoHand)
+						parryChance *= ad.Attacker.TwoHandedDefensePenetrationFactor;
+
+					// Infiltrator RR5.
+					if (player != null)
+					{
+						OverwhelmEffect Overwhelm = player.EffectList.GetOfType<OverwhelmEffect>();
+
+						if (Overwhelm != null)
+							parryChance = Math.Max(parryChance - OverwhelmAbility.BONUS, 0);
+					}
+
 					if (parryChance > Properties.PARRY_CAP && ad.Attacker is GamePlayer && ad.Target is GamePlayer)
 						parryChance = Properties.PARRY_CAP;
-
-					if (parryChance > 0.99)
-						parryChance = 0.99;
 				}
-			}
-
-			if (ad.AttackType is eAttackType.MeleeTwoHand)
-				parryChance *= ad.Attacker.TwoHandedDefensePenetrationFactor;
-
-			// Infiltrator RR5.
-			if (player != null)
-			{
-				OverwhelmEffect Overwhelm = player.EffectList.GetOfType<OverwhelmEffect>();
-
-				if (Overwhelm != null)
-					parryChance = Math.Max(parryChance - OverwhelmAbility.BONUS, 0);
 			}
 
 			return parryChance;
@@ -1226,70 +1143,45 @@ namespace DOL.GS
 			//Also, before this comparison happens, the game looks to see if your opponent is in your forward arc  to determine that arc, make a 120 degree angle, and put yourself at the point.
 			//your friend is most likely using a player crafted shield. The quality of the player crafted item will make a significant difference  try it and see.
 
-			double blockChance = 0;
-			DbInventoryItem leftHand = ActiveLeftWeapon;
+			DbInventoryItem shield = ActiveLeftWeapon;
 
-			if (leftHand != null && (eObjectType) leftHand.Object_Type is not eObjectType.Shield)
-				leftHand = null;
-
+			// NPCs too require a shield (left hand weapon) to block.
+			if (shield == null)
+				return 0;
+;
 			GamePlayer player = this as GamePlayer;
 
-			if (IsObjectInFront(ad.Attacker, 120))
+			if (player != null)
 			{
-				if (player != null)
-				{
-					if (player.HasAbility(Abilities.Shield) && leftHand != null && (player.ActiveWeapon == null || player.ActiveWeapon.Item_Type is Slot.RIGHTHAND || player.ActiveWeapon.Item_Type is Slot.LEFTHAND))
-						blockChance = GetModified(eProperty.BlockChance) * (leftHand.Quality * 0.01) * (leftHand.Condition / (double) leftHand.MaxCondition);
-				}
-				else
-					blockChance = GetModified(eProperty.BlockChance);
+				if ((eObjectType) shield.Object_Type is not eObjectType.Shield)
+					return 0;
+
+				// Only players require a shield size. NPCs don't use block rounds.
+				shieldSize = Math.Max(shield.Type_Damage, 1);
+			}
+			else if (this is GameNPC npc)
+			{
+				// This is a bit of a hack.
+				// NPC items don't use `Object_Type`, so we typically use `SlotPosition` instead.
+				// But `SlotPosition` is the same between a shield and a left hand weapon.
+				// So to prevent dual wielding NPCs from blocking, we have no choice but rely on this property.
+				// This assumes that a NPC cannot have a positive `LeftHandSwingChance` and a positive `BlockChance` at the same time.
+				if (npc.LeftHandSwingChance > 0)
+					return 0;
 			}
 
-			if (blockChance > 0)
-			{
-				blockChance *= 0.001;
-				blockChance *= 1 - ad.DefensePenetration;
+			if (!IsObjectInFront(ad.Attacker, 120))
+				return 0;
 
-				if (blockChance > Properties.BLOCK_CAP && ad.Attacker is GamePlayer && ad.Target is GamePlayer)
-					blockChance = Properties.BLOCK_CAP;
+			double blockChance = CalculateBaseBlockChance(player, shield, ad);
 
-				shieldSize = 1;
+			if (blockChance <= 0)
+				return 0;
 
-				if (leftHand != null)
-					shieldSize = Math.Max(leftHand.Type_Damage, 1);
+			blockChance *= 1 - ad.DefensePenetration;
 
-				// Possibly intended to be applied in RvR only.
-				if (shieldSize == 1 && blockChance > 0.8)
-					blockChance = 0.8;
-				else if (shieldSize == 2 && blockChance > 0.9)
-					blockChance = 0.9;
-				else if (shieldSize == 3 && blockChance > 0.99)
-					blockChance = 0.99;
-
-				if (IsEngaging)
-				{
-					EngageECSGameEffect engage = (EngageECSGameEffect) EffectListService.GetEffectOnTarget(this, eEffect.Engage);
-
-					if (engage != null && attackComponent.AttackState && engage.EngageTarget == ad.Attacker)
-					{
-						if (engage.EngageTarget.LastAttackedByEnemyTick > GameLoop.GameLoopTime - EngageAbilityHandler.ENGAGE_ATTACK_DELAY_TICK)
-							player?.Out.SendMessage($"{engage.EngageTarget.GetName(0, true)} has been attacked recently and you are unable to engage.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-						else if (Endurance < EngageAbilityHandler.ENGAGE_ENDURANCE_COST)
-							engage.Cancel(false, true);
-						else
-						{
-							Endurance -= EngageAbilityHandler.ENGAGE_ENDURANCE_COST;
-							player?.Out.SendMessage("You concentrate on blocking the blow!", eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
-
-							if (blockChance < 0.95)
-								blockChance = 0.95;
-						}
-					}
-				}
-
-				if (ad.AttackType is eAttackType.MeleeDualWield)
-					blockChance *= ad.Attacker.DualWieldDefensePenetrationFactor;
-			}
+			if (ad.AttackType is eAttackType.MeleeDualWield)
+				blockChance *= ad.Attacker.DualWieldDefensePenetrationFactor;
 
 			// Infiltrator RR5.
 			if (player != null)
@@ -1300,7 +1192,115 @@ namespace DOL.GS
 					blockChance = Math.Max(blockChance - OverwhelmAbility.BONUS, 0);
 			}
 
+			// This was added in 1.74, then superseded in 1.96 with a 60% cap.
+			// Leaving it here for reference.
+			// Possibly intended to be applied in RvR or PvE only.
+			/*if (shieldSize == 1 && blockChance > 0.8)
+				blockChance = 0.8;
+			else if (shieldSize == 2 && blockChance > 0.9)
+				blockChance = 0.9;
+			else if (shieldSize == 3 && blockChance > 0.99)
+				blockChance = 0.99;*/
+
+			// Engage shouldn't be affected by the cap: https://darkageofcamelot.com/article/friday-grab-bag-11032017
+			if (!IsEngaging && blockChance > Properties.BLOCK_CAP && ad.Attacker is GamePlayer && ad.Target is GamePlayer)
+				blockChance = Properties.BLOCK_CAP;
+
+			// [BT] Moved Engage block from `CalculateBaseBlockChance` to here.
+			// Changed to a simple 95% chance to block, unaffected by any other factors.
+			// Engage mechanics are not fully known, but traditionally people would sometimes put only a few points in Shield to get it, hinting that it provided a good block chance even at low spec.
+			if (IsEngaging)
+			{
+				EngageECSGameEffect engage = EffectListService.GetEffectOnTarget(this, eEffect.Engage) as EngageECSGameEffect;
+
+				if (IsValidEngageState(engage, attackComponent, ad) && CanEngageTarget(engage, player))
+				{
+					if (!HasSufficientEndurance())
+						engage.Cancel(false, true);
+					else
+					{
+						// This is a guess, and is based on the patch notes stating that the base block chance against arrows is 30% (so +25% from the normal base), and is 95% with engage.
+						// 65% is the difference between both, and gives a base block chance of 70% against melee attacks, before spec and stats.
+						// [BT] Forced to 95%.
+						blockChance = 0.95;
+						ConsumeEngageEndurance(player);
+					}
+				}
+			}
+
 			return blockChance;
+		}
+
+		private static bool IsValidEngageState(EngageECSGameEffect engage, AttackComponent attackComponent, AttackData ad)
+		{
+			return engage != null && attackComponent.AttackState && engage.EngageTarget == ad.Attacker;
+		}
+
+		private static bool CanEngageTarget(EngageECSGameEffect engage, GamePlayer player)
+		{
+			if (engage.EngageTarget.LastAttackedByEnemyTick <= GameLoop.GameLoopTime - EngageAbilityHandler.ENGAGE_ATTACK_DELAY_TICK)
+				return true;
+
+			player?.Out.SendMessage($"{engage.EngageTarget.GetName(0, true)} has been attacked recently and you are unable to engage.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			return false;
+		}
+
+		private bool HasSufficientEndurance()
+		{
+			return Endurance >= EngageAbilityHandler.ENGAGE_ENDURANCE_COST;
+		}
+
+		private void ConsumeEngageEndurance(GamePlayer player)
+		{
+			Endurance -= EngageAbilityHandler.ENGAGE_ENDURANCE_COST;
+			player?.Out.SendMessage("You concentrate on blocking the blow!", eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
+		}
+
+		private double CalculateBaseBlockChance(GamePlayer player, DbInventoryItem shield, AttackData ad)
+		{
+			// From Prima guide:
+			// "Your chance to block arrows from a same-level
+			// archer with your shield is 30%. This is modified
+			// by Shield spec, quality and condition of the
+			// shield, and the Engage skill."
+
+			// From 1.34 patch notes:
+			// The base chance to block a same-level archer is 30%, if your shield specialization is maxed for your level this can reach 60%.
+			// Quality and condition act as modifiers to this chance, if your skill-based chance was 50%,
+			// your Shield had a quality of 90% and a condition of 88%,then your actual chance to block would be 40%.
+
+			// From 1.34 patch notes:
+			// Using the Engage skill gives a base 95% chance to block arrows fired by your target.
+			// How many archers you can block attacks from is determined by the size of the shield, the same as Melee targets.
+			// You can Engage one archer and still get normal blocking chances against other archers you are facing, if you have a Medium or Large shield.
+			// Essentially, Engage works exactly the same against arrows as it does against melee attacks.
+
+			double baseBlockChance;
+
+			if (player != null)
+			{
+				if (!player.HasAbility(Abilities.Shield))
+					return 0;
+
+				bool hasValidWeaponSetup = player.ActiveWeapon == null || player.ActiveWeapon.Item_Type is Slot.RIGHTHAND || player.ActiveWeapon.Item_Type is Slot.LEFTHAND;
+
+				if (!hasValidWeaponSetup)
+					return 0;
+
+				baseBlockChance = GetModified(eProperty.BlockChance);
+				baseBlockChance *= shield.Quality * 0.01 * (shield.Condition / (double) shield.MaxCondition);
+			}
+			else
+				baseBlockChance = GetModified(eProperty.BlockChance);
+
+			baseBlockChance /= 1000; // Not a typo.
+
+			// Increase block chance by 25% if the attack is ranged, which simulates a base of 30%.
+			if (ad.AttackType is eAttackType.Ranged)
+				baseBlockChance += 0.25;
+
+			// [BT] Moved Engage check from here to `TryBlock`.
+            return baseBlockChance;
 		}
 
 		/// <summary>
@@ -1411,75 +1411,54 @@ namespace DOL.GS
 
 		private readonly Lock _dieLock = new();
 
-        /// <summary>
-        /// Called on the attacker when attacking an enemy.
-        /// </summary>
-        public virtual void OnAttackEnemy(AttackData ad)
-        {
-            // Note that this function is called whenever an attack is made, regardless of whether that attack was successful.
-            // i.e. missed melee swings and resisted spells still trigger this.
+		/// <summary>
+		/// Called on the attacker when attacking an enemy.
+		/// </summary>
+		public virtual void OnAttackEnemy(AttackData ad)
+		{
+			// Note that this function is called whenever an attack is made, regardless of whether that attack was successful.
+			// i.e. missed melee swings and resisted spells still trigger this.
 
-            if (ad == null)
-                return;
+			if (ad == null)
+				return;
 
-            if (this is GamePlayer player)
-                player.Stealth(false);
+			if (this is GamePlayer player)
+				player.Stealth(false);
 
-            // Cancel SpeedOfTheRealm (Hastener Speed)
-            foreach (ECSGameSpellEffect effect in effectListComponent.GetSpellEffects(eEffect.MovementSpeedBuff))
-            {
-                if (effect.SpellHandler.Spell.ID is 2430)
-                    effect.Stop();
-            }
+			// [BT] No damage check.
+			if (ad.Damage > 0)
+				TryCancelMovementSpeedBuffs(true);
 
-            // [BT] No damage check.
-            //if (ad.Damage > 0)
-            TryCancelMovementSpeedBuffs(true);
+			var oProcEffects = effectListComponent.GetSpellEffects(eEffect.OffensiveProc);
 
-            var oProcEffects = effectListComponent.GetSpellEffects(eEffect.OffensiveProc);
-            //OffensiveProcs
-            if (ad.Attacker == this && oProcEffects != null && ad.AttackType != AttackData.eAttackType.Spell && ad.AttackResult != eAttackResult.Missed)
-            {
-                for (int i = 0; i < oProcEffects.Count; i++)
-                {
-                    var oProcEffect = oProcEffects[i];
+			// Offensive procs.
+			if (ad.Attacker == this && oProcEffects != null && ad.AttackType != eAttackType.Spell && ad.AttackResult != eAttackResult.Missed)
+			{
+				for (int i = 0; i < oProcEffects.Count; i++)
+				{
+					ECSGameSpellEffect oProcEffect = oProcEffects[i];
+					(oProcEffect.SpellHandler as OffensiveProcSpellHandler).EventHandler(ad);
+				}
+			}
 
-                    (oProcEffect.SpellHandler as OffensiveProcSpellHandler).EventHandler(ad);
-                }
-            }
+			DirtyTricksECSGameEffect dt = EffectListService.GetAbilityEffectOnTarget(this, eEffect.DirtyTricks) as DirtyTricksECSGameEffect;
+			dt?.EventHandler(ad);
 
-            DirtyTricksECSGameEffect dt = EffectListService.GetAbilityEffectOnTarget(this, eEffect.DirtyTricks) as DirtyTricksECSGameEffect;
-            dt?.EventHandler(ad);
+			TripleWieldECSGameEffect tw = EffectListService.GetAbilityEffectOnTarget(this, eEffect.TripleWield) as TripleWieldECSGameEffect;
+			tw?.EventHandler(ad);
 
-            TripleWieldECSGameEffect tw = EffectListService.GetAbilityEffectOnTarget(this, eEffect.TripleWield) as TripleWieldECSGameEffect;
-            tw?.EventHandler(ad);
+			if (ad.Target != this)
+			{
+				if (ad.Target.Realm is eRealm.None || Realm is eRealm.None)
+					LastAttackTickPvE = GameLoop.GameLoopTime;
+				else
+					LastAttackTickPvP = GameLoop.GameLoopTime;
+			}
 
-            if (ad.Target is GamePlayer && ad.Target != this)
-                LastAttackTickPvP = GameLoop.GameLoopTime;
-            else
-                LastAttackTickPvE = GameLoop.GameLoopTime;
-
-            if (this is GameNPC npc)
-            {
-                if (npc.Brain is ControlledMobBrain brain)
-                {
-                    if (ad.Target is GamePlayer)
-                    {
-                        LastAttackTickPvP = GameLoop.GameLoopTime;
-                        brain.Owner.LastAttackedByEnemyTickPvP = GameLoop.GameLoopTime;
-                    }
-                    else
-                    {
-                        LastAttackTickPvE = GameLoop.GameLoopTime;
-                        brain.Owner.LastAttackedByEnemyTickPvE = GameLoop.GameLoopTime;
-                    }
-                }
-            }
-
-            // Don't cancel offensive focus spell
-            if (ad.AttackType != eAttackType.Spell)
-                castingComponent.CancelFocusSpells(false);
-        }
+			// Don't cancel offensive focus spell.
+			if (ad.AttackType is not eAttackType.Spell)
+				castingComponent.CancelFocusSpells(false);
+		}
 
 		/// <summary>
 		/// This method is called at the end of the attack sequence to
@@ -1488,49 +1467,58 @@ namespace DOL.GS
 		/// <param name="ad">information about the attack</param>
 		public virtual void OnAttackedByEnemy(AttackData ad)
 		{
+			HandleControlledPetCombatMessage(ad);
+
 			// Note that this function is called whenever an attack is received, regardless of whether that attack was successful.
 			// i.e. missed melee swings and resisted spells still trigger this.
 
 			if (ad == null)
 				return;
 
-			// Must be above the IsHit/Combat check below since things like subsequent DoT ticks don't cause combat but should still break CC.
-			HandleCrowdControlOnAttacked(ad);
+			// Dead attackers (typically from DoTs) don't put the target in combat, break CC or stealth.
+			bool attackerAlive = ad.Attacker.IsAlive;
+
+			// Must be above the IsHit/Combat check below, since things like subsequent DoT ticks don't cause combat but should still break CC.
+			if (attackerAlive)
+				HandleCrowdControlOnAttacked(ad);
 
 			if (ad.IsHit && ad.CausesCombat)
 			{
-				HandleMovementSpeedEffectsOnAttacked(ad);
+				if (attackerAlive)
+				{
+					// Cancel movement speed buffs when attacked only if damaged
+					if (ad.Damage > 0)
+						TryCancelMovementSpeedBuffs(false);
+
+					if (ad.AttackType is not eAttackType.Spell || ad.Damage != 0)
+					{
+						if (IsStealthed && !effectListComponent.ContainsEffectForEffectType(eEffect.Vanish))
+							Stealth(false);
+					}
+				}
 
 				if (this is GameNPC gameNpc && ActiveWeaponSlot is eActiveWeaponSlot.Distance && IsWithinRadius(ad.Attacker, 150))
 					gameNpc.StartAttackWithMeleeWeapon(ad.Attacker);
 
-				attackComponent.AddAttacker(ad.Attacker, ad.Interval);
+				attackComponent.AddAttacker(ad);
 
-				if (ad.SpellHandler == null || (ad.SpellHandler != null && ad.SpellHandler is not DoTSpellHandler))
+				if (attackerAlive && ad.Attacker != this)
 				{
-					if (ad.Attacker.Realm == 0 || Realm == 0)
-					{
+					if (ad.Attacker.Realm is eRealm.None || Realm is eRealm.None)
 						LastAttackedByEnemyTickPvE = GameLoop.GameLoopTime;
-						ad.Attacker.LastAttackTickPvE = GameLoop.GameLoopTime;
-					}
-					else if (ad.Attacker != this) //Check if the attacker is not this living (some things like Res Sickness have attacker/target the same)
-					{
+					else
 						LastAttackedByEnemyTickPvP = GameLoop.GameLoopTime;
-						ad.Attacker.LastAttackTickPvP = GameLoop.GameLoopTime;
-					}
 				}
 
-				// Melee Attack that actually caused damage.
+				// Melee attack that actually caused damage.
 				if (ad.IsMeleeAttack && ad.Damage > 0)
 				{
-					// Handle Ablatives.
+					// Handle ablatives.
 					List<ECSGameSpellEffect> effects = effectListComponent.GetSpellEffects(eEffect.AblativeArmor);
 
 					for (int i = 0; i < effects.Count; i++)
 					{
-						AblativeArmorECSGameEffect effect = effects[i] as AblativeArmorECSGameEffect;
-
-						if (effect == null)
+						if (effects[i] is not AblativeArmorECSGameEffect effect)
 							continue;
 
 						AblativeArmorSpellHandler ablativeArmorSpellHandler = effect.SpellHandler as AblativeArmorSpellHandler;
@@ -1562,18 +1550,163 @@ namespace DOL.GS
 							effect.RemainingValue = ablativeHp;
 					}
 				}
-
-				// Handle DefensiveProcs.
-				List<ECSGameSpellEffect> dProcEffects = effectListComponent.GetSpellEffects(eEffect.DefensiveProc);
-
-				if (ad.Target == this && dProcEffects != null && ad.AttackType != eAttackType.Spell)
-				{
-					for (int i = 0; i < dProcEffects.Count; i++)
-						(dProcEffects[i].SpellHandler as DefensiveProcSpellHandler).EventHandler(ad);
-				}
 			}
 			else if (ad.IsSpellResisted && ad.Target is GameNPC npc)
 				npc.CancelReturnToSpawnPoint();
+
+			void HandleControlledPetCombatMessage(AttackData ad)
+			{
+				if (ad.AttackType is eAttackType.Spell)
+				{
+					if (ad.Damage > 0 && this is GameNPC npc && npc.Brain is IControlledBrain controlledBrain)
+					{
+						GamePlayer player = controlledBrain.GetPlayerOwner();
+
+						if (player != null)
+						{
+							string modMessage = string.Empty;
+
+							if (ad.Modifier > 0)
+								modMessage = $" (+{ad.Modifier})";
+							else if (ad.Modifier < 0)
+								modMessage = $" ({ad.Modifier})";
+
+							player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.HitsForDamage"), ad.Attacker.GetName(0, true), ad.Target.Name, ad.Damage, modMessage), eChatType.CT_Damaged, eChatLoc.CL_SystemWindow);
+
+							if (ad.CriticalDamage > 0)
+								player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.CriticallyHitsForDamage"), ad.Attacker.GetName(0, true), ad.Target.Name, ad.CriticalDamage), eChatType.CT_Damaged, eChatLoc.CL_SystemWindow);
+						}
+					}
+				}
+				else
+				{
+					if (ad.Attacker is GameNPC npc && npc.Brain is IControlledBrain brain)
+					{
+						GamePlayer player = brain.GetPlayerOwner();
+
+						if (player != null)
+						{
+							switch (ad.AttackResult)
+							{
+								case eAttackResult.HitStyle:
+								case eAttackResult.HitUnstyled:
+								{
+									string modMessage;
+
+									if (ad.Modifier > 0)
+										modMessage = $" (+{ad.Modifier})";
+									else if (ad.Modifier < 0)
+										modMessage = $" ({ad.Modifier})";
+									else
+										modMessage = string.Empty;
+
+									string attackTypeMsg;
+
+									if (ad.AttackType is eAttackType.Ranged)
+										attackTypeMsg = "shoots";
+									else
+										attackTypeMsg = "attacks";
+
+									if (ad.AttackResult is eAttackResult.HitStyle)
+									{
+										string damageAmount = $" (+{ad.StyleDamage}, GR: {ad.Style.GrowthRate})";
+										string message = LanguageMgr.GetTranslation(player.Client.Account.Language, "StyleProcessor.ExecuteStyle.PerformPerfectly", ad.Style.Name, damageAmount);
+										player.Out.SendMessage(message, eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
+									}
+
+									player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.YourHits"),
+										ad.Attacker.Name, attackTypeMsg, ad.Target.GetName(0, false), ad.Damage, modMessage),
+										eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
+
+									if (ad.CriticalDamage > 0)
+									{
+										player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.YourCriticallyHits"),
+											ad.Attacker.Name, ad.Target.GetName(0, false), ad.CriticalDamage) + $" ({ad.CriticalChance}%)",
+											eChatType.CT_YouHit,eChatLoc.CL_SystemWindow);
+									}
+
+									break;
+								}
+								case eAttackResult.Missed:
+								{
+									if (!string.IsNullOrEmpty(ad.BroadcastMessage))
+										player.Out.SendMessage($"{ad.BroadcastMessage} ({ad.MissChance:0.##}%)", eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
+
+									break;
+								}
+								default:
+								{
+									if (!string.IsNullOrEmpty(ad.BroadcastMessage))
+										player.Out.SendMessage(ad.BroadcastMessage, eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
+
+									break;
+								}
+							}
+						}
+					}
+
+					if (ad.Target is GameNPC npcTarget && npcTarget.Brain is IControlledBrain targetBrain)
+					{
+						GamePlayer player = targetBrain.GetPlayerOwner();
+
+						if (player != null)
+						{
+							switch (ad.AttackResult)
+							{
+								case eAttackResult.Blocked:
+								{
+									player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.Blocked"), ad.Attacker.GetName(0, true), ad.Target.Name), eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
+									break;
+								}
+								case eAttackResult.Parried:
+								{
+									player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.Parried"), ad.Attacker.GetName(0, true), ad.Target.Name), eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
+									break;
+								}
+								case eAttackResult.Evaded:
+								{
+									player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.Evaded"), ad.Attacker.GetName(0, true), ad.Target.Name), eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
+									break;
+								}
+								case eAttackResult.Fumbled:
+								{
+									player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.Fumbled"), ad.Attacker.GetName(0, true)), eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
+									break;
+								}
+								case eAttackResult.Missed:
+								{
+									if (ad.AttackType is eAttackType.Spell)
+										break;
+
+									player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.Misses"), ad.Attacker.GetName(0, true), ad.Target.Name), eChatType.CT_Missed, eChatLoc.CL_SystemWindow);
+									break;
+								}
+								case eAttackResult.HitStyle:
+								case eAttackResult.HitUnstyled:
+								{
+									string modMessage;
+
+									if (ad.Modifier > 0)
+										modMessage = $" (+{ad.Modifier})";
+									else if (ad.Modifier < 0)
+										modMessage = $" ({ad.Modifier})";
+									else
+										modMessage = string.Empty;
+
+									player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.HitsForDamage"), ad.Attacker.GetName(0, true), ad.Target.Name, ad.Damage, modMessage), eChatType.CT_Damaged, eChatLoc.CL_SystemWindow);
+
+									if (ad.CriticalDamage > 0)
+										player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.CriticallyHitsForDamage"), ad.Attacker.GetName(0, true), ad.Target.Name, ad.CriticalDamage), eChatType.CT_Damaged, eChatLoc.CL_SystemWindow);
+
+									break;
+								}
+								default:
+									break;
+							}
+						}
+					}
+				}
+			}
 		}
 
 		/// <summary>
@@ -1615,7 +1748,6 @@ namespace DOL.GS
 				if (ad.Damage > 0)
 				{
 					// Any damage breaks mez and snare/root.
-
 					// [BT] Damage shield spells no longer break roots and snares.
 					if (ad.SpellHandler is not DamageShieldSpellHandler)
 					{
@@ -1671,88 +1803,58 @@ namespace DOL.GS
 			return removeMez || removeSnare || removeMovementSpeedDebuff;
 		}
 
-        public virtual void HandleMovementSpeedEffectsOnAttacked(AttackData ad)
-        {
-            if (ad == null)
-                return;
-
-            // Cancel SpeedOfTheRealm (Hastener Speed)
-            foreach (ECSGameSpellEffect effect in effectListComponent.GetSpellEffects(eEffect.MovementSpeedBuff))
-            {
-                if (effect.SpellHandler.Spell.ID is 2430)
-                    effect.Stop();
-            }
-
-            // Cancel movement speed buffs when attacked only if damaged
-            // [BT] No damage check
-            //if (ad.Damage > 0)
-            TryCancelMovementSpeedBuffs(false);
-        }
-
-        public virtual void TryCancelMovementSpeedBuffs(bool isAttacker)
-        {
-            if (effectListComponent == null)
-                return;
-
-            if (effectListComponent.ContainsEffectForEffectType(eEffect.MovementSpeedBuff))
+		public virtual void TryCancelMovementSpeedBuffs(bool isAttacker)
+		{
+			// Cancel most movement speed buffs.
+			if (effectListComponent.ContainsEffectForEffectType(eEffect.MovementSpeedBuff))
 			{
 				var effects = effectListComponent.GetSpellEffects(eEffect.MovementSpeedBuff);
 
-				for (int i = 0; i < effects.Count; i++)
+				foreach (ECSGameSpellEffect effect in effects)
 				{
-					if (effects[i] is null)
-						continue;
-
-					var spellEffect = effects[i];
-					if (spellEffect != null && spellEffect.SpellHandler.Spell.Target == eSpellTarget.PET)
+					if (effect.SpellHandler.Spell.Target is eSpellTarget.PET)
 					{
-						if (spellEffect.SpellHandler.Spell.ID is 305 // Whip of Encouragement
-							or (>= 895 and <= 897)) // Tracker, Chaser, Pursuer Enhancement
+						// Ignore Whip of Encouragement; Tracker, Chaser, Pursuer Enhancement.
+						if (effect.SpellHandler.Spell.ID is 305 or (>= 895 and <= 897))
 							continue;
 					}
-					// Check if speed is from Chargen, if so don't cancel
 
-					if (spellEffect.SpellHandler.Spell.ID == ChargeAbility.SPELL_ID)
+					// [BT] Check if speed is from Charge, if so don't cancel.
+					if (effect.SpellHandler.Spell.ID == ChargeAbility.SPELL_ID)
 						continue;
-					
-					effects[i].Stop();
-				}
-            }
 
+					effect.Stop();
+				}
+			}
+
+			// [BT] No idea.
 			if (isAttacker && effectListComponent.ContainsEffectForEffectType(eEffect.SpeedOfSound))
 			{
-                var sosEffect = effectListComponent.GetSpellEffects(eEffect.SpeedOfSound);
+				var sosEffect = effectListComponent.GetSpellEffects(eEffect.SpeedOfSound);
+
 				if (sosEffect.Count > 0)
-				{
 					sosEffect.FirstOrDefault().Stop();
-                }
-            }
+			}
 
-			if (this is GameNPC npc && npc.Brain is ControlledMobBrain || this is GameSummonedPet)
-            {
-				List<ECSGameSpellEffect> ownerEffects = new List<ECSGameSpellEffect>();
-				ControlledMobBrain pBrain = (this as GameNPC).Brain as ControlledMobBrain;
-				GameSummonedPet pet = this as GameSummonedPet;
+			// Cancel movement speed buffs on the owner of a controlled mob that is attacking.
+			if (isAttacker && this is GameNPC npc && npc.Brain is ControlledMobBrain npcBrain)
+			{
+				var ownerEffects = npcBrain.Owner.effectListComponent.GetSpellEffects(eEffect.MovementSpeedBuff);
 
-				if (pBrain != null)
-					ownerEffects = pBrain.Owner.effectListComponent.GetSpellEffects(eEffect.MovementSpeedBuff);
-				else if (pet.Owner != null)
-					ownerEffects = pet.Owner.effectListComponent.GetSpellEffects(eEffect.MovementSpeedBuff);
-
-				for (int i = 0; i < ownerEffects.Count; i++)
+				foreach (ECSGameSpellEffect effect in ownerEffects)
 				{
-					if (isAttacker || ownerEffects[i] is not ECSGameSpellEffect spellEffect || spellEffect.SpellHandler.Spell.Target != eSpellTarget.SELF)
-						ownerEffects[i].Stop();
-				}				
-            }
-        }
+					if (effect.SpellHandler.Spell.Target is not eSpellTarget.SELF)
+						effect.Stop();
+				}
+			}
+		}
 
-        /// <summary>
-        /// This method is called whenever this living is dealing
-        /// damage to some object
-        /// </summary>
-        /// <param name="ad">AttackData</param>
-        public virtual void DealDamage(AttackData ad)
+		/// <summary>
+		/// This method is called whenever this living is dealing
+		/// damage to some object
+		/// </summary>
+		/// <param name="ad">AttackData</param>
+		public virtual void DealDamage(AttackData ad)
 		{
 			ad.Target.TakeDamage(ad);
 		}
@@ -1767,12 +1869,15 @@ namespace DOL.GS
 		{
 			lock (XpGainersLock)
 			{
-				if (m_xpGainers.TryGetValue(xpGainer, out double value))
-					m_xpGainers[xpGainer] = value + damageAmount;
-				else
-					m_xpGainers[xpGainer] = damageAmount;
+				m_xpGainers[xpGainer] = m_xpGainers.TryGetValue(xpGainer, out double value) ? value + damageAmount : damageAmount;
 			}
 		}
+
+		// Temporary locks to help a little with the race condition mess around health, endurance, and power.
+		// This is mainly helpful for concurrent heals / regen ticks. Attacks don't do damage via `ChangeHealth`.
+		private Lock _changeHealthLock = new();
+		private Lock _changeManaLock = new();
+		private Lock _changeEnduranceLock = new();
 
 		/// <summary>
 		/// Changes the health
@@ -1783,27 +1888,33 @@ namespace DOL.GS
 		/// <returns>the amount really changed</returns>
 		public virtual int ChangeHealth(GameObject changeSource, eHealthChangeType healthChangeType, int changeAmount)
 		{
-			//TODO fire event that might increase or reduce the amount
-			int oldHealth = Health;
-			Health += changeAmount;
-			int healthChanged = Health - oldHealth;
-
-			//Notify our enemies that we were healed by other means than
-			//natural regeneration, this allows for aggro on healers!
-			if (healthChanged > 0 && healthChangeType != eHealthChangeType.Regenerate)
+			lock (_changeHealthLock)
 			{
-				EnemyHealedEventArgs args = new(this, changeSource, healthChangeType, healthChanged);
+				int oldHealth = Health;
 
-				foreach (GameLiving attacker in attackComponent.Attackers.Keys)
+				if (oldHealth <= 0)
+					return 0;
+
+				Health += changeAmount;
+				int healthChanged = Health - oldHealth;
+
+				//Notify our enemies that we were healed by other means than
+				//natural regeneration, this allows for aggro on healers!
+				if (healthChanged > 0 && healthChangeType != eHealthChangeType.Regenerate)
 				{
-					if (attacker is not GameLiving attackerLiving)
-						continue;
+					EnemyHealedEventArgs args = new(this, changeSource, healthChangeType, healthChanged);
 
-					attackerLiving.Notify(GameLivingEvent.EnemyHealed, attacker, args);
+					foreach (GameLiving attacker in attackComponent.AttackerTracker.Attackers)
+					{
+						if (attacker is not GameLiving attackerLiving)
+							continue;
+
+						attackerLiving.Notify(GameLivingEvent.EnemyHealed, attacker, args);
+					}
 				}
-			}
 
-			return healthChanged;
+				return healthChanged;
+			}
 		}
 
 		/// <summary>
@@ -1815,10 +1926,12 @@ namespace DOL.GS
 		/// <returns>the amount really changed</returns>
 		public virtual int ChangeMana(GameObject changeSource, eManaChangeType manaChangeType, int changeAmount)
 		{
-			//TODO fire event that might increase or reduce the amount
-			int oldMana = Mana;
-			Mana += changeAmount;
-			return Mana - oldMana;
+			lock (_changeManaLock)
+			{
+				int oldMana = Mana;
+				Mana += changeAmount;
+				return Mana - oldMana;
+			}
 		}
 
 		/// <summary>
@@ -1830,10 +1943,12 @@ namespace DOL.GS
 		/// <returns>the amount really changed</returns>
 		public virtual int ChangeEndurance(GameObject changeSource, eEnduranceChangeType enduranceChangeType, int changeAmount)
 		{
-			//TODO fire event that might increase or reduce the amount
-			int oldEndurance = Endurance;
-			Endurance += changeAmount;
-			return Endurance - oldEndurance;
+			lock (_changeEnduranceLock)
+			{
+				int oldEndurance = Endurance;
+				Endurance += changeAmount;
+				return Endurance - oldEndurance;
+			}
 		}
 
 		/// <summary>
@@ -1873,13 +1988,9 @@ namespace DOL.GS
 			try
 			{
 				attackComponent.StopAttack();
-
-				if (killer is GameLiving livingKiller)
-					attackComponent.Attackers.TryAdd(livingKiller, long.MaxValue);
-
 				List<GamePlayer> playerAttackers = new();
 
-				foreach (GameObject attacker in attackComponent.Attackers.Keys)
+				foreach (GameObject attacker in attackComponent.AttackerTracker.Attackers)
 				{
 					if (attacker is not GameLiving livingAttacker)
 						continue;
@@ -1893,7 +2004,7 @@ namespace DOL.GS
 
 						if (player != null)
 						{
-							if (!attackComponent.Attackers.ContainsKey(player))
+							if (!attackComponent.AttackerTracker.ContainsAttacker(player))
 							{
 								if (!playerAttackers.Contains(player))
 									playerAttackers.Add(player);
@@ -1931,7 +2042,7 @@ namespace DOL.GS
 				foreach (var q in DataQuestList)
 					q.Notify(GameLivingEvent.Dying, this, new DyingEventArgs(killer, playerAttackers));
 
-				attackComponent.Attackers.Clear();
+				attackComponent.AttackerTracker.Clear();
 
 				// clear all of our targets
 				rangeAttackComponent.AutoFireTarget = null;
@@ -1964,7 +2075,7 @@ namespace DOL.GS
 
 		public void GainExperience(eXPSource xpSource, long exp, bool allowMultiply = false)
 		{
-			GainExperience(new(exp, 0, 0, 0, 0, 0, true, allowMultiply, xpSource));
+			GainExperience(new(null, exp, 0, 0, 0, 0, 0, true, allowMultiply, xpSource));
 		}
 
 		public virtual void GainExperience(GainedExperienceEventArgs arguments, bool notify = true) { }
@@ -2497,11 +2608,12 @@ namespace DOL.GS
 
 		protected virtual int HealthRegenerationTimerCallback(ECSGameTimer callingTimer)
 		{
-			if (Health < MaxHealth)
-				ChangeHealth(this, eHealthChangeType.Regenerate, GetModified(eProperty.HealthRegenerationAmount));
+			int maxHealth = MaxHealth;
 
-			if (Health >= MaxHealth)
+			if (Health >= maxHealth)
 			{
+				Health = maxHealth;
+
 				lock (XpGainersLock)
 				{
 					m_xpGainers.Clear();
@@ -2509,6 +2621,9 @@ namespace DOL.GS
 
 				return 0;
 			}
+
+			ChangeHealth(this, eHealthChangeType.Regenerate, GetModified(eProperty.HealthRegenerationAmount));
+
 
 			if (InCombat)
 				return HealthRegenerationPeriod * 5;
@@ -2518,9 +2633,11 @@ namespace DOL.GS
 
 		protected virtual int PowerRegenerationTimerCallback(ECSGameTimer selfRegenerationTimer)
 		{
+			int maxMana = MaxMana;
+
 			if (IsVampiirOrMauler())
 			{
-				double onePercMana = Math.Ceiling(MaxMana * 0.01);
+				double onePercMana = Math.Ceiling(maxMana * 0.01);
 
 				if (!InCombat)
 				{
@@ -2530,11 +2647,13 @@ namespace DOL.GS
 			}
 			else
 			{
-				if (Mana < MaxMana)
-					ChangeMana(this, eManaChangeType.Regenerate, GetModified(eProperty.PowerRegenerationAmount));
-
-				if (Mana >= MaxMana)
+				if (Mana >= maxMana)
+				{
+					Mana = maxMana;
 					return 0;
+				}
+
+				ChangeMana(this, eManaChangeType.Regenerate, GetModified(eProperty.PowerRegenerationAmount));
 			}
 
 			int totalRegenPeriod = PowerRegenerationPeriod;
@@ -2559,21 +2678,23 @@ namespace DOL.GS
 
 		protected virtual int EnduranceRegenerationTimerCallback(ECSGameTimer selfRegenerationTimer)
 		{
-			if (Endurance < MaxEndurance)
-			{
-				int regen = GetModified(eProperty.EnduranceRegenerationAmount);
+			int maxEndurance = MaxEndurance;
 
-				if (regen > 0)
-					ChangeEndurance(this, eEnduranceChangeType.Regenerate, regen);
+			if (Endurance >= maxEndurance)
+			{
+				Endurance = maxEndurance;
+				return 0;
 			}
 
-			if (Endurance >= MaxEndurance)
-				return 0;
+			int regen = GetModified(eProperty.EnduranceRegenerationAmount);
+
+			if (regen > 0)
+				ChangeEndurance(this, eEnduranceChangeType.Regenerate, regen);
 
 			return EnduranceRegenerationPeriod;
 		}
 
-        #endregion
+		#endregion
 
 		#region Components
 
@@ -2587,19 +2708,15 @@ namespace DOL.GS
 
 		#endregion
 
-        #region Mana/Health/Endurance/Concentration/Delete
-        /// <summary>
-        /// Amount of mana
-        /// </summary>
-        protected int m_mana;
+		#region Mana/Health/Endurance/Concentration/Delete
+		/// <summary>
+		/// Amount of mana
+		/// </summary>
+		protected int m_mana;
 		/// <summary>
 		/// Amount of endurance
 		/// </summary>
 		protected int m_endurance;
-		/// <summary>
-		/// Maximum value that can be in m_endurance
-		/// </summary>
-		protected int m_maxEndurance;
 
 		/// <summary>
 		/// Gets/sets the object health
@@ -2610,6 +2727,9 @@ namespace DOL.GS
 			set
 			{
 				int maxHealth = MaxHealth;
+
+				if (m_health > maxHealth)
+					m_health = maxHealth;
 
 				if (value >= maxHealth)
 				{
@@ -2630,117 +2750,53 @@ namespace DOL.GS
 			}
 		}
 
-		public override int MaxHealth
-		{
-			get {	return GetModified(eProperty.MaxHealth); }
-		}
+		public override int MaxHealth => GetModified(eProperty.MaxHealth);
 
 		public virtual int Mana
 		{
-			get
-			{
-				return m_mana;
-			}
+			get => m_mana;
 			set
 			{
-				int maxmana = MaxMana;
-				m_mana = Math.Min(value, maxmana);
-				m_mana = Math.Max(m_mana, 0);
-				if (IsAlive && (m_mana < maxmana || (this is GamePlayer && ((GamePlayer)this).CharacterClass.ID == (int)eCharacterClass.Vampiir)
-				                || (this is GamePlayer && ((GamePlayer)this).CharacterClass.ID > 59 && ((GamePlayer)this).CharacterClass.ID < 63)))
-				{
+				int maxMana = MaxMana;
+				m_mana = Math.Clamp(value, 0, maxMana);
+
+				if (IsAlive && (m_mana < maxMana || IsSpecialClass(this as GamePlayer)))
 					StartPowerRegeneration();
+
+				static bool IsSpecialClass(GamePlayer player)
+				{
+					if (player == null)
+						return false;
+
+					int classId = player.CharacterClass.ID;
+					return (eCharacterClass) classId is eCharacterClass.Vampiir || (classId > 59 && classId < 63);
 				}
 			}
 		}
 
-		public virtual int MaxMana
-		{
-			get
-			{
-				return GetModified(eProperty.MaxMana);
-			}
-		}
+		public virtual int MaxMana => GetModified(eProperty.MaxMana);
+		public virtual byte ManaPercent => (byte) (MaxMana <= 0 ? 0 : Math.Clamp(Mana * 100 / MaxMana, 0, 100));
 
-		public virtual byte ManaPercent
-		{
-			get
-			{
-				return (byte)(MaxMana <= 0 ? 0 : ((Mana * 100) / MaxMana));
-			}
-		}
-
-		/// <summary>
-		/// Gets/sets the object endurance
-		/// </summary>
 		public virtual int Endurance
 		{
-			get { return m_endurance; }
+			get => m_endurance;
 			set
 			{
-				m_endurance = Math.Min(value, m_maxEndurance);
-				m_endurance = Math.Max(m_endurance, 0);
-				if (IsAlive && m_endurance < m_maxEndurance)
-				{
+				int maxEndurance = MaxEndurance;
+				m_endurance = Math.Clamp(value, 0, maxEndurance);
+
+				if (IsAlive && m_endurance < maxEndurance)
 					StartEnduranceRegeneration();
-				}
 			}
 		}
 
-		/// <summary>
-		/// Gets or sets the maximum endurance of this living
-		/// </summary>
-		public virtual int MaxEndurance
-		{
-			get { return m_maxEndurance; }
-			set
-			{
-				m_maxEndurance = value;
-				Endurance = Endurance; //cut extra end points if there are any or start regeneration
-			}
-		}
+		public virtual int MaxEndurance => GetModified(eProperty.Fatigue);
+		public virtual byte EndurancePercent => (byte) (MaxEndurance <= 0 ? 0 : Math.Clamp(Endurance * 100 / MaxEndurance, 0, 100));
 
-		/// <summary>
-		/// Gets the endurance in percent of maximum
-		/// </summary>
-		public virtual byte EndurancePercent
-		{
-			get
-			{
-				return (byte)(MaxEndurance <= 0 ? 0 : ((Endurance * 100) / MaxEndurance));
-			}
-		}
+		public virtual int Concentration => 0;
+		public virtual int MaxConcentration => 0;
+		public virtual byte ConcentrationPercent => (byte) (MaxConcentration <= 0 ? 0 : Math.Clamp(Concentration * 100 / MaxConcentration, 0, 100));
 
-		/// <summary>
-		/// Gets/sets the object concentration
-		/// </summary>
-		public virtual int Concentration
-		{
-			get { return 0; }
-		}
-
-		/// <summary>
-		/// Gets/sets the object maxconcentration
-		/// </summary>
-		public virtual int MaxConcentration
-		{
-			get { return 0; }
-		}
-
-		/// <summary>
-		/// Gets the concentration in percent of maximum
-		/// </summary>
-		public virtual byte ConcentrationPercent
-		{
-			get
-			{
-				return (byte)(MaxConcentration <= 0 ? 0 : ((Concentration * 100) / MaxConcentration));
-			}
-		}
-
-		/// <summary>
-		/// Cancels all concentration effects by this living and on this living
-		/// </summary>
 		public void CancelAllConcentrationEffects()
 		{
 			// Cancel conc spells.
@@ -2751,8 +2807,8 @@ namespace DOL.GS
 				effect.Stop(false);
 		}
 
-        #endregion
-        #region Speed/Heading/Target/GroundTarget/GuildName/SitState/Level
+		#endregion
+		#region Speed/Heading/Target/GroundTarget/GuildName/SitState/Level
 
 		/// <summary>
 		/// Holds the Living's Coordinate inside the current Region
@@ -2829,17 +2885,29 @@ namespace DOL.GS
 		#region Movement
 		public virtual void UpdateHealthManaEndu()
 		{
-			if (IsAlive)
-			{
-				if (Health < MaxHealth) StartHealthRegeneration();
-				else if (Health > MaxHealth) Health = MaxHealth;
+			if (!IsAlive)
+				return;
 
-				if (Mana < MaxMana) StartPowerRegeneration();
-				else if (Mana > MaxMana) Mana = MaxMana;
+			int maxHealth = MaxHealth;
 
-				if (Endurance < MaxEndurance) StartEnduranceRegeneration();
-				else if (Endurance > MaxEndurance) Endurance = MaxEndurance;
-			}
+			if (Health < maxHealth)
+				StartHealthRegeneration();
+			else if (Health > maxHealth)
+				Health = maxHealth;
+
+			int maxMana = MaxMana;
+
+			if (Mana < maxMana)
+				StartPowerRegeneration();
+			else if (Mana > maxMana)
+				Mana = maxMana;
+
+			int maxEndurance = MaxEndurance;
+
+			if (Endurance < maxEndurance)
+				StartEnduranceRegeneration();
+			else if (Endurance > maxEndurance)
+				Endurance = maxEndurance;
 		}
 
 		public virtual short CurrentSpeed
@@ -3549,7 +3617,7 @@ namespace DOL.GS
 
 			attackComponent.StopAttack();
 
-			foreach (GameObject attacker in attackComponent.Attackers.Keys)
+			foreach (GameObject attacker in attackComponent.AttackerTracker.Attackers)
 			{
 				if (attacker is not GameLiving attackerLiving)
 					continue;
@@ -3557,7 +3625,7 @@ namespace DOL.GS
 				attackerLiving.EnemyKilled(this);
 			}
 
-			attackComponent.Attackers.Clear();
+			attackComponent.AttackerTracker.Clear();
 			StopHealthRegeneration();
 			StopPowerRegeneration();
 			StopEnduranceRegeneration();
@@ -3752,6 +3820,8 @@ namespace DOL.GS
 			}
 			set
 			{
+				if (m_controlledBrain == null) return;
+
 				m_controlledBrain[0] = value;
 			}
 		}
@@ -3845,7 +3915,6 @@ namespace DOL.GS
 			m_health = 1;
 			m_mana = 1;
 			m_endurance = 1;
-			m_maxEndurance = 1;
 		}
 	}
 }

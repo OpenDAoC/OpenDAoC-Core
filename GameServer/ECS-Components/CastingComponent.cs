@@ -1,7 +1,7 @@
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
@@ -16,7 +16,11 @@ namespace DOL.GS
 {
     public class CastingComponent : IServiceObject
     {
-        protected Queue<StartSkillRequest> _startSkillRequests = new(); // This isn't the actual spell queue. Also contains abilities.
+        private const string ALREADY_CASTING_MESSAGE = "You are already casting a spell!";
+        private const int NO_QUEUE_INPUT_BUFFER = 250; // 250ms is roughly equivalent to the delay between inputs imposed by the client.
+
+        private Queue<StartSkillRequest> _startSkillRequests = new(); // This isn't the actual spell queue. Also contains abilities.
+        private Lock _startSkillRequestsLock = new();
 
         public GameLiving Owner { get; }
         public SpellHandler SpellHandler { get; protected set; }
@@ -56,7 +60,9 @@ namespace DOL.GS
             }
 
             SpellHandler?.Tick();
-            ProcessStartSkillRequests();
+
+            while (_startSkillRequests.TryDequeue(out StartSkillRequest startSkillRequest))
+                startSkillRequest.StartSkill();
 
             if (SpellHandler == null && QueuedSpellHandler == null && _startSkillRequests.Count == 0)
                 ServiceObjectStore.Remove(this);
@@ -147,7 +153,11 @@ namespace DOL.GS
                 }
             }
 
-            _startSkillRequests.Enqueue(startCastSpellRequest);
+            lock (_startSkillRequestsLock)
+            {
+                _startSkillRequests.Enqueue(startCastSpellRequest);
+            }
+
             return true;
         }
 
@@ -171,34 +181,56 @@ namespace DOL.GS
         public virtual void RequestStartUseAbility(Ability ability)
         {
             // Always allowed. The handler will check if the ability can be used or not.
-            _startSkillRequests.Enqueue(new StartUseAbilityRequest(this, ability));
+            StartUseAbilityRequest startUseAbilityRequest = new(this, ability);
+
+            lock (_startSkillRequestsLock)
+            {
+                _startSkillRequests.Enqueue(startUseAbilityRequest);
+            }
+
             ServiceObjectStore.Add(this);
         }
 
-        protected virtual void ProcessStartSkillRequests()
+        public int CalculateSpellRange(Spell spell)
         {
-            while (_startSkillRequests.TryDequeue(out StartSkillRequest startSkillRequest))
-                startSkillRequest.StartSkill();
+            const int minRange = 32;
+            return spell == null ? minRange : Math.Max(minRange, (int) (spell.Range * Owner.GetModified(eProperty.SpellRange) * 0.01));
         }
 
         public void InterruptCasting(bool moving)
         {
-            // A race condition can occur here.
-            if (SpellHandler?.IsInCastingPhase == true)
-            {
-                foreach (GamePlayer player in Owner.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
-                    player.Out.SendInterruptAnimation(Owner);
+            // A race condition can happen here.
+            SpellHandler spellHandler = SpellHandler;
 
-                CancelFocusSpells(moving);
+            if (spellHandler != null)
+            {
+                if (spellHandler.IsInCastingPhase)
+                {
+                    foreach (GamePlayer player in Owner.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+                        player.Out.SendInterruptAnimation(Owner);
+                }
+
+                // Only send a spell cancel message if we're not cancelling a focus spell (already handled by `CancelFocusSpells`).
+                if (!CancelFocusSpells(moving))
+                    SendSpellCancelMessage(moving, false);
             }
 
             ClearSpellHandlers();
         }
 
-        public void CancelFocusSpells(bool moving)
+        public bool CancelFocusSpells(bool moving)
         {
-            SpellHandler?.CancelFocusSpells(moving);
+            SpellHandler spellHandler = SpellHandler;
+
+            if (spellHandler == null || !spellHandler.Spell.IsFocus)
+                return false;
+
+            spellHandler.CancelFocusSpells();
+            SendSpellCancelMessage(moving, true);
+            return true;
         }
+
+        protected virtual void SendSpellCancelMessage(bool moving, bool focusSpell) { }
 
         public virtual void ClearSpellHandlers()
         {
@@ -278,7 +310,7 @@ namespace DOL.GS
                 if(IsUsingSequence) FinishCurrentSequenceCast();
                 if (currentSpell.CastTime > 0)
                 {
-                    if (QueuedSpellHandler != null && player.SpellQueue)
+                    if (QueuedSpellHandler != null)
                     {
                         SpellHandler = QueuedSpellHandler;
                         QueuedSpellHandler = null;
@@ -303,9 +335,6 @@ namespace DOL.GS
                         }
                         else
                             SpellHandler = null;
-
-                        if (necroBrain.HasSpellsQueued())
-                            necroBrain.CheckSpellQueue();
                     }
                 }
             }
@@ -478,15 +507,13 @@ namespace DOL.GS
                             return;
                         }
 
-                        string message = "You are already casting a spell!";
-
                         // Focus spells aren't allowed to have any spell be queued after them.
                         if (currentSpell.IsFocus)
                         {
                             if (currentSpellHandler.CastState is eCastState.Focusing)
                                 CastingComponent.SpellHandler = newSpellHandler;
                             else
-                                player.Out.SendMessage(message, eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                                player.Out.SendMessage(ALREADY_CASTING_MESSAGE, eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
 
                             return;
                         }
@@ -494,11 +521,14 @@ namespace DOL.GS
                         if (player.SpellQueue )
                         {
                             if (!player.castingComponent.IsUsingSequence)
-                                player.Out.SendMessage($"{message} You prepare this spell as a follow up!", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                                player.Out.SendMessage($"{ALREADY_CASTING_MESSAGE} You prepare this spell as a follow up!", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+
                             CastingComponent.QueuedSpellHandler = newSpellHandler;
                         }
+                        else if (currentSpellHandler.IsInCastingPhase && currentSpellHandler.IsCastEndingSoon(NO_QUEUE_INPUT_BUFFER))
+                            CastingComponent.QueuedSpellHandler = newSpellHandler; // Spell queue is disabled. Silently queue the spell.
                         else
-                            player.Out.SendMessage(message, eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                            player.Out.SendMessage(ALREADY_CASTING_MESSAGE, eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
                     }
                 }
                 else
@@ -516,8 +546,7 @@ namespace DOL.GS
                 {
                     SpellHandler spellHandler = ScriptMgr.CreateSpellHandler(CastingComponent.Owner, Spell, SpellLine) as SpellHandler;
 
-                    // 'GameLiving.TargetObject' is used by 'SpellHandler.Tick()' but is likely to change during LoS checks or for queued spells (affects NPCs only).
-                    // So we pre-initialize 'SpellHandler.Target' with the passed down target, if there's any.
+                    // Pre-initialize 'SpellHandler.Target' with the passed down target, if there's any.
                     if (Target != null)
                         spellHandler.Target = Target;
 
