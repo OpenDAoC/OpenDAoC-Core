@@ -94,7 +94,7 @@ namespace DOL.GS.Trainer
 			switch (text) {
 				case "Bard":
 					if(player.Race == (int) eRace.Celt || player.Race == (int) eRace.Firbolg){
-						player.Out.SendMessage(this.Name + " says, \"I can't tell you something about this class.\"", eChatType.CT_System, eChatLoc.CL_PopupWindow);
+						player.Out.SendMessage(this.Name + " says, \"Bards are far more than musicians. With enchanted melodies, they bolster allies, confound enemies, and breathe life into fading hope. Masters of movement and morale, they are the pulse of any Hibernian warband. Swift, clever, and indispensable.\"", eChatType.CT_System, eChatLoc.CL_PopupWindow);
 					}
 					else{
 						player.Out.SendMessage(this.Name + " says, \"The path of a Bard is not available to your race. Please choose another.\"", eChatType.CT_System, eChatLoc.CL_PopupWindow);
@@ -103,7 +103,7 @@ namespace DOL.GS.Trainer
 				case "Druid":
 					if(player.Race == (int)eRace.Celt || player.Race == (int)eRace.Firbolg || player.Race == (int)eRace.Sylvan || player.Race == (int)eRace.HiberniaMinotaur)
 					{
-						player.Out.SendMessage(this.Name + " says, \"I can't tell you something about this class.\"", eChatType.CT_System, eChatLoc.CL_PopupWindow);
+						player.Out.SendMessage(this.Name + " says, \"Druids are guardians of life and nature, healers and defenders rooted in ancient traditions. With spells of restoration and beast-commanding power, they protect their allies and punish those who defile the balance of the natural world.\"", eChatType.CT_System, eChatLoc.CL_PopupWindow);
 					}
 					else{
 						player.Out.SendMessage(this.Name + " says, \"The path of a Druid is not available to your race. Please choose another.\"", eChatType.CT_System, eChatLoc.CL_PopupWindow);
@@ -112,7 +112,7 @@ namespace DOL.GS.Trainer
 				case "Warden":
 					if(player.Race == (int) eRace.Celt || player.Race == (int) eRace.Firbolg || player.Race == (int) eRace.Sylvan)
 					{
-						player.Out.SendMessage(this.Name + " says, \"I can't tell you something about this class.\"", eChatType.CT_System, eChatLoc.CL_PopupWindow);
+						player.Out.SendMessage(this.Name + " says, \"Wardens combine martial discipline with the healing arts, wielding shields, defensive magic, and protective auras. While not the strongest in any one field, their versatility and resilience make them the unshakable heart of any Hibernian force.\"", eChatType.CT_System, eChatLoc.CL_PopupWindow);
 					}
 					else
 					{
