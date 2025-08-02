@@ -3968,7 +3968,10 @@ namespace DOL.GS
                     // check for new Abilities
                     foreach (Ability ab in spec.GetAbilitiesForLiving(this))
                     {
-                        if (!HasAbility(ab.KeyName) || GetAbility(ab.KeyName).Level < ab.Level)
+                        bool hasAbility = HasAbility(ab.KeyName);
+                        var currentLevel = hasAbility ? GetAbility(ab.KeyName).Level : 0;
+                        //if (!HasAbility(ab.KeyName) || GetAbility(ab.KeyName).Level < ab.Level)
+                        if (!hasAbility || currentLevel < ab.Level)
                             AddAbility(ab, sendMessages);
                     }
 
