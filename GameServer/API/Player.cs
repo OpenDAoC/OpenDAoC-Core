@@ -52,6 +52,15 @@ public class Player
             KillsMidgardSolo = player.KillsMidgardSolo;
             KillsHiberniaSolo = player.KillsHiberniaSolo;
             pvpDeaths = player.DeathsPvP;
+            lastweekrps = player.LastWeekRps;
+            lastweekdeathspvp = player.LastWeekDeathsPvP;
+            lastmonthrps = player.LastMonthRps;
+            lastmonthdeathspvp = player.LastMonthDeathsPvP;
+            currentweekrps = player.CurrentWeekRps;
+            currentweekdeathspvp = player.CurrentWeekDeathsPvP;
+            currentmonthrps = player.CurrentMonthRps;
+            currentmonthdeathspvp = player.CurrentMonthDeathsPvP;
+
         }
 
         public string Name { get; }
@@ -76,6 +85,14 @@ public class Player
         public int KillsMidgardSolo { get; }
         public int KillsHiberniaSolo { get; }
         public int pvpDeaths { get; }
+        public long lastweekrps { get; }
+        public long currentweekrps { get; }
+        public long lastmonthrps { get; }
+        public long currentmonthrps { get; }
+        public long lastmonthdeathspvp { get; }
+        public long currentmonthdeathspvp { get; }
+        public long lastweekdeathspvp { get; }
+        public long currentweekdeathspvp { get; }
     }
 
     public class PlayerSpec
