@@ -278,7 +278,7 @@ namespace DOL.GS
             }
 
             var realmsWithMaxKeeps = realmKeepCounts.Where(kvp => kvp.Value == maxKeeps).Select(kvp => kvp.Key).ToList();
-            eRealm targetRealm = realmsWithMaxKeeps.Count == 1 ? realmsWithMaxKeeps.First() : realmsWithMaxKeeps[Util.Random(realmsWithMaxKeeps.Count)];
+            eRealm targetRealm = realmsWithMaxKeeps.Count == 1 ? realmsWithMaxKeeps.First() : realmsWithMaxKeeps[Util.Random(realmsWithMaxKeeps.Count - 1)];
 
 
             Console.WriteLine($"Active check : {IsTaskmasterActive}, Active Taskmaster: {ActiveTaskmasterBt?.Name ?? "None"}");
