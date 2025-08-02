@@ -263,6 +263,11 @@
                 Point3D mob2Point = new Point3D(mob2.X, mob2.Y, mob2.Z);
                 return mobPoint.GetDistanceTo(mob2Point);
             }
+            public static int GetDistanceTo(this DbMob mob, Point3D mob2Point)
+            {
+                Point3D mobPoint = new Point3D(mob.X, mob.Y, mob.Z);
+                return mobPoint.GetDistanceTo(mob2Point);
+            }
             public static int GetDistanceTo(this DbMob mob, int x, int y, int z)
             {
                 Point3D mobPoint = new Point3D(mob.X, mob.Y, mob.Z);

@@ -820,6 +820,7 @@ namespace DOL.GS
                         }
 
                         myMob.AddToWorld();
+                        NpcMgr.AddNPC(myMob);
                     }
                 });
             }

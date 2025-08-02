@@ -242,9 +242,7 @@ namespace DOL.GS
 
             // Calculate drop chance and roll for exploration item
             double dropChance = ExplorationKillTracker.CalculateDropChance(killedMob);
-            
-            // Record the kill first (this affects future drop chances)
-            ExplorationKillTracker.RecordMobKill(killedMob);
+             
             
             // Check if we should drop an exploration item based on probability
             if (dropChance <= 0.0 || !ExplorationKillTracker.RollForExplorationDrop(killedMob))

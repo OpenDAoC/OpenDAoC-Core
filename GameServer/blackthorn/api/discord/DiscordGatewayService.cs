@@ -127,7 +127,7 @@ namespace DOL.GS
 
             if (!Properties.DISCORD_ACTIVITY_CHANNEL_ENABLED)
                 return;
-
+             
             string channelID = Properties.DISCORD_SERVER_ACTIVITY_CHANNEL_ID;
 
             if (string.IsNullOrEmpty(channelID.ToString()))

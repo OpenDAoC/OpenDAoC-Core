@@ -1179,8 +1179,10 @@ namespace DOL.GS
 			OwnerID = dbMob.OwnerID;
             ExplorationChestEnabled = dbMob.ExplorationChestEnabled;
             ExplorationChestTag = dbMob.ExplorationChestTag ?? string.Empty;
+			m_LastKilledTime = dbMob.LastKilledTime;
 
-			LoadTemplate(NpcTemplateMgr.GetTemplate(dbMob.NPCTemplateID)); // Returns a random template if multiple with the same ID exist.);
+
+            LoadTemplate(NpcTemplateMgr.GetTemplate(dbMob.NPCTemplateID)); // Returns a random template if multiple with the same ID exist.);
 		}
 
 		/// <summary>
@@ -1296,6 +1298,7 @@ namespace DOL.GS
 			mob.OwnerID = OwnerID;
             mob.ExplorationChestEnabled = ExplorationChestEnabled;
             mob.ExplorationChestTag = ExplorationChestTag;
+			mob.LastKilledTime = LastKilledTime;
 
 			if (InternalID == null)
 			{
@@ -1304,6 +1307,8 @@ namespace DOL.GS
 			}
 			else
 				GameServer.Database.SaveObject(mob);
+
+			Dirty = false;
 		}
 
 		// Cached template data from the last call to `LoadTemplate`.
@@ -2624,7 +2629,13 @@ namespace DOL.GS
 							message += $" This monster will grant you extra experience for killing it, as you have never killed it before.";
 						}
 
-                    break;
+						/*
+                        var currentUnix = TimeProvider.System.GetUtcNow().ToUnixTimeSeconds();
+						long timeSinceLastKillSeconds = currentUnix - LastKilledTime;
+						if (timeSinceLastKillSeconds >= ())
+                        message += $"\nHasn't been killed in {currentUnix - LastKilledTime} seconds";*/
+
+                        break;
 				}
 				default:
 				{
@@ -3124,11 +3135,11 @@ namespace DOL.GS
 				base.ProcessDeath(killer);
 
 				lock (XpGainersLock)
-				{
+				{	
 					XPGainers.Clear();
 				}
-
-				Delete();
+				LastKilledTime = TimeProvider.System.GetUtcNow().ToUnixTimeSeconds();
+                Delete();
 				TempProperties.RemoveAllProperties();
 				StartRespawn();
 			}
@@ -4767,6 +4778,27 @@ namespace DOL.GS
                 return false;
             }
         }
+
+		public bool Dirty
+		{
+			get;
+			set;
+		}
+
+		long m_LastKilledTime = 0;
+
+        public long LastKilledTime
+		{
+			get
+			{
+				return m_LastKilledTime;
+			}
+			set
+			{
+				m_LastKilledTime = value;
+				Dirty = true;
+            }
+		}
     }
 
 }

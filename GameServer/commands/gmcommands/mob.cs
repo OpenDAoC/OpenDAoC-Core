@@ -1,3 +1,12 @@
+using DOL.AI;
+using DOL.AI.Brain;
+using DOL.Database;
+using DOL.GS.API;
+using DOL.GS.Housing;
+using DOL.GS.Movement;
+using DOL.GS.PacketHandler;
+using DOL.GS.Quests;
+using log4net;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -7,14 +16,6 @@ using System.Reflection;
 using System.Text;
 using System.Threading.Channels;
 using System.Threading.Tasks;
-using DOL.AI;
-using DOL.AI.Brain;
-using DOL.Database;
-using DOL.GS.API;
-using DOL.GS.Housing;
-using DOL.GS.Movement;
-using DOL.GS.PacketHandler;
-using DOL.GS.Quests;
 using static DOL.AI.Brain.StandardMobBrain;
 
 namespace DOL.GS.Commands
@@ -246,7 +247,8 @@ namespace DOL.GS.Commands
 						case "reload": reload(client, targetMob, args); break;
 						case "findname": findname(client, args); break;
 						case "trigger": trigger(client, targetMob, args); break;
-					default:
+					case "respawnarea": respawnarea(client, targetMob, args); break;
+                    default:
 						DisplaySyntax(client);
 						return;
 				}
@@ -3567,6 +3569,19 @@ namespace DOL.GS.Commands
 				ChatUtil.SendSystemMessage(client, ++i + ". " + trigger.Trigger + ", chance: " + trigger.Chance + ", voice: " + trigger.Voice + ", emote: " + trigger.Emote + ", text: " + trigger.Text);
 		}
 
+		private void respawnarea(GameClient client, GameNPC targetMob, string[] args)
+        {
+            client.Player.Out.SendMessage($"Respawing monsters nearby...", eChatType.CT_System, eChatLoc.CL_ChatWindow);
+			int count = 0;
+            foreach (GameNPC npc in NpcMgr.GetNPCs().Where(a => a.CurrentZone?.ID == client.Player?.CurrentZone?.ID && a.GetDistanceTo(client.Player) < 1000))
+			{
+				if (npc.IsAlive) continue;
+				npc.RespawnTimerCallback(null);
+				client.Player.Out.SendMessage($"Respawned {npc.Name}", eChatType.CT_System, eChatLoc.CL_ChatWindow);
+                
+            }
+            client.Player.Out.SendMessage($"Respawned {count} monsters.", eChatType.CT_System, eChatLoc.CL_ChatWindow);
+        }
 		private void trigger_help(GameClient client)
 		{
 			client.Out.SendMessage("The trigger command lets you add sentences for the mob to say when he spawns, aggros, fights or dies.", eChatType.CT_System, eChatLoc.CL_PopupWindow);

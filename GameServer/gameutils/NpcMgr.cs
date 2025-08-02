@@ -1,0 +1,50 @@
+
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace DOL.GS
+{
+	//As of 2nd August 2025, this is used to store every GameNPC in the game, and then save their updated LastKillTime to the database if dirty
+	public static class NpcMgr
+    {
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+
+        static readonly List<GameNPC> m_npcs = new();
+
+		public static void AddNPC(GameNPC npc)
+		{
+			m_npcs.Add(npc);
+		}
+
+		public static void RemoveNPC(GameNPC npc)
+		{
+			m_npcs.Remove(npc);
+		}
+
+		public static List<GameNPC> GetNPCs() => m_npcs;
+
+		// Dirty is currently only set for LastKillTime, NOTHING else - 2nd August 2025
+		public static int SaveNPCs()
+		{
+			log.Info($"NpcMgr.SaveNPCs... {m_npcs.Count}");
+
+            int dirtyNPCs = 0;
+			foreach (GameNPC npc in m_npcs)
+			{
+				if (npc.Dirty)
+                {
+					log.Info($"npc is dirty, saving");
+                    npc.SaveIntoDatabase();
+
+					log.Info($"npc saved");
+                    dirtyNPCs += 1;
+				}
+            }
+            log.Info($"NpcMgr.SaveNPCs finished {dirtyNPCs} dirty npcs...");
+            return dirtyNPCs;
+        }
+
+
+    }
+}

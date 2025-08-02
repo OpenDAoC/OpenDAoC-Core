@@ -58,7 +58,7 @@ namespace DOL.Database
 		public string m_lootListID;
         private bool m_explorationChestEnabled;
         private string m_explorationChestTag;
-
+		private long m_lastKilledTime;
 
         public static readonly string DEFAULT_NPC_CLASSTYPE = "DOL.GS.GameNPC";
         #endregion Variables
@@ -858,7 +858,19 @@ namespace DOL.Database
                 m_explorationChestTag = value;
             }
         }
-        
+
+
+        [DataElement(AllowDbNull = true)]
+        public long LastKilledTime
+        {
+            get { return m_lastKilledTime; }
+            set
+            {
+                Dirty = true;
+                m_lastKilledTime = value;
+            }
+        }
+
         #endregion Properties
     }
 }

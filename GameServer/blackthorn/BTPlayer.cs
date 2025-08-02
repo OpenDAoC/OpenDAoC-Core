@@ -244,8 +244,8 @@ namespace DOL.GS
                 foreach (GameNPC npc in CurrentZone.GetNPCsOfZone(eRealm.None))
                 {
                    // if (npc.Name != "rattling skeleton") continue;
-                    int xIndex = (int)((npc.X - npc.CurrentZone.XOffset) / cellSize);
-                    int yIndex = (int)((npc.Y - npc.CurrentZone.YOffset) / cellSize);
+                    int xIndex = (int)((npc.X - npc.CurrentZone?.XOffset) / cellSize);
+                    int yIndex = (int)((npc.Y - npc.CurrentZone?.YOffset) / cellSize);
                     if (xIndex >= 0 && xIndex < width && yIndex >= 0 && yIndex < height)
                     {
                         if (heatmapInitial[xIndex, yIndex] == null)
@@ -512,7 +512,7 @@ namespace DOL.GS
                         x = X - (CurrentZone.XOffset),
                         y = Y - (CurrentZone.YOffset),
                         z = Z,
-                        zoneId = CurrentZone.ID
+                        zoneId = CurrentZone?.ID
                     };
                 }
                 playerMarker.x = X - (CurrentZone.XOffset);
@@ -545,6 +545,8 @@ namespace DOL.GS
         public bool OnDoAction(EPlayerAction action, EventArgs eventArgs)
         { 
             if (TriggerManager.Triggers == null) return false;
+
+            TriggerManager.TryStaticFunctions(action, this, eventArgs);
 
             Stopwatch watch = Stopwatch.StartNew();
             List<Trigger> triggers = TriggerManager.GetTriggers(ETriggerOwnerType.AllPlayers, action).ToList();

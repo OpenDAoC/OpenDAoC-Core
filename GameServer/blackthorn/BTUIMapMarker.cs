@@ -40,7 +40,7 @@ namespace Blackthorn.GS
             get;
             set;
         }
-        public int zoneId
+        public ushort? zoneId
         {
             get;
             set;

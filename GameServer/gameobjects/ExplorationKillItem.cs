@@ -75,19 +75,12 @@ namespace DOL.GS
         /// </summary>
         private int CalculateXPValue(int mobLevel, int playerLevel)
         {
+            int levelToUse = Math.Min(mobLevel, playerLevel);
+
             // Base XP is equivalent to killing a mob of the same level
-            long baseXP = GameServer.ServerRules.GetExperienceForLiving(mobLevel);
+            long baseXP = GameServer.ServerRules.GetExperienceForLiving(levelToUse); 
             
-            // Scale based on level difference
-            double levelDifference = mobLevel - playerLevel;
-            double scalingFactor = 1.0;
-            
-            if (levelDifference > 5)
-                scalingFactor = 1.5; // Bonus for higher level mobs
-            else if (levelDifference < -5)
-                scalingFactor = 0.5; // Penalty for lower level mobs
-            
-            return (int)(baseXP * scalingFactor); 
+            return (int)(baseXP); 
         }
 
         /// <summary>
@@ -100,7 +93,10 @@ namespace DOL.GS
 
             // Check level requirements
             if (player.Level < LevelRequirement)
+            {
+                player.Out.SendMessage($"This item is too powerful for you to consume right now", eChatType.CT_System, eChatLoc.CL_ChatWindow);
                 return false;
+            }
                 
             if (BonusLevel > 0 && player.Level > BonusLevel)
                 return false;

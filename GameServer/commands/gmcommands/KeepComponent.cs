@@ -264,8 +264,19 @@ namespace DOL.GS.Commands
 							DisplaySyntax(client);
 							return;
 						}
-						client.Player.Say($"Component id is {component.ID} x:{component.X}, y:{component.Y}      cx: {component.ComponentX}, cy: {component.ComponentY}");
-						break;
+                        client.Player.Out.SendMessage($"Component id is {component.ID} x:{component.X}, y:{component.Y}      cx: {component.ComponentX}, cy: {component.ComponentY}, skin: {component.Skin}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+                        double angle = myKeep.Heading * ((Math.PI * 2) / 360); // angle*2pi/360;
+
+                        //component.ComponentX = (int)((148 * Math.Sin(angle) * myKeep.X - 148 * Math.Sin(angle) * client.Player.X + client.Player.Y - myKeep.Y)
+                        //    / (148 * Math.Sin(angle) - 148 * 148 * 2 * Math.Sin(angle) * Math.Cos(angle)));
+                        //component.ComponentY = (int)((myKeep.Y - client.Player.Y + 148 * Math.Sin(angle) * component.ComponentX) / (148 * Math.Cos(angle)));
+
+                       var x = CalcCX(client.Player, myKeep, angle);
+                        var y  = CalcCY(client.Player, myKeep, angle);
+						client.Player.Out.SendMessage($"{x}, {y}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+                        break;
 				}
 				#region Skin
                 case "skin":

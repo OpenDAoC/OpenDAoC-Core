@@ -231,7 +231,12 @@ namespace DOL.GS
                     availableQuest.CurrentStepId = 9999;
                 } else
                 {
-                    log.Error($"{quest.Name} does not have a giver set. {quest.StartCriteria.Count} startcriteria");
+                    string str = "str";
+                    foreach (var kvp in quest.StartCriteria)
+                    { 
+                        str += $"{kvp.Key} {kvp.Value} ";
+                    }
+                    log.Error($"{quest.Name} does not have a giver set. {quest.StartCriteria.Count} startcriteria {str}");
                 }
                 availableQuest.IsComplete = false;
                 //Console.WriteLine($"{availableQuest.Name} has {availableQuest.Steps.Count} steps level {availableQuest.MinLevel} -> {availableQuest.MaxLevel}");
