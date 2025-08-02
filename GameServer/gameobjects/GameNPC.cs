@@ -4763,6 +4763,17 @@ namespace DOL.GS
         {
             get
             {
+				if (IsNamed) return true;
+
+                // Manually enabled NPCs
+                if (ExplorationChestEnabled)
+                    return true;
+
+                // NPCs with exploration tags
+                if (!string.IsNullOrEmpty(ExplorationChestTag))
+                    return true;
+                /*
+
                 // Named mobs in dungeons automatically get exploration chests
                 if (IsNamed && CurrentZone.ZoneRegion.IsDungeon)
                     return true;
@@ -4773,8 +4784,8 @@ namespace DOL.GS
             
                 // NPCs with exploration tags
                 if (!string.IsNullOrEmpty(ExplorationChestTag))
-                    return true;
-            
+                    return true;*/
+
                 return false;
             }
         }
