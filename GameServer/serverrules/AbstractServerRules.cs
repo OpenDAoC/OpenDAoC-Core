@@ -1153,6 +1153,9 @@ namespace DOL.GS.ServerRules
                     itemOwners.Add(mostDamagingPlayer);
 
                 DropLoot(killedNpc, killer, itemOwners);
+                
+                // Spawn exploration chest if eligible
+                SpawnExplorationChest(killedNpc, killer);
             }
 
             static void SendNotWorthRewardMessage(GameNPC killedNpc)
@@ -1257,6 +1260,70 @@ namespace DOL.GS.ServerRules
                         mostDamagingEntity.Damage = totalDamage;
                     }
                 }
+            }
+        }
+        
+        /// <summary>
+        /// Spawns an exploration chest if the killed NPC is eligible
+        /// </summary>
+        /// <param name="killedNpc">The killed NPC</param>
+        /// <param name="killer">The killer (player or pet)</param>
+        protected virtual void SpawnExplorationChest(GameNPC killedNpc, GameObject killer)
+        {
+            // Check if this NPC should spawn an exploration chest
+            if (!killedNpc.ShouldSpawnExplorationChest)
+                return;
+
+            // Don't spawn chests for NPCs that aren't worth rewards
+            if (!killedNpc.IsWorthReward)
+                return;
+
+            // Get all eligible players from XPGainers (same eligibility as loot/XP)
+            List<GamePlayer> eligiblePlayers = new();
+            
+            lock (killedNpc.XpGainersLock)
+            {
+                foreach (var pair in killedNpc.XPGainers)
+                {
+                    // Only include active players in range (same logic as ProcessXpGainers)
+                    if (pair.Key is GamePlayer player && 
+                        player.ObjectState == GameObject.eObjectState.Active && 
+                        player.IsWithinRadius(killedNpc, WorldMgr.MAX_EXPFORKILL_DISTANCE))
+                    {
+                        eligiblePlayers.Add(player);
+                    }
+                }
+            }
+
+            if (eligiblePlayers.Count == 0)
+                return;
+
+            // Create individual exploration chests for each eligible player
+            HashSet<GamePlayer> chestRecipientsLogged = new();
+            
+            foreach (GamePlayer player in eligiblePlayers)
+            {
+                // Create a personalized exploration chest for this player
+                ExplorationChest chest = ExplorationChest.CreateForPlayer(killedNpc, killer, player);
+                if (chest != null)
+                {
+                    chest.AddToWorld();
+                    chestRecipientsLogged.Add(player);
+                    
+                    // Notify the player about their personal chest
+                    string message = killedNpc.IsNamed 
+                        ? $"A treasure chest materializes near {killedNpc.Name}'s remains!"
+                        : "A treasure chest materializes near the fallen creature!";
+                    
+                    player.Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                }
+            }
+
+            // Log for debugging purposes
+            if (chestRecipientsLogged.Count > 0)
+            {
+                string recipientNames = string.Join(", ", chestRecipientsLogged.Select(p => p.Name));
+                Console.WriteLine($"[ExplorationChest] Created chests for {chestRecipientsLogged.Count} players: {recipientNames}");
             }
         }
 

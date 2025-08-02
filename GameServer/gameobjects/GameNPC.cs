@@ -1177,6 +1177,8 @@ namespace DOL.GS
 			m_visibleActiveWeaponSlots = dbMob.VisibleWeaponSlots;
 			Gender = (eGender)dbMob.Gender;
 			OwnerID = dbMob.OwnerID;
+            ExplorationChestEnabled = dbMob.ExplorationChestEnabled;
+            ExplorationChestTag = dbMob.ExplorationChestTag ?? string.Empty;
 
 			LoadTemplate(NpcTemplateMgr.GetTemplate(dbMob.NPCTemplateID)); // Returns a random template if multiple with the same ID exist.);
 		}
@@ -1292,6 +1294,8 @@ namespace DOL.GS
 			mob.VisibleWeaponSlots = m_visibleActiveWeaponSlots;
 			mob.PackageID = PackageID;
 			mob.OwnerID = OwnerID;
+            mob.ExplorationChestEnabled = ExplorationChestEnabled;
+            mob.ExplorationChestTag = ExplorationChestTag;
 
 			if (InternalID == null)
 			{
@@ -4733,6 +4737,36 @@ namespace DOL.GS
 				m_NPCArea_TownInfluence = value;
 			}
 		} 
+        
+        public virtual bool ExplorationChestEnabled { get; set; }
+
+        /// <summary>
+        /// Gets or sets the exploration chest tag for this NPC
+        /// </summary>
+        public virtual string ExplorationChestTag { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Determines if this NPC should spawn exploration chests when killed
+        /// </summary>
+        public virtual bool ShouldSpawnExplorationChest
+        {
+            get
+            {
+                // Named mobs in dungeons automatically get exploration chests
+                if (IsNamed && CurrentZone.ZoneRegion.IsDungeon)
+                    return true;
+            
+                // Manually enabled NPCs
+                if (ExplorationChestEnabled)
+                    return true;
+            
+                // NPCs with exploration tags
+                if (!string.IsNullOrEmpty(ExplorationChestTag))
+                    return true;
+            
+                return false;
+            }
+        }
     }
 
 }

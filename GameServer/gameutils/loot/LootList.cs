@@ -20,8 +20,10 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
+using DOL.GS.PacketHandler;
 using Microsoft.Extensions.Caching.Memory;
 
 namespace DOL.GS
@@ -136,9 +138,6 @@ namespace DOL.GS
 			List<DbItemTemplate> loot = new List<DbItemTemplate>(m_fixedItemDrops.Count + DropCount);
 			loot.AddRange(m_fixedItemDrops);
 
-
-
-
             if (DropCount > 0)
             {
                 // Big logic change. The intended flow of the original code was to iterate over the drop list
@@ -215,6 +214,56 @@ namespace DOL.GS
             return loot;
 		}
 
+        /// <summary>
+        /// Generate exploration kill items for eligible mobs and add them to loot
+        /// Uses a 10-day scaling probability system for dynamic exploration rewards
+        /// </summary>
+        /// <param name="loot">The existing loot list to add exploration items to</param>
+        /// <param name="killedMob">The mob that was killed</param>
+        /// <param name="killer">The killer (should be a player or player's pet)</param>
+        public static void AddExplorationKillItems(List<DbItemTemplate> loot, GameNPC killedMob, GameObject killer)
+        {
+            if (killedMob == null || killer == null || loot == null)
+                return;
+
+            // Find the actual player (killer might be a pet)
+            GamePlayer player = null;
+            if (killer is GamePlayer gamePlayer)
+            {
+                player = gamePlayer;
+            }
+            else if (killer is GameNPC npc && npc.Brain is IControlledBrain controlledBrain)
+            {
+                player = controlledBrain.GetPlayerOwner();
+            }
+
+            if (player == null)
+                return;
+
+            // Calculate drop chance and roll for exploration item
+            double dropChance = ExplorationKillTracker.CalculateDropChance(killedMob);
+            
+            // Record the kill first (this affects future drop chances)
+            ExplorationKillTracker.RecordMobKill(killedMob);
+            
+            // Check if we should drop an exploration item based on probability
+            if (dropChance <= 0.0 || !ExplorationKillTracker.RollForExplorationDrop(killedMob))
+                return;
+
+            // Create the exploration kill item
+            ExplorationKillItem explorationItem = ExplorationKillItem.CreateFromMob(killedMob);
+            if (explorationItem?.Template != null)
+            {
+                loot.Add(explorationItem.Template);
+                
+                // Optional: notify player of the exploration reward
+                if (dropChance < 0.5) // If it was a relatively rare drop
+                {
+                    player.Out.SendMessage($"You found a rare exploration trophy: {explorationItem.Name}!", 
+                        eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+                }
+            }
+        }
     }
 
 	/// <summary>
