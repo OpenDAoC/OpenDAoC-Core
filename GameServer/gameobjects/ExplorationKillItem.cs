@@ -21,6 +21,9 @@ namespace DOL.GS
         public ExplorationKillItem(DbItemTemplate template) : base(template)
         {
         }
+        public ExplorationKillItem(DbInventoryItem item) : base(item)
+        {
+        }
 
         /// <summary>
         /// Create an exploration kill item based on a mob
@@ -42,13 +45,14 @@ namespace DOL.GS
                 IsTradable = true,
                 IsIndestructible = false,
                 CanDropAsLoot = false,
-                MaxCount = 1,
+                MaxCount = 50,
                 PackSize = 1,
                 Price = CalculatePrice(mob.Level),
                 Quality = 100,
                 Bonus = 35,
                 Description = $"A trophy taken from {mob.Name}. This can be consumed for experience.",
-                ClassType = typeof(ExplorationKillItem).FullName
+                ClassType = typeof(ExplorationKillItem).FullName,
+                
             };
 
             // Set level requirements (can use from mob level - 5 to mob level + 10)
