@@ -83,7 +83,7 @@ namespace DOL.GS
             else if (levelDifference < -5)
                 scalingFactor = 0.5; // Penalty for lower level mobs
             
-            return (int)(baseXP * scalingFactor * 0.25); // 25% of regular XP
+            return (int)(baseXP * scalingFactor); 
         }
 
         /// <summary>
