@@ -34,13 +34,6 @@ namespace DOL.GS.Commands
                 return;
             }
 
-            // Check restrictions
-            if (player.InCombat)
-            {
-                player.Out.SendMessage("You cannot switch weapon sets while in combat!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                return;
-            }
-
             if (player.IsCasting)
             {
                 player.Out.SendMessage("You cannot switch weapon sets while casting!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
