@@ -131,6 +131,16 @@ namespace DOL.GS
             {
                 var spell = startCastSpellRequest.Spell;
 
+                // Task 9.1: Auto-equip proper instrument when casting songs (ranged slot only)
+                if (spell.InstrumentRequirement != 0)
+                {
+                    if (!TryAutoEquipInstrument(player, spell.InstrumentRequirement))
+                    {
+                        // If we can't auto-equip the right instrument, let the normal spell casting flow handle the error
+                        // The CheckInstrument() method will provide the appropriate error message
+                    }
+                }
+
                 if (player.Bolstered && player.BolsterSpellMap != null && player.BolsterSpellMap.ContainsKey(spell.ID))
                 {
                     Spell bolsteredSpell = null;
@@ -464,6 +474,89 @@ namespace DOL.GS
         protected virtual bool CanCastSpell()
         {
             return !Owner.IsStunned && !Owner.IsMezzed && !Owner.IsSilenced;
+        }
+
+        /// <summary>
+        /// Attempts to auto-equip the proper instrument for a song in the ranged slot.
+        /// Task 9.1: Auto-equip proper instrument when casting songs (ranged slot only)
+        /// </summary>
+        /// <param name="player">The player casting the song</param>
+        /// <param name="instrumentRequirement">The required instrument type (1=Drum, 2=Lute, 3=Flute, 4=Harp/Universal)</param>
+        /// <returns>True if the correct instrument is equipped or successfully auto-equipped</returns>
+        private bool TryAutoEquipInstrument(GamePlayer player, int instrumentRequirement)
+        {
+            // Check if the player already has the correct instrument equipped in ranged slot
+            var currentRangedWeapon = player.Inventory.GetItem(eInventorySlot.DistanceWeapon);
+            if (currentRangedWeapon != null && 
+                currentRangedWeapon.Object_Type == (int)eObjectType.Instrument &&
+                (currentRangedWeapon.DPS_AF == 4 || currentRangedWeapon.DPS_AF == instrumentRequirement))
+            {
+                return true; // Already have the correct instrument equipped
+            }
+
+            // Search inventory for a matching instrument
+            DbInventoryItem matchingInstrument = null;
+            foreach (var item in player.Inventory.AllItems)
+            {
+                if (item == null || item.Object_Type != (int)eObjectType.Instrument)
+                    continue;
+
+                // Check if this instrument matches the requirement
+                // DPS_AF = 4 means universal instrument (harp), otherwise must match exactly
+                if (item.DPS_AF == 4 || item.DPS_AF == instrumentRequirement)
+                {
+                    matchingInstrument = item;
+                    break; // Take the first matching instrument found
+                }
+            }
+
+            // If no matching instrument found, return false
+            if (matchingInstrument == null)
+                return false;
+
+            // If the instrument is already in the ranged slot, we're done
+            if (matchingInstrument.SlotPosition == (int)eInventorySlot.DistanceWeapon)
+                return true;
+
+            // Auto-equip the instrument by moving it to the ranged slot
+            try
+            {
+                // If there's already something in the ranged slot, we need to swap
+                if (currentRangedWeapon != null)
+                {
+                    // Find an empty inventory slot to move the current item to
+                    eInventorySlot? emptySlot = null;
+                    for (var slot = eInventorySlot.FirstBackpack; slot <= eInventorySlot.LastBackpack; slot++)
+                    {
+                        if (player.Inventory.GetItem(slot) == null)
+                        {
+                            emptySlot = slot;
+                            break;
+                        }
+                    }
+
+                    // If no empty slot, can't auto-equip
+                    if (emptySlot == null)
+                        return false;
+
+                    // Move current ranged weapon to empty inventory slot
+                    player.Inventory.MoveItem(eInventorySlot.DistanceWeapon, emptySlot.Value, 1);
+                }
+
+                // Move the matching instrument to the ranged slot
+                player.Inventory.MoveItem((eInventorySlot)matchingInstrument.SlotPosition, eInventorySlot.DistanceWeapon, 1);
+
+                // Notify the player about the auto-equip
+                string instrumentType = GlobalConstants.InstrumentTypeToName(instrumentRequirement);
+                player.Out.SendMessage($"Auto-equipped {matchingInstrument.Name} for casting {instrumentType} songs.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+                return true;
+            }
+            catch
+            {
+                // If something went wrong with the inventory manipulation, return false
+                return false;
+            }
         }
 
         public class StartCastSpellRequest : StartSkillRequest
