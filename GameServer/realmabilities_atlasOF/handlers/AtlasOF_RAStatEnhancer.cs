@@ -65,6 +65,7 @@ namespace DOL.GS.RealmAbilities
         public override bool CheckRequirement(GamePlayer player) { return true; } // Override NF level 40 requirement.
     }
 	
+	// Tireless
 	public class AtlasOF_RAEndRegenEnhancer : RAEndRegenEnhancer
 	{
 		public AtlasOF_RAEndRegenEnhancer(DbAbility dba, int level) : base(dba, level) { }
@@ -73,11 +74,15 @@ namespace DOL.GS.RealmAbilities
 		{
 			get
 			{
-				return 1;
+				return 2;
 			}
 		}
 		public override int CostForUpgrade(int level) { return AtlasRAHelpers.GetCommonUpgradeCostFor5LevelsRA(level); }
-		public override int GetAmountForLevel(int level) { return 1; }
+
+        public override int GetAmountForLevel(int level)
+        {
+            return level; // level 1 tireless = 1 endo, level 2 tireless = 2 endo
+        }
 		public override bool CheckRequirement(GamePlayer player) { return true; } // Override NF level 40 requirement.
 
 		public override IList<string> DelveInfo { 			
@@ -85,8 +90,7 @@ namespace DOL.GS.RealmAbilities
 			{
 				var delveInfoList = new List<string>();
 				delveInfoList.Add(m_description);
-
-				return delveInfoList;
+                return delveInfoList;
 			}
 			
 		}

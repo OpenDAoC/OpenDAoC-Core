@@ -58,6 +58,11 @@ namespace DOL.GS
             }
         }
 
+        public bool HasMeleeStyles()
+        {
+            return attackComponent?.attackAction is PlayerAttackAction playerAttackAction && playerAttackAction.HasMeleeStyles();
+        }
+
         public byte DownLevelTo = 0;
         public virtual byte BolsterLevel
         {
@@ -3503,6 +3508,9 @@ namespace DOL.GS
         {
             lock (_abilitiesLock)
             {
+                foreach (var ability in m_abilities)
+                    ability.Value.Deactivate(this, false);
+
                 m_abilities.Clear();
             }
         }

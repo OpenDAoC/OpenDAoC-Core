@@ -62,6 +62,12 @@ namespace DOL.GS
             return list;
         }
 
+        public bool HasStyles()
+        {
+            lock (_stylesLock)
+                return _styles.Any();
+        }
+
         public void ExecuteWeaponStyle(Style style)
         {
             StyleProcessor.TryToUseStyle(Owner, style);

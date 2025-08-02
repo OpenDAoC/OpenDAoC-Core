@@ -5,7 +5,7 @@ using DOL.GS.PropertyCalc;
 namespace DOL.GS.RealmAbilities
 {
     /// <summary>
-    /// Avoidance of Magic RA, reduces magical damage and CC reduction TODO: confirm CC reduction
+    /// Avoidance of Magic RA, reduces magical damage and CC reduction
     /// </summary>
     public class AtlasOF_AvoidanceOfMagicAbility : AvoidanceOfMagicAbility
 	{

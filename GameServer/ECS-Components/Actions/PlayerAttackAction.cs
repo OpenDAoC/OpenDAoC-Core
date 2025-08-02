@@ -28,6 +28,14 @@ namespace DOL.GS
                 _playerOwner.Out.SendMessage(LanguageMgr.GetTranslation(_playerOwner.Client.Account.Language, "GamePlayer.Attack.Interrupted", attacker.GetName(0, true), attackTypeMsg), eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
         }
 
+        public bool HasMeleeStyles()
+        {
+            if (StyleComponent == null || !StyleComponent.HasStyles())
+                return false;
+
+            return true;
+        }
+
         protected override bool PrepareMeleeAttack()
         {
             _combatStyle = StyleComponent.GetStyleToUse();

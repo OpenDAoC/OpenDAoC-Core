@@ -859,15 +859,21 @@ namespace DOL.GS.ServerProperties
 		public static double HEALTH_REGEN_AMOUNT_MODIFIER;
 
 		/// <summary>
-		/// Health Regen Rate
+		/// Endurance Regen Rate
 		/// </summary>
 		[ServerProperty("rates", "endurance_regen_amount_modifier", "Endurance regen amount modifier", 1.0)]
 		public static double ENDURANCE_REGEN_AMOUNT_MODIFIER;
 
-		/// <summary>
-		/// Health Regen Rate
-		/// </summary>
-		[ServerProperty("rates", "mana_regen_amount_modifier", "Mana regen amount modifier", 1.0)]
+        /// <summary>
+        /// The Endurance buff regen cap
+        /// </summary>
+        [ServerProperty("rates", "endurance_regen_cap", "Endurance buff regen cap", 5.0)]
+        public static double ENDURANCE_BUFF_REGEN_CAP;
+
+        /// <summary>
+        /// Mana Regen Rate
+        /// </summary>
+        [ServerProperty("rates", "mana_regen_amount_modifier", "Mana regen amount modifier", 1.0)]
 		public static double MANA_REGEN_AMOUNT_MODIFIER;
 
 		[ServerProperty("rates", "mana_regen_amount_halved_below_50_percent", "Should the mana regen amount be halved below 50%? Affects list casters only.", false)]
