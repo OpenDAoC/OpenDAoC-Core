@@ -125,7 +125,7 @@ namespace DOL.GS.Trainer
 					}
 					return true;
                 case "Reaver":
-                    if (player.Race == (int)eRace.Avalonian || player.Race == (int)eRace.Briton || player.Race == (int)eRace.Highlander || player.Race == (int)eRace.Saracen)
+                    if (player.Race == (int)eRace.Briton || player.Race == (int)eRace.Saracen)
                     {
                         player.Out.SendMessage(this.Name + " says, \"In silence and shadow, the Reaver finds strength. Hidden below the Church of Albion in the catacombs of the north, you are shaped by pain and trained in forbidden rites. Chains, curses, and lifedraining power fuel your advance. You are not a defender of the realm. You are its reckoning.\"", eChatType.CT_Say, eChatLoc.CL_PopupWindow);
                     }
