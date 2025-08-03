@@ -1,3 +1,4 @@
+using System;
 using DOL.Database.Attributes;
 
 namespace DOL.Database
@@ -28,6 +29,7 @@ namespace DOL.Database
 		private byte m_baseLevel;
 		private string m_createInfo;
 		private byte m_skinType;
+		private DateTime m_capturedTime;
 
 
 		public DbKeep()
@@ -381,6 +383,23 @@ namespace DOL.Database
             {
                 Dirty = true;
                 m_KeepTemplateID = value;
+            }
+        }
+
+        /// <summary>
+        /// The time when this keep was last captured
+        /// </summary>
+        [DataElement(AllowDbNull = true)]
+        public DateTime CapturedTime
+        {
+            get
+            {
+                return m_capturedTime;
+            }
+            set
+            {
+                Dirty = true;
+                m_capturedTime = value;
             }
         }
 
