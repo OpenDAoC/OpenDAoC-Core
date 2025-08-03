@@ -57,26 +57,32 @@ namespace DOL.GS
         public static void Tick()
         {
             long currentTime = GameLoop.GameLoopTime;
-            
-            // Main tick - every 30 seconds
-            if (_lastTick + _tickInterval <= currentTime)
+
+            try
             {
-                _lastTick = currentTime;
-                CheckTaskmasterSpawnConditions();
-                if(IsTaskmasterActive)
+                // Main tick - every 30 seconds
+                if (_lastTick + _tickInterval <= currentTime)
                 {
-                    ProvideAreaIntel();
+                    _lastTick = currentTime;
+                    CheckTaskmasterSpawnConditions();
+                    if (IsTaskmasterActive)
+                    {
+                        ProvideAreaIntel();
+                    }
                 }
-            }
-            
-            // Stealth detection tick - every 3 seconds
-            if (_lastStealthTick + _stealthTickInterval <= currentTime)
+
+                // Stealth detection tick - every 3 seconds
+                if (_lastStealthTick + _stealthTickInterval <= currentTime)
+                {
+                    _lastStealthTick = currentTime;
+                    if (IsTaskmasterActive)
+                    {
+                        HandleStealthDetection();
+                    }
+                }
+            } catch (Exception ex)
             {
-                _lastStealthTick = currentTime;
-                if(IsTaskmasterActive)
-                {
-                    HandleStealthDetection();
-                }
+                log.Error("Error in TaskmasterService tick", ex);
             }
         }
 
