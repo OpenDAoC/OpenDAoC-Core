@@ -284,10 +284,42 @@ namespace DOL.GS
             }
 
             var realmsWithMaxKeeps = realmKeepCounts.Where(kvp => kvp.Value == maxKeeps).Select(kvp => kvp.Key).ToList();
-            eRealm targetRealm = realmsWithMaxKeeps.Count == 1 ? realmsWithMaxKeeps.First() : realmsWithMaxKeeps[Util.Random(realmsWithMaxKeeps.Count - 1)];
-
-
-            Console.WriteLine($"Active check : {IsTaskmasterActive}, Active Taskmaster: {ActiveTaskmasterBt?.Name ?? "None"}");
+            eRealm targetRealm;
+            
+            if (realmsWithMaxKeeps.Count == 1)
+            {
+                targetRealm = realmsWithMaxKeeps.First();
+            }
+            else
+            {
+                // Multiple realms tied for max keeps - use total ownership time to break the tie
+                log.Info($"Tie detected between {string.Join(", ", realmsWithMaxKeeps)} with {maxKeeps} keeps each. Using ownership time to break tie.");
+                
+                var realmOwnershipTimes = new Dictionary<eRealm, TimeSpan>();
+                DateTime currentTime = DateTime.UtcNow;
+                
+                foreach (var realm in realmsWithMaxKeeps)
+                {
+                    TimeSpan totalOwnershipTime = TimeSpan.Zero;
+                    
+                    // Calculate total ownership time for all keeps owned by this realm
+                    foreach (var keep in GameServer.KeepManager.GetAllKeeps())
+                    {
+                        if (keep.Realm == realm && keep.CurrentZone is {IsOF: true} && keep.CapturedTime != DateTime.MinValue)
+                        {
+                            TimeSpan ownershipDuration = currentTime - keep.CapturedTime;
+                            totalOwnershipTime = totalOwnershipTime.Add(ownershipDuration);
+                        }
+                    }
+                    
+                    realmOwnershipTimes[realm] =  totalOwnershipTime;
+                    log.Info($"{realm} total ownership time: {totalOwnershipTime.TotalMinutes:F0} minutes");
+                }
+                
+                // Select the realm with the most total ownership time
+                targetRealm = realmOwnershipTimes.OrderByDescending(kvp => kvp.Value).First().Key;
+                log.Info($"{targetRealm} wins tie-breaker with {realmOwnershipTimes[targetRealm].TotalMinutes:F0} minutes of total ownership time");
+            }
 
             if (IsTaskmasterActive && ActiveTaskmasterBt != null && ActiveTaskmasterBt.Realm == targetRealm) return;
             
