@@ -12,7 +12,6 @@ namespace DOL.GS
     public class ExplorationKillItem : GameInventoryItem
     {
         private const string USAGE_COUNT_PREFIX = "ExplorationKillItemUsage_Level_";
-        private const int MAX_USES_PER_LEVEL = 15;
         private const string BASE_TEMPLATE_ID = "exploration_kill_item_base";
         
         /// <summary>
@@ -117,17 +116,6 @@ namespace DOL.GS
             if (BonusLevel > 0 && player.Level > BonusLevel)
                 return false;
 
-            // Check usage limit for this level
-            BTPlayer btPlayer = player as BTPlayer;
-            if (btPlayer?.Settings != null)
-            {
-                string usageKey = USAGE_COUNT_PREFIX + player.Level;
-                long currentUsage = btPlayer.TempProperties.GetProperty<long>(usageKey, 0);
-                
-                if (currentUsage >= MAX_USES_PER_LEVEL)
-                    return false;
-            }
-
             return true;
         }
 
@@ -152,12 +140,6 @@ namespace DOL.GS
             // Check usage limit again
             string usageKey = USAGE_COUNT_PREFIX + player.Level;
             long currentUsage = btPlayer.TempProperties.GetProperty<long>(usageKey, 0);
-            
-            if (currentUsage >= MAX_USES_PER_LEVEL)
-            {
-                player.Out.SendMessage($"You have already used {MAX_USES_PER_LEVEL} exploration items at this level.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                return false;
-            }
 
             // Calculate and grant experience
             int xpValue = CalculateXPValue(Level, player.Level);
@@ -189,14 +171,6 @@ namespace DOL.GS
                 delve.Add("Exploration Trophy");
                 delve.Add($"Experience Value: {CalculateXPValue(Level, player.Level):N0} XP");
                 delve.Add($"Usable by levels {LevelRequirement} to {BonusLevel}");
-                
-                BTPlayer btPlayer = player as BTPlayer;
-                if (btPlayer?.Settings != null)
-                {
-                    string usageKey = USAGE_COUNT_PREFIX + player.Level;
-                    long currentUsage = btPlayer.TempProperties.GetProperty<long>(usageKey, 0);
-                    delve.Add($"Usage this level: {currentUsage}/{MAX_USES_PER_LEVEL}");
-                }
             }
         }
     }
