@@ -1356,6 +1356,7 @@ namespace DOL.GS
                 settings.EnhanceExpThisLevel = 0;
                 settings.CraftExpThisLevel = 0;
                 settings.ExplorationExpThisLevel = 0;
+                settings.ExplorationItemExpThisLevel = 0;
             } else
             {
                 Console.WriteLine($"This shouldn't be hpapening");

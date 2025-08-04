@@ -15,7 +15,6 @@ namespace DOL.GS
     {
         private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
         
-        private const string USAGE_COUNT_PREFIX = "ExplorationKillItemUsage_Level_";
         private const string BASE_TEMPLATE_ID = "exploration_kill_item_base";
         
         /// <summary>
@@ -24,10 +23,10 @@ namespace DOL.GS
         private static DbItemTemplate _cachedBaseTemplate;
         
         /// <summary>
-        /// Cache of NPC template ID to ExplorationKillItem mapping
-        /// Key: NPCTemplateID, Value: Cached ExplorationKillItem
+        /// Cache of NPC template ID to mob-specific DbItemTemplate mapping
+        /// Key: NPCTemplateID, Value: Cached mob-specific DbItemTemplate
         /// </summary>
-        private static readonly Dictionary<int, ExplorationKillItem> _templateItemCache = new Dictionary<int, ExplorationKillItem>();
+        private static readonly Dictionary<int, DbItemTemplate> _mobTemplateCache = new Dictionary<int, DbItemTemplate>();
         
         public ExplorationKillItem() : base()
         {
@@ -45,18 +44,32 @@ namespace DOL.GS
         /// </summary>
         public static ExplorationKillItem CreateFromMob(GameNPC mob)
         {
-            // Check if we have a cached item for this NPC template
-            if (_templateItemCache.TryGetValue(mob.NPCTemplate.TemplateId, out ExplorationKillItem cachedItem))
-            {
-                // Return a copy of the cached item
-                return CreateCopyOfItem(cachedItem);
-            }
-            
-            // Get the cached base template
-            DbItemTemplate baseTemplate = GetBaseTemplate();
-            if (baseTemplate == null)
+            // Get or create the mob-specific template
+            DbItemTemplate mobSpecificTemplate = GetOrCreateMobSpecificTemplate(mob);
+            if (mobSpecificTemplate == null)
             {
                 return null;
+            }
+            
+            // Create item from the mob-specific template
+            var item = GameInventoryItem.Create(mobSpecificTemplate) as ExplorationKillItem;
+            if (item == null)
+            {
+                item = new ExplorationKillItem(mobSpecificTemplate);
+            }
+            
+            return item;
+        }
+
+        /// <summary>
+        /// Get or create a mob-specific template that will persist in the database
+        /// </summary>
+        private static DbItemTemplate GetOrCreateMobSpecificTemplate(GameNPC mob)
+        {
+            // Check cache first
+            if (_mobTemplateCache.TryGetValue(mob.NPCTemplate.TemplateId, out DbItemTemplate cachedTemplate))
+            {
+                return cachedTemplate;
             }
             
             // Find the highest level for this NPC template from the database
@@ -66,29 +79,57 @@ namespace DOL.GS
                 return null;
             }
             
-            // Create item from the base template
-            var item = GameInventoryItem.Create(baseTemplate) as ExplorationKillItem;
-            if (item == null)
+            // Generate template ID for this specific mob type
+            string mobTypeName = GetNormalizedMobName(templateData.Name);
+            string mobSpecificTemplateId = $"exploration_kill_{mobTypeName.ToLower().Replace(" ", "_")}";
+            
+            // Try to find existing mob-specific template in database
+            DbItemTemplate mobTemplate = GameServer.Database.FindObjectByKey<DbItemTemplate>(mobSpecificTemplateId);
+            
+            if (mobTemplate == null)
             {
-                item = new ExplorationKillItem(baseTemplate);
+                // Create new mob-specific template based on base template
+                DbItemTemplate baseTemplate = GetBaseTemplate();
+                if (baseTemplate == null)
+                {
+                    return null;
+                }
+                
+                // Create the mob-specific template
+                mobTemplate = new DbItemTemplate()
+                {
+                    Id_nb = mobSpecificTemplateId,
+                    Name = $"Proof of {mobTypeName}'s Defeat",
+                    Level = templateData.Level,
+                    Item_Type = baseTemplate.Item_Type,
+                    Object_Type = baseTemplate.Object_Type,
+                    Weight = baseTemplate.Weight,
+                    Model = baseTemplate.Model,
+                    IsDropable = baseTemplate.IsDropable,
+                    IsPickable = baseTemplate.IsPickable,
+                    IsTradable = baseTemplate.IsTradable,
+                    IsIndestructible = baseTemplate.IsIndestructible,
+                    CanDropAsLoot = baseTemplate.CanDropAsLoot,
+                    MaxCount = baseTemplate.MaxCount,
+                    PackSize = baseTemplate.PackSize,
+                    Price = CalculatePrice(templateData.Level),
+                    Quality = baseTemplate.Quality,
+                    Bonus = baseTemplate.Bonus,
+                    Description = $"Evidence of your victory over {mobTypeName.ToLower()}. This can be consumed for experience.",
+                    ClassType = baseTemplate.ClassType,
+                    LevelRequirement = Math.Min(49, Math.Max(1, templateData.Level - 5)),
+                    BonusLevel = templateData.Level + 10
+                };
+                
+                // Save the new template to database
+                GameServer.Database.AddObject(mobTemplate);
+                log.Info($"Created new exploration item template: {mobSpecificTemplateId} for mob type: {mobTypeName}");
             }
             
-            // Customize the item based on the template's highest level variant
-            string mobTypeName = GetNormalizedMobName(templateData.Name);
-            item.Name = $"Proof of {mobTypeName}'s Defeat";
-            item.Level = templateData.Level;
-            item.Price = CalculatePrice(templateData.Level);
-            item.Description = $"Evidence of your victory over {mobTypeName.ToLower()}. This can be consumed for experience.";
+            // Cache the template
+            _mobTemplateCache[mob.NPCTemplate.TemplateId] = mobTemplate;
             
-            // Set level requirements (can use from template level - 5 to template level + 10, clamped between 1-49)
-            item.LevelRequirement = Math.Min(49, Math.Max(1, templateData.Level - 5));
-            item.BonusLevel = templateData.Level + 10;
-            
-            // Cache this item for future use
-            _templateItemCache[mob.NPCTemplate.TemplateId] = item;
-            
-            // Return a copy so the cached version isn't modified
-            return CreateCopyOfItem(item);
+            return mobTemplate;
         }
 
         /// <summary>
@@ -148,23 +189,6 @@ namespace DOL.GS
             return normalized;
         }
 
-        /// <summary>
-        /// Create a copy of an existing ExplorationKillItem
-        /// </summary>
-        private static ExplorationKillItem CreateCopyOfItem(ExplorationKillItem original)
-        {
-            var copy = new ExplorationKillItem(original.Template)
-            {
-                Name = original.Name,
-                Level = original.Level,
-                Price = original.Price,
-                Description = original.Description,
-                LevelRequirement = original.LevelRequirement,
-                BonusLevel = original.BonusLevel
-            };
-            
-            return copy;
-        }
 
         /// <summary>
         /// Calculate the price of the item based on mob level
@@ -179,7 +203,7 @@ namespace DOL.GS
         /// </summary>
         private int CalculateXPValue(int mobLevel, int playerLevel)
         {
-            int levelToUse = Math.Min(mobLevel, playerLevel);
+            int levelToUse = mobLevel;
 
             // Base XP is equivalent to killing a mob of the same level
             long baseXP = GameServer.ServerRules.GetExperienceForLiving(levelToUse); 
@@ -188,7 +212,7 @@ namespace DOL.GS
         }
 
         /// <summary>
-        /// Check if player can use this item (within level range and usage limits)
+        /// Check if player can use this item (within level range and XP limits)
         /// </summary>
         public override bool CheckValid(GamePlayer player)
         {
@@ -204,6 +228,23 @@ namespace DOL.GS
                 
             if (BonusLevel > 0 && player.Level > BonusLevel)
                 return false;
+
+            // Check XP usage limit for this level
+            BTPlayer btPlayer = player as BTPlayer;
+            if (btPlayer?.Settings != null)
+            {
+                long xpNeededForNextLevel = btPlayer.GetExperienceNeededForLevel(player.Level + 1) - btPlayer.GetExperienceNeededForLevel(player.Level);
+                long maxXPFromItems = xpNeededForNextLevel / 2; // Half of XP needed for next level
+                long currentXPFromItems = btPlayer.Settings.ExplorationItemExpThisLevel;
+                
+                int thisItemXP = CalculateXPValue(Level, player.Level);
+                
+                if (currentXPFromItems + thisItemXP > maxXPFromItems)
+                {
+                    player.Out.SendMessage($"You have already gained enough experience from exploration items this level ({currentXPFromItems:N0}/{maxXPFromItems:N0}).", eChatType.CT_System, eChatLoc.CL_ChatWindow);
+                    return false;
+                }
+            }
 
             return true;
         }
@@ -226,20 +267,17 @@ namespace DOL.GS
                 return false;
             }
 
-            // Check usage limit again
-            string usageKey = USAGE_COUNT_PREFIX + player.Level;
-            long currentUsage = btPlayer.TempProperties.GetProperty<long>(usageKey, 0);
-
             // Calculate and grant experience
             int xpValue = CalculateXPValue(Level, player.Level);
             if (xpValue > 0)
             {
+                // Track the XP gained from exploration items this level (settings will be saved when player saves)
+                btPlayer.Settings.ExplorationItemExpThisLevel += xpValue;
+                
+                // Grant the experience
                 player.GainExperience(eXPSource.Exploration, xpValue);
                 player.Out.SendMessage($"You consume {Name} and gain experience from your exploration!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
-
-            // Increment usage count
-            btPlayer.TempProperties.SetProperty(usageKey, currentUsage + 1);
 
             // Remove the item from inventory
             player.Inventory.RemoveItem(this);
@@ -259,7 +297,21 @@ namespace DOL.GS
                 delve.Add(" ");
                 delve.Add("Exploration Trophy");
                 delve.Add($"Experience Value: {CalculateXPValue(Level, player.Level):N0} XP");
-                delve.Add($"Usable by levels {LevelRequirement} to {BonusLevel}");
+                delve.Add($"Usable by levels {LevelRequirement} to {Math.Min(49, BonusLevel)}");
+                
+                // Show current usage for BTPlayers
+                BTPlayer btPlayer = player as BTPlayer;
+                if (btPlayer?.Settings != null && btPlayer.Level < 50)
+                {
+                    long xpNeededForNextLevel = btPlayer.GetExperienceNeededForLevel(player.Level + 1) - btPlayer.GetExperienceNeededForLevel(player.Level);
+                    long maxXPFromItems = xpNeededForNextLevel / 2;
+                    long currentXPFromItems = btPlayer.Settings.ExplorationItemExpThisLevel;
+                    
+                    long remainingXP = maxXPFromItems - currentXPFromItems;
+                    int thisItemXP = CalculateXPValue(Level, player.Level);
+                    int remainingItems = thisItemXP > 0 ? (int)(remainingXP / thisItemXP) : 0;
+                    delve.Add($"XP items remaining this level: {remainingItems}");
+                }
             }
         }
     }
