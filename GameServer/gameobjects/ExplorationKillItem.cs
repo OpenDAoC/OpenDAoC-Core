@@ -254,12 +254,6 @@ namespace DOL.GS
         /// </summary>
         public override bool Use(GamePlayer player)
         {
-            if (!CheckValid(player))
-            {
-                player.Out.SendMessage("You cannot use this item right now.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                return false;
-            }
-
             BTPlayer btPlayer = player as BTPlayer;
             if (btPlayer?.Settings == null)
             {
@@ -267,22 +261,77 @@ namespace DOL.GS
                 return false;
             }
 
-            // Calculate and grant experience
+            int stackCount = Count;
+            int itemsUsed = 0;
+            int totalXPGained = 0;
             int xpValue = CalculateXPValue(Level, player.Level);
-            if (xpValue > 0)
+
+            // Use items one by one until we hit our limit or run out
+            for (int i = 0; i < stackCount; i++)
             {
-                // Track the XP gained from exploration items this level (settings will be saved when player saves)
+                // Check if this item would exceed our XP limit
+                long xpNeededForNextLevel = btPlayer.GetExperienceNeededForLevel(player.Level + 1) - btPlayer.GetExperienceNeededForLevel(player.Level);
+                long maxXPFromItems = xpNeededForNextLevel / 2;
+                long currentXPFromItems = btPlayer.Settings.ExplorationItemExpThisLevel;
+
+                if (currentXPFromItems + xpValue > maxXPFromItems)
+                {
+                    // Hit the limit, stop here
+                    if (itemsUsed == 0)
+                    {
+                        player.Out.SendMessage($"You have already gained enough experience from exploration items this level ({currentXPFromItems:N0}/{maxXPFromItems:N0}).", eChatType.CT_System, eChatLoc.CL_ChatWindow);
+                        return false;
+                    }
+                    break;
+                }
+
+                // Check other validity conditions (level requirements, etc.)
+                if (player.Level < LevelRequirement)
+                {
+                    if (itemsUsed == 0)
+                    {
+                        player.Out.SendMessage($"This item is too powerful for you to consume right now", eChatType.CT_System, eChatLoc.CL_ChatWindow);
+                        return false;
+                    }
+                    break;
+                }
+
+                if (BonusLevel > 0 && player.Level > BonusLevel)
+                {
+                    if (itemsUsed == 0)
+                    {
+                        player.Out.SendMessage("You cannot use this item right now.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        return false;
+                    }
+                    break;
+                }
+
+                // Use this item
                 btPlayer.Settings.ExplorationItemExpThisLevel += xpValue;
-                
-                // Grant the experience
                 player.GainExperience(eXPSource.Exploration, xpValue);
-                player.Out.SendMessage($"You consume {Name} and gain experience from your exploration!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                itemsUsed++;
+                totalXPGained += xpValue;
             }
 
-            // Remove the item from inventory
-            player.Inventory.RemoveItem(this);
+            if (itemsUsed > 0)
+            {
+                // Remove the used items from the stack
+                player.Inventory.RemoveCountFromStack(this, itemsUsed);
+                
+                // Send appropriate message
+                if (itemsUsed == 1)
+                {
+                    player.Out.SendMessage($"You consume {Name} and gain {totalXPGained:N0} experience from your exploration!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                }
+                else
+                {
+                    player.Out.SendMessage($"You consume {itemsUsed} {Name} and gain {totalXPGained:N0} experience from your exploration!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                }
+                
+                return true;
+            }
 
-            return true;
+            return false;
         }
 
         /// <summary>
