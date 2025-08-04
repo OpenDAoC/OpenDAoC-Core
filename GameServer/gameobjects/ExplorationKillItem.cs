@@ -13,6 +13,12 @@ namespace DOL.GS
     {
         private const string USAGE_COUNT_PREFIX = "ExplorationKillItemUsage_Level_";
         private const int MAX_USES_PER_LEVEL = 5;
+        private const string BASE_TEMPLATE_ID = "exploration_kill_item_base";
+        
+        /// <summary>
+        /// Cached base template to avoid repeated DB queries
+        /// </summary>
+        private static DbItemTemplate _cachedBaseTemplate;
         
         public ExplorationKillItem() : base()
         {
@@ -30,36 +36,46 @@ namespace DOL.GS
         /// </summary>
         public static ExplorationKillItem CreateFromMob(GameNPC mob)
         {
-            // Create a dynamic item template
-            DbItemTemplate template = new DbItemTemplate()
+            // Get the cached base template
+            DbItemTemplate baseTemplate = GetBaseTemplate();
+            if (baseTemplate == null)
             {
-                Id_nb = $"exploration_kill_{mob.Name.ToLower().Replace(" ", "_")}_{mob.Level}",
-                Name = $"{mob.Name}'s Ear",
-                Level = mob.Level,
-                Item_Type = (int)eInventorySlot.FirstBackpack,
-                Object_Type = (int)eObjectType.Magical,
-                Weight = 1,
-                Model = 501, // Ear model
-                IsDropable = true,
-                IsPickable = true,
-                IsTradable = true,
-                IsIndestructible = false,
-                CanDropAsLoot = false,
-                MaxCount = 50,
-                PackSize = 1,
-                Price = CalculatePrice(mob.Level),
-                Quality = 100,
-                Bonus = 35,
-                Description = $"A trophy taken from {mob.Name}. This can be consumed for experience.",
-                ClassType = typeof(ExplorationKillItem).FullName,
-                
-            };
-
-            // Set level requirements (can use from mob level - 5 to mob level + 10)
-            template.LevelRequirement = Math.Max(1, mob.Level - 5);
-            template.BonusLevel = mob.Level + 10;
+                // Fallback if template not found - this shouldn't happen if SQL was run
+                return null;
+            }
             
-            return new ExplorationKillItem(template);
+            // Create item from the base template
+            var item = GameInventoryItem.Create(baseTemplate) as ExplorationKillItem;
+            if (item == null)
+            {
+                // Fallback if the cast fails
+                item = new ExplorationKillItem(baseTemplate);
+            }
+            
+            // Customize the item for this specific mob
+            item.Name = $"{mob.Name}'s Ear";
+            item.Level = mob.Level;
+            item.Price = CalculatePrice(mob.Level);
+            item.Description = $"A trophy taken from {mob.Name}. This can be consumed for experience.";
+            
+           // Set level requirements (can use from mob level - 5 to mob level + 10, clamped between 1-49)
+            item.LevelRequirement = Math.Min(49, Math.Max(1, mob.Level - 5));
+            item.BonusLevel = mob.Level + 10;
+            
+            return item;
+        }
+
+        /// <summary>
+        /// Get the cached base template for exploration kill items
+        /// </summary>
+        private static DbItemTemplate GetBaseTemplate()
+        {
+            if (_cachedBaseTemplate == null)
+            {
+                _cachedBaseTemplate = GameServer.Database.FindObjectByKey<DbItemTemplate>(BASE_TEMPLATE_ID);
+            }
+            
+            return _cachedBaseTemplate;
         }
 
         /// <summary>
