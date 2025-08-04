@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
 using DOL.Database;
 using DOL.GS.PacketHandler;
 using DOL.Language;
@@ -11,6 +13,8 @@ namespace DOL.GS
     /// </summary>
     public class ExplorationKillItem : GameInventoryItem
     {
+        private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
+        
         private const string USAGE_COUNT_PREFIX = "ExplorationKillItemUsage_Level_";
         private const string BASE_TEMPLATE_ID = "exploration_kill_item_base";
         
@@ -18,6 +22,12 @@ namespace DOL.GS
         /// Cached base template to avoid repeated DB queries
         /// </summary>
         private static DbItemTemplate _cachedBaseTemplate;
+        
+        /// <summary>
+        /// Cache of NPC template ID to ExplorationKillItem mapping
+        /// Key: NPCTemplateID, Value: Cached ExplorationKillItem
+        /// </summary>
+        private static readonly Dictionary<int, ExplorationKillItem> _templateItemCache = new Dictionary<int, ExplorationKillItem>();
         
         public ExplorationKillItem() : base()
         {
@@ -35,11 +45,24 @@ namespace DOL.GS
         /// </summary>
         public static ExplorationKillItem CreateFromMob(GameNPC mob)
         {
+            // Check if we have a cached item for this NPC template
+            if (_templateItemCache.TryGetValue(mob.NPCTemplate.TemplateId, out ExplorationKillItem cachedItem))
+            {
+                // Return a copy of the cached item
+                return CreateCopyOfItem(cachedItem);
+            }
+            
             // Get the cached base template
             DbItemTemplate baseTemplate = GetBaseTemplate();
             if (baseTemplate == null)
             {
-                // Fallback if template not found - this shouldn't happen if SQL was run
+                return null;
+            }
+            
+            // Find the highest level for this NPC template from the database
+            var templateData = GetHighestLevelForTemplate(mob.NPCTemplate.TemplateId);
+            if (templateData == null)
+            {
                 return null;
             }
             
@@ -47,21 +70,25 @@ namespace DOL.GS
             var item = GameInventoryItem.Create(baseTemplate) as ExplorationKillItem;
             if (item == null)
             {
-                // Fallback if the cast fails
                 item = new ExplorationKillItem(baseTemplate);
             }
             
-            // Customize the item for this specific mob
-            item.Name = $"{mob.Name}'s Ear";
-            item.Level = mob.Level;
-            item.Price = CalculatePrice(mob.Level);
-            item.Description = $"A trophy taken from {mob.Name}. This can be consumed for experience.";
+            // Customize the item based on the template's highest level variant
+            string mobTypeName = GetNormalizedMobName(templateData.Name);
+            item.Name = $"Proof of {mobTypeName}'s Defeat";
+            item.Level = templateData.Level;
+            item.Price = CalculatePrice(templateData.Level);
+            item.Description = $"Evidence of your victory over {mobTypeName.ToLower()}. This can be consumed for experience.";
             
-           // Set level requirements (can use from mob level - 5 to mob level + 10, clamped between 1-49)
-            item.LevelRequirement = Math.Min(49, Math.Max(1, mob.Level - 5));
-            item.BonusLevel = mob.Level + 10;
+            // Set level requirements (can use from template level - 5 to template level + 10, clamped between 1-49)
+            item.LevelRequirement = Math.Min(49, Math.Max(1, templateData.Level - 5));
+            item.BonusLevel = templateData.Level + 10;
             
-            return item;
+            // Cache this item for future use
+            _templateItemCache[mob.NPCTemplate.TemplateId] = item;
+            
+            // Return a copy so the cached version isn't modified
+            return CreateCopyOfItem(item);
         }
 
         /// <summary>
@@ -75,6 +102,68 @@ namespace DOL.GS
             }
             
             return _cachedBaseTemplate;
+        }
+
+        /// <summary>
+        /// Get the highest level variant for an NPC template
+        /// </summary>
+        private static DbMob GetHighestLevelForTemplate(int templateId)
+        {
+            try
+            {
+                // Query database for all mobs with this template ID, ordered by level descending
+                var mobs = GameServer.Database.SelectObjects<DbMob>(DB.Column("NPCTemplateID").IsEqualTo(templateId));
+                return mobs?.OrderByDescending(m => m.Level).FirstOrDefault();
+            }
+            catch (Exception ex)
+            {
+                // Log error and return null
+                log.Error($"Error getting highest level for template {templateId}: {ex.Message}");
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// Normalize mob name for consistent item naming (remove articles, capitalize)
+        /// </summary>
+        private static string GetNormalizedMobName(string mobName)
+        {
+            if (string.IsNullOrEmpty(mobName))
+                return "Unknown";
+
+            string normalized = mobName.Trim();
+            
+            // Remove common articles
+            if (normalized.StartsWith("a ", StringComparison.OrdinalIgnoreCase))
+                normalized = normalized.Substring(2);
+            else if (normalized.StartsWith("an ", StringComparison.OrdinalIgnoreCase))
+                normalized = normalized.Substring(3);
+            else if (normalized.StartsWith("the ", StringComparison.OrdinalIgnoreCase))
+                normalized = normalized.Substring(4);
+            
+            // Capitalize first letter
+            if (normalized.Length > 0)
+                normalized = char.ToUpper(normalized[0]) + normalized.Substring(1);
+            
+            return normalized;
+        }
+
+        /// <summary>
+        /// Create a copy of an existing ExplorationKillItem
+        /// </summary>
+        private static ExplorationKillItem CreateCopyOfItem(ExplorationKillItem original)
+        {
+            var copy = new ExplorationKillItem(original.Template)
+            {
+                Name = original.Name,
+                Level = original.Level,
+                Price = original.Price,
+                Description = original.Description,
+                LevelRequirement = original.LevelRequirement,
+                BonusLevel = original.BonusLevel
+            };
+            
+            return copy;
         }
 
         /// <summary>
