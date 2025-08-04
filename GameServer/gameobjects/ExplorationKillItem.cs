@@ -12,7 +12,7 @@ namespace DOL.GS
     public class ExplorationKillItem : GameInventoryItem
     {
         private const string USAGE_COUNT_PREFIX = "ExplorationKillItemUsage_Level_";
-        private const int MAX_USES_PER_LEVEL = 5;
+        private const int MAX_USES_PER_LEVEL = 15;
         private const string BASE_TEMPLATE_ID = "exploration_kill_item_base";
         
         /// <summary>
