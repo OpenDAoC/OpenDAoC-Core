@@ -1,3 +1,7 @@
+﻿using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
 using Discord;
 using DOL.AI.Brain;
 using DOL.Database;
@@ -6,9 +10,6 @@ using DOL.GS.API;
 using DOL.GS.PacketHandler;
 using DOL.GS.Quests;
 using DOL.Language;
-using System;
-using System.Collections;
-using System.Collections.Generic;
 using static System.Net.WebRequestMethods;
 
 namespace DOL.GS
@@ -752,7 +753,9 @@ namespace DOL.GS
 	public abstract class GameItemCurrencyMerchant : GameMerchant
 	{
 		public virtual string MoneyKey { get { return null; } }
-		protected DbItemTemplate m_itemTemplate = null;
+		public virtual string[] GetMoneyKeys() { return null; }
+
+        protected DbItemTemplate m_itemTemplate = null;
 		protected WorldInventoryItem m_moneyItem = null;
 		protected static readonly Dictionary<String, int> m_currencyValues = null;
         
@@ -773,24 +776,72 @@ namespace DOL.GS
 			get { return m_moneyItem; }
 		}
 
-		/// <summary>
-		/// The name of the money item.  Defaults to Item Name
-		/// </summary>
-		public virtual string MoneyItemName
-		{
-			get
-			{
-				if (m_moneyItem != null)
-					return m_moneyItem.Name;
+        /// <summary>
+        /// The name of the money item.  Defaults to Item Name
+        /// </summary>
+        public virtual string MoneyItemName
+        {
+            get
+            {
+                if (GetMoneyKeys() != null)
+                {
+                    List<string> names = new List<string>();
+                    foreach (string key in GetMoneyKeys())
+                    {
+                        var template = GameServer.Database.FindObjectByKey<DbItemTemplate>(key);
+                        if (template != null)
+                            names.Add(template.Name);
+                    }
+                    return string.Join(" or ", names);
+                }
+                else if (m_moneyItem != null)
+                {
+                    return m_moneyItem.Name;
+                }
 
-				return "not found";
-			}
-		}
+                return "unknown currency";
+            }
+        }
 
-		/// <summary>
-		/// Assign templates based on MoneyKey
-		/// </summary>
-		public GameItemCurrencyMerchant() : base()
+        protected virtual string GetFormattedCurrencyNames(string[] keys, bool combine = false)
+        {
+            var names = new List<string>();
+
+            foreach (var key in keys)
+            {
+                var tpl = GameServer.Database.FindObjectByKey<DbItemTemplate>(key);
+                if (tpl != null)
+                    names.Add(tpl.Name + "s");
+            }
+
+            if (names.Count == 0)
+                return "unknown currency";
+
+            if (combine)
+            {
+                // z. B. "combined A and B"
+                if (names.Count == 1)
+                    return names[0];
+                if (names.Count == 2)
+                    return $"combined {names[0]} and {names[1]}";
+                return $"combined {string.Join(", ", names.Take(names.Count - 1))} and {names.Last()}";
+            }
+            else
+            {
+                // z. B. "A or B"
+                if (names.Count == 1)
+                    return names[0];
+                if (names.Count == 2)
+                    return $"{names[0]} or {names[1]}";
+                return $"{string.Join(", ", names.Take(names.Count - 1))}, or {names.Last()}";
+            }
+        }
+
+
+        /// <summary>
+        /// Assign templates based on MoneyKey(s)
+        /// </summary>
+        public GameItemCurrencyMerchant() : base()
 		{
 			if (MoneyKey != null)
 			{
@@ -803,6 +854,22 @@ namespace DOL.GS
 				if (ServerProperties.Properties.BP_EXCHANGE_ALLOW == false)
 					m_itemTemplate = null;
 			}
+			else if (GetMoneyKeys() != null)
+			{
+				foreach (string key in GetMoneyKeys())
+				{
+					m_itemTemplate = GameServer.Database.FindObjectByKey<DbItemTemplate>(key);
+					if (m_itemTemplate != null)
+					{
+						m_moneyItem = WorldInventoryItem.CreateFromTemplate(m_itemTemplate);
+						break;
+					}
+                }
+
+                // Don't waste memory on an item template we won't use.
+                if (ServerProperties.Properties.BP_EXCHANGE_ALLOW == false)
+                    m_itemTemplate = null;
+            }
 		}
 
 		/// <summary>
@@ -836,91 +903,112 @@ namespace DOL.GS
 			return true;
 		}
 
-		protected virtual void SendInteractMessage(GamePlayer player)
-		{
-			string text = string.Empty;
-			if (m_moneyItem == null || m_moneyItem.Item == null)
-			{
-				text = LanguageMgr.GetTranslation(player.Client.Account.Language, "GameMerchant.GetExamineMessages.Nothing");
-				ChatUtil.SendDebugMessage(player, "MoneyItem is null!");
-			}
-			else
-			{
-				text = MoneyItemName + "s";
-			}
+        protected virtual void SendInteractMessage(GamePlayer player)
+        {
+            string text;
 
-			player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameMerchant.GetExamineMessages.BuyItemsFor", this.Name, text), eChatType.CT_Say, eChatLoc.CL_ChatWindow);
-		}
+            if (GetMoneyKeys() != null && GetMoneyKeys().Length > 0)
+            {
+                text = GetFormattedCurrencyNames(GetMoneyKeys(), combine: false);
+            }
+            else if (m_moneyItem == null || m_moneyItem.Item == null)
+            {
+                text = LanguageMgr.GetTranslation(player.Client.Account.Language, "GameMerchant.GetExamineMessages.Nothing");
+                ChatUtil.SendDebugMessage(player, "MoneyItem is null!");
+            }
+            else
+            {
+                text = m_moneyItem.Name + "s";
+            }
 
-		public override void OnPlayerBuy(GamePlayer player, int item_slot, int number)
-		{
-			if (m_moneyItem == null || m_moneyItem.Item == null)
-				return;
-			//Get the template
-			int pagenumber = item_slot / MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS;
-			int slotnumber = item_slot % MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS;
+            player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameMerchant.GetExamineMessages.BuyItemsFor", this.Name, text), eChatType.CT_Say, eChatLoc.CL_ChatWindow);
+        }
 
-			DbItemTemplate template = this.TradeItems.GetItem(pagenumber, (eMerchantWindowSlot)slotnumber);
-			if (template == null) return;
 
-			//Calculate the amout of items
-			int amountToBuy = number;
-			if (template.PackSize > 0)
-				amountToBuy *= template.PackSize;
+        public override void OnPlayerBuy(GamePlayer player, int item_slot, int number)
+        {
+            int pagenumber = item_slot / MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS;
+            int slotnumber = item_slot % MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS;
 
-			if (amountToBuy <= 0) return;
+            DbItemTemplate template = this.TradeItems.GetItem(pagenumber, (eMerchantWindowSlot)slotnumber);
+            if (template == null) return;
 
-			//Calculate the value of items
-			long totalValue = number * template.Price;
+            int amountToBuy = number;
+            if (template.PackSize > 0)
+                amountToBuy *= template.PackSize;
 
-			lock (player.Inventory.Lock)
-			{
-				if (player.Inventory.CountItemTemplate(m_moneyItem.Item.Id_nb, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack) < totalValue)
-				{
-					player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameMerchant.OnPlayerBuy.YouNeed2", totalValue, MoneyItemName), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-					return;
-				}
-				if (!player.Inventory.AddTemplate(GameInventoryItem.Create(template), amountToBuy, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
-				{
-					player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameMerchant.OnPlayerBuy.NotInventorySpace"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            if (amountToBuy <= 0) return;
 
-					return;
-				}
-				InventoryLogging.LogInventoryAction(this, player, eInventoryActionType.Merchant, template, amountToBuy);
-				//Generate the buy message
-				string message;
-				if (amountToBuy > 1)
-					message = LanguageMgr.GetTranslation(player.Client.Account.Language, "GameMerchant.OnPlayerBuy.BoughtPieces2", amountToBuy, template.GetName(1, false), totalValue, MoneyItemName);
-				else
-					message = LanguageMgr.GetTranslation(player.Client.Account.Language, "GameMerchant.OnPlayerBuy.Bought2", template.GetName(1, false), totalValue, MoneyItemName);
+            long totalCost = number * template.Price;
 
-				var items = player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
-				int removed = 0;
+            string[] currencyKeys = GetMoneyKeys();
 
-				foreach (DbInventoryItem item in items)
-				{
-					if (item.Id_nb != m_moneyItem.Item.Id_nb)
-						continue;
-					int remFromStack = Math.Min(item.Count, (int)(totalValue - removed));
-					player.Inventory.RemoveCountFromStack(item, remFromStack);
-					InventoryLogging.LogInventoryAction(player, this, eInventoryActionType.Merchant, item.Template, remFromStack);
-					removed += remFromStack;
-					if (removed == totalValue)
-						break;
-				}
+            lock (player.Inventory.Lock)
+            {
+                int totalAvailable = 0;
+                foreach (string key in currencyKeys)
+                {
+                    totalAvailable += player.Inventory.CountItemTemplate(key, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+                }
 
-				player.Out.SendInventoryItemsUpdate(items);
-				player.Out.SendMessage(message, eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
-			}
-		}
+                if (totalAvailable < totalCost)
+                {
+                    player.Out.SendMessage(LanguageMgr.GetTranslation(
+                        player.Client.Account.Language,
+                        "GameMerchant.OnPlayerBuy.YouNeed2",
+                        totalCost,
+                        MoneyItemName), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return;
+                }
 
-		/// <summary>
-		/// Exchange special currency for merchant currency type
-		/// </summary>
-		/// <param name="source"></param>
-		/// <param name="item"></param>
-		/// <returns></returns>
-		public override bool ReceiveItem(GameLiving source, DbInventoryItem item)
+                if (!player.Inventory.AddTemplate(GameInventoryItem.Create(template), amountToBuy, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
+                {
+                    player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language,
+                        "GameMerchant.OnPlayerBuy.NotInventorySpace"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return;
+                }
+
+                int removed = 0;
+                HashSet<string> usedCurrencyIds = new();
+                var items = player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+
+                foreach (string key in currencyKeys)
+                {
+                    foreach (DbInventoryItem item in items)
+                    {
+                        if (item.Id_nb != key)
+                            continue;
+
+                        int remFromStack = Math.Min(item.Count, (int)(totalCost - removed));
+                        player.Inventory.RemoveCountFromStack(item, remFromStack);
+                        InventoryLogging.LogInventoryAction(player, this, eInventoryActionType.Merchant, item.Template, remFromStack);
+
+                        removed += remFromStack;
+                        usedCurrencyIds.Add(key); // Save, which Currency is used
+
+                        if (removed >= totalCost)
+                            break;
+                    }
+                    if (removed >= totalCost)
+                        break;
+                }
+
+                bool usedMultipleCurrencies = usedCurrencyIds.Count > 1;
+                string formattedCurrencyName = GetFormattedCurrencyNames(usedCurrencyIds.ToArray(), usedMultipleCurrencies);
+
+                player.Out.SendInventoryItemsUpdate(items);
+                string message = LanguageMgr.GetTranslation(player.Client.Account.Language, "GameMerchant.OnPlayerBuy.Bought3", template.GetName(1, false), totalCost, formattedCurrencyName);
+                player.Out.SendMessage(message, eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
+            }
+        }
+
+        /// <summary>
+        /// Exchange special currency for merchant currency type
+        /// </summary>
+        /// <param name="source"></param>
+        /// <param name="item"></param>
+        /// <returns></returns>
+        public override bool ReceiveItem(GameLiving source, DbInventoryItem item)
 		{
 
 			GamePlayer t = source as GamePlayer;
@@ -1042,18 +1130,18 @@ namespace DOL.GS
 
 	public class GameDiamondSealsMerchant : GameItemCurrencyMerchant
 	{
-		public override string MoneyKey { get { return "DiamondSeal"; } }
-	}
+        public override string[] GetMoneyKeys() { return new string[] { "DiamondSeal", "FieryDiamondSeal" }; }
+    }
 
 	public class GameSapphireSealsMerchant : GameItemCurrencyMerchant
 	{
-		public override string MoneyKey { get { return "SapphireSeal"; } }
-	}
+        public override string[] GetMoneyKeys() { return new string[] { "SapphireSeal", "FierySapphireSeal" }; }
+    }
 
-	public class GameEmeraldSealsMerchant : GameItemCurrencyMerchant
+    public class GameEmeraldSealsMerchant : GameItemCurrencyMerchant
 	{
-		public override string MoneyKey { get { return "EmeraldSeal"; } }
-	}
+        public override string[] GetMoneyKeys() { return new string[] { "EmeraldSeal", "FieryEmeraldSeal" }; }
+    }
 
 	public class GameAuruliteMerchant : GameItemCurrencyMerchant
 	{
