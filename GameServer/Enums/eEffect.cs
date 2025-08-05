@@ -169,6 +169,7 @@ namespace DOL.GS
         SputinsLegacy,
         SputinsLegacyRezz,
         DashingDefense,
+        BlissfulIgnorance,
 
 
         HeatColdMatterDebuff,
