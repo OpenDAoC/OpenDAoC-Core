@@ -308,7 +308,8 @@ namespace DOL.GS
 
                 // Use this item
                 btPlayer.Settings.ExplorationItemExpThisLevel += xpValue;
-                player.GainExperience(eXPSource.Exploration, xpValue);
+                btPlayer.Settings.Dirty = true;
+                player.GainExperience(eXPSource.XPItem, xpValue);
                 itemsUsed++;
                 totalXPGained += xpValue;
             }
