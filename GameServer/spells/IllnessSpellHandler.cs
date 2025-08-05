@@ -129,12 +129,7 @@ namespace DOL.GS.Spells
 
 		protected override int CalculateEffectDuration(GameLiving target)
 		{
-			double modifier = 1.0;
-			RealmAbilities.VeilRecoveryAbility ab = target.GetAbility<RealmAbilities.VeilRecoveryAbility>();
-			if (ab != null)
-				modifier -= ((double)ab.Amount / 100);
-
-			return (int)((double)Spell.Duration * modifier); 
+			return Spell.Duration; 
 		}
 
 		public AbstractIllnessSpellHandler(GameLiving caster, Spell spell, SpellLine spellLine) : base(caster, spell, spellLine) {}
