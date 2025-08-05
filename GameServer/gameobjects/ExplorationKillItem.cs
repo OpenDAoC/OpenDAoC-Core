@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reflection;
 using DOL.Database;
 using DOL.GS.PacketHandler;
+using DOL.GS.ServerProperties;
 using DOL.Language;
 
 namespace DOL.GS
@@ -199,16 +200,15 @@ namespace DOL.GS
         }
 
         /// <summary>
-        /// Calculate XP value based on mob level
+        /// Calculate XP value based on player level using configurable fraction
         /// </summary>
-        private int CalculateXPValue(int mobLevel, int playerLevel)
+        private int CalculateXPValue(GamePlayer player)
         {
-            int levelToUse = mobLevel;
-
-            // Base XP is equivalent to killing a mob of the same level
-            long baseXP = GameServer.ServerRules.GetExperienceForLiving(levelToUse); 
+            // Calculate XP needed for next level using the player's method
+            long xpNeededForNextLevel = player.GetExperienceNeededForLevel(player.Level + 1) - player.GetExperienceNeededForLevel(player.Level);
             
-            return (int)(baseXP); 
+            // Return configured fraction of a full level's XP
+            return (int)(xpNeededForNextLevel * Properties.EXPLORATION_ITEM_XP_VALUE);
         }
 
         /// <summary>
@@ -234,10 +234,10 @@ namespace DOL.GS
             if (btPlayer?.Settings != null)
             {
                 long xpNeededForNextLevel = btPlayer.GetExperienceNeededForLevel(player.Level + 1) - btPlayer.GetExperienceNeededForLevel(player.Level);
-                long maxXPFromItems = xpNeededForNextLevel / 2; // Half of XP needed for next level
+                long maxXPFromItems = (long)(xpNeededForNextLevel * Properties.EXPLORATION_ITEM_MAX_XP_PER_LEVEL);
                 long currentXPFromItems = btPlayer.Settings.ExplorationItemExpThisLevel;
                 
-                int thisItemXP = CalculateXPValue(Level, player.Level);
+                int thisItemXP = CalculateXPValue(player);
                 
                 if (currentXPFromItems + thisItemXP > maxXPFromItems)
                 {
@@ -264,14 +264,14 @@ namespace DOL.GS
             int stackCount = Count;
             int itemsUsed = 0;
             int totalXPGained = 0;
-            int xpValue = CalculateXPValue(Level, player.Level);
+            int xpValue = CalculateXPValue(player);
 
             // Use items one by one until we hit our limit or run out
             for (int i = 0; i < stackCount; i++)
             {
                 // Check if this item would exceed our XP limit
                 long xpNeededForNextLevel = btPlayer.GetExperienceNeededForLevel(player.Level + 1) - btPlayer.GetExperienceNeededForLevel(player.Level);
-                long maxXPFromItems = xpNeededForNextLevel / 2;
+                long maxXPFromItems = (long)(xpNeededForNextLevel * Properties.EXPLORATION_ITEM_MAX_XP_PER_LEVEL);
                 long currentXPFromItems = btPlayer.Settings.ExplorationItemExpThisLevel;
 
                 if (currentXPFromItems + xpValue > maxXPFromItems)
@@ -346,7 +346,7 @@ namespace DOL.GS
             {
                 delve.Add(" ");
                 delve.Add("Exploration Trophy");
-                delve.Add($"Experience Value: {CalculateXPValue(Level, player.Level):N0} XP");
+                delve.Add($"Experience Value: {CalculateXPValue(player):N0} XP");
                 delve.Add($"Usable by levels {LevelRequirement} to {Math.Min(49, BonusLevel)}");
                 
                 // Show current usage for BTPlayers
@@ -354,11 +354,11 @@ namespace DOL.GS
                 if (btPlayer?.Settings != null && btPlayer.Level < 50)
                 {
                     long xpNeededForNextLevel = btPlayer.GetExperienceNeededForLevel(player.Level + 1) - btPlayer.GetExperienceNeededForLevel(player.Level);
-                    long maxXPFromItems = xpNeededForNextLevel / 2;
+                    long maxXPFromItems = (long)(xpNeededForNextLevel * Properties.EXPLORATION_ITEM_MAX_XP_PER_LEVEL);
                     long currentXPFromItems = btPlayer.Settings.ExplorationItemExpThisLevel;
                     
                     long remainingXP = maxXPFromItems - currentXPFromItems;
-                    int thisItemXP = CalculateXPValue(Level, player.Level);
+                    int thisItemXP = CalculateXPValue(player);
                     int remainingItems = thisItemXP > 0 ? (int)(remainingXP / thisItemXP) : 0;
                     delve.Add($"XP items remaining this level: {remainingItems}");
                 }
