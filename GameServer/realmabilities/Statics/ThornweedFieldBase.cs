@@ -13,6 +13,12 @@ namespace DOL.GS.RealmAbilities.Statics
 		private Spell   s;
 		private SpellLine sl;
 		private GameNPC effectAnchor;
+        private bool initialPulse = true;
+
+        /// <summary>
+        /// Constructor for ThornweedFieldBase
+        /// </summary>
+        /// <param name="damage">Damage amount to apply</param>
 		public ThornweedFieldBase (int damage) 
         {
 			dbs = new DbSpell();
@@ -33,7 +39,7 @@ namespace DOL.GS.RealmAbilities.Statics
 			dbs.Range = WorldMgr.VISIBILITY_DISTANCE;
 			s = new Spell(dbs,1);
 			sl = GlobalSpellsLines.RealmSpellsSpellLine;
-		}
+        }
 
 		protected override void CastSpell (GameLiving target)
         {
@@ -80,8 +86,9 @@ namespace DOL.GS.RealmAbilities.Statics
         protected override void DisplayPulseEffects()
         {
             // Show effect on the invisible anchor mob each pulse
-            if (effectAnchor != null)
+            if (effectAnchor != null && initialPulse)
             {
+                initialPulse = false;
                 foreach (GamePlayer player in this.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
                 {
                     player.Out.SendSpellEffectAnimation(effectAnchor, effectAnchor, GetStaticEffect(), 0, false, 1);

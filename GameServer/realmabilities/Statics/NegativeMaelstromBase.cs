@@ -14,7 +14,8 @@ namespace DOL.GS.RealmAbilities.Statics
 		private Spell   s;
 		private SpellLine sl;
 		private int damage;
-		private GameNPC effectAnchor;		
+		private GameNPC effectAnchor;
+        private bool initialPulse = true;
 		public NegativeMaelstromBase(int damage) 
         {
 			this.damage = damage;
@@ -44,7 +45,7 @@ namespace DOL.GS.RealmAbilities.Statics
 				effectAnchor = new GameNPC();
 				effectAnchor.Name = "";
 				effectAnchor.Model = 1; // Invisible model
-				effectAnchor.Size = 30;
+				effectAnchor.Size = 65;
 				effectAnchor.Level = 50;
 				effectAnchor.MaxSpeedBase = 0; // Stationary
 				effectAnchor.X = this.X;
@@ -70,10 +71,13 @@ namespace DOL.GS.RealmAbilities.Statics
 
         protected override void DisplayPulseEffects()
         {
-            effectAnchor.Size += 10;
-            foreach (GamePlayer player in effectAnchor.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+            if (effectAnchor != null && initialPulse)
             {
-                player.Out.SendSpellEffectAnimation(effectAnchor, effectAnchor, 4558, 1, false, 1);
+                initialPulse = false;
+                foreach (GamePlayer player in effectAnchor.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+                {
+                    player.Out.SendSpellEffectAnimation(effectAnchor, effectAnchor, 4558, 1, false, 1);
+                }
             }
             
             base.DisplayPulseEffects();
