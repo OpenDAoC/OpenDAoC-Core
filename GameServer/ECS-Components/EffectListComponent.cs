@@ -559,24 +559,26 @@ namespace DOL.GS
                 {
                     List<ECSGameEffect> existingEffects;
 
-                    // [BT] Allow effects from abilities to be disabled.
+                    // Special handling for ability effects. They don't have a spell handler, and there's not much to validate.
                     if (effect is ECSGameAbilityEffect newAbilityEffect)
                     {
                         if (_effects.TryGetValue(effect.EffectType, out existingEffects))
                         {
-                            ECSGameAbilityEffect existingAbilityEffect = existingEffects
-                                .OfType<ECSGameAbilityEffect>()
-                                .FirstOrDefault(e => e.Name == effect.Name && e.EffectType == effect.EffectType);
-
-                            if (existingAbilityEffect != null)
+                            foreach (ECSGameEffect existingEffect in existingEffects)
                             {
-                                // Re-enable the existing effect
+                                if (existingEffect is not ECSGameAbilityEffect existingAbilityEffect)
+                                    continue;
+
+                                // Guard, Intercept, and Protect use the names of both the source and the target.
+                                // We currently allow two players to mutually benefit from these abilities.
+                                if (existingAbilityEffect.Name != effect.Name)
+                                    continue;
+
                                 existingAbilityEffect.ExpireTick = newAbilityEffect.ExpireTick;
                                 return existingAbilityEffect.IsActive ? AddEffectResult.RenewedActive : AddEffectResult.RenewedDisabled;
                             }
-                            
+
                             existingEffects.Add(newAbilityEffect);
-                            
                         }
                         else
                             _effects.TryAdd(effect.EffectType, [effect]);
