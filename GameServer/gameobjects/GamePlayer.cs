@@ -2101,6 +2101,11 @@ namespace DOL.GS
                 applyRezSick = false;
                 TempProperties.RemoveProperty(RESURRECT_REZ_SICK_EFFECTIVENESS);
             }
+            // Sputin's Legacy resurrection doesn't apply sickness
+            else if (effectListComponent != null && effectListComponent.GetEffects(eEffect.SputinsLegacyRezz).Any())
+            {
+                applyRezSick = false;
+            }
             else if (player.Level < ServerProperties.Properties.RESS_SICKNESS_LEVEL)
             {
                 applyRezSick = false;

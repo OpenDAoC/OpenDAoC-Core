@@ -2,7 +2,8 @@ using Blackthorn.GS;
 using DOL.Database;
 using DOL.Events;
 using DOL.GS.API;
-using DOL.GS.Commands; 
+using DOL.GS.Commands;
+using DOL.GS.Effects; 
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using DOL.GS.PropertyCalc;
@@ -733,6 +734,18 @@ namespace DOL.GS
         public override void Die(GameObject killer) 
         {
             base.Die(killer);
+
+            // Check for Sputin's Legacy effect and trigger resurrection buff
+            if (effectListComponent != null)
+            {
+                var sputinsEffect = effectListComponent.GetEffects(eEffect.SputinsLegacy).FirstOrDefault();
+                if (sputinsEffect != null)
+                {
+                    // Remove the 30-second buff and create the 10-minute resurrection effect
+                    sputinsEffect.Stop();
+                    new SputinsLegacyRezzEffect(new ECSGameEffectInitParams(this, 600000, 1, null));
+                }
+            }
 
             bool killedByPlayer = killer is GamePlayer || killer is GameSummonedPet;
             if (killedByPlayer || true)
