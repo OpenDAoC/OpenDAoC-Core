@@ -21,7 +21,7 @@ namespace DOL.GS.RealmAbilities
             GamePlayer player = living as GamePlayer;
             if (CheckPreconditions(living, DEAD | SITTING | MEZZED | STUNNED)) return;
 
-            //DisableSkill(living);
+            DisableSkill(living);
 
             new AtlasOF_ShadowRunECSEffect(new ECSGameEffectInitParams(player, m_duration, 1, CreateSpell(living)));
         }
