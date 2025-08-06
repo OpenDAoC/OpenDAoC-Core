@@ -117,13 +117,13 @@ namespace DOL.GS
             */
             return itemLevel switch
             {
-                >= 1 and <= 5 => (6, 2, 3), //3 ticks (3 levels)
-                >= 6 and <= 9 => (9, 3, 3), //3 ticks (3 levels)
-                >= 10 and <= 19 => (20, 5, 4), //4 levels
-                >= 20 and <= 29 => (28, 7, 4), //4 levels
-                >= 30 and <= 39 => (45, 9, 5), //5 levels
-                >= 40 => (60, 12, 5), //5 levels
-                _ => (60, 12, 5),
+                >= 1 and <= 5 => (12, 4, 3), //3 ticks (3 levels)
+                >= 6 and <= 9 => (18, 6, 3), //3 ticks (3 levels)
+                >= 10 and <= 19 => (40, 10, 4), //4 levels
+                >= 20 and <= 29 => (56, 14, 4), //4 levels
+                >= 30 and <= 39 => (90, 18, 5), //5 levels
+                >= 40 => (120, 24, 5), //5 levels
+                _ => (120, 24, 5),
             }; 
         }
          
