@@ -6442,7 +6442,7 @@ namespace DOL.GS
         /// Called when the player dies
         /// </summary>
         /// <param name="killer">the killer</param>
-        public override void ProcessDeath(GameObject killer)
+        public override void ProcessDeath(GameObject killer, PerformanceMeasurer performanceMeasurer)
         {
             // Ambient trigger upon killing player
             if (killer is GameNPC)
