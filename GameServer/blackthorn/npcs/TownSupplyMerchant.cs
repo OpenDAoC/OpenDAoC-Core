@@ -245,7 +245,6 @@ namespace Blackthorn.GS
                     if (itemTemplate.Name.Contains("bow") || itemTemplate.Id_nb.Contains("bow"))
                     {
                         eObjectType t = (eObjectType)itemTemplate.Object_Type;
-                        Console.WriteLine($"woooo {itemTemplate.Name} - {t.ToString()}");
                     }
                     if (isValid && itemTemplate != null)
                     {
