@@ -29,8 +29,6 @@ namespace DOL.GS.Spells
 		// Maximum number of sub-spells to get delve info for.
 		protected const byte MAX_DELVE_RECURSION = 5;
 
-		// Maximum number of Concentration spells that a single caster is allowed to cast.
-		private const int MAX_CONC_SPELLS = 20;
 		private const int PULSING_SPELL_END_OF_CAST_MESSAGE_INTERVAL = 2000;
 
 		// Array of pulse spell groups allowed to exist with others.
@@ -796,7 +794,7 @@ namespace DOL.GS.Spells
 				return false;
 			}
 
-			int maxConc = MAX_CONC_SPELLS;
+			int maxConc = Properties.MAX_CONCENTRATION_CAP;
 
 			// Self buff charge IDs should not count against conc cap
 			maxConc += playerCaster.effectListComponent.GetConcentrationEffects().Count(concentrationEffect =>
@@ -808,7 +806,7 @@ namespace DOL.GS.Spells
 			if (m_caster.effectListComponent.GetConcentrationEffects().Count >= maxConc)
 			{
 				if (!quiet)
-					MessageToCaster($"You can only cast up to {MAX_CONC_SPELLS} simultaneous concentration spells!", eChatType.CT_SpellResisted);
+					MessageToCaster($"You can only cast up to {Properties.MAX_CONCENTRATION_CAP} simultaneous concentration spells!", eChatType.CT_SpellResisted);
 
 				return false;
 			}
