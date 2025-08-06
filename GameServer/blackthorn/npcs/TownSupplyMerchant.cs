@@ -754,6 +754,10 @@ namespace Blackthorn.GS
                             //continue; // Skip out of stock items
                         }
 
+                        // check if item is in player's level range
+                        if (merchantItem.DbItemTemplate.Level > Level)
+                            continue;
+
                         // Apply custom filters for armor and weapon types
                         DbItemTemplate item = merchantItem.DbItemTemplate;
                         if (GlobalConstants.IsArmor(item.Object_Type))
