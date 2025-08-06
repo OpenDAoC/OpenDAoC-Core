@@ -1,36 +1,24 @@
 using DOL.Database;
+using DOL.GS.API;
+using System;
 
 namespace DOL.GS.RealmAbilities
 {
     /// <summary>
-    /// Toughness : Increases maximum hit points by the listed amount.
+    /// Toughness : Increases maximum hit points by a percentage of their health (not counting +hp items).
+    /// See MaxHealthCalculator for the formula.
     /// </summary>
     public class AtlasOF_ToughnessAbility : RAPropertyEnhancer
     {
-        private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
-
-        public AtlasOF_ToughnessAbility(DbAbility dba, int level) : base(dba, level, eProperty.MaxHealth) { }
+        public AtlasOF_ToughnessAbility(DbAbility dba, int level) : base(dba, level, eProperty.Of_Toughness) { }
 
         public override int MaxLevel => 9;
 
         public override int CostForUpgrade(int level) { return AtlasRAHelpers.GetNNFUpgradeCostFor9LevelRA(level); }
 
-        public override int GetAmountForLevel(int level) {
-            if (level < 1) return 0;
-
-            switch (level)
-            {
-                case 1: return 50;
-                case 2: return 100;
-                case 3: return 150;
-                case 4: return 200;
-                case 5: return 250;
-                case 6: return 300;
-                case 7: return 350;
-                case 8: return 400;
-                case 9: return 450;
-                default: return 0;
-            }
+        public override int GetAmountForLevel(int level) 
+        {
+            return AtlasRAHelpers.BlackthornMasteryHelperMediumScaling(level);
         }
 
         public override void OnLevelChange(int oldLevel, int newLevel = 0)
