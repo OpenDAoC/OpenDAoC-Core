@@ -1743,6 +1743,9 @@ namespace DOL.GS.ServerRules
                 NotifyNearbyPlayersOfLootMultiple(killedNpc, count, grp.ToList().FirstOrDefault(), playersInRadius);
             }
 
+            // Check for enemy frontier ROG loot generation
+            TryGenerateEnemyFrontierROG(killedNpc, killer, itemOwners, playersInRadius);
+
             static void CreateMoney(GameNPC killedNpc, DbItemTemplate itemTemplate, SortedSet<ItemOwnerTotalDamagePair> itemOwners, List<GamePlayer> playersInRadius)
             {
                 GameMoney money = new(itemTemplate.Price, killedNpc)
@@ -3008,5 +3011,63 @@ namespace DOL.GS.ServerRules
                 ((GamePlayer)living).Out.SendMessage(message, type, loc);
         }
         #endregion
+
+        /// <summary>
+        /// Tries to generate enemy frontier ROG loot with 3% chance when player kills NPC in enemy frontier zone
+        /// </summary>
+        protected virtual void TryGenerateEnemyFrontierROG(GameNPC killedNpc, GameObject killer, SortedSet<ItemOwnerTotalDamagePair> itemOwners, List<GamePlayer> playersInRadius)
+        {
+            // Only process if killer is a player (or pet with player owner)
+            GamePlayer killerPlayer = killer as GamePlayer;
+            if (killerPlayer == null && killer is GameNPC npcKiller && npcKiller.Brain is IControlledBrain petBrain)
+                killerPlayer = petBrain.GetPlayerOwner();
+
+            if (killerPlayer == null)
+                return;
+
+            // Check if player is in a frontier zone
+            if (!killerPlayer.CurrentRegion.IsFrontier)
+                return;
+
+            // Check if player is in an enemy frontier zone (zone realm != player realm)
+            if (killerPlayer.CurrentZone.Realm == killerPlayer.Realm)
+                return;
+
+            // 3% chance to generate ROG loot
+            if (!Util.Chance(100))
+                return;
+
+            // Generate enemy frontier ROG item
+            GeneratedUniqueItem rogItem = AtlasROGManager.GenerateEnemyFrontierROG(killerPlayer.Realm, (eCharacterClass)killerPlayer.CharacterClass.ID, killedNpc.Level);
+            
+            // Create inventory item and world item
+            DbInventoryItem invItem = GameInventoryItem.Create<DbItemUnique>(rogItem);
+            invItem.IsROG = true;
+
+            WorldInventoryItem worldItem = new WorldInventoryItem(invItem)
+            {
+                X = killedNpc.X,
+                Y = killedNpc.Y,
+                Z = killedNpc.Z,
+                Heading = killedNpc.Heading,
+                CurrentRegion = killedNpc.CurrentRegion
+            };
+
+            // Add to world and set owners
+            worldItem.AddToWorld();
+            foreach (ItemOwnerTotalDamagePair itemOwner in itemOwners)
+            {
+                worldItem.AddOwner(itemOwner.Owner);
+                if (worldItem.TryAutoPickUp(itemOwner.Owner))
+                    break;
+            }
+
+            // Notify nearby players
+            foreach (GamePlayer player in playersInRadius)
+            {
+                player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameNPC.DropLoot.Drops", 
+                    killedNpc.GetName(0, true, player.Client.Account.Language, killedNpc), invItem.Name)), eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+            }
+        }
     }
 }
