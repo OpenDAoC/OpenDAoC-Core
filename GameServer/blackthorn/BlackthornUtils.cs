@@ -24,17 +24,17 @@ namespace DOL.GS
         /// </summary>
         /// <param name="merchantNpc">The merchant NPC database object</param>
         /// <returns>List of missing item templates</returns>
-        public static List<DbItemTemplate> GetMissingItemsFromMerchant(DbMob merchantNpc)
+        public static List<DbItemTemplate> GetMissingItemsFromMerchant(GameNPC merchantNpc)
         {
             var missingItems = new List<DbItemTemplate>();
-            
+            /*
             try
             {
                 if (merchantNpc == null || string.IsNullOrEmpty(merchantNpc.ItemsListTemplateID) || string.IsNullOrEmpty(merchantNpc.ObjectId))
                     return missingItems;
 
                 string originalListID = merchantNpc.ItemsListTemplateID;
-                string dynamicListID = merchantNpc.ObjectId + "_dynamic";
+                string dynamicListID = merchantNpc.InternalID + "_dynamic";
 
                 // Get all items from original merchant list via database
                 var originalMerchantItems = GameServer.Database.SelectObjects<DbMerchantItem>(
@@ -70,7 +70,7 @@ namespace DOL.GS
             catch (Exception ex)
             {
                 Console.WriteLine($"Error getting missing items for merchant {merchantNpc?.Name}: {ex.Message}");
-            }
+            }*/
 
             return missingItems;
         }

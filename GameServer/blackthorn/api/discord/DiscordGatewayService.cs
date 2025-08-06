@@ -484,7 +484,7 @@ namespace DOL.GS
                 {
                     log.Error("Discord message missing author information");
                     return;
-                }
+                } 
 
                 // Check if this is a message in the Discord link channel
                 if (channelId == Properties.DISCORD_LINK_CHANNEL_ID)
@@ -493,6 +493,22 @@ namespace DOL.GS
                     // Delete the message to keep the channel clean
                     await message.DeleteAsync();
                     return;
+                }
+                /*
+                List<string> gmUserIds = new List<string>()
+                {
+                    "362471676434317314", //empty
+                    "477473523749748761", //zyf
+                    "417646959164391438", //teeehehe
+                    "141717624089346048", //nyn
+
+                }*/
+                if (channelId == "1259966168463183893") //hardcoding because lazy
+                {
+                    foreach (GamePlayer player in ClientService.GetPlayers())
+                    {
+                        player.Out.SendMessage($"[ADVICE] {username}: {content}", PacketHandler.eChatType.CT_Advise, PacketHandler.eChatLoc.CL_ChatWindow);
+                    }
                 }
 
                 if (content.Equals("!help", StringComparison.OrdinalIgnoreCase))
