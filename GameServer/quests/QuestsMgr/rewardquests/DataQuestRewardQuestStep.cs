@@ -45,6 +45,7 @@ namespace DOL.GS.Quests
     /// </summary>
     public class DQRQuestGoal
     {
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         private DQRewardQ m_quest;
         private BTPlayer m_player;
         private string m_description;
@@ -237,7 +238,37 @@ namespace DOL.GS.Quests
                 }*/
             }
         }
-        
+        /// <summary>
+        /// Check if a target object shows indicator icon to player.
+        /// </summary>		
+        public virtual bool ShowQuestInteractIcon(GameObject target)
+        {
+            try
+            {
+                if (target == null)
+                {
+                    return false;
+                } 
+                if (IsAchieved) return true;
+                if ((Type == DQRQuestGoal.GoalType.Interact || Type == DQRQuestGoal.GoalType.InteractDeliver || Type == DQRQuestGoal.GoalType.InteractWhisper) && TargetObject == target.Name)
+                {
+                    return true;
+                }
+                if (InteractInternalIDs.Contains(target.InternalID))
+                {
+                    return true;
+                } 
+                     
+                return false;
+            }
+            catch (Exception ex)
+            {
+                log.Error("error trying to check pending goal", ex);
+            }
+            return false;
+        }
+
+
         public void OnStepProgress(object sender, EventArgs args)
         {
             return;

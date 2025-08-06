@@ -34,6 +34,18 @@ namespace Blackthorn.GS
             : base(questingPlayer, charQuest, baseQuest)
         {
             DiscoverAndAddQuestSteps(questingPlayer as BTPlayer);
+            var firstUncompleteStep = Goals.OrderBy(A => A.GoalIndex).Where(A => A.Current < A.Target).FirstOrDefault();
+            if (firstUncompleteStep != null)
+            {
+                CurrentGoal = firstUncompleteStep;
+                CurrentGoal.Load();
+            }
+            else if (Goals.Count > 0 && Goals.All(b => b.Current >= b.Target))
+            {
+                CurrentGoal = Goals.OrderByDescending(A => A.GoalIndex).ToList()[0];
+                CurrentGoal.Load();
+
+            }
         }
 
         /// <summary>
@@ -87,6 +99,8 @@ namespace Blackthorn.GS
             {
                 CurrentGoal = this.Goals[0];
             }
+            this.PrintCustomProperties();
+            Console.WriteLine($"Step {step.GetType().FullName} has current {step.Current}");
         }
 
 

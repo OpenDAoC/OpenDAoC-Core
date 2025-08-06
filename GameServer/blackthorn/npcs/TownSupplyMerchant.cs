@@ -246,7 +246,7 @@ namespace Blackthorn.GS
                     {
                         eObjectType t = (eObjectType)itemTemplate.Object_Type;
                     }
-                    if (isValid && itemTemplate != null)
+                    if (isValid && itemTemplate != null && itemTemplate.Level >= minLevel && itemTemplate.Level <= maxLevel && itemTemplate.Realm == (int)realm)
                     {
                         suitableCraftedItems.Add((craftedItem.craftedItem, itemTemplate));
                     }

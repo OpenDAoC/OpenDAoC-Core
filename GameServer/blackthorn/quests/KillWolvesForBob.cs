@@ -33,6 +33,8 @@ namespace Blackthorn.GS
         }
         public override bool CanFinishQuestAtNPC(GameNPC npc)
         {
+            if (!this.GoalsCompleted()) return false;
+
             return npc.Name == "Bob" && npc is GameNPC;
         }
     }
@@ -56,6 +58,10 @@ namespace Blackthorn.GS
             {
                 this.Quest.AdvanceQuestStep();
             }
+        }
+        public override bool ShowQuestInteractIcon(GameObject target)
+        {
+            return target.Name == "Bob";
         }
     }
 

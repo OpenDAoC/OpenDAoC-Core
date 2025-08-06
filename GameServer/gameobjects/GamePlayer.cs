@@ -11274,23 +11274,8 @@ namespace DOL.GS
                             return null;
                         }
 
-                        if (string.IsNullOrEmpty(dbDataQuest.ClassType))
-                        {
-                            return new DQRewardQ(this, characterQuestInfo, baseQuest);
-                        }
-                        else
-                        {
-
-                            Type questType = Type.GetType(dbDataQuest.ClassType);
-                            if (questType != null)
-                            {
-                                var questInstance = Activator.CreateInstance(questType, this, characterQuestInfo, baseQuest) as DQRewardQ;
-                                return questInstance;
-                            }
-                            log.Error($"Failed to load {dbDataQuest.ClassType}");
-                        }
-                        return null;
-                        //return new DQRewardQ(this, steps, null, dbDataQuest, characterQuestInfo);
+                        return QuestManager.GetDQRewardQ(this as BTPlayer, baseQuest, dbDataQuest.ClassType, characterQuestInfo);
+                       // return new DQRewardQ(this, steps, null, dbDataQuest, characterQuestInfo);
                     })).ToArray();
                 return Task.WhenAll(innerTasks);
             }).Unwrap();

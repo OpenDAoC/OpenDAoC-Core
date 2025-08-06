@@ -1,5 +1,6 @@
 using DOL.Database;
 using DOL.GS;
+using DOL.GS.Quests;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -27,6 +28,9 @@ namespace Blackthorn.GS
             //typeof(QuestGen_ExploreArea),
             //typeof(QuestGen_InfiltrateAndCollect)
         };
+
+
+
 
         public static Type[] ValidQuestGeneratorsForQuestGiver(GameNPC questGiver)
         {
@@ -275,6 +279,26 @@ namespace Blackthorn.GS
             {
                 double percentage = totalWeight > 0 ? (double)weight / totalWeight * 100 : 0;
                 log.Info($"  {name}: {weight} weight ({percentage:F1}%) - {description}");
+            }
+        }
+
+        public static DQRewardQ GetDQRewardQ(BTPlayer player, DQRewardQ baseQuest, string classType, DbCharacterXRewardQuest characterQuestInfo)
+        {
+            if (string.IsNullOrEmpty(classType))
+            {
+                return new DQRewardQ(player, characterQuestInfo, baseQuest);
+            }
+            else
+            {
+
+                Type questType = Type.GetType(classType);
+                if (questType != null)
+                {
+                    var questInstance = Activator.CreateInstance(questType, player, characterQuestInfo, baseQuest) as DQRewardQ;
+                    return questInstance;
+                }
+                log.Error($"Failed to load {classType}");
+                return null;
             }
         }
     }

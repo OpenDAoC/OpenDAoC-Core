@@ -204,9 +204,10 @@ namespace DOL.GS.ServerRules
 		/// </summary>
 		/// <param name="killedNPC">npc that died</param>
 		/// <param name="killer">killer</param>
-		void OnNpcKilled(GameNPC killedNPC, GameObject killer);
+		void OnNpcKilled(GameNPC killedNPC, GameObject killer, PerformanceMeasurer measure = null);
 
-		void DropLoot(GameNPC killedNPC, GameObject killer, SortedSet<ItemOwnerTotalDamagePair> itemOwners);
+
+        void DropLoot(GameNPC killedNPC, GameObject killer, SortedSet<ItemOwnerTotalDamagePair> itemOwners);
 
 		/// <summary>
 		/// Invoked on Player death and deals out

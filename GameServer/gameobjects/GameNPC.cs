@@ -1739,9 +1739,11 @@ namespace DOL.GS
                 return eQuestIndicator.Pending;
             }
 
-            // Finishing one ?
-            if (CanFinishOneQuest(player))
+			// Finishing one ?
+			if (CanFinishOneQuest(player))
+			{
 				return eQuestIndicator.Finish;
+			}
 
 			return eQuestIndicator.None;
 		}
@@ -3134,9 +3136,11 @@ namespace DOL.GS
 					if (killer is GamePlayer player)
 						player.Out.SendMessage($"{GetName(0, true)} dies!", eChatType.CT_PlayerDied, eChatLoc.CL_SystemWindow);
 
-					// Deal out experience, realm points, loot... Based on server rules.
-					GameServer.ServerRules.OnNpcKilled(this, killer);
-				}
+                    // Deal out experience, realm points, loot... Based on server rules.
+                    performanceMeasurer?.Start("ServerRules.OnNpcKilled");
+                    GameServer.ServerRules.OnNpcKilled(this, killer, performanceMeasurer);
+                    performanceMeasurer?.End("ServerRules.OnNpcKilled");
+                }
 
 				Group?.RemoveMember(this);
                 performanceMeasurer?.End("Stage1");
@@ -4733,7 +4737,7 @@ namespace DOL.GS
                 {
                     dqrQuest = (DQRewardQ)q;
 
-                    if (dqrQuest != null && dqrQuest.CheckInteractPendingIcon(this))
+                    if (dqrQuest != null && dqrQuest.CurrentGoal != null && dqrQuest.CurrentGoal.ShowQuestInteractIcon(this))
                     {
                         return true;
                     }

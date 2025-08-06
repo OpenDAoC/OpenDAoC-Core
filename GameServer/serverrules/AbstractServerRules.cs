@@ -1089,8 +1089,9 @@ namespace DOL.GS.ServerRules
 
         private static GameStaticItemOwnerDamageComparer _gameStaticItemOwnerDamageComparer = new();
 
-        public virtual void OnNpcKilled(GameNPC killedNpc, GameObject killer)
+        public virtual void OnNpcKilled(GameNPC killedNpc, GameObject killer, PerformanceMeasurer measure = null)
         {
+            measure?.Start("ProcessXpGainers");
             if (!ProcessXpGainers(killedNpc,
                 out double totalDamage,
                 out Dictionary<GamePlayer, EntityCountTotalDamagePair> playerCountAndDamage,
@@ -1103,6 +1104,7 @@ namespace DOL.GS.ServerRules
                 SendNotWorthRewardMessage(killedNpc);
                 return;
             }
+            measure?.End("ProcessXpGainers");
 
             if (playerCountAndDamage.Count == 0)
                 return;
@@ -1114,6 +1116,7 @@ namespace DOL.GS.ServerRules
 
             // Award experience, faction change, and kill credit to every player involved.
             // Let `AwardExperience` fetch players that are in a group or a BG but didn't attack the target, and decide how experience should be shared.
+            measure?.Start("playerCountAndDamage");
             foreach (var pair in playerCountAndDamage)
             {
                 GamePlayer player = pair.Key;
@@ -1131,11 +1134,12 @@ namespace DOL.GS.ServerRules
                     player.TempProperties.SetProperty($"last_mob_kill_location", new Point3D(killedNpc.X, killedNpc.Y, killedNpc.Z));
                 }
             }
-
+            measure?.End("playerCountAndDamage");
             // Camp bonus drops by 2% per kill.
             if (killedNpc.CampBonus > 0)
                 killedNpc.CampBonus -= 0.02;
 
+            measure?.Start("loot");
             if (killedNpc.CanDropLoot)
             {
                 // The set contains potential item owners (entities able to pick the item up). They are the battlegroup, group, and player that did the most damage.
@@ -1157,6 +1161,7 @@ namespace DOL.GS.ServerRules
                 // Spawn exploration chest if eligible
                 SpawnExplorationChest(killedNpc, killer);
             }
+            measure?.End("loot");
 
             static void SendNotWorthRewardMessage(GameNPC killedNpc)
             {

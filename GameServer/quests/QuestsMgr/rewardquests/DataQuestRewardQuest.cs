@@ -1219,7 +1219,7 @@ namespace DOL.GS.Quests
             {
                 return false;
             }
-             
+
             if (m_questType == (int)EQuestType.DynamicTimed && m_endTime.Year > 1 && DateTime.UtcNow.AddMinutes(2) > m_endTime)
             {
                 return false;
@@ -1229,7 +1229,7 @@ namespace DOL.GS.Quests
             {
                 log.Error($"Quest {m_questID} has no steps, player can not qualify");
                 return false;
-            } 
+            }
             /*
             if (m_allowedClasses.Count > 0)
             {
@@ -1864,7 +1864,7 @@ namespace DOL.GS.Quests
                             DbCharacterXRewardQuest charQuest = GetCharacterQuest(player, quest.ID, true);
                             List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == quest.ID).ToList();
                             Console.WriteLine($"Accepted quest, has {steps.Count} steps for quest ID {quest.ID}");
-                            var dq = new DQRewardQ(player, charQuest, quest);
+                            var dq = QuestManager.GetDQRewardQ(player as BTPlayer, quest, quest.GetType().FullName, charQuest);
                             dq.Step = 1;
                             player.AddQuest(dq);
                            
@@ -2142,91 +2142,6 @@ namespace DOL.GS.Quests
         }
 
 
-
-        /// <summary>
-        /// Check if a target object is the current goal target for interact/interactDeliver.
-        /// </summary>		
-        public bool CheckInteractPending(GameObject target)
-        {
-            try
-            {
-                if (target == null)
-                {
-                    return false;
-                }
-                foreach (DQRQuestGoal goal in Goals)
-                {
-                    if (!goal.IsAchieved && (goal.Type == DQRQuestGoal.GoalType.Interact || goal.Type == DQRQuestGoal.GoalType.InteractDeliver || goal.Type == DQRQuestGoal.GoalType.InteractWhisper || goal.Type == DQRQuestGoal.GoalType.InteractFinish) && goal.TargetObject == target.Name)
-                    {
-                        CurrentGoal = goal;
-
-                        return true;
-                    }
-                }
-                return false;
-            }
-            catch (Exception ex)
-            {
-                log.Error("error trying to check pending goal", ex);
-            }
-            return false;
-        }
-
-        /// <summary>
-        /// Check if a target object shows indicator icon to player.
-        /// </summary>		
-        public bool CheckInteractPendingIcon(GameObject target)
-        {
-            try
-            {
-                if (target == null)
-                {
-                    return false;
-                }
-                foreach (DQRQuestGoal goal in Goals)
-                {
-                    if (goal.IsAchieved) continue;
-                    if ((goal.Type == DQRQuestGoal.GoalType.Interact || goal.Type == DQRQuestGoal.GoalType.InteractDeliver || goal.Type == DQRQuestGoal.GoalType.InteractWhisper) && goal.TargetObject == target.Name)
-                    {
-                        CurrentGoal = goal;
-
-                        return true;
-                    }
-                    if (goal.InteractInternalIDs.Contains(target.InternalID))
-                    {
-                        return true;
-                    }
-                    /*
-                     *  var interactTriggers = Goals.SelectMany(A => A.Triggers).Where(a => a.PlayerAction == EPlayerAction.InteractWithNPC);
-                        foreach (var giver in Givers)
-                        {
-                            var passedTriggers = interactTriggers.Where(a => a.TryTrigger(questingPlayer as BTPlayer, new InteractWithEventArgs(giver, questingPlayer)));
-                            if (passedTriggers.Any())
-                            {
-                                QuestFinishers.Add(giver);
-                            }
-                        }
-                    */
-                    //   if (goal.Triggers.Any(a => a.CalculatedTargetInternalIDs(goal))).
-                    if (goal.CachedInteractObjects == null)
-                    {
-                        //convert interact triggers to a CalculatedTarget (a => a.Target.Name == "Bob")
-                        //conert interact triggers to a CAlculatedTargets List<string> of InternalIDs
-
-                       // var interactTriggers = goal.Triggers.Where(a => a.PlayerAction == EPlayerAction.InteractWithNPC);
-                       // var passedTriggers = interactTriggers.Where(a => a.TryTrigger(questingPlayer as BTPlayer, new InteractWithEventArgs(giver, questingPlayer)));
-                    }
-                     
-                }
-                return false;
-            }
-            catch (Exception ex)
-            {
-                log.Error("error trying to check pending goal", ex);
-            }
-            return false;
-        }
-         
    
 
         #endregion Notification Handlers
