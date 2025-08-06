@@ -1,11 +1,14 @@
 using Discord;
+using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
 using DOL.GS;
+using DOL.GS.API;
 using DOL.GS.GameEvents;
 using DOL.GS.Housing;
 using DOL.GS.PacketHandler;
 using DOL.GS.PerformanceStatistics;
+using DOL.GS.Quests;
 using DOL.GS.Spells;
 using DOL.Language;
 using System;
@@ -40,7 +43,7 @@ namespace Blackthorn.GS
                 }
             }
 
-        }
+        } 
         /// <summary>
         /// Player's current filter state (wearable only vs all items)
         /// </summary>
@@ -117,8 +120,10 @@ namespace Blackthorn.GS
             return base.GetQuestIndicator(player);
         }
 
-        public void Reset()
+        public void Reset(GamePlayer player)
         {
+            string cacheKey = $"dynamic_merchant_items_{InternalID}";
+            player.TempProperties.RemoveProperty(cacheKey);
             TradeItems = null;
             string id = this.InternalID + "_townsupply";
             GameServer.Database.ExecuteNonQuery($"delete from merchantitem where ItemListID = '{GameServer.Database.Escape(id)}'");
@@ -232,15 +237,21 @@ namespace Blackthorn.GS
                             "Armor Merchant" => GlobalConstants.IsArmor(itemTemplate.Object_Type),
                             "Weapon Merchant" => GlobalConstants.IsWeapon(itemTemplate.Object_Type) && (eObjectType)itemTemplate.Object_Type != eObjectType.Shield,
                             "Shield Merchant" => (eObjectType)itemTemplate.Object_Type == eObjectType.Shield,
-                            "Bow Merchant" => (eObjectType)itemTemplate.Object_Type == eObjectType.CompositeBow || (eObjectType)itemTemplate.Object_Type == eObjectType.RecurvedBow || (eObjectType)itemTemplate.Object_Type == eObjectType.Crossbow || (eObjectType)itemTemplate.Object_Type == eObjectType.Longbow,
-                            "Bows Merchant" => (eObjectType)itemTemplate.Object_Type == eObjectType.CompositeBow || (eObjectType)itemTemplate.Object_Type == eObjectType.RecurvedBow || (eObjectType)itemTemplate.Object_Type == eObjectType.Crossbow || (eObjectType)itemTemplate.Object_Type == eObjectType.Longbow,
+                            "Bow Merchant" => (eObjectType)itemTemplate.Object_Type == eObjectType.CompositeBow || (eObjectType)itemTemplate.Object_Type == eObjectType.Fired || (eObjectType)itemTemplate.Object_Type == eObjectType.RecurvedBow || (eObjectType)itemTemplate.Object_Type == eObjectType.Crossbow || (eObjectType)itemTemplate.Object_Type == eObjectType.Longbow,
+                            "Bows Merchant" => (eObjectType)itemTemplate.Object_Type == eObjectType.CompositeBow || (eObjectType)itemTemplate.Object_Type == eObjectType.Fired || (eObjectType)itemTemplate.Object_Type == eObjectType.RecurvedBow || (eObjectType)itemTemplate.Object_Type == eObjectType.Crossbow || (eObjectType)itemTemplate.Object_Type == eObjectType.Longbow,
                             _ => true
                         };
                     }
-                    if (isValid && itemTemplate != null && itemTemplate.Level >= minLevel && itemTemplate.Level <= maxLevel && itemTemplate.Realm == (int)realm)
+                    if (itemTemplate.Name.Contains("bow") || itemTemplate.Id_nb.Contains("bow"))
+                    {
+                        eObjectType t = (eObjectType)itemTemplate.Object_Type;
+                        Console.WriteLine($"woooo {itemTemplate.Name} - {t.ToString()}");
+                    }
+                    if (isValid && itemTemplate != null)
                     {
                         suitableCraftedItems.Add((craftedItem.craftedItem, itemTemplate));
                     }
+                   // suitableCraftedItems.Add((craftedItem.craftedItem, itemTemplate));
                 }
 
 
@@ -439,7 +450,7 @@ namespace Blackthorn.GS
                 else if (lowerText == "reset list" && player.Client.Account.PrivLevel >= (uint)ePrivLevel.GM)
                 {
                     player.Out.SendMessage($"Resetting  town supply merchant", eChatType.CT_Merchant, eChatLoc.CL_ChatWindow);
-                    this.Reset();
+                    this.Reset(player);
                     return true;
                 }
                 else if (lowerText == "resetall" && player.Client.Account.PrivLevel >= (uint)ePrivLevel.GM)
@@ -448,7 +459,7 @@ namespace Blackthorn.GS
                     player.Out.SendMessage($"Resetting {nearby.Count} town supply merchants", eChatType.CT_Merchant, eChatLoc.CL_ChatWindow);
                     foreach (var npc in nearby)
                     {
-                        (npc as TownSupplyMerchant).Reset();
+                        (npc as TownSupplyMerchant).Reset(player);
                     }
                     return true;
                 } else if (lowerText == "reload merchant data")
