@@ -808,7 +808,11 @@ namespace DOL.GS.PacketHandler
                     pak.WriteByte((byte)rquest.Name.Length);
                     var currentGoal = rquest.CurrentGoal;
 					//  List<DQRQuestGoal> validGoals = rquest.Goals.Where(A => A.GoalIndex <= (currentGoal == null ? 0 : currentGoal.GoalIndex)).ToList();
-					List<DQRQuestGoal> validGoals = new List<DQRQuestGoal>() { currentGoal };
+					List<DQRQuestGoal> validGoals = new List<DQRQuestGoal>();
+					if (currentGoal != null)
+					{
+						validGoals.Add(currentGoal);
+					}
                     if (currentGoal == null && rquest.Goals != null && rquest.Goals.Count > 0)
                     {
                         Console.WriteLine($"CurrentGoal is null with quests.. uhh {rquest.QuestPlayer.ObjectID} - {rquest.ID}");
@@ -837,7 +841,12 @@ namespace DOL.GS.PacketHandler
 					
                     foreach (DQRQuestGoal goal in validGoals)
                     {
+						if (goal == null) continue;
                         goalindex++;
+						if (goal.Description == null)
+						{
+							goal.Description = $"No description";
+						}
                         String goalDesc = String.Format("{0}\r", goal.Description);
 						if (!goal.HideFromJournal)
 						{

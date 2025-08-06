@@ -18,7 +18,7 @@ namespace Blackthorn.GS
         {
         }
 
-        public override DBRewardQuestStep Generate(List<QuestStepGen> currentSteps, List<DbMob> potentialStepEnemies, DbMob questGiver, bool ignoreGlobalCheck = false)
+        public override DBRewardQuestStep Generate(List<QuestStepGen> currentSteps, List<GameNPC> potentialStepEnemies, GameNPC questGiver, bool ignoreGlobalCheck = false)
         {
             this.ActionType = EPlayerAction.GiveItemToNPC;
             Debug($"DeliverInfiltrationItems step for item {ItemToDeliver?.Name}");
@@ -146,7 +146,7 @@ namespace Blackthorn.GS
             return DBStep;
         }
 
-        private DbMob FindTargetNPC(DbMob infiltrationTarget, DbMob questGiver)
+        private DbMob FindTargetNPC(GameNPC infiltrationTarget, GameNPC questGiver)
         {
             // Find NPCs in the same region as the infiltration target
             return null;

@@ -10,7 +10,7 @@ namespace Blackthorn.GS
 {
     public class QuestStepGen_CollectGroundItems : QuestStepGen
     {
-        public DbMob TargetMob { get; set; }
+        public GameNPC TargetMob { get; set; }
         public DbItemTemplate InfiltrationPotion { get; set; }
         public List<DbItemTemplate> CollectedItems { get; set; } = new List<DbItemTemplate>();
         public List<QuestCollectibleItem> GeneratedGroundItems { get; set; } = new List<QuestCollectibleItem>();
@@ -19,7 +19,7 @@ namespace Blackthorn.GS
         {
         }
 
-        public override DBRewardQuestStep Generate(List<QuestStepGen> currentSteps, List<DbMob> potentialStepEnemies, DbMob questGiver, bool ignoreGlobalCheck = false)
+        public override DBRewardQuestStep Generate(List<QuestStepGen> currentSteps, List<GameNPC> potentialStepEnemies, GameNPC questGiver, bool ignoreGlobalCheck = false)
         {
             this.ActionType = EPlayerAction.InteractWithObject;
             Debug($"CollectGroundItems step starting generation");
@@ -53,10 +53,10 @@ namespace Blackthorn.GS
                 return null;
             }
 
-            DbZone targetZone = QuestGen.GetZone(TargetMob.Region, TargetMob.X, TargetMob.Y);
+            DbZone targetZone = QuestGen.GetZone(TargetMob.CurrentRegionID, TargetMob.X, TargetMob.Y);
             if (targetZone == null)
             {
-                Error($"Can't find zone for target mob {TargetMob.Region}");
+                Error($"Can't find zone for target mob {TargetMob.CurrentRegionID}");
                 return null;
             }
 
@@ -208,11 +208,11 @@ namespace Blackthorn.GS
             }
         }
 
-        private bool GenerateGroundItems(DbMob centerMob, int collectibleType, int collectCount, DbItemTemplate collectibleTemplate)
+        private bool GenerateGroundItems(GameNPC centerMob, int collectibleType, int collectCount, DbItemTemplate collectibleTemplate)
         {
             try
             {
-                Region region = WorldMgr.GetRegion(centerMob.Region);
+                Region region = WorldMgr.GetRegion(centerMob.CurrentRegionID);
                 if (region == null) return false;
 
                 // Generate items in a radius around the center mob location
@@ -236,7 +236,7 @@ namespace Blackthorn.GS
                         X = x,
                         Y = y,
                         Z = z,
-                        CurrentRegionID = centerMob.Region,
+                        CurrentRegionID = centerMob.CurrentRegionID,
                         Heading = (ushort)Util.Random(0, 4095),
                         Model = (ushort)collectibleTemplate.Model,
                         Name = collectibleTemplate.Name

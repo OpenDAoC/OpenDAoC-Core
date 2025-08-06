@@ -2,7 +2,8 @@ using Blackthorn.GS;
 using DOL.Database;
 using DOL.Events;
 using DOL.GS.API;
-using DOL.GS.Commands; 
+using DOL.GS.Commands;
+using DOL.GS.Effects; 
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using DOL.GS.PropertyCalc;
@@ -541,12 +542,37 @@ namespace DOL.GS
         public event EventHandler<LevelUpEventArgs> OnLevelUpEvent;*/
 
         public List<int> CurrentQuestStepIDs { get; set; } = new();
+        public List<DQRewardQ> CurrentQuests { get; set; } = new();
 
-        public bool OnDoAction(EPlayerAction action, EventArgs eventArgs)
+        public bool OnDoAction(EPlayerAction action, EventArgs eventArgs, PerformanceMeasurer measure = null)
         { 
             if (TriggerManager.Triggers == null) return false;
 
             TriggerManager.TryStaticFunctions(action, this, eventArgs);
+
+            foreach (var quest in CurrentQuests)
+            {
+                if (quest is BlackthornQuest btQuest && btQuest.CurrentGoal is BlackthornQuestStep btQuestStep)
+                {
+                    btQuestStep.OnDoAction(action, eventArgs);
+                    switch (action)
+                    {
+                        case EPlayerAction.KillMob:
+                            btQuestStep.OnKillMob(eventArgs as EnemyKilledEventArgs);
+                            break;
+                        case EPlayerAction.InteractWithNPC:
+                            btQuestStep.OnInteractWithNPC(eventArgs as InteractWithEventArgs);
+                            break;
+                        case EPlayerAction.GiveItemToNPC:
+                            btQuestStep.OnGiveItemToNPC(eventArgs as ReceiveItemEventArgs);
+                            break;
+                    }
+                }
+
+               
+            }
+
+
 
             Stopwatch watch = Stopwatch.StartNew();
             List<Trigger> triggers = TriggerManager.GetTriggers(ETriggerOwnerType.AllPlayers, action).ToList();
@@ -636,8 +662,8 @@ namespace DOL.GS
             }
         }
 
-        public override void EnemyKilled(GameLiving enemy)
-        {
+        public override void EnemyKilled(GameLiving enemy, PerformanceMeasurer measure = null)
+        {   
             /*
             if (Group != null)
             {
@@ -660,10 +686,15 @@ namespace DOL.GS
 
             if (enemy is GameNPC npc)
             {
-                this.OnDoAction(EPlayerAction.KillMob, new EnemyKilledEventArgs(enemy));
+                measure?.Start($"OnDoAction");
+                this.OnDoAction(EPlayerAction.KillMob, new EnemyKilledEventArgs(enemy), measure);
+                measure?.End($"OnDoAction");
+
+                measure?.Start($"HandleMobKill");
                 QualityAssessmentService.HandleMobKill(this, npc);
+                measure?.End($"HandleMobKill");
             }
-            base.EnemyKilled(enemy);
+            base.EnemyKilled(enemy, measure);
         }
 
         public override void DealDamage(AttackData ad)
@@ -724,7 +755,7 @@ namespace DOL.GS
         {
            // this.CurrentQuestStepIDs = QuestList.Keys.Where(a => a is DQRewardQ).SelectMany(a => (a as DQRewardQ).Goals.Select(a => a.DBStepID)).ToList();
             this.CurrentQuestStepIDs = QuestList.Keys.Where(a => a is DQRewardQ q && q.CurrentGoal != null && q.CurrentGoal.Current < q.CurrentGoal.Target).Select(a => (a as DQRewardQ).CurrentGoal.ID).ToList();
-
+            CurrentQuests = QuestList.Keys.Where(a => a is DQRewardQ q).Select(a => a as DQRewardQ).ToList();
            // Triggers = TriggerManager.GetTriggers(ETriggerOwnerType.AllPlayers, action).ToList();
 
             this.WebSocket?.SendRefetchQuests();
@@ -733,6 +764,18 @@ namespace DOL.GS
         public override void Die(GameObject killer) 
         {
             base.Die(killer);
+
+            // Check for Sputin's Legacy effect and trigger resurrection buff
+            if (effectListComponent != null)
+            {
+                var sputinsEffect = effectListComponent.GetEffects(eEffect.SputinsLegacy).FirstOrDefault();
+                if (sputinsEffect != null)
+                {
+                    // Remove the 30-second buff and create the 10-minute resurrection effect
+                    sputinsEffect.Stop();
+                    new SputinsLegacyRezzEffect(new ECSGameEffectInitParams(this, 600000, 1, null));
+                }
+            }
 
             bool killedByPlayer = killer is GamePlayer || killer is GameSummonedPet;
             if (killedByPlayer || true)
@@ -1204,7 +1247,10 @@ namespace DOL.GS
         public override void SaveIntoDatabase()
         {
             base.SaveIntoDatabase();
-            GameServer.Database.SaveObject(this.Settings);
+            if (this.Settings != null)
+            {
+                GameServer.Database.SaveObject(this.Settings);
+            }
 
             // Make sure spec stays in sync with current spec
             DBSpec currentSpec = this.Specs.Where(s => s.Active).FirstOrDefault();
@@ -1356,6 +1402,8 @@ namespace DOL.GS
                 settings.EnhanceExpThisLevel = 0;
                 settings.CraftExpThisLevel = 0;
                 settings.ExplorationExpThisLevel = 0;
+                settings.ExplorationItemExpThisLevel = 0;
+                settings.Dirty = true;
             } else
             {
                 Console.WriteLine($"This shouldn't be hpapening");

@@ -1,12 +1,4 @@
-using System;
-using System.Collections;
-using System.Collections.Concurrent;
-using System.Collections.Generic;
-using System.Linq;
-using System.Reflection;
-using System.Text;
-using System.Threading;
-using System.Threading.Tasks;
+using Blackthorn.GS;
 using DOL.AI;
 using DOL.AI.Brain;
 using DOL.Database;
@@ -24,15 +16,24 @@ using DOL.GS.PropertyCalc;
 using DOL.GS.Quests;
 using DOL.GS.RealmAbilities;
 using DOL.GS.ServerProperties;
+using DOL.GS.Services;
 using DOL.GS.SkillHandler;
 using DOL.GS.Spells;
 using DOL.GS.Styles;
 using DOL.GS.Utils;
 using DOL.Language;
 using JNogueira.Discord.Webhook.Client;
-using Blackthorn.GS;
+using System;
+using System.Collections;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using System.Text;
 using System.Text.Json;
-using DOL.GS.Services;
+using System.Threading;
+using System.Threading.Tasks;
+using static Google.Rpc.Context.AttributeContext.Types;
 
 namespace DOL.GS
 {
@@ -2100,6 +2101,11 @@ namespace DOL.GS
             {
                 applyRezSick = false;
                 TempProperties.RemoveProperty(RESURRECT_REZ_SICK_EFFECTIVENESS);
+            }
+            // Sputin's Legacy resurrection doesn't apply sickness
+            else if (effectListComponent != null && effectListComponent.GetEffects(eEffect.SputinsLegacyRezz).Any())
+            {
+                applyRezSick = false;
             }
             else if (player.Level < ServerProperties.Properties.RESS_SICKNESS_LEVEL)
             {
@@ -6758,7 +6764,7 @@ namespace DOL.GS
             }
         }
 
-        public override void EnemyKilled(GameLiving enemy)
+        public override void EnemyKilled(GameLiving enemy, PerformanceMeasurer measure = null)
         {
             if (Group != null)
             {
@@ -6775,7 +6781,7 @@ namespace DOL.GS
                 }
             }
 
-            base.EnemyKilled(enemy);
+            base.EnemyKilled(enemy, measure);
         }
 
         public override bool InCombatPvE => base.InCombatPvE || ControlledBrain?.Body.InCombatPvE == true;
@@ -11253,7 +11259,7 @@ namespace DOL.GS
                     var dbDataQuest = dbDataQuestTask.Result;
 
                     if (dbDataQuest == null)
-                        {
+                    {
                             return null;
                     }
 
@@ -11268,7 +11274,22 @@ namespace DOL.GS
                             return null;
                         }
 
-                        return new DQRewardQ(this, characterQuestInfo, baseQuest);
+                        if (string.IsNullOrEmpty(dbDataQuest.ClassType))
+                        {
+                            return new DQRewardQ(this, characterQuestInfo, baseQuest);
+                        }
+                        else
+                        {
+
+                            Type questType = Type.GetType(dbDataQuest.ClassType);
+                            if (questType != null)
+                            {
+                                var questInstance = Activator.CreateInstance(questType, this, characterQuestInfo, baseQuest) as DQRewardQ;
+                                return questInstance;
+                            }
+                            log.Error($"Failed to load {dbDataQuest.ClassType}");
+                        }
+                        return null;
                         //return new DQRewardQ(this, steps, null, dbDataQuest, characterQuestInfo);
                     })).ToArray();
                 return Task.WhenAll(innerTasks);

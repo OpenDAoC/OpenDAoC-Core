@@ -31,6 +31,15 @@ public class ExplorationAreaControllerNPC : NPCArea
         } 
         return added;
     }
+    public override void LoadFromDatabase(DataObject obj)
+    {
+        DbMob dbMob = (DbMob)obj;
+        if (dbMob.Brain != "Blackthorn.GS.NPCAreaBrain")
+        {
+            dbMob.Brain = "Blackthorn.GS.NPCAreaBrain";
+        }
+        base.LoadFromDatabase(obj);
+    }
     public override bool IsVisibleTo(GameObject checkObject)
     {
         if (checkObject is GamePlayer)
@@ -103,7 +112,7 @@ public class ExplorationAreaControllerNPC : NPCArea
     {
         var defau = base.GetExamineMessages(player);
         StandardMobBrain brain = this.Brain as StandardMobBrain;
-
+        
         defau.Add($"This Exploration area has a range of {brain.AggroRange}");
         return defau;
     }  

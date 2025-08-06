@@ -2339,6 +2339,12 @@ namespace DOL.GS
                 }
             }
 
+            // Majestic will lowers miss chance by 1% per rank
+            // [BT] Use RA directly instead of effect (passive).
+            AtlasOF_MajesticWill majesticWill = ad.Attacker.GetAbility<AtlasOF_MajesticWill>();
+            if (majesticWill != null)
+                missChance -= majesticWill.GetAmountForLevel(majesticWill.Level);
+
             return missChance;
 
             static int GetBonusCapForLevel(int level)

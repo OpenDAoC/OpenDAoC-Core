@@ -19,12 +19,12 @@ namespace DOL.GS
 {
     public class QuestGenMob
     {
-        public QuestGenMob(DbMob mob)
+        public QuestGenMob(GameNPC mob)
         {
             this.Mob = mob;
             this.Point = new Point3D(mob.X, mob.Y, mob.Z);
         }
-        public DbMob Mob
+        public GameNPC Mob
         {
             get;
             set;
@@ -90,6 +90,7 @@ namespace DOL.GS
         {
             Stopwatch stopwatch = Stopwatch.StartNew();
             log.Info($"DynamicQuestGen loading region[mob] dict");
+            /*
             RegionXMobs = new Dictionary<ushort, List<QuestGenMob>>();
             foreach (var mob in GameServer.Database.SelectAllObjects<DbMob>())
             {
@@ -101,7 +102,7 @@ namespace DOL.GS
                 RegionXMobs[mob.Region].Add(new QuestGenMob(mob));
             }
             stopwatch.Stop();
-            log.Info($"Finished loading region[mob] dict in {stopwatch.ElapsedMilliseconds}ms");
+            log.Info($"Finished loading region[mob] dict in {stopwatch.ElapsedMilliseconds}ms");*/
         }
         public static void Debug(string msg)
         {
@@ -330,6 +331,7 @@ namespace DOL.GS
             Dictionary<int, List<DBRewardQuest>> questsByZone = GetZoneQuestsDict(allDbQuests);
 
             QuestGenZones.Shuffle();
+            List<GameNPC> worldNPCs = NpcMgr.GetNPCs();
             List<DQRewardQ> newRewardQuests = new List<DQRewardQ>();
             foreach (QuestGenZone questGenZone in QuestGenZones)
             {
@@ -367,8 +369,7 @@ namespace DOL.GS
 
                 //levelrange 40-42
                 //zone level 40-50
-              //  List<DbMob> potentialStepEnemies = new List<DbMob>();
-                List<DbMob> regionPotentialGiversNPCs = new();
+              //  List<DbMob> potentialStepEnemies = new List<DbMob>(); 
                 foreach (var levelrange in LEVEL_RANGES.Where(A => A.Min >= questGenZone.MinLevel && A.Min <= questGenZone.MaxLevel).OrderByDescending(a => a.Min))
                 {
                     Debug($"Levelrange {levelrange.Min}-{levelrange.Max} for {questGenZone.Name}");
@@ -395,11 +396,12 @@ namespace DOL.GS
 
                     BTCache.Set(cacheKey, () => true, 180);
 
-                    if (regionPotentialGiversNPCs.Count == 0)
-                    {
-                        regionPotentialGiversNPCs = GameServer.Database.SelectObjectsRaw<DbMob>($"Region = {zone.RegionID} and Realm > 0  AND (SELECT COUNT(*) \r\n       FROM RewardQuest rq \r\n       WHERE CONVERT(rq.Generated_StartObject_InternalID USING utf8mb3) = mob.Mob_ID AND rq.EndTime > NOW()) < 2\r\n\tAND RAND() < 0.2\r\n\tAND ClassType NOT IN ('Blackthorn.GS.ZonePointTarget')").Where(a => QuestGenBase.IsQuestGiverOk(a)).ToList();
-                    }
-                    DbMob questGiver = regionPotentialGiversNPCs.OrderBy(A => System.Guid.NewGuid().ToString()).FirstOrDefault();
+                    // List<DbMob> regionPotentialGiversNPCs = GameServer.Database.SelectObjectsRaw<DbMob>($"Region = {zone.RegionID} and Realm > 0  AND (SELECT COUNT(*) \r\n       FROM RewardQuest rq \r\n       WHERE CONVERT(rq.Generated_StartObject_InternalID USING utf8mb3) = mob.Mob_ID AND rq.EndTime > NOW()) < 2\r\n\tAND RAND() < 0.2\r\n\tAND ClassType NOT IN ('Blackthorn.GS.ZonePointTarget')").Where(a => QuestGenBase.IsQuestGiverOk(a)).ToList();
+                    List<GameNPC> regionPotentialGiversNPCs = worldNPCs.Where(a => a.CurrentRegionID == zone.RegionID && a.Realm > 0 && a.DQRewardQList.Count == 0 && a.LocalTownController != null && QuestGenBase.IsQuestGiverOk(a)).ToList();
+                    regionPotentialGiversNPCs.Shuffle();
+
+
+                    GameNPC questGiver = regionPotentialGiversNPCs.FirstOrDefault();
                     if (questGiver == null)
                     {
                         Debug($"Can't find a questGiver to use for region {zone.RegionID}");
@@ -408,34 +410,34 @@ namespace DOL.GS
 
                     if (startNPC != null)
                     {
-                        questGiver = GameServer.Database.FindObjectByKey<DbMob>(startNPC.InternalID);
+                        questGiver = startNPC;
                     }
                     if (!RegionXMobs.ContainsKey(zone.RegionID))
                     {
-                        log.Error($"QuestGen, no monsters setup for region {zone.RegionID}");
-                        continue;
+                       // log.Error($"QuestGen, no monsters setup for region {zone.RegionID}");
+                       // continue;
                     }
 
                     Debug($"Trying to get enemies for {questGenZone.Name} - {levelrange.Min}>{levelrange.Max}");
                    
                     int maxRadius = 130000;
                     //List<DbMob> potentialStepEnemies   = GameServer.Database.SelectObjectsRaw<DbMob>($"Region = {zone.RegionID} and Realm = 0 and SQRT(POW(X - {questGiver.X}, 2) + POW(Y - {questGiver.Y}, 2)) <= {maxRadius} ORDER BY RAND() LIMIT 2000").Where(a => QuestGenBase.IsQuestStepOk(a)).ToList();
-                    List<QuestGenMob> regionMobs = RegionXMobs[zone.RegionID];
+                    List<GameNPC> regionMobs = worldNPCs.Where(a => a.CurrentRegionID == zone.RegionID).ToList();
 
                     Stopwatch newStuffWatch = Stopwatch.StartNew();
                     Point3D giverPoint = new Point3D(questGiver.X, questGiver.Y, questGiver.Z);
-                    List<QuestGenMob> potentialStepEnemies = regionMobs.Where(a => a.Point.GetDistanceTo(giverPoint) <= maxRadius && QuestGenBase.IsQuestStepOk(a.Mob)).ToList();
+                    List<GameNPC> potentialStepEnemies = regionMobs.Where(a => a.GetDistanceTo(giverPoint) <= maxRadius && QuestGenBase.IsQuestStepOk(a)).ToList();
                     newStuffWatch.Stop();
-                    log.Info($"NewStuffWatch {newStuffWatch.ElapsedMilliseconds}ms");
+                    Debug($"NewStuffWatch {newStuffWatch.ElapsedMilliseconds}ms");
 
                     Stopwatch potentialStepEnemiesWatch = new Stopwatch();
                     potentialStepEnemiesWatch.Start();
                     potentialStepEnemies = potentialStepEnemies.Where(a =>
                     {
-                        int ourGiverDistance = a.Point.GetDistanceTo(giverPoint);
+                        int ourGiverDistance = a.GetDistanceTo(giverPoint);
                         int minDistance = (int)((double)ourGiverDistance * 0.6);
                         //var muchCloserPotentialGivers = regionPotentialGiversNPCs.Count(p => p.GetDistanceTo(questGiver) <= minDistance);
-                        var muchCloserPotentialGivers = regionPotentialGiversNPCs.Where(p => a.Point.GetDistanceTo(giverPoint) <= minDistance).ToList();
+                        var muchCloserPotentialGivers = regionPotentialGiversNPCs.Where(p => a.GetDistanceTo(giverPoint) <= minDistance).ToList();
                         if (muchCloserPotentialGivers.Count >= 5)
                         {
                             /*
@@ -453,10 +455,10 @@ namespace DOL.GS
                         return true;
                     }).ToList();
                     potentialStepEnemiesWatch.Stop();
-                    log.Info($"potentialStepEnemiesWatch took {potentialStepEnemiesWatch.ElapsedMilliseconds}ms for {regionMobs.Count} mobs ({potentialStepEnemies.Count} potentialStepEnemies)");
+                    Debug($"potentialStepEnemiesWatch took {potentialStepEnemiesWatch.ElapsedMilliseconds}ms for {regionMobs.Count} mobs ({potentialStepEnemies.Count} potentialStepEnemies)");
 
 
-                    potentialStepEnemies = potentialStepEnemies.Where(a => !QuestGenBase.IsMobNameUsed(a.Mob.Name)).ToList();
+                    potentialStepEnemies = potentialStepEnemies.Where(a => !QuestGenBase.IsMobNameUsed(a.Name)).ToList();
                     potentialStepEnemies.Shuffle(); 
                          
                     
@@ -472,9 +474,9 @@ namespace DOL.GS
 
                     if (questGen.QuestGiver != null)
                     {
-                        newQuestRegionIds.Add(questGen.QuestGiver.Region);
+                        newQuestRegionIds.Add(questGen.QuestGiver.CurrentRegionID);
                     } 
-                    DBRewardQuest newDbQuest = await questGen.Generate(potentialStepEnemies.Select(a => a.Mob).ToList(), questGiver);
+                    DBRewardQuest newDbQuest = await questGen.Generate(potentialStepEnemies.Select(a => a).ToList(), questGiver);
                     if (newDbQuest != null)
                     {
                         DBRewardQuest newQuestInDb = GameServer.Database.SelectObject<DBRewardQuest>(DB.Column("Name").IsEqualTo(newDbQuest.Name).And(DB.Column("StartObject").IsEqualTo(newDbQuest.StartObject)).And(DB.Column("Summary").IsEqualTo(newDbQuest.Summary)));
@@ -690,7 +692,7 @@ namespace DOL.GS
     }
     public class EnemyToKill
     {
-        public DbMob Mob
+        public GameNPC Mob
         {
             get;
             set;

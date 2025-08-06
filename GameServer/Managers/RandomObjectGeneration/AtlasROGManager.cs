@@ -166,6 +166,108 @@ namespace DOL.GS
             
         }
 
+        /// <summary>
+        /// Generates ROG loot for players killing NPCs in enemy frontier zones
+        /// Only generates Armor or Weapons (no jewelry), with quality 95-98%, max level 49
+        /// </summary>
+        public static GeneratedUniqueItem GenerateEnemyFrontierROG(eRealm playerRealm, eCharacterClass charClass, byte npcLevel)
+        {
+            // Ensure max level is 49
+            byte itemLevel = Math.Min(npcLevel, (byte)49);
+            
+            // 50/50 chance between armor and weapon (class-appropriate)
+            eObjectType objectType;
+            if (Util.Random(100) < 50)
+            {
+                // Generate class-appropriate armor
+                objectType = GetClassAppropriateArmor(playerRealm, charClass, itemLevel);
+            }
+            else
+            {
+                // Generate class-appropriate weapon
+                objectType = GetClassAppropriateWeapon(playerRealm, charClass);
+            }
+            
+            GeneratedUniqueItem item = new GeneratedUniqueItem(playerRealm, charClass, itemLevel, objectType);
+            
+            // Set quality range to 95-98%
+            item.Quality = Util.Random(95, 98);
+            
+            // Cap utility at 50 for enemy frontier ROG items
+            if (item.GetTotalUtility() > 50)
+            {
+                // Reduce bonuses proportionally to achieve max 50 utility
+                double scaleFactor = 50.0 / item.GetTotalUtility();
+                ScaleItemBonuses(item, scaleFactor);
+            }
+            
+            // Prevent crafting enhancements by marking as already enhanced
+            item.Description = item.Description + " | Cannot Be Upgraded";
+            item.IsTradable = true;
+            
+            return item;
+        }
+
+        /// <summary>
+        /// Gets class-appropriate armor type for the given realm and class
+        /// </summary>
+        private static eObjectType GetClassAppropriateArmor(eRealm realm, eCharacterClass charClass, byte level)
+        {
+            switch (realm)
+            {
+                case eRealm.Albion:
+                    return GeneratedUniqueItem.GetAlbionArmorType(charClass, level);
+                case eRealm.Midgard:
+                    return GeneratedUniqueItem.GetMidgardArmorType(charClass, level);
+                case eRealm.Hibernia:
+                    return GeneratedUniqueItem.GetHiberniaArmorType(charClass, level);
+                default:
+                    return eObjectType.GenericArmor;
+            }
+        }
+
+        /// <summary>
+        /// Gets class-appropriate weapon type for the given realm and class
+        /// </summary>
+        private static eObjectType GetClassAppropriateWeapon(eRealm realm, eCharacterClass charClass)
+        {
+            switch (realm)
+            {
+                case eRealm.Albion:
+                    return GeneratedUniqueItem.GetAlbionWeapon(charClass);
+                case eRealm.Midgard:
+                    return GeneratedUniqueItem.GetMidgardWeapon(charClass);
+                case eRealm.Hibernia:
+                    return GeneratedUniqueItem.GetHiberniaWeapon(charClass);
+                default:
+                    return eObjectType.GenericWeapon;
+            }
+        }
+
+        /// <summary>
+        /// Scales all bonuses on an item by a given factor to reduce utility
+        /// </summary>
+        private static void ScaleItemBonuses(GeneratedUniqueItem item, double scaleFactor)
+        {
+            // Scale all bonus values proportionally
+            if (item.Bonus1 > 0) item.Bonus1 = Math.Max(1, (int)(item.Bonus1 * scaleFactor));
+            if (item.Bonus2 > 0) item.Bonus2 = Math.Max(1, (int)(item.Bonus2 * scaleFactor));
+            if (item.Bonus3 > 0) item.Bonus3 = Math.Max(1, (int)(item.Bonus3 * scaleFactor));
+            if (item.Bonus4 > 0) item.Bonus4 = Math.Max(1, (int)(item.Bonus4 * scaleFactor));
+            if (item.Bonus5 > 0) item.Bonus5 = Math.Max(1, (int)(item.Bonus5 * scaleFactor));
+            if (item.Bonus6 > 0) item.Bonus6 = Math.Max(1, (int)(item.Bonus6 * scaleFactor));
+            if (item.Bonus7 > 0) item.Bonus7 = Math.Max(1, (int)(item.Bonus7 * scaleFactor));
+            if (item.Bonus8 > 0) item.Bonus8 = Math.Max(1, (int)(item.Bonus8 * scaleFactor));
+            if (item.Bonus9 > 0) item.Bonus9 = Math.Max(1, (int)(item.Bonus9 * scaleFactor));
+            if (item.Bonus10 > 0) item.Bonus10 = Math.Max(1, (int)(item.Bonus10 * scaleFactor));
+            
+            // Scale extra bonuses if they exist
+            if (item.ExtraBonus > 0) item.ExtraBonus = Math.Max(1, (int)(item.ExtraBonus * scaleFactor));
+            
+            // Scale any cap bonuses
+            if (item.BonusLevel > 0) item.BonusLevel = Math.Max(1, (int)(item.BonusLevel * scaleFactor));
+        }
+
         public static DbItemUnique GenerateBeadOfRegeneration()
         {
             if(beadTemplate == null)

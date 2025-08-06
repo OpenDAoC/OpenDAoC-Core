@@ -157,7 +157,7 @@ namespace DOL.GS.Scripts
                 player.Out.SendMessage(message, eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow);
             }
         }
-        public override void EnemyKilled(GameLiving enemy)
+        public override void EnemyKilled(GameLiving enemy, PerformanceMeasurer measure = null)
         {
             if (enemy != null && enemy is GamePlayer)
             {

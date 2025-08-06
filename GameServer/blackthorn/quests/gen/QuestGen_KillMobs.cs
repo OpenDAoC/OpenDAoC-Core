@@ -14,7 +14,7 @@ namespace Blackthorn.GS
         {
         }
 
-        public override async Task<DBRewardQuest> Generate(List<DbMob> potentialStepEnemies, DbMob questGiver)
+        public override async Task<DBRewardQuest> Generate(List<GameNPC> potentialStepEnemies, GameNPC questGiver)
         {
             if (allZonePoints == null)
             {
@@ -85,7 +85,7 @@ namespace Blackthorn.GS
             return await FinalizeQuest(steps, expMult, potentialStepEnemies, questGiver);
         }
 
-        private async Task<DBRewardQuest> FinalizeQuest(List<QuestStepGen> steps, double expMult, List<DbMob> potentialStepEnemies,  DbMob questGiver)
+        private async Task<DBRewardQuest> FinalizeQuest(List<QuestStepGen> steps, double expMult, List<GameNPC> potentialStepEnemies, GameNPC questGiver)
         {
             var config = new QuestFinalizationConfig()
             {

@@ -230,57 +230,6 @@ namespace DOL.GS.Quests
             get;
             set;
         }
-        /// <summary>
-        /// DQRewardQ object assigned to an object or NPC that is used to start or offer the quest
-        /// </summary>
-        /// <param name="dbQuest"></param>
-        public DQRewardQ(DBRewardQuest dataQuest, List<DBRewardQuestStep> steps)
-        {
-            m_questPlayer = null;
-            m_step = 1;
-            m_dataQuest = dataQuest; 
-            m_lastErrorText = "";
-
-            // Extract properties from DB object
-            ExtractPropertiesFromDataQuest(dataQuest);
-
-            //ParseSearchAreas();
-            Stopwatch watch = new Stopwatch();
-            watch.Start();
-            ParseQuestData(null, steps);
-            watch.Stop();
-           // Console.WriteLine($"Load {dataQuest.Name} has {steps.Count} steps - parse took {watch.ElapsedMilliseconds}ms");
-
-            if (Goals.Count > 0)
-            {
-                CurrentGoal = Goals[0];
-            }
-            if (dataQuest.Metadata != null)
-            {
-                QuestMetadata metadata = JsonConvert.DeserializeObject<QuestMetadata>(dataQuest.Metadata.ToString());
-                Zone = WorldMgr.GetZone((ushort)metadata.ZoneID);
-            }
-
-            /*
-            if (this.StartObject == null)
-            {
-                this.StartObject = FindStartNPC();
-            }
-            if (this.StartObject != null)
-            {
-                Markers.Add(new BTUIMapMarker()
-                {
-                    id = $"quest_{m_questID}",
-                    name = $"{m_name}",
-                    type = EMapMarkerType.QuestAccept.GetStringValue(),
-                    x = this.StartObject.X - (this.StartObject.CurrentZone.XOffset),
-                    y = this.StartObject.Y - (this.StartObject.CurrentZone.YOffset),
-                    z = this.StartObject.Z,
-                    zoneId = this.StartObject.CurrentZone.ID,
-                    questId = m_questID,
-                });
-            }*/
-        }
 
         /// <summary>
         /// This HybridDictionary holds all the custom properties of this quest
@@ -338,8 +287,59 @@ namespace DOL.GS.Quests
                 }
             }
         }
-         
 
+
+        /// <summary>
+        /// DQRewardQ object assigned to an object or NPC that is used to start or offer the quest
+        /// </summary>
+        /// <param name="dbQuest"></param>
+        public DQRewardQ(DBRewardQuest dataQuest, List<DBRewardQuestStep> steps)
+        {
+            m_questPlayer = null;
+            m_step = 1;
+            m_dataQuest = dataQuest;
+            m_lastErrorText = "";
+
+            // Extract properties from DB object
+            ExtractPropertiesFromDataQuest(dataQuest);
+
+            //ParseSearchAreas();
+            Stopwatch watch = new Stopwatch();
+            watch.Start();
+            ParseQuestData(null, steps);
+            watch.Stop();
+            // Console.WriteLine($"Load {dataQuest.Name} has {steps.Count} steps - parse took {watch.ElapsedMilliseconds}ms");
+
+            if (Goals.Count > 0)
+            {
+                CurrentGoal = Goals[0];
+            }
+            if (dataQuest.Metadata != null)
+            {
+                QuestMetadata metadata = JsonConvert.DeserializeObject<QuestMetadata>(dataQuest.Metadata.ToString());
+                Zone = WorldMgr.GetZone((ushort)metadata.ZoneID);
+            }
+
+            /*
+            if (this.StartObject == null)
+            {
+                this.StartObject = FindStartNPC();
+            }
+            if (this.StartObject != null)
+            {
+                Markers.Add(new BTUIMapMarker()
+                {
+                    id = $"quest_{m_questID}",
+                    name = $"{m_name}",
+                    type = EMapMarkerType.QuestAccept.GetStringValue(),
+                    x = this.StartObject.X - (this.StartObject.CurrentZone.XOffset),
+                    y = this.StartObject.Y - (this.StartObject.CurrentZone.YOffset),
+                    z = this.StartObject.Z,
+                    zoneId = this.StartObject.CurrentZone.ID,
+                    questId = m_questID,
+                });
+            }*/
+        }
         //
         public DQRewardQ(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, DQRewardQ baseQuest)
         {
@@ -1225,7 +1225,7 @@ namespace DOL.GS.Quests
                 return false;
             }
 
-            if (this.m_goals.Count == 0)
+            if (this.m_goals.Count == 0 && !(this is BlackthornQuest))
             {
                 log.Error($"Quest {m_questID} has no steps, player can not qualify");
                 return false;
@@ -1420,7 +1420,8 @@ namespace DOL.GS.Quests
         protected virtual bool ExecuteCustomQuestStep(GamePlayer player, int step, eGoalTypeCheck goalTypeCheck)
         {
             bool canContinue = true;
-
+            return canContinue;
+            /*
             if (!string.IsNullOrEmpty(m_classType))
             {
                 if (m_customQuestStep == null)
@@ -1475,7 +1476,7 @@ namespace DOL.GS.Quests
                 canContinue = m_customQuestStep.Execute(this, player, step, goalTypeCheck);
             }
 
-            return canContinue;
+            return canContinue;*/
         }
 
 
@@ -1822,7 +1823,7 @@ namespace DOL.GS.Quests
             return true;
 
         }
-        public bool CanFinishQuestAtNPC(GameNPC npc)
+        public virtual bool CanFinishQuestAtNPC(GameNPC npc)
         {
             if (CurrentGoal.Triggers != null)
             {

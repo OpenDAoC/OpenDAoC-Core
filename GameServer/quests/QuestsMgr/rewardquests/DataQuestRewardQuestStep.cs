@@ -329,7 +329,7 @@ namespace DOL.GS.Quests
         /// <summary>
         /// Ready-to-use description of the goal and its current status.
         /// </summary>
-        public string Description
+        public virtual string Description
         {
             /*
              * if (m_dataQuest.Summary.Contains("{trashloot}"))
@@ -400,6 +400,7 @@ namespace DOL.GS.Quests
         public int ID
         {
             get { return m_id; }
+            set { m_id = value; }
         }
          
 

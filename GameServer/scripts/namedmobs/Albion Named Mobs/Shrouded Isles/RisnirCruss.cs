@@ -64,7 +64,7 @@ namespace DOL.GS
 			base.AddToWorld();
 			return true;
 		}
-        public override void EnemyKilled(GameLiving enemy)
+        public override void EnemyKilled(GameLiving enemy, PerformanceMeasurer measure = null)
         {
 			if (enemy != null && enemy is GamePlayer)
             {

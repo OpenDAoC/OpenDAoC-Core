@@ -14,10 +14,10 @@ namespace Blackthorn.GS
         {
         }
 
-        public DbMob SourceMob { get; set; }
+        public GameNPC SourceMob { get; set; }
         public DbItemTemplate LootItem { get; set; }
 
-        public override DBRewardQuestStep Generate(List<QuestStepGen> currentSteps, List<DbMob> potentialStepEnemies, DbMob questGiver, bool ignoreGlobalCheck = false)
+        public override DBRewardQuestStep Generate(List<QuestStepGen> currentSteps, List<GameNPC> potentialStepEnemies, GameNPC questGiver, bool ignoreGlobalCheck = false)
         {
             this.ActionType = EPlayerAction.LootItem;
             Debug($"CollectLoot step has {potentialStepEnemies.Count} potentialStepEnemies");
@@ -33,17 +33,17 @@ namespace Blackthorn.GS
             SourceMob = mobWithLoot.Item1;
             LootItem = mobWithLoot.Item2;
 
-            DbZone sourceZone = QuestGenBase.GetZone(SourceMob.Region, SourceMob.X, SourceMob.Y);
+            DbZone sourceZone = QuestGenBase.GetZone(SourceMob.CurrentRegionID, SourceMob.X, SourceMob.Y);
             if (sourceZone == null)
             {
-                Error($"{QuestGen.LevelRange.Min}>{QuestGen.LevelRange.Max}: Can't find zone for source mob {SourceMob.Region}");
+                Error($"{QuestGen.LevelRange.Min}>{QuestGen.LevelRange.Max}: Can't find zone for source mob {SourceMob.CurrentRegionID}");
                 return null;
             }
 
             Zone sourceGameZone = WorldMgr.Zones.Values.FirstOrDefault(a => a.ID == sourceZone.ZoneID);
             if (sourceGameZone == null)
             {
-                Error($"{QuestGen.LevelRange.Min}>{QuestGen.LevelRange.Max}: Can't find game zone for source mob {SourceMob.Region}");
+                Error($"{QuestGen.LevelRange.Min}>{QuestGen.LevelRange.Max}: Can't find game zone for source mob {SourceMob.CurrentRegionID}");
                 return null;
             }
 
@@ -60,7 +60,7 @@ namespace Blackthorn.GS
 
             // Find the nearest town to provide better location context
             string locationDescription = sourceGameZone.Description;
-            var nearestTown = DynamicQuestGenService.FindNearestTownInfluenceController((ushort)SourceMob.Region, SourceMob.X, SourceMob.Y, SourceMob.Z);
+            var nearestTown = DynamicQuestGenService.FindNearestTownInfluenceController((ushort)SourceMob.CurrentRegionID, SourceMob.X, SourceMob.Y, SourceMob.Z);
             
             if (nearestTown != null)
             {
@@ -217,7 +217,7 @@ namespace Blackthorn.GS
             return DBStep;
         }
 
-        private Tuple<DbMob, DbItemTemplate> FindMobWithLoot(List<QuestStepGen> currentSteps, List<DbMob> potentialStepEnemies, LevelRange levelrange)
+        private Tuple<GameNPC, DbItemTemplate> FindMobWithLoot(List<QuestStepGen> currentSteps, List<GameNPC> potentialStepEnemies, LevelRange levelrange)
         {
             potentialStepEnemies.Shuffle();
 
@@ -228,7 +228,7 @@ namespace Blackthorn.GS
                 a.Name == a.Name.ToLower()
             ).ToList();
 
-            foreach (DbMob potential in potentials)
+            foreach (GameNPC potential in potentials)
             {
                 // Check global used mobs first
                 if (QuestGenBase.IsMobNameUsed(potential.Name))
@@ -260,7 +260,7 @@ namespace Blackthorn.GS
                 {
                     // Add the mob to global used list
                     QuestGenBase.AddUsedMobName(potential.Name);
-                    return new Tuple<DbMob, DbItemTemplate>(potential, suitableLoot);
+                    return new Tuple<GameNPC, DbItemTemplate>(potential, suitableLoot);
                 }
             }
 

@@ -3,6 +3,7 @@ using DOL.GS;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using System.Threading.Tasks;
 
 namespace Blackthorn.GS
@@ -27,7 +28,7 @@ namespace Blackthorn.GS
             //typeof(QuestGen_InfiltrateAndCollect)
         };
 
-        public static Type[] ValidQuestGeneratorsForQuestGiver(DbMob questGiver)
+        public static Type[] ValidQuestGeneratorsForQuestGiver(GameNPC questGiver)
         {
             /*
             if (questGiver.ClassType == typeof(GameCraftedItemsMerchant).FullName)
@@ -61,7 +62,7 @@ namespace Blackthorn.GS
         /// <summary>
         /// Generate a quest using weighted random selection of quest types
         /// </summary>
-        public static async Task<DBRewardQuest> GenerateQuest(Region region, LevelRange levelRange, List<DbMob> potentialStepEnemies, DbMob questGiver)
+        public static async Task<DBRewardQuest> GenerateQuest(Region region, LevelRange levelRange, List<GameNPC> potentialStepEnemies, GameNPC questGiver)
         {
             List<DBRewardQuestStep> allDbSteps = new List<DBRewardQuestStep>();
             
@@ -127,7 +128,7 @@ namespace Blackthorn.GS
         /// <summary>
         /// Generate a personalized quest for a specific player
         /// </summary>
-        public static async Task<DBRewardQuest> GeneratePlayerQuest(GamePlayer player, List<DbMob> potentialStepEnemies, DbMob questGiver, QuestDifficulty difficulty = QuestDifficulty.Medium, PlayerQuestConfig config = null)
+        public static async Task<DBRewardQuest> GeneratePlayerQuest(GamePlayer player, List<GameNPC> potentialStepEnemies, GameNPC questGiver, QuestDifficulty difficulty = QuestDifficulty.Medium, PlayerQuestConfig config = null)
         {
             if (player == null)
             {
@@ -258,6 +259,7 @@ namespace Blackthorn.GS
             return stats;
         }
         
+
         /// <summary>
         /// Initialize quest generation system
         /// </summary>

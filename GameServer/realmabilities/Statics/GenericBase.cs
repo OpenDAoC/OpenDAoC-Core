@@ -62,7 +62,9 @@ namespace DOL.GS.RealmAbilities.Statics
                 {
 					CastSpell(npc);
 				}
-			}
+
+                DisplayPulseEffects();
+            }
 			
 			currentTick++;
 			return 1000;
@@ -75,6 +77,13 @@ namespace DOL.GS.RealmAbilities.Statics
 				currentTick = (int)m_lifeTime;
 			}
 		}
+        
+        protected virtual void DisplayPulseEffects()
+        {
+            // Override this method to display any visual effects or messages during the pulse.
+            // This could include sending a message to players, playing a sound, etc.
+        }
+        
 		protected abstract void CastSpell (GameLiving target);		
 	}
 }

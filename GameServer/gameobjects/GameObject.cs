@@ -797,10 +797,35 @@ namespace DOL.GS
 
                 List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == quest.ID).ToList();
 				//Console.WriteLine($"FillDataQuestCache 1");
-                DQRewardQ dq = new DQRewardQ(quest, steps);
-				_dataQuestCache.Add(dq);
 
-                list.Add(quest);
+				if (string.IsNullOrEmpty(quest.ClassType))
+				{
+                    DQRewardQ dq = new DQRewardQ(quest, steps);
+                    _dataQuestCache.Add(dq);
+                } else
+				{
+					try
+					{
+						Type questType = Type.GetType(quest.ClassType);
+						if (questType != null)
+						{
+							var questInstance = Activator.CreateInstance(questType, quest) as DQRewardQ;
+							if (questInstance != null)
+							{
+								_dataQuestCache.Add(questInstance);
+							}
+						}
+					}
+					catch (Exception ex)
+					{
+						log.Error($"Failed to create quest instance for ClassType '{quest.ClassType}': {ex.Message}");
+						// Fallback to default quest type
+						DQRewardQ dq = new DQRewardQ(quest, steps);
+						_dataQuestCache.Add(dq);
+					}
+				}
+
+				list.Add(quest);
 				count++;
 			} 
 			if (log.IsInfoEnabled)
@@ -911,7 +936,16 @@ namespace DOL.GS
 			static void TryLoadQuest(GameObject obj, DQRewardQ quest, GamePlayer loader)
 			{
 				// Check if this object matches the StartObject criteria
-				if (obj is GameNPC npc && BTUtils.DoesNPCMatchStartCriteria(quest.StartCriteria, npc.Name, npc.InternalID, npc.GetType().FullName, npc.CurrentRegionID, quest.ID.ToString()))
+				if (quest is BlackthornQuest btQuest && btQuest.CanObjectStartQuest(obj))
+				{
+                    obj.AddDQRewardq(quest);
+
+                    if (!quest.Givers.Contains(obj))
+                    {
+                        quest.Givers.Add(obj);
+                    } 
+                }
+				else if (obj is GameNPC npc && BTUtils.DoesNPCMatchStartCriteria(quest.StartCriteria, npc.Name, npc.InternalID, npc.GetType().FullName, npc.CurrentRegionID, quest.ID.ToString()))
                 {
 					//List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == quest.ID).ToList();
 					//DQRewardQ dq = new DQRewardQ(quest, steps);
@@ -927,7 +961,8 @@ namespace DOL.GS
 
 					if (loader != null && !string.IsNullOrEmpty(quest.LastErrorText))
 						ChatUtil.SendErrorMessage(loader, quest.LastErrorText);
-				} else
+				} 
+				else
                 {
 
                     //  Console.WriteLine($"Loading quest nahh");
@@ -974,7 +1009,8 @@ namespace DOL.GS
 		/// <param name="player">GamePlayer that interacts with this object</param>
 		/// <returns>false if interaction is prevented</returns>
 		public virtual bool Interact(GamePlayer player)
-		{
+
+        {
 			if (player.Client.Account.PrivLevel == 1 && !this.IsWithinRadius(player, InteractDistance))
 			{
 				player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameObject.Interact.TooFarAway", GetName(0, true)), eChatType.CT_System, eChatLoc.CL_SystemWindow);

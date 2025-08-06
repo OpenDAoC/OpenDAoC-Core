@@ -911,8 +911,39 @@ namespace DOL.GS
                                 );
                             }
                             break;
+                        case ETriggerResult.SendMessage:
+                            try
+                            {
+                                eChatType chatType = eChatType.CT_System;
+
+                                if (!string.IsNullOrEmpty(triggerResult.DBTriggerResult.Data))
+                                {
+                                    foreach (eChatType t in Enum.GetValues(typeof(eChatType)))
+                                    {
+                                        if (t.ToString() == triggerResult.DBTriggerResult.Data)
+                                        {
+                                            chatType = t;
+                                        }
+                                    }
+                                }
+                                string msg = triggerResult.DBTriggerResult.Data2;
+                                if (string.IsNullOrEmpty(msg))
+                                {
+                                    msg = $"Missing message";
+                                }
+
+                                player.Out.SendMessage(msg, chatType, eChatLoc.CL_SystemWindow);
+                            }
+                            catch (Exception e)
+                            {
+                                WebhookMessage.LogError(
+                                    $"Something went wrong with CooldownTrigger {triggerResult.DBTriggerResult.Data}: {e.Message}"
+                                );
+                            }
+                            break;
                         default:
-                            log.Error($"Unsupported resulttype {triggerResult.ResultType}");
+                            log.Error($"Unsupported resulttype {triggerResult.ResultType} {triggerResult.DBTriggerResult.ObjectId}");
+                            player.Debug($"Unsupported triggerType {triggerResult.ResultType}");
                             break;
                     }
                 }
@@ -1023,5 +1054,8 @@ namespace DOL.GS
 
         [StringValue("FinishQuestAtNPC")]
         FinishQuestAtNPC = 15,
+
+        [StringValue("SendMessage")]
+        SendMessage = 16,
     }
 }

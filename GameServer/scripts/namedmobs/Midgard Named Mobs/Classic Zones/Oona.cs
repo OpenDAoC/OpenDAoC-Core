@@ -104,7 +104,7 @@ namespace DOL.GS
 				player.Out.SendMessage(message, eChatType.CT_Say, eChatLoc.CL_ChatWindow);
 			}
 		}
-		public override void EnemyKilled(GameLiving enemy)
+		public override void EnemyKilled(GameLiving enemy, PerformanceMeasurer measure = null)
         {
 			GamePlayer player = enemy as GamePlayer;
 			if (enemy is GamePlayer)

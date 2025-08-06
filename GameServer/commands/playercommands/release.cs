@@ -1,3 +1,6 @@
+using DOL.GS.Effects;
+using System.Linq;
+
 namespace DOL.GS.Commands
 {
     [CmdAttribute(
@@ -9,25 +12,39 @@ namespace DOL.GS.Commands
     {
         public void OnCommand(GameClient client, string[] args)
         {
-            if (client.Player.CurrentRegion.IsRvR && !client.Player.CurrentRegion.IsDungeon)
+            GamePlayer player = client.Player;
+
+            // Check if player has SputinsLegacyRezzEffect and can use self-resurrection
+            if (player.effectListComponent != null)
             {
-                client.Player.Release(eReleaseType.RvR, false);
+                var sputinsEffect = player.effectListComponent.GetEffects(eEffect.SputinsLegacyRezz).FirstOrDefault() as SputinsLegacyRezzEffect;
+                if (sputinsEffect != null)
+                {
+                    sputinsEffect.attemptRez();
+                    return;
+                }
+            }
+
+            // Normal release logic
+            if (player.CurrentRegion.IsRvR && !player.CurrentRegion.IsDungeon)
+            {
+                player.Release(eReleaseType.RvR, false);
                 return;
             }
 
             if (args.Length > 1 && args[1].ToLower() == "city")
             {
-                client.Player.Release(eReleaseType.City, false);
-                    return;
+                player.Release(eReleaseType.City, false);
+                return;
             }
 
             if (args.Length > 1 && args[1].ToLower() == "house")
             {
-                client.Player.Release(eReleaseType.House, false);
+                player.Release(eReleaseType.House, false);
                 return;
             }
 
-            client.Player.Release(eReleaseType.Normal, false);
+            player.Release(eReleaseType.Normal, false);
         }
     }
 }

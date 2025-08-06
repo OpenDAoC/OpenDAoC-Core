@@ -21,7 +21,7 @@ namespace Blackthorn.GS
         public Func<string, string, string, string, int, Task<QuestInfo>> QuestInfoProvider { get; set; }
         public Func<string, string, string, string, object, Task<QuestInfo>> CustomQuestInfoProvider { get; set; }
         public object CustomQuestInfoData { get; set; }
-        public Func<DbMob, List<DbMob>, List<DbItemTemplate>, List<DbItemTemplate>> RewardProvider { get; set; }
+        public Func<GameNPC, List<GameNPC>, List<DbItemTemplate>, List<DbItemTemplate>> RewardProvider { get; set; }
         public Action<int, object> PostQuestSaveAction { get; set; }
         public string TownInfluenceAmount { get; set; } = null; // null means use default logic
         public int QuestLevel { get; set; } = 0; // 0 means use FirstStepTarget.Level
@@ -50,8 +50,8 @@ namespace Blackthorn.GS
         public byte MaxLevel = 50;
         public LevelRange LevelRange = null;
         public List<DBRewardQuestStep> AllDbSteps = null;
-        public DbMob FirstStepTarget = null;
-        public DbMob QuestGiver { get; set; }
+        public GameNPC FirstStepTarget = null;
+        public GameNPC QuestGiver { get; set; }
 
         // Constants
         protected const int maxQuestsPerRange = 4;
@@ -219,7 +219,7 @@ namespace Blackthorn.GS
             return BTUtils.DoesNPCMatchStartCriteria(startCriteria, npc.Name, npc.ObjectId, npc.GetType().FullName, npc.Region, quest.ID.ToString());
         }
 
-        public static bool IsQuestStepOk(DbMob npc)
+        public static bool IsQuestStepOk(GameNPC npc)
         {
             List<Type> ignoreList = new List<Type>()
             {
@@ -238,7 +238,7 @@ namespace Blackthorn.GS
             if (ignoreList.Exists(a => a.FullName == npc.ClassType)) return false;
             if (npc.Name.StartsWith("ambient")) return false;
             if (npc.Name.Contains("horse")) return false;
-            if (string.IsNullOrEmpty(npc.ObjectId)) return false;
+            if (string.IsNullOrEmpty(npc.InternalID)) return false;
 
             DOL.GS.GameNPC.eFlags flags = (DOL.GS.GameNPC.eFlags)npc.Flags;
 
@@ -249,7 +249,7 @@ namespace Blackthorn.GS
             return true;
         }
 
-        public static bool IsQuestGiverOk(DbMob npc)
+        public static bool IsQuestGiverOk(GameNPC npc)
         {
             List<Type> ignoreList = new List<Type>()
             {
@@ -263,7 +263,7 @@ namespace Blackthorn.GS
             if (ignoreList.Exists(a => a.FullName == npc.ClassType)) return false;
             if (npc.Name.StartsWith("ambient")) return false;
             if (npc.Name.Contains("horse")) return false;
-            if (string.IsNullOrEmpty(npc.ObjectId)) return false;
+            if (string.IsNullOrEmpty(npc.InternalID)) return false;
 
             DOL.GS.GameNPC.eFlags flags = (DOL.GS.GameNPC.eFlags)npc.Flags;
 
@@ -277,23 +277,25 @@ namespace Blackthorn.GS
 
         #region Quest Giver Finding Methods
 
-        public static DbMob FindNormalQuestGiver(int maxDistance, int minLevel, int maxLevel, List<DbZonePoint> allZonePoints, DbMob killTarget, List<DbMob> potentialGivers, List<DBRewardQuest> allDbQuests)
+        public static GameNPC FindNormalQuestGiver(int maxDistance, int minLevel, int maxLevel, List<DbZonePoint> allZonePoints, GameNPC killTarget, List<GameNPC> potentialGivers, List<DBRewardQuest> allDbQuests)
         {
-            DbMob questGiver = null;
-
+            GameNPC questGiver = null;
+            /*
             Point3D killTargetPoint = new Point3D(killTarget.X, killTarget.Y, killTarget.Z);
             potentialGivers.Shuffle();
             questGiver = potentialGivers.FirstOrDefault(a => new Point3D(a.X, a.Y, a.Z).GetDistanceTo(killTargetPoint) < maxDistance &&
                     allDbQuests.Where(q => DoesQuestMatchNPC(q, a) && RangesOverlap(q.MinLevel, q.MaxLevel, minLevel, maxLevel)).ToList().Count < 2 &&
                     potentialGivers.Where(f => f.Name == a.Name).ToList().Count < 5);
 
+            */
             return questGiver;
         }
 
-        public static DbMob FindDungeonQuestGiver(int maxDistance, int minLevel, int maxLevel, List<DbZonePoint> allZonePoints, DbMob killTarget, List<DBRewardQuest> allDbQuests)
+        public static GameNPC FindDungeonQuestGiver(int maxDistance, int minLevel, int maxLevel, List<DbZonePoint> allZonePoints, GameNPC killTarget, List<DBRewardQuest> allDbQuests)
         {
-            DbMob questGiver = null;
-            foreach (var zonepoint in allZonePoints.Where(a => a.TargetRegion == killTarget.Region))
+            GameNPC questGiver = null;
+            /*
+            foreach (var zonepoint in allZonePoints.Where(a => a.TargetRegion == killTarget.CurrentRegionID))
             {
                 DbZone zonePointZone = GetZone(zonepoint.SourceRegion, zonepoint.SourceX, zonepoint.SourceY);
                 if (zonePointZone == null)
@@ -301,7 +303,7 @@ namespace Blackthorn.GS
                     Debug($"Cant find zone for {zonepoint.Id} {allDbZones.Count} allDbZones");
                     continue;
                 }
-                List<DbMob> potentialGivers = null;
+                List<GameNPC> potentialGivers = null;
                 if (!regionIdXGivers.ContainsKey(zonepoint.SourceRegion))
                 {
                     potentialGivers = GameServer.Database.SelectObjects<DbMob>(DB.Column("Region").IsEqualTo(zonepoint.SourceRegion).And(DB.Column("Realm").IsGreaterThan(0))).Where(a => IsQuestGiverOk(a)).ToList();
@@ -323,7 +325,7 @@ namespace Blackthorn.GS
                     Debug($"Found questgiver at maxDisntance {maxDistance}");
                     return questGiver;
                 }
-            }
+            }*/
             return questGiver;
         }
 
@@ -331,7 +333,7 @@ namespace Blackthorn.GS
 
         #region Quest Saving and Rewards
 
-        protected static int SaveQuestIntoDB(DBRewardQuest dbQuest, DbMob questGiver, List<DBRewardQuestStep> questSteps, List<DbItemTemplate> optionalItems)
+        protected static int SaveQuestIntoDB(DBRewardQuest dbQuest, GameNPC questGiver, List<DBRewardQuestStep> questSteps, List<DbItemTemplate> optionalItems)
         {
             dbQuest.Creator = $"Generator";
             string uuid = System.Guid.NewGuid().ToString().Replace("-", "");
@@ -370,7 +372,7 @@ namespace Blackthorn.GS
             return questInDb.ID;
         }
 
-        public static List<DbItemTemplate> GetQuestRewards(DbMob killTarget, List<DbMob> potentialStepEnemies, List<DbItemTemplate> alchemyIngredients)
+        public static List<DbItemTemplate> GetQuestRewards(GameNPC killTarget, List<GameNPC> potentialStepEnemies, List<DbItemTemplate> alchemyIngredients)
         {
             var lootList = LootGeneratorTemplateSets.GetLootTemplatesForName(killTarget.LootListID.ToLower());
             var lootItems = new List<DbItemTemplate>();
@@ -383,7 +385,7 @@ namespace Blackthorn.GS
                 killTarget.LootListID.ToLower()
             };
             int tries = 0;
-            foreach (DbMob npc in potentialStepEnemies)
+            foreach (GameNPC npc in potentialStepEnemies)
             {
                 if (Math.Abs(npc.Level) - killTarget.Level >= 5) continue;
 
@@ -691,7 +693,7 @@ namespace Blackthorn.GS
         /// <summary>
         /// Centralized quest finalization method to eliminate code duplication
         /// </summary>
-        protected async Task<DBRewardQuest> FinalizeQuestBase(List<QuestStepGen> steps, double expMult, List<DbMob> potentialStepEnemies, DbMob questGiver, QuestFinalizationConfig config)
+        protected async Task<DBRewardQuest> FinalizeQuestBase(List<QuestStepGen> steps, double expMult, List<GameNPC> potentialStepEnemies, GameNPC questGiver, QuestFinalizationConfig config)
         {
             var dbRegion = allDbRegions.Where(a => a.RegionID == Region.ID).FirstOrDefault();
             if (dbRegion == null)
@@ -711,7 +713,7 @@ namespace Blackthorn.GS
             // Add town influence
             foreach (var step in steps)
             {
-                var townInfluence = DynamicQuestGenService.FindTownInfluenceController(QuestGiver.Region, QuestGiver.X, QuestGiver.Y, QuestGiver.Z);
+                var townInfluence = DynamicQuestGenService.FindTownInfluenceController(QuestGiver.CurrentRegionID, QuestGiver.X, QuestGiver.Y, QuestGiver.Z);
                 if (townInfluence == null)
                 {
                     log.Info($"cant find towninfluence for {QuestGiver.Name}");
@@ -761,7 +763,7 @@ namespace Blackthorn.GS
                 }
             }
 
-            DbZone questGiverZone = GetZone(QuestGiver.Region, QuestGiver.X, QuestGiver.Y);
+            DbZone questGiverZone = GetZone(QuestGiver.CurrentRegionID, QuestGiver.X, QuestGiver.Y);
             if (questGiverZone == null)
             {
                 return null;
@@ -772,11 +774,11 @@ namespace Blackthorn.GS
             };
             List<DbItemTemplate> alchemyIngredients = alchemyIngredientsIds.Select(a => GameServer.Database.FindObjectByKey<DbItemTemplate>(a)).ToList();
 
-            DbZone targetZone = GetZone(FirstStepTarget.Region, FirstStepTarget.X, FirstStepTarget.Y);
+            DbZone targetZone = GetZone(FirstStepTarget.CurrentRegionID, FirstStepTarget.X, FirstStepTarget.Y);
             DBRewardQuest dbQuest = new DBRewardQuest()
             {
                 Name = "newnameneeded",
-                StartObject = $"{{\"InternalID\": \"{QuestGiver.ObjectId}\"}}",
+                StartObject = $"{{\"InternalID\": \"{QuestGiver.InternalID}\"}}",
                 Summary = "summary",
                 MaxCount = 1,
                 MinLevel = MinLevel,
@@ -795,7 +797,7 @@ namespace Blackthorn.GS
                     GiverName = QuestGiver.Name,
                     GiverZone = questGiverZone.Name,
                 },
-                FinishInternalIDs = $"{QuestGiver.ObjectId}"
+                FinishInternalIDs = $"{QuestGiver.InternalID}"
             };
 
             string questName = "unknown quest";
@@ -907,7 +909,7 @@ namespace Blackthorn.GS
         /// <summary>
         /// Abstract method that each quest type must implement
         /// </summary>
-        public abstract Task<DBRewardQuest> Generate(List<DbMob> potentialStepEnemies,DbMob questGiver);
+        public abstract Task<DBRewardQuest> Generate(List<GameNPC> potentialStepEnemies, GameNPC questGiver);
 
         /// <summary>
         /// Get the probability weight for this quest type

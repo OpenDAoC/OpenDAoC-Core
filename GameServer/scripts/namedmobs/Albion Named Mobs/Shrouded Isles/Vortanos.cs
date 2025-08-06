@@ -72,7 +72,7 @@ namespace DOL.GS
 			}
 			base.Die(killer);
         }
-		public override void EnemyKilled(GameLiving enemy)
+		public override void EnemyKilled(GameLiving enemy, PerformanceMeasurer measure = null)
         {
 			
             base.EnemyKilled(enemy);
