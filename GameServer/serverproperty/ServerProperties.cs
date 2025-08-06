@@ -751,6 +751,18 @@ namespace DOL.GS.ServerProperties
 		public static double RvR_XP_RATE;
 
 		/// <summary>
+		/// Maximum XP allowed from exploration items per level as a fraction of full level XP (0.001-1.0, where 1.0 = full level, 0.5 = half level)
+		/// </summary>
+		[ServerProperty("rates", "exploration_item_max_xp_per_level", "Maximum XP allowed from exploration items per level as a fraction of full level XP (0.001-1.0, where 1.0 = full level, 0.5 = half level)", 0.5)]
+		public static double EXPLORATION_ITEM_MAX_XP_PER_LEVEL;
+
+		/// <summary>
+		/// XP granted per exploration item as a fraction of full level XP (0.001-1.0, where 1.0 = full level, 0.01 = 1% of level)
+		/// </summary>
+		[ServerProperty("rates", "exploration_item_xp_value", "XP granted per exploration item as a fraction of full level XP (0.001-1.0, where 1.0 = full level, 0.01 = 1% of level)", 0.02)]
+		public static double EXPLORATION_ITEM_XP_VALUE;
+
+		/// <summary>
 		/// The Realm Points Rate
 		/// </summary>
 		[ServerProperty("rates", "rp_rate", "The Realm Points Rate Modifier - Edit this to change the rate at which you gain realm points e.g 1.5 is 50% more 2.0 is twice the amount (100%) 0.5 is half the amount (50%)", 1.0)]

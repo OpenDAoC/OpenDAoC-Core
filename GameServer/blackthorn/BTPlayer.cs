@@ -1217,7 +1217,10 @@ namespace DOL.GS
         public override void SaveIntoDatabase()
         {
             base.SaveIntoDatabase();
-            GameServer.Database.SaveObject(this.Settings);
+            if (this.Settings != null)
+            {
+                GameServer.Database.SaveObject(this.Settings);
+            }
 
             // Make sure spec stays in sync with current spec
             DBSpec currentSpec = this.Specs.Where(s => s.Active).FirstOrDefault();
@@ -1369,6 +1372,8 @@ namespace DOL.GS
                 settings.EnhanceExpThisLevel = 0;
                 settings.CraftExpThisLevel = 0;
                 settings.ExplorationExpThisLevel = 0;
+                settings.ExplorationItemExpThisLevel = 0;
+                settings.Dirty = true;
             } else
             {
                 Console.WriteLine($"This shouldn't be hpapening");
