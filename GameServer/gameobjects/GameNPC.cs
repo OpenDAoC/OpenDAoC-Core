@@ -3101,8 +3101,8 @@ namespace DOL.GS
 		/// <summary>
 		/// Called when this living dies
 		/// </summary>
-		public override void ProcessDeath(GameObject killer)
-		{
+		public override void ProcessDeath(GameObject killer, PerformanceMeasurer performanceMeasurer)
+        {
 			// [BT] Stuff
 			TOTAL_NPC_DEATHS += 1;
 			if (TOTAL_NPC_DEATHS % 50 == 0 && killer is GamePlayer pplayer && pplayer != null && pplayer.IsSimulatedPlayer)
@@ -3114,8 +3114,9 @@ namespace DOL.GS
 			}
 
 			try
-			{
-				Brain?.KillFSM();
+            {
+                performanceMeasurer?.Start("Stage1");
+                Brain?.KillFSM();
 				FireAmbientSentence(eAmbientTrigger.dying, killer);
 
 				if (ControlledBrain != null)
@@ -3138,9 +3139,14 @@ namespace DOL.GS
 				}
 
 				Group?.RemoveMember(this);
-				base.ProcessDeath(killer);
+                performanceMeasurer?.End("Stage1");
+                performanceMeasurer?.Start("base.ProcessDeath (GameLiving)");
 
-				lock (XpGainersLock)
+                base.ProcessDeath(killer, performanceMeasurer);
+                performanceMeasurer?.End("base.ProcessDeath (GameLiving)");
+                performanceMeasurer?.Start("Stage2");
+
+                lock (XpGainersLock)
 				{	
 					XPGainers.Clear();
 				}
@@ -3148,11 +3154,12 @@ namespace DOL.GS
                 Delete();
 				TempProperties.RemoveAllProperties();
 				StartRespawn();
-			}
+                performanceMeasurer?.End("Stage2");
+            }
 			finally
 			{
 				if (IsBeingHandledByReaperService)
-					base.ProcessDeath(killer);
+					base.ProcessDeath(killer, performanceMeasurer);
 			}
 		}
 

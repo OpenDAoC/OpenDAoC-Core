@@ -52,7 +52,10 @@ namespace DOL.GS
 
                 livingBeingKilled = _list[index];
                 long startTick = GameLoop.GetRealTime();
-                livingBeingKilled.Killed.ProcessDeath(livingBeingKilled.Killer);
+                using (var measure = BTUtils.MeasurePerformance($"ReaperService_ProcessDeath", 20))
+                {
+                    livingBeingKilled.Killed.ProcessDeath(livingBeingKilled.Killer, measure);
+                }
                 long stopTick = GameLoop.GetRealTime();
 
                 if (stopTick - startTick > Diagnostics.LongTickThreshold)

@@ -440,12 +440,12 @@ namespace DOL.GS
             }
             if (_stopwatches.Count == 0)
             {
-                log.Info($"[Performance] {_operationName} - No measurements recorded.");
+                log.Info($"[PerformanceNew] {_operationName} - No measurements recorded.");
                 return;
             }
 
             var sb = new StringBuilder();
-            sb.AppendLine($"[Performance] {_operationName} measurements:");
+            sb.AppendLine($"[PerformanceNew] {_operationName} measurements:");
 
             foreach (var kvp in _stopwatches)
             {
