@@ -60,7 +60,7 @@ namespace DOL.GS.Keeps
             set { m_modelRealm = value; }
         }
 
-        public override void ProcessDeath(GameObject killer)
+        public override void ProcessDeath(GameObject killer, PerformanceMeasurer measurer = null)
         {
             if(CurrentZone is {ID: 299})
                 foreach (var player in XPGainers.Keys.OfType<BTPlayer>().ToList())
@@ -72,7 +72,7 @@ namespace DOL.GS.Keeps
                 {
                     FrontierParticipationService.PlayerKillsGuard(player); //register participation
                 }
-            base.ProcessDeath(killer);
+            base.ProcessDeath(killer, measurer);
         }
 
         public bool IsTowerGuard
