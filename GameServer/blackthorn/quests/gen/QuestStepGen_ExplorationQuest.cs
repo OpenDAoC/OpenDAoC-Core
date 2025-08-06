@@ -26,7 +26,7 @@ namespace Blackthorn.GS
         /// <summary>
         /// Generate the first step - enter the exploration area
         /// </summary>
-        public override DBRewardQuestStep Generate(List<QuestStepGen> currentSteps, List<DbMob> potentialStepEnemies, DbMob questGiver, bool ignoreGlobalCheck = false)
+        public override DBRewardQuestStep Generate(List<QuestStepGen> currentSteps, List<GameNPC> potentialStepEnemies, GameNPC questGiver, bool ignoreGlobalCheck = false)
         {
             this.ActionType = EPlayerAction.EnterNPCArea;
             Debug($"ExplorationQuest step 1 starting generation");
@@ -153,15 +153,15 @@ namespace Blackthorn.GS
             if (QuestGen.FirstStepTarget == null)
             {
                 // Use a dummy mob for the area location - create a temporary one for quest generation
-                QuestGen.FirstStepTarget = new DbMob()
+                QuestGen.FirstStepTarget = new GameNPC()
                 {
                     Name = TargetArea.Name,
                     Level = (byte)((QuestGen.LevelRange.Min + QuestGen.LevelRange.Max) / 2),
-                    Region = TargetArea.CurrentRegionID,
+                    CurrentRegionID = TargetArea.CurrentRegionID,
                     X = TargetArea.X,
                     Y = TargetArea.Y,
                     Z = TargetArea.Z,
-                    ObjectId = TargetArea.InternalID
+                    InternalID = TargetArea.InternalID
                 };
             }
 

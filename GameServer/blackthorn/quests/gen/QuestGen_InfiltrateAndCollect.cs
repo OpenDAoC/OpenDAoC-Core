@@ -14,7 +14,7 @@ namespace Blackthorn.GS
         {
         }
 
-        public override async Task<DBRewardQuest> Generate(List<DbMob> potentialStepEnemies, DbMob questGiver)
+        public override async Task<DBRewardQuest> Generate(List<GameNPC> potentialStepEnemies, GameNPC questGiver)
         {
             if (allZonePoints == null)
             {
@@ -97,7 +97,7 @@ namespace Blackthorn.GS
             return await FinalizeQuest(steps, expMult, potentialStepEnemies, potionStep.InfiltrationPotion, questGiver);
         }
 
-        private async Task<DBRewardQuest> FinalizeQuest(List<QuestStepGen> steps, double expMult, List<DbMob> potentialStepEnemies, DbItemTemplate infiltrationPotion, DbMob questGiver)
+        private async Task<DBRewardQuest> FinalizeQuest(List<QuestStepGen> steps, double expMult, List<GameNPC> potentialStepEnemies, DbItemTemplate infiltrationPotion, GameNPC questGiver)
         {
             var config = new QuestFinalizationConfig()
             {
@@ -122,7 +122,7 @@ namespace Blackthorn.GS
 
 
 
-        private List<DbItemTemplate> GetInfiltrationQuestRewards(DbMob target, List<DbMob> potentialStepEnemies, List<DbItemTemplate> alchemyIngredients)
+        private List<DbItemTemplate> GetInfiltrationQuestRewards(GameNPC target, List<GameNPC> potentialStepEnemies, List<DbItemTemplate> alchemyIngredients)
         {
             // Start with base rewards
             List<DbItemTemplate> rewards = GetQuestRewards(target, potentialStepEnemies, alchemyIngredients);

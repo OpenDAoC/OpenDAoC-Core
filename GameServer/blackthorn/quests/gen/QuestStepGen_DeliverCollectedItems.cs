@@ -24,7 +24,7 @@ namespace Blackthorn.GS
             this.RequiredCount = requiredCount;
         }
 
-        public override DBRewardQuestStep Generate(List<QuestStepGen> currentSteps, List<DbMob> potentialStepEnemies, DbMob questGiver, bool ignoreGlobalCheck = false)
+        public override DBRewardQuestStep Generate(List<QuestStepGen> currentSteps, List<GameNPC> potentialStepEnemies, GameNPC questGiver, bool ignoreGlobalCheck = false)
         {
             this.ActionType = EPlayerAction.GiveItemToNPC;
             Debug($"DeliverCollectedItems step for item {ItemToDeliver?.Name}");

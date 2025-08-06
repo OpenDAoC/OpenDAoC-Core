@@ -10,7 +10,7 @@ namespace Blackthorn.GS
 {
     public class QuestStepGen_CraftItem : QuestStepGen
     {
-        public DbMob MerchantNPC { get; set; }
+        public GameNPC MerchantNPC { get; set; }
         public DbItemTemplate RequiredItem { get; set; }
         public eCraftingSkill RequiredCraftingSkill { get; set; }
 
@@ -18,7 +18,7 @@ namespace Blackthorn.GS
         {
         }
 
-        public override DBRewardQuestStep Generate(List<QuestStepGen> currentSteps, List<DbMob> potentialStepEnemies, DbMob questGiver, bool ignoreGlobalCheck = false)
+        public override DBRewardQuestStep Generate(List<QuestStepGen> currentSteps, List<GameNPC> potentialStepEnemies, GameNPC questGiver, bool ignoreGlobalCheck = false)
         {
             this.ActionType = EPlayerAction.GiveItemToNPC;
             Debug($"CraftItem step starting generation");
@@ -60,17 +60,17 @@ namespace Blackthorn.GS
 
             Debug($"Selected item {RequiredItem.Name} for merchant {MerchantNPC.Name} (requires {RequiredCraftingSkill})");
 
-            DbZone merchantZone = QuestGen.GetZone(MerchantNPC.Region, MerchantNPC.X, MerchantNPC.Y);
+            DbZone merchantZone = QuestGen.GetZone(MerchantNPC.CurrentRegionID, MerchantNPC.X, MerchantNPC.Y);
             if (merchantZone == null)
             {
-                Error($"Can't find zone for merchant NPC {MerchantNPC.Region}");
+                Error($"Can't find zone for merchant NPC {MerchantNPC.CurrentRegionID}");
                 return null;
             }
 
             Zone merchantGameZone = WorldMgr.Zones.Values.FirstOrDefault(a => a.ID == merchantZone.ZoneID);
             if (merchantGameZone == null)
             {
-                Error($"Can't find game zone for merchant NPC {MerchantNPC.Region}");
+                Error($"Can't find game zone for merchant NPC {MerchantNPC.CurrentRegionID}");
                 return null;
             }
 
@@ -116,7 +116,7 @@ namespace Blackthorn.GS
                     OwnerType = $"quest_step",
                     OwnerID = "",
                     Type = this.ActionType.GetStringValue(),
-                    CustomActionPredicate = $"args => args.Target != null && args.Target.InternalID == \"{MerchantNPC.ObjectId}\" && args.Item != null && args.Item.Id_nb == \"{RequiredItem.Id_nb}\"",
+                    CustomActionPredicate = $"args => args.Target != null && args.Target.InternalID == \"{MerchantNPC.InternalID}\" && args.Item != null && args.Item.Id_nb == \"{RequiredItem.Id_nb}\"",
                     Target = MerchantNPC.Name,
                     AllowAdd = true,
                 },

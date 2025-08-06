@@ -38,6 +38,17 @@ namespace Blackthorn.GS
         // The realm for model appearance (may differ from actual Realm property)
         private eRealm _modelRealm = eRealm.None;
         
+        // Guardian type enumeration
+        public enum GuardianType
+        {
+            Fighter,
+            Archer,
+            Caster
+        }
+        
+        // The type of guardian (determines equipment and abilities)
+        public GuardianType Type { get; private set; }
+        
         /// <summary>
         /// The realm used for the model appearance
         /// </summary>
@@ -72,8 +83,19 @@ namespace Blackthorn.GS
             Quickness = 150;
             Intelligence = 150;
             
+            // Randomly choose guardian type
+            int typeRoll = Util.Random(0, 2);
+            Type = (GuardianType)typeRoll;
+            
             // Set up equipment
             Inventory = new GameNPCInventory(GameNpcInventoryTemplate.EmptyTemplate);
+            
+            // Set up spells for casters
+            if (Type == GuardianType.Caster)
+            {
+                SetupCasterSpells();
+            }
+            
             SwitchWeapon(eActiveWeaponSlot.Standard);
             
             // Set gender randomly
@@ -188,7 +210,185 @@ namespace Blackthorn.GS
         }
         
         /// <summary>
-        /// Sets the equipment of the guardian based on its realm
+        /// Sets up spells for caster guardians
+        /// </summary>
+        protected virtual void SetupCasterSpells()
+        {
+            List<Spell> spellList = new List<Spell>();
+            
+            // Create different spell types based on realm to simulate Wizard/Runemaster/Eldritch
+            switch (ModelRealm)
+            {
+                case eRealm.None:
+                case eRealm.Albion: // Wizard-style spells (Fire/Cold/Matter)
+                    spellList.Add(CreateFireboltSpell());
+                    spellList.Add(CreateIceboltSpell());
+                    spellList.Add(CreateMatterboltSpell());
+                    break;
+                case eRealm.Midgard: // Runemaster-style spells (Earth/Fire/Cold)
+                    spellList.Add(CreateFireboltSpell());
+                    spellList.Add(CreateIceboltSpell());
+                    spellList.Add(CreateEarthboltSpell());
+                    break;
+                case eRealm.Hibernia: // Eldritch-style spells (Light/Mana/Void)
+                    spellList.Add(CreateLightboltSpell());
+                    spellList.Add(CreateManaboltSpell());
+                    spellList.Add(CreateVoidboltSpell());
+                    break;
+            }
+            
+            Spells = spellList;
+        }
+        
+        /// <summary>
+        /// Creates a firebolt spell
+        /// </summary>
+        private Spell CreateFireboltSpell()
+        {
+            DbSpell spell = new DbSpell();
+            spell.AllowAdd = false;
+            spell.CastTime = 3.0;
+            spell.RecastDelay = 0;
+            spell.ClientEffect = 10;
+            spell.Icon = 10;
+            spell.Damage = 300;
+            spell.Name = "Firebolt";
+            spell.Range = 1500;
+            spell.SpellID = 990001;
+            spell.Target = "Enemy";
+            spell.Type = "DirectDamage";
+            spell.DamageType = (int)eDamageType.Heat;
+            return new Spell(spell, Level);
+        }
+        
+        /// <summary>
+        /// Creates an icebolt spell
+        /// </summary>
+        private Spell CreateIceboltSpell()
+        {
+            DbSpell spell = new DbSpell();
+            spell.AllowAdd = false;
+            spell.CastTime = 3.0;
+            spell.RecastDelay = 0;
+            spell.ClientEffect = 20;
+            spell.Icon = 20;
+            spell.Damage = 300;
+            spell.Name = "Icebolt";
+            spell.Range = 1500;
+            spell.SpellID = 990002;
+            spell.Target = "Enemy";
+            spell.Type = "DirectDamage";
+            spell.DamageType = (int)eDamageType.Cold;
+            return new Spell(spell, Level);
+        }
+        
+        /// <summary>
+        /// Creates a matterbolt spell
+        /// </summary>
+        private Spell CreateMatterboltSpell()
+        {
+            DbSpell spell = new DbSpell();
+            spell.AllowAdd = false;
+            spell.CastTime = 3.0;
+            spell.RecastDelay = 0;
+            spell.ClientEffect = 30;
+            spell.Icon = 30;
+            spell.Damage = 300;
+            spell.Name = "Matterbolt";
+            spell.Range = 1500;
+            spell.SpellID = 990003;
+            spell.Target = "Enemy";
+            spell.Type = "DirectDamage";
+            spell.DamageType = (int)eDamageType.Matter;
+            return new Spell(spell, Level);
+        }
+        
+        /// <summary>
+        /// Creates an earthbolt spell
+        /// </summary>
+        private Spell CreateEarthboltSpell()
+        {
+            DbSpell spell = new DbSpell();
+            spell.AllowAdd = false;
+            spell.CastTime = 3.0;
+            spell.RecastDelay = 0;
+            spell.ClientEffect = 40;
+            spell.Icon = 40;
+            spell.Damage = 300;
+            spell.Name = "Earthbolt";
+            spell.Range = 1500;
+            spell.SpellID = 990004;
+            spell.Target = "Enemy";
+            spell.Type = "DirectDamage";
+            spell.DamageType = (int)eDamageType.Matter;
+            return new Spell(spell, Level);
+        }
+        
+        /// <summary>
+        /// Creates a lightbolt spell
+        /// </summary>
+        private Spell CreateLightboltSpell()
+        {
+            DbSpell spell = new DbSpell();
+            spell.AllowAdd = false;
+            spell.CastTime = 3.0;
+            spell.RecastDelay = 0;
+            spell.ClientEffect = 50;
+            spell.Icon = 50;
+            spell.Damage = 300;
+            spell.Name = "Lightbolt";
+            spell.Range = 1500;
+            spell.SpellID = 990005;
+            spell.Target = "Enemy";
+            spell.Type = "DirectDamage";
+            spell.DamageType = (int)eDamageType.Energy;
+            return new Spell(spell, Level);
+        }
+        
+        /// <summary>
+        /// Creates a manabolt spell
+        /// </summary>
+        private Spell CreateManaboltSpell()
+        {
+            DbSpell spell = new DbSpell();
+            spell.AllowAdd = false;
+            spell.CastTime = 3.0;
+            spell.RecastDelay = 0;
+            spell.ClientEffect = 60;
+            spell.Icon = 60;
+            spell.Damage = 300;
+            spell.Name = "Manabolt";
+            spell.Range = 1500;
+            spell.SpellID = 990006;
+            spell.Target = "Enemy";
+            spell.Type = "DirectDamage";
+            spell.DamageType = (int)eDamageType.Energy;
+            return new Spell(spell, Level);
+        }
+        
+        /// <summary>
+        /// Creates a voidbolt spell
+        /// </summary>
+        private Spell CreateVoidboltSpell()
+        {
+            DbSpell spell = new DbSpell();
+            spell.AllowAdd = false;
+            spell.CastTime = 3.0;
+            spell.RecastDelay = 0;
+            spell.ClientEffect = 70;
+            spell.Icon = 70;
+            spell.Damage = 300;
+            spell.Name = "Voidbolt";
+            spell.Range = 1500;
+            spell.SpellID = 990007;
+            spell.Target = "Enemy";
+            spell.Type = "DirectDamage";
+            spell.DamageType = (int)eDamageType.Body;
+            return new Spell(spell, Level);
+        }
+        
+        /// <summary>
+        /// Sets the equipment of the guardian based on its realm and type
         /// </summary>
         protected virtual void SetEquipment()
         {
@@ -196,13 +396,46 @@ namespace Blackthorn.GS
             {
                 case eRealm.None:
                 case eRealm.Albion:
-                    Inventory = ClothingMgr.Albion_Fighter.CloneTemplate();
+                    switch (Type)
+                    {
+                        case GuardianType.Fighter:
+                            Inventory = ClothingMgr.Albion_Fighter.CloneTemplate();
+                            break;
+                        case GuardianType.Archer:
+                            Inventory = ClothingMgr.Albion_Archer.CloneTemplate();
+                            break;
+                        case GuardianType.Caster:
+                            Inventory = ClothingMgr.Albion_Caster.CloneTemplate();
+                            break;
+                    }
                     break;
                 case eRealm.Midgard:
-                    Inventory = ClothingMgr.Midgard_Fighter.CloneTemplate();
+                    switch (Type)
+                    {
+                        case GuardianType.Fighter:
+                            Inventory = ClothingMgr.Midgard_Fighter.CloneTemplate();
+                            break;
+                        case GuardianType.Archer:
+                            Inventory = ClothingMgr.Midgard_Archer.CloneTemplate();
+                            break;
+                        case GuardianType.Caster:
+                            Inventory = ClothingMgr.Midgard_Caster.CloneTemplate();
+                            break;
+                    }
                     break;
                 case eRealm.Hibernia:
-                    Inventory = ClothingMgr.Hibernia_Fighter.CloneTemplate();
+                    switch (Type)
+                    {
+                        case GuardianType.Fighter:
+                            Inventory = ClothingMgr.Hibernia_Fighter.CloneTemplate();
+                            break;
+                        case GuardianType.Archer:
+                            Inventory = ClothingMgr.Hibernia_Archer.CloneTemplate();
+                            break;
+                        case GuardianType.Caster:
+                            Inventory = ClothingMgr.Hibernia_Caster.CloneTemplate();
+                            break;
+                    }
                     break;
             }
             

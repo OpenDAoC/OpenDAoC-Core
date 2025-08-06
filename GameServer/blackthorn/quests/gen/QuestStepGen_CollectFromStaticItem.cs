@@ -17,7 +17,7 @@ namespace Blackthorn.GS
         {
         }
 
-        public override DBRewardQuestStep Generate(List<QuestStepGen> currentSteps, List<DbMob> potentialStepEnemies, DbMob questGiver, bool ignoreGlobalCheck = false)
+        public override DBRewardQuestStep Generate(List<QuestStepGen> currentSteps, List<GameNPC> potentialStepEnemies, GameNPC questGiver, bool ignoreGlobalCheck = false)
         {
             this.ActionType = EPlayerAction.InteractWithObject;
             Debug($"CollectFromStaticItem step starting generation");
@@ -31,24 +31,24 @@ namespace Blackthorn.GS
             }
 
             // Find a good location based on available enemies (near monster camps)
-            DbMob centerMob = FindCenterMob(potentialStepEnemies, QuestGen.LevelRange);
+            GameNPC centerMob = FindCenterMob(potentialStepEnemies, QuestGen.LevelRange);
             if (centerMob == null)
             {
                 Debug($"Can't find suitable center mob for collectible placement");
                 return null;
             }
 
-            DbZone collectZone = QuestGen.GetZone(centerMob.Region, centerMob.X, centerMob.Y);
+            DbZone collectZone = QuestGen.GetZone(centerMob.CurrentRegionID, centerMob.X, centerMob.Y);
             if (collectZone == null)
             {
-                Error($"Can't find zone for center mob {centerMob.Region}");
+                Error($"Can't find zone for center mob {centerMob.CurrentRegionID}");
                 return null;
             }
 
             Zone collectGameZone = WorldMgr.Zones.Values.FirstOrDefault(a => a.ID == collectZone.ZoneID);
             if (collectGameZone == null)
             {
-                Error($"Can't find game zone for center mob {centerMob.Region}");
+                Error($"Can't find game zone for center mob {centerMob.CurrentRegionID}");
                 return null;
             }
 
@@ -162,11 +162,11 @@ namespace Blackthorn.GS
             return new Tuple<int, int>(collectibleType, collectCount);
         }
 
-        private bool GenerateStaticItems(DbMob centerMob, int collectibleType, int collectCount)
+        private bool GenerateStaticItems(GameNPC centerMob, int collectibleType, int collectCount)
         {
             try
             {
-                Region region = WorldMgr.GetRegion(centerMob.Region);
+                Region region = WorldMgr.GetRegion(centerMob.CurrentRegionID);
                 if (region == null) return false;
 
                 // Update the template name based on type
@@ -195,7 +195,7 @@ namespace Blackthorn.GS
                     collectible.Y = y;
                     collectible.Z = z;
                     collectible.Heading = (ushort)Util.Random(0, 4095);
-                    collectible.CurrentRegionID = centerMob.Region;
+                    collectible.CurrentRegionID = centerMob.CurrentRegionID;
                     collectible.Realm = eRealm.None;
 
                     // Save to database for persistence
@@ -243,7 +243,7 @@ namespace Blackthorn.GS
             GameServer.Database.SaveObject(CollectibleTemplate);
         }
 
-        private DbMob FindCenterMob(List<DbMob> potentialStepEnemies, LevelRange levelRange)
+        private GameNPC FindCenterMob(List<GameNPC> potentialStepEnemies, LevelRange levelRange)
         {
             potentialStepEnemies.Shuffle();
 
@@ -254,7 +254,7 @@ namespace Blackthorn.GS
                 a.Name == a.Name.ToLower()
             ).ToList();
 
-            foreach (DbMob potential in potentials)
+            foreach (GameNPC potential in potentials)
             {
                 // Check global used mobs first
                 if (QuestGen.IsMobNameUsed(potential.Name))
@@ -264,7 +264,7 @@ namespace Blackthorn.GS
                 }
 
                 // Make sure there are enough nearby mobs to create a "camp" feeling
-                List<DbMob> nearbyMobs = potentialStepEnemies.Where(a => 
+                List<GameNPC> nearbyMobs = potentialStepEnemies.Where(a => 
                     a.Name == potential.Name && 
                     a.GetDistanceTo(potential) < 2000
                 ).ToList();

@@ -178,6 +178,8 @@ namespace Blackthorn.Commands
 
         private void ShowNearbyEnemyAnalysis(GamePlayer adminPlayer, GamePlayer targetPlayer, Blackthorn.GS.QuestDifficulty difficulty = Blackthorn.GS.QuestDifficulty.Medium)
         {
+            return;
+            /*
             try
             {
                 DisplayMessage(adminPlayer, "=== Nearby Enemies Analysis ===");
@@ -239,11 +241,12 @@ namespace Blackthorn.Commands
             catch (Exception ex)
             {
                 DisplayMessage(adminPlayer, $"Error analyzing nearby enemies: {ex.Message}");
-            }
+            }*/
         }
 
         private void ShowAccessibleDungeons(GamePlayer adminPlayer, GamePlayer targetPlayer)
         {
+            /*
             try
             {
                 var allZonePoints = GameServer.Database.SelectAllObjects<DOL.Database.DbZonePoint>().ToList();
@@ -288,7 +291,7 @@ namespace Blackthorn.Commands
             catch (Exception ex)
             {
                 DisplayMessage(adminPlayer, $"Error showing accessible dungeons: {ex.Message}");
-            }
+            }8*/
         }
 
         private string GetLootInfo(DOL.Database.DbMob enemy)

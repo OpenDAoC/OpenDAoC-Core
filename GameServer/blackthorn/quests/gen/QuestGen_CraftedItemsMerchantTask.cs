@@ -14,7 +14,7 @@ namespace Blackthorn.GS
         {
         }
 
-        public override async Task<DBRewardQuest> Generate(List<DbMob> potentialStepEnemies, DbMob questGiver)
+        public override async Task<DBRewardQuest> Generate(List<GameNPC> potentialStepEnemies, GameNPC questGiver)
         {
             if (allZonePoints == null)
             {
@@ -61,7 +61,7 @@ namespace Blackthorn.GS
             return await FinalizeQuest(steps, expMult, potentialStepEnemies, questGiver);
         }
 
-        private async Task<DBRewardQuest> FinalizeQuest(List<QuestStepGen> steps, double expMult, List<DbMob> potentialStepEnemies, DbMob questGiver)
+        private async Task<DBRewardQuest> FinalizeQuest(List<QuestStepGen> steps, double expMult, List<GameNPC> potentialStepEnemies, GameNPC questGiver)
         {
             // Get the crafted item that needs to be delivered
             var craftStep = steps.FirstOrDefault() as QuestStepGen_CraftItem;
@@ -89,7 +89,7 @@ namespace Blackthorn.GS
             return await FinalizeQuestBase(steps, expMult, potentialStepEnemies, questGiver, config);
         }
 
-        private List<DbItemTemplate> GetCraftingQuestRewards(DbMob target, List<DbMob> potentialStepEnemies, List<DbItemTemplate> alchemyIngredients)
+        private List<DbItemTemplate> GetCraftingQuestRewards(GameNPC target, List<GameNPC> potentialStepEnemies, List<DbItemTemplate> alchemyIngredients)
         {
             // Create rewards appropriate for crafting quests
             List<DbItemTemplate> optionalItems = new List<DbItemTemplate>();

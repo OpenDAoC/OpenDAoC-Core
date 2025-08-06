@@ -245,7 +245,7 @@ namespace Blackthorn.GS
             };
         }
 
-        public override async Task<DBRewardQuest> Generate(List<DbMob> potentialStepEnemies, DbMob questGiver)
+        public override async Task<DBRewardQuest> Generate(List<GameNPC> potentialStepEnemies, GameNPC questGiver)
         {
             if (allZonePoints == null)
             {
@@ -323,10 +323,10 @@ namespace Blackthorn.GS
             return await FinalizeQuest(steps, expMult, suitableEnemies, questGiver);
         }
 
-        private async Task<DBRewardQuest> FinalizeQuest(List<QuestStepGen> steps, double expMult, List<DbMob> potentialStepEnemies, DbMob questGiver)
+        private async Task<DBRewardQuest> FinalizeQuest(List<QuestStepGen> steps, double expMult, List<GameNPC> potentialStepEnemies, GameNPC questGiver)
         {
             // Check if this is a dungeon quest
-            bool isDungeonQuest = FirstStepTarget != null && FirstStepTarget.Region != _targetPlayer.CurrentRegion.ID;
+            bool isDungeonQuest = FirstStepTarget != null && FirstStepTarget.CurrentRegionID != _targetPlayer.CurrentRegion.ID;
             string questType = isDungeonQuest ? "dungeon_expedition" : "personal_hunt";
             
             // Get difficulty-based multipliers
@@ -374,8 +374,8 @@ namespace Blackthorn.GS
                     
                     if (isDungeonQuest)
                     {
-                        var targetRegion = WorldMgr.GetRegion(FirstStepTarget.Region);
-                        Debug($"  Target dungeon: {targetRegion?.Name ?? "Unknown"} (Region {FirstStepTarget.Region})");
+                        var targetRegion = WorldMgr.GetRegion(FirstStepTarget.CurrentRegionID);
+                        Debug($"  Target dungeon: {targetRegion?.Name ?? "Unknown"} (Region {FirstStepTarget.CurrentRegionID})");
                     }
                 }
             };
@@ -388,16 +388,16 @@ namespace Blackthorn.GS
         /// prioritizing enemies that are closer to the player's current location.
         /// Also considers enemies in accessible dungeons via zone points.
         /// </summary>
-        private List<DbMob> FilterEnemiesByUsefulLootAndDistance(List<DbMob> enemies)
+        private List<GameNPC> FilterEnemiesByUsefulLootAndDistance(List<GameNPC> enemies)
         {
-            var suitableEnemies = new List<(DbMob enemy, double distance, List<DbItemTemplate> items, bool isDungeonEnemy, string accessInfo)>();
+            var suitableEnemies = new List<(GameNPC enemy, double distance, List<DbItemTemplate> items, bool isDungeonEnemy, string accessInfo)>();
             var playerPosition = new Point3D(_targetPlayer.X, _targetPlayer.Y, _targetPlayer.Z);
 
             // Maximum distance for quest targets (configurable based on player level and region type)
             int maxDistance = GetMaxQuestDistance();
 
             // Process enemies in the same region first
-            foreach (var enemy in enemies.Where(e => e.Region == _targetPlayer.CurrentRegion.ID))
+            foreach (var enemy in enemies.Where(e => e.CurrentRegionID == _targetPlayer.CurrentRegion.ID))
             {
                 var items = IsEnemySuitableForPlayer(enemy);
 
@@ -450,7 +450,7 @@ namespace Blackthorn.GS
         /// <summary>
         /// Check if an enemy is suitable for the player (has useful loot and appropriate level)
         /// </summary>
-        private List<DbItemTemplate>  IsEnemySuitableForPlayer(DbMob enemy)
+        private List<DbItemTemplate>  IsEnemySuitableForPlayer(GameNPC enemy)
         {
             List<DbItemTemplate> items = new List<DbItemTemplate>();
             if (string.IsNullOrEmpty(enemy.LootListID))
@@ -484,9 +484,9 @@ namespace Blackthorn.GS
         /// <summary>
         /// Find enemies in accessible dungeons via zone points
         /// </summary>
-        private List<(DbMob enemy, double distance, List<DbItemTemplate> items, bool isDungeonEnemy, string accessInfo)> FindAccessibleDungeonEnemies(List<DbMob> allEnemies, int maxDistance)
+        private List<(GameNPC enemy, double distance, List<DbItemTemplate> items, bool isDungeonEnemy, string accessInfo)> FindAccessibleDungeonEnemies(List<GameNPC> allEnemies, int maxDistance)
         {
-            var dungeonEnemies = new List<(DbMob enemy, double distance, List<DbItemTemplate> items, bool isDungeonEnemy, string accessInfo)>();
+            var dungeonEnemies = new List<(GameNPC enemy, double distance, List<DbItemTemplate> items, bool isDungeonEnemy, string accessInfo)>();
             var playerPosition = new Point3D(_targetPlayer.X, _targetPlayer.Y, _targetPlayer.Z);
 
             try
@@ -522,7 +522,7 @@ namespace Blackthorn.GS
                     Debug($"Checking accessible dungeon: {targetRegion.Name} (Region {zonePoint.TargetRegion})");
 
                     // Find suitable enemies in this dungeon
-                    var dungeonMobs = allEnemies.Where(e => e.Region == zonePoint.TargetRegion).ToList();
+                    var dungeonMobs = allEnemies.Where(e => e.CurrentRegionID == zonePoint.TargetRegion).ToList();
                     Debug($"Found {dungeonMobs.Count} mobs in dungeon {targetRegion.Name}");
 
                     foreach (var dungeonMob in dungeonMobs)
@@ -596,7 +596,7 @@ namespace Blackthorn.GS
         /// <summary>
         /// Get quest rewards specifically tailored to the target player's class and level
         /// </summary>
-        private List<DbItemTemplate> GetPlayerSpecificRewards(DbMob killTarget, List<DbMob> potentialStepEnemies, List<DbItemTemplate> alchemyIngredients, GamePlayer player)
+        private List<DbItemTemplate> GetPlayerSpecificRewards(GameNPC killTarget, List<GameNPC> potentialStepEnemies, List<DbItemTemplate> alchemyIngredients, GamePlayer player)
         {
             var playerUsableItems = new List<DbItemTemplate>();
 
@@ -648,7 +648,7 @@ namespace Blackthorn.GS
         /// <summary>
         /// Get items from a mob's loot table that are usable by the player
         /// </summary>
-        private List<DbItemTemplate> GetUsableItemsFromMob(DbMob mob, GamePlayer player)
+        private List<DbItemTemplate> GetUsableItemsFromMob(GameNPC mob, GamePlayer player)
         {
             var usableItems = new List<DbItemTemplate>();
 

@@ -14,7 +14,7 @@ namespace Blackthorn.GS
         {
         }
 
-        public override DBRewardQuestStep Generate(List<QuestStepGen> currentSteps, List<DbMob> potentialStepEnemies, DbMob questGiver, bool ignoreGlobalCheck = false)
+        public override DBRewardQuestStep Generate(List<QuestStepGen> currentSteps, List<GameNPC> potentialStepEnemies, GameNPC questGiver, bool ignoreGlobalCheck = false)
         {
             this.ActionType = EPlayerAction.KillMob;
             Debug($"Killstep has {potentialStepEnemies.Count} potentialStepEnemies");
@@ -33,19 +33,19 @@ namespace Blackthorn.GS
             {
                 ExpMult = enemyToKill.Count;
             }
-            DbMob killTarget = enemyToKill.Mob;
+            GameNPC killTarget = enemyToKill.Mob;
 
-            DbZone killTargetZone = QuestGen.GetZone(killTarget.Region, killTarget.X, killTarget.Y);
+            DbZone killTargetZone = QuestGen.GetZone(killTarget.CurrentRegionID, killTarget.X, killTarget.Y);
             if (killTargetZone == null)
             {
-                Error($"{QuestGen.LevelRange.Min}>{QuestGen.LevelRange.Max}: Can't find zone for killtarget {killTarget.Region}");
+                Error($"{QuestGen.LevelRange.Min}>{QuestGen.LevelRange.Max}: Can't find zone for killtarget {killTarget.CurrentRegionID}");
                 return null;
             }
             Zone killTargetGameZone = WorldMgr.Zones.Values.FirstOrDefault(a => a.ID == killTargetZone.ZoneID);
 
             if (killTargetZone == null)
             {
-                Error($"{QuestGen.LevelRange.Min}>{QuestGen.LevelRange.Max}: Can't find game zone for killtarget {killTarget.Region}");
+                Error($"{QuestGen.LevelRange.Min}>{QuestGen.LevelRange.Max}: Can't find game zone for killtarget {killTarget.CurrentRegionID}");
                 return null;
             }
             if (killTargetGameZone.IsRvR)
@@ -53,10 +53,10 @@ namespace Blackthorn.GS
                 //Disable kill target quests in frontiers
                 return null;
             }
-            DbZone randomMobZone = QuestGen.GetZone(killTarget.Region, killTarget.X, killTarget.Y);
+            DbZone randomMobZone = QuestGen.GetZone(killTarget.CurrentRegionID, killTarget.X, killTarget.Y);
             if (randomMobZone == null)
             {
-                Debug($"{QuestGen.LevelRange.Min}>{QuestGen.LevelRange.Max}: Can't find zone for randomMobZone {killTarget.Region}");
+                Debug($"{QuestGen.LevelRange.Min}>{QuestGen.LevelRange.Max}: Can't find zone for randomMobZone {killTarget.CurrentRegionID}");
                 return null;
             }
             byte questLevel = killTarget.Level;
@@ -67,7 +67,7 @@ namespace Blackthorn.GS
 
             // Find the nearest town to provide better location context
             string locationDescription = killTargetGameZone.Description;
-            var nearestTown = DynamicQuestGenService.FindNearestTownInfluenceController((ushort)killTarget.Region, killTarget.X, killTarget.Y, killTarget.Z);
+            var nearestTown = DynamicQuestGenService.FindNearestTownInfluenceController((ushort)killTarget.CurrentRegionID, killTarget.X, killTarget.Y, killTarget.Z);
             
             if (nearestTown != null)
             {
@@ -173,7 +173,7 @@ namespace Blackthorn.GS
 
         }
 
-        EnemyToKill PickEnemyToKill(List<QuestStepGen> currentSteps, List<DbMob> potentialStepEnemies, int maxRange, byte minLevel, byte maxLevel, LevelRange levelrange, DbMob questGiver, bool ignoreGlobalCheck = false)
+        EnemyToKill PickEnemyToKill(List<QuestStepGen> currentSteps, List<GameNPC> potentialStepEnemies, int maxRange, byte minLevel, byte maxLevel, LevelRange levelrange, GameNPC questGiver, bool ignoreGlobalCheck = false)
         {
             // foreach (DbMob potential in potentialStepEnemies.Where(a => a.Level >= levelrange.Max - 1 && a.Level <= levelrange.Max))
             potentialStepEnemies.Shuffle();
@@ -223,7 +223,7 @@ namespace Blackthorn.GS
                 potentials.Shuffle();
                 //Debug($"potentials {potentials.ToList().Count} alrdy {stepNpcs.Count} in there :<");
                 Debug($"{levelrange.Min}>{levelrange.Max}: GOt {potentials.Count} potentials ");
-                foreach (DbMob potential in potentials.OrderBy(a => a.GetDistanceTo(questGiver)))
+                foreach (GameNPC potential in potentials.OrderBy(a => a.GetDistanceTo(questGiver)))
                 {
 
                //     Console.WriteLine($"Checking {potential.Name} - already got {this.QuestGen.AllDbSteps.Count} total steps");
@@ -247,7 +247,7 @@ namespace Blackthorn.GS
                     }
 
                     // List<GameNPC> sameNamedPotentials = potential.GetNPCsInRadius(30000).Where(a => a.Name == potential.Name).ToList();
-                    List<DbMob> sameNamedPotentials = potentialStepEnemies.Where(a => a.Name == potential.Name && a.GetDistanceTo(potential) < (WorldMgr.VISIBILITY_DISTANCE * 4)).ToList();
+                    List<GameNPC> sameNamedPotentials = potentialStepEnemies.Where(a => a.Name == potential.Name && a.GetDistanceTo(potential) < (WorldMgr.VISIBILITY_DISTANCE * 4)).ToList();
                     if (sameNamedPotentials.Count < 6)
                     {
                         Debug($"snp fail: {sameNamedPotentials.Count} nearby for {potential.Name}");

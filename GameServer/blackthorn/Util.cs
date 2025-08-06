@@ -348,6 +348,135 @@ namespace DOL.GS
             log.Info($"[Performance] {actionName} took {stopwatch.ElapsedMilliseconds} ms to execute.");
         }
 
+        public static PerformanceMeasurer MeasurePerformance(string operationName, long minMsToPrint = 0)
+        {
+            return new PerformanceMeasurer(operationName, minMsToPrint);
+        }
+    }
+    class GameLoopStopwatch
+    {
+        public long Start
+        {
+            get;
+            set;
+        }
+        public long End
+        {
+            get;
+            set;
+        }
+        public long Duration
+        {
+            get
+            {
+                return End - Start;
+            }
+        }
+    }
+    public class PerformanceMeasurer : IDisposable
+    {
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private readonly string _operationName;
+        private readonly Dictionary<string, GameLoopStopwatch> _stopwatches;
+        private bool _disposed = false;
+        private long _minMsToPrint = 0;
+        public PerformanceMeasurer(string operationName, long minMsToPrint)
+        {
+            _operationName = operationName;
+            _minMsToPrint = minMsToPrint;
+            _stopwatches = new Dictionary<string, GameLoopStopwatch>();
 
+            // Automatically start the main stopwatch with the operation name
+            _stopwatches[_operationName] = new GameLoopStopwatch()
+            {
+                Start = GameLoop.GetRealTime(),
+            };
+        }
+
+        public void Start(string name)
+        {
+            if (_disposed)
+                throw new ObjectDisposedException(nameof(PerformanceMeasurer));
+
+            _stopwatches[name] = new GameLoopStopwatch()
+            {
+                Start = GameLoop.GetRealTime(),
+            };
+            /*
+            if (_stopwatches.ContainsKey(name))
+            {
+                // If stopwatch already exists, restart it
+                _stopwatches[name].Restart();
+            }
+            else
+            {
+                // Create new stopwatch and start it
+                _stopwatches[name] = GameLoop.GetRealTime();
+            }*/
+        }
+
+        public void End(string name)
+        {
+            if (_disposed)
+                throw new ObjectDisposedException(nameof(PerformanceMeasurer));
+
+            if (_stopwatches.ContainsKey(name) && _stopwatches[name] != null)
+            {
+                _stopwatches[name].End = GameLoop.GetRealTime();
+            }
+        }
+
+        public void Print()
+        {
+            if (_disposed)
+                throw new ObjectDisposedException(nameof(PerformanceMeasurer));
+
+
+            var mainWatch = _stopwatches[_operationName];
+            if (mainWatch != null && mainWatch.Duration < _minMsToPrint)
+            {
+                    log.Info($"mainWatch under {_minMsToPrint}... {mainWatch.Duration}ms");
+                return;
+            }
+            if (_stopwatches.Count == 0)
+            {
+                log.Info($"[Performance] {_operationName} - No measurements recorded.");
+                return;
+            }
+
+            var sb = new StringBuilder();
+            sb.AppendLine($"[Performance] {_operationName} measurements:");
+
+            foreach (var kvp in _stopwatches)
+            {
+                sb.AppendLine($"  {kvp.Key}: {kvp.Value.Duration} ms");
+            }
+
+            log.Info(sb.ToString().TrimEnd());
+        }
+
+        public void Dispose()
+        {
+            if (!_disposed)
+            { 
+                // Stop the main stopwatch first if it's running
+                if (_stopwatches.ContainsKey(_operationName) && _stopwatches[_operationName]?.End == 0)
+                {
+                    _stopwatches[_operationName].End = GameLoop.GetRealTime();
+                }
+
+                // Stop any other running stopwatches
+                foreach (var stopwatch in _stopwatches.Values)
+                {
+                    if (stopwatch.End == 0)
+                    {
+                        stopwatch.End = GameLoop.GetRealTime();
+                    }
+                }
+                Print();
+
+                _disposed = true;
+            }
+        }
     }
 }

@@ -22,7 +22,7 @@ namespace Blackthorn.GS
         /// <param name="questGiver">Optional specific quest giver. If null, will find suitable quest giver</param>
         /// <param name="config">Optional quest config specifying acceptable item types. If null, will use default for player class</param>
         /// <returns>Generated quest or null if generation failed</returns>
-        public static async Task<DBRewardQuest> GeneratePersonalizedQuestForPlayer(GamePlayer player, QuestDifficulty difficulty = QuestDifficulty.Medium, DbMob questGiver = null, PlayerQuestConfig config = null)
+        public static async Task<DBRewardQuest> GeneratePersonalizedQuestForPlayer(GamePlayer player, QuestDifficulty difficulty = QuestDifficulty.Medium, GameNPC questGiver = null, PlayerQuestConfig config = null)
         {
             log.Info("GeneratePersonalizedQuestForPlayer");
             if (player == null)
@@ -135,8 +135,10 @@ namespace Blackthorn.GS
         /// <summary>
         /// Get potential enemies for a player in their current region and accessible dungeons
         /// </summary>
-        private static List<DbMob> GetPotentialEnemiesForPlayer(GamePlayer player, Region region, QuestDifficulty difficulty = QuestDifficulty.Medium)
+        private static List<GameNPC> GetPotentialEnemiesForPlayer(GamePlayer player, Region region, QuestDifficulty difficulty = QuestDifficulty.Medium)
         {
+            return new List<GameNPC>();
+            /*
             try
             {
                 // Get level range based on difficulty
@@ -167,7 +169,7 @@ namespace Blackthorn.GS
             {
                 log.Error($"Error getting potential enemies for player {player.Name}: {ex.Message}");
                 return new List<DbMob>();
-            }
+            }*/
         }
 
         /// <summary>
@@ -191,7 +193,8 @@ namespace Blackthorn.GS
         private static List<DbMob> GetDungeonEnemiesViaZonePoints(GamePlayer player, QuestDifficulty difficulty)
         {
             var dungeonEnemies = new List<DbMob>();
-
+            return dungeonEnemies;
+            /*
             try
             {
                 // Get all zone points from the player's current region
@@ -240,7 +243,7 @@ namespace Blackthorn.GS
                 log.Error($"Error getting dungeon enemies via zone points for player {player.Name}: {ex.Message}");
             }
 
-            return dungeonEnemies;
+            return dungeonEnemies;*/
         }
 
         /// <summary>
@@ -261,8 +264,10 @@ namespace Blackthorn.GS
         /// <summary>
         /// Find a suitable quest giver for the player
         /// </summary>
-        private static DbMob FindSuitableQuestGiver(GamePlayer player, Region region, List<DbMob> potentialEnemies)
+        private static GameNPC FindSuitableQuestGiver(GamePlayer player, Region region, List<GameNPC> potentialEnemies)
         {
+            return null;
+            /*
             try
             {
                 // First try to find quest givers in the same region
@@ -303,7 +308,7 @@ namespace Blackthorn.GS
             {
                 log.Error($"Error finding quest giver for player {player.Name}: {ex.Message}");
                 return null;
-            }
+            }*/
         }
 
         /// <summary>
@@ -313,6 +318,8 @@ namespace Blackthorn.GS
         /// <returns>Statistics about quest generation potential</returns>
         public static PlayerQuestStats GetPlayerQuestStats(GamePlayer player)
         {
+            return null;
+            /*
             var stats = new PlayerQuestStats
             {
                 PlayerName = player?.Name ?? "Unknown",
@@ -346,7 +353,7 @@ namespace Blackthorn.GS
                 log.Error($"Error getting quest stats for player {player.Name}: {ex.Message}");
             }
 
-            return stats;
+            return stats;*/
         }
     }
 

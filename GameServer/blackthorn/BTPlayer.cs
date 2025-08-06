@@ -541,12 +541,37 @@ namespace DOL.GS
         public event EventHandler<LevelUpEventArgs> OnLevelUpEvent;*/
 
         public List<int> CurrentQuestStepIDs { get; set; } = new();
+        public List<DQRewardQ> CurrentQuests { get; set; } = new();
 
-        public bool OnDoAction(EPlayerAction action, EventArgs eventArgs)
+        public bool OnDoAction(EPlayerAction action, EventArgs eventArgs, PerformanceMeasurer measure = null)
         { 
             if (TriggerManager.Triggers == null) return false;
 
             TriggerManager.TryStaticFunctions(action, this, eventArgs);
+
+            foreach (var quest in CurrentQuests)
+            {
+                if (quest is BlackthornQuest btQuest && btQuest.CurrentGoal is BlackthornQuestStep btQuestStep)
+                {
+                    btQuestStep.OnDoAction(action, eventArgs);
+                    switch (action)
+                    {
+                        case EPlayerAction.KillMob:
+                            btQuestStep.OnKillMob(eventArgs as EnemyKilledEventArgs);
+                            break;
+                        case EPlayerAction.InteractWithNPC:
+                            btQuestStep.OnInteractWithNPC(eventArgs as InteractWithEventArgs);
+                            break;
+                        case EPlayerAction.GiveItemToNPC:
+                            btQuestStep.OnGiveItemToNPC(eventArgs as ReceiveItemEventArgs);
+                            break;
+                    }
+                }
+
+               
+            }
+
+
 
             Stopwatch watch = Stopwatch.StartNew();
             List<Trigger> triggers = TriggerManager.GetTriggers(ETriggerOwnerType.AllPlayers, action).ToList();
@@ -636,8 +661,8 @@ namespace DOL.GS
             }
         }
 
-        public override void EnemyKilled(GameLiving enemy)
-        {
+        public override void EnemyKilled(GameLiving enemy, PerformanceMeasurer measure = null)
+        {   
             /*
             if (Group != null)
             {
@@ -660,10 +685,15 @@ namespace DOL.GS
 
             if (enemy is GameNPC npc)
             {
-                this.OnDoAction(EPlayerAction.KillMob, new EnemyKilledEventArgs(enemy));
+                measure?.Start($"OnDoAction");
+                this.OnDoAction(EPlayerAction.KillMob, new EnemyKilledEventArgs(enemy), measure);
+                measure?.End($"OnDoAction");
+
+                measure?.Start($"HandleMobKill");
                 QualityAssessmentService.HandleMobKill(this, npc);
+                measure?.End($"HandleMobKill");
             }
-            base.EnemyKilled(enemy);
+            base.EnemyKilled(enemy, measure);
         }
 
         public override void DealDamage(AttackData ad)
@@ -724,7 +754,7 @@ namespace DOL.GS
         {
            // this.CurrentQuestStepIDs = QuestList.Keys.Where(a => a is DQRewardQ).SelectMany(a => (a as DQRewardQ).Goals.Select(a => a.DBStepID)).ToList();
             this.CurrentQuestStepIDs = QuestList.Keys.Where(a => a is DQRewardQ q && q.CurrentGoal != null && q.CurrentGoal.Current < q.CurrentGoal.Target).Select(a => (a as DQRewardQ).CurrentGoal.ID).ToList();
-
+            CurrentQuests = QuestList.Keys.Where(a => a is DQRewardQ q).Select(a => a as DQRewardQ).ToList();
            // Triggers = TriggerManager.GetTriggers(ETriggerOwnerType.AllPlayers, action).ToList();
 
             this.WebSocket?.SendRefetchQuests();

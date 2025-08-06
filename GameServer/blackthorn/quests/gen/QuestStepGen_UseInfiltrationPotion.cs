@@ -11,13 +11,13 @@ namespace Blackthorn.GS
     public class QuestStepGen_UseInfiltrationPotion : QuestStepGen
     {
         public DbItemTemplate InfiltrationPotion { get; set; }
-        public DbMob TargetMob { get; set; }
+        public GameNPC TargetMob { get; set; }
 
         public QuestStepGen_UseInfiltrationPotion(QuestGen questGen) : base(questGen)
         {
         }
 
-        public override DBRewardQuestStep Generate(List<QuestStepGen> currentSteps, List<DbMob> potentialStepEnemies, DbMob questGiver, bool ignoreGlobalCheck = false)
+        public override DBRewardQuestStep Generate(List<QuestStepGen> currentSteps, List<GameNPC> potentialStepEnemies, GameNPC questGiver, bool ignoreGlobalCheck = false)
         {
             this.ActionType = EPlayerAction.UseItem;
             Debug($"UseInfiltrationPotion step starting generation");
@@ -38,10 +38,10 @@ namespace Blackthorn.GS
                 return null;
             }
 
-            DbZone targetZone = QuestGen.GetZone(TargetMob.Region, TargetMob.X, TargetMob.Y);
+            DbZone targetZone = QuestGen.GetZone(TargetMob.CurrentRegionID, TargetMob.X, TargetMob.Y);
             if (targetZone == null)
             {
-                Error($"Can't find zone for target mob {TargetMob.Region}");
+                Error($"Can't find zone for target mob {TargetMob.CurrentRegionID}");
                 return null;
             }
 
@@ -105,7 +105,7 @@ namespace Blackthorn.GS
             return DBStep;
         }
 
-        private DbMob FindInfiltrationTarget(List<DbMob> potentialStepEnemies, LevelRange levelRange)
+        private GameNPC FindInfiltrationTarget(List<GameNPC> potentialStepEnemies, LevelRange levelRange)
         {
             potentialStepEnemies.Shuffle();
 
@@ -126,7 +126,7 @@ namespace Blackthorn.GS
             return potentials.First();
         }
 
-        private DbItemTemplate CreateInfiltrationPotion(DbMob targetMob)
+        private DbItemTemplate CreateInfiltrationPotion(GameNPC targetMob)
         {
             try
             {

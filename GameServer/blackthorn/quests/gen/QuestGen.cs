@@ -18,8 +18,8 @@ namespace Blackthorn.GS
         public byte MaxLevel = 50;
         public LevelRange LevelRange = null;
         public List<DBRewardQuestStep> AllDbSteps = null;
-        public DbMob FirstStepTarget = null;
-        public DbMob QuestGiver { get; set; }
+        public GameNPC FirstStepTarget = null;
+        public GameNPC QuestGiver { get; set; }
 
         public QuestGen(LevelRange levelRange, List<DBRewardQuestStep> allDbSteps)
         {
@@ -30,7 +30,7 @@ namespace Blackthorn.GS
         /// <summary>
         /// Main quest generation method - delegates to QuestManager
         /// </summary>
-        public virtual async Task<DBRewardQuest> Generate(List<DbMob> potentialStepEnemies, DbMob questGiver)
+        public virtual async Task<DBRewardQuest> Generate(List<GameNPC> potentialStepEnemies, GameNPC questGiver)
         {
             return await QuestManager.GenerateQuest(Region, LevelRange, potentialStepEnemies, questGiver);
         }
@@ -55,12 +55,12 @@ namespace Blackthorn.GS
         public static DbZone GetZone(int regionId, int x, int y) => QuestGenBase.GetZone(regionId, x, y);
         public static bool IsMobNameUsed(string mobName) => QuestGenBase.IsMobNameUsed(mobName);
         public static void AddUsedMobName(string mobName) => QuestGenBase.AddUsedMobName(mobName);
-        public static bool IsQuestStepOk(DbMob npc) => QuestGenBase.IsQuestStepOk(npc);
-        public static bool IsQuestGiverOk(DbMob npc) => QuestGenBase.IsQuestGiverOk(npc);
+        public static bool IsQuestStepOk(GameNPC npc) => QuestGenBase.IsQuestStepOk(npc);
+        public static bool IsQuestGiverOk(GameNPC npc) => QuestGenBase.IsQuestGiverOk(npc);
         public static bool RangesOverlap(int x1, int y1, int x2, int y2) => QuestGenBase.RangesOverlap(x1, y1, x2, y2);
-        public static DbMob FindNormalQuestGiver(int maxDistance, int minLevel, int maxLevel, List<DbZonePoint> allZonePoints, DbMob killTarget, List<DbMob> potentialGivers, List<DBRewardQuest> allDbQuests) => QuestGenBase.FindNormalQuestGiver(maxDistance, minLevel, maxLevel, allZonePoints, killTarget, potentialGivers, allDbQuests);
-        public static DbMob FindDungeonQuestGiver(int maxDistance, int minLevel, int maxLevel, List<DbZonePoint> allZonePoints, DbMob killTarget, List<DBRewardQuest> allDbQuests) => QuestGenBase.FindDungeonQuestGiver(maxDistance, minLevel, maxLevel, allZonePoints, killTarget, allDbQuests);
-        public static List<DbItemTemplate> GetQuestRewards(DbMob killTarget, List<DbMob> potentialStepEnemies, List<DbItemTemplate> alchemyIngredients) => QuestGenBase.GetQuestRewards(killTarget, potentialStepEnemies, alchemyIngredients);
+        public static GameNPC FindNormalQuestGiver(int maxDistance, int minLevel, int maxLevel, List<DbZonePoint> allZonePoints, GameNPC killTarget, List<GameNPC> potentialGivers, List<DBRewardQuest> allDbQuests) => QuestGenBase.FindNormalQuestGiver(maxDistance, minLevel, maxLevel, allZonePoints, killTarget, potentialGivers, allDbQuests);
+        public static GameNPC FindDungeonQuestGiver(int maxDistance, int minLevel, int maxLevel, List<DbZonePoint> allZonePoints, GameNPC killTarget, List<DBRewardQuest> allDbQuests) => QuestGenBase.FindDungeonQuestGiver(maxDistance, minLevel, maxLevel, allZonePoints, killTarget, allDbQuests);
+        public static List<DbItemTemplate> GetQuestRewards(GameNPC killTarget, List<GameNPC> potentialStepEnemies, List<DbItemTemplate> alchemyIngredients) => QuestGenBase.GetQuestRewards(killTarget, potentialStepEnemies, alchemyIngredients);
         public static void InitializeGlobalUsedMobs() => QuestGenBase.InitializeGlobalUsedMobs();
         public static void ClearGlobalUsedMobs() => QuestGenBase.ClearGlobalUsedMobs();
         public static int GetGlobalUsedMobCount() => QuestGenBase.GetGlobalUsedMobCount();

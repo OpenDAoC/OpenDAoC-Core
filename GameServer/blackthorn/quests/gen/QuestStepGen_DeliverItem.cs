@@ -23,7 +23,7 @@ namespace Blackthorn.GS
             // We'll find the target NPC based on the source mob location
         }
 
-        public override DBRewardQuestStep Generate(List<QuestStepGen> currentSteps, List<DbMob> potentialStepEnemies, DbMob questGiver, bool ignoreGlobalCheck = false)
+        public override DBRewardQuestStep Generate(List<QuestStepGen> currentSteps, List<GameNPC> potentialStepEnemies, GameNPC questGiver, bool ignoreGlobalCheck = false)
         {
             this.ActionType = EPlayerAction.GiveItemToNPC;
             Debug($"DeliverItem step for item {ItemToDeliver?.Name}");
@@ -42,7 +42,7 @@ namespace Blackthorn.GS
                 return null;
             }
 
-            DbMob sourceMob = collectStep.SourceMob;
+            GameNPC sourceMob = collectStep.SourceMob;
 
             // Find a friendly NPC to give the item to
             TargetNPC = null;// FindTargetNPC(sourceMob, regionPotentialGiversNPCs);
