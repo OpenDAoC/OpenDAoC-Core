@@ -9,7 +9,7 @@ namespace DOL.GS.RealmAbilities
     {
         public AtlasOF_ShadowRun(DbAbility dba, int level) : base(dba, level) { }
         
-        int m_duration = 30000; // 30s
+        int m_duration = 3000; // 3s
 
         public override int MaxLevel { get { return 1; } }
         public override int CostForUpgrade(int level) { return 10; }
@@ -38,14 +38,14 @@ namespace DOL.GS.RealmAbilities
             tmpSpell.Radius = 0;
             tmpSpell.Type = eSpellType.OffensiveProc.ToString();
             tmpSpell.Value = 0;
-            tmpSpell.Duration = 30;
+            tmpSpell.Duration = 3;
             tmpSpell.Pulse = 0;
             tmpSpell.PulsePower = 0;
             tmpSpell.Power = 0;
             tmpSpell.CastTime = 0;
             tmpSpell.EffectGroup = 0; // stacks with other damage adds
             tmpSpell.Range = 0;
-            tmpSpell.Description = "Move at double your normal stealthed movement rate.";
+            tmpSpell.Description = "Allows the next positional style to ignore requirements, and provides immunity to one crowd control effect.";
             SpellLine spellLine = GlobalSpellsLines.RealmSpellsSpellLine;
             return ScriptMgr.CreateSpellHandler(owner, new Spell(tmpSpell, 0) , spellLine) as SpellHandler;
         }
@@ -55,7 +55,9 @@ namespace DOL.GS.RealmAbilities
             get
             {
                 var delveInfoList = new List<string>();
-                delveInfoList.Add("Move at double your normal stealthed movement rate.");
+                delveInfoList.Add("Your next positional style ignores positioning requirements.");
+                delveInfoList.Add("Immunity to one crowd control effect.");
+                delveInfoList.Add("Duration: 3 seconds");
                 delveInfoList.Add("Casting time: instant");
 
                 return delveInfoList;
@@ -64,7 +66,9 @@ namespace DOL.GS.RealmAbilities
         
         public override void AddEffectsInfo(IList<string> list)
         {
-            list.Add("Move at double your normal stealthed movement rate.");
+            list.Add("Your next positional style ignores positioning requirements.");
+            list.Add("Immunity to one crowd control effect.");
+            list.Add("Duration: 3 seconds");
             list.Add("Casting time: instant");
         }
     }

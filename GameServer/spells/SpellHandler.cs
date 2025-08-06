@@ -2448,6 +2448,10 @@ namespace DOL.GS.Spells
 		{
 			if (Caster != null && (Caster is GamePlayer cp && cp.IsSimulatedPlayer)) return 15;
 
+			// Realm abilities have 0% resist chance
+			if (m_spellLine?.KeyName == GlobalSpellsLines.Realm_Spells)
+				return 0;
+
 			if (HasPositiveEffect)
 				return 0;
 

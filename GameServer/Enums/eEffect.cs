@@ -166,8 +166,10 @@ namespace DOL.GS
         BGBolster,
         DownLevel,
         SeveringTheTether,
+        SputinsLegacy,
         SputinsLegacyRezz,
         DashingDefense,
+        BlissfulIgnorance,
 
 
         HeatColdMatterDebuff,

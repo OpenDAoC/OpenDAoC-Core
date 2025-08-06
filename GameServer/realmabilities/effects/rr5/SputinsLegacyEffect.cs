@@ -35,27 +35,10 @@ namespace DOL.GS.Effects
 
 		public SputinsLegacyEffect(in ECSGameEffectInitParams initParams) : base(initParams)
 		{
+			EffectType = eEffect.SputinsLegacy;
 			Start();
-
 		}
-		public override void OnStartEffect()
-		{
-			base.OnStartEffect();
-			GameEventMgr.AddHandler(OwnerPlayer, GameLivingEvent.Dying, new DOLEventHandler(OnDeath));
-		}
-
-		private void OnDeath(DOLEvent e, object sender, EventArgs args)
-		{
-			OnStopEffect();
-			new SputinsLegacyRezzEffect(new ECSGameEffectInitParams(OwnerPlayer, 600000, 1, null));
-		}
-
-		public override void OnStopEffect()
-		{
-			base.OnStopEffect();
-			GameEventMgr.RemoveHandler(OwnerPlayer, GameLivingEvent.Dying, new DOLEventHandler(OnDeath));
-		}
-
+        
 		public override ushort Icon => 3069;
 		public override string Name => "Sputins Legacy";
 		public override bool HasPositiveEffect => true;
@@ -78,7 +61,7 @@ namespace DOL.GS.Effects
 		}
 		public override void OnStartEffect()
 		{
-			OwnerPlayer.Out.SendMessage("You are under the effects of Sputin's Legacy! You may use /resurrect or /res to revive yourself after you have been dead for at least 10 seconds!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			OwnerPlayer.Out.SendMessage("You are under the effects of Sputin's Legacy! You may use /release to revive yourself after you have been dead for at least 10 seconds!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			base.OnStartEffect();
 		}
 		public override void OnStopEffect()
@@ -93,7 +76,7 @@ namespace DOL.GS.Effects
 		public override List<string> DelveInfo()
 		{
 			var list = new List<string>();
-			list.Add($"The Healer can self rezz within {Duration / 60000} minutes using /resurrect");
+			list.Add($"The Healer can self rezz within {Duration / 60000} minutes using /release");
 			return list;
 		}
 
@@ -110,12 +93,16 @@ namespace DOL.GS.Effects
 				OwnerPlayer.Out.SendMessage("You must be Dead for at least 10 seconds before reviving yourself", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return;
 			}
+
+			// Set health, mana, and endurance to 10%
 			OwnerPlayer.Health = OwnerPlayer.MaxHealth / 10;
 			OwnerPlayer.Mana = OwnerPlayer.MaxMana / 10;
 			OwnerPlayer.Endurance = OwnerPlayer.MaxEndurance / 10;
+
+			// Follow proper resurrection sequence
 			OwnerPlayer.StopReleaseTimer();
 			OwnerPlayer.Out.SendPlayerRevive(OwnerPlayer);
-			OwnerPlayer.Out.SendStatusUpdate();
+			OwnerPlayer.UpdatePlayerStatus();
 			OwnerPlayer.Out.SendMessage($"You have been resurrected by Sputin's Legacy!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			OwnerPlayer.Notify(GamePlayerEvent.Revive, OwnerPlayer);
 			Stop();

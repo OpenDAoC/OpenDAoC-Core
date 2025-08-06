@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using DOL.Language;
+using DOL.GS.Effects;
+using DOL.GS.PacketHandler;
 
 namespace DOL.GS.Spells
 {
@@ -26,6 +28,30 @@ namespace DOL.GS.Spells
         public override int CalculateEnduranceCost()
         {
             return 0;
+        }
+
+        public override bool CheckBeginCast(GameLiving selectedTarget)
+        {
+            // Check for Blissful Ignorance ECS effect first
+            var blissfulIgnorance = EffectListService.GetEffectOnTarget(m_caster, eEffect.BlissfulIgnorance) as BlissfulIgnoranceECSGameEffect;
+            if (blissfulIgnorance != null)
+            {
+                // Try to use this spell type for free
+                if (blissfulIgnorance.TryUseSpellType(m_spell.SpellType))
+                {
+                    // Spell can be cast for free, skip normal health check
+                    return base.CheckBeginCast(selectedTarget);
+                }
+            }
+
+            // Normal health cost check
+            if (m_caster.Health < PowerCost(m_caster))
+            {
+                MessageToCaster(LanguageMgr.GetTranslation((m_caster as GamePlayer)?.Client, "SavageEnduranceHeal.CheckBeginCast.InsufficientHealth"), eChatType.CT_SpellResisted);
+                return false;
+            }
+
+            return base.CheckBeginCast(selectedTarget);
         }
 
         public override IList<string> DelveInfo
