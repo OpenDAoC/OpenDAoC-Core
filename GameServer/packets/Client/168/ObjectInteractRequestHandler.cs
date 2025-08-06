@@ -15,13 +15,19 @@ namespace DOL.GS.PacketHandler.Client.v168
 
             if (region == null)
                 return;
+            using (var measure = BTUtils.MeasurePerformance($"ObjectInteractRequest", 30))
+            {
+                measure.Start($"GetObject");
+                GameObject targeObject = region.GetObject(targetOid);
+                measure.End($"GetObject");
 
-            GameObject targeObject = region.GetObject(targetOid);
-
-            if (targeObject == null || !player.IsWithinRadius(targeObject, WorldMgr.OBJ_UPDATE_DISTANCE))
-                player.Out.SendObjectDelete(targetOid);
-            else
-                targeObject.Interact(player);
+                measure.Start($"Interact");
+                if (targeObject == null || !player.IsWithinRadius(targeObject, WorldMgr.OBJ_UPDATE_DISTANCE))
+                    player.Out.SendObjectDelete(targetOid);
+                else
+                    targeObject.Interact(player);
+                measure.End($"Interact");
+            }
 
             return;
         }

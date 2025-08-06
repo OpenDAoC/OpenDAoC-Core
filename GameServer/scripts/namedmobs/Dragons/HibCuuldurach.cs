@@ -244,8 +244,8 @@ namespace DOL.GS
 			return true;
 		}
 
-		public override void EnemyKilled(GameLiving enemy)
-		{
+		public override void EnemyKilled(GameLiving enemy, PerformanceMeasurer measure = null)
+        {
 			if (enemy is GamePlayer player)
 			{
 				foreach (GamePlayer otherPlayer in ClientService.GetPlayersOfZone(CurrentZone))

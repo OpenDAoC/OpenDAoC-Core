@@ -2805,74 +2805,80 @@ namespace DOL.GS
 		/// <param name="player">GamePlayer that interacts with this object</param>
 		/// <returns>false if interaction is prevented</returns>
 		public override bool Interact(GamePlayer player)
-		{
-			if (!base.Interact(player))
-				return false;
-
-			if (player is BTPlayer pp)
+        {
+			using (var measure = BTUtils.MeasurePerformance($"GameNPC_Interact", 30))
 			{
-				var args = new InteractWithEventArgs(this, player);
+				if (!base.Interact(player))
+					return false;
 
-
-                pp.OnDoAction(EPlayerAction.InteractWithNPC, args);
-                this.OnDoAction(EPlayerAction.InteractWithNPC, args);
-                if (pp.FindNPC == this.Name)
+				if (player is BTPlayer pp)
 				{
-					pp.FindNPC = "";
-					foreach (GameNPC npc in GetNPCsInRadius(WorldMgr.VISIBILITY_DISTANCE))
-                    {
-                        player.Out.SendNPCsQuestEffect(npc, npc.GetQuestIndicator(player));
-                    }
-                }
-			}
-			if (!GameServer.ServerRules.IsSameRealm(this, player, true) && Faction != null && Faction.GetStandingToFaction(player) >= Faction.Standing.HOSTILE)
-			{
-				player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameNPC.Interact.DirtyLook",
-					GetName(0, true, player.Client.Account.Language, this)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+					var args = new InteractWithEventArgs(this, player);
 
-				Notify(GameObjectEvent.InteractFailed, this, new InteractEventArgs(player));
-				return false;
-			}
-
-			if (MAX_PASSENGERS > 1)
-			{
-				string name;
-
-				if (this is GameTaxiBoat)
-					name = "boat";
-				else if (this is GameSiegeRam)
-					name = "ram";
-				else
-					name = string.Empty;
-
-				if (this is GameSiegeRam && player.Realm != Realm)
+					measure.Start("player.OnDoAction");
+                    pp.OnDoAction(EPlayerAction.InteractWithNPC, args);
+                    measure.End("player.OnDoAction");
+                    measure.Start("this.OnDoAction");
+                    this.OnDoAction(EPlayerAction.InteractWithNPC, args);
+                    measure.End("this.OnDoAction");
+                    if (pp.FindNPC == this.Name)
+					{
+						pp.FindNPC = "";
+						foreach (GameNPC npc in GetNPCsInRadius(WorldMgr.VISIBILITY_DISTANCE))
+						{
+							player.Out.SendNPCsQuestEffect(npc, npc.GetQuestIndicator(player));
+						}
+					}
+				}
+				if (!GameServer.ServerRules.IsSameRealm(this, player, true) && Faction != null && Faction.GetStandingToFaction(player) >= Faction.Standing.HOSTILE)
 				{
-					player.Out.SendMessage($"This siege equipment is owned by an enemy realm!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+					player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameNPC.Interact.DirtyLook",
+						GetName(0, true, player.Client.Account.Language, this)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+					Notify(GameObjectEvent.InteractFailed, this, new InteractEventArgs(player));
 					return false;
 				}
 
-				if (RiderSlot(player) != -1)
+				if (MAX_PASSENGERS > 1)
 				{
-					player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameNPC.Interact.AlreadyRiding", name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-					return false;
+					string name;
+
+					if (this is GameTaxiBoat)
+						name = "boat";
+					else if (this is GameSiegeRam)
+						name = "ram";
+					else
+						name = string.Empty;
+
+					if (this is GameSiegeRam && player.Realm != Realm)
+					{
+						player.Out.SendMessage($"This siege equipment is owned by an enemy realm!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+						return false;
+					}
+
+					if (RiderSlot(player) != -1)
+					{
+						player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameNPC.Interact.AlreadyRiding", name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+						return false;
+					}
+
+					if (GetFreeArrayLocation() == -1)
+					{
+						player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameNPC.Interact.IsFull", name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+						return false;
+					}
+
+					if (player.IsRiding)
+						player.DismountSteed(true);
+
+					if (player.IsOnHorse)
+						player.IsOnHorse = false;
+
+					player.MountSteed(this, true);
 				}
 
-				if (GetFreeArrayLocation() == -1)
-				{
-					player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameNPC.Interact.IsFull", name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-					return false;
-				}
-
-				if (player.IsRiding)
-					player.DismountSteed(true);
-
-				if (player.IsOnHorse)
-					player.IsOnHorse = false;
-
-				player.MountSteed(this, true);
+				FireAmbientSentence(eAmbientTrigger.interact, player);
 			}
-
-			FireAmbientSentence(eAmbientTrigger.interact, player);
 			return true;
 		}
 
