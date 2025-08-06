@@ -3034,7 +3034,7 @@ namespace DOL.GS.ServerRules
                 return;
 
             // 3% chance to generate ROG loot
-            if (!Util.Chance(100))
+            if (!Util.Chance(3))
                 return;
 
             // Generate enemy frontier ROG item
