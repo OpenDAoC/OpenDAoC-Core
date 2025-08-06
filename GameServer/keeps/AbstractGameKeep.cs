@@ -421,6 +421,15 @@ namespace DOL.GS.Keeps
 			}
 		}
 
+		/// <summary>
+		/// The time when this keep was last captured
+		/// </summary>
+		public DateTime CapturedTime
+		{
+			get { return DBKeep.CapturedTime; }
+			set { DBKeep.CapturedTime = value; }
+		}
+
 		#endregion
 
 		#endregion
@@ -1056,6 +1065,12 @@ namespace DOL.GS.Keeps
 			StartCombatTick = 0;
 
 			Realm = realm;
+			
+			// Set capture time when realm changes
+			if (realm != eRealm.None)
+			{
+				CapturedTime = DateTime.UtcNow;
+			}
 
 			PlayerMgr.BroadcastCapture(this);
 

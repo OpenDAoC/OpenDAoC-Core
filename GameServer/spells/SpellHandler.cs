@@ -823,9 +823,9 @@ namespace DOL.GS.Spells
 			}
 		}
 
-		private void CheckPlayerLosDuringCastCallback(GamePlayer player, eLosCheckResponse response, ushort sourceOID, ushort targetOID)
+		private void CheckPlayerLosDuringCastCallback(GamePlayer player, LosCheckResponse response, ushort sourceOID, ushort targetOID)
 		{
-			HasLos = response is eLosCheckResponse.TRUE;
+			HasLos = response is LosCheckResponse.True;
 
 			if (!HasLos && Properties.CHECK_LOS_DURING_CAST_INTERRUPT)
 			{
@@ -836,9 +836,9 @@ namespace DOL.GS.Spells
 			}
 		}
 
-		private void CheckPetLosDuringCastCallback(GameLiving living, eLosCheckResponse response, ushort sourceOID, ushort targetOID)
+		private void CheckPetLosDuringCastCallback(GameLiving living, LosCheckResponse response, ushort sourceOID, ushort targetOID)
 		{
-			HasLos = response is eLosCheckResponse.TRUE;
+			HasLos = response is LosCheckResponse.True;
 
 			if (!HasLos && Properties.CHECK_LOS_DURING_CAST_INTERRUPT)
 				InterruptCasting();
@@ -2447,6 +2447,10 @@ namespace DOL.GS.Spells
 		public virtual double CalculateSpellResistChance(GameLiving target)
 		{
 			if (Caster != null && (Caster is GamePlayer cp && cp.IsSimulatedPlayer)) return 15;
+
+			// Realm abilities have 0% resist chance
+			if (m_spellLine?.KeyName == GlobalSpellsLines.Realm_Spells)
+				return 0;
 
 			if (HasPositiveEffect)
 				return 0;

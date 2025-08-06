@@ -18,6 +18,18 @@ namespace DOL.GS.Spells
                 return;
             }
 
+            // Check for shadowrun CC immunity
+            if (target.effectListComponent.ContainsEffectForEffectType(eEffect.ShadowRun))
+            {
+                var shadowRunEffect = EffectListService.GetEffectOnTarget(target, eEffect.ShadowRun) as AtlasOF_ShadowRunECSEffect;
+                if (shadowRunEffect != null && shadowRunEffect.ProvidesCCImmunity())
+                {
+                    shadowRunEffect.ConsumeCCImmunity();
+                    MessageToCaster("The shadows surrounding your target absorb the effect!", eChatType.CT_SpellResisted);
+                    return;
+                }
+            }
+
             if (target.EffectList.GetOfType<ChargeEffect>() != null || target.TempProperties.GetProperty<bool>("Charging"))
             {
                 MessageToCaster("Your target is moving too fast for this spell to have any effect!", eChatType.CT_SpellResisted);

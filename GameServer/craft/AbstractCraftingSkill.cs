@@ -1132,6 +1132,11 @@ namespace DOL.GS
                 return eEnhancementError.AlreadyEnhanced;
             }
 
+            if (item.Description.Contains($"Cannot Be Upgraded"))
+            {
+                return eEnhancementError.CanNotBeEnhanced;
+            }
+
             // Determine if this is a primary or secondary enhancement skill
             bool isPrimarySkill = IsPrimaryEnhancementSkill(eSkill);
             bool isSecondarySkill = IsSecondaryEnhancementSkill(eSkill);

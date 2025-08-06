@@ -37,8 +37,8 @@ namespace DOL.GS.PropertyCalc
                     hpBase = (int) (hpBase * (100 + levelBonus) * 0.01);
                 }
 
-                int flatAbilityBonus = living.AbilityBonus[property]; // New Toughness.
-                int multiplicativeAbilityBonus = living.AbilityBonus[eProperty.Of_Toughness]; // Old Toughness.
+                int flatAbilityBonus = living.AbilityBonus[property]; // NF Toughness.
+                int multiplicativeAbilityBonus = living.AbilityBonus[eProperty.Of_Toughness]; // OF Toughness.
 
                 double result = hpBase;
                 result *= 1 + multiplicativeAbilityBonus * 0.01;

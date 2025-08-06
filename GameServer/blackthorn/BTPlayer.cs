@@ -2,7 +2,8 @@ using Blackthorn.GS;
 using DOL.Database;
 using DOL.Events;
 using DOL.GS.API;
-using DOL.GS.Commands; 
+using DOL.GS.Commands;
+using DOL.GS.Effects; 
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using DOL.GS.PropertyCalc;
@@ -764,6 +765,18 @@ namespace DOL.GS
         {
             base.Die(killer);
 
+            // Check for Sputin's Legacy effect and trigger resurrection buff
+            if (effectListComponent != null)
+            {
+                var sputinsEffect = effectListComponent.GetEffects(eEffect.SputinsLegacy).FirstOrDefault();
+                if (sputinsEffect != null)
+                {
+                    // Remove the 30-second buff and create the 10-minute resurrection effect
+                    sputinsEffect.Stop();
+                    new SputinsLegacyRezzEffect(new ECSGameEffectInitParams(this, 600000, 1, null));
+                }
+            }
+
             bool killedByPlayer = killer is GamePlayer || killer is GameSummonedPet;
             if (killedByPlayer || true)
             {
@@ -1234,7 +1247,10 @@ namespace DOL.GS
         public override void SaveIntoDatabase()
         {
             base.SaveIntoDatabase();
-            GameServer.Database.SaveObject(this.Settings);
+            if (this.Settings != null)
+            {
+                GameServer.Database.SaveObject(this.Settings);
+            }
 
             // Make sure spec stays in sync with current spec
             DBSpec currentSpec = this.Specs.Where(s => s.Active).FirstOrDefault();
@@ -1386,6 +1402,8 @@ namespace DOL.GS
                 settings.EnhanceExpThisLevel = 0;
                 settings.CraftExpThisLevel = 0;
                 settings.ExplorationExpThisLevel = 0;
+                settings.ExplorationItemExpThisLevel = 0;
+                settings.Dirty = true;
             } else
             {
                 Console.WriteLine($"This shouldn't be hpapening");

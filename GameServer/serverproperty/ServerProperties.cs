@@ -271,12 +271,6 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("system", "use_npcguildscripts", "Use the NPC Guild Scripts", true)]
 		public static bool USE_NPCGUILDSCRIPTS;
 
-		/// <summary>
-		/// Save packets for debugging purpose.
-		/// </summary>
-		[ServerProperty("system", "save_packets", "Save packets and print the last sent/received ones when a client crashes. For debugging purpose.", false)]
-		public static bool SAVE_PACKETS;
-
 		[ServerProperty("system", "game_loop_tick_rate", "Minimum amount of milliseconds that must pass since the current tick started before starting the next one. Higher values reduce CPU usage but make the game less responsive.", 30)]
 		public static int GAME_LOOP_TICK_RATE;
 
@@ -755,6 +749,18 @@ namespace DOL.GS.ServerProperties
 		/// </summary>
 		[ServerProperty("rates", "rvr_zones_xp_rate", "The RvR zones Experience Points Rate Modifier", 1.0)]
 		public static double RvR_XP_RATE;
+
+		/// <summary>
+		/// Maximum XP allowed from exploration items per level as a fraction of full level XP (0.001-1.0, where 1.0 = full level, 0.5 = half level)
+		/// </summary>
+		[ServerProperty("rates", "exploration_item_max_xp_per_level", "Maximum XP allowed from exploration items per level as a fraction of full level XP (0.001-1.0, where 1.0 = full level, 0.5 = half level)", 0.5)]
+		public static double EXPLORATION_ITEM_MAX_XP_PER_LEVEL;
+
+		/// <summary>
+		/// XP granted per exploration item as a fraction of full level XP (0.001-1.0, where 1.0 = full level, 0.01 = 1% of level)
+		/// </summary>
+		[ServerProperty("rates", "exploration_item_xp_value", "XP granted per exploration item as a fraction of full level XP (0.001-1.0, where 1.0 = full level, 0.01 = 1% of level)", 0.02)]
+		public static double EXPLORATION_ITEM_XP_VALUE;
 
 		/// <summary>
 		/// The Realm Points Rate
@@ -2206,7 +2212,7 @@ namespace DOL.GS.ServerProperties
 		/// <summary>
 		/// Sets the Cap for Player Turrets
 		/// </summary>
-		[ServerProperty("classes", "turret_player_cap_count", "Sets the cap of turrets for a Player", 5)]
+		[ServerProperty("classes", "turret_player_cap_count", "Sets the cap of turrets for a Player", 12)]
 		public static int TURRET_PLAYER_CAP_COUNT;
 
 		/// <summary>

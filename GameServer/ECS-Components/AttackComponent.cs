@@ -1744,8 +1744,6 @@ namespace DOL.GS
                     ad.Target = intercept.Source;
                     return eAttackResult.HitUnstyled;
                 }
-
-                intercept = null;
             }
 
             ad.DefensePenetration = ad.Attacker.attackComponent.CalculateDefensePenetration(ad.Weapon, ad.Target.LevelToUse);
@@ -2340,6 +2338,12 @@ namespace DOL.GS
                     }
                 }
             }
+
+            // Majestic will lowers miss chance by 1% per rank
+            // [BT] Use RA directly instead of effect (passive).
+            AtlasOF_MajesticWill majesticWill = ad.Attacker.GetAbility<AtlasOF_MajesticWill>();
+            if (majesticWill != null)
+                missChance -= majesticWill.GetAmountForLevel(majesticWill.Level);
 
             return missChance;
 

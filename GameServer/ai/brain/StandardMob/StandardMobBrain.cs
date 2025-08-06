@@ -467,10 +467,10 @@ namespace DOL.AI.Brain
                 Interlocked.Increment(ref _pendingLosCheckCount);
         }
 
-        protected void LosCheckForAggroCallback(GamePlayer player, eLosCheckResponse response, ushort sourceOID, ushort targetOID)
+        protected void LosCheckForAggroCallback(GamePlayer player, LosCheckResponse response, ushort sourceOID, ushort targetOID)
         {
             // This method should not be allowed to be executed at the same time as `CheckPlayerAggro` or `CheckNPCAggro`.
-            if (response is eLosCheckResponse.TRUE)
+            if (response is LosCheckResponse.True)
             {
                 if (!HasAggro || CanAddToAggroListFromMultipleLosChecks)
                 {
@@ -634,12 +634,11 @@ namespace DOL.AI.Brain
             {
                 damage = controlledBrain.ModifyDamageWithTaunt(damage);
 
-                // Aggro is split between the owner (15%) and their pet (85%).
-                int aggroForOwner = (int) (damage * 0.15);
+                // A pet generates 100% of the aggro from its damage; the owner receives 30% additional aggro as a tag, without reducing the pet's contribution.
+                int aggroForOwner = (int) (damage * 0.3);
 
                 // We must ensure that the same amount of aggro isn't added for both, otherwise an out-of-combat mob could attack the owner when their pet engages it.
                 // The owner must also always generate at least 1 aggro.
-                // This works as long as the split isn't 50 / 50.
                 if (aggroForOwner == 0)
                 {
                     AddToAggroList(controlledBrain.Owner, 1);
@@ -648,7 +647,7 @@ namespace DOL.AI.Brain
                 else
                 {
                     AddToAggroList(controlledBrain.Owner, aggroForOwner);
-                    AddToAggroList(NpcAttacker, damage - aggroForOwner);
+                    AddToAggroList(NpcAttacker, damage);
                 }
             }
             else

@@ -43,7 +43,7 @@ namespace DOL.GS.RealmAbilities
             m_dbspell.PulsePower = 0;
             m_dbspell.Power = 0;
             m_dbspell.CastTime = 0;
-            m_dbspell.EffectGroup = 100;
+            m_dbspell.EffectGroup = 0;
             m_dbspell.Range = 0;
             m_spell = new Spell(m_dbspell, 0); // make spell level 0 so it bypasses the spec level adjustment code
             m_spellline = GlobalSpellsLines.RealmSpellsSpellLine;

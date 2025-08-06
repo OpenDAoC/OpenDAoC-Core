@@ -93,7 +93,7 @@ namespace DOL.GS.Trainer
 			switch (text) {
 				case "Ranger":
 					if(player.Race == (int) eRace.Celt || player.Race == (int) eRace.Elf || player.Race == (int) eRace.Lurikeen || player.Race == (int) eRace.Shar){
-						player.Out.SendMessage(this.Name + " says, \"Rangers are masters of archery and wilderness survival. They blend the keen eyes of a scout with the cunning of a predator, stalking enemies from the shadows with deadly precision. Blades, Piercing weapons and bows are their tools, nature itself is their ally.\"", eChatType.CT_System, eChatLoc.CL_PopupWindow);
+						player.Out.SendMessage(this.Name + " says, \"Rangers are masters of archery and wilderness survival. They blend the keen eyes of a scout with the cunning of a predator, stalking enemies from the shadows with deadly precision. Blades, Piercing weapons and bows are their tools, nature itself is their ally.\n\nEyes sharp as hawks, footsteps lighter than whispers, the Ranger is both scout and predator. In the hidden courts of the Chamber of Stealth, far north in Tir na Nog, the forest breathes through your bowstring. You must learn to strike from afar, unseen, yet always certain. The wild is your ally, and your weapon.\"", eChatType.CT_System, eChatLoc.CL_PopupWindow);
 					}
 					else{
 						player.Out.SendMessage(this.Name + " says, \"The path of an Ranger is not available to your race. Please choose another.\"", eChatType.CT_System, eChatLoc.CL_PopupWindow);
@@ -101,7 +101,7 @@ namespace DOL.GS.Trainer
 					return true;
 				case "Nightshade":
 					if(player.Race == (int) eRace.Elf || player.Race == (int) eRace.Lurikeen){
-						player.Out.SendMessage(this.Name + " says, \"Nightshades are silent assassins, striking from the dark with poisoned blades and illusions. Skilled in stealth, critical strikes, and the magic of confusion, they are feared not for their numbers, but for their ability to make enemies disappear without a sound.\"", eChatType.CT_System, eChatLoc.CL_PopupWindow);
+						player.Out.SendMessage(this.Name + " says, \"Nightshades are silent assassins, striking from the dark with poisoned blades and illusions. Skilled in stealth, critical strikes, and the magic of confusion, they are feared not for their numbers, but for their ability to make enemies disappear without a sound.\n\nTrust no shadow, for it may already be a Nightshade. In the veiled halls of the Chamber of Stealth, cloaked deep within northern Tir na Nog, you’ll learn to kill without warning and vanish without trace. Your path is silence, your oath is secrecy. Mercy has no place here.\"", eChatType.CT_System, eChatLoc.CL_PopupWindow);
 					}
 					else{
 						player.Out.SendMessage(this.Name + " says, \"The path of a Nightshade is not available to your race. Please choose another.\"", eChatType.CT_System, eChatLoc.CL_PopupWindow);
