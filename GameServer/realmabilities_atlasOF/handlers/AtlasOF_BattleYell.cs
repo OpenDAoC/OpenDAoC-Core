@@ -60,7 +60,7 @@ namespace DOL.GS.RealmAbilities
                 }
 
                 // Apply enhanced aggro to other player pets
-                if (npc.Brain is ControlledMobBrain petBrain)
+                if (npc.Brain is ControlledMobBrain petBrain && petBrain is not NecromancerPetBrain)
                 {
                     foreach (GamePlayer player in caster.GetPlayersInRadius(4000))
                     {
