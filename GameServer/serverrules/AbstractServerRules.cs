@@ -23,6 +23,9 @@ namespace DOL.GS.ServerRules
 {
     public abstract class AbstractServerRules : IServerRules
         {
+            List<int> AlbionIDs = new List<int> { 1, 239 }; // Albion frontier zone IDs
+            List<int> MidgardIDs = new List<int> { 100, 240 }; // Midgard frontier zone IDs  
+            List<int> HiberniaIDs = new List<int> { 200, 241 }; // Hibernia frontier zone IDs
         /// <summary>
         /// Defines a logger for this class.
         /// </summary>
@@ -3034,8 +3037,21 @@ namespace DOL.GS.ServerRules
             if (!killerPlayer.CurrentRegion.IsFrontier)
                 return;
 
-            // Check if player is in an enemy frontier zone (zone realm != player realm)
-            if (killerPlayer.CurrentZone.Realm == killerPlayer.Realm)
+            bool isInEnemyFrontier = false;
+            switch (killerPlayer.Realm)
+            {
+                case eRealm.Albion:
+                    isInEnemyFrontier = MidgardIDs.Contains(killerPlayer.CurrentRegionID) || HiberniaIDs.Contains(killerPlayer.CurrentRegionID);
+                    break;
+                case eRealm.Midgard:
+                    isInEnemyFrontier = AlbionIDs.Contains(killerPlayer.CurrentRegionID) || HiberniaIDs.Contains(killerPlayer.CurrentRegionID);
+                    break;
+                case eRealm.Hibernia:
+                    isInEnemyFrontier = AlbionIDs.Contains(killerPlayer.CurrentRegionID) || MidgardIDs.Contains(killerPlayer.CurrentRegionID);
+                    break;
+            }
+
+            if (!isInEnemyFrontier)
                 return;
 
             // 3% chance to generate ROG loot

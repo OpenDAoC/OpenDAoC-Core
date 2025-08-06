@@ -143,7 +143,7 @@ namespace DOL.GS
                 this.Level = 51;
             }
 
-            this.GenerateProc();
+            //this.GenerateProc();
 
             //item bonus
             int temp = this.Level - 15;
