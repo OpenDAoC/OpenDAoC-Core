@@ -149,7 +149,7 @@ namespace DOL.GS.Quests
         };
         */
         string m_description = "no description";
-        public virtual string Description
+        public virtual string QuestLogDescription
         {
             get
             {

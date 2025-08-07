@@ -16,7 +16,7 @@ namespace DOL.GS.PacketHandler.Client.v168
             eDialogCode messageType = (eDialogCode)(byte)packet.ReadByte();
             byte response = (byte)packet.ReadByte();
             GamePlayer player = client.Player;
-            using (var measure = BTUtils.MeasurePerformance($"DialogResponseHandler_{messageType.ToString()}"))
+            using (var measure = BTUtils.MeasurePerformance($"DialogResponseHandler_{messageType.ToString()}", 30))
             {
                 switch (messageType)
                 {

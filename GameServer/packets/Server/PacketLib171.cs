@@ -307,7 +307,7 @@ namespace DOL.GS.PacketHandler
 				else
 				{
 					string name = quest.Name;
-					string desc = quest.Description;
+					string desc = quest.QuestLogDescription;
 					if (name.Length > byte.MaxValue)
 					{
 						if (log.IsWarnEnabled) log.Warn(quest.GetType().ToString() + ": name is too long for 1.71 clients (" + name.Length + ") '" + name + "'");

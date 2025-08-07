@@ -1056,8 +1056,8 @@ namespace DOL.GS.Quests.Midgard
 		}
 
 		// Define Steps
-		public override string Description
-		{
+		public override string QuestLogDescription
+        {
 			get
 			{
 				switch (Step)
@@ -1069,7 +1069,7 @@ namespace DOL.GS.Quests.Midgard
 					case 3:
 						return "Go to Morlin Caan in Jordheim and give him the Sealed Pouch for your reward!";
 				}
-				return base.Description;
+				return base.QuestLogDescription;
 			}
 		}
 

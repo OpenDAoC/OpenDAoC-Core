@@ -1480,8 +1480,8 @@ namespace DOL.GS.Quests.Hibernia
 		}
 
 		// Define Steps
-		public override string Description
-		{
+		public override string QuestLogDescription
+        {
 			get
 			{
 				switch (Step)
@@ -1491,7 +1491,7 @@ namespace DOL.GS.Quests.Hibernia
 					case 2:
 						return "Return to Ainrebh and give her Green Maw's Key!";
 				}
-				return base.Description;
+				return base.QuestLogDescription;
 			}
 		}
 

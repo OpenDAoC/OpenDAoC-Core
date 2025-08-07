@@ -2190,8 +2190,8 @@ namespace DOL.GS.Quests.Midgard
 		}
 
 		// Define Steps
-		public override string Description
-		{
+		public override string QuestLogDescription
+        {
 			get
 			{
 				switch (Step)
@@ -2205,7 +2205,7 @@ namespace DOL.GS.Quests.Midgard
 					case 4:
 						return "Speak with Elizabeth for your reward!";
 				}
-				return base.Description;
+				return base.QuestLogDescription;
 			}
 		}
 

@@ -27,6 +27,21 @@ namespace Blackthorn.GS
         {
 
         }
+        public override string Story 
+        {
+            get
+            {
+                return $"My story!";
+
+            }
+        }
+        public override string QuestLogDescription
+        {
+            get
+            {
+                return "Quest log";
+            }
+        }
         public override bool CanObjectStartQuest(GameObject obj)
         {
             return obj.Name == "Bob" && obj is GameNPC;
@@ -76,6 +91,10 @@ namespace Blackthorn.GS
         {
             get
             {
+                if (Current >= Target)
+                {
+                    return $"Return to Bob";
+                }
                 return $"Kill {Current}/{Target} wolves";
             }
         }

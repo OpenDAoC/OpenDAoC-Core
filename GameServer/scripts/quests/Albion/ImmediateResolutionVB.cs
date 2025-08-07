@@ -364,7 +364,7 @@ namespace DOL.GS.Quests.Albion
             get { return questTitle; }
         }
 
-        public override string Description
+        public override string QuestLogDescription
         {
             get
             {
@@ -375,7 +375,7 @@ namespace DOL.GS.Quests.Albion
                     case 2:
                         return "Locate the guards who defend a bridge just east of Humberton. Deliver the wax-sealed note to them. Do not tarry!";
                 }
-                return base.Description;
+                return base.QuestLogDescription;
             }
         }
 

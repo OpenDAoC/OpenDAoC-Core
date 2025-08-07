@@ -35,7 +35,7 @@ namespace DOL.GS.PacketHandler
 				else
 				{
 					string name = string.Format("{0} (Level {1})", quest.Name, quest.Level);
-					string desc = string.Format("[Step #{0}]: {1}", quest.Step,	quest.Description);
+					string desc = string.Format("[Step #{0}]: {1}", quest.Step,	quest.QuestLogDescription);
 					if (name.Length > byte.MaxValue)
 					{
 						if (log.IsWarnEnabled) log.Warn(quest.GetType().ToString() + ": name is too long for 1.68+ clients (" + name.Length + ") '" + name + "'");
