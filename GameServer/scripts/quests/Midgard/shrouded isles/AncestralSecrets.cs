@@ -948,8 +948,8 @@ namespace DOL.GS.Quests.Hibernia
 		}
 
 		// Define Steps
-		public override string Description
-		{
+		public override string QuestLogDescription
+        {
 			get
 			{
 				switch (Step)
@@ -968,7 +968,7 @@ namespace DOL.GS.Quests.Hibernia
 					case 6:
 						return "Return to Ota Yrling in Aegirhamn.";
 				}
-				return base.Description;
+				return base.QuestLogDescription;
 			}
 		}
 		public override void AbortQuest()

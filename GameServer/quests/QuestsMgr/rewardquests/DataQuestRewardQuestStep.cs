@@ -412,7 +412,7 @@ namespace DOL.GS.Quests
         /// </summary>
         public GoalType Type { get { return m_type; } }
 
-        public int GoalIndex { get { return m_goalIndex; } }
+        public int GoalIndex { get { return m_goalIndex; } set { m_goalIndex = value; } }
 
         /// <summary>
         /// Target object for this goal.
@@ -451,7 +451,7 @@ namespace DOL.GS.Quests
         /// <summary>
         /// Current status of this goal.
         /// </summary>
-        public int Current
+        public virtual int Current
         {
             get
             {

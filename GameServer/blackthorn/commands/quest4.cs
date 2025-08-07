@@ -60,7 +60,7 @@ namespace DOL.GS.Commands
             // Create and configure dynamic quest
             var quest = new DynamicQuest(player, charQuest);
             quest.Name = "Boar Elimination";
-            quest.Description = $"Slay some boars bro";
+            quest.QuestLogDescription = $"Slay some boars bro";
             DQRQuestGoal step1 = new DQRQuestGoal(player, null, quest)
             {
                 Description = $"Slay some bars",

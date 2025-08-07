@@ -905,7 +905,7 @@ namespace DOL.GS.Quests
         /// <summary>
         /// Get the quest 'story' formatted with personalized messaging in the packet
         /// </summary>
-        public string Story
+        public virtual string Story
         {
             get { return m_storyText; }
             set { m_storyText = value; }
@@ -1091,7 +1091,7 @@ namespace DOL.GS.Quests
         /// <summary>
         /// Description of this quest to show in quest log
         /// </summary>
-        public override string Description
+        public override string QuestLogDescription
         {
             get {
                 string summary = m_summary;
@@ -1528,7 +1528,6 @@ namespace DOL.GS.Quests
         /// </summary>		
         public virtual bool AdvanceQuestStep(GameObject obj = null)
         {
-            //olddd
             try
             {
                 bool advance = false;
@@ -1553,7 +1552,7 @@ namespace DOL.GS.Quests
                             return true;
                         }
                     }
-
+                    Console.WriteLine($"Current: {CurrentGoal.Current}/{CurrentGoal.Target}");
 
                     if (CurrentGoal.Current >= CurrentGoal.Target)
                     {

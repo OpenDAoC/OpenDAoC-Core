@@ -11812,7 +11812,7 @@ namespace DOL.GS
                 var fakeQuest = new DynamicQuest(this as BTPlayer, characterQuestInfo);
                 fakeQuest.Name = "For a better experience";
                 fakeQuest.Category = $"ingameonly";
-                fakeQuest.Description = $"For a better questing experience please use the /btmap command\n Other commands: /bugs, /craft";
+                fakeQuest.QuestLogDescription = $"For a better questing experience please use the /btmap command\n Other commands: /bugs, /craft";
                 DQRQuestGoal step1 = new DQRQuestGoal(this as BTPlayer, null, fakeQuest)
                 {
                     Description = $"",//For a better questing experience please use the /btmap command.\n Other commands: /bugs, /craft",

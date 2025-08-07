@@ -1460,8 +1460,8 @@ namespace DOL.GS.Quests.Hibernia
 		}
 
 		// Define Steps
-		public override string Description
-		{
+		public override string QuestLogDescription
+        {
 			get
 			{
 				switch (Step)
@@ -1471,7 +1471,7 @@ namespace DOL.GS.Quests.Hibernia
 					case 2:
 						return "Return to Brigit and give her the Moonstone!";
 				}
-				return base.Description;
+				return base.QuestLogDescription;
 			}
 		}
 

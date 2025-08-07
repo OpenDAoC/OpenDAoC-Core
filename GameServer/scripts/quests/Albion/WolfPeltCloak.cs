@@ -304,7 +304,7 @@ namespace DOL.GS.Quests.Albion
             get { return questTitle; }
         }
 
-        public override string Description
+        public override string QuestLogDescription
         {
             get
             {
@@ -317,7 +317,7 @@ namespace DOL.GS.Quests.Albion
                     case 3:
                         return "[Step #3] Go to Seamstress Lynnet in Ludlow and bring her the wolf head token.";
                 }
-                return base.Description;
+                return base.QuestLogDescription;
             }
         }
 

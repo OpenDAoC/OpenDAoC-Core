@@ -1953,8 +1953,8 @@ namespace DOL.GS.Quests.Albion
 		}
 
 		// Define Steps
-		public override string Description
-		{
+		public override string QuestLogDescription
+        {
 			get
 			{
 				switch (Step)
@@ -1966,7 +1966,7 @@ namespace DOL.GS.Quests.Albion
 					case 2:
 						return "Give the sealed pouch to Lidmann Halsey at Adribard's Retreat.";
 				}
-				return base.Description;
+				return base.QuestLogDescription;
 			}
 		}
 
