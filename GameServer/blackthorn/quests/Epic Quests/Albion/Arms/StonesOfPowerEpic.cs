@@ -16,6 +16,7 @@ namespace Blackthorn.GS
 {
     [QuestStep(typeof(Step_TalkToClassTrainer), Order = 1)]
     [QuestStep(typeof(Step_TalkToSirAmren), Order = 2)]
+    [QuestStep(typeof(Step_TalkToLadyNimue), Order = 3)]
     public class Quest_StonesOfPower : BlackthornQuest
     {
         //Load from database (on initial server load, player doesnt exist)
@@ -43,12 +44,7 @@ namespace Blackthorn.GS
         {
             get
             {
-                /*switch (Step)
-                {
-                    case 1:
-                        return "Speak with your class trainer.";
-                    case 2:
-                        return "Speak with Sir Amren, who is upstairs on the landing in the Defenders of Albion building in the City of Camelot.";
+                /*
                     case 3:
                         return "Speak with Lady Nimue at the small lake north of Nob's Stable in Camelot Hills.";
                     case 4:
@@ -149,6 +145,58 @@ namespace Blackthorn.GS
                         break;
                     case "sword":
                         npc.SayTo(args.Source as BTPlayer, "That is enough of my rambling. I don't think this has anything to do with magic swords or heroes of old. You had best be on your way now.");
+                        this.Quest.AdvanceQuestStep();
+                        break;
+                }
+            }
+        }
+    }
+
+    public class Step_TalkToLadyNimue : BlackthornQuestStep
+    {
+        public Step_TalkToLadyNimue(BTPlayer player, BlackthornQuest quest) : base(player, quest)
+        {
+            Target = 1;
+        }
+
+        public override string Description
+        {
+            get
+            {
+                return $"Speak with Lady Nimue at the small lake north of Nob's Stable in Camelot Hills.";
+            }
+        }
+
+        public override void OnInteractWithNPC(InteractWithEventArgs args)
+        {
+            if (args.Target.Name == "Lady Nimue" && args.Target is GameNPC npc)
+            {
+                npc.SayTo(args.Source as BTPlayer, $"Greetings {args.Source.Name}, I thank you for answering [my call].");
+            }
+        }
+        public override void OnWhisperWithNPC(WhisperEventArgs args)
+        {
+            if (args.Target is GameNPC npc)
+            {
+                switch (args.Text)
+                {
+                    case "my call":
+                        npc.SayTo(args.Source as BTPlayer, "You should know that magic is everywhere. I have spent a great deal of time learning of all that surrounds us. The people, the beasts, the stars and even the [land] itself hold great power.\"");
+                        break;
+                    case "land":
+                        npc.SayTo(args.Source as BTPlayer, "I have learned much on my own and through the teachings of great minds. I understand that such forces are not to be used recklessly. There are others however, who are more concerned with power at the cost of [understanding].");
+                        break;
+                    case "understanding":
+                        npc.SayTo(args.Source as BTPlayer, "These are the truly dangerous ones. The forces at work in our world can be used for great things but the same magic could also bring [destruction] upon the realm.");
+                        break;
+                    case "destruction":
+                        npc.SayTo(args.Source as BTPlayer, "There are places where the energies of the land are strongest. There are such regions of power throughout the entire realm. Some of these places are clearly marked, like Stonehenge, while others are much more [difficult] to find.");
+                        break;
+                    case "difficult":
+                        npc.SayTo(args.Source as BTPlayer, "One such place is not far from Humberton Castle. I sense that someone is trying to corrupt the energy from that location. Make your way to [Humberton] and learn what you may of this disturbance.");      
+                        break;
+                    case "Humberton":
+                        npc.SayTo(args.Source as BTPlayer, "These strangers will attempt to hide in shadow and darkness but the place they seek will be marked by a stone of some kind. Captain Ryder knows well the woods surrounding the castle. Seek him out and he may aid you on your path.");
                         this.Quest.AdvanceQuestStep();
                         break;
                 }
