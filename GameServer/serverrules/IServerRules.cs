@@ -207,15 +207,15 @@ namespace DOL.GS.ServerRules
 		void OnNpcKilled(GameNPC killedNPC, GameObject killer, PerformanceMeasurer measure = null);
 
 
-        void DropLoot(GameNPC killedNPC, GameObject killer, SortedSet<ItemOwnerTotalDamagePair> itemOwners);
+		void DropLoot(GameNPC killedNPC, GameObject killer, SortedSet<ItemOwnerTotalDamagePair> itemOwners, PerformanceMeasurer performance);
 
-		/// <summary>
-		/// Invoked on Player death and deals out
-		/// experience/realm points if needed
-		/// </summary>
-		/// <param name="killedPlayer">player that died</param>
-		/// <param name="killer">killer</param>
-		void OnPlayerKilled(GamePlayer killedPlayer, GameObject killer);
+        /// <summary>
+        /// Invoked on Player death and deals out
+        /// experience/realm points if needed
+        /// </summary>
+        /// <param name="killedPlayer">player that died</param>
+        /// <param name="killer">killer</param>
+        void OnPlayerKilled(GamePlayer killedPlayer, GameObject killer);
 
 		/// <summary>
 		/// Invoked when a player teleports somewhere

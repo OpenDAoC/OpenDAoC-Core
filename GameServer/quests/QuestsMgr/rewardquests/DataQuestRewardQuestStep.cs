@@ -249,7 +249,7 @@ namespace DOL.GS.Quests
                 {
                     return false;
                 } 
-                if (IsAchieved) return true;
+                if (IsAchieved) return false;
                 if ((Type == DQRQuestGoal.GoalType.Interact || Type == DQRQuestGoal.GoalType.InteractDeliver || Type == DQRQuestGoal.GoalType.InteractWhisper) && TargetObject == target.Name)
                 {
                     return true;

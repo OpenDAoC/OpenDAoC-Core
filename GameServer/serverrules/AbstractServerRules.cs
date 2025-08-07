@@ -1159,8 +1159,10 @@ namespace DOL.GS.ServerRules
                 if (mostDamagingPlayer != null)
                     itemOwners.Add(mostDamagingPlayer);
 
-                DropLoot(killedNpc, killer, itemOwners);
-                
+                measure?.Start("droploot");
+                DropLoot(killedNpc, killer, itemOwners, measure);
+                measure?.End("droploot");
+
                 // Spawn exploration chest if eligible
                 SpawnExplorationChest(killedNpc, killer);
             }
@@ -1732,18 +1734,32 @@ namespace DOL.GS.ServerRules
             }
         }
 
-        public virtual void DropLoot(GameNPC killedNpc, GameObject killer, SortedSet<ItemOwnerTotalDamagePair> itemOwners)
+        public virtual void DropLoot(GameNPC killedNpc, GameObject killer, SortedSet<ItemOwnerTotalDamagePair> itemOwners, PerformanceMeasurer performance)
         {
+            performance?.Start($"DropLoot 1");
             List<GamePlayer> playersInRadius = killedNpc.GetPlayersInRadius(WorldMgr.INFO_DISTANCE);
 
             List<WorldInventoryItem> worldLootDrops = new List<WorldInventoryItem>();
-            foreach (DbItemTemplate itemTemplate in LootMgr.GetLoot(killedNpc, killer))
+
+            performance?.Start($"getloot");
+            var lll = LootMgr.GetLoot(killedNpc, killer);
+            performance?.End($"getloot");
+
+            foreach (DbItemTemplate itemTemplate in LootMgr.GetLoot(killedNpc, killer, performance))
             {
+                performance?.Start($"DropLoot loop");
                 if (GameMoney.IsItemMoney(itemTemplate.Name))
                     CreateMoney(killedNpc, itemTemplate, itemOwners, playersInRadius);
                 else
+                {
+                    performance?.Start($"DropLoot for item {itemTemplate.Id_nb}");
                     worldLootDrops.Add(CreateItem(killedNpc, itemTemplate, itemOwners, playersInRadius));
+                    performance?.End($"DropLoot for item {itemTemplate.Id_nb}");
+                }
+                performance?.End($"DropLoot loop");
             }
+            performance?.End($"DropLoot 1");
+            performance?.Start($"DropLoot 2");
             foreach (var grp in worldLootDrops.GroupBy(a => a.Item.Id_nb))
             {
 
@@ -1754,6 +1770,7 @@ namespace DOL.GS.ServerRules
             // Check for enemy frontier ROG loot generation
             TryGenerateEnemyFrontierROG(killedNpc, killer, itemOwners, playersInRadius);
 
+            performance?.End($"DropLoot 2");
             static void CreateMoney(GameNPC killedNpc, DbItemTemplate itemTemplate, SortedSet<ItemOwnerTotalDamagePair> itemOwners, List<GamePlayer> playersInRadius)
             {
                 GameMoney money = new(itemTemplate.Price, killedNpc)

@@ -12,11 +12,12 @@ namespace DOL.GS
 {
     public class LootListSet
     {
+        /*
         public string LootListID
         {
             get;
             set;
-        }
+        }*/
         public List<LootListSetItem> Items
         {
             get;
@@ -57,7 +58,7 @@ namespace DOL.GS
     {
         static ConcurrentDictionary<string, StaticLootList> StaticLootLists = new();
 
-        static List<LootListSet> LootListSets = new();
+        static Dictionary<string, LootListSet> LootListSets = new();
 
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
@@ -83,10 +84,17 @@ namespace DOL.GS
             Console.WriteLine($"LootGeneratorTemplateSets - loaded");
         }
 
+      
         public static Dictionary<string, DbLootTemplate> GetLootTemplatesForName(string name)
         {
             if (m_lootTemplates == null) return null;
             if (m_lootTemplates.ContainsKey(name.ToLower())) return m_lootTemplates[name.ToLower()];
+            return null;
+        }
+        public static LootListSet GetSetForName(string name)
+        {
+            if (LootListSets == null) return null;
+            if (LootListSets.ContainsKey(name.ToLower())) return LootListSets[name.ToLower()];
             return null;
         }
         public static void ReloadLootTemplates()
@@ -96,6 +104,7 @@ namespace DOL.GS
             LootListSets.Clear();
             PreloadLootTemplates();
         }
+
 
         /// <summary>
         /// Loads the loottemplates
@@ -184,11 +193,11 @@ namespace DOL.GS
 
                             }
                             listItems.Shuffle();
-                            LootListSets.Add(new LootListSet()
+                            LootListSets[kvp.Key.ToLower()] = new LootListSet()
                             {
-                                LootListID = kvp.Key.ToLower(),
-                                Items = listItems 
-                            });
+
+                                Items = listItems
+                            };
                         }
                     }
                 }
@@ -400,9 +409,13 @@ namespace DOL.GS
 
             if (lootList.m_setItems != null && lootList.m_setItems.Count > 0)
             {
+                if (!LootListSets.ContainsKey(lootList.LootListID.ToLower()))
+                {
+                    return loot;
+                }
 
                 List<string> addedItems = new List<string>();
-                LootListSet set = LootListSets.Where(a => a.LootListID.ToLower() == lootList.LootListID.ToLower()).FirstOrDefault();
+                LootListSet set = LootListSets[lootList.LootListID.ToLower()];
 
                 BTPlayer playerKiller = null;
                 if (killer is BTPlayer)
@@ -539,13 +552,9 @@ namespace DOL.GS
                 {
                     List<DbMobXLootTemplate> killedMobXLootTemplates = null;
 
-                    if (true || killedMobXLootTemplates == null)
+                    if (LootListSets.ContainsKey(mob.LootListID.ToLower()))
                     {
-    
-
-
-
-                        LootListSet set = LootListSets.Where(a => a.LootListID == mob.LootListID.ToLower()).FirstOrDefault();
+                        LootListSet set = LootListSets[mob.LootListID.ToLower()];
                         if (set == null)
                         {
                             Console.WriteLine($"No set for {mob.LootListID} we have {LootListSets.Count} sets");

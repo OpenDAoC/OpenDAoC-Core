@@ -1,11 +1,12 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
+using Blackthorn.GS;
 using DOL.Database;
 using DOL.GS;
+using DOL.GS.API;
 using DOL.GS.PacketHandler;
-using Blackthorn.GS;
+using System;
+using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using static DOL.Database.DB;
 
 namespace Blackthorn.GS
@@ -31,7 +32,7 @@ namespace Blackthorn.GS
             try
             {
                 ClearChat(player);
-                AnalyzePlayerEquipment(player);
+                AnalyzePlayerEquipment(player as BTPlayer);
             }
             catch (Exception ex)
             {
@@ -46,7 +47,7 @@ namespace Blackthorn.GS
         {
             return eQuestIndicator.Lesson;
         }
-        private void AnalyzePlayerEquipment(GamePlayer player)
+        private void AnalyzePlayerEquipment(BTPlayer player)
         {
             // Get all equipped items
             var equippedItems = player.Inventory.EquippedItems?.ToList();
@@ -80,6 +81,8 @@ namespace Blackthorn.GS
                 eInventorySlot.TorsoArmor,       // Chest armor
                 eInventorySlot.LegsArmor,        // Leg armor
                 eInventorySlot.HeadArmor,        // Head armor
+                eInventorySlot.HandsArmor,
+                eInventorySlot.FeetArmor,
                 eInventorySlot.LeftHandWeapon,   // Shield/off-hand
             };
 
@@ -96,7 +99,7 @@ namespace Blackthorn.GS
                         {
                             Name = GetSlotName(slot),
                             Level = 0,
-                            Object_Type = GetObjectTypeForSlot(slot),
+                            Object_Type = GetObjectTypeForSlot(slot, player),
                             Item_Type = GetItemTypeForSlot(slot),
                             SlotPosition = (int)slot
                         },
@@ -126,24 +129,30 @@ namespace Blackthorn.GS
                 SayTo(player, $"Greetings {player.Name}! *examines your equipment carefully* Let me assess your gear...");
             }
 
+            IEnumerable<GameNPC> npcList = this.GetNPCsInRadius(60000).OrderBy(a => a.GetDistanceTo(this));
             int suggestionsGiven = 0;
             foreach (var itemScore in itemScores)
             {
                 DbItemTemplate upgrade = null;
                 string itemName = "";
-                
+                 
                 if (itemScore.IsMissingSlot)
                 {
-                    // For missing slots, find any item of the appropriate type
-                    // upgrade = FindUpgradeForMissingSlot(itemScore.Item.Object_Type, itemScore.Item.Item_Type, player);
-                    upgrade = FindUpgradeForItem(itemScore.Item.Object_Type, itemScore.Item.Item_Type, itemScore.Item.Level, player);
-                    itemName = itemScore.Item.Name;
+                    var upgradeInfo = FindUpgradeForItem(itemScore.Item.Object_Type, itemScore.Item.Item_Type, itemScore.Item.Level, player, npcList);
+                    if (upgradeInfo != null)
+                    {
+                        upgrade = upgradeInfo.Item;
+                        itemName = itemScore.Item.Name;
+                        var message = GenerateMissingSlotMessage(itemName, upgradeInfo.Monster, upgradeInfo.Town, player);
+                        SayTo(player, message);
+                        suggestionsGiven++;
+                    }
                 }
                 else
                 {
                     // For existing items that need upgrades
                     if (itemScore.Item.Level >= player.Level) continue;
-                    var upgradeInfo = FindUpgradeForItem(itemScore.Item.Object_Type, itemScore.Item.Item_Type, itemScore.Item.Level, player);
+                    var upgradeInfo = FindUpgradeForItem(itemScore.Item.Object_Type, itemScore.Item.Item_Type, itemScore.Item.Level, player, npcList);
                     if (upgradeInfo != null)
                     {
                         upgrade = upgradeInfo.Item;
@@ -154,6 +163,7 @@ namespace Blackthorn.GS
                     continue; // Skip the missing slot logic below
                 }
 
+                /*
                 // Handle missing slot recommendations
                 if (upgrade != null)
                 {
@@ -164,7 +174,7 @@ namespace Blackthorn.GS
                         SayTo(player, message);
                         suggestionsGiven++;
                     }
-                }
+                }*/ 
             }
 
             if (suggestionsGiven == 0)
@@ -180,48 +190,46 @@ namespace Blackthorn.GS
             public NPCArea_TownInfluence Town { get; set; }
         }
 
-        private UpgradeInfo FindUpgradeForItem(int objectType, int slot, int level, GamePlayer player)
+        private UpgradeInfo FindUpgradeForItem(int objectType, int slot, int level, GamePlayer player, IEnumerable<GameNPC> npcList)
         { 
             try
-            {
-                Stopwatch watch = new Stopwatch();
-                // Get all NPCs in the same region as the player
-                var npcsInRegion = WorldMgr.GetNPCsFromRegion(player.CurrentRegionID);
+            { 
 
-                foreach (var npc in npcsInRegion.OrderBy(a => a.GetDistanceTo(this)))
+
+                Stopwatch watch = Stopwatch.StartNew();
+                // Get all NPCs in the same region as the player  
+                foreach (var npc in npcList)//  npcsInRegion.Take(5).OrderBy(a => a.GetDistanceTo(this)))
                 {
                     if (npc == null || string.IsNullOrEmpty(npc.LootListID)) continue;
                     if (npc.Level > player.Level + 3) continue;
                     if (npc.Level <= player.Level - 3) continue;
                     // Get the loot table for this mob
-                    var lootTemplates = LootGeneratorTemplateSets.GetLootTemplatesForName(npc.LootListID.ToLower());
-                    if (lootTemplates == null) continue;
 
-                    foreach (var lootTemplate in lootTemplates.Values)
+                    var set = LootGeneratorTemplateSets.GetSetForName(npc.LootListID); 
+                    if (set == null) continue;
+
+                    foreach (var item in set.Items)
                     {
-                        var itemTemplate = GameServer.Database.FindObjectByKey<DbItemTemplate>(lootTemplate.ItemTemplateID);
-                        if (itemTemplate == null) continue;
-
+                        var itemTemplate = item.Item;
                         // Check if this is the same type of item and an upgrade
                         if (itemTemplate.Object_Type == (int)objectType &&
                             itemTemplate.Item_Type == (int)slot &&
                             itemTemplate.Level > level)
-                        {
-                            // Find the nearest town to this monster
-                            var nearestTown = DynamicQuestGenService.FindNearestTownInfluenceController(
-                                npc.CurrentRegionID, npc.X, npc.Y, npc.Z);
+                        {  
 
                             if (npc.LocalTownController == null)
                             {
                                 npc.LocalTownController = DynamicQuestGenService.FindNearestTownInfluenceController(
                                 npc.CurrentRegionID, npc.X, npc.Y, npc.Z);
-                            }  
+                            }
 
+                            watch.Stop();
+                            log.Info($"FindUpgradeForItem took {watch.ElapsedMilliseconds}ms");
                             return new UpgradeInfo
                             {
                                 Monster = npc,
                                 Item = itemTemplate,
-                                Town = npc.LocalTownController
+                                Town =  npc.LocalTownController
                             };
                         }
                     }
@@ -392,8 +400,50 @@ namespace Blackthorn.GS
             };
         }
 
-        private int GetObjectTypeForSlot(eInventorySlot slot)
-        {
+        private int GetObjectTypeForSlot(eInventorySlot slot, BTPlayer player)
+        {  
+            switch (slot)
+            {
+                case eInventorySlot.HeadArmor:
+                case eInventorySlot.HandsArmor:
+                case eInventorySlot.TorsoArmor:
+                case eInventorySlot.ArmsArmor:
+                case eInventorySlot.LegsArmor:
+                case eInventorySlot.FeetArmor:
+                    {
+
+                        int bestLevel = -1;
+                        bestLevel = Math.Max(bestLevel, player.GetAbilityLevel(DOL.GS.Abilities.AlbArmor));
+                        bestLevel = Math.Max(bestLevel, player.GetAbilityLevel(DOL.GS.Abilities.HibArmor));
+                        bestLevel = Math.Max(bestLevel, player.GetAbilityLevel(DOL.GS.Abilities.MidArmor));
+
+                        switch (bestLevel)
+                        {
+                            case ArmorLevel.Cloth:
+                                return (int)eObjectType.Cloth;
+                            case ArmorLevel.Leather:
+                                return (int)eObjectType.Leather;
+                            case ArmorLevel.Studded:
+                                if (player.Realm == eRealm.Hibernia)
+                                {
+                                    return (int)eObjectType.Reinforced;
+                                }
+                                return (int)eObjectType.Studded;
+                            case ArmorLevel.Chain:
+
+                                if (player.Realm == eRealm.Hibernia)
+                                {
+                                    return (int)eObjectType.Reinforced;
+                                }
+                                return (int)eObjectType.Chain;
+                            case ArmorLevel.Plate:
+                                return (int)eObjectType.Plate;
+                            default:
+                                log.Error($"Unsupported armorlevel {bestLevel}");
+                                return (int)eObjectType.GenericArmor;
+                        }
+                    }
+            }
             return slot switch
             {
                 eInventorySlot.RightHandWeapon => 3, // Slashing weapon as default
@@ -445,18 +495,26 @@ namespace Blackthorn.GS
                 string monsterName = monster.Name;
                 bool isBoss = monster.IsNamed;
 
+                switch (slotName)
+                {
+                    case "sword":
+                    case "axe":
+                    case "hammer":
+                        slotName = "a " + slotName;
+                        break;
+                }
                 var messages = isBoss
                     ? new[]
                     {
-                        $"You're missing a {slotName}! The legendary {monsterName} to the {direction} of {townName} is said to carry exactly what you need.",
-                        $"Without a {slotName}, you're at a severe disadvantage. Seek out {monsterName} in the {direction} from {townName} - they guard treasures that could serve you well.",
+                        $"You're missing {slotName}! The legendary {monsterName} to the {direction} of {townName} is said to carry exactly what you need.",
+                        $"Without {slotName}, you're at a severe disadvantage. Seek out {monsterName} in the {direction} from {townName} - they guard treasures that could serve you well.",
                         $"I notice you lack a {slotName}. {monsterName}, dwelling to the {direction} of {townName}, might just have what you're looking for.",
                     }
                     : new[]
                     {
-                        $"You need a {slotName}! The {monster.Name} to the {direction} of {townName} often carry suitable equipment for someone of your experience.",
-                        $"Without a {slotName}, you're fighting with one hand tied behind your back. Hunt the {monster.Name} {direction} of {townName} for what you need.",
-                        $"I see you're missing a {slotName}. The {monster.Name} roaming {direction} from {townName} are known to drop exactly that type of gear.",
+                        $"You need {slotName}! The {monster.Name} to the {direction} of {townName} often carry suitable equipment for someone of your experience.",
+                        $"Without {slotName}, you're fighting with one hand tied behind your back. Hunt the {monster.Name} {direction} of {townName} for what you need.",
+                        $"I see you're missing {slotName}. The {monster.Name} roaming {direction} from {townName} are known to drop exactly that type of gear.",
                     };
 
                 return messages[Util.Random(0, messages.Length - 1)];
