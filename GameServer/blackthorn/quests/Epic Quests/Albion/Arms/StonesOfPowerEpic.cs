@@ -17,6 +17,7 @@ namespace Blackthorn.GS
     [QuestStep(typeof(Step_TalkToClassTrainer), Order = 1)]
     [QuestStep(typeof(Step_TalkToSirAmren), Order = 2)]
     [QuestStep(typeof(Step_TalkToLadyNimue), Order = 3)]
+    [QuestStep(typeof(Step_TalkToCaptainRyder), Order = 4)]
     public class Quest_StonesOfPower : BlackthornQuest
     {
         //Load from database (on initial server load, player doesnt exist)
@@ -45,8 +46,6 @@ namespace Blackthorn.GS
             get
             {
                 /*
-                    case 3:
-                        return "Speak with Lady Nimue at the small lake north of Nob's Stable in Camelot Hills.";
                     case 4:
                         return "Travel to Humberton and ask Captain Ryder about the stones of [power] that Nimue mentioned.";
                     case 5:
@@ -197,6 +196,46 @@ namespace Blackthorn.GS
                         break;
                     case "Humberton":
                         npc.SayTo(args.Source as BTPlayer, "These strangers will attempt to hide in shadow and darkness but the place they seek will be marked by a stone of some kind. Captain Ryder knows well the woods surrounding the castle. Seek him out and he may aid you on your path.");
+                        this.Quest.AdvanceQuestStep();
+                        break;
+                }
+            }
+        }
+    }
+
+    public class Step_TalkToCaptainRyder : BlackthornQuestStep
+    {
+        public Step_TalkToCaptainRyder(BTPlayer player, BlackthornQuest quest) : base(player, quest)
+        {
+            Target = 1;
+        }
+
+        public override string Description
+        {
+            get
+            {
+                return $"Travel to Humberton and ask Captain Ryder about the stones of [power] that Nimue mentioned.";
+            }
+        }
+
+        public override void OnInteractWithNPC(InteractWithEventArgs args)
+        {
+            if (args.Target.Name == "Captain Ryder" && args.Target is GameNPC npc)
+            {
+                npc.SayTo(args.Source as BTPlayer, $"Hello {args.Source.Name}, I have nothing to offer you. Are you here to tell me something?");
+            }
+        }
+        public override void OnWhisperWithNPC(WhisperEventArgs args)
+        {
+            if (args.Target is GameNPC npc)
+            {
+                switch (args.Text)
+                {
+                    case "power":
+                        npc.SayTo(args.Source as BTPlayer, "Did you say stones of power? I do not know of any [rings of stone] or great obelisks near the keep.\"");
+                        break;
+                    case "rings of stone":
+                        npc.SayTo(args.Source as BTPlayer, "I have seen two smaller stones on the hills to the south but we have increased our patrol to that side of town lately for other reasons. If there were any strange rituals going on we would have noticed. There is also a large rock to the north of the village before you get to the farmland. This could be the marker you seek.");
                         this.Quest.AdvanceQuestStep();
                         break;
                 }
