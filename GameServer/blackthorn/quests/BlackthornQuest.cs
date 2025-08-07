@@ -140,7 +140,7 @@ namespace Blackthorn.GS
         {
 
         }
-        public virtual void OnWhisperWithNPC(WhisperEventArgs args)
+        public virtual void OnWhisperWithNPC(WhisperReceiveEventArgs args)
         {
 
         }
