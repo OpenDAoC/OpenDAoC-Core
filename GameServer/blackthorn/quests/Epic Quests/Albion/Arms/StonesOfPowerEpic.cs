@@ -1,6 +1,7 @@
 ﻿using DOL.Database;
 using DOL.Events;
 using DOL.GS;
+using DOL.GS.API;
 using DOL.GS.Quests;
 using DOL.GS.Trainer;
 using log4net;
@@ -19,6 +20,7 @@ namespace Blackthorn.GS
     [QuestStep(typeof(Step_TalkToLadyNimue), Order = 3)]
     [QuestStep(typeof(Step_TalkToCaptainRyder), Order = 4)]
     [QuestStep(typeof(Step_LocateStone), Order = 5)]
+    [QuestStep(typeof(Step_ReturnToSirAmren), Order = 6)]
     public class Quest_StonesOfPower : BlackthornQuest
     {
         //Load from database (on initial server load, player doesnt exist)
@@ -46,14 +48,6 @@ namespace Blackthorn.GS
         {
             get
             {
-                /*
-                   
-                    case 5:
-                        return "Locate the stone north of Humberton, before the farm. Search the area around the stone for evidence of dark rituals.";
-                    case 6:
-                        return "Return to Sir Amren in Camelot. Tell him what you have learned of the stones.";
-                }*/
-
                 return "Lady Nimue, the mysterious Lady of the Lake, has requested your presence. Strange magical disturbances near Humberton hint at dark forces corrupting the land’s stones of power, investigate and uncover the truth.";
             }
         }
@@ -264,6 +258,56 @@ namespace Blackthorn.GS
                 args?.Target.Say("You can not deny us. We have found many places of great power!");
                 args?.Target.Say("I am but a candle in the sunlight. You have stopped nothing this day!");
                 this.Quest.AdvanceQuestStep();
+            }
+        }
+    }
+
+    public class Step_ReturnToSirAmren : BlackthornQuestStep
+    {
+        public Step_ReturnToSirAmren(BTPlayer player, BlackthornQuest quest) : base(player, quest)
+        {
+            Target = 1;
+        }
+
+        public override string Description
+        {
+            get
+            {
+                return $"Return to Sir Amren in Camelot. Tell him what you have learned of the stones.";
+            }
+        }
+
+        public override void OnInteractWithNPC(InteractWithEventArgs args)
+        {
+            string title = "Armsman";
+            if (args.Source.Gender == eGender.Female)
+                title = "Armswoman";
+
+            if (args.Target.Name == "Sir Amren" && args.Target is GameNPC npc)
+            {
+                npc.SayTo(args.Source as BTPlayer, $"It seems the Lady was right. You do show great promise as a {title}. Tell me now, what have you learned about these strange druids and their [dealings] in Humberton?");
+            }
+        }
+        public override void OnWhisperWithNPC(WhisperEventArgs args)
+        {
+            if (args.Target is GameNPC npc)
+            {
+                switch (args.Text)
+                {
+                    case "dealings":
+                        npc.SayTo(args.Source as BTPlayer, "I don't understand much about the energies from the ground. I will [pass] what you have learned onto the Lady. I have a few scouts who keep in contact with her.\"");
+                        break;
+                    case "pass":
+                        npc.SayTo(args.Source as BTPlayer, "Don't look surprised. You were not a simple errand boy sent to fetch orders. She asked to see you by name and so you were sent. Some say that she can see glimpses of the future. If she thinks you are [important] then I will not be the one to tell her otherwise.");
+                        break;
+                    case "important":
+                        npc.SayTo(args.Source as BTPlayer, "Don't get carried away. She won't be handing you a sword any time soon. I do think your [service] calls for some reward though.");
+                        break;
+                    case "service":
+                        npc.SayTo(args.Source as BTPlayer, "Take this for now. Keep in contact as you grow into your abilities. I am sure we will need your help again.");
+                        this.Quest.AdvanceQuestStep();
+                        break;
+                }
             }
         }
     }
