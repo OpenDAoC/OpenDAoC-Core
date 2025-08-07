@@ -18,6 +18,7 @@ namespace Blackthorn.GS
     [QuestStep(typeof(Step_TalkToSirAmren), Order = 2)]
     [QuestStep(typeof(Step_TalkToLadyNimue), Order = 3)]
     [QuestStep(typeof(Step_TalkToCaptainRyder), Order = 4)]
+    [QuestStep(typeof(Step_LocateStone), Order = 5)]
     public class Quest_StonesOfPower : BlackthornQuest
     {
         //Load from database (on initial server load, player doesnt exist)
@@ -46,8 +47,7 @@ namespace Blackthorn.GS
             get
             {
                 /*
-                    case 4:
-                        return "Travel to Humberton and ask Captain Ryder about the stones of [power] that Nimue mentioned.";
+                   
                     case 5:
                         return "Locate the stone north of Humberton, before the farm. Search the area around the stone for evidence of dark rituals.";
                     case 6:
@@ -239,6 +239,31 @@ namespace Blackthorn.GS
                         this.Quest.AdvanceQuestStep();
                         break;
                 }
+            }
+        }
+    }
+
+    public class Step_LocateStone : BlackthornQuestStep
+    {
+        public Step_LocateStone(BTPlayer player, BlackthornQuest quest) : base(player, quest)
+        {
+            Target = 1;
+        }
+
+        public override string Description
+        {
+            get
+            {
+                return $"Locate the stone north of Humberton, before the farm. Be prepared to fight any enemies you may encounter.";
+            }
+        }
+        public override void OnKillMob(EnemyKilledEventArgs args)
+        {
+            if (args.Target.Name == "druid seeker")
+            {
+                args?.Target.Say("You can not deny us. We have found many places of great power!");
+                args?.Target.Say("I am but a candle in the sunlight. You have stopped nothing this day!");
+                this.Quest.AdvanceQuestStep();
             }
         }
     }
