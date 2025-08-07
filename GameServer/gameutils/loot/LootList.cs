@@ -249,18 +249,18 @@ namespace DOL.GS
                 return;
 
             // Create the exploration kill item
-            //ExplorationKillItem explorationItem = ExplorationKillItem.CreateFromMob(killedMob);
-            // if (explorationItem?.Template != null)
-            // {
-            //     loot.Add(explorationItem.Template);
-            //     
-            //     // Optional: notify player of the exploration reward
-            //     if (dropChance < 0.5) // If it was a relatively rare drop
-            //     {
-            //         player.Out.SendMessage($"You found a rare exploration trophy: {explorationItem.Name}!", 
-            //             eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
-            //     }
-            // }
+            ExplorationKillItem explorationItem = ExplorationKillItem.CreateFromMob(killedMob);
+            if (explorationItem?.Template != null)
+            {
+                loot.Add(explorationItem.Template);
+                
+                // Optional: notify player of the exploration reward
+                if (dropChance < 0.5) // If it was a relatively rare drop
+                {
+                    player.Out.SendMessage($"You found a rare exploration trophy: {explorationItem.Name}!", 
+                        eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+                }
+            }
         }
     }
 
