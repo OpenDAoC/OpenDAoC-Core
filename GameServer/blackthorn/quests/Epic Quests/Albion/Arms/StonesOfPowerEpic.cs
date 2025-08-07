@@ -1,0 +1,158 @@
+﻿using DOL.Database;
+using DOL.Events;
+using DOL.GS;
+using DOL.GS.Quests;
+using DOL.GS.Trainer;
+using log4net;
+using Newtonsoft.Json;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace Blackthorn.GS
+{
+    [QuestStep(typeof(Step_TalkToClassTrainer), Order = 1)]
+    [QuestStep(typeof(Step_TalkToSirAmren), Order = 2)]
+    public class Quest_StonesOfPower : BlackthornQuest
+    {
+        //Load from database (on initial server load, player doesnt exist)
+        public Quest_StonesOfPower(DBRewardQuest dataQuest)
+            : base(dataQuest)
+        {
+            
+        }
+        public Quest_StonesOfPower(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, BlackthornQuest baseQuest)
+            : base(questingPlayer, charQuest, baseQuest)
+        {
+
+        }
+        public override string Story 
+        {
+            get
+            {
+                return $"Sir Amren has received a message from Lady Nimue, the mysterious Lady of the Lake. She has requested an audience with someone from the guild and specifically asked for you. " +
+                    $"Strange magical disturbances have been reported near Humberton, and the energies of the land may be under threat from dark forces. " +
+                    $"Investigate the area, follow Nimue’s guidance, and uncover the truth behind the corrupted stones of power.";
+
+            }
+        }
+        public override string QuestLogDescription
+        {
+            get
+            {
+                /*switch (Step)
+                {
+                    case 1:
+                        return "Speak with your class trainer.";
+                    case 2:
+                        return "Speak with Sir Amren, who is upstairs on the landing in the Defenders of Albion building in the City of Camelot.";
+                    case 3:
+                        return "Speak with Lady Nimue at the small lake north of Nob's Stable in Camelot Hills.";
+                    case 4:
+                        return "Travel to Humberton and ask Captain Ryder about the stones of [power] that Nimue mentioned.";
+                    case 5:
+                        return "Locate the stone north of Humberton, before the farm. Search the area around the stone for evidence of dark rituals.";
+                    case 6:
+                        return "Return to Sir Amren in Camelot. Tell him what you have learned of the stones.";
+                }*/
+
+                return "Lady Nimue, the mysterious Lady of the Lake, has requested your presence. Strange magical disturbances near Humberton hint at dark forces corrupting the land’s stones of power, investigate and uncover the truth.";
+            }
+        }
+        public override bool CanObjectStartQuest(GameObject obj)
+        {
+            return obj is ArmsmanTrainer && obj is GameNPC && obj.CurrentRegionID == 10;
+        }
+        public override bool CanFinishQuestAtNPC(GameNPC npc)
+        {
+            if (!this.GoalsCompleted()) return false;
+
+            return npc.Name == "Sir Amren" && npc is GameNPC;
+        }
+    }
+    public class Step_TalkToClassTrainer : BlackthornQuestStep
+    {
+        public Step_TalkToClassTrainer(BTPlayer player, Quest_StonesOfPower quest) : base(player, quest)
+        {
+            Target = 1;
+        }
+        
+        public override string Description
+        {
+            get
+            {
+                return $"Speak with your class trainer.";
+            }
+        }
+        public override void OnInteractWithNPC(InteractWithEventArgs args)
+        {
+            if (args.Target is ArmsmanTrainer && args.Target is GameNPC npc)
+            {
+                npc.SayTo(args.Source as BTPlayer, "The winds shift, and fate stirs, Lady Nimue has issued a [summons]. Speak with Sir Amren in Camelot. He awaits you on the landing.");
+            }
+        }
+        public override void OnWhisperWithNPC(WhisperEventArgs args)
+        {
+            if (args.Text == "summons")
+            {
+                this.Quest.AdvanceQuestStep();
+            }
+        }
+        public override bool ShowQuestInteractIcon(GameObject target)
+        {
+            return target is ArmsmanTrainer;
+        }
+    }
+
+    public class Step_TalkToSirAmren : BlackthornQuestStep
+    {
+        public Step_TalkToSirAmren(BTPlayer player, BlackthornQuest quest) : base(player, quest)
+        {
+            Target = 1;
+        }
+
+        public override string Description
+        {
+            get
+            {
+                return $"Speak with Sir Amren, who is upstairs on the landing in the Defenders of Albion building in the City of Camelot.";
+            }
+        }
+       
+        public override void OnInteractWithNPC(InteractWithEventArgs args)
+        {
+            if (args.Target.Name == "Sir Amren" && args.Target is GameNPC npc)
+            {
+                npc.SayTo(args.Source as BTPlayer, $"Well met young Highlander. It is most fortunate that you are here. I just received a message that The Lady of the Lake, Nimue, has [requested an audience] with a representative of our guild.");
+            }
+        }
+        public override void OnWhisperWithNPC(WhisperEventArgs args)
+        {
+            if (args.Target is GameNPC npc)
+            {
+                switch (args.Text)
+                {
+                    case "requested an audience":
+                        npc.SayTo(args.Source as BTPlayer, "Sir Amren says, \"It must be providence that you have come. Your timing couldn't be more perfect. King Constantine needs our help, and after reviewing the work you've done for us in the past, I feel that you might be the [right person] for the task.\"");
+                        break;
+                    case "right person":
+                        npc.SayTo(args.Source as BTPlayer, "I would go myself but I have much to do here. Although you are new to our order, I think you are more than up to the task. You can find her far away in the frontier. No, that's not right. I think perhaps the [marshes] beyond the Campacorentin Forest are where you should look.");
+                        break;
+                    case "marshes":
+                        npc.SayTo(args.Source as BTPlayer, "Oh no, that would never do for one so inexperienced. Some say that she has been seen at a [small lake] just north of Nob's stable which is just outside of Cotswold village.");
+                        break;
+                    case "small lake":
+                        npc.SayTo(args.Source as BTPlayer, "There are some who believe that Nimue is the keeper of Excalibur, the [sword] of our lost king.");
+                        break;
+                    case "sword":
+                        npc.SayTo(args.Source as BTPlayer, "That is enough of my rambling. I don't think this has anything to do with magic swords or heroes of old. You had best be on your way now.");
+                        this.Quest.AdvanceQuestStep();
+                        break;
+                }
+            }
+        }
+    }
+}
