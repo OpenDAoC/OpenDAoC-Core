@@ -482,30 +482,79 @@ namespace DOL.GS
                 
                 try
                 {
-                    // Batch save all pending templates
-                    foreach (var template in _pendingTemplateSaves)
+                    // Try batch save first for better performance
+                    bool batchSuccess = false;
+                    try
                     {
-                        if (GameServer.Database.AddObject(template))
+                        batchSuccess = GameServer.Database.AddObject(_pendingTemplateSaves);
+                        if (batchSuccess)
                         {
-                            savedCount++;
-                            savedTemplates.Add($"{template.Id_nb} ('{template.Name}')");
-                            log.Debug($"[ExplorationKillItem] Saved template: {template.Id_nb} - '{template.Name}'");
+                            savedCount = _pendingTemplateSaves.Count;
+                            log.Info($"[ExplorationKillItem] Successfully batch saved {savedCount} templates to database");
+                            
+                            // Log first few template names for verification
+                            if (savedCount <= 5)
+                            {
+                                foreach (var template in _pendingTemplateSaves)
+                                {
+                                    log.Info($"[ExplorationKillItem]   - {template.Id_nb} ('{template.Name}')");
+                                }
+                            }
+                            else
+                            {
+                                // Just log the first 3 if there are many
+                                for (int i = 0; i < Math.Min(3, _pendingTemplateSaves.Count); i++)
+                                {
+                                    var template = _pendingTemplateSaves[i];
+                                    log.Info($"[ExplorationKillItem]   - {template.Id_nb} ('{template.Name}')");
+                                }
+                                log.Info($"[ExplorationKillItem]   ... and {savedCount - 3} more");
+                            }
                         }
                         else
                         {
-                            log.Error($"[ExplorationKillItem] FAILED to save template: {template.Id_nb} - '{template.Name}'");
+                            log.Warn("[ExplorationKillItem] Batch save returned false, falling back to individual saves");
                         }
                     }
-                    
-                    if (savedCount > 0)
+                    catch (Exception batchEx)
                     {
-                        log.Info($"[ExplorationKillItem] Successfully saved {savedCount}/{_pendingTemplateSaves.Count} templates to database");
-                        if (savedCount < 5)
+                        log.Error("[ExplorationKillItem] Batch save failed, falling back to individual saves", batchEx);
+                    }
+                    
+                    // Fall back to individual saves if batch failed
+                    if (!batchSuccess)
+                    {
+                        foreach (var template in _pendingTemplateSaves)
                         {
-                            // Log individual templates if there aren't too many
-                            foreach (var saved in savedTemplates)
+                            try
                             {
-                                log.Info($"[ExplorationKillItem]   - {saved}");
+                                if (GameServer.Database.AddObject(template))
+                                {
+                                    savedCount++;
+                                    savedTemplates.Add($"{template.Id_nb} ('{template.Name}')");
+                                    log.Debug($"[ExplorationKillItem] Saved template: {template.Id_nb} - '{template.Name}'");
+                                }
+                                else
+                                {
+                                    log.Error($"[ExplorationKillItem] FAILED to save template: {template.Id_nb} - '{template.Name}'");
+                                }
+                            }
+                            catch (Exception ex)
+                            {
+                                log.Error($"[ExplorationKillItem] Exception saving template: {template.Id_nb} - '{template.Name}'", ex);
+                            }
+                        }
+                        
+                        if (savedCount > 0)
+                        {
+                            log.Info($"[ExplorationKillItem] Individually saved {savedCount}/{_pendingTemplateSaves.Count} templates to database");
+                            if (savedCount < 5)
+                            {
+                                // Log individual templates if there aren't too many
+                                foreach (var saved in savedTemplates)
+                                {
+                                    log.Info($"[ExplorationKillItem]   - {saved}");
+                                }
                             }
                         }
                     }
@@ -516,10 +565,10 @@ namespace DOL.GS
                 }
                 catch (Exception ex)
                 {
-                    log.Error("[ExplorationKillItem] ERROR during batch save of exploration templates", ex);
+                    log.Error("[ExplorationKillItem] ERROR during save of exploration templates", ex);
                 }
                 
-                log.Info($"[ExplorationKillItem] Finished batch save of exploration templates - {savedCount} saved, {_pendingTemplateSaves.Count} remaining");
+                log.Info($"[ExplorationKillItem] Finished save of exploration templates - {savedCount} saved, {_pendingTemplateSaves.Count} remaining");
                 
                 return savedCount;
             }
