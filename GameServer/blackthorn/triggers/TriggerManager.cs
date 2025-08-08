@@ -58,6 +58,7 @@ namespace Blackthorn.GS
             { EPlayerAction.KillMob, typeof(EnemyKilledEventArgs) },
             { EPlayerAction.GiveItemToNPC, typeof(ReceiveItemEventArgs) },
             { EPlayerAction.WhisperToNPC, typeof(WhisperEventArgs) },
+            { EPlayerAction.Say, typeof(SayEventArgs) },
             { EPlayerAction.GiveItemToNPCAutoDestroy, typeof(ReceiveItemEventArgs) },
             { EPlayerAction.EnterNPCArea, typeof(EnterNPCAreaEventArgs) },
             { EPlayerAction.LeaveNPCArea, typeof(LeaveNPCAreaEventArgs) },

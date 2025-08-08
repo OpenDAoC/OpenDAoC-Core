@@ -16,6 +16,8 @@
  * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
  *
  */
+using DOL.GS;
+using NLog.Targets;
 using System;
 
 namespace DOL.Events
@@ -26,20 +28,39 @@ namespace DOL.Events
 	public class SayEventArgs : EventArgs
 	{
 		private string text;
+        private GameObject target;
+        private GameObject source;
 
-		/// <summary>
-		/// Constructs a new SayEventArgs
-		/// </summary>
-		/// <param name="text">the text being said</param>
-		public SayEventArgs(string text)
-		{
+        /// <summary>
+        /// Constructs a new SayEventArgs
+        /// </summary>
+        /// <param name="text">the text being said</param>
+        public SayEventArgs(GameObject target, GameObject source, string text)
+        {
 			this.text = text;
+            this.target = target;
+            this.source = source;
 		}
 
-		/// <summary>
-		/// Gets the text being said
-		/// </summary>
-		public string Text
+
+        /// <summary>
+        /// Gets the target of the whisper
+        /// </summary>
+        public GameObject Target
+        {
+            get { return target; }
+        }
+        public GameObject Source
+        {
+            get
+            {
+                return source;
+            }
+        }
+        /// <summary>
+        /// Gets the text being said
+        /// </summary>
+        public string Text
 		{
 			get { return text; }
 		}

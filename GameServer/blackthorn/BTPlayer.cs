@@ -112,8 +112,9 @@ namespace DOL.GS
         [StringValue("BuyItemFromMerchant")]
         BuyItemFromMerchant = 24,
 
-        [StringValue("SayToNPC")]
-        SayToNPC = 25,
+        [StringValue("Say")]
+        Say = 25,
+
     }
     public enum BTPlayerType : int
     {
@@ -552,12 +553,13 @@ namespace DOL.GS
             if (TriggerManager.Triggers == null) return false;
 
             TriggerManager.TryStaticFunctions(action, this, eventArgs);
-
+             
             foreach (var quest in CurrentQuests)
             {
                 if (quest is BlackthornQuest btQuest && btQuest.CurrentGoal is BlackthornQuestStep btQuestStep)
                 {
                     btQuestStep.OnDoAction(action, eventArgs);
+                    
                     switch (action)
                     {
                         case EPlayerAction.KillMob:
@@ -568,12 +570,9 @@ namespace DOL.GS
                             break;
                         case EPlayerAction.GiveItemToNPC:
                             btQuestStep.OnGiveItemToNPC(eventArgs as ReceiveItemEventArgs);
-                            break;
-                        case EPlayerAction.WhisperToNPC:
-                            btQuestStep.OnWhisperWithNPC(eventArgs as WhisperEventArgs);
-                            break;
-                        case EPlayerAction.SayToNPC:
-                            btQuestStep.OnSayToNPC(eventArgs as EventArgs);
+                            break; 
+                        case EPlayerAction.Say:
+                            btQuestStep.OnSay(eventArgs as SayEventArgs);
                             break;
                     }
                 }

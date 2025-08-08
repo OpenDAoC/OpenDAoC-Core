@@ -1,10 +1,3 @@
-using System;
-using System.Collections;
-using System.Collections.Concurrent;
-using System.Collections.Generic;
-using System.Linq;
-using System.Reflection;
-using System.Threading;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
@@ -18,6 +11,14 @@ using DOL.GS.SkillHandler;
 using DOL.GS.Spells;
 using DOL.Language;
 using Microsoft.AspNetCore.DataProtection.KeyManagement;
+using NLog.Targets;
+using System;
+using System.Collections;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using System.Threading;
 using static DOL.GS.AttackData;
 
 namespace DOL.GS
@@ -2995,10 +2996,16 @@ namespace DOL.GS
 			{
 				return false;
 			}
-			
-			Notify(GameLivingEvent.Say, this, new SayEventArgs(str));
-			
-			foreach (GameNPC npc in GetNPCsInRadius(WorldMgr.SAY_DISTANCE))
+
+			SayEventArgs args = new SayEventArgs(this.TargetObject, this, str);
+
+            Notify(GameLivingEvent.Say, this, args);
+            if (this is BTPlayer btp)
+            {
+                btp.OnDoAction(EPlayerAction.Say, args);
+            }
+
+            foreach (GameNPC npc in GetNPCsInRadius(WorldMgr.SAY_DISTANCE))
 			{
 				GameNPC receiver = npc;
 				// don't send say to the target, it will be whispered...
