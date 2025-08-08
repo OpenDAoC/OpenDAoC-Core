@@ -24,6 +24,7 @@ using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
 using DOL.GS.PacketHandler;
+using DOL.GS.Services;
 using Microsoft.Extensions.Caching.Memory;
 
 namespace DOL.GS
@@ -246,6 +247,10 @@ namespace DOL.GS
             
             // Check if we should drop an exploration item based on probability
             if (dropChance <= 0.0 || !ExplorationKillTracker.RollForExplorationDrop(killedMob))
+                return;
+
+            // Check if this mob qualifies for exploration drops (rare mob check when enabled)
+            if (killedMob.CurrentZone != null && !MobDeathTrackingService.IsRareMob(killedMob.CurrentZone.ID, killedMob.Name))
                 return;
 
             // Create the exploration kill item
