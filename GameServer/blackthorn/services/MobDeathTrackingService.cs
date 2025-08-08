@@ -5,6 +5,7 @@ using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
 using DOL.Database;
+using DOL.Events;
 using DOL.GS.ServerProperties;
 using ECS.Debug;
 
@@ -340,6 +341,24 @@ namespace DOL.GS.Services
             {
                 log.Error("Error shutting down MobDeathTrackingService", ex);
             }
+        }
+        
+        /// <summary>
+        /// Handle server startup event
+        /// </summary>
+        [ScriptLoadedEvent]
+        public static void OnScriptLoaded(DOLEvent e, object sender, EventArgs args)
+        {
+            Init();
+        }
+        
+        /// <summary>
+        /// Handle server shutdown event
+        /// </summary>
+        [GameServerStoppedEvent]
+        public static void OnServerStopped(DOLEvent e, object sender, EventArgs args)
+        {
+            Shutdown();
         }
         
         /// <summary>
