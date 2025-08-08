@@ -83,7 +83,7 @@ namespace DOL.GS
         /// </summary>
         public static bool RollForExplorationDrop(GameNPC mob)
         {
-            double chance = 100;// CalculateDropChance(mob);
+            double chance = CalculateDropChance(mob);
             if (chance <= 0.0) return false;
             
             return Util.RandomDouble() < chance;
