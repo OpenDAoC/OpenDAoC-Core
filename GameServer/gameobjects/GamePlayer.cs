@@ -8351,6 +8351,8 @@ namespace DOL.GS
                 return false;
             if (!base.Say(str))
                 return false;
+
+
             Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Say.YouSay", str), eChatType.CT_Say,
                 eChatLoc.CL_ChatWindow);
             return true;
