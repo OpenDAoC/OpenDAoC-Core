@@ -1,8 +1,8 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using DOL.Database;
 using DOL.GS.PacketHandler;
+using DOL.GS.ServerProperties;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace DOL.GS.Commands
 {
@@ -13,7 +13,8 @@ namespace DOL.GS.Commands
         "&wepset",
         ePrivLevel.Player,
         "Saves and loads weapon set configurations",
-        "/wepset <1-10> - Save current weapons to set or load saved set")]
+        "/wepset <1-10> - Save current weapons to set or load saved set.",
+        "/wepset clear <1-10> - Clear the specified weapon set.")]
     public class WeaponSetCommandHandler : AbstractCommandHandler, ICommandHandler
     {
         private const int MAX_WEAPON_SETS = 10;
@@ -34,16 +35,22 @@ namespace DOL.GS.Commands
                 return;
             }
 
-            if (player.IsCasting)
+            bool setValid = ParseWeaponSet(args, out int setNumber, out bool clearSet);
+            if (!setValid)
             {
-                player.Out.SendMessage("You cannot switch weapon sets while casting!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage($"Invalid set number. Please use a number between 1 and {MAX_WEAPON_SETS}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return;
             }
 
-            // Parse set number
-            if (!int.TryParse(args[1], out int setNumber) || setNumber < 1 || setNumber > MAX_WEAPON_SETS)
+            if (clearSet)
             {
-                player.Out.SendMessage($"Invalid set number. Please use a number between 1 and {MAX_WEAPON_SETS}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                ClearWeaponSet(player, setNumber);
+                return;
+            }
+
+            if (player.IsCasting)
+            {
+                player.Out.SendMessage("You cannot switch weapon sets while casting!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return;
             }
 
@@ -229,14 +236,13 @@ namespace DOL.GS.Commands
             // Check if switching from non-shield to shield (Task 7.2)
             if (IsSwappingToShield(currentLeft, targetItems.leftHand))
             {
-                const int SHIELD_SWAP_ENDURANCE_COST = 10;
-                if (player.Endurance < SHIELD_SWAP_ENDURANCE_COST)
+                if (player.Endurance < Properties.SHIELD_SWAP_ENDURANCE_COST)
                 {
-                    player.Out.SendMessage($"You need {SHIELD_SWAP_ENDURANCE_COST} endurance to equip a shield!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    player.Out.SendMessage($"You need {Properties.SHIELD_SWAP_ENDURANCE_COST} endurance to equip a shield!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     return false;
                 }
-                player.Endurance -= SHIELD_SWAP_ENDURANCE_COST;
-                player.Out.SendMessage($"Equipping a shield costs {SHIELD_SWAP_ENDURANCE_COST} endurance.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Endurance -= Properties.SHIELD_SWAP_ENDURANCE_COST;
+                player.Out.SendMessage($"Equipping a shield costs {Properties.SHIELD_SWAP_ENDURANCE_COST} endurance.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
 
             // Task 8.3: Remove poison when weapons are swapped in combat
@@ -355,6 +361,41 @@ namespace DOL.GS.Commands
             weapon.PoisonMaxCharges = 0;
             
             player.Out.SendMessage($"The poison on your {weapon.Name} has been removed due to weapon swapping in combat.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+        }
+
+        private void ClearWeaponSet(GamePlayer player, int setNumber)
+        {
+            var cachedSets = GetCachedWeaponSets(player);
+            if (cachedSets.ContainsKey(setNumber))
+            {
+                // update the cache
+                cachedSets.Remove(setNumber);
+                player.TempProperties.SetProperty(WEAPON_SETS_PROPERTY, cachedSets);
+
+                // Remove from database
+                var dbSet = GameServer.Database.SelectObject<DbCharacterWeaponSet>(DB.Column("CharacterId").IsEqualTo(player.ObjectId).And(DB.Column("SetNumber").IsEqualTo(setNumber)));
+                if (dbSet != null)
+                    GameServer.Database.DeleteObject(dbSet);
+
+                player.Out.SendMessage($"Weapon set {setNumber} cleared.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
+            else
+            {
+                player.Out.SendMessage($"No weapon set found for number {setNumber}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
+        }
+
+        private bool ParseWeaponSet(string[] args, out int weaponSet, out bool clearSet)
+        {
+            clearSet = false;
+            int setIndex = 1;
+            if (args.Length == 3 && args[1].ToLower() == "clear")
+            {
+                clearSet = true;
+                setIndex = 2;
+            }
+
+            return int.TryParse(args[setIndex], out weaponSet) && weaponSet >= 1 && weaponSet <= MAX_WEAPON_SETS;
         }
 
         private class WeaponSetData
