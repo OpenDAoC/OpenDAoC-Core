@@ -570,7 +570,10 @@ namespace DOL.GS
                             break;
                         case EPlayerAction.GiveItemToNPC:
                             btQuestStep.OnGiveItemToNPC(eventArgs as ReceiveItemEventArgs);
-                            break; 
+                            break;
+                        case EPlayerAction.WhisperToNPC:
+                            btQuestStep.OnWhisperWithNPC(eventArgs as WhisperEventArgs);
+                            break;
                         case EPlayerAction.Say:
                             btQuestStep.OnSay(eventArgs as SayEventArgs);
                             break;

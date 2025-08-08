@@ -144,7 +144,7 @@ namespace Blackthorn.GS
         {
 
         }
-        public virtual void OnSay(EventArgs args)
+        public virtual void OnSay(SayEventArgs args)
         {
 
         }

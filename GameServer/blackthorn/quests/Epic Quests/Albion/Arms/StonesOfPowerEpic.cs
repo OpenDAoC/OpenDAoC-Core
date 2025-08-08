@@ -232,15 +232,14 @@ namespace Blackthorn.GS
                 }
             }
         }
-        public override void OnSayToNPC(EventArgs args)
+        public override void OnSay(SayEventArgs args)
         {
-            var wArgs = args as WhisperReceiveEventArgs;
-            if (wArgs.Target is GameNPC npc)
+            if (args.Target is GameNPC npc)
             {
-                switch (wArgs.Text)
+                switch (args.Text)
                 {
                     case "power":
-                        npc.SayTo(wArgs.Source as BTPlayer, "Did you say stones of power? I do not know of any [rings of stone] or great obelisks near the keep.\"");
+                        npc.SayTo(args.Source as BTPlayer, "Did you say stones of power? I do not know of any [rings of stone] or great obelisks near the keep.");
                         break;               
                 }
             }
