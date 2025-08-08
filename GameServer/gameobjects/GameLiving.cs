@@ -3077,7 +3077,7 @@ namespace DOL.GS
 				return false;
 			}
 			
-			Notify(GameLivingEvent.Yell, this, new YellEventArgs(str));
+			Notify(GameLivingEvent.Yell, this, new YellEventArgs(TargetObject, this, str));
 			
 			foreach (GameNPC npc in GetNPCsInRadius(WorldMgr.YELL_DISTANCE))
 			{
