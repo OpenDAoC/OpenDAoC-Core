@@ -22,6 +22,8 @@ using System.Collections.Generic;
 using System.Linq;
 using DOL.Database;
 using DOL.GS.PacketHandler;
+using DOL.GS.Services;
+using DOL.GS.ServerProperties;
 
 namespace DOL.GS.Commands
 {
@@ -105,6 +107,8 @@ namespace DOL.GS.Commands
                 var lootTemplates = LootGeneratorTemplateSets.GetLootTemplatesForName(lootListId);
                 
                 List<string> lootInfo = new List<string>();
+                lootInfo.Add("This shows the possible loot from the creature you killed.");
+                lootInfo.Add("");
                 lootInfo.Add($"Loot from {lootListId}:");
                 lootInfo.Add("");
 
@@ -131,9 +135,43 @@ namespace DOL.GS.Commands
                         //lootInfo.Add($"  Drop Chance: {lootTemplate.Chance}%");
                         lootInfo.Add("");
                     }
-                } 
+                }
 
-                lootInfo.Add("This shows the possible loot from the creature you killed.");
+                // Check if mob is rare and can drop exploration kill items
+                if (Properties.MOB_DEATH_TRACKING_ENABLED)
+                {
+                    
+                    // Get the mob name that was stored when killed
+                    string mobName = player.TempProperties.GetProperty<string>("last_mob_kill_name");
+                    
+                    if (!string.IsNullOrEmpty(mobName))
+                    {
+                        // Get the zone ID from the player's current location
+                        ushort zoneId = player.CurrentZone?.ID ?? 0;
+                        string zoneName = player.CurrentZone.Description ?? "these lands";
+                        
+                        // Check if the mob is considered rare
+                        bool isRare = MobDeathTrackingService.IsRareMob(zoneId, mobName);
+                        
+                        if (!Properties.EXPLORATION_RARE_MOB_ONLY)
+                        {
+                            lootInfo.Add("");
+                            lootInfo.Add("=== Echoes of Adventure ===");
+                            
+                            lootInfo.Add($"The fallen creature resonates with the echoes of {zoneName}!");
+                        }
+                        else if (isRare)
+                        {
+                            lootInfo.Add("");
+                            lootInfo.Add("=== Echoes of Adventure ===");
+                            
+                            lootInfo.Add($"This rare foe's spirit resonates powerfully with {zoneName}!");
+                            lootInfo.Add("Its defeat may crystallize into a trophy of your deeds.");
+                        }
+                    }
+                }
+
+                
                 
                 // Send the custom text window
                 player.Out.SendCustomTextWindow($"Loot Analysis - {lootListId}", lootInfo);
