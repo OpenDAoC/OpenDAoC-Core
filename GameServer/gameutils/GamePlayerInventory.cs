@@ -105,38 +105,15 @@ namespace DOL.GS
                             // The snapshot is used to ensure we're not saving every column on the next save.
                             playerItem.TakeSnapshot();
 
-                            if (playerItem.CheckValid(m_player))
-                                m_items.Add(itemSlot, playerItem);
-                            else
+                            if (!playerItem.CheckValid(m_player))
                             {
                                 if (Log.IsErrorEnabled)
                                     Log.ErrorFormat($"Item '{item.Name}', ClassType '{item.ClassType}' failed valid test for player '{m_player.Name}'!");
 
-                                GameInventoryItem invalidItem = new()
-                                {
-                                    Name = "Invalid Item",
-                                    OwnerID = item.OwnerID,
-                                    SlotPosition = item.SlotPosition,
-                                    AllowAdd = false
-                                };
-                                m_items.Add(itemSlot, invalidItem);
+                                continue;
                             }
 
-                            if (Log.IsWarnEnabled)
-                            {
-                                // bows don't use damage type - no warning needed
-                                if (GlobalConstants.IsWeapon(item.Object_Type)
-                                    && item.Type_Damage == 0
-                                    && (eObjectType) item.Object_Type is not eObjectType.CompositeBow
-                                    && (eObjectType) item.Object_Type is not eObjectType.Crossbow
-                                    && (eObjectType) item.Object_Type is not eObjectType.Longbow
-                                    && (eObjectType) item.Object_Type is not eObjectType.Fired
-                                    && (eObjectType) item.Object_Type is not eObjectType.RecurvedBow)
-                                {
-                                    if (Log.IsWarnEnabled)
-                                        Log.Warn($"{m_player.Name}: weapon with damage type 0 is loaded '{item.Name}' ({item.ObjectId})");
-                                }
-                            }
+                            m_items.Add(itemSlot, playerItem);
                         }
                         catch (Exception ex)
                         {

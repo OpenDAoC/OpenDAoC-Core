@@ -57,7 +57,7 @@ public class LostStoneofArawn : BaseQuest
     public override string Name => questTitle;
 
     // Define Steps
-    public override string Description
+    public override string QuestLogDescription
     {
         get
         {
@@ -78,7 +78,7 @@ public class LostStoneofArawn : BaseQuest
                     return "Read the speech to see who it is addressed to, and return it for your reward.";
             }
 
-            return base.Description;
+            return base.QuestLogDescription;
         }
     }
 

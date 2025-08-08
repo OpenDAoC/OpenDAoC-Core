@@ -2171,7 +2171,7 @@ namespace DOL.GS.Commands
 				if (args.Length > 3 && args[3] == "inv")
 				{
 					targetMob.AddXPGainer(client.Player, 1);
-					GameServer.ServerRules.DropLoot(targetMob, client.Player, [new(client.Player, 0)]);
+					GameServer.ServerRules.DropLoot(targetMob, client.Player, [new(client.Player, 0)], null);
 					return;
 				}
                 // generated loots go in inventory
@@ -2195,7 +2195,7 @@ namespace DOL.GS.Commands
 						for (int i = 0; i < 30; i++)
 						{
 							targetMob.AddXPGainer(client.Player, 1);
-							GameServer.ServerRules.DropLoot(targetMob, client.Player, [new(client.Player, 0)]);
+							GameServer.ServerRules.DropLoot(targetMob, client.Player, [new(client.Player, 0)], null);
                             await Task.Delay(20);
                         }
 					

@@ -214,7 +214,7 @@ namespace DOL.GS
         /// <summary>
         /// Check if player can use this item (within level range and XP limits)
         /// </summary>
-        public override bool CheckValid(GamePlayer player)
+        public bool CheckUsability(GamePlayer player)
         {
             if (!base.CheckValid(player))
                 return false;
@@ -260,6 +260,9 @@ namespace DOL.GS
                 player.Out.SendMessage("Unable to use this item.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return false;
             }
+
+            if (!CheckUsability(player))
+                return false;
 
             int stackCount = Count;
             int itemsUsed = 0;

@@ -245,9 +245,8 @@ namespace Blackthorn.GS
                     if (itemTemplate.Name.Contains("bow") || itemTemplate.Id_nb.Contains("bow"))
                     {
                         eObjectType t = (eObjectType)itemTemplate.Object_Type;
-                        Console.WriteLine($"woooo {itemTemplate.Name} - {t.ToString()}");
                     }
-                    if (isValid && itemTemplate != null)
+                    if (isValid && itemTemplate != null && itemTemplate.Level >= minLevel && itemTemplate.Level <= maxLevel && itemTemplate.Realm == (int)realm)
                     {
                         suitableCraftedItems.Add((craftedItem.craftedItem, itemTemplate));
                     }

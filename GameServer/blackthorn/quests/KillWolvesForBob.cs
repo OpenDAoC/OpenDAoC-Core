@@ -27,12 +27,29 @@ namespace Blackthorn.GS
         {
 
         }
+        public override string Story 
+        {
+            get
+            {
+                return $"My story!";
+
+            }
+        }
+        public override string QuestLogDescription
+        {
+            get
+            {
+                return "Quest log";
+            }
+        }
         public override bool CanObjectStartQuest(GameObject obj)
         {
             return obj.Name == "Bob" && obj is GameNPC;
         }
         public override bool CanFinishQuestAtNPC(GameNPC npc)
         {
+            if (!this.GoalsCompleted()) return false;
+
             return npc.Name == "Bob" && npc is GameNPC;
         }
     }
@@ -57,6 +74,10 @@ namespace Blackthorn.GS
                 this.Quest.AdvanceQuestStep();
             }
         }
+        public override bool ShowQuestInteractIcon(GameObject target)
+        {
+            return target.Name == "Bob";
+        }
     }
 
     public class Step_KillWolves : BlackthornQuestStep
@@ -70,6 +91,10 @@ namespace Blackthorn.GS
         {
             get
             {
+                if (Current >= Target)
+                {
+                    return $"Return to Bob";
+                }
                 return $"Kill {Current}/{Target} wolves";
             }
         }

@@ -36,8 +36,8 @@ namespace DOL.GS
 
             GameLoop.ExecuteWork(lastValidIndex + 1, TickInternal);
 
-            if (Diagnostics.CheckEntityCounts)
-                Diagnostics.PrintEntityCount(SERVICE_NAME, ref _entityCount, _list.Count);
+            if (Diagnostics.CheckServiceObjectCount)
+                Diagnostics.PrintServiceObjectCount(SERVICE_NAME, ref _entityCount, _list.Count);
 
             Diagnostics.StopPerfCounter(SERVICE_NAME);
         }
@@ -67,7 +67,7 @@ namespace DOL.GS
 
             try
             {
-                if (Diagnostics.CheckEntityCounts)
+                if (Diagnostics.CheckServiceObjectCount)
                     Interlocked.Increment(ref _entityCount);
 
                 timer = _list[index];
@@ -154,7 +154,7 @@ namespace DOL.GS
             Owner = timerOwner;
             Callback = callback;
             Interval = interval;
-            Start();
+            Start(interval);
         }
 
         public void Start()
@@ -198,7 +198,7 @@ namespace DOL.GS
             {
                 if (_properties == null)
                 {
-                    lock(this)
+                    lock (this)
                     {
                         _properties ??= new();
                     }

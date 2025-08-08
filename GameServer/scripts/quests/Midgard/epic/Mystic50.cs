@@ -1511,8 +1511,8 @@ namespace DOL.GS.Quests.Midgard
 		}
 
 		// Define Steps
-		public override string Description
-		{
+		public override string QuestLogDescription
+        {
 			get
 			{
 				switch (Step)
@@ -1524,7 +1524,7 @@ namespace DOL.GS.Quests.Midgard
 					case 3:
 						return "Speak with Danica for your reward!";
 				}
-				return base.Description;
+				return base.QuestLogDescription;
 			}
 		}
 

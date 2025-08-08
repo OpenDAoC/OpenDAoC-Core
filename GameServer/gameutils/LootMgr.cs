@@ -412,12 +412,13 @@ namespace DOL.GS
 		/// <param name="mob"></param>
 		/// <param name="killer"></param>
 		/// <returns></returns>
-		public static List<DbItemTemplate> GetLoot(GameNPC mob, GameObject killer)
+		public static List<DbItemTemplate> GetLoot(GameNPC mob, GameObject killer, PerformanceMeasurer measurer = null)
 		{
 			List< LootList> oldSystemLootLists = new ();
 			IList generators = GetLootGenerators(mob);
 
             List<DbItemTemplate> allLoot = new List<DbItemTemplate>();
+			measurer?.Start($"generator.GetLoot");
             foreach (ILootGenerator generator in generators)
 			{
 				try
@@ -438,9 +439,10 @@ namespace DOL.GS
 					if (log.IsErrorEnabled)
 						log.Error("GetLoot", e);
 				}
-			}
-			
-			var chests = mob.GetItemsInRadius(2000);
+            }
+            measurer?.End($"generator.GetLoot");
+
+            var chests = mob.GetItemsInRadius(2000);
 			//Console.WriteLine($"{chests.Count} chests");
 			foreach (var chest in chests)
 			{
@@ -449,13 +451,15 @@ namespace DOL.GS
 				{
 					//allLoot.Add(lootChest.keyItem); 
                 }
-			}
-			if (oldSystemLootLists.Count == 0) 
+            }
+			measurer?.Start($"GetLoot exlpore1"); 
+            if (oldSystemLootLists.Count == 0) 
             {
                 // Add exploration kill items if eligible
                 LootList.AddExplorationKillItems(allLoot, mob, killer);
                 return allLoot;
             }
+            measurer?.End($"GetLoot exlpore1");
 
 
             foreach (var list in oldSystemLootLists)
@@ -463,10 +467,13 @@ namespace DOL.GS
 				var oldSystemLoot = list.GetLoot();
 				allLoot.AddRange(oldSystemLoot);
             }
+            measurer?.End($"GetLoot exlpore1");
+            measurer?.Start($"GetLoot exlpore2");
 
             // Add exploration kill items to the combined loot
             LootList.AddExplorationKillItems(allLoot, mob, killer);
-			return allLoot;
+            measurer?.End($"GetLoot exlpore2");
+            return allLoot;
 		}
 
 		/// <summary>

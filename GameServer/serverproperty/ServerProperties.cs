@@ -915,13 +915,29 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("rates", "relic_owning_bonus", "Relic Owning Bonus in percent per relic (default 10%) in effect when owning enemy relic", (short)10)]
 		public static short RELIC_OWNING_BONUS;
 
-		#endregion
+        /// <summary>
+        /// Shield Swap Endurance Cost
+        /// </summary>
+        [ServerProperty("rates", "shield_swap_endo_cost", "The amount of endurance it costs to swap a shield in with weapon sets.", (short)10)]
+        public static short SHIELD_SWAP_ENDURANCE_COST;
 
-		#region NPCs
-		/// <summary>
-		/// Doppelganger realm point value
-		/// </summary>
-		[ServerProperty("npc", "doppelganger_realm_points", "Realm point value of doppelgangers.", 400)]
+        /// <summary>
+        /// Poison Swap Endurance Cost
+        /// </summary>
+        [ServerProperty("rates", "poison_swap_endo_cost", "The amount of endurance it costs to apply poison in combat.", (short)10)]
+        public static short POISON_SWAP_ENDURANCE_COST;
+
+
+
+
+
+        #endregion
+
+        #region NPCs
+        /// <summary>
+        /// Doppelganger realm point value
+        /// </summary>
+        [ServerProperty("npc", "doppelganger_realm_points", "Realm point value of doppelgangers.", 400)]
 		public static int DOPPELGANGER_REALM_POINTS;
 
 		/// <summary>

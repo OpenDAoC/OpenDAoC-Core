@@ -6442,7 +6442,7 @@ namespace DOL.GS
         /// Called when the player dies
         /// </summary>
         /// <param name="killer">the killer</param>
-        public override void ProcessDeath(GameObject killer)
+        public override void ProcessDeath(GameObject killer, PerformanceMeasurer performanceMeasurer)
         {
             // Ambient trigger upon killing player
             if (killer is GameNPC)
@@ -8121,13 +8121,12 @@ namespace DOL.GS
             // Check for endurance cost if in combat
             if (InCombat)
             {
-                const int ENDURANCE_COST = 10;
-                if (Endurance < ENDURANCE_COST)
+                if (Endurance < Properties.POISON_SWAP_ENDURANCE_COST)
                 {
                     Out.SendMessage("You don't have enough endurance to apply poison while in combat!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     return false;
                 }
-                Endurance -= ENDURANCE_COST;
+                Endurance -= Properties.POISON_SWAP_ENDURANCE_COST;
                 Out.SendUpdatePlayer();
             }
 
@@ -8351,6 +8350,8 @@ namespace DOL.GS
                 return false;
             if (!base.Say(str))
                 return false;
+
+
             Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Say.YouSay", str), eChatType.CT_Say,
                 eChatLoc.CL_ChatWindow);
             return true;
@@ -11274,23 +11275,8 @@ namespace DOL.GS
                             return null;
                         }
 
-                        if (string.IsNullOrEmpty(dbDataQuest.ClassType))
-                        {
-                            return new DQRewardQ(this, characterQuestInfo, baseQuest);
-                        }
-                        else
-                        {
-
-                            Type questType = Type.GetType(dbDataQuest.ClassType);
-                            if (questType != null)
-                            {
-                                var questInstance = Activator.CreateInstance(questType, this, characterQuestInfo, baseQuest) as DQRewardQ;
-                                return questInstance;
-                            }
-                            log.Error($"Failed to load {dbDataQuest.ClassType}");
-                        }
-                        return null;
-                        //return new DQRewardQ(this, steps, null, dbDataQuest, characterQuestInfo);
+                        return QuestManager.GetDQRewardQ(this as BTPlayer, baseQuest, dbDataQuest.ClassType, characterQuestInfo);
+                       // return new DQRewardQ(this, steps, null, dbDataQuest, characterQuestInfo);
                     })).ToArray();
                 return Task.WhenAll(innerTasks);
             }).Unwrap();
@@ -11827,7 +11813,7 @@ namespace DOL.GS
                 var fakeQuest = new DynamicQuest(this as BTPlayer, characterQuestInfo);
                 fakeQuest.Name = "For a better experience";
                 fakeQuest.Category = $"ingameonly";
-                fakeQuest.Description = $"For a better questing experience please use the /btmap command\n Other commands: /bugs, /craft";
+                fakeQuest.QuestLogDescription = $"For a better questing experience please use the /btmap command\n Other commands: /bugs, /craft";
                 DQRQuestGoal step1 = new DQRQuestGoal(this as BTPlayer, null, fakeQuest)
                 {
                     Description = $"",//For a better questing experience please use the /btmap command.\n Other commands: /bugs, /craft",

@@ -519,7 +519,7 @@ namespace DOL.GS.PacketHandler
                 pak.WriteByte(0x01); // Wrap
                 pak.WritePascalString(quest.Name);
 
-                String personalizedSummary = BehaviourUtils.GetPersonalizedMessage(quest.Description, player);
+                String personalizedSummary = BehaviourUtils.GetPersonalizedMessage(quest.QuestLogDescription, player);
                 if (personalizedSummary.Length > 255)
                 {
                     pak.WritePascalString(personalizedSummary.Substring(0, 255)); // Summary is max 255 bytes or client will crash !
@@ -830,7 +830,7 @@ namespace DOL.GS.PacketHandler
                     pak.WriteByte((byte)validGoals.Count);
                     pak.WriteByte((byte)rquest.Level);
                     pak.WriteStringBytes(rquest.Name);
-					string description = rquest.Description;
+					string description = rquest.QuestLogDescription;
 					if (description.Length > 250)
 					{
 						description = description.Substring(0, 250);
@@ -895,7 +895,7 @@ namespace DOL.GS.PacketHandler
 					pak.WriteByte((byte)index);
 
 					string name = string.Format("{0} (Level {1})", quest.Name, quest.Level);
-					string desc = string.Format("[Step #{0}]: {1}", quest.Step, quest.Description);
+					string desc = string.Format("[Step #{0}]: {1}", quest.Step, quest.QuestLogDescription);
 					if (name.Length > byte.MaxValue)
 					{
 						if (log.IsWarnEnabled)

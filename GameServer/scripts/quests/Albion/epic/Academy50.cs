@@ -1351,8 +1351,8 @@ namespace DOL.GS.Quests.Albion
 		}
 
 		// Define Steps
-		public override string Description
-		{
+		public override string QuestLogDescription
+        {
 			get
 			{
 				switch (Step)
@@ -1365,7 +1365,7 @@ namespace DOL.GS.Quests.Albion
 					case 2:
 						return "Return the pouch to Ferowl for your reward!";
 				}
-				return base.Description;
+				return base.QuestLogDescription;
 			}
 		}
 

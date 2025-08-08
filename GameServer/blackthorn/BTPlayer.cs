@@ -111,6 +111,10 @@ namespace DOL.GS
 
         [StringValue("BuyItemFromMerchant")]
         BuyItemFromMerchant = 24,
+
+        [StringValue("Say")]
+        Say = 25,
+
     }
     public enum BTPlayerType : int
     {
@@ -549,12 +553,13 @@ namespace DOL.GS
             if (TriggerManager.Triggers == null) return false;
 
             TriggerManager.TryStaticFunctions(action, this, eventArgs);
-
+             
             foreach (var quest in CurrentQuests)
             {
                 if (quest is BlackthornQuest btQuest && btQuest.CurrentGoal is BlackthornQuestStep btQuestStep)
                 {
                     btQuestStep.OnDoAction(action, eventArgs);
+                    
                     switch (action)
                     {
                         case EPlayerAction.KillMob:
@@ -565,19 +570,21 @@ namespace DOL.GS
                             break;
                         case EPlayerAction.GiveItemToNPC:
                             btQuestStep.OnGiveItemToNPC(eventArgs as ReceiveItemEventArgs);
+                            break; 
+                        case EPlayerAction.Say:
+                            btQuestStep.OnSay(eventArgs as SayEventArgs);
+                            break;
+                        case EPlayerAction.WhisperToNPC:
+                            btQuestStep.OnWhisperWithNPC(eventArgs as WhisperEventArgs);
                             break;
                     }
                 }
-
-               
             }
-
-
 
             Stopwatch watch = Stopwatch.StartNew();
             List<Trigger> triggers = TriggerManager.GetTriggers(ETriggerOwnerType.AllPlayers, action).ToList();
             triggers.AddRange(TriggerManager.GetTriggers(ETriggerOwnerType.QuestStep, action).Where(a => CurrentQuestStepIDs.Contains(a.OwnerIDInt)));
-            log.Info($"{action.GetStringValue()} - ondoaction {triggers.Count} triggers CurrentQuestStepIDs:{string.Join(',',CurrentQuestStepIDs)}-----");
+            //log.Info($"{action.GetStringValue()} - ondoaction {triggers.Count} triggers CurrentQuestStepIDs:{string.Join(',',CurrentQuestStepIDs)}-----");
             bool anyTriggered = false;
             foreach (Trigger trigger in triggers)
             { 
@@ -726,9 +733,10 @@ namespace DOL.GS
             Console.WriteLine($"Accepted quest, has {steps.Count} steps for quest ID {questId}");
             //25th june 2025, this might be wrong? what if the quest has no dbquest..
 
-             
-             
-            DQRewardQ dq = new DQRewardQ(this, charQuest, baseQuest);
+
+
+            // DQRewardQ dq = new DQRewardQ(this, charQuest, baseQuest);
+            DQRewardQ dq = QuestManager.GetDQRewardQ(this as BTPlayer, baseQuest, baseQuest.GetType().FullName, charQuest);
             dq.Step = 1;
             this.AddQuest(dq);
             if (!isSilent)

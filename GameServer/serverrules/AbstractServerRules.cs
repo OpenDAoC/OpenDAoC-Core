@@ -23,6 +23,9 @@ namespace DOL.GS.ServerRules
 {
     public abstract class AbstractServerRules : IServerRules
         {
+            List<int> AlbionIDs = new List<int> { 1, 239 }; // Albion frontier zone IDs
+            List<int> MidgardIDs = new List<int> { 100, 240 }; // Midgard frontier zone IDs  
+            List<int> HiberniaIDs = new List<int> { 200, 241 }; // Hibernia frontier zone IDs
         /// <summary>
         /// Defines a logger for this class.
         /// </summary>
@@ -1089,8 +1092,9 @@ namespace DOL.GS.ServerRules
 
         private static GameStaticItemOwnerDamageComparer _gameStaticItemOwnerDamageComparer = new();
 
-        public virtual void OnNpcKilled(GameNPC killedNpc, GameObject killer)
+        public virtual void OnNpcKilled(GameNPC killedNpc, GameObject killer, PerformanceMeasurer measure = null)
         {
+            measure?.Start("ProcessXpGainers");
             if (!ProcessXpGainers(killedNpc,
                 out double totalDamage,
                 out Dictionary<GamePlayer, EntityCountTotalDamagePair> playerCountAndDamage,
@@ -1103,6 +1107,7 @@ namespace DOL.GS.ServerRules
                 SendNotWorthRewardMessage(killedNpc);
                 return;
             }
+            measure?.End("ProcessXpGainers");
 
             if (playerCountAndDamage.Count == 0)
                 return;
@@ -1114,6 +1119,7 @@ namespace DOL.GS.ServerRules
 
             // Award experience, faction change, and kill credit to every player involved.
             // Let `AwardExperience` fetch players that are in a group or a BG but didn't attack the target, and decide how experience should be shared.
+            measure?.Start("playerCountAndDamage");
             foreach (var pair in playerCountAndDamage)
             {
                 GamePlayer player = pair.Key;
@@ -1131,11 +1137,12 @@ namespace DOL.GS.ServerRules
                     player.TempProperties.SetProperty($"last_mob_kill_location", new Point3D(killedNpc.X, killedNpc.Y, killedNpc.Z));
                 }
             }
-
+            measure?.End("playerCountAndDamage");
             // Camp bonus drops by 2% per kill.
             if (killedNpc.CampBonus > 0)
                 killedNpc.CampBonus -= 0.02;
 
+            measure?.Start("loot");
             if (killedNpc.CanDropLoot)
             {
                 // The set contains potential item owners (entities able to pick the item up). They are the battlegroup, group, and player that did the most damage.
@@ -1152,11 +1159,14 @@ namespace DOL.GS.ServerRules
                 if (mostDamagingPlayer != null)
                     itemOwners.Add(mostDamagingPlayer);
 
-                DropLoot(killedNpc, killer, itemOwners);
-                
+                measure?.Start("droploot");
+                DropLoot(killedNpc, killer, itemOwners, measure);
+                measure?.End("droploot");
+
                 // Spawn exploration chest if eligible
                 SpawnExplorationChest(killedNpc, killer);
             }
+            measure?.End("loot");
 
             static void SendNotWorthRewardMessage(GameNPC killedNpc)
             {
@@ -1724,18 +1734,32 @@ namespace DOL.GS.ServerRules
             }
         }
 
-        public virtual void DropLoot(GameNPC killedNpc, GameObject killer, SortedSet<ItemOwnerTotalDamagePair> itemOwners)
+        public virtual void DropLoot(GameNPC killedNpc, GameObject killer, SortedSet<ItemOwnerTotalDamagePair> itemOwners, PerformanceMeasurer performance)
         {
+            performance?.Start($"DropLoot 1");
             List<GamePlayer> playersInRadius = killedNpc.GetPlayersInRadius(WorldMgr.INFO_DISTANCE);
 
             List<WorldInventoryItem> worldLootDrops = new List<WorldInventoryItem>();
-            foreach (DbItemTemplate itemTemplate in LootMgr.GetLoot(killedNpc, killer))
+
+            performance?.Start($"getloot");
+            var lll = LootMgr.GetLoot(killedNpc, killer);
+            performance?.End($"getloot");
+
+            foreach (DbItemTemplate itemTemplate in LootMgr.GetLoot(killedNpc, killer, performance))
             {
+                performance?.Start($"DropLoot loop");
                 if (GameMoney.IsItemMoney(itemTemplate.Name))
                     CreateMoney(killedNpc, itemTemplate, itemOwners, playersInRadius);
                 else
+                {
+                    performance?.Start($"DropLoot for item {itemTemplate.Id_nb}");
                     worldLootDrops.Add(CreateItem(killedNpc, itemTemplate, itemOwners, playersInRadius));
+                    performance?.End($"DropLoot for item {itemTemplate.Id_nb}");
+                }
+                performance?.End($"DropLoot loop");
             }
+            performance?.End($"DropLoot 1");
+            performance?.Start($"DropLoot 2");
             foreach (var grp in worldLootDrops.GroupBy(a => a.Item.Id_nb))
             {
 
@@ -1746,6 +1770,7 @@ namespace DOL.GS.ServerRules
             // Check for enemy frontier ROG loot generation
             TryGenerateEnemyFrontierROG(killedNpc, killer, itemOwners, playersInRadius);
 
+            performance?.End($"DropLoot 2");
             static void CreateMoney(GameNPC killedNpc, DbItemTemplate itemTemplate, SortedSet<ItemOwnerTotalDamagePair> itemOwners, List<GamePlayer> playersInRadius)
             {
                 GameMoney money = new(itemTemplate.Price, killedNpc)
@@ -3029,12 +3054,25 @@ namespace DOL.GS.ServerRules
             if (!killerPlayer.CurrentRegion.IsFrontier)
                 return;
 
-            // Check if player is in an enemy frontier zone (zone realm != player realm)
-            if (killerPlayer.CurrentZone.Realm == killerPlayer.Realm)
+            bool isInEnemyFrontier = false;
+            switch (killerPlayer.Realm)
+            {
+                case eRealm.Albion:
+                    isInEnemyFrontier = MidgardIDs.Contains(killerPlayer.CurrentRegionID) || HiberniaIDs.Contains(killerPlayer.CurrentRegionID);
+                    break;
+                case eRealm.Midgard:
+                    isInEnemyFrontier = AlbionIDs.Contains(killerPlayer.CurrentRegionID) || HiberniaIDs.Contains(killerPlayer.CurrentRegionID);
+                    break;
+                case eRealm.Hibernia:
+                    isInEnemyFrontier = AlbionIDs.Contains(killerPlayer.CurrentRegionID) || MidgardIDs.Contains(killerPlayer.CurrentRegionID);
+                    break;
+            }
+
+            if (!isInEnemyFrontier)
                 return;
 
             // 3% chance to generate ROG loot
-            if (!Util.Chance(100))
+            if (!Util.Chance(3))
                 return;
 
             // Generate enemy frontier ROG item

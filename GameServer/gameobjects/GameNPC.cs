@@ -1739,9 +1739,11 @@ namespace DOL.GS
                 return eQuestIndicator.Pending;
             }
 
-            // Finishing one ?
-            if (CanFinishOneQuest(player))
+			// Finishing one ?
+			if (CanFinishOneQuest(player))
+			{
 				return eQuestIndicator.Finish;
+			}
 
 			return eQuestIndicator.None;
 		}
@@ -3101,8 +3103,8 @@ namespace DOL.GS
 		/// <summary>
 		/// Called when this living dies
 		/// </summary>
-		public override void ProcessDeath(GameObject killer)
-		{
+		public override void ProcessDeath(GameObject killer, PerformanceMeasurer performanceMeasurer)
+        {
 			// [BT] Stuff
 			TOTAL_NPC_DEATHS += 1;
 			if (TOTAL_NPC_DEATHS % 50 == 0 && killer is GamePlayer pplayer && pplayer != null && pplayer.IsSimulatedPlayer)
@@ -3114,8 +3116,9 @@ namespace DOL.GS
 			}
 
 			try
-			{
-				Brain?.KillFSM();
+            {
+                performanceMeasurer?.Start("Stage1");
+                Brain?.KillFSM();
 				FireAmbientSentence(eAmbientTrigger.dying, killer);
 
 				if (ControlledBrain != null)
@@ -3133,14 +3136,21 @@ namespace DOL.GS
 					if (killer is GamePlayer player)
 						player.Out.SendMessage($"{GetName(0, true)} dies!", eChatType.CT_PlayerDied, eChatLoc.CL_SystemWindow);
 
-					// Deal out experience, realm points, loot... Based on server rules.
-					GameServer.ServerRules.OnNpcKilled(this, killer);
-				}
+                    // Deal out experience, realm points, loot... Based on server rules.
+                    performanceMeasurer?.Start("ServerRules.OnNpcKilled");
+                    GameServer.ServerRules.OnNpcKilled(this, killer, performanceMeasurer);
+                    performanceMeasurer?.End("ServerRules.OnNpcKilled");
+                }
 
 				Group?.RemoveMember(this);
-				base.ProcessDeath(killer);
+                performanceMeasurer?.End("Stage1");
+                performanceMeasurer?.Start("base.ProcessDeath (GameLiving)");
 
-				lock (XpGainersLock)
+                base.ProcessDeath(killer, performanceMeasurer);
+                performanceMeasurer?.End("base.ProcessDeath (GameLiving)");
+                performanceMeasurer?.Start("Stage2");
+
+                lock (XpGainersLock)
 				{	
 					XPGainers.Clear();
 				}
@@ -3148,11 +3158,12 @@ namespace DOL.GS
                 Delete();
 				TempProperties.RemoveAllProperties();
 				StartRespawn();
-			}
+                performanceMeasurer?.End("Stage2");
+            }
 			finally
 			{
 				if (IsBeingHandledByReaperService)
-					base.ProcessDeath(killer);
+					base.ProcessDeath(killer, performanceMeasurer);
 			}
 		}
 
@@ -4726,7 +4737,7 @@ namespace DOL.GS
                 {
                     dqrQuest = (DQRewardQ)q;
 
-                    if (dqrQuest != null && dqrQuest.CheckInteractPendingIcon(this))
+                    if (dqrQuest != null && dqrQuest.CurrentGoal != null && dqrQuest.CurrentGoal.ShowQuestInteractIcon(this))
                     {
                         return true;
                     }

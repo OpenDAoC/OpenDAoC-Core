@@ -1,10 +1,3 @@
-using System;
-using System.Collections;
-using System.Collections.Concurrent;
-using System.Collections.Generic;
-using System.Linq;
-using System.Reflection;
-using System.Threading;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
@@ -18,6 +11,14 @@ using DOL.GS.SkillHandler;
 using DOL.GS.Spells;
 using DOL.Language;
 using Microsoft.AspNetCore.DataProtection.KeyManagement;
+using NLog.Targets;
+using System;
+using System.Collections;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using System.Threading;
 using static DOL.GS.AttackData;
 
 namespace DOL.GS
@@ -1550,6 +1551,15 @@ namespace DOL.GS
 							effect.RemainingValue = ablativeHp;
 					}
 				}
+
+				// Handle DefensiveProcs.
+				List<ECSGameSpellEffect> dProcEffects = effectListComponent.GetSpellEffects(eEffect.DefensiveProc);
+
+				if (ad.Target == this && dProcEffects != null && ad.AttackType is not eAttackType.Spell)
+				{
+					for (int i = 0; i < dProcEffects.Count; i++)
+						(dProcEffects[i].SpellHandler as DefensiveProcSpellHandler).EventHandler(ad);
+				}
 			}
 			else if (ad.IsSpellResisted && ad.Target is GameNPC npc)
 				npc.CancelReturnToSpawnPoint();
@@ -1983,95 +1993,91 @@ namespace DOL.GS
             ReaperService.KillLiving(this, killer);
 		}
 
-		public virtual void ProcessDeath(GameObject killer)
-		{
+		public virtual void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
+        {
 			try
 			{
-				using (var measure = BTUtils.MeasurePerformance($"NPC_ProcessDeath", 20))
+				attackComponent.StopAttack();
+				List<GamePlayer> playerAttackers = new();
+
+				foreach (GameObject attacker in attackComponent.AttackerTracker.Attackers)
 				{
+					if (attacker is not GameLiving livingAttacker)
+						continue;
 
-					attackComponent.StopAttack();
-					List<GamePlayer> playerAttackers = new();
+					GamePlayer player = attacker as GamePlayer;
 
-					foreach (GameObject attacker in attackComponent.AttackerTracker.Attackers)
+					if (attacker is GameNPC npcAttacker && npcAttacker.Brain is IControlledBrain npcAttackerBrain)
 					{
-						if (attacker is not GameLiving livingAttacker)
-							continue;
-
-						GamePlayer player = attacker as GamePlayer;
-
-						if (attacker is GameNPC npcAttacker && npcAttacker.Brain is IControlledBrain npcAttackerBrain)
-						{
-							// Ok, we're a pet - if our Player owner isn't in the attacker list, let's make them a 'virtual' attacker
-							player = npcAttackerBrain.GetPlayerOwner();
-
-							if (player != null)
-							{
-								if (!attackComponent.AttackerTracker.ContainsAttacker(player))
-								{
-									if (!playerAttackers.Contains(player))
-										playerAttackers.Add(player);
-								}
-
-								// Pet gets the killed message as well
-								livingAttacker.EnemyKilled(this);
-							}
-						}
+						// Ok, we're a pet - if our Player owner isn't in the attacker list, let's make them a 'virtual' attacker
+						player = npcAttackerBrain.GetPlayerOwner();
 
 						if (player != null)
 						{
-							if (!playerAttackers.Contains(player))
-								playerAttackers.Add(player);
-
-							if (player.Group != null)
+							if (!attackComponent.AttackerTracker.ContainsAttacker(player))
 							{
-								foreach (GamePlayer groupPlayer in player.Group.GetPlayersInTheGroup())
-								{
-									if (groupPlayer.IsWithinRadius(this, WorldMgr.MAX_EXPFORKILL_DISTANCE) && playerAttackers.Contains(groupPlayer) == false)
-										playerAttackers.Add(groupPlayer);
-								}
+								if (!playerAttackers.Contains(player))
+									playerAttackers.Add(player);
+							}
+
+							// Pet gets the killed message as well
+							livingAttacker.EnemyKilled(this);
+						}
+					}
+
+					if (player != null)
+					{
+						if (!playerAttackers.Contains(player))
+							playerAttackers.Add(player);
+
+						if (player.Group != null)
+						{
+							foreach (GamePlayer groupPlayer in player.Group.GetPlayersInTheGroup())
+							{
+								if (groupPlayer.IsWithinRadius(this, WorldMgr.MAX_EXPFORKILL_DISTANCE) && playerAttackers.Contains(groupPlayer) == false)
+									playerAttackers.Add(groupPlayer);
 							}
 						}
-						else
-							livingAttacker.EnemyKilled(this);
 					}
-					measure.Start("player.EnemyKilled");
-
-                    foreach (GamePlayer player in playerAttackers)
-					{
-
-						player.EnemyKilled(this, measure);
-                    }
-                    measure.End("player.EnemyKilled");
-
-                    foreach (var q in DataQuestList)
-						q.Notify(GameLivingEvent.Dying, this, new DyingEventArgs(killer, playerAttackers));
-
-					attackComponent.AttackerTracker.Clear();
-
-					// clear all of our targets
-					rangeAttackComponent.AutoFireTarget = null;
-					TargetObject = null;
-
-					// cancel all left effects
-					EffectList.CancelAll();
-					effectListComponent.CancelAll();
-
-					// Stop the regeneration timers
-					StopHealthRegeneration();
-					StopPowerRegeneration();
-					StopEnduranceRegeneration();
-
-					//Reduce health to zero
-					Health = 0;
-
-					// Remove all last attacked times
-					LastAttackedByEnemyTickPvE = 0;
-					LastAttackedByEnemyTickPvP = 0;
-
-					//Let's send the notification at the end
-					Notify(GameLivingEvent.Dying, this, new DyingEventArgs(killer));
+					else
+						livingAttacker.EnemyKilled(this);
 				}
+				measure?.Start("player.EnemyKilled");
+
+                foreach (GamePlayer player in playerAttackers)
+				{
+
+					player.EnemyKilled(this, measure);
+                }
+                measure?.End("player.EnemyKilled");
+
+                foreach (var q in DataQuestList)
+					q.Notify(GameLivingEvent.Dying, this, new DyingEventArgs(killer, playerAttackers));
+
+				attackComponent.AttackerTracker.Clear();
+
+				// clear all of our targets
+				rangeAttackComponent.AutoFireTarget = null;
+				TargetObject = null;
+
+				// cancel all left effects
+				EffectList.CancelAll();
+				effectListComponent.CancelAll();
+
+				// Stop the regeneration timers
+				StopHealthRegeneration();
+				StopPowerRegeneration();
+				StopEnduranceRegeneration();
+
+				//Reduce health to zero
+				Health = 0;
+
+				// Remove all last attacked times
+				LastAttackedByEnemyTickPvE = 0;
+				LastAttackedByEnemyTickPvP = 0;
+
+				//Let's send the notification at the end
+				Notify(GameLivingEvent.Dying, this, new DyingEventArgs(killer));
 			}
 			finally
 			{
@@ -2990,10 +2996,16 @@ namespace DOL.GS
 			{
 				return false;
 			}
-			
-			Notify(GameLivingEvent.Say, this, new SayEventArgs(str));
-			
-			foreach (GameNPC npc in GetNPCsInRadius(WorldMgr.SAY_DISTANCE))
+
+			SayEventArgs args = new SayEventArgs(this.TargetObject, this, str);
+
+            Notify(GameLivingEvent.Say, this, args);
+            if (this is BTPlayer btp)
+            {
+                btp.OnDoAction(EPlayerAction.Say, args);
+            }
+
+            foreach (GameNPC npc in GetNPCsInRadius(WorldMgr.SAY_DISTANCE))
 			{
 				GameNPC receiver = npc;
 				// don't send say to the target, it will be whispered...
@@ -3065,7 +3077,7 @@ namespace DOL.GS
 				return false;
 			}
 			
-			Notify(GameLivingEvent.Yell, this, new YellEventArgs(str));
+			Notify(GameLivingEvent.Yell, this, new YellEventArgs(TargetObject, this, str));
 			
 			foreach (GameNPC npc in GetNPCsInRadius(WorldMgr.YELL_DISTANCE))
 			{

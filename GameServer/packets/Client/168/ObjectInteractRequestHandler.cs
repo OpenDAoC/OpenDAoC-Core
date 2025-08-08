@@ -21,12 +21,13 @@ namespace DOL.GS.PacketHandler.Client.v168
                 GameObject targeObject = region.GetObject(targetOid);
                 measure.End($"GetObject");
 
-                measure.Start($"Interact");
+                string interactkey = $"Interact_{targeObject.GetType().Name}_{targeObject.Name}";
+                measure.Start(interactkey);
                 if (targeObject == null || !player.IsWithinRadius(targeObject, WorldMgr.OBJ_UPDATE_DISTANCE))
                     player.Out.SendObjectDelete(targetOid);
                 else
                     targeObject.Interact(player);
-                measure.End($"Interact");
+                measure.End(interactkey);
             }
 
             return;
