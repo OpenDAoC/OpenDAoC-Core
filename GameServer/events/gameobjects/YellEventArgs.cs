@@ -16,6 +16,8 @@
  * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
  *
  */
+using DOL.GS;
+
 namespace DOL.Events
 {
 	/// <summary>
@@ -27,8 +29,8 @@ namespace DOL.Events
 		/// Constructs a new YellEventArgs
 		/// </summary>
 		/// <param name="text">the text being yelled</param>
-		public YellEventArgs(string text) : base(text)
-		{
+		public YellEventArgs(GameObject target, GameObject source, string text) : base(target, source, text)
+        {
 		}
 	}
 }
