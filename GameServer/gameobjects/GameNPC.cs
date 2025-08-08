@@ -3140,6 +3140,12 @@ namespace DOL.GS
                     performanceMeasurer?.Start("ServerRules.OnNpcKilled");
                     GameServer.ServerRules.OnNpcKilled(this, killer, performanceMeasurer);
                     performanceMeasurer?.End("ServerRules.OnNpcKilled");
+                    
+                    // Record mob death for analytics (non-blocking)
+                    if (Properties.MOB_DEATH_TRACKING_ENABLED && CurrentZone != null)
+                    {
+                        DOL.GS.Services.MobDeathTrackingService.RecordDeath(this, CurrentZone);
+                    }
                 }
 
 				Group?.RemoveMember(this);
