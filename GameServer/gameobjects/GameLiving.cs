@@ -1430,6 +1430,13 @@ namespace DOL.GS
 			if (ad.Damage > 0)
 				TryCancelMovementSpeedBuffs(true);
 
+			// Cancel charge effect on outgoing attacks
+			if (effectListComponent.ContainsEffectForEffectType(eEffect.Charge))
+			{
+				var chargeEffect = EffectListService.GetAbilityEffectOnTarget(this, eEffect.Charge);
+				chargeEffect?.Stop();
+			}
+
 			var oProcEffects = effectListComponent.GetSpellEffects(eEffect.OffensiveProc);
 
 			// Offensive procs.
