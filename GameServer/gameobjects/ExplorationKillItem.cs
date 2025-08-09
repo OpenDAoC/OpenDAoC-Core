@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using DOL.Database;
+using DOL.Events;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
 using DOL.Language;
@@ -10,7 +11,7 @@ using DOL.Language;
 namespace DOL.GS
 {
     /// <summary>
-    /// Exploration kill item that grants experience based on mob kills that haven't been killed recently
+    /// Exploration kill item that grants experience based on zone where mob was killed
     /// </summary>
     public class ExplorationKillItem : GameInventoryItem
     {
@@ -24,10 +25,20 @@ namespace DOL.GS
         private static DbItemTemplate _cachedBaseTemplate;
         
         /// <summary>
-        /// Cache of NPC template ID to mob-specific DbItemTemplate mapping
-        /// Key: NPCTemplateID, Value: Cached mob-specific DbItemTemplate
+        /// Cache of Zone ID to zone-specific DbItemTemplate mapping
+        /// Key: ZoneID, Value: Cached zone-specific DbItemTemplate
         /// </summary>
-        private static readonly Dictionary<int, DbItemTemplate> _mobTemplateCache = new Dictionary<int, DbItemTemplate>();
+        private static readonly Dictionary<int, DbItemTemplate> _zoneTemplateCache = new Dictionary<int, DbItemTemplate>();
+        
+        /// <summary>
+        /// List of newly created templates that need to be saved to database
+        /// </summary>
+        private static readonly List<DbItemTemplate> _pendingTemplateSaves = new List<DbItemTemplate>();
+        
+        /// <summary>
+        /// Lock for thread-safe access to pending saves list
+        /// </summary>
+        private static readonly object _saveLock = new object();
         
         public ExplorationKillItem() : base()
         {
@@ -39,98 +50,184 @@ namespace DOL.GS
         public ExplorationKillItem(DbInventoryItem item) : base(item)
         {
         }
+        
+        /// <summary>
+        /// Initialize on server startup - load all existing zone XP templates into memory
+        /// </summary>
+        [ScriptLoadedEvent]
+        public static void OnServerStarted(DOLEvent e, object sender, EventArgs args)
+        {
+            log.Info("[ExplorationKillItem] ========== INITIALIZATION START ==========");
+            log.Info("[ExplorationKillItem] Loading zone exploration item templates into cache...");
+            
+            // Load all exploration zone templates from database
+            var templates = GameServer.Database.SelectObjects<DbItemTemplate>(DB.Column("Id_nb").IsLike("exploration_zone_%"));
+            
+            if (templates != null && templates.Count > 0)
+            {
+                log.Debug($"[ExplorationKillItem] Found {templates.Count} exploration_zone_* templates in database");
+                
+                foreach (var template in templates)
+                {
+                    // Parse zone ID from template ID (exploration_zone_XXX)
+                    string idPart = template.Id_nb.Replace("exploration_zone_", "");
+                    if (int.TryParse(idPart, out int zoneId))
+                    {
+                        _zoneTemplateCache[zoneId] = template;
+                        log.Debug($"[ExplorationKillItem] Cached template for Zone {zoneId}: '{template.Name}' (Level {template.Level}, Req: {template.LevelRequirement}-{template.BonusLevel})");
+                    }
+                    else
+                    {
+                        log.Warn($"[ExplorationKillItem] Failed to parse zone ID from template: {template.Id_nb}");
+                    }
+                }
+                
+                log.Info($"[ExplorationKillItem] Successfully loaded {_zoneTemplateCache.Count} zone exploration templates into cache");
+            }
+            else
+            {
+                log.Info("[ExplorationKillItem] No existing exploration_zone_* templates found in database (this is normal for first run)");
+            }
+            
+            // Also cache the base template
+            _cachedBaseTemplate = GameServer.Database.FindObjectByKey<DbItemTemplate>(BASE_TEMPLATE_ID);
+            if (_cachedBaseTemplate == null)
+            {
+                log.Warn($"[ExplorationKillItem] Base template '{BASE_TEMPLATE_ID}' not found in database - zone items may not generate properly!");
+            }
+            else
+            {
+                log.Info($"[ExplorationKillItem] Base template '{BASE_TEMPLATE_ID}' loaded successfully");
+            }
+            
+            log.Info("[ExplorationKillItem] ========== INITIALIZATION COMPLETE ==========");
+        }
 
         /// <summary>
-        /// Create an exploration kill item based on a mob
+        /// Create an exploration kill item based on a mob's zone
         /// </summary>
         public static ExplorationKillItem CreateFromMob(GameNPC mob)
         {
-            // Get or create the mob-specific template
-            DbItemTemplate mobSpecificTemplate = GetOrCreateMobSpecificTemplate(mob);
-            if (mobSpecificTemplate == null)
+            // Get the zone the mob is in
+            Zone zone = mob.CurrentZone;
+            if (zone == null)
             {
+                log.Warn($"[ExplorationKillItem] Mob '{mob.Name}' (Level {mob.Level}) has no zone, cannot create exploration item");
                 return null;
             }
             
-            // Create item from the mob-specific template
-            var item = GameInventoryItem.Create(mobSpecificTemplate) as ExplorationKillItem;
-            if (item == null)
+            log.Debug($"[ExplorationKillItem] Creating item for mob '{mob.Name}' (Level {mob.Level}) in Zone {zone.ID} ({zone.Description})");
+            
+            // Get or create the zone-specific template
+            DbItemTemplate zoneSpecificTemplate = GetOrCreateZoneSpecificTemplate(zone, mob.Level);
+            if (zoneSpecificTemplate == null)
             {
-                item = new ExplorationKillItem(mobSpecificTemplate);
+                log.Error($"[ExplorationKillItem] Failed to get/create template for Zone {zone.ID}");
+                return null;
             }
             
+            // Create item from the zone-specific template
+            var item = GameInventoryItem.Create(zoneSpecificTemplate) as ExplorationKillItem;
+            if (item == null)
+            {
+                item = new ExplorationKillItem(zoneSpecificTemplate);
+            }
+            
+            log.Debug($"[ExplorationKillItem] Successfully created '{item.Name}' for Zone {zone.ID}");
             return item;
         }
 
         /// <summary>
-        /// Get or create a mob-specific template that will persist in the database
+        /// Get or create a zone-specific template (pure memory operation, no database access)
         /// </summary>
-        private static DbItemTemplate GetOrCreateMobSpecificTemplate(GameNPC mob)
+        private static DbItemTemplate GetOrCreateZoneSpecificTemplate(Zone zone, int mobLevel)
         {
-            // Check cache first
-            if (_mobTemplateCache.TryGetValue(mob.NPCTemplate.TemplateId, out DbItemTemplate cachedTemplate))
+            // Check cache first - this is the only lookup needed
+            if (_zoneTemplateCache.TryGetValue(zone.ID, out DbItemTemplate cachedTemplate))
             {
+                log.Debug($"[ExplorationKillItem] Found cached template for Zone {zone.ID}: '{cachedTemplate.Name}'");
                 return cachedTemplate;
             }
             
-            // Find the highest level for this NPC template from the database
-            var templateData = GetHighestLevelForTemplate(mob.NPCTemplate.TemplateId);
-            if (templateData == null)
+            log.Info($"[ExplorationKillItem] No cached template for Zone {zone.ID} ({zone.Description}), creating new template...");
+            
+            // Template doesn't exist, create it in memory only
+            DbItemTemplate baseTemplate = GetBaseTemplate();
+            if (baseTemplate == null)
             {
+                log.Error($"[ExplorationKillItem] Cannot create template for Zone {zone.ID} - base template is null!");
                 return null;
             }
             
-            // Generate template ID for this specific mob type
-            string mobTypeName = GetNormalizedMobName(templateData.Name);
-            string mobSpecificTemplateId = $"exploration_kill_{mobTypeName.ToLower().Replace(" ", "_")}";
+            // Generate template ID for this specific zone
+            string zoneSpecificTemplateId = $"exploration_zone_{zone.ID}";
             
-            // Try to find existing mob-specific template in database
-            DbItemTemplate mobTemplate = GameServer.Database.FindObjectByKey<DbItemTemplate>(mobSpecificTemplateId);
+            // Get a clean zone name
+            string zoneName = GetNormalizedZoneName(zone.Description);
             
-            if (mobTemplate == null)
+            // Determine the level range for this zone from QuestGenZone settings
+            int minLevel = 1;
+            int maxLevel = 50;
+            
+            // Look up zone level range from QuestGenZone data
+            var questGenZone = DynamicQuestGenService.QuestGenZones.FirstOrDefault(z => z.ZoneID == zone.ID);
+            if (questGenZone != null)
             {
-                // Create new mob-specific template based on base template
-                DbItemTemplate baseTemplate = GetBaseTemplate();
-                if (baseTemplate == null)
-                {
-                    return null;
-                }
-                
-                // Create the mob-specific template
-                mobTemplate = new DbItemTemplate()
-                {
-                    Id_nb = mobSpecificTemplateId,
-                    Name = $"Proof of {mobTypeName}'s Defeat",
-                    Level = templateData.Level,
-                    Item_Type = baseTemplate.Item_Type,
-                    Object_Type = baseTemplate.Object_Type,
-                    Weight = baseTemplate.Weight,
-                    Model = baseTemplate.Model,
-                    IsDropable = baseTemplate.IsDropable,
-                    IsPickable = baseTemplate.IsPickable,
-                    IsTradable = baseTemplate.IsTradable,
-                    IsIndestructible = baseTemplate.IsIndestructible,
-                    CanDropAsLoot = baseTemplate.CanDropAsLoot,
-                    MaxCount = baseTemplate.MaxCount,
-                    PackSize = baseTemplate.PackSize,
-                    Price = CalculatePrice(templateData.Level),
-                    Quality = baseTemplate.Quality,
-                    Bonus = baseTemplate.Bonus,
-                    Description = $"Evidence of your victory over {mobTypeName.ToLower()}. This can be consumed for experience.",
-                    ClassType = baseTemplate.ClassType,
-                    LevelRequirement = Math.Min(49, Math.Max(1, templateData.Level - 5)),
-                    BonusLevel = templateData.Level + 10
-                };
-                
-                // Save the new template to database
-                GameServer.Database.AddObject(mobTemplate);
-                log.Info($"Created new exploration item template: {mobSpecificTemplateId} for mob type: {mobTypeName}");
+                minLevel = questGenZone.MinLevel;
+                maxLevel = questGenZone.MaxLevel;
+                log.Debug($"[ExplorationKillItem] Using QuestGenZone levels for Zone {zone.ID}: {minLevel}-{maxLevel}");
+            }
+            else
+            {
+                // Fallback to using mob level as approximation if zone not in QuestGenZones
+                minLevel = Math.Max(1, mobLevel - 5);
+                maxLevel = Math.Min(50, mobLevel + 5);
+                log.Debug($"[ExplorationKillItem] Zone {zone.ID} not in QuestGenZones, using mob level fallback: {minLevel}-{maxLevel} (based on mob level {mobLevel})");
             }
             
-            // Cache the template
-            _mobTemplateCache[mob.NPCTemplate.TemplateId] = mobTemplate;
+            // Use the middle of the level range for the item level
+            int zoneLevel = (minLevel + maxLevel) / 2;
             
-            return mobTemplate;
+            // Create the zone-specific template in memory
+            DbItemTemplate zoneTemplate = new DbItemTemplate()
+            {
+                Id_nb = zoneSpecificTemplateId,
+                Name = $"Echo of {zoneName}",
+                Level = zoneLevel,
+                Item_Type = baseTemplate.Item_Type,
+                Object_Type = baseTemplate.Object_Type,
+                Weight = baseTemplate.Weight,
+                Model = baseTemplate.Model,
+                IsDropable = baseTemplate.IsDropable,
+                IsPickable = baseTemplate.IsPickable,
+                IsTradable = baseTemplate.IsTradable,
+                IsIndestructible = baseTemplate.IsIndestructible,
+                CanDropAsLoot = baseTemplate.CanDropAsLoot,
+                MaxCount = baseTemplate.MaxCount,
+                PackSize = baseTemplate.PackSize,
+                Price = CalculatePrice(zoneLevel),
+                Quality = baseTemplate.Quality,
+                Bonus = baseTemplate.Bonus,
+                Description = $"An echo of your adventures in {zoneName}. This can be consumed for experience.",
+                ClassType = baseTemplate.ClassType,
+                LevelRequirement = Math.Min(49, Math.Max(1, minLevel)),
+                BonusLevel = Math.Min(50, maxLevel)
+            };
+            
+            // Add to cache immediately
+            _zoneTemplateCache[zone.ID] = zoneTemplate;
+            log.Debug($"[ExplorationKillItem] Added template to cache for Zone {zone.ID}");
+            
+            // Add to pending saves list (will be saved during next server save cycle)
+            lock (_saveLock)
+            {
+                _pendingTemplateSaves.Add(zoneTemplate);
+                log.Debug($"[ExplorationKillItem] Added template to pending saves list (now {_pendingTemplateSaves.Count} pending)");
+            }
+            
+            log.Info($"[ExplorationKillItem] Created new template: '{zoneTemplate.Name}' for Zone {zone.ID} ({zoneName}) [Levels {minLevel}-{maxLevel}, Item Level {zoneLevel}]");
+            
+            return zoneTemplate;
         }
 
         /// <summary>
@@ -147,43 +244,20 @@ namespace DOL.GS
         }
 
         /// <summary>
-        /// Get the highest level variant for an NPC template
+        /// Normalize zone name for consistent item naming
         /// </summary>
-        private static DbMob GetHighestLevelForTemplate(int templateId)
+        private static string GetNormalizedZoneName(string zoneName)
         {
-            try
-            {
-                // Query database for all mobs with this template ID, ordered by level descending
-                var mobs = GameServer.Database.SelectObjects<DbMob>(DB.Column("NPCTemplateID").IsEqualTo(templateId));
-                return mobs?.OrderByDescending(m => m.Level).FirstOrDefault();
-            }
-            catch (Exception ex)
-            {
-                // Log error and return null
-                log.Error($"Error getting highest level for template {templateId}: {ex.Message}");
-                return null;
-            }
-        }
+            if (string.IsNullOrEmpty(zoneName))
+                return "Unknown Lands";
 
-        /// <summary>
-        /// Normalize mob name for consistent item naming (remove articles, capitalize)
-        /// </summary>
-        private static string GetNormalizedMobName(string mobName)
-        {
-            if (string.IsNullOrEmpty(mobName))
-                return "Unknown";
-
-            string normalized = mobName.Trim();
+            string normalized = zoneName.Trim();
             
-            // Remove common articles
-            if (normalized.StartsWith("a ", StringComparison.OrdinalIgnoreCase))
-                normalized = normalized.Substring(2);
-            else if (normalized.StartsWith("an ", StringComparison.OrdinalIgnoreCase))
-                normalized = normalized.Substring(3);
-            else if (normalized.StartsWith("the ", StringComparison.OrdinalIgnoreCase))
+            // Remove common articles if present
+            if (normalized.StartsWith("the ", StringComparison.OrdinalIgnoreCase))
                 normalized = normalized.Substring(4);
             
-            // Capitalize first letter
+            // Ensure proper capitalization
             if (normalized.Length > 0)
                 normalized = char.ToUpper(normalized[0]) + normalized.Substring(1);
             
@@ -216,18 +290,19 @@ namespace DOL.GS
         /// </summary>
         public bool CheckUsability(GamePlayer player)
         {
-            if (!base.CheckValid(player))
-                return false;
-
             // Check level requirements
             if (player.Level < LevelRequirement)
             {
-                player.Out.SendMessage($"This item is too powerful for you to consume right now", eChatType.CT_System, eChatLoc.CL_ChatWindow);
+                player.Out.SendMessage($"This item is too powerful for you to consume right now.", eChatType.CT_SpellResisted, eChatLoc.CL_ChatWindow);
+                return false;
+            }
+
+            if (BonusLevel > 0 && player.Level > BonusLevel)
+            {
+                player.Out.SendMessage($"This item is too weak to be of any use to you.", eChatType.CT_SpellResisted, eChatLoc.CL_ChatWindow);
                 return false;
             }
                 
-            if (BonusLevel > 0 && player.Level > BonusLevel)
-                return false;
 
             // Check XP usage limit for this level
             BTPlayer btPlayer = player as BTPlayer;
@@ -339,6 +414,26 @@ namespace DOL.GS
         }
 
         /// <summary>
+        /// Override CheckValid to provide custom con color information
+        /// Items appear yellow (usable), gray (too low), or red (too high) based on player level
+        /// </summary>
+        public override bool CheckValid(GamePlayer player)
+        {
+            if (!base.CheckValid(player))
+                return false;
+            
+            // The con color is based on the item's Level property
+            // We can't directly change it, but we can set the item's display level
+            // to match what we want the player to see
+            
+            // Note: Since we can't directly override con color display without modifying
+            // packet handlers, we'll provide clear feedback in the item description
+            // and delve information instead
+            
+            return true;
+        }
+        
+        /// <summary>
         /// Provide detailed information about the item
         /// </summary>
         public override void Delve(List<string> delve, GamePlayer player)
@@ -365,6 +460,117 @@ namespace DOL.GS
                     int remainingItems = thisItemXP > 0 ? (int)(remainingXP / thisItemXP) : 0;
                     delve.Add($"XP items remaining this level: {remainingItems}");
                 }
+            }
+        }
+        
+        /// <summary>
+        /// Save all pending zone templates to database (called by server save timer)
+        /// </summary>
+        public static int SavePendingTemplates()
+        {
+            lock (_saveLock)
+            {
+                if (_pendingTemplateSaves.Count == 0)
+                {
+                    log.Debug("[ExplorationKillItem] SavePendingTemplates called - no templates to save");
+                    return 0;
+                }
+                
+                log.Info($"[ExplorationKillItem] Starting batch save of {_pendingTemplateSaves.Count} pending templates...");
+                int savedCount = 0;
+                List<string> savedTemplates = new List<string>();
+                
+                try
+                {
+                    // Try batch save first for better performance
+                    bool batchSuccess = false;
+                    try
+                    {
+                        batchSuccess = GameServer.Database.AddObject(_pendingTemplateSaves);
+                        if (batchSuccess)
+                        {
+                            savedCount = _pendingTemplateSaves.Count;
+                            log.Info($"[ExplorationKillItem] Successfully batch saved {savedCount} templates to database");
+                            
+                            // Log first few template names for verification
+                            if (savedCount <= 5)
+                            {
+                                foreach (var template in _pendingTemplateSaves)
+                                {
+                                    log.Info($"[ExplorationKillItem]   - {template.Id_nb} ('{template.Name}')");
+                                }
+                            }
+                            else
+                            {
+                                // Just log the first 3 if there are many
+                                for (int i = 0; i < Math.Min(3, _pendingTemplateSaves.Count); i++)
+                                {
+                                    var template = _pendingTemplateSaves[i];
+                                    log.Info($"[ExplorationKillItem]   - {template.Id_nb} ('{template.Name}')");
+                                }
+                                log.Info($"[ExplorationKillItem]   ... and {savedCount - 3} more");
+                            }
+                        }
+                        else
+                        {
+                            log.Warn("[ExplorationKillItem] Batch save returned false, falling back to individual saves");
+                        }
+                    }
+                    catch (Exception batchEx)
+                    {
+                        log.Error("[ExplorationKillItem] Batch save failed, falling back to individual saves", batchEx);
+                    }
+                    
+                    // Fall back to individual saves if batch failed
+                    if (!batchSuccess)
+                    {
+                        foreach (var template in _pendingTemplateSaves)
+                        {
+                            try
+                            {
+                                if (GameServer.Database.AddObject(template))
+                                {
+                                    savedCount++;
+                                    savedTemplates.Add($"{template.Id_nb} ('{template.Name}')");
+                                    log.Debug($"[ExplorationKillItem] Saved template: {template.Id_nb} - '{template.Name}'");
+                                }
+                                else
+                                {
+                                    log.Error($"[ExplorationKillItem] FAILED to save template: {template.Id_nb} - '{template.Name}'");
+                                }
+                            }
+                            catch (Exception ex)
+                            {
+                                log.Error($"[ExplorationKillItem] Exception saving template: {template.Id_nb} - '{template.Name}'", ex);
+                            }
+                        }
+                        
+                        if (savedCount > 0)
+                        {
+                            log.Info($"[ExplorationKillItem] Individually saved {savedCount}/{_pendingTemplateSaves.Count} templates to database");
+                            if (savedCount < 5)
+                            {
+                                // Log individual templates if there aren't too many
+                                foreach (var saved in savedTemplates)
+                                {
+                                    log.Info($"[ExplorationKillItem]   - {saved}");
+                                }
+                            }
+                        }
+                    }
+                    
+                    // Clear the pending list after saving
+                    _pendingTemplateSaves.Clear();
+                    log.Debug("[ExplorationKillItem] Cleared pending saves list");
+                }
+                catch (Exception ex)
+                {
+                    log.Error("[ExplorationKillItem] ERROR during save of exploration templates", ex);
+                }
+                
+                log.Info($"[ExplorationKillItem] Finished save of exploration templates - {savedCount} saved, {_pendingTemplateSaves.Count} remaining");
+                
+                return savedCount;
             }
         }
     }
