@@ -31,11 +31,7 @@ namespace DOL.GS.Spells
 				OnSpellNegated(target, SpellNegatedReason.Immune);
 				return;
 			}
-			if (target.EffectList.GetOfType<ChargeEffect>() != null)
-			{
-				MessageToCaster(target.Name + " is moving to fast for this spell to have any effect!", eChatType.CT_SpellResisted);
-				return;
-			}
+			// Charge no longer provides immunity to snares
 
 			base.ApplyEffectOnTarget(target);
 		}

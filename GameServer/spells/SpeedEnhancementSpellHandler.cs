@@ -49,11 +49,7 @@ namespace DOL.GS.Spells
 
 		public override void ApplyEffectOnTarget(GameLiving target)
 		{
-			if (target.EffectList.GetOfType<ChargeEffect>() != null)
-				return;
-
-			if (target.TempProperties.GetProperty<bool>("Charging"))
-				return;
+			// Charge no longer prevents speed enhancement spells
 
 			if (target.EffectList.GetOfType<ArmsLengthEffect>() != null)
 				return;
