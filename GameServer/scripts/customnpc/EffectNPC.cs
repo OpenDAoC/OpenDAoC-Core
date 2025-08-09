@@ -107,6 +107,15 @@ namespace DOL.GS
 
                 case "effect":
 
+                    // Check if we're using a pattern - if so, show filtered options
+                    var glowPattern = player.TempProperties.GetProperty<BlackthornPattern>(PatternToUseForGlows);
+                    if (UsePatternOverride && glowPattern != null)
+                    {
+                        ShowPatternFilteredGlowOptions(player, item, glowPattern);
+                        break;
+                    }
+
+                    // Otherwise show all available options for the weapon type
                     int weaponType = item.Object_Type;
                     int slot = item.Item_Type;
                     int model = item.Model;
@@ -1468,6 +1477,139 @@ namespace DOL.GS
                 return false;
             }
             return PatternDictionary.TryGetValue(pattern.Name.ToLower(), out int[] values) && values.Contains(glowID);
+        }
+        
+        /// <summary>
+        /// Shows only the glow options that are available from the specific pattern being used
+        /// </summary>
+        private void ShowPatternFilteredGlowOptions(GamePlayer player, DbInventoryItem item, BlackthornPattern pattern)
+        {
+            // First check if this pattern is in our dictionary
+            if (!PatternDictionary.TryGetValue(pattern.Name.ToLower(), out int[] availableGlowIds))
+            {
+                SendReply(player, $"This pattern '{pattern.Name}' doesn't have any valid glow effects configured.");
+                return;
+            }
+            
+            // Map glow IDs to their option names
+            var glowIdToName = new Dictionary<int, string>
+            {
+                { 0, "remove all effects" },
+                { 1, "longsword - propane-style flame" },
+                { 2, "longsword - regular flame" },
+                { 3, "longsword - orange flame" },
+                { 4, "longsword - rising flame" },
+                { 5, "longsword - flame with smoke" },
+                { 6, "longsword - flame with sparks" },
+                { 7, "longsword - hot glow" },
+                { 8, "longsword - hot aura" },
+                { 9, "longsword - blue aura" },
+                { 10, "longsword - hot blue glow" },
+                { 11, "longsword - hot gold glow" },
+                { 12, "longsword - hot red glow" },
+                { 13, "longsword - red aura" },
+                { 14, "longsword - cold aura with sparkles" },
+                { 15, "longsword - cold aura with vapor" },
+                { 16, "longsword - hilt wavering blue beam" },
+                { 17, "longsword - hilt wavering green beam" },
+                { 18, "longsword - hilt wavering red beam" },
+                { 19, "longsword - hilt red/blue beam" },
+                { 20, "longsword - hilt purple beam" },
+                { 21, "gr sword - yellow flames" },
+                { 22, "gr sword - orange flames" },
+                { 23, "gr sword - fire with smoke" },
+                { 24, "gr sword - fire with sparks" },
+                { 25, "gr - blue glow with sparkles" },
+                { 26, "gr - blue aura with cold vapor" },
+                { 27, "gr - icy blue glow" },
+                { 28, "gr - red aura" },
+                { 29, "gr - strong crimson glow" },
+                { 30, "gr - white core red glow" },
+                { 31, "gr - silvery/white glow" },
+                { 32, "gr - gold/yellow glow" },
+                { 33, "gr - hot green glow" },
+                { 34, "hammer - red aura" },
+                { 35, "hammer - fiery glow" },
+                { 36, "hammer - more intense fiery glow" },
+                { 37, "hammer - flaming" },
+                { 38, "hammer - torchlike flaming" },
+                { 39, "hammer - silvery glow" },
+                { 40, "hammer - purple glow" },
+                { 41, "hammer - blue aura" },
+                { 42, "hammer - blue glow" },
+                { 43, "hammer - arcs from head to handle" },
+                { 44, "crush - arcing halo" },
+                { 45, "crush - center arcing" },
+                { 46, "crush - smaller arcing halo" },
+                { 47, "crush - hot orange core glow" },
+                { 48, "crush - orange aura" },
+                { 49, "crush - subtle aura with sparks" },
+                { 50, "crush - yellow flame" },
+                { 51, "crush - mana flame" },
+                { 52, "crush - hot green glow" },
+                { 53, "crush - hot red glow" },
+                { 54, "crush - hot purple glow" },
+                { 55, "crush - cold vapor" },
+                { 56, "axe - basic flame" },
+                { 57, "axe - orange flame" },
+                { 58, "axe - slow orange flame with sparks" },
+                { 59, "axe - fiery/trailing flame" },
+                { 60, "axe - cold vapor" },
+                { 61, "axe - blue aura with twinkles" },
+                { 62, "axe - hot green glow" },
+                { 63, "axe - hot blue glow" },
+                { 64, "axe - hot cyan glow" },
+                { 65, "axe - hot purple glow" },
+                { 66, "axe - blue->purple->orange glow" },
+                { 67, "shortsword - propane flame" },
+                { 68, "shortsword - orange flame with sparks" },
+                { 69, "shortsword - blue aura with twinkles" },
+                { 70, "shortsword - green cloud with bubbles" },
+                { 71, "shortsword - red aura with blood bubbles" },
+                { 72, "shortsword - evil green glow" },
+                { 73, "shortsword - black glow" },
+                { 74, "battlespear - cold with twinkles" },
+                { 75, "battlespear - evil green aura" },
+                { 76, "battlespear - evil red aura" },
+                { 77, "battlespear - flaming" },
+                { 78, "battlespear - hot gold glow" },
+                { 79, "battlespear - hot fire glow" },
+                { 80, "battlespear - red aura" },
+                { 81, "lugged spear - blue glow" },
+                { 82, "lugged spear - hot blue glow" },
+                { 83, "lugged spear - cold with twinkles" },
+                { 84, "lugged spear - electric arcing" },
+                { 85, "lugged spear - hot yellow flame" },
+                { 86, "lugged spear - orange flame with sparks" },
+                { 87, "lugged spear - orange to purple flame" },
+                { 88, "lugged spear - hot purple flame" },
+                { 89, "lugged spear - silvery glow" },
+                { 90, "staff - blue glow" },
+                { 91, "staff - blue glow with twinkles" },
+                { 92, "staff - gold glow" },
+                { 93, "staff - gold glow with twinkles" },
+                { 94, "staff - faint red glow" }
+            };
+            
+            // Build the list of available options for this pattern
+            var availableOptions = new List<string>();
+            foreach (int glowId in availableGlowIds)
+            {
+                if (glowIdToName.TryGetValue(glowId, out string glowName))
+                {
+                    availableOptions.Add($"[{glowName}]");
+                }
+            }
+            
+            if (availableOptions.Count == 0)
+            {
+                SendReply(player, "No valid glow effects are available for this pattern and weapon combination.");
+                return;
+            }
+            
+            // Show the filtered options to the player
+            string message = $"Choose a glow effect from your {pattern.Name}:\n" + string.Join("\n", availableOptions);
+            SendReply(player, message);
         }
 
         private void DisplayReskinPreviewTo(GamePlayer player, DbInventoryItem item)
