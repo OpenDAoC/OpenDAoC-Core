@@ -39,7 +39,8 @@ namespace DOL.Network
             if (!InitializeListenSocket())
                 return false;
 
-            InitializeUdpSocket();
+            // [BT] Disable UDP to check if it helps NA players.
+            // InitializeUdpSocket();
 
             if (Configuration.EnableUPnP)
                 ConfigureUpnp();
