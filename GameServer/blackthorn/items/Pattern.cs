@@ -109,139 +109,126 @@ namespace DOL.GS
                 return false;
             }
 
-            //check weapon flags for existing patterns
-            bool hasMinusTwoSpeedApplication = (weapon.Flags & (int) eItemFlags.MinusTwoSpeedApplication) == (int) eItemFlags.MinusTwoSpeedApplication;
-            bool hasMinusOneSpeedApplication = (weapon.Flags & (int) eItemFlags.MinusOneSpeedApplication) == (int) eItemFlags.MinusOneSpeedApplication;
-            bool hasPlusOneSpeedApplication = (weapon.Flags & (int) eItemFlags.PlusOneSpeedApplication) == (int) eItemFlags.PlusOneSpeedApplication;
-            bool hasPlusTwoSpeedApplication = (weapon.Flags & (int) eItemFlags.PlusTwoSpeedApplication) == (int) eItemFlags.PlusTwoSpeedApplication;
-            int amountToChange = 0;
-
-            switch (this.SPD_ABS)
+            // Use safe modification pattern
+            return SafelyModifyItem(player, weapon, this, (unique, pattern) =>
             {
-                case -2:
-                    //check for existence of flag
-                    if (hasMinusTwoSpeedApplication)
-                    {
-                        player.Out.SendMessage("This item already has a -2 pattern applied.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                        return false;
-                    }
+                //check weapon flags for existing patterns
+                bool hasMinusTwoSpeedApplication = (unique.Flags & (int) eItemFlags.MinusTwoSpeedApplication) == (int) eItemFlags.MinusTwoSpeedApplication;
+                bool hasMinusOneSpeedApplication = (unique.Flags & (int) eItemFlags.MinusOneSpeedApplication) == (int) eItemFlags.MinusOneSpeedApplication;
+                bool hasPlusOneSpeedApplication = (unique.Flags & (int) eItemFlags.PlusOneSpeedApplication) == (int) eItemFlags.PlusOneSpeedApplication;
+                bool hasPlusTwoSpeedApplication = (unique.Flags & (int) eItemFlags.PlusTwoSpeedApplication) == (int) eItemFlags.PlusTwoSpeedApplication;
+                int amountToChange = 0;
 
-                    //calculate sum change from other applications
-                    amountToChange = -2;
-                    if (hasMinusOneSpeedApplication)
-                        amountToChange = -1;
-                    if (hasPlusOneSpeedApplication)
-                        amountToChange = -3;
-                    if (hasPlusTwoSpeedApplication)
-                        amountToChange = -4;
+                switch (pattern.SPD_ABS)
+                {
+                    case -2:
+                        //check for existence of flag
+                        if (hasMinusTwoSpeedApplication)
+                        {
+                            player.Out.SendMessage("This item already has a -2 pattern applied.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                            return false;
+                        }
 
-                    //apply change
-                    targetItem.SPD_ABS += amountToChange;
-
-                    //add new flag
-                    weapon.Flags |= (int) eItemFlags.MinusTwoSpeedApplication;
-                    //remove other flags
-                    weapon.Flags &= (int) ~eItemFlags.MinusOneSpeedApplication;
-                    weapon.Flags &= (int) ~eItemFlags.PlusOneSpeedApplication;
-                    weapon.Flags &= (int) ~eItemFlags.PlusTwoSpeedApplication;
-
-                    break;
-
-                case -1:
-                    if (hasMinusOneSpeedApplication)
-                    {
-                        player.Out.SendMessage("This item already has a -1 pattern applied.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                        return false;
-                    }
-
-                    amountToChange = -1;
-                    if (hasMinusTwoSpeedApplication)
-                        amountToChange = 1;
-                    if (hasPlusOneSpeedApplication)
+                        //calculate sum change from other applications
                         amountToChange = -2;
-                    if (hasPlusTwoSpeedApplication)
-                        amountToChange = -3;
+                        if (hasMinusOneSpeedApplication)
+                            amountToChange = -1;
+                        if (hasPlusOneSpeedApplication)
+                            amountToChange = -3;
+                        if (hasPlusTwoSpeedApplication)
+                            amountToChange = -4;
 
-                    targetItem.SPD_ABS += amountToChange;
+                        //apply change
+                        unique.SPD_ABS += amountToChange;
 
-                    weapon.Flags |= (int) eItemFlags.MinusOneSpeedApplication;
-                    weapon.Flags &= (int) ~eItemFlags.MinusTwoSpeedApplication;
-                    weapon.Flags &= (int) ~eItemFlags.PlusOneSpeedApplication;
-                    weapon.Flags &= (int) ~eItemFlags.PlusTwoSpeedApplication;
+                        //add new flag
+                        unique.Flags |= (int) eItemFlags.MinusTwoSpeedApplication;
+                        //remove other flags
+                        unique.Flags &= (int) ~eItemFlags.MinusOneSpeedApplication;
+                        unique.Flags &= (int) ~eItemFlags.PlusOneSpeedApplication;
+                        unique.Flags &= (int) ~eItemFlags.PlusTwoSpeedApplication;
 
-                    break;
-                case 1:
-                    if (hasPlusOneSpeedApplication)
-                    {
-                        player.Out.SendMessage("This item already has a +1 pattern applied.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                        return false;
-                    }
+                        break;
 
-                    amountToChange = 1;
-                    if (hasMinusTwoSpeedApplication)
-                        amountToChange = 3;
-                    if (hasMinusOneSpeedApplication)
-                        amountToChange = 2;
-                    if (hasPlusTwoSpeedApplication)
+                    case -1:
+                        if (hasMinusOneSpeedApplication)
+                        {
+                            player.Out.SendMessage("This item already has a -1 pattern applied.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                            return false;
+                        }
+
                         amountToChange = -1;
+                        if (hasMinusTwoSpeedApplication)
+                            amountToChange = 1;
+                        if (hasPlusOneSpeedApplication)
+                            amountToChange = -2;
+                        if (hasPlusTwoSpeedApplication)
+                            amountToChange = -3;
 
-                    targetItem.SPD_ABS += amountToChange;
+                        unique.SPD_ABS += amountToChange;
 
-                    weapon.Flags |= (int) eItemFlags.PlusOneSpeedApplication;
-                    weapon.Flags &= (int) ~eItemFlags.MinusTwoSpeedApplication;
-                    weapon.Flags &= (int) ~eItemFlags.MinusOneSpeedApplication;
-                    weapon.Flags &= (int) ~eItemFlags.PlusTwoSpeedApplication;
+                        unique.Flags |= (int) eItemFlags.MinusOneSpeedApplication;
+                        unique.Flags &= (int) ~eItemFlags.MinusTwoSpeedApplication;
+                        unique.Flags &= (int) ~eItemFlags.PlusOneSpeedApplication;
+                        unique.Flags &= (int) ~eItemFlags.PlusTwoSpeedApplication;
 
-                    break;
-                case 2:
-                    if (hasPlusTwoSpeedApplication)
-                    {
-                        player.Out.SendMessage("This item already has a +2 pattern applied.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                        return false;
-                    }
+                        break;
+                    case 1:
+                        if (hasPlusOneSpeedApplication)
+                        {
+                            player.Out.SendMessage("This item already has a +1 pattern applied.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                            return false;
+                        }
 
-                    amountToChange = 2;
-                    if (hasMinusTwoSpeedApplication)
-                        amountToChange = 4;
-                    if (hasMinusOneSpeedApplication)
-                        amountToChange = 3;
-                    if (hasPlusOneSpeedApplication)
                         amountToChange = 1;
+                        if (hasMinusTwoSpeedApplication)
+                            amountToChange = 3;
+                        if (hasMinusOneSpeedApplication)
+                            amountToChange = 2;
+                        if (hasPlusTwoSpeedApplication)
+                            amountToChange = -1;
 
-                    targetItem.SPD_ABS += amountToChange;
+                        unique.SPD_ABS += amountToChange;
 
-                    weapon.Flags |= (int) eItemFlags.PlusTwoSpeedApplication;
-                    weapon.Flags &= (int) ~eItemFlags.MinusTwoSpeedApplication;
-                    weapon.Flags &= (int) ~eItemFlags.MinusOneSpeedApplication;
-                    weapon.Flags &= (int) ~eItemFlags.PlusOneSpeedApplication;
+                        unique.Flags |= (int) eItemFlags.PlusOneSpeedApplication;
+                        unique.Flags &= (int) ~eItemFlags.MinusTwoSpeedApplication;
+                        unique.Flags &= (int) ~eItemFlags.MinusOneSpeedApplication;
+                        unique.Flags &= (int) ~eItemFlags.PlusTwoSpeedApplication;
 
-                    break;
-            }
+                        break;
+                    case 2:
+                        if (hasPlusTwoSpeedApplication)
+                        {
+                            player.Out.SendMessage("This item already has a +2 pattern applied.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                            return false;
+                        }
 
-            DbInventoryItem newInventoryItem = Create(weapon);
-            if (weapon.IsCrafted)
-                newInventoryItem.IsCrafted = true;
-            if (weapon.Creator != string.Empty)
-                newInventoryItem.Creator = weapon.Creator;
-            newInventoryItem.Count = 1;
+                        amountToChange = 2;
+                        if (hasMinusTwoSpeedApplication)
+                            amountToChange = 4;
+                        if (hasMinusOneSpeedApplication)
+                            amountToChange = 3;
+                        if (hasPlusOneSpeedApplication)
+                            amountToChange = 1;
 
-            player.Inventory.RemoveItem(weapon);
-            player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, newInventoryItem);
+                        unique.SPD_ABS += amountToChange;
 
-            player.Out.SendMessage($"Weapon speed adjusted by {Math.Round(amountToChange * 0.1, 1)}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                        unique.Flags |= (int) eItemFlags.PlusTwoSpeedApplication;
+                        unique.Flags &= (int) ~eItemFlags.MinusTwoSpeedApplication;
+                        unique.Flags &= (int) ~eItemFlags.MinusOneSpeedApplication;
+                        unique.Flags &= (int) ~eItemFlags.PlusOneSpeedApplication;
 
-            player.Inventory.RemoveItem(this);
-            GameInventoryObjectExtensions.SaveItem(newInventoryItem);
-            player.Inventory.SaveIntoDatabase(player.InternalID);
-            return true;
+                        break;
+                }
+
+                player.Out.SendMessage($"Weapon speed adjusted by {Math.Round(amountToChange * 0.1, 1)}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                return true;
+            });
         }
 
         private bool HandleProcOrChargeUpgrade(GamePlayer player, DbInventoryItem targetItem)
         {
             if (targetItem is not GameInventoryItem weaponOrArmor) return false;
-
-            //0x02 = fail, 0x03 = success, 0x04 = masterpiece
-            ushort SoundToPlay = 0x02;
 
             var patternSpell = SkillBase.GetSpellByID(SpellID);
             var existingSpell = weaponOrArmor.ProcSpellID != 0 ? SkillBase.GetSpellByID(weaponOrArmor.ProcSpellID) : weaponOrArmor.SpellID != 0 ? SkillBase.GetSpellByID(weaponOrArmor.SpellID) : null;
@@ -279,176 +266,163 @@ namespace DOL.GS
 
             int selectedOption = optionsToUpgrade[Util.Random(0, optionsToUpgrade.Count - 1)];
 
-            List<string> UpgradeMessageToDisplay = new List<string>();
-            
-            Spell newSpell = null;
-            bool upgraded = false;
-            if (isRare)
+            return SafelyModifyItem(player, targetItem, this, (unique, pattern) => 
             {
-                player.Out.SendMessage($"The potent energies of this pattern unlock greater possibilities and all aspects of {targetItem.Name} will attempt to be upgraded!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                upgraded |= HandleCountOrChanceUpgrade() 
-                            || (existingSpell.Damage != 0 && existingSpell.Damage < BlackthornPatternHelper.GetMaxDamageForSpellType(existingSpell.SpellType) && HandleDamageUpgrade()) 
-                            || (existingSpell.Value != 0 && (existingSpell.SpellType == eSpellType.Lifedrain ? Math.Abs(existingSpell.Value) : existingSpell.Value) < BlackthornPatternHelper.GetMaxValueForSpellType(existingSpell.SpellType) && HandleValueUpgrade());
-            }
-            else
-            {
-                player.Out.SendMessage($"The runes on the pattern form into the shape of: {(selectedOption == 1 ? (isProc ? "Proc Chance" : "Max Charges") : selectedOption == 2 ? "Damage" : "Value")}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                upgraded |= (selectedOption == 1 && HandleCountOrChanceUpgrade()) 
-                            || (selectedOption == 2 && HandleDamageUpgrade()) 
-                            || (selectedOption == 3 && HandleValueUpgrade());
-            }
+                //0x02 = fail, 0x03 = success, 0x04 = masterpiece
+                ushort soundToPlay = 0x02;
+                List<string> upgradeMessages = new List<string>();
+                Spell newSpell = null;
+                bool upgraded = false;
 
-            ConsumePattern(player);
-            
-            if (!upgraded)
-            {
-                player.Out.SendMessage($"However fortune was not on your side and no upgrade was applied to {weaponOrArmor.Name}. The energy binding the pattern together dissipates, and it crumbles into dust.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                SavePlayerInventory(player, weaponOrArmor);
-                return false;
-            }
-
-            DbInventoryItem newInventoryItem = Create(weaponOrArmor);
-            if (weaponOrArmor.IsCrafted)
-                newInventoryItem.IsCrafted = true;
-            if (weaponOrArmor.Creator != string.Empty)
-                newInventoryItem.Creator = weaponOrArmor.Creator;
-            newInventoryItem.Count = 1;
-
-            if (newSpell != null)
-                weaponOrArmor.ProcSpellID = newSpell.ID;
-
-            player.Inventory.RemoveItem(weaponOrArmor);
-            player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, newInventoryItem);
-            
-
-            player.Out.SendPlaySound(eSoundType.Craft, SoundToPlay);
-            player.Out.SendMessage($"The arcane energy of the pattern surges through your {newInventoryItem?.Name}, enchanting it with new powers!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-            if (UpgradeMessageToDisplay.Count > 0)
-            {
-                foreach (var message in UpgradeMessageToDisplay)
-                    player.Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                
-            }
-                
-            SavePlayerInventory(player, newInventoryItem);
-            
-            
-            return true;
-
-            bool HandleCountOrChanceUpgrade()
-            {
-                int lowUpgradeChance = isRare ? 50 : 15;
-                int highUpgradeChance = isRare ? 10 : 1;
-
-                if (isProc)
+                if (isRare)
                 {
-                    byte newProcChance = (byte) (Util.Chance(highUpgradeChance) ? 12 : Util.Chance(lowUpgradeChance) && weaponOrArmor.ProcChance < 11 ? 11 : 0);
+                    player.Out.SendMessage($"The potent energies of this pattern unlock greater possibilities and all aspects of {targetItem.Name} will attempt to be upgraded!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    upgraded |= HandleCountOrChanceUpgrade() 
+                                || (existingSpell.Damage != 0 && existingSpell.Damage < BlackthornPatternHelper.GetMaxDamageForSpellType(existingSpell.SpellType) && HandleDamageUpgrade()) 
+                                || (existingSpell.Value != 0 && (existingSpell.SpellType == eSpellType.Lifedrain ? Math.Abs(existingSpell.Value) : existingSpell.Value) < BlackthornPatternHelper.GetMaxValueForSpellType(existingSpell.SpellType) && HandleValueUpgrade());
+                }
+                else
+                {
+                    player.Out.SendMessage($"The runes on the pattern form into the shape of: {(selectedOption == 1 ? (isProc ? "Proc Chance" : "Max Charges") : selectedOption == 2 ? "Damage" : "Value")}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    upgraded |= (selectedOption == 1 && HandleCountOrChanceUpgrade()) 
+                                || (selectedOption == 2 && HandleDamageUpgrade()) 
+                                || (selectedOption == 3 && HandleValueUpgrade());
+                }
+                
+                if (!upgraded)
+                {
+                    player.Out.SendMessage($"However fortune was not on your side and no upgrade was applied to {targetItem.Name}. The energy binding the pattern together dissipates, and it crumbles into dust.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    return false;
+                }
 
-                    if (newProcChance > 0)
+                if (newSpell != null)
+                    unique.ProcSpellID = newSpell.ID;
+
+                player.Out.SendPlaySound(eSoundType.Craft, soundToPlay);
+                player.Out.SendMessage($"The arcane energy of the pattern surges through your {unique.Name}, enchanting it with new powers!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                if (upgradeMessages.Count > 0)
+                {
+                    foreach (var message in upgradeMessages)
+                        player.Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                }
+                    
+                return true;
+
+                bool HandleCountOrChanceUpgrade()
+                {
+                    int lowUpgradeChance = isRare ? 50 : 15;
+                    int highUpgradeChance = isRare ? 10 : 1;
+
+                    if (isProc)
                     {
-                        weaponOrArmor.ProcChance = newProcChance;
-                        if (newProcChance == 12)
+                        byte newProcChance = (byte) (Util.Chance(highUpgradeChance) ? 12 : Util.Chance(lowUpgradeChance) && unique.ProcChance < 11 ? 11 : 0);
+
+                        if (newProcChance > 0)
                         {
-                            SoundToPlay = 0x04;
-                            UpgradeMessageToDisplay.Add($"Lucky! Proc chance upgraded to the maximum value of {newProcChance}%.");
+                            unique.ProcChance = newProcChance;
+                            if (newProcChance == 12)
+                            {
+                                soundToPlay = 0x04;
+                                upgradeMessages.Add($"Lucky! Proc chance upgraded to the maximum value of {newProcChance}%.");
+                            }
+                            else
+                            {
+                                soundToPlay = 0x03;
+                                upgradeMessages.Add($"Proc chance upgraded to {newProcChance}%.");    
+                            }
+                            
                         }
                         else
                         {
-                            SoundToPlay = 0x03;
-                            UpgradeMessageToDisplay.Add($"Proc chance upgraded to {newProcChance}%.");    
+                            player.Out.SendPlaySound(eSoundType.Craft, 0x02);
+                            return false;
                         }
-                        
                     }
-                    else
+
+                    if (isCharge)
+                    {
+                        int newMaxCharges = Util.Chance(highUpgradeChance) ? 20 : Util.Chance(lowUpgradeChance) && unique.MaxCharges < 15 ? 15 : 0;
+
+                        if (newMaxCharges > 0)
+                        {
+                            unique.MaxCharges = newMaxCharges;
+                            if (newMaxCharges == 20)
+                            {
+                                soundToPlay = 0x04;
+                                upgradeMessages.Add($"Lucky! Charge count upgraded to the maximum value of {newMaxCharges}%.");
+                            }
+                            else
+                            {
+                                soundToPlay = 0x03;
+                                upgradeMessages.Add($"Max charges upgraded to {newMaxCharges}.");    
+                            }
+                        }
+                        else
+                        {
+                            player.Out.SendPlaySound(eSoundType.Craft, 0x02);
+                            return false;
+                        }
+                    }
+
+                    return true;
+                }
+
+                bool HandleDamageUpgrade()
+                {
+                    var newDamage = BlackthornPatternHelper.GenerateUpgradeForSpellType(existingSpell.SpellType, isRare, existingSpell.Radius > 0);
+                    if (newDamage <= existingSpell.Damage)
                     {
                         player.Out.SendPlaySound(eSoundType.Craft, 0x02);
                         return false;
                     }
+
+                    newSpell = SkillBase.GetSpellByAttributes(existingSpell.SpellType, newDamage, existingSpell.Value, existingSpell.DamageType);
+                    if(newSpell == null)
+                    {
+                        log.Error($"Error trying to upgrade spell {existingSpell.ID} querying for damage {newDamage} and value {existingSpell.Value} and DamageType {existingSpell.DamageType} for player {player.Name}.");
+                        return false;
+                    }
+
+                    if (Math.Abs(newSpell.Damage - BlackthornPatternHelper.GetMaxDamageForSpellType(newSpell.SpellType)) < .05)
+                    {
+                        soundToPlay = 0x04;
+                        upgradeMessages.Add($"Lucky! Damage upgraded to the maximum value of {newSpell.Damage}.");
+                    } else
+                    {
+                        soundToPlay = 0x03;
+                        upgradeMessages.Add($"Damage upgraded to {newSpell.Damage}.");
+                    }
+                    return true;
                 }
 
-                if (isCharge)
+                bool HandleValueUpgrade()
                 {
-                    int newMaxCharges = Util.Chance(highUpgradeChance) ? 20 : Util.Chance(lowUpgradeChance) && MaxCharges < 15 ? 15 : 0;
-
-                    if (newMaxCharges > 0)
-                    {
-                        weaponOrArmor.MaxCharges = newMaxCharges;
-                        if (newMaxCharges == 20)
-                        {
-                            SoundToPlay = 0x04;
-                            UpgradeMessageToDisplay.Add($"Lucky! Charge count upgraded to the maximum value of {newMaxCharges}%.");
-                        }
-                        else
-                        {
-                            SoundToPlay = 0x03;
-                            UpgradeMessageToDisplay.Add($"Max charges upgraded to {newMaxCharges}.");    
-                        }
-                    }
-                    else
-                    {
+                    var newValue = BlackthornPatternHelper.GenerateUpgradeForSpellType(existingSpell.SpellType, isRare, existingSpell.Radius > 0);
+                    if (newValue <= existingSpell.Value)
+                    { 
                         player.Out.SendPlaySound(eSoundType.Craft, 0x02);
                         return false;
                     }
-                }
 
-                return true;
-            }
-
-            bool HandleDamageUpgrade()
-            {
-                var newDamage = BlackthornPatternHelper.GenerateUpgradeForSpellType(existingSpell.SpellType, isRare, existingSpell.Radius > 0);
-                if (newDamage <= existingSpell.Damage)
-                {
-                    player.Out.SendPlaySound(eSoundType.Craft, 0x02);
-                    return false;
+                    newSpell = SkillBase.GetSpellByAttributes(existingSpell.SpellType, existingSpell.Damage, newValue, existingSpell.DamageType);
+                    if(newSpell == null)
+                    {
+                        log.Error($"Error trying to upgrade spell {existingSpell.ID} querying for damage {existingSpell.Damage} and value {newValue} and DamageType {existingSpell.DamageType} for player {player.Name}.");
+                        return false;
+                    }
+                    
+                    if (Math.Abs(newSpell.Value - BlackthornPatternHelper.GetMaxValueForSpellType(newSpell.SpellType)) < .05)
+                    {
+                        soundToPlay = 0x04;
+                        upgradeMessages.Add($"Lucky! Value upgraded to the maximum value of {newSpell.Value}.");
+                    } else
+                    {
+                        soundToPlay = 0x03;
+                        upgradeMessages.Add($"Value upgraded to {newSpell.Value}.");
+                    }
+                    return true;
                 }
-
-                newSpell = SkillBase.GetSpellByAttributes(existingSpell.SpellType, newDamage, existingSpell.Value, existingSpell.DamageType);
-                if(newSpell == null)
-                {
-                    log.Error($"Error trying to upgrade spell {existingSpell.ID} querying for damage {newDamage} and value {existingSpell.Value} and DamageType {existingSpell.DamageType} for player {player.Name}.");
-                    return false;
-                }
-
-                if (Math.Abs(newSpell.Damage - BlackthornPatternHelper.GetMaxDamageForSpellType(newSpell.SpellType)) < .05)
-                {
-                    SoundToPlay = 0x04;
-                    UpgradeMessageToDisplay.Add($"Lucky! Damage upgraded to the maximum value of {newSpell.Damage}.");
-                } else
-                {
-                    SoundToPlay = 0x03;
-                    UpgradeMessageToDisplay.Add($"Damage upgraded to {newSpell.Damage}.");
-                }
-                return true;
-            }
-
-            bool HandleValueUpgrade()
-            {
-                var newValue = BlackthornPatternHelper.GenerateUpgradeForSpellType(existingSpell.SpellType, isRare, existingSpell.Radius > 0);
-                if (newValue <= existingSpell.Value)
-                { 
-                    player.Out.SendPlaySound(eSoundType.Craft, 0x02);
-                    return false;
-                }
-
-                newSpell = SkillBase.GetSpellByAttributes(existingSpell.SpellType, existingSpell.Damage, newValue, existingSpell.DamageType);
-                if(newSpell == null)
-                {
-                    log.Error($"Error trying to upgrade spell {existingSpell.ID} querying for damage {existingSpell.Damage} and value {newValue} and DamageType {existingSpell.DamageType} for player {player.Name}.");
-                    return false;
-                }
-                
-                if (Math.Abs(newSpell.Value - BlackthornPatternHelper.GetMaxValueForSpellType(newSpell.SpellType)) < .05)
-                {
-                    SoundToPlay = 0x04;
-                    UpgradeMessageToDisplay.Add($"Lucky! Value upgraded to the maximum value of {newSpell.Value}.");
-                } else
-                {
-                    SoundToPlay = 0x03;
-                    UpgradeMessageToDisplay.Add($"Value upgraded to {newSpell.Value}.");
-                }
-                return true;
-            }
+            });
         }
 
         private void ConsumePattern(GamePlayer player)
@@ -460,6 +434,125 @@ namespace DOL.GS
         {
             GameInventoryObjectExtensions.SaveItem(weaponOrArmor);
             player.Inventory.SaveIntoDatabase(player.InternalID);
+        }
+
+        /// <summary>
+        /// Safely modifies an item by removing it, creating a unique copy, applying modifications, and adding it back.
+        /// This prevents duplication exploits and follows the established safe pattern used by merchants.
+        /// </summary>
+        /// <param name="player">The player whose item is being modified</param>
+        /// <param name="originalItem">The item to modify</param>
+        /// <param name="pattern">The pattern being consumed</param>
+        /// <param name="modificationAction">Function that applies modifications to the unique item. Returns true on success.</param>
+        /// <returns>True if the modification was successful</returns>
+        private bool SafelyModifyItem(GamePlayer player, DbInventoryItem originalItem, BlackthornPattern pattern, Func<DbItemUnique, BlackthornPattern, bool> modificationAction)
+        {
+            if (player == null || originalItem == null || pattern == null)
+                return false;
+
+            // Validate ownership to prevent exploits
+            if (originalItem.OwnerID != player.InternalID)
+            {
+                log.Error($"{player.Name} tried to modify item with wrong owner ({originalItem.OwnerID})");
+                return false;
+            }
+
+            // Check for available inventory space before starting
+            eInventorySlot availableSlot = player.Inventory.FindFirstEmptySlot(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+            if (availableSlot == eInventorySlot.Invalid)
+            {
+                player.Out.SendMessage("You don't have enough inventory space.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+
+            // Step 1: Remove the original item from inventory first (prevents duplication)
+            if (!player.Inventory.RemoveItem(originalItem))
+            {
+                log.Error($"Failed to remove item {originalItem.Name} from {player.Name}'s inventory during pattern application");
+                return false;
+            }
+
+            try
+            {
+                // Step 2: Create a new unique item from the original template
+                DbItemUnique unique = new DbItemUnique(originalItem.Template);
+
+                // Step 3: Copy over all the current item properties
+                CopyItemProperties(originalItem, unique);
+
+                // Step 4: Apply the pattern-specific modifications
+                bool modificationSucceeded = modificationAction(unique, pattern);
+                if (!modificationSucceeded)
+                {
+                    // Rollback: Add the original item back if modification failed
+                    player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, originalItem);
+                    return false;
+                }
+
+                // Step 5: Generate new unique IDs to prevent conflicts
+                unique.Id_nb = Database.UniqueID.IdGenerator.GenerateID();
+                unique.ObjectId = "Unique" + System.Guid.NewGuid().ToString();
+
+                // Step 6: Create inventory item from the unique template
+                DbInventoryItem newInventoryItem = GameInventoryItem.Create((DbItemTemplate)unique);
+                
+                // Step 7: Preserve original item metadata
+                if (originalItem.IsCrafted)
+                    newInventoryItem.IsCrafted = true;
+                if (!string.IsNullOrEmpty(originalItem.Creator))
+                    newInventoryItem.Creator = originalItem.Creator;
+                newInventoryItem.Count = 1;
+
+                // Step 8: Add the modified item to inventory
+                if (!player.Inventory.AddItem(availableSlot, newInventoryItem))
+                {
+                    // Critical failure - try to restore original item
+                    log.Error($"Critical: Failed to add modified item back to {player.Name}'s inventory");
+                    player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, originalItem);
+                    return false;
+                }
+
+                // Step 9: Remove the pattern (consume it)
+                player.Inventory.RemoveItem(pattern);
+
+                // Step 10: Update inventory display
+                player.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { newInventoryItem });
+
+                // Step 11: Save to database
+                GameInventoryObjectExtensions.SaveItem(newInventoryItem);
+                player.Inventory.SaveIntoDatabase(player.InternalID);
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                // Emergency rollback on any exception
+                log.Error($"Exception during pattern application for {player.Name}: {ex.Message}");
+                player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, originalItem);
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Copies properties from the original item to the unique item template
+        /// </summary>
+        private void CopyItemProperties(DbInventoryItem originalItem, DbItemUnique unique)
+        {
+            unique.Color = originalItem.Color;
+            unique.Effect = originalItem.Effect;
+            unique.Charges = originalItem.Charges;
+            unique.MaxCharges = originalItem.MaxCharges;
+            unique.SpellID = originalItem.SpellID;
+            unique.ProcSpellID = originalItem.ProcSpellID;
+            unique.ProcChance = originalItem.ProcChance;
+            unique.Quality = originalItem.Quality;
+            unique.Level = originalItem.Level;
+            unique.SPD_ABS = originalItem.SPD_ABS;
+            unique.Flags = originalItem.Flags;
+            unique.Extension = originalItem.Extension;
+            unique.Model = originalItem.Model;
+            unique.DPS_AF = originalItem.DPS_AF;
+            // Copy any other relevant properties that might exist
         }
 
         private bool HandleSkinPattern(GamePlayer player, DbInventoryItem targetItem)
@@ -607,24 +700,13 @@ namespace DOL.GS
                 return false;
             }
 
-            var newInventoryItem = Create(targetItem);
-            newInventoryItem.IsCrafted = playerItem.IsCrafted;
-            newInventoryItem.Creator = playerItem.Creator;
-            newInventoryItem.Count = 1;
-
-            newInventoryItem.Quality = 100;
-
-            player.Inventory.RemoveItem(playerItem);
-            player.Inventory.RemoveItem(this);
-            player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, newInventoryItem);
-
-            player.Out.SendInventoryItemsUpdate([newInventoryItem]);
-            player.Out.SendMessage($"{newInventoryItem.Name} quality changed to {newInventoryItem.Quality}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-            
-            player.Inventory.SaveIntoDatabase(player.InternalID);
-            GameInventoryObjectExtensions.SaveItem(newInventoryItem);
-            
-            return true;
+            // Use safe modification pattern
+            return SafelyModifyItem(player, playerItem, this, (unique, pattern) =>
+            {
+                unique.Quality = 100;
+                player.Out.SendMessage($"{unique.Name} quality changed to {unique.Quality}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                return true;
+            });
         }
 
         private bool HandleLevel51Pattern(GamePlayer player, DbInventoryItem targetItem)
@@ -643,24 +725,18 @@ namespace DOL.GS
                 return false;
             }
 
+            // Capture the DPS_AF before modification for message
             var before = playerItem.DPS_AF;
-            playerItem.Level = 51;
 
-            var newInventoryItem = Create(playerItem);
-            newInventoryItem.IsCrafted = playerItem.IsCrafted;
-            newInventoryItem.Creator = playerItem.Creator;
-            newInventoryItem.Count = 1;
-
-            player.Inventory.RemoveItem(playerItem);
-            player.Inventory.RemoveItem(this);
-            player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, newInventoryItem);
-
-            player.Out.SendInventoryItemsUpdate([newInventoryItem]);
-            player.Out.SendMessage($"Item level changed to {newInventoryItem.Level}. DPS/AF changed from {before} to {newInventoryItem.DPS_AF}", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-
-            GameInventoryObjectExtensions.SaveItem(newInventoryItem);
-            player.Inventory.SaveIntoDatabase(player.InternalID);
-            return true;
+            // Use safe modification pattern
+            return SafelyModifyItem(player, playerItem, this, (unique, pattern) =>
+            {
+                unique.Level = 51;
+                // Calculate new DPS_AF after level change
+                var newItem = GameInventoryItem.Create((DbItemTemplate)unique);
+                player.Out.SendMessage($"Item level changed to {unique.Level}. DPS/AF changed from {before} to {newItem.DPS_AF}", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                return true;
+            });
         }
 
         private bool HandleRecharge(GamePlayer player, DbInventoryItem targetItem)
