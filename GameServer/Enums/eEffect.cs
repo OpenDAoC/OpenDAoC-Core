@@ -153,6 +153,7 @@ namespace DOL.GS
         MajesticWill,
         TrueSight,
         ShadowRun,
+        ShadowRunCCImmunity,
         Vanish,
         BatteryOfLife,
         RuneOfDecimation,
