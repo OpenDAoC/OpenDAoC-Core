@@ -2243,10 +2243,16 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("classes", "buff_range", "The range that concentration buffs can last from the owner before it expires.  0 for unlimited.", 0)]
 		public static int BUFF_RANGE;
 
-		/// <summary>
-		/// Allow Cata Slash Level
-		/// </summary>
-		[ServerProperty("classes", "allow_cata_slash_level", "Allow catacombs classes to use /level command", false)]
+        /// <summary>
+        ///  Maximum number of Concentration spells that a single caster is allowed to cast.
+        /// </summary>
+        [ServerProperty("classes", "max_concentration_cap", "The maximum number of Concentration spells that a single caster is allowed to cast.", 50)]
+        public static int MAX_CONCENTRATION_CAP;
+
+        /// <summary>
+        /// Allow Cata Slash Level
+        /// </summary>
+        [ServerProperty("classes", "allow_cata_slash_level", "Allow catacombs classes to use /level command", false)]
 		public static bool ALLOW_CATA_SLASH_LEVEL;
 
 		/// <summary>
