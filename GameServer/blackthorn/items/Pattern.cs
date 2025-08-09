@@ -231,7 +231,7 @@ namespace DOL.GS
             player.Out.SendMessage($"Weapon speed adjusted by {Math.Round(amountToChange * 0.1, 1)}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 
             player.Inventory.RemoveItem(this);
-            GameInventoryObjectExtensions.SaveItem(newInventoryItem);
+            //GameInventoryObjectExtensions.SaveItem(newInventoryItem);
             player.Inventory.SaveIntoDatabase(player.InternalID);
             return true;
         }
@@ -458,7 +458,7 @@ namespace DOL.GS
         
         private void SavePlayerInventory(GamePlayer player, DbInventoryItem weaponOrArmor)
         {
-            GameInventoryObjectExtensions.SaveItem(weaponOrArmor);
+            //GameInventoryObjectExtensions.SaveItem(weaponOrArmor);
             player.Inventory.SaveIntoDatabase(player.InternalID);
         }
 
@@ -514,7 +514,7 @@ namespace DOL.GS
             player.Out.SendMessage($"{newInventoryItem.Name} model changed to {playerItem.Model}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 
 */
-            GameInventoryObjectExtensions.SaveItem(newInventoryItem);
+           // GameInventoryObjectExtensions.SaveItem(newInventoryItem);
             player.Inventory.SaveIntoDatabase(player.InternalID);
             return true;
         }
@@ -622,7 +622,7 @@ namespace DOL.GS
             player.Out.SendMessage($"{newInventoryItem.Name} quality changed to {newInventoryItem.Quality}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
             
             player.Inventory.SaveIntoDatabase(player.InternalID);
-            GameInventoryObjectExtensions.SaveItem(newInventoryItem);
+            //GameInventoryObjectExtensions.SaveItem(newInventoryItem);
             
             return true;
         }
@@ -658,7 +658,7 @@ namespace DOL.GS
             player.Out.SendInventoryItemsUpdate([newInventoryItem]);
             player.Out.SendMessage($"Item level changed to {newInventoryItem.Level}. DPS/AF changed from {before} to {newInventoryItem.DPS_AF}", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 
-            GameInventoryObjectExtensions.SaveItem(newInventoryItem);
+            //GameInventoryObjectExtensions.SaveItem(newInventoryItem);
             player.Inventory.SaveIntoDatabase(player.InternalID);
             return true;
         }
@@ -693,7 +693,7 @@ namespace DOL.GS
             if (this.Charges == 0)
                 player.Inventory.RemoveItem(this);
 
-            GameInventoryObjectExtensions.SaveItem(playerItem);
+           // GameInventoryObjectExtensions.SaveItem(playerItem);
             player.Inventory.SaveIntoDatabase(player.InternalID);
             return true;
         }
