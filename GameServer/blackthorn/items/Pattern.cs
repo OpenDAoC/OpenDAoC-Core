@@ -33,6 +33,13 @@ namespace DOL.GS
 
         public override bool Combine(GamePlayer player, DbInventoryItem targetItem)
         {
+            // First check if this pattern can be applied to the target item
+            if (!CanApplyToItem(targetItem, out string failureReason))
+            {
+                player.Out.SendMessage(failureReason, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+            
             return Id_nb switch
             {
                 var id when id.Contains("ethereal") => CombineEtherealItem(player, targetItem),
@@ -559,56 +566,16 @@ namespace DOL.GS
         {
             if (targetItem is not GameInventoryItem playerItem) return false;
             
-            var isArmor = playerItem.Object_Type is >= (int)eObjectType._FirstArmor and <= (int)eObjectType._LastArmor;
-            var isWeapon = playerItem.Object_Type is >= (int)eObjectType._FirstWeapon and <= (int)eObjectType._LastWeapon;
-            var isCloak = playerItem.Object_Type == (int)eObjectType.Magical && playerItem.Item_Type == (int)eInventorySlot.Cloak;
-            var isRanged = playerItem.Item_Type == (int)eInventorySlot.DistanceWeapon;
-            var isTwoHanded = playerItem.Item_Type == (int)eInventorySlot.TwoHandWeapon && playerItem.Object_Type != (int)eObjectType.Staff;
-            var isShield = playerItem.Object_Type == (int)eObjectType.Shield;
-            var isStaff = playerItem.Object_Type == (int)eObjectType.Staff;
-
-            bool rejected = (isArmor && this.Object_Type is not (>= (int)eObjectType._FirstArmor and <= (int)eObjectType._LastArmor))
-                            || isCloak && this.Object_Type != (int)eObjectType.Magical
-                            || isWeapon && !isTwoHanded && !isRanged && !isShield && !isStaff && (this.Item_Type != (int)eInventorySlot.RightHandWeapon || playerItem.Type_Damage != this.Type_Damage)
-                            || isTwoHanded && this.Item_Type != (int)eInventorySlot.TwoHandWeapon
-                            || isRanged && this.Item_Type != (int)eInventorySlot.DistanceWeapon
-                            || isShield && this.Item_Type != 11
-                            || isStaff && this.Object_Type != (int)eObjectType.Staff
-                            || !isArmor && !isCloak && !isWeapon && !isTwoHanded && !isRanged && !isShield && !isStaff;
-            
-            if (rejected)
-            {
-                player.Out.SendMessage("This skin does not apply to this type of item.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                return false;
-            }
-
-            DbInventoryItem newInventoryItem = Create(playerItem);
-            if (playerItem.IsCrafted)
-                newInventoryItem.IsCrafted = true;
-            if (playerItem.Creator != string.Empty)
-                newInventoryItem.Creator = playerItem.Creator;
-            newInventoryItem.Count = 1;
-
-            //newInventoryItem.Effect = SpellID;
+            // Validation is already done in Combine method via CanApplyToItem
+            // Spawn the NPC to handle the skin selection UI
             SpawnReskinNPC(player);
             player.TempProperties.SetProperty(_activeReskinNPC.PatternToUseForSkins, this);
             player.TargetObject = _activeReskinNPC;
             player.Out.SendChangeTarget(_activeReskinNPC);
             _activeReskinNPC.TurnTo(player);
             _activeReskinNPC.ReceiveItem(player, playerItem);
-            //_activeReskinNPC.WhisperReceive(player, "effect");
-            /*
-            newInventoryItem.Model = SpellID;
-
-            player.Inventory.RemoveItem(playerItem);
-            player.Inventory.RemoveItem(this);
-            player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, newInventoryItem);
-
-            player.Out.SendMessage($"{newInventoryItem.Name} model changed to {playerItem.Model}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-
-*/
-            GameInventoryObjectExtensions.SaveItem(newInventoryItem);
-            player.Inventory.SaveIntoDatabase(player.InternalID);
+            
+            // The NPC will handle the actual item modification using safe patterns
             return true;
         }
 
@@ -709,6 +676,30 @@ namespace DOL.GS
             });
         }
 
+        /// <summary>
+        /// Checks if this pattern can be applied to the given item
+        /// </summary>
+        /// <param name="targetItem">The item to check compatibility with</param>
+        /// <param name="failureReason">Output parameter containing specific reason if incompatible</param>
+        /// <returns>True if pattern can be applied, false otherwise</returns>
+        public virtual bool CanApplyToItem(DbInventoryItem targetItem, out string failureReason)
+        {
+            failureReason = string.Empty;
+            
+            // Default implementation for most patterns - they can apply to anything
+            // Specific pattern types override this for their own validation
+            return true;
+        }
+        
+        /// <summary>
+        /// Gets a description of what items this pattern can be applied to
+        /// </summary>
+        /// <returns>A user-friendly description of compatible items</returns>
+        public virtual string GetCompatibilityDescription()
+        {
+            return "Can be applied to most items.";
+        }
+        
         private bool HandleLevel51Pattern(GamePlayer player, DbInventoryItem targetItem)
         {
             if (targetItem is not GameInventoryItem playerItem) return false;
@@ -781,6 +772,24 @@ namespace DOL.GS
         public BlackthornPattern_Speed(DbItemTemplate template) : base(template) { }
         public BlackthornPattern_Speed(DbItemUnique template) : base(template) { }
         public BlackthornPattern_Speed(DbInventoryItem item) : base(item) { }
+        
+        public override bool CanApplyToItem(DbInventoryItem targetItem, out string failureReason)
+        {
+            failureReason = string.Empty;
+            
+            if (targetItem.Object_Type is < (int)eObjectType._FirstWeapon or > (int)eObjectType._LastWeapon)
+            {
+                failureReason = "Speed patterns can only be applied to weapons.";
+                return false;
+            }
+            
+            return true;
+        }
+        
+        public override string GetCompatibilityDescription()
+        {
+            return "Can be applied to a weapon to adjust its speed.";
+        }
     }
     
     public class BlackthornRecharge : BlackthornPattern
@@ -789,6 +798,36 @@ namespace DOL.GS
         public BlackthornRecharge(DbItemTemplate template) : base(template){}
         public BlackthornRecharge(DbItemUnique template) : base(template){}
         public BlackthornRecharge(DbInventoryItem item) : base(item){ }
+        
+        public override bool CanApplyToItem(DbInventoryItem targetItem, out string failureReason)
+        {
+            failureReason = string.Empty;
+            
+            if (targetItem.MaxCharges == 0)
+            {
+                failureReason = "This item does not have charges to recharge.";
+                return false;
+            }
+            
+            if (targetItem.Charges == targetItem.MaxCharges)
+            {
+                failureReason = "This item already has maximum charges.";
+                return false;
+            }
+            
+            if (targetItem.Id_nb.Contains("recharge_stone"))
+            {
+                failureReason = "Recharge stones cannot be recharged.";
+                return false;
+            }
+            
+            return true;
+        }
+        
+        public override string GetCompatibilityDescription()
+        {
+            return $"Can be applied to items with charges to restore them. Has {this.Charges} uses remaining.";
+        }
     }
 
     public class BlackthornPattern_Amplification : BlackthornPattern
@@ -797,6 +836,37 @@ namespace DOL.GS
         public BlackthornPattern_Amplification(DbItemTemplate template) : base(template) { }
         public BlackthornPattern_Amplification(DbItemUnique template) : base(template) { }
         public BlackthornPattern_Amplification(DbInventoryItem item) : base(item) { }
+        
+        public override bool CanApplyToItem(DbInventoryItem targetItem, out string failureReason)
+        {
+            failureReason = string.Empty;
+            
+            if (targetItem.ProcSpellID == 0 && targetItem.SpellID == 0)
+            {
+                failureReason = "Amplification patterns can only be applied to items with procs or charges.";
+                return false;
+            }
+            
+            var existingSpell = targetItem.ProcSpellID != 0 ? SkillBase.GetSpellByID(targetItem.ProcSpellID) : 
+                               targetItem.SpellID != 0 ? SkillBase.GetSpellByID(targetItem.SpellID) : null;
+            var patternSpell = SkillBase.GetSpellByID(this.SpellID);
+            
+            if (existingSpell != null && patternSpell != null && existingSpell.SpellType != patternSpell.SpellType)
+            {
+                failureReason = $"This {patternSpell.SpellType} amplification pattern does not match the item's {existingSpell.SpellType} effect.";
+                return false;
+            }
+            
+            return true;
+        }
+        
+        public override string GetCompatibilityDescription()
+        {
+            var patternSpell = SkillBase.GetSpellByID(this.SpellID);
+            if (patternSpell != null)
+                return $"Can be applied to items with {patternSpell.SpellType} procs or charges to upgrade them.";
+            return "Can be applied to items with matching proc or charge types.";
+        }
     }
 
     public class BlackthornPattern_Skin : BlackthornPattern
@@ -805,6 +875,104 @@ namespace DOL.GS
         public BlackthornPattern_Skin(DbItemTemplate template) : base(template) { }
         public BlackthornPattern_Skin(DbItemUnique template) : base(template) { }
         public BlackthornPattern_Skin(DbInventoryItem item) : base(item) { }
+        
+        public override bool CanApplyToItem(DbInventoryItem targetItem, out string failureReason)
+        {
+            failureReason = string.Empty;
+            
+            var isArmor = targetItem.Object_Type is >= (int)eObjectType._FirstArmor and <= (int)eObjectType._LastArmor;
+            var isWeapon = targetItem.Object_Type is >= (int)eObjectType._FirstWeapon and <= (int)eObjectType._LastWeapon;
+            var isCloak = targetItem.Object_Type == (int)eObjectType.Magical && targetItem.Item_Type == (int)eInventorySlot.Cloak;
+            var isRanged = targetItem.Item_Type == (int)eInventorySlot.DistanceWeapon;
+            var isTwoHanded = targetItem.Item_Type == (int)eInventorySlot.TwoHandWeapon && targetItem.Object_Type != (int)eObjectType.Staff;
+            var isShield = targetItem.Object_Type == (int)eObjectType.Shield;
+            var isStaff = targetItem.Object_Type == (int)eObjectType.Staff;
+            
+            if (isArmor)
+            {
+                if (this.Object_Type is < (int)eObjectType._FirstArmor or > (int)eObjectType._LastArmor)
+                {
+                    failureReason = $"This skin pattern is for {((eObjectType)this.Object_Type).ToString()} and cannot be applied to {((eObjectType)targetItem.Object_Type).ToString()}.";
+                    return false;
+                }
+            }
+            else if (isCloak)
+            {
+                if (this.Object_Type != (int)eObjectType.Magical)
+                {
+                    failureReason = "This skin pattern cannot be applied to cloaks.";
+                    return false;
+                }
+            }
+            else if (isWeapon && !isTwoHanded && !isRanged && !isShield && !isStaff)
+            {
+                if (this.Item_Type != (int)eInventorySlot.RightHandWeapon || targetItem.Type_Damage != this.Type_Damage)
+                {
+                    failureReason = $"This weapon skin requires a {((eDamageType)this.Type_Damage).ToString()} weapon.";
+                    return false;
+                }
+            }
+            else if (isTwoHanded)
+            {
+                if (this.Item_Type != (int)eInventorySlot.TwoHandWeapon)
+                {
+                    failureReason = "This skin pattern cannot be applied to two-handed weapons.";
+                    return false;
+                }
+            }
+            else if (isRanged)
+            {
+                if (this.Item_Type != (int)eInventorySlot.DistanceWeapon)
+                {
+                    failureReason = "This skin pattern cannot be applied to ranged weapons.";
+                    return false;
+                }
+            }
+            else if (isShield)
+            {
+                if (this.Item_Type != 11)
+                {
+                    failureReason = "This skin pattern cannot be applied to shields.";
+                    return false;
+                }
+            }
+            else if (isStaff)
+            {
+                if (this.Object_Type != (int)eObjectType.Staff)
+                {
+                    failureReason = "This skin pattern cannot be applied to staves.";
+                    return false;
+                }
+            }
+            else
+            {
+                failureReason = "This item type cannot have skin patterns applied.";
+                return false;
+            }
+            
+            return true;
+        }
+        
+        public override string GetCompatibilityDescription()
+        {
+            // Generate description based on pattern properties
+            if (this.Object_Type is >= (int)eObjectType._FirstArmor and <= (int)eObjectType._LastArmor)
+                return $"Can be applied to {((eObjectType)this.Object_Type).ToString()} armor pieces.";
+            else if (this.Object_Type == (int)eObjectType.Magical)
+                return "Can be applied to cloaks.";
+            else if (this.Item_Type == (int)eInventorySlot.RightHandWeapon)
+                return $"Can be applied to one-handed {((eDamageType)this.Type_Damage).ToString()} weapons.";
+            else if (this.Item_Type == (int)eInventorySlot.TwoHandWeapon)
+                return "Can be applied to two-handed weapons.";
+            else if (this.Item_Type == (int)eInventorySlot.DistanceWeapon)
+                return "Can be applied to ranged weapons.";
+            else if (this.Item_Type == 11)
+                return "Can be applied to shields.";
+            else if (this.Object_Type == (int)eObjectType.Staff)
+                return "Can be applied to staves.";
+            else
+                return "Skin pattern for specific item types.";
+        }
     }
 
     public class BlackthornPattern_Glow : BlackthornPattern
@@ -813,6 +981,34 @@ namespace DOL.GS
         public BlackthornPattern_Glow(DbItemTemplate template) : base(template) { }
         public BlackthornPattern_Glow(DbItemUnique template) : base(template) { }
         public BlackthornPattern_Glow(DbInventoryItem item) : base(item) { }
+        
+        public override bool CanApplyToItem(DbInventoryItem targetItem, out string failureReason)
+        {
+            failureReason = string.Empty;
+            
+            // Glow patterns can be applied to weapons and some equipment
+            var isWeapon = targetItem.Object_Type is >= (int)eObjectType._FirstWeapon and <= (int)eObjectType._LastWeapon;
+            var isShield = targetItem.Object_Type == (int)eObjectType.Shield;
+            
+            if (!isWeapon && !isShield)
+            {
+                failureReason = "Glow effects can only be applied to weapons and shields.";
+                return false;
+            }
+            
+            if (targetItem.Effect == this.SpellID)
+            {
+                failureReason = "This item already has this glow effect.";
+                return false;
+            }
+            
+            return true;
+        }
+        
+        public override string GetCompatibilityDescription()
+        {
+            return "Can be applied to weapons and shields to add a visual glow effect.";
+        }
     }
 
     public class BlackthornPattern_Masterpiece : BlackthornPattern
@@ -821,6 +1017,24 @@ namespace DOL.GS
         public BlackthornPattern_Masterpiece(DbItemTemplate template) : base(template) { }
         public BlackthornPattern_Masterpiece(DbItemUnique template) : base(template) { }
         public BlackthornPattern_Masterpiece(DbInventoryItem item) : base(item) { }
+        
+        public override bool CanApplyToItem(DbInventoryItem targetItem, out string failureReason)
+        {
+            failureReason = string.Empty;
+            
+            if (targetItem.Quality == 100)
+            {
+                failureReason = "This item is already a masterpiece (100% quality).";
+                return false;
+            }
+            
+            return true;
+        }
+        
+        public override string GetCompatibilityDescription()
+        {
+            return "Can be applied to any item below 100% quality to make it a masterpiece.";
+        }
     }
 
     public class BlackthornPattern_Level51 : BlackthornPattern
@@ -829,6 +1043,30 @@ namespace DOL.GS
         public BlackthornPattern_Level51(DbItemTemplate template) : base(template) { }
         public BlackthornPattern_Level51(DbItemUnique template) : base(template) { }
         public BlackthornPattern_Level51(DbInventoryItem item) : base(item) { }
+        
+        public override bool CanApplyToItem(DbInventoryItem targetItem, out string failureReason)
+        {
+            failureReason = string.Empty;
+            
+            if (targetItem.Level == 51)
+            {
+                failureReason = "This item is already level 51.";
+                return false;
+            }
+            
+            if (targetItem.Level < 50)
+            {
+                failureReason = "Level 51 patterns can only be applied to level 50 items.";
+                return false;
+            }
+            
+            return true;
+        }
+        
+        public override string GetCompatibilityDescription()
+        {
+            return "Can be applied to level 50 items to upgrade them to level 51.";
+        }
     }
 
     public static class BlackthornPatternHelper
