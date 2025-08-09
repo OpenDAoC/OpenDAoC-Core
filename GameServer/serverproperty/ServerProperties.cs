@@ -604,6 +604,30 @@ namespace DOL.GS.ServerProperties
 		/// </summary>
 		[ServerProperty("server", "free_respec", "Set to true to always allow respecs", false)]
 		public static bool FREE_RESPEC;
+
+		/// <summary>
+		/// Enable/disable mob death tracking for exploration items
+		/// </summary>
+		[ServerProperty("server", "mob_death_tracking_enabled", "Enable/disable mob death tracking", true)]
+		public static bool MOB_DEATH_TRACKING_ENABLED;
+
+		/// <summary>
+		/// Only drop exploration items from rare mobs
+		/// </summary>
+		[ServerProperty("server", "exploration_rare_mob_only", "Only drop exploration items from rare mobs", false)]
+		public static bool EXPLORATION_RARE_MOB_ONLY;
+
+		/// <summary>
+		/// Days to track mob deaths for determining rarity
+		/// </summary>
+		[ServerProperty("server", "mob_death_window_days", "Days to track mob deaths", 14)]
+		public static int MOB_DEATH_WINDOW_DAYS;
+
+		/// <summary>
+		/// Bottom percentile considered rare for exploration drops
+		/// </summary>
+		[ServerProperty("server", "exploration_rare_mob_percentile", "Bottom percentile considered rare", 20)]
+		public static int EXPLORATION_RARE_MOB_PERCENTILE;
 		#endregion
 
 		#region WORLD
@@ -2219,10 +2243,16 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("classes", "buff_range", "The range that concentration buffs can last from the owner before it expires.  0 for unlimited.", 0)]
 		public static int BUFF_RANGE;
 
-		/// <summary>
-		/// Allow Cata Slash Level
-		/// </summary>
-		[ServerProperty("classes", "allow_cata_slash_level", "Allow catacombs classes to use /level command", false)]
+        /// <summary>
+        ///  Maximum number of Concentration spells that a single caster is allowed to cast.
+        /// </summary>
+        [ServerProperty("classes", "max_concentration_cap", "The maximum number of Concentration spells that a single caster is allowed to cast.", 50)]
+        public static int MAX_CONCENTRATION_CAP;
+
+        /// <summary>
+        /// Allow Cata Slash Level
+        /// </summary>
+        [ServerProperty("classes", "allow_cata_slash_level", "Allow catacombs classes to use /level command", false)]
 		public static bool ALLOW_CATA_SLASH_LEVEL;
 
 		/// <summary>

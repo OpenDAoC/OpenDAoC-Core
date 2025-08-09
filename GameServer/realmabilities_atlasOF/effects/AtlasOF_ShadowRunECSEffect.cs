@@ -7,97 +7,114 @@ namespace DOL.GS.Effects
     {
         public new SpellHandler SpellHandler;
         private bool _positionalBenefitUsed;
-        private bool _ccImmunityUsed;
+        private bool _attackPerformed;
+        private GamePlayer _playerOwner;
 
         public AtlasOF_ShadowRunECSEffect(in ECSGameEffectInitParams initParams)
             : base(initParams)
         {
             EffectType = eEffect.ShadowRun;
             _positionalBenefitUsed = false;
-            _ccImmunityUsed = false;
+            _attackPerformed = false;
+            _playerOwner = Owner as GamePlayer;
             Start();
         }
 
         public override void OnStartEffect()
         {
             base.OnStartEffect();
-            if (Owner is GamePlayer p)
+            if (_playerOwner != null)
             {
-                p.Out.SendUpdateMaxSpeed();
-                p.Out.SendMessage("You slip into the shadows! Your next positional style will ignore requirements and you are protected from one crowd control effect.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                _playerOwner.Out.SendUpdateMaxSpeed();
+                _playerOwner.Out.SendMessage("A veil of shadows surrounds you, allowing you to remain stealthed when taking damage and bypass positional requirements.", eChatType.CT_Spell, eChatLoc.CL_SystemWindow);
             }
         }
 
         public override void OnStopEffect()
         {
             base.OnStopEffect();
-            if (Owner is GamePlayer p)
+            if (_playerOwner != null)
             {
-                p.Out.SendUpdateMaxSpeed();
-                p.Out.SendMessage("The shadows fade around you.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                _playerOwner.Out.SendUpdateMaxSpeed();
+                
+                // Only show timeout message if effect wasn't consumed by attack
+                if (!_attackPerformed)
+                {
+                    _playerOwner.Out.SendMessage("The veil of shadows fades.", eChatType.CT_SpellExpires, eChatLoc.CL_SystemWindow);
+                }
             }
         }
 
-        /// <summary>
-        /// Returns true if this effect can provide positional style immunity (not yet used)
-        /// </summary>
-        public bool ProvidesPositionalImmunity()
-        {
-            return !_positionalBenefitUsed;
-        }
 
         /// <summary>
-        /// Consumes the positional immunity benefit
+        /// Consumes the positional immunity benefit (not used anymore, kept for compatibility)
         /// </summary>
         public void ConsumePositionalBenefit()
         {
-            if (!_positionalBenefitUsed)
-            {
-                _positionalBenefitUsed = true;
-                if (Owner is GamePlayer p)
-                {
-                    p.Out.SendMessage("The shadows guide your strike, ignoring positioning!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                }
-            }
-            
-            CheckFullyConsumed();
+            // Now handled by OnAttackPerformed
+            OnAttackPerformed(true);
         }
 
         /// <summary>
-        /// Returns true if this effect can provide CC immunity (not yet used)
+        /// Called when the player performs any attack
         /// </summary>
-        public bool ProvidesCCImmunity()
+        /// <param name="wasPositional">True if the attack was a positional style that used the benefit</param>
+        public void OnAttackPerformed(bool wasPositional = false, int attackDuration = 3000)
         {
-            return !_ccImmunityUsed;
-        }
+            if (_attackPerformed)
+                return;
 
-        /// <summary>
-        /// Consumes the CC immunity benefit
-        /// </summary>
-        public void ConsumeCCImmunity()
-        {
-            if (!_ccImmunityUsed)
+            _attackPerformed = true;
+
+            if (_playerOwner != null)
             {
-                _ccImmunityUsed = true;
-                if (Owner is GamePlayer p)
+                // Show appropriate message based on whether positional benefit was used
+                if (wasPositional && !_positionalBenefitUsed)
                 {
-                    p.Out.SendMessage("The shadows absorb the hostile magic!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    _playerOwner.Out.SendMessage("The shadows guide your strike, ignoring positioning!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    _positionalBenefitUsed = true;
                 }
+                
+                _playerOwner.Out.SendMessage("Shadows twist around you, granting brief immunity to control effects.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                
+                // Apply secondary CC immunity effect for one attack round (approximately 3 seconds)
+                int ccImmunityDuration = attackDuration;
+                new AtlasOF_ShadowRunCCImmunityEffect(new ECSGameEffectInitParams(_playerOwner, ccImmunityDuration, 1));
             }
 
-            CheckFullyConsumed();
-        }
-
-        private void CheckFullyConsumed()
-        {
-            if (_positionalBenefitUsed && _ccImmunityUsed)
-            {
-                EffectListService.TryCancelFirstEffectOfTypeOnTarget(Owner, eEffect.ShadowRun);
-            }
+            // End this effect
+            EffectListService.TryCancelFirstEffectOfTypeOnTarget(Owner, eEffect.ShadowRun);
         }
 
         public override ushort Icon { get { return 4278; } }
         public override string Name { get { return "Shadow Run"; } }
+        public override bool HasPositiveEffect { get { return true; } }
+    }
+
+    /// <summary>
+    /// Secondary effect that provides CC immunity after Shadow Run attack
+    /// </summary>
+    public class AtlasOF_ShadowRunCCImmunityEffect : ECSGameAbilityEffect
+    {
+        public AtlasOF_ShadowRunCCImmunityEffect(in ECSGameEffectInitParams initParams)
+            : base(initParams)
+        {
+            EffectType = eEffect.ShadowRunCCImmunity;
+            Start();
+        }
+
+
+        public override void OnStopEffect()
+        {
+            base.OnStopEffect();
+            if (Owner is GamePlayer p)
+            {
+                p.Out.SendMessage("The shadows protecting you fade away.", eChatType.CT_SpellExpires, eChatLoc.CL_SystemWindow);
+            }
+        }
+
+        public override ushort Icon { get { return 4278; } } // Different icon for CC immunity
+        public override string Name { get { return "Shadow Protection"; } }
         public override bool HasPositiveEffect { get { return true; } }
     }
 }
