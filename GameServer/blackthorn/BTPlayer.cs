@@ -574,6 +574,9 @@ namespace DOL.GS
                         case EPlayerAction.Say:
                             btQuestStep.OnSay(eventArgs as SayEventArgs);
                             break;
+                        case EPlayerAction.WhisperToNPC:
+                            btQuestStep.OnWhisperWithNPC(eventArgs as WhisperEventArgs);
+                            break;
                     }
                 }
             }

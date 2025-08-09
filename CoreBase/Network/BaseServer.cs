@@ -39,7 +39,8 @@ namespace DOL.Network
             if (!InitializeListenSocket())
                 return false;
 
-            InitializeUdpSocket();
+            // [BT] Disable UDP to check if it helps NA players.
+            // InitializeUdpSocket();
 
             if (Configuration.EnableUPnP)
                 ConfigureUpnp();
@@ -132,7 +133,7 @@ namespace DOL.Network
 
             void StartUdpThread()
             {
-                if (!_udpSocket.IsBound)
+                if (!IsUdpSocketBound())
                     return;
 
                 ConcurrentQueue<int> availablePositions = [];
@@ -299,6 +300,11 @@ namespace DOL.Network
             }
 
             return true;
+        }
+
+        public bool IsUdpSocketBound()
+        {
+            return _udpSocket != null && _udpSocket.IsBound;
         }
 
         public bool SendUdp(SocketAsyncEventArgs socketAsyncEventArgs)

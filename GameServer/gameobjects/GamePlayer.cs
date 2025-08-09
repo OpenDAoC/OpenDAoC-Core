@@ -8121,13 +8121,12 @@ namespace DOL.GS
             // Check for endurance cost if in combat
             if (InCombat)
             {
-                const int ENDURANCE_COST = 10;
-                if (Endurance < ENDURANCE_COST)
+                if (Endurance < Properties.POISON_SWAP_ENDURANCE_COST)
                 {
                     Out.SendMessage("You don't have enough endurance to apply poison while in combat!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     return false;
                 }
-                Endurance -= ENDURANCE_COST;
+                Endurance -= Properties.POISON_SWAP_ENDURANCE_COST;
                 Out.SendUpdatePlayer();
             }
 
