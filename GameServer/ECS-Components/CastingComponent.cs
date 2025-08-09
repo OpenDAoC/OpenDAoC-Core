@@ -521,30 +521,30 @@ namespace DOL.GS
             // Auto-equip the instrument by moving it to the ranged slot
             try
             {
+                eInventorySlot oldDistance = eInventorySlot.Invalid;
                 // If there's already something in the ranged slot, we need to swap
                 if (currentRangedWeapon != null)
                 {
-                    // Find an empty inventory slot to move the current item to
-                    eInventorySlot? emptySlot = null;
-                    for (var slot = eInventorySlot.FirstBackpack; slot <= eInventorySlot.LastBackpack; slot++)
+                    var emptySlot = player.Inventory.FindFirstEmptySlot(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+                    
+                    if(emptySlot == eInventorySlot.Invalid)
                     {
-                        if (player.Inventory.GetItem(slot) == null)
-                        {
-                            emptySlot = slot;
-                            break;
-                        }
-                    }
-
-                    // If no empty slot, can't auto-equip
-                    if (emptySlot == null)
+                        // No empty slot found, cannot auto-equip
+                        player.Out.SendMessage("You have no empty inventory slots to swap the instrument.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                         return false;
+                    }
+                    
+                    oldDistance = emptySlot;
 
                     // Move current ranged weapon to empty inventory slot
-                    player.Inventory.MoveItem(eInventorySlot.DistanceWeapon, emptySlot.Value, 1);
+                    player.Inventory.MoveItem(eInventorySlot.DistanceWeapon, emptySlot, 1);
                 }
-
+                
+                var newPosition = (eInventorySlot)matchingInstrument.SlotPosition;
                 // Move the matching instrument to the ranged slot
                 player.Inventory.MoveItem((eInventorySlot)matchingInstrument.SlotPosition, eInventorySlot.DistanceWeapon, 1);
+                if(oldDistance != eInventorySlot.Invalid)
+                    player.Inventory.MoveItem(oldDistance, newPosition, 1);
 
                 // Notify the player about the auto-equip
                 string instrumentType = GlobalConstants.InstrumentTypeToName(instrumentRequirement);
