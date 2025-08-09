@@ -5,6 +5,7 @@ using System.Reflection;
 using System.Threading;
 using Blackthorn.GS;
 using DOL.GS.ServerProperties;
+using DOL.GS.Services;
 
 namespace DOL.GS
 {
@@ -161,6 +162,7 @@ namespace DOL.GS
                 BountyService.Tick();
                 // Blackthorn services
                 BattleGuardianService.Tick();
+                MobDeathTrackingService.Tick();
                 // Process API requests through the gameloop
                 if (Properties.ATLAS_API)
                 {

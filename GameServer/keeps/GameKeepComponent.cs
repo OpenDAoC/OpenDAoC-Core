@@ -195,8 +195,8 @@ namespace DOL.GS.Keeps
 			base.LoadFromDatabase(component);
 			//this x and y is for get object in radius
 			double angle = keep.Heading * ((Math.PI * 2) / 360); // angle*2pi/360;
-			X = (int)(keep.X + ((sbyte)component.X * 148 * Math.Cos(angle) + (sbyte)component.Y * 148 * Math.Sin(angle)));
-			Y = (int)(keep.Y - ((sbyte)component.Y * 148 * Math.Cos(angle) - (sbyte)component.X * 148 * Math.Sin(angle)));
+			X = (int)(keep.X + ((sbyte)component.X * 150 * Math.Cos(angle) + (sbyte)component.Y * 150 * Math.Sin(angle)));
+			Y = (int)(keep.Y - ((sbyte)component.Y * 150 * Math.Cos(angle) - (sbyte)component.X * 150 * Math.Sin(angle)));
 			Z = keep.Z;
 			// and this one for packet sent
 			ComponentX = component.X;

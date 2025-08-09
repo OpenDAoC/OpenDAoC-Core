@@ -18,16 +18,12 @@ namespace DOL.GS.Spells
                 return;
             }
 
-            // Check for shadowrun CC immunity
-            if (target.effectListComponent.ContainsEffectForEffectType(eEffect.ShadowRun))
+            // Check for Shadow Run CC immunity
+            if (target.effectListComponent.ContainsEffectForEffectType(eEffect.ShadowRunCCImmunity))
             {
-                var shadowRunEffect = EffectListService.GetEffectOnTarget(target, eEffect.ShadowRun) as AtlasOF_ShadowRunECSEffect;
-                if (shadowRunEffect != null && shadowRunEffect.ProvidesCCImmunity())
-                {
-                    shadowRunEffect.ConsumeCCImmunity();
-                    MessageToCaster("The shadows surrounding your target absorb the effect!", eChatType.CT_SpellResisted);
-                    return;
-                }
+                MessageToCaster("The shadows surrounding your target absorb the effect!", eChatType.CT_SpellResisted);
+                MessageToLiving(target, "The shadows surrounding you absorb the effect!", eChatType.CT_SpellResisted);
+                return;
             }
 
             // Charge no longer provides CC immunity

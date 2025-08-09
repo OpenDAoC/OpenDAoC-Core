@@ -1426,17 +1426,15 @@ namespace DOL.GS
 			if (this is GamePlayer player)
 				player.Stealth(false);
 
-			// [BT] No damage check.
-			if (ad.Damage > 0)
-				TryCancelMovementSpeedBuffs(true);
-
-			// Cancel charge effect on outgoing attacks
-			if (effectListComponent.ContainsEffectForEffectType(eEffect.Charge))
-			{
-				var chargeEffect = EffectListService.GetAbilityEffectOnTarget(this, eEffect.Charge);
-				chargeEffect?.Stop();
-			}
-
+			TryCancelMovementSpeedBuffs(ad, true);
+            
+            // Cancel charge effect on outgoing attacks
+            if (effectListComponent.ContainsEffectForEffectType(eEffect.Charge))
+            {
+                var chargeEffect = EffectListService.GetAbilityEffectOnTarget(this, eEffect.Charge);
+                chargeEffect?.Stop();
+            }
+            
 			var oProcEffects = effectListComponent.GetSpellEffects(eEffect.OffensiveProc);
 
 			// Offensive procs.
@@ -1492,16 +1490,17 @@ namespace DOL.GS
 
 			if (ad.IsHit && ad.CausesCombat)
 			{
+				// Dead attackers don't break speed or unstealth.
 				if (attackerAlive)
 				{
-					// Cancel movement speed buffs when attacked only if damaged
-					if (ad.Damage > 0)
-						TryCancelMovementSpeedBuffs(false);
+					TryCancelMovementSpeedBuffs(ad, false);
 
 					if (ad.AttackType is not eAttackType.Spell || ad.Damage != 0)
 					{
-						if (IsStealthed && !effectListComponent.ContainsEffectForEffectType(eEffect.Vanish))
-							Stealth(false);
+						if (IsStealthed && !effectListComponent.ContainsEffectForEffectType(eEffect.Vanish) && !effectListComponent.ContainsEffectForEffectType(eEffect.ShadowRun))
+						{
+								Stealth(false);
+						}
 					}
 				}
 
@@ -1820,18 +1819,18 @@ namespace DOL.GS
 			return removeMez || removeSnare || removeMovementSpeedDebuff;
 		}
 
-		public virtual void TryCancelMovementSpeedBuffs(bool isAttacker)
+		public virtual void TryCancelMovementSpeedBuffs(AttackData attackData, bool isAttacker)
 		{
-			// Cancel most movement speed buffs.
+			// Cancel movement speed buffs on the attacker and the target of the attack.
 			if (effectListComponent.ContainsEffectForEffectType(eEffect.MovementSpeedBuff))
 			{
 				var effects = effectListComponent.GetSpellEffects(eEffect.MovementSpeedBuff);
 
 				foreach (ECSGameSpellEffect effect in effects)
 				{
+					// Ignore Whip of Encouragement; Tracker, Chaser, Pursuer Enhancement.
 					if (effect.SpellHandler.Spell.Target is eSpellTarget.PET)
 					{
-						// Ignore Whip of Encouragement; Tracker, Chaser, Pursuer Enhancement.
 						if (effect.SpellHandler.Spell.ID is 305 or (>= 895 and <= 897))
 							continue;
 					}
@@ -1840,7 +1839,8 @@ namespace DOL.GS
 					if (effect.SpellHandler.Spell.ID == ChargeAbility.SPELL_ID)
 						continue;
 
-					effect.Stop();
+					if (ShouldBeCancelled(attackData, effect) )
+						effect.Stop();
 				}
 			}
 
@@ -1860,9 +1860,16 @@ namespace DOL.GS
 
 				foreach (ECSGameSpellEffect effect in ownerEffects)
 				{
-					if (effect.SpellHandler.Spell.Target is not eSpellTarget.SELF)
+					if (ShouldBeCancelled(attackData, effect))
 						effect.Stop();
 				}
+			}
+
+			static bool ShouldBeCancelled(AttackData attackData, ECSGameSpellEffect effect)
+			{
+				// Cancel most movement speed buffs if the attack did any damage.
+				// Otherwise, only cancel non-pulsing ones.
+				return attackData.Damage > 0 || !effect.SpellHandler.Spell.IsPulsing;
 			}
 		}
 
