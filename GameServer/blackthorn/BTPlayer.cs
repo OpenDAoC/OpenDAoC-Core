@@ -1403,13 +1403,13 @@ namespace DOL.GS
             if (CurrentZone != null && CurrentZone.ID == 299 && Level >= 36)
             {
                 // Send initial warning message to player
-                Out.SendMessage("You have exceeded the maximum level allowed in Thidranki! You will be removed in 10 seconds.", eChatType.CT_Damaged, eChatLoc.CL_SystemWindow);
+                Out.SendMessage("You have exceeded the maximum level allowed in Thidranki! You will be removed in 30 minutes.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
                 
                 // Log the event
-                log.Info($"Player {Name} (ID: {ObjectId}) reached level {Level} in Thidranki. Starting 10-second removal countdown.");
+                log.Info($"Player {Name} (ID: {ObjectId}) reached level {Level} in Thidranki. Starting 30-minute removal countdown.");
                 
-                // Start the 5-second warning timer
-                new ECSGameTimer(this, ThidrankiFiveSecondWarning, 5000);
+                // Start the removal timer - first warning at 10 minutes (20 min remaining)
+                _thidrankiRemovalTimer = new ThidrankiRemovalTimer(this);
             }
 
             if (Bolstered)
@@ -1438,31 +1438,89 @@ namespace DOL.GS
 
         }
         
-        private static int ThidrankiFiveSecondWarning(ECSGameTimer timer)
+        private ThidrankiRemovalTimer _thidrankiRemovalTimer;
+        
+        public class ThidrankiRemovalTimer : ECSGameTimerWrapperBase
         {
-            BTPlayer player = timer.Owner as BTPlayer;
-            if (player == null) return 0;
+            // Warnings at: 20min, 10min, 5min, 1min, 30s, 15s, 5s, 4s, 3s, 2s, 1s remaining
+            private static readonly int[] REMAINING_TIMES = { 20*60, 10*60, 5*60, 60, 30, 15, 5, 4, 3, 2, 1 };
+            private BTPlayer _owner;
+            private int _warningIndex = 0;
             
-            // Send 5-second warning
-            player.Out.SendMessage("You will be removed from Thidranki in 5 seconds!", eChatType.CT_Damaged, eChatLoc.CL_SystemWindow);
+            public ThidrankiRemovalTimer(BTPlayer owner) : base(owner)
+            {
+                _owner = owner;
+                // Start with first interval - 10 minutes until first warning (20 min remaining)
+                Start(10 * 60 * 1000);
+            }
             
-            // Start the final removal timer
-            new ECSGameTimer(player, ThidrankiRemovePlayer, 5000);
-            
-            return 0; // Stop this timer
+            protected override int OnTick(ECSGameTimer timer)
+            {
+                // Check if player left Thidranki
+                if (_owner.CurrentZone == null || _owner.CurrentZone.ID != 299)
+                {
+                    Stop();
+                    return 0;
+                }
+                
+                // If we've shown all warnings, remove the player
+                if (_warningIndex >= REMAINING_TIMES.Length)
+                {
+                    _owner.Out.SendMessage("Your journey in Thidranki has come to an end, and new adventures await you in the frontiers. Moving to bind point.", eChatType.CT_Damaged, eChatLoc.CL_SystemWindow);
+                    log.Info($"Player {_owner.Name} removed from Thidranki after 30-minute countdown.");
+                    _owner.MoveToBind();
+                    return 0;
+                }
+                
+                // Show warning message
+                int remainingSeconds = REMAINING_TIMES[_warningIndex];
+                string message = remainingSeconds >= 60 
+                    ? $"You will be removed from Thidranki in {remainingSeconds / 60} minute{(remainingSeconds / 60 > 1 ? "s" : "")}!"
+                    : $"You will be removed from Thidranki in {remainingSeconds} second{(remainingSeconds > 1 ? "s" : "")}!";
+                
+                // Use Important for longer warnings, Damaged for urgent ones (under 30s)
+                eChatType chatType = remainingSeconds > 30 ? eChatType.CT_SpellResisted : eChatType.CT_Damaged;
+                _owner.Out.SendMessage(message, chatType, eChatLoc.CL_SystemWindow);
+                
+                // Calculate next interval
+                _warningIndex++;
+                if (_warningIndex < REMAINING_TIMES.Length)
+                {
+                    int currentTime = REMAINING_TIMES[_warningIndex - 1];
+                    int nextTime = REMAINING_TIMES[_warningIndex];
+                    return (currentTime - nextTime) * 1000;
+                }
+                else
+                {
+                    // Last warning was at 1 second, remove after 1 more second
+                    return 1000;
+                }
+            }
         }
         
-        private static int ThidrankiRemovePlayer(ECSGameTimer timer)
+        public override bool Quit(bool forced)
         {
-            BTPlayer player = timer.Owner as BTPlayer;
-            if (player == null) return 0;
+            // Stop the removal timer if it's running
+            _thidrankiRemovalTimer?.Stop();
+            _thidrankiRemovalTimer = null;
             
-            // Send final message and teleport
-            player.Out.SendMessage("Your journey in Thidranki has come to an end, and new adventures await you in the frontiers. Moving to bind point.", eChatType.CT_Damaged, eChatLoc.CL_SystemWindow);
-            log.Info($"Player {player.Name} (ID: {player.ObjectId}) removed from Thidranki after countdown expired.");
-            player.MoveToBind();
+            // Check if player is level 36+ in Thidranki and update their position to bind point
+            // We don't teleport them now to avoid interrupting the quit process
+            if (CurrentZone != null && CurrentZone.ID == 299 && Level >= 36)
+            {
+                Out.SendMessage("Your journey in Thidranki has come to an end, and new adventures await you in the frontiers. You will respawn at your bind point.", eChatType.CT_Damaged, eChatLoc.CL_SystemWindow);
+                log.Info($"Player {Name} (ID: {ObjectId}) is level {Level} in Thidranki on quit. Setting position to bind point.");
+                
+                // Update the player's stored position to their bind point without actually moving them
+                // This way when they log back in, they'll be at their bind point
+                DBCharacter.Xpos = BindXpos;
+                DBCharacter.Ypos = BindYpos;
+                DBCharacter.Zpos = BindZpos;
+                DBCharacter.Region = BindRegion;
+                DBCharacter.Direction = BindHeading;
+            }
             
-            return 0; // Stop the timer
+            return base.Quit(forced);
         }
         
         public override void Release(eReleaseType releaseCommand, bool forced)
