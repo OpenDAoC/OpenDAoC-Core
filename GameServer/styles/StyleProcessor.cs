@@ -82,13 +82,9 @@ namespace DOL.GS.Styles
                     // Check if shadowrun effect allows bypassing positional requirements
                     if (living.effectListComponent.ContainsEffectForEffectType(eEffect.ShadowRun))
                     {
-                        var shadowRunEffect = EffectListService.GetEffectOnTarget(living, eEffect.ShadowRun) as AtlasOF_ShadowRunECSEffect;
-                        if (shadowRunEffect != null && shadowRunEffect.ProvidesPositionalImmunity())
-                        {
-                            // Don't consume here - just allow the style to pass validation
-                            // Shadow run will be consumed when the style actually executes successfully
-                            break; // Skip positional checks
-                        }
+                        // If Shadow Run is active, bypass positional requirements
+                        // The effect will be consumed when the style executes
+                        break; // Skip positional checks
                     }
 
 					if (!living.IsObjectInFront(target, 120))
@@ -330,19 +326,6 @@ namespace DOL.GS.Styles
 			else
 			{
 				perfect = true;
-				
-				// Consume shadow run benefit for positional styles when successfully executed
-				if (style.OpeningRequirementType == Style.eOpening.Positional)
-				{
-					if (living.effectListComponent.ContainsEffectForEffectType(eEffect.ShadowRun))
-					{
-						var shadowRunEffect = EffectListService.GetEffectOnTarget(living, eEffect.ShadowRun) as AtlasOF_ShadowRunECSEffect;
-						if (shadowRunEffect != null && shadowRunEffect.ProvidesPositionalImmunity())
-						{
-							shadowRunEffect.ConsumePositionalBenefit();
-						}
-					}
-				}
 				
 				double spec = living.GetModifiedSpecLevel(style.Spec);
 				if (living is GamePlayer btp && btp.Bolstered)
