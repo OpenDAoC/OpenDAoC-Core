@@ -437,11 +437,6 @@ namespace DOL.GS
             player.Inventory.RemoveItem(this);
         }
         
-        private void SavePlayerInventory(GamePlayer player, DbInventoryItem weaponOrArmor)
-        {
-            GameInventoryObjectExtensions.SaveItem(weaponOrArmor);
-            player.Inventory.SaveIntoDatabase(player.InternalID);
-        }
 
         /// <summary>
         /// Safely modifies an item by removing it, creating a unique copy, applying modifications, and adding it back.
@@ -520,7 +515,7 @@ namespace DOL.GS
                 }
 
                 // Step 9: Remove the pattern (consume it)
-                player.Inventory.RemoveItem(pattern);
+                ConsumePattern(player);
 
                 // Step 10: Update inventory display
                 player.Out.SendInventoryItemsUpdate(new DbInventoryItem[] { newInventoryItem });
@@ -758,7 +753,7 @@ namespace DOL.GS
 
             this.Charges--;
             if (this.Charges == 0)
-                player.Inventory.RemoveItem(this);
+                ConsumePattern(player);
 
             GameInventoryObjectExtensions.SaveItem(playerItem);
             player.Inventory.SaveIntoDatabase(player.InternalID);
