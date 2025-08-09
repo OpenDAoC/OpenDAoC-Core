@@ -96,6 +96,8 @@ namespace DOL.GS.Effects
     /// </summary>
     public class AtlasOF_ShadowRunCCImmunityEffect : ECSGameAbilityEffect
     {
+        private ECSGameTimer _animationTimer;
+        
         public AtlasOF_ShadowRunCCImmunityEffect(in ECSGameEffectInitParams initParams)
             : base(initParams)
         {
@@ -103,13 +105,47 @@ namespace DOL.GS.Effects
             Start();
         }
 
+        public override void OnStartEffect()
+        {
+            base.OnStartEffect();
+            
+            // Start timer to play animation after stealth removal completes
+            _animationTimer = new ECSGameTimer(Owner, PlayDelayedAnimation);
+            _animationTimer.Start(100); // 100ms delay
+        }
+        
+        private int PlayDelayedAnimation(ECSGameTimer timer)
+        {
+            // Play spell effect animation (spell ID 4751)
+            foreach (GamePlayer playerInRadius in Owner.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+            {
+                playerInRadius.Out.SendSpellEffectAnimation(Owner, Owner, 4751, 0, false, 1);
+                if(playerInRadius != Owner) playerInRadius.Out.SendMessage($"Shadows swirl around {Owner.Name}.", eChatType.CT_Spell, eChatLoc.CL_SystemWindow);
+            }
+            
+            _animationTimer = null;
+            return 0; // Don't repeat
+        }
 
         public override void OnStopEffect()
         {
             base.OnStopEffect();
+            
+            // Clean up timer if it hasn't fired yet
+            if (_animationTimer != null)
+            {
+                _animationTimer.Stop();
+                _animationTimer = null;
+            }
+            
             if (Owner is GamePlayer p)
             {
                 p.Out.SendMessage("The shadows protecting you fade away.", eChatType.CT_SpellExpires, eChatLoc.CL_SystemWindow);
+            }
+            
+            foreach (GamePlayer playerInRadius in Owner.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+            {
+                if(playerInRadius != Owner) playerInRadius.Out.SendMessage($"Shadows fade from {Owner.Name}.", eChatType.CT_Spell, eChatLoc.CL_SystemWindow);
             }
         }
 
