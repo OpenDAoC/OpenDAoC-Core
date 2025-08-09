@@ -1189,6 +1189,17 @@ namespace DOL.GS
                             damage += styleDamage;
                             modifier += styleDamage - preResistStyleDamage;
                             ad.AttackResult = eAttackResult.HitStyle;
+                            
+                            // Handle Shadow Run effect after successful style execution
+                            if (owner.effectListComponent.ContainsEffectForEffectType(eEffect.ShadowRun))
+                            {
+                                var shadowRunEffect = EffectListService.GetEffectOnTarget(owner, eEffect.ShadowRun) as AtlasOF_ShadowRunECSEffect;
+                                if (shadowRunEffect != null)
+                                {
+                                    bool wasPositional = ad.Style.OpeningRequirementType == Style.eOpening.Positional;
+                                    shadowRunEffect.OnAttackPerformed(wasPositional, interval);
+                                }
+                            }
                         }
 
                         // Play the style animation even on imperfect execution.
@@ -1199,6 +1210,16 @@ namespace DOL.GS
                     ad.Modifier = (int) Math.Floor(modifier);
                     ad.CriticalChance = CalculateCriticalChance(action);
                     ad.CriticalDamage = CalculateCriticalDamage(ad);
+                    
+                    // Handle Shadow Run effect for unstyled attacks
+                    if (ad.AttackResult == eAttackResult.HitUnstyled && owner.effectListComponent.ContainsEffectForEffectType(eEffect.ShadowRun))
+                    {
+                        var shadowRunEffect = EffectListService.GetEffectOnTarget(owner, eEffect.ShadowRun) as AtlasOF_ShadowRunECSEffect;
+                        if (shadowRunEffect != null)
+                        {
+                            shadowRunEffect.OnAttackPerformed(false, interval);
+                        }
+                    }
 
                     if (conversionMod < 1)
                     {

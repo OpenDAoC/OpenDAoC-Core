@@ -338,10 +338,10 @@ namespace DOL.GS
                 return;
             }
 
-            // Generate 2-4 items from the mob's loot table (but don't include money or exploration kill items)
+            // Generate 2-4 items from the mob's loot table (but don't include money or exploration zone items)
             List<DbItemTemplate> mobLoot = LootMgr.GetLoot(_sourceMob, _intendedPlayer)
                 .Where(item => !GameMoney.IsItemMoney(item.Name))
-                .Where(item => !item.Id_nb.StartsWith("exploration_kill_", StringComparison.OrdinalIgnoreCase))
+                .Where(item => !item.Id_nb.StartsWith("exploration_zone_", StringComparison.OrdinalIgnoreCase))
                 .ToList();
 
             if (mobLoot.Count > 0)

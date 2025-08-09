@@ -126,7 +126,7 @@ namespace DOL.GS
             {
                 rogItem.Quality = Util.Random(90, 93);
             }
-            GameServer.Database.AddObject(rogItem);
+          //  GameServer.Database.AddObject(rogItem);
             DbInventoryItem invitem = GameInventoryItem.Create<DbItemUnique>(rogItem);
 
             player.Inventory.RemoveCountFromStack(this, 1);

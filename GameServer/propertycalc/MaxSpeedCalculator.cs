@@ -84,9 +84,6 @@ namespace DOL.GS.PropertyCalc
 
                     //if (bloodrage != null)
                     //    speed *= 1 + (bloodrage.Spell.Value * 0.01); // 25 * 0.01 = 0.25 (a.k 25%) value should be 25.5
-
-                    if (player.effectListComponent.ContainsEffectForEffectType(eEffect.ShadowRun))
-                        speedIncrease *= 2;
                 }
 
                 if (GameRelic.IsPlayerCarryingRelic(player))
