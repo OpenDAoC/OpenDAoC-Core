@@ -435,7 +435,6 @@ namespace DOL.GS
             var mainWatch = _stopwatches[_operationName];
             if (mainWatch != null && mainWatch.Duration < _minMsToPrint)
             {
-                    log.Info($"mainWatch under {_minMsToPrint}... {mainWatch.Duration}ms");
                 return;
             }
             if (_stopwatches.Count == 0)
