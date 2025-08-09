@@ -1493,8 +1493,10 @@ namespace DOL.GS
 
 					if (ad.AttackType is not eAttackType.Spell || ad.Damage != 0)
 					{
-						if (IsStealthed && !effectListComponent.ContainsEffectForEffectType(eEffect.Vanish))
-							Stealth(false);
+						if (IsStealthed && !effectListComponent.ContainsEffectForEffectType(eEffect.Vanish) && !effectListComponent.ContainsEffectForEffectType(eEffect.ShadowRun))
+						{
+								Stealth(false);
+						}
 					}
 				}
 
