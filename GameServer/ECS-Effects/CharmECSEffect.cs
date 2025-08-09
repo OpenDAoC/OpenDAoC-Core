@@ -36,7 +36,7 @@ namespace DOL.GS
                 playerCaster.AddControlledBrain(newBrain);
             }
 
-            ClientService.CreateNpcForPlayers(charmNpc);
+            ClientService.CreateObjectForPlayers(charmNpc);
             charmSpellHandler.SendEffectAnimation(charmNpc, 0, false, 1);
             if (EffectListService.GetEffectOnTarget(charmNpc, eEffect.SeveringTheTether) is AtlasOF_SeveringTheTetherECSEffect severingEffect)
             {
