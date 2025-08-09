@@ -1398,6 +1398,19 @@ namespace DOL.GS
             base.OnLevelUp(previouslevel);
 
             OnDoAction(EPlayerAction.LevelUp, new LevelUpEventArgs(Name, Level, Realm));
+            
+            // Check if player is in Thidranki and has reached level 36+
+            if (CurrentZone != null && CurrentZone.ID == 299 && Level >= 36)
+            {
+                // Send initial warning message to player
+                Out.SendMessage("You have exceeded the maximum level allowed in Thidranki! You will be removed in 10 seconds.", eChatType.CT_Damaged, eChatLoc.CL_SystemWindow);
+                
+                // Log the event
+                log.Info($"Player {Name} (ID: {ObjectId}) reached level {Level} in Thidranki. Starting 10-second removal countdown.");
+                
+                // Start the 5-second warning timer
+                new ECSGameTimer(this, ThidrankiFiveSecondWarning, 5000);
+            }
 
             if (Bolstered)
             {
@@ -1414,7 +1427,7 @@ namespace DOL.GS
                 settings.Dirty = true;
             } else
             {
-                Console.WriteLine($"This shouldn't be hpapening");
+                Console.WriteLine($"This shouldn't be happening");
                 //Out.SendMessage($"Something went wrong regarding leveling up", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
             }
 
@@ -1424,6 +1437,34 @@ namespace DOL.GS
             }
 
         }
+        
+        private static int ThidrankiFiveSecondWarning(ECSGameTimer timer)
+        {
+            BTPlayer player = timer.Owner as BTPlayer;
+            if (player == null) return 0;
+            
+            // Send 5-second warning
+            player.Out.SendMessage("You will be removed from Thidranki in 5 seconds!", eChatType.CT_Damaged, eChatLoc.CL_SystemWindow);
+            
+            // Start the final removal timer
+            new ECSGameTimer(player, ThidrankiRemovePlayer, 5000);
+            
+            return 0; // Stop this timer
+        }
+        
+        private static int ThidrankiRemovePlayer(ECSGameTimer timer)
+        {
+            BTPlayer player = timer.Owner as BTPlayer;
+            if (player == null) return 0;
+            
+            // Send final message and teleport
+            player.Out.SendMessage("Your journey in Thidranki has come to an end, and new adventures await you in the frontiers. Moving to bind point.", eChatType.CT_Damaged, eChatLoc.CL_SystemWindow);
+            log.Info($"Player {player.Name} (ID: {player.ObjectId}) removed from Thidranki after countdown expired.");
+            player.MoveToBind();
+            
+            return 0; // Stop the timer
+        }
+        
         public override void Release(eReleaseType releaseCommand, bool forced)
         {
             base.Release(releaseCommand, forced);
