@@ -23,8 +23,11 @@ namespace Blackthorn.GS
     [QuestStep(typeof(Step_TalkToBlineTengit), Order = 2)]
     [QuestStep(typeof(Step_KillSpider), Order = 3)]
     [QuestStep(typeof(Step_ReturnToLundeg), Order = 4)]
+    
     public class Quest_TW_StonesOfPower : BlackthornQuest
     {
+        private static GameNPC npc = null;
+
         //Traveler's Way -- Stones of Power
         public Quest_TW_StonesOfPower(DBRewardQuest dataQuest)
             : base(dataQuest)
@@ -88,6 +91,16 @@ namespace Blackthorn.GS
 
                 // Display the quest at all three trainers
                 return false;
+        }
+        public override bool CheckQuestQualification(GamePlayer player)
+        {
+            if (!base.CheckQuestQualification(player)) return false;
+
+            // Corrected the condition to use logical grouping and comparison
+            var characterClass = (eCharacterClass)player.CharacterClass.ID;
+            return characterClass == eCharacterClass.Minstrel ||
+                   characterClass == eCharacterClass.Wizard ||
+                   characterClass == eCharacterClass.Sorcerer;
         }
 
         public override bool CanFinishQuestAtNPC(GameNPC npc)
