@@ -12,6 +12,7 @@ using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -54,21 +55,41 @@ namespace Blackthorn.GS
                 return "Strange relics have been discovered in the South Black Mountains, guarded by giant spiders beneath the boar-marked hills. At Lundeg Tranyth’s request, you must speak with Bline Tengit in Humberton, track down the spiders, and recover the rare Hidden Eye to earn your reward and prepare for the trials ahead.";
             }
         }
+
+        // This method is called when the quest is being offered
         public override bool CanObjectStartQuest(GameObject obj)
         {
-            //Camelot
+            // Camelot City
             if (obj.CurrentRegionID != 10)
                 return false;
+           
+            if (obj is MinstrelTrainer)
+            {
+                Console.WriteLine("QUEST NPC - Minstrel Trainer: " + obj.Name);
+            }
 
-            if (m_questPlayer.CharacterClass is ClassWizard && obj is WizardTrainer && obj is GameNPC)
-                return true;
-            if (m_questPlayer.CharacterClass is ClassSorcerer && obj is SorcererTrainer && obj is GameNPC)
-                return true;
-            if (m_questPlayer.CharacterClass is ClassMinstrel && obj is MinstrelTrainer && obj is GameNPC)
-                return true;
+            /*var player = obj as BTPlayer;
 
-            return false;
+            if (player == null)
+            {
+                Console.WriteLine("QUEST Player - NULL: ");
+                return false;
+            }
+            */
+
+            if (obj is MinstrelTrainer )//&& player.CharacterClass.ID == 4)
+                return true; // Minstrel with MinstrelTrainer
+
+            if (obj is WizardTrainer )//&& player.CharacterClass.ID == 7)
+                return true; // Wizard with WizardTrainer
+
+            if (obj is SorcererTrainer )//&& player.CharacterClass.ID == 8)
+                return true; // Sorcerer with SorcererTrainer
+
+                // Display the quest at all three trainers
+                return false;
         }
+
         public override bool CanFinishQuestAtNPC(GameNPC npc)
         {
             if (!this.GoalsCompleted()) return false;
