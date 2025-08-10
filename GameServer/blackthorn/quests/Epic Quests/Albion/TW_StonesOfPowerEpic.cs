@@ -55,7 +55,7 @@ namespace Blackthorn.GS
         {
             get
             {
-                return "Strange relics have been discovered in the South Black Mountains, guarded by giant spiders beneath the boar-marked hills. At Lundeg Tranyth’s request, you must speak with Bline Tengit in Humberton, track down the spiders, and recover the rare Hidden Eye to earn your reward and prepare for the trials ahead.";
+                return "Strange relics have been discovered in the South Black Mountains, guarded by giant spiders beneath the boar-marked hills. At Lundeg Tranyth’s request, you must speak with Bline Tengit in Humberton, track down the spiders and recover the Eye.";
             }
         }
 
@@ -244,7 +244,7 @@ namespace Blackthorn.GS
                         args?.Target.Say("The web binds you to your doom!");
                         break;
                     case 3:
-                        args?.Target.Say("My precious sight… fading!");
+                        args?.Target.Say("My precious sight... fading!");
                         //player get spider eye
                         var player = this.Player;
                         if (player != null)
