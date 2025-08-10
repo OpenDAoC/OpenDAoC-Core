@@ -1,15 +1,19 @@
-using System.Collections.Generic;
 using DOL.Database;
 using DOL.GS.Effects;
+using DOL.GS.PacketHandler;
 using DOL.GS.Spells;
+using System.Collections.Generic;
+using static StackExchange.Redis.Role;
 
 namespace DOL.GS.RealmAbilities
 {
     public class AtlasOF_Viper : TimedRealmAbility
     {
+        private const int VIPER_SPELL_EFFECT_ID = 866;
+
         public AtlasOF_Viper(DbAbility dba, int level) : base(dba, level) { }
-        
         int m_duration = 30000; // 30s
+        
 
         public override int MaxLevel { get { return 1; } }
         public override int CostForUpgrade(int level) { return 14; }
@@ -22,6 +26,9 @@ namespace DOL.GS.RealmAbilities
 
             DisableSkill(living);
 
+            SendCasterSpellEffectAndCastMessage(living, VIPER_SPELL_EFFECT_ID, true);
+            
+
             new AtlasOF_ViperECSEffect(new ECSGameEffectInitParams(player, m_duration, 1, CreateSpell(living)));
         }
         
@@ -30,7 +37,7 @@ namespace DOL.GS.RealmAbilities
             DbSpell tmpSpell = new DbSpell();
             tmpSpell.Name = "Viper";
             tmpSpell.Icon = 4283;
-            tmpSpell.ClientEffect = 7013;
+            tmpSpell.ClientEffect = VIPER_SPELL_EFFECT_ID;
             tmpSpell.Damage = 0;
             tmpSpell.DamageType = 0;
             tmpSpell.Target = "Self";
@@ -42,7 +49,7 @@ namespace DOL.GS.RealmAbilities
             tmpSpell.PulsePower = 0;
             tmpSpell.Power = 0;
             tmpSpell.CastTime = 0;
-            tmpSpell.EffectGroup = 0; // stacks with other damage adds
+            tmpSpell.EffectGroup = 0;
             tmpSpell.Range = 0;
             tmpSpell.Description = "Your damage-over-time poisons will deal double damage.";
             SpellLine spellLine = GlobalSpellsLines.RealmSpellsSpellLine;
