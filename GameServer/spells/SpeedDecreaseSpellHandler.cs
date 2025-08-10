@@ -79,8 +79,8 @@ namespace DOL.GS.Spells
 		/// <param name="effect"></param>
 		public override void OnEffectStart(GameSpellEffect effect)
 		{
-			// Cannot apply if the effect owner has a charging effect
-			if (effect.Owner.EffectList.GetOfType<ChargeEffect>() != null || effect.Owner.effectListComponent.ContainsEffectForEffectType(eEffect.SpeedOfSound) || effect.Owner.TempProperties.GetProperty<bool>("Charging"))
+			// Cannot apply if the effect owner has SpeedOfSound (charge no longer provides immunity)
+			if (effect.Owner.effectListComponent.ContainsEffectForEffectType(eEffect.SpeedOfSound))
 			{
 				MessageToCaster(effect.Owner.Name + " is moving too fast for this spell to have any effect!", eChatType.CT_SpellResisted);
 				return;

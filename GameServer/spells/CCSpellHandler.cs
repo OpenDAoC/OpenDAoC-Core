@@ -26,11 +26,7 @@ namespace DOL.GS.Spells
                 return;
             }
 
-            if (target.EffectList.GetOfType<ChargeEffect>() != null || target.TempProperties.GetProperty<bool>("Charging"))
-            {
-                MessageToCaster("Your target is moving too fast for this spell to have any effect!", eChatType.CT_SpellResisted);
-                return;
-            }
+            // Charge no longer provides CC immunity
 
             base.ApplyEffectOnTarget(target);
         }
