@@ -1,0 +1,386 @@
+use pathdiff::diff_paths;
+use serde_json::json;
+use std::{
+    env,
+    fs::{create_dir_all, File},
+    io::Write,
+    ops::Deref,
+    path::PathBuf,
+    process::Command,
+    sync::{
+        atomic::{AtomicBool, AtomicI32},
+        Mutex,
+    },
+};
+use tauri::{menu::Menu, AppHandle, Emitter, Manager, State, WebviewWindow, Wry};
+
+//use zip_extensions::zip_extract;
+
+use crate::{
+    constants::{
+        BUG_WINDOW_NAME, CRAFTING_WINDOW_NAME, JOURNAL_WINDOW_NAME, LAUNCHER_WINDOW_NAME,
+        MARKET_WINDOW_NAME,
+    },
+    AppState, CurrentWindow, DownloadProgress, MouseEnabled, TrayMenu,
+};
+
+#[tauri::command]
+pub async fn write_text_file(window: WebviewWindow, game_path: String, _content: String) {
+    let app = window.app_handle();
+    println!("game_path: {}", game_path);
+    //let mut file = File::create(&file_path);
+    //let file = File::open(&file_path);
+    //file.expect("REASON").write_all(&content)
+
+    /* works
+    let zip_path = PathBuf::from("D:/games/opendaoc4/frontiers/NIFS/archive.zip");
+    let dest_dir = PathBuf::from("D:/games/opendaoc4/frontiers/NIFS");
+    zip_extract(&zip_path, &dest_dir);*/
+    // Open the zip file
+    /*
+        let file = File::open(&zip_path)?;
+        let reader = BufReader::new(file);
+
+        // Create a ZipArchive
+        let mut archive = ZipArchive::new(reader)?;
+
+        // Extract the archive to the destination directory
+        archive.extract(&dest_dir);
+    */
+
+    //file.expect("REASON").write_all(b"babb, world!!!");
+    download_files_from_patchlist(app, game_path).await.unwrap()
+}
+
+#[tauri::command]
+pub fn dotnet_request(request: &str) -> String {
+    tauri_dotnet_bridge_host::process_request(request)
+}
+
+#[tauri::command]
+pub fn get_exe_path() -> String {
+    let exe_path = std::env::current_exe();
+    match exe_path {
+        Ok(exe_path) => {
+            let exe_path_str = exe_path.to_str().unwrap();
+            exe_path_str.to_string()
+        }
+        Err(_) => "error".to_string(),
+    }
+}
+
+#[tauri::command]
+pub fn get_token(state: State<AppState>) -> String {
+    let token = state.token.lock().unwrap();
+    token.clone()
+}
+
+#[tauri::command]
+pub fn set_token(val: &str, state: State<AppState>) {
+    let mut token = state.token.lock().unwrap();
+    *token = val.to_string()
+}
+
+#[tauri::command]
+pub fn set_btwindow_has_focus(val: bool, state: State<AppState>) {
+    let mut window_has_focus = state.window_has_focus.lock().unwrap();
+    *window_has_focus = val;
+    println!("updated window_has_focus to: {}", window_has_focus);
+}
+
+#[tauri::command]
+pub async fn run_command(command: String, args: Vec<String>) -> String {
+    let cwd = env::current_dir().unwrap();
+    println!("Current working directory: {}", cwd.display());
+
+    let current_dir = env::current_dir().unwrap();
+    let exe_path = env::current_exe().unwrap();
+    let exe_dir = exe_path.parent().unwrap();
+    let relative = diff_paths(&exe_dir, &current_dir).unwrap();
+
+    println!("command: {}", command);
+
+    println!(
+        "Relative path from current_dir to executable: {}",
+        relative.display()
+    );
+
+    /*  let full_command_path: PathBuf = relative.join(&command);
+        println!("Full command path: {}", full_command_path.display());
+    */
+    if args.is_empty() {
+        println!(
+            "args is emptyyyyy: {}",
+            relative.to_string_lossy().to_string()
+        );
+        // args.push(relative.to_string_lossy().to_string());
+    } else {
+        println!("not empty");
+    }
+
+    let output = Command::new(&command)
+        .args(&args)
+        .output()
+        .map_err(|e| e.to_string());
+    println!("run_command: {:#?}", output);
+
+    "Done".to_string()
+}
+
+#[tauri::command]
+pub async fn run_command_async(command: String, args: Vec<String>) -> String {
+    let cwd = env::current_dir().unwrap();
+    println!("Current working directory: {}", cwd.display());
+
+    let current_dir = env::current_dir().unwrap();
+    let exe_path = env::current_exe().unwrap();
+    let exe_dir = exe_path.parent().unwrap();
+    let relative = diff_paths(&exe_dir, &current_dir).unwrap();
+
+    println!("command: {}", command);
+
+    println!(
+        "Relative path from current_dir to executable: {}",
+        relative.display()
+    );
+
+    /*  let full_command_path: PathBuf = relative.join(&command);
+        println!("Full command path: {}", full_command_path.display());
+    */
+    if args.is_empty() {
+        println!(
+            "args is emptyyyyy: {}",
+            relative.to_string_lossy().to_string()
+        );
+        // args.push(relative.to_string_lossy().to_string());
+    } else {
+        println!("not empty");
+    }
+
+    let _child = Command::new(&command)
+        .args(&args)
+        .spawn()
+        .map_err(|e| e.to_string());
+
+    "Done".to_string()
+}
+
+// this code is RUSTY
+#[tauri::command]
+pub fn greet(name: &str) -> String {
+    format!("Hello, {}! You've been greeted from Rust!", name)
+}
+
+// HELPERS SECTION
+
+async fn download_files_from_patchlist(
+    app: &AppHandle,
+    game_path: String,
+) -> std::result::Result<(), Box<dyn std::error::Error>> {
+    let patchlist_url = "https://blackthorn.b-cdn.net/patchlist_stamped.txt";
+    let patchlist_text = reqwest::get(patchlist_url).await?.text().await?;
+
+    let version_url = "https://blackthorn.b-cdn.net/version.txt";
+    let version_text = reqwest::get(version_url).await?.text().await?;
+
+    // Check if version.txt exists and matches the remote version
+    let version_path = format!("{}\\version.txt", game_path);
+    println!("version_path: {}", version_path);
+    if let Ok(local_version) = std::fs::read_to_string(&version_path) {
+        println!("Local version file contents: {}", local_version);
+        if local_version.trim() == version_text.trim() {
+            println!("Version matches, no update needed");
+            return Ok(());
+        }
+    }
+
+    println!("{}", patchlist_text);
+
+    // Splitting text into lines and downloading each file
+    for line in patchlist_text.lines() {
+        if let "https://blackthorn.b-cdn.net/" = line {
+            println!("Skipping {}", line);
+            continue;
+        }
+        if line.contains("zip") == false {
+            //println!("Skipping {}", line);
+            // continue;
+        }
+        if line.trim().is_empty() {
+            println!("skipping empty line");
+            continue;
+        }
+
+        let parts: Vec<&str> = line.split('|').collect();
+        let my_data = DownloadProgress {
+            current_file: parts[0].to_string(),
+        };
+        // Serialize the struct to a JSON string
+        let serialized_data = serde_json::to_string(&my_data).expect("failed to serialize data");
+        app.emit("downloadprogress", Some(json!(serialized_data)))
+            .unwrap();
+
+        //let filename = "D:\\games\\opendaoc_june\\".to_owned() + parts[0];
+        let filename = game_path.to_owned() + "\\" + parts[0];
+        let url = "https://blackthorn.b-cdn.net/".to_string() + parts[0];
+        println!("Downloading: {}", url);
+        download_file(url, filename.to_string()).await?;
+    }
+
+    println!("All files downloaded successfully!");
+
+    let my_data = DownloadProgress {
+        current_file: "Complete".to_string(),
+    };
+    // Serialize the struct to a JSON string
+    let serialized_data = serde_json::to_string(&my_data).expect("failed to serialize data");
+    app.emit("downloadprogress", Some(json!(serialized_data)))
+        .unwrap();
+
+    Ok(())
+}
+
+async fn download_file(
+    url: String,
+    path: String,
+) -> std::result::Result<(), Box<dyn std::error::Error>> {
+    // Extracting filename from URL
+    let _filename = url.split('/').last().unwrap_or("file");
+
+    if let Some(parent_dir) = std::path::Path::new(&path).parent() {
+        if !parent_dir.exists() {
+            if let Err(err) = create_dir_all(parent_dir) {
+                eprintln!("Error creating directories: {}", err);
+                //return;
+            }
+            println!("Created directories: {:?}", parent_dir);
+        } else {
+            println!("Directories already exist: {:?}", parent_dir);
+        }
+    } else {
+        eprintln!("Invalid path specified: {}", path);
+    }
+
+    println!("filename issss {}", &path);
+
+    // Creating a new file to write the downloaded content
+    let mut file = File::create(&path)?;
+    println!("file created");
+
+    // Making a GET request to the URL
+    let response = reqwest::get(url).await?;
+
+    // Checking if the request was successful
+    if response.status().is_success() {
+        println!("successful download");
+        // Copying the response body to the file
+        let content = response.bytes().await?;
+        let _ = file.write_all(&content);
+
+        //\frontiers/NIFS/archive.zip
+        let pathc = path.clone();
+
+        if pathc.contains("zip") {
+            println!("unzipping");
+
+            let dest_path = &pathc.replace("/archive.zip", "").to_string();
+            let zip_path = PathBuf::from(pathc.clone());
+            let dest_dir = PathBuf::from(dest_path.clone());
+            println!("unzipping to {}", dest_path);
+            //_ = zip_extract(&zip_path, &dest_dir);
+
+            // let target_path = path.replace("/archive.zip", "/josh");
+            println!("unzipped to {}", dest_path);
+            // let mut archive = zip::ZipArchive::new(file)?;
+            // archive.extract(&target_path)?;
+        }
+        println!("Downloaded: {}", path);
+    } else {
+        println!("fail");
+        // If the request was not successful, print an error message
+        eprintln!("Failed to download {}: {}", path, response.status());
+    }
+
+    Ok(())
+}
+
+// NEW STUFF
+
+impl Deref for CurrentWindow {
+    type Target = AtomicI32;
+
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+
+impl Deref for MouseEnabled {
+    type Target = AtomicBool;
+
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+
+#[tauri::command]
+pub fn set_current_window(_window: WebviewWindow, state: State<CurrentWindow>, value: i32) {
+    _set_current_window(state, value);
+}
+
+fn _set_current_window(current_window: State<CurrentWindow>, value: i32) {
+    current_window.store(value, std::sync::atomic::Ordering::Relaxed)
+}
+
+pub fn get_current_window(storage: State<CurrentWindow>) -> i32 {
+    storage.0.load(std::sync::atomic::Ordering::Relaxed)
+}
+// remember to call `.manage(MyState::default())`
+#[tauri::command]
+pub fn set_mouse_enabled(window: WebviewWindow, state: State<MouseEnabled>, enabled: bool) {
+    _set_mouse_enabled(state, enabled, window.app_handle());
+}
+
+fn _set_mouse_enabled(state: State<MouseEnabled>, enabled: bool, app: &AppHandle) {
+    state.store(enabled, std::sync::atomic::Ordering::Relaxed);
+    let craft = app.get_webview_window(CRAFTING_WINDOW_NAME).unwrap();
+    let map = app.get_webview_window(JOURNAL_WINDOW_NAME).unwrap();
+    let bug = app.get_webview_window(BUG_WINDOW_NAME).unwrap();
+    let launcher = app.get_webview_window(LAUNCHER_WINDOW_NAME).unwrap();
+    let market = app.get_webview_window(MARKET_WINDOW_NAME).unwrap();
+
+    let _ = craft.set_ignore_cursor_events(enabled);
+    _ = map.set_ignore_cursor_events(enabled);
+    _ = bug.set_ignore_cursor_events(enabled);
+    _ = launcher.set_ignore_cursor_events(enabled);
+    _ = market.set_ignore_cursor_events(enabled);
+}
+
+#[tauri::command]
+pub fn get_current_window_name(window: WebviewWindow) -> String {
+    let app = window.app_handle();
+    let current_window = get_current_window(app.state::<CurrentWindow>());
+    match current_window {
+        0 => return LAUNCHER_WINDOW_NAME.into(),
+
+        1 => return JOURNAL_WINDOW_NAME.into(),
+
+        2 => return CRAFTING_WINDOW_NAME.into(),
+        3 => return MARKET_WINDOW_NAME.into(),
+
+        4 => return BUG_WINDOW_NAME.into(),
+        _ => return LAUNCHER_WINDOW_NAME.into(),
+    }
+}
+
+#[tauri::command]
+pub fn get_mouse_enabled(storage: State<MouseEnabled>) -> bool {
+    storage.0.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+impl Deref for TrayMenu {
+    type Target = Mutex<Menu<Wry>>;
+
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}

@@ -1,7 +1,7 @@
 import "./App.css";
-import { getCurrentWindow  } from '@tauri-apps/api/window';
+import { getCurrentWebviewWindow  } from '@tauri-apps/api/webviewWindow';
 
-getCurrentWindow ().onFocusChanged((focused) => {
+getCurrentWebviewWindow ().onFocusChanged((focused) => {
   console.log("onFocusChanged", focused);
 });
 

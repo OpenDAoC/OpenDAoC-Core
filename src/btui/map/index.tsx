@@ -5,7 +5,7 @@ import regionData from '../../data/region_data.json';
 import staticMapMarkers from '../../data/static_map_markers.json';
 
 import 'react-toastify/dist/ReactToastify.css';
-import { getCurrentWindow } from "@tauri-apps/api/window";
+import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 import BTUIWindow from '../components/BTUIWindow';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import BoringCheckbox from '../components/BoringCheckbox';
@@ -184,15 +184,15 @@ function Map() {
   useEffect(() => {
 
     if (isInExecutable()) {
-      getCurrentWindow().setSize(new LogicalSize(windowSize.Width, windowSize.Height))
+      getCurrentWebviewWindow().setSize(new LogicalSize(windowSize.Width, windowSize.Height))
     }
     /*
     if (!showQuestsPanel) {
-      getCurrentWindow().setSize(new LogicalSize(windowSize.Width, windowSize.Height))
+      getCurrentWebviewWindow().setSize(new LogicalSize(windowSize.Width, windowSize.Height))
 
     } else {
 
-      getCurrentWindow().setSize(new LogicalSize(windowSize.Width, windowSize.Height))
+      getCurrentWebviewWindow().setSize(new LogicalSize(windowSize.Width, windowSize.Height))
     }*/
   }, [showQuestsPanel]);
 
@@ -1130,7 +1130,7 @@ function Map() {
       <div id="mainBTUI">
         <div className={`pl-[15px] pr-[15px]  select-none pt-[15px] select-none  overflow-y-auto  text-white text-base flex flex-col justify-start items-start gap-4`}>
           <button data-tauri-drag-region className='absolute left-[0px] top-0 w-[20px] h-[20px] cursor-move'></button>
-          <button onClick={() => getCurrentWindow().close()} className='absolute right-[0px] top-0 w-[30px] h-[30px]'></button>
+          <button onClick={() => getCurrentWebviewWindow().hide()} className='absolute right-[0px] top-0 w-[30px] h-[30px]'></button>
 
 
           <div className="flex justify-start items-start gap-2 w-full ysabeau">

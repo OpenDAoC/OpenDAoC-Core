@@ -6,8 +6,19 @@
     "linux"
   ],
   "windows": [
-    "main"
+    "launcher",
+    "crafting",
+    "map",
+    "market",
+    "bug_report"
   ],
-  "permissions": [ 
+  "permissions": [
+    "http:default",
+    "dialog:default",
+    "websocket:default",
+    "window-state:default",
+    "opener:default",
+    "websocket:default",
+    "fs:default"
   ]
 }

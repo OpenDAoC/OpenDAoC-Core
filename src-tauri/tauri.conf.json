@@ -1,67 +1,130 @@
 {
-  "$schema": "../node_modules/@tauri-apps/cli/schema.json",
-  "build": {
-    "beforeDevCommand": "dotnet build src-dotnet/Sample.TauriPlugIn/Sample.TauriPlugIn.csproj && npm dev",
-    "beforeBuildCommand": "dotnet publish -c Release --self-contained true src-dotnet/Sample.TauriPlugIn/Sample.TauriPlugIn.csproj && npm run build",
-    "devUrl": "http://localhost:1420",
-    "frontendDist": "../dist"
-  },
-  "productName": "Blackthorn Launcher",
-  "version": "0.7.3",
-  "plugins": {
-    "updater": {
-      "active": true,
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDMzN0MxMzNDQUQ2ODAyRUEKUldUcUFtaXRQQk44TXc5R3RVWDh1cEljZGRVNmN0TmkxY0hQZGZvN3NXQnhma1dvQ2hNMnpaSDcK",
-      "endpoints": [
-        "https://blackthorn-daoc.com/api/patcher"
-      ],
-      "windows": {
-        "installMode": "passive"
-      }
-    }
-  },
-  "identifier": "com.blackthorn",
-  "bundle": {
-    "createUpdaterArtifacts": true,
-    "active": true,
-    "targets": "all",
-    "resources": {
-      "resources/connect.exe": "connect.exe",
-      "resources/BlackthornLauncherUpdater.exe": "BlackthornLauncherUpdater.exe",
-      "data/craft_categories.json": "data/craft_categories.json",
-      "./target/Release/dotnet/*" : "dotnet/"
+    "$schema": "https://schema.tauri.app/config/2",
+    "build": {
+        "beforeDevCommand": "dotnet build src-dotnet/Sample.TauriPlugIn/Sample.TauriPlugIn.csproj && npm run dev",
+        "beforeBuildCommand": "dotnet publish -c Release --self-contained true src-dotnet/Sample.TauriPlugIn/Sample.TauriPlugIn.csproj && npm run build",
+        "devUrl": "http://localhost:1420",
+        "frontendDist": "../dist"
     },
-    "icon": [
-      "icons/32x32.png",
-      "icons/128x128.png",
-      "icons/128x128@2x.png",
-      "icons/icon.icns",
-      "icons/icon.ico"
-    ],
-    "windows": {
-      "allowDowngrades": false,
-      "wix": {
-        "language": "en-US"
-      }
+    "productName": "Blackthorn Launcher",
+    "version": "0.7.3",
+    "plugins": {
+        "updater": {
+            "active": true,
+            "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDMzN0MxMzNDQUQ2ODAyRUEKUldUcUFtaXRQQk44TXc5R3RVWDh1cEljZGRVNmN0TmkxY0hQZGZvN3NXQnhma1dvQ2hNMnpaSDcK",
+            "endpoints": ["https://blackthorn-daoc.com/api/patcher"],
+            "windows": {
+                "installMode": "passive"
+            }
+        }
+    },
+    "identifier": "com.blackthorn",
+    "bundle": {
+        "createUpdaterArtifacts": true,
+        "active": true,
+        "targets": "all",
+        "resources": {
+            "resources/connect.exe": "connect.exe",
+            "resources/BlackthornLauncherUpdater.exe": "BlackthornLauncherUpdater.exe",
+            "data/craft_categories.json": "data/craft_categories.json",
+            "./target/**/dotnet/*": "dotnet/"
+        },
+        "icon": [
+            "icons/32x32.png",
+            "icons/128x128.png",
+            "icons/128x128@2x.png",
+            "icons/icon.icns",
+            "icons/icon.ico"
+        ],
+        "windows": {
+            "allowDowngrades": false,
+            "wix": {
+                "language": "en-US"
+            }
+        },
+        "linux": {
+            "appimage": {
+                "bundleMediaFramework": false,
+                "files": {}
+            },
+            "deb": {
+                "files": {}
+            },
+            "rpm": {
+                "epoch": 0,
+                "files": {},
+                "release": "1"
+            }
+        }
+    },
+    "app": {
+        "windows": [
+            {
+                "label": "launcher",
+                "fullscreen": false,
+                "decorations": false,
+                "resizable": false,
+                "title": "Blackthorn Launcher",
+                "width": 800,
+                "height": 600,
+                "minWidth": 400,
+                "minHeight": 300,
+                "transparent": true,
+                "maximized": false
+            },
+            {
+                "label": "journal",
+                "fullscreen": false,
+                "decorations": false,
+                "resizable": false,
+                "title": "Blackthorn UI Map",
+                "url": "/btui/map",
+                "width": 1001,
+                "height": 658,
+                "transparent": true,
+                "maximized": false
+            },
+            {
+                "label": "crafting",
+                "fullscreen": false,
+                "decorations": false,
+                "resizable": false,
+                "title": "Blackthorn UI Crafting",
+                "url": "/btui/craft",
+                "width": 462,
+                "height": 790,
+                "transparent": true,
+                "maximized": false
+            },
+            {
+                "label": "bug_report",
+                "fullscreen": false,
+                "decorations": false,
+                "resizable": false,
+                "title": "Blackthorn UI Bugs",
+                "url": "/btui/bugs",
+                "width": 462,
+                "height": 790,
+                "transparent": true,
+                "maximized": false
+            },
+            {
+                "label": "market",
+                "fullscreen": false,
+                "decorations": false,
+                "resizable": false,
+                "title": "Blackthorn UI Market",
+                "url": "/btui/auctionhouse",
+                "width": 800,
+                "height": 600,
+                "minWidth": 400,
+                "minHeight": 300,
+                "transparent": true,
+                "maximized": false
+            }
+        ],
+        "security": {
+            "csp": null
+        }
     }
-  },
-  "app": {
-    "windows": [
-      {
-        "fullscreen": false,
-        "decorations": false,
-        "resizable": false,
-        "title": "Blackthorn",
-        "width": 800,
-        "height": 600,
-        "minWidth": 400,
-        "minHeight": 300,
-        "transparent": true,
-        "maximized": false
-      }
-    ],
-    "security": {
-      "csp": null
-    }
-  }
 }

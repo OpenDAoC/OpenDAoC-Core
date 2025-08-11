@@ -9,7 +9,7 @@ import BTUIWindow from '../components/BTUIWindow';
 import Craft from '.';
 import { MessageType } from '../../websockets/MessageType';
 import { usePlayerInventory } from '../../hooks/usePlayerInventory';
-import { getCurrentWindow } from '@tauri-apps/api/window';
+import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 import { usePlayerInfo } from '../../hooks/usePlayerInfo';
 import { useClientStore } from '../../store/clientStore';
 import { useEffect, useState } from 'react';
@@ -54,7 +54,7 @@ function CraftContainer() {
     console.log(`Workaround received new message ${MessageType}`, message);
     if (message.Type == MessageType.ClientState) {
       //close the window when client state changes
-      getCurrentWindow().close();
+      getCurrentWebviewWindow().hide();
     } else if (message.Type == MessageType.PlayerInfo) {
       console.log("playerInfo updating via handlebt", message.Data);
       setPlayerInfo(message.Data);

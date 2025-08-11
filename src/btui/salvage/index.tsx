@@ -12,7 +12,7 @@ import {  salvageItems } from '../api/inventory';
 import {PlayerInfo } from '../api/player';
 import ItemTooltip from '../components/ItemTooltip';
 import Tooltip from 'rc-tooltip';
-import { getCurrentWindow } from '@tauri-apps/api/window';
+import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 
 interface Props {
   chosenCraftSkill: eCraftingSkill;
@@ -158,7 +158,7 @@ function Salvage({  inventoryItems, playerInfo }: Props) {
   return (
     <div className="w-full">
       <button data-tauri-drag-region className='absolute left-[0px] top-0 w-[20px] h-[20px] cursor-move'></button>
-      <button onClick={() => getCurrentWindow().close()} className='absolute right-[0px] top-0 w-[30px] h-[30px]'></button>
+      <button onClick={() => getCurrentWebviewWindow().hide()} className='absolute right-[0px] top-0 w-[30px] h-[30px]'></button>
       <div className='h-full w-full flex flex-col'>
         <div data-tauri-drag-region className=' overflow-hidden flex justify-between items-center rounded-t-md p-2 pr-0 sticky top-0'>
           <div className='text-lg font-bold'>Salvage</div>

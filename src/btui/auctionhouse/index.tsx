@@ -16,7 +16,7 @@ import { usePlayerInfo } from '../../hooks/usePlayerInfo';
 import itemtypes from "../../data/itemtypes.json";
 import BTUIWindow from '../components/BTUIWindow';
 import DAoCStatSelection from '../components/DAoCStatSelection';
-import { getCurrentWindow } from "@tauri-apps/api/window";
+import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 
 class Menu {
   name!: string;
@@ -413,7 +413,7 @@ function AuctionHouse() {
       <div id="mainBTUI">
         <div className=" pl-[10px] pr-[33px]  select-none   text-base text-white relative">
           <button data-tauri-drag-region className='absolute left-[0px] top-0 w-[20px] h-[20px] cursor-move'></button>
-          <button onClick={() => getCurrentWindow().close()} className='absolute right-[0px] top-0 w-[30px] h-[30px]'></button>
+          <button onClick={() => getCurrentWebviewWindow().hide()} className='absolute right-[0px] top-0 w-[30px] h-[30px]'></button>
           <ToastContainer />
           {toggledTab === "browse" && (
             <div className='h-[620px]  rounded-md  rounded-bl-none'>

@@ -2,7 +2,7 @@ import './../shared.css'
 import './../components/tooltip.css';
 
 import 'react-toastify/dist/ReactToastify.css';
-import { getCurrentWindow } from "@tauri-apps/api/window";
+import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 import BTUIWindow from '../components/BTUIWindow';
 import { useState, useMemo } from 'react';
 import { MessageType } from '../../websockets/MessageType';
@@ -88,7 +88,7 @@ function DelveWindow() {
       console.log("Getting inventory!");
     } else if (message.payload.Type == MessageType.ClientState) {
       //close the window when client state changes
-      getCurrentWindow().close();
+      getCurrentWebviewWindow().close();
     }
   }
 
@@ -285,7 +285,7 @@ function DelveWindow() {
         <ToastContainer position="top-right" autoClose={3000} />
         <div className={`pl-[18px] pr-[20px]  h-full select-none pt-[10px] select-none overflow-y-auto text-white text-base flex flex-col justify-start items-start gap-4`}>
           <button data-tauri-drag-region className='absolute left-[0px] top-0 w-[20px] h-[20px] cursor-move'></button>
-          <button onClick={() => getCurrentWindow().close()} className='absolute right-[0px] top-0 w-[30px] h-[30px]'></button>
+          <button onClick={() => getCurrentWebviewWindow().close()} className='absolute right-[0px] top-0 w-[30px] h-[30px]'></button>
 
 
 

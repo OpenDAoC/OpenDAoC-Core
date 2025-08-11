@@ -18,6 +18,7 @@ import EnhanceMaterialTooltip from '../components/EnhanceMaterialTooltip';
 import BTUIWindow from '../components/BTUIWindow';
 import ExperienceBar from '../components/ExperienceBar';
 import { MessageType } from '../../websockets/MessageType';
+import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 
 export enum EnhancementError {
   None = 0,
@@ -87,7 +88,7 @@ function Enhance() {
       onClickItem(player, item!);
     } else if (message.payload.Type == MessageType.ClientState) {
       //close the window when client state changes
-      getCurrentWindow().close();
+      getCurrentWebviewWindow().close();
     }
   }
 
@@ -285,7 +286,7 @@ function Enhance() {
         <div data-tauri-drag-region className=' h-[42px] cursor-move leading-[40px] absolute top-[0px] font-bold text-white text-lg left-0 w-full text-center'>
           <button data-tauri-drag-region className='absolute left-[0px] top-0 w-[20px] h-[20px] cursor-move'></button>
           <div data-tauri-drag-region>Enhance Item</div>
-          <button onClick={() => { getCurrentWindow().close() }} className='absolute right-[0px] top-0 w-[30px] h-[30px]'></button>
+          <button onClick={() => { getCurrentWebviewWindow().close() }} className='absolute right-[0px] top-0 w-[30px] h-[30px]'></button>
         </div>
 
 

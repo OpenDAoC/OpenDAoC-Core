@@ -1,14 +1,13 @@
-import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { getCurrentWebviewWindow, WebviewWindow } from "@tauri-apps/api/webviewWindow";
 import * as fs from "@tauri-apps/plugin-fs";
 import { WindowType } from "../../util";
 import { BaseDirectory } from "@tauri-apps/plugin-fs";
-import { getCurrentWindow } from '@tauri-apps/api/window';
-import { primaryMonitor } from '@tauri-apps/api/window';
+
+import { primaryMonitor } from "@tauri-apps/api/window";
 
 class BTWindow {
     webViewWindow!: WebviewWindow;
     windowName!: string;
-
 }
 let openWindows: BTWindow[] = [];
 
@@ -17,7 +16,7 @@ let isMainWindowCloseHandlerSet = false;
 const setupMainWindowCloseHandler = async () => {
     if (isMainWindowCloseHandlerSet) return;
 
-    const mainWindow = getCurrentWindow();
+    const mainWindow = getCurrentWebviewWindow();
     await mainWindow.onCloseRequested(async () => {
         console.log("Main window close requested, closing all child windows");
         // Close all open child windows
@@ -109,7 +108,10 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
     let typeAlreadyOpen: BTWindow | undefined = undefined;
 
     for (let window of openWindows) {
-        console.log(`window.. ${window.windowName} v ${dto.WindowName}`, window.windowName === dto.WindowName);
+        console.log(
+            `window.. ${window.windowName} v ${dto.WindowName}`,
+            window.windowName === dto.WindowName,
+        );
         if (window.windowName === dto.WindowName) {
             typeAlreadyOpen = window;
             break;
@@ -124,33 +126,35 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
     console.log("typeAlreadyOpen", typeAlreadyOpen);
     console.log("dto", dto);
 
-
     try {
         let pos = {
             x: 100,
             y: 100,
-            windowScale: 1
-        }
+            windowScale: 1,
+        };
         try {
-            const data = await fs.readTextFile(`data/window_${WindowType[type]}`, { baseDir: BaseDirectory.Resource });
+            const data = await fs.readTextFile(`data/window_${WindowType[type]}`, {
+                baseDir: BaseDirectory.Resource,
+            });
             pos = JSON.parse(data);
-        }
-        catch (err) {
-
-        }
+        } catch (err) {}
         console.log(`Read file :)`, pos);
         const windowScale = pos.windowScale;
         const lastWindowScale = 1;
         let textScale = window.devicePixelRatio / lastWindowScale;
-        const scaleFactor = await (await getCurrentWindow()).scaleFactor();
+        const scaleFactor = await (await getCurrentWebviewWindow()).scaleFactor();
         textScale = textScale / scaleFactor;
         console.log("textScale", textScale);
-        var offsetWidth = 0 + (width * textScale);
+        var offsetWidth = 0 + width * textScale;
         var offsetHeight = 0 + height * textScale;
         offsetWidth *= windowScale;
         offsetHeight *= windowScale;
         const monitor = await primaryMonitor();
-        if (monitor && ((pos.x * scaleFactor) > monitor?.size.width || (pos.y * scaleFactor) > monitor?.size.height)) {
+        if (
+            monitor &&
+            (pos.x * scaleFactor > monitor?.size.width ||
+                pos.y * scaleFactor > monitor?.size.height)
+        ) {
             pos.x = 100;
             pos.y = 100;
         }
@@ -158,10 +162,10 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
         //console.log(`Create window ${url} with width ${offsetWidth} and height ${offsetHeight}`);
         const d = new WebviewWindow(url, {
             url: `${url}?windowScale=${windowScale}`,
-            "title": `BTUI - ${dto.WindowName}`,
+            title: `BTUI - ${dto.WindowName}`,
             alwaysOnTop: true,
             skipTaskbar: true,
-            "hiddenTitle": true,
+            hiddenTitle: true,
             transparent: true,
             decorations: false,
             resizable: false,
@@ -171,37 +175,26 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
             shadow: false,
             x: pos.x,
             y: pos.y,
-
-
-
-        })
+        });
         openWindows.push({
             webViewWindow: d,
-            windowName: dto.WindowName
+            windowName: dto.WindowName,
         });
         d.onCloseRequested(() => {
             console.log("close requested", dto.WindowName);
             //  openWindows.splice(openWindows.indexOf(d), 1);
-            openWindows = openWindows.filter(a => a.windowName !== dto.WindowName);
+            openWindows = openWindows.filter((a) => a.windowName !== dto.WindowName);
         });
         localStorage.setItem("Dooodi", "josh");
         d.emit("statetest", {
-            name: "joshhhh"
-        })
+            name: "joshhhh",
+        });
 
         console.log(" window.devicePixelRatio ", window.devicePixelRatio);
         //  dd.setZoom(0.2);
         // dd.setSize(new LogicalSize(500, 500));
-
-
-    }
-    catch (e) {
-
-    }
-
-
-
-}
+    } catch (e) {}
+};
 class Dto {
     WindowName!: string;
 }

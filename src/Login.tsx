@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import "./Login.css";
-import { LogicalSize } from '@tauri-apps/api/window';
+import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 
 import DAoCButton from "./btui/components/DAoCButton";
 import { useClientStore } from "./store/clientStore";
 import { CONFIG } from "./config";
-import { getVersion } from '@tauri-apps/api/app';
+import {getVersion} from "@tauri-apps/api/app"
 import * as fs from "@tauri-apps/plugin-fs";
 import { readTextFile, exists, mkdir, BaseDirectory } from '@tauri-apps/plugin-fs';
 import { message, open } from '@tauri-apps/plugin-dialog';
@@ -13,10 +13,10 @@ import { open as openShell } from '@tauri-apps/plugin-shell';
 import { fetch } from "@tauri-apps/plugin-http";
 import { invoke } from "@tauri-apps/api/core";
 import { useListen } from "./hooks/useListen";
-import { getCurrentWindow } from '@tauri-apps/api/window';
 import { check } from '@tauri-apps/plugin-updater';
 import { ask } from '@tauri-apps/plugin-dialog';
 import { websocketService } from "./services/websocketService";
+import { LogicalSize } from "@tauri-apps/api/dpi";
 const isdev = true;
 
 
@@ -182,7 +182,7 @@ function Login() {
         return;
       }
       let textScale = window.devicePixelRatio;
-      const scaleFactor = await (await getCurrentWindow()).scaleFactor();
+      const scaleFactor = await (await getCurrentWebviewWindow()).scaleFactor();
       textScale = textScale / scaleFactor;
       const width = 800;
 
@@ -198,10 +198,10 @@ function Login() {
         offsetHeight, 
         textScale,
         screen: window.screen,
-        scaleFactor: await (await getCurrentWindow()).scaleFactor()
+        scaleFactor: await (await getCurrentWebviewWindow()).scaleFactor()
       });*/
-      getCurrentWindow().setSize(new LogicalSize(offsetWidth, offsetHeight));
-      //  getCurrentWindow().setSize(new LogicalSize(offsetWidth, offsetHeight));
+      getCurrentWebviewWindow().setSize(new LogicalSize(offsetWidth, offsetHeight));
+      //  getCurrentWebviewWindow().setSize(new LogicalSize(offsetWidth, offsetHeight));
     }
     catch (err) {
 
@@ -246,7 +246,7 @@ function Login() {
       await invoke("run_command_async", { command: `BlackthornLauncherUpdater.exe`, args: [] });
       console.log("ran updater"); // D:\Projects\tauri\bt-launcher\src-tauri\target\debug\BlackthornLauncherUpdater.exe
 
-      getCurrentWindow().close();
+      getCurrentWebviewWindow().close();
     }
   };
   useListen('update-progress', handleDownloadProgressUpdate);
@@ -467,7 +467,9 @@ function Login() {
                 args.push(data.createdCharacterRealm.toString());
               }
               console.log("args", args);
+              getCurrentWebviewWindow().hide();
               const ddd = await invoke("run_command", { command: `connect.exe`, args });
+              
               console.log("ddd", ddd);
             }
           }
@@ -491,10 +493,10 @@ function Login() {
     }
   }
   const minimize = () => {
-    getCurrentWindow().minimize()
+    getCurrentWebviewWindow().hide()
   }
   const close = () => {
-    getCurrentWindow().close();
+    getCurrentWebviewWindow().close();
   }
   const onContextMenu = async (e: any) => {
     if (isdev) return;
@@ -592,15 +594,15 @@ function Login() {
     const requiredAr = 600 / 800;
 
     try {
-      const unlisten = getCurrentWindow().onResized(async ({ payload: size }) => {
+      const unlisten = getCurrentWebviewWindow().onResized(async ({ payload: size }) => {
         console.log('Window resized', size);
-        // getCurrentWindow().setSize(new LogicalSize(size.width, size.height)
+        // getCurrentWebviewWindow().setSize(new LogicalSize(size.width, size.height)
 
         const requiredHeight = size.width * requiredAr;
-        const currentSize = await getCurrentWindow().outerSize();
+        const currentSize = await getCurrentWebviewWindow().outerSize();
         console.log("currentSize", currentSize);
         if (currentSize.height !== requiredHeight) {
-          //getCurrentWindow().setSize(new LogicalSize(size.width, requiredHeight));
+          //getCurrentWebviewWindow().setSize(new LogicalSize(size.width, requiredHeight));
         }
         //setScale(size.width / 800);
       });
@@ -618,10 +620,10 @@ function Login() {
   // const currentZoom = useRef<number>(1);
   /*
   const setZoom = async (zoom: number) => {
-    const oldSize = await getCurrentWindow().outerSize();
+    const oldSize = await getCurrentWebviewWindow().outerSize();
     await getCurrentWebview().setZoom(zoom);
 
-    await getCurrentWindow().setSize(new LogicalSize(oldSize.width * (zoom / currentZoom.current), oldSize.height * (zoom / currentZoom.current)));
+    await getCurrentWebviewWindow().setSize(new LogicalSize(oldSize.width * (zoom / currentZoom.current), oldSize.height * (zoom / currentZoom.current)));
 
     currentZoom.current = zoom;
     

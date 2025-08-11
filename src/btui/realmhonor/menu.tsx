@@ -2,7 +2,7 @@ import './../shared.css'
 import './../components/tooltip.css';
 
 import 'react-toastify/dist/ReactToastify.css';
-import { getCurrentWindow } from "@tauri-apps/api/window";
+import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 import BTUIWindow from '../components/BTUIWindow';
 import { WindowType } from '../../util';
 import RealmHonorTreeSkill from '../components/RealmHonorTreeSkill';
@@ -65,7 +65,7 @@ function RealmHonorMenu() {
       <div id="mainBTUI">
         <div className={`bg_61p w-[${SIZE.Width}px] h-[790px]   pl-[10px] pr-[33px]  select-none pt-[35px] select-none bg-blafck  overflow-y-auto  text-white text-base flex flex-col justify-start items-start gap-4`}>
           <button data-tauri-drag-region className='absolute left-[0px] top-0 w-[20px] h-[20px] cursor-move'></button>
-          <button onClick={() => getCurrentWindow().close()} className='absolute right-[0px] top-0 w-[30px] h-[30px]'></button>
+          <button onClick={() => getCurrentWebviewWindow().hide()} className='absolute right-[0px] top-0 w-[30px] h-[30px]'></button>
 
           {renderContent()}
 
