@@ -98,6 +98,18 @@ namespace DOL.GS
             {
                 log.Error($"Error closing WebSocket: {ex.Message}");
             }
+            finally
+            {
+                // Dispose of the WebSocket to free unmanaged resources
+                try
+                {
+                    webSocket?.Dispose();
+                }
+                catch (Exception ex)
+                {
+                    log.Error($"Error disposing WebSocket: {ex.Message}");
+                }
+            }
 
             // Clean up from AllOpenSockets dictionary
             if (!string.IsNullOrEmpty(token))
