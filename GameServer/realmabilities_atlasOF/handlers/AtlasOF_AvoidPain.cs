@@ -31,7 +31,7 @@ namespace DOL.GS.RealmAbilities
             m_dbspell = new DbSpell();
             m_dbspell.Name = "Avoid Pain";
             m_dbspell.Icon = 7117;
-            m_dbspell.ClientEffect = 10654;
+            m_dbspell.ClientEffect = 531;
             m_dbspell.Damage = 0;
             m_dbspell.DamageType = 11;
             m_dbspell.Target = "Self";
