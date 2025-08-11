@@ -46,11 +46,6 @@ namespace DOL.GS.PropertyCalc
                 else if (npc is not NecromancerPet && (npc.Brain is not StandardMobBrain brain || !brain.HasAggro))
                     regen = npc.MaxHealth * 0.125;
             }
-            else if (living is GamePlayer)
-            {
-                if (living.IsSitting)
-                    regen *= 2.5;
-            }
 
             regen *= ServerProperties.Properties.HEALTH_REGEN_AMOUNT_MODIFIER;
             return Math.Max(1, (int) regen);

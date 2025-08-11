@@ -2020,20 +2020,6 @@ namespace DOL.GS
             }
 
             TempProperties.RemoveProperty(DEATH_CONSTITUTION_LOSS_PROPERTY);
-
-            //Reset last valide position array to prevent /stuck avec /release
-            lock (_lastUniqueLocationsLock)
-            {
-                for (int i = 0; i < m_lastUniqueLocations.Length; i++)
-                {
-                    GameLocation loc = m_lastUniqueLocations[i];
-                    loc.X = X;
-                    loc.Y = Y;
-                    loc.Z = Z;
-                    loc.Heading = Heading;
-                    loc.RegionID = CurrentRegionID;
-                }
-            }
         }
 
         /// <summary>
@@ -2602,6 +2588,32 @@ namespace DOL.GS
 
         #region Health/Mana/Endurance/Regeneration
 
+        private int GetHealthAndPowerRegenerationInterval()
+        {
+            // From Uthgard.
+            // 6s normal, 3s sitting, 14s combat, 10s sitting combat.
+            // There is no elegant formula for this. Sitting + in-combat might have been caused by rounding errors on Live.
+            bool inCombat = InCombat;
+            bool isSitting = IsSitting;
+            int interval = 6 - (isSitting ? 3 : 0) + (inCombat ? 8 : 0) - (isSitting && inCombat ? 1 : 0);
+            return interval * 1000;
+        }
+
+        protected override int GetHealthRegenerationInterval()
+        {
+            return GetHealthAndPowerRegenerationInterval();
+        }
+
+        protected override int GetPowerRegenerationInterval()
+        {
+            return GetHealthAndPowerRegenerationInterval();
+        }
+
+        protected override int GetEnduranceRegenerationInterval()
+        {
+            return 1000;
+        }
+
         public override void StartPowerRegeneration()
         {
             if (!IsAlive || ObjectState is not eObjectState.Active)
@@ -2612,7 +2624,7 @@ namespace DOL.GS
             else if (m_powerRegenerationTimer.IsAlive)
                 return;
 
-            m_powerRegenerationTimer.Start(m_powerRegenerationPeriod);
+            m_powerRegenerationTimer.Start(GetPowerRegenerationInterval());
         }
 
         public override void StartEnduranceRegeneration()
@@ -2625,7 +2637,7 @@ namespace DOL.GS
             else if (m_enduRegenerationTimer.IsAlive)
                 return;
 
-            m_enduRegenerationTimer.Start(m_enduranceRegenerationPeriod);
+            m_enduRegenerationTimer.Start(GetEnduranceRegenerationInterval());
         }
 
         protected override int HealthRegenerationTimerCallback(ECSGameTimer callingTimer)
@@ -2645,14 +2657,7 @@ namespace DOL.GS
             }
 
             ChangeHealth(this, eHealthChangeType.Regenerate, GetModified(eProperty.HealthRegenerationAmount));
-
-            if (InCombat)
-                return HealthRegenerationPeriod * 2;
-
-            if (IsSitting)
-                return HealthRegenerationPeriod / 2;
-
-            return HealthRegenerationPeriod;
+            return GetHealthRegenerationInterval();
         }
 
         protected override int EnduranceRegenerationTimerCallback(ECSGameTimer selfRegenerationTimer)
@@ -2707,12 +2712,7 @@ namespace DOL.GS
                     Sprint(false);
             }
 
-            ushort rate = EnduranceRegenerationPeriod;
-
-            if (IsSitting)
-                rate /= 2;
-
-            return rate;
+            return GetEnduranceRegenerationInterval();
         }
 
         /// <summary>
@@ -6898,7 +6898,7 @@ namespace DOL.GS
         public override bool CastSpell(Spell spell, SpellLine line, ISpellCastingAbilityHandler spellCastingAbilityHandler = null)
         {
             // Don't pass the current target to the casting component. It's supposed to be the one at cast time, not the one at queue time.
-            return castingComponent.RequestStartCastSpell(spell, line, spellCastingAbilityHandler);
+            return castingComponent.RequestCastSpell(spell, line, spellCastingAbilityHandler);
         }
 
         public override bool CastSpell(ISpellCastingAbilityHandler ab)
@@ -9323,24 +9323,6 @@ namespace DOL.GS
             }
         }
 
-        /// <summary>
-        /// The stuck state of this player
-        /// </summary>
-        private bool m_stuckFlag = false;
-
-        /// <summary>
-        /// Gets/sets the current stuck state
-        /// </summary>
-        public virtual bool Stuck
-        {
-            get { return m_stuckFlag; }
-            set
-            {
-                if (value == m_stuckFlag) return;
-                m_stuckFlag = value;
-            }
-        }
-
         protected long m_beginDrowningTick;
         protected eWaterBreath m_currentWaterBreathState;
 
@@ -9718,7 +9700,6 @@ namespace DOL.GS
                 {
                     _quitTimer.Stop();
                     _quitTimer = null;
-                    Stuck = false;
                     OnGamePlayerQuitCancelled();
                     Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Sit.NoLongerWaitingQuit"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 }
@@ -9755,20 +9736,6 @@ namespace DOL.GS
                 if (SiegeWeapon != null)
                     SiegeWeapon.SetGroundTarget(groundX, groundY, groundZ);
             }
-        }
-
-        /// <summary>
-        /// Holds unique locations array
-        /// </summary>
-        protected readonly GameLocation[] m_lastUniqueLocations;
-        protected readonly Lock _lastUniqueLocationsLock = new();
-
-        /// <summary>
-        /// Gets unique locations array
-        /// </summary>
-        public GameLocation[] LastUniqueLocations
-        {
-            get { return m_lastUniqueLocations; }
         }
 
         /// <summary>
@@ -11372,9 +11339,6 @@ namespace DOL.GS
                     Heading = (ushort) DBCharacter.BindHeading;
                     CurrentRegionID = (ushort) DBCharacter.BindRegion;
                 }
-
-                for (int i = 0; i < m_lastUniqueLocations.Length; i++)
-                    m_lastUniqueLocations[i] = new GameLocation(null, CurrentRegionID, m_x, m_y, m_z);
             }
 
             void HandleCharacterModel()
@@ -12035,25 +11999,12 @@ namespace DOL.GS
                 RealmTimer.SaveRealmTimer(this);
 
                 SaveSkillsToCharacter();
-                //SaveCraftingSkills();
                 DBCharacter.PlayedTime = PlayedTime;  //We have to set the PlayedTime on the character before setting the LastPlayed
                 DBCharacter.PlayedTimeSinceLevel = PlayedTimeSinceLevel;
                 DBCharacter.LastLevelUp = DateTime.Now;
                 DBCharacter.LastPlayed = DateTime.Now;
-
                 DBCharacter.ActiveWeaponSlot = (byte)((byte)ActiveWeaponSlot | (byte)rangeAttackComponent.ActiveQuiverSlot);
-                if (m_stuckFlag)
-                {
-                    lock (_lastUniqueLocationsLock)
-                    {
-                        GameLocation loc = m_lastUniqueLocations[m_lastUniqueLocations.Length - 1];
-                        DBCharacter.Xpos = loc.X;
-                        DBCharacter.Ypos = loc.Y;
-                        DBCharacter.Zpos = loc.Z;
-                        DBCharacter.Region = loc.RegionID;
-                        DBCharacter.Direction = loc.Heading;
-                    }
-                }
+
                 styleComponent.OnPlayerSaveIntoDatabase();
                 castingComponent.OnPlayerSaveIntoDatabase();
 
@@ -15114,7 +15065,6 @@ namespace DOL.GS
             m_client = client;
             m_dbCharacter = dbChar;
             m_controlledHorse = new ControlledHorse(this);
-            m_lastUniqueLocations = new GameLocation[4];
 
             CreateInventory();
             AccountVault = new(this, 0, AccountVaultKeeper.GetDummyVaultItem(this));
