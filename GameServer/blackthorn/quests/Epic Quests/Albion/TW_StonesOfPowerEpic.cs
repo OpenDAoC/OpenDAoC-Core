@@ -26,8 +26,6 @@ namespace Blackthorn.GS
     
     public class Quest_TW_StonesOfPower : BlackthornQuest
     {
-        private static GameNPC npc = null;
-
         //Traveler's Way -- Stones of Power
         public Quest_TW_StonesOfPower(DBRewardQuest dataQuest)
             : base(dataQuest)
@@ -65,42 +63,23 @@ namespace Blackthorn.GS
             // Camelot City
             if (obj.CurrentRegionID != 10)
                 return false;
-           
+
             if (obj is MinstrelTrainer)
-            {
-                Console.WriteLine("QUEST NPC - Minstrel Trainer: " + obj.Name);
-            }
+                return true;
 
-            /*var player = obj as BTPlayer;
+            if (obj is WizardTrainer)
+                return true;
 
-            if (player == null)
-            {
-                Console.WriteLine("QUEST Player - NULL: ");
-                return false;
-            }
-            */
+            if (obj is SorcererTrainer)
+                return true;
 
-            if (obj is MinstrelTrainer )//&& player.CharacterClass.ID == 4)
-                return true; // Minstrel with MinstrelTrainer
-
-            if (obj is WizardTrainer )//&& player.CharacterClass.ID == 7)
-                return true; // Wizard with WizardTrainer
-
-            if (obj is SorcererTrainer )//&& player.CharacterClass.ID == 8)
-                return true; // Sorcerer with SorcererTrainer
-
-                // Display the quest at all three trainers
                 return false;
         }
-        public override bool CheckQuestQualification(GamePlayer player)
+        public override bool CheckQuestQualification(GameObject giver, GamePlayer player)
         {
-            if (!base.CheckQuestQualification(player)) return false;
+            if (!base.CheckQuestQualification(giver, player)) return false;
 
-            // Corrected the condition to use logical grouping and comparison
-            var characterClass = (eCharacterClass)player.CharacterClass.ID;
-            return characterClass == eCharacterClass.Minstrel ||
-                   characterClass == eCharacterClass.Wizard ||
-                   characterClass == eCharacterClass.Sorcerer;
+            return giver is GameTrainer trainer && trainer.TrainedClass == (eCharacterClass)player.CharacterClass.ID;
         }
 
         public override bool CanFinishQuestAtNPC(GameNPC npc)
@@ -168,9 +147,15 @@ namespace Blackthorn.GS
 
         public override void OnInteractWithNPC(InteractWithEventArgs args)
         {
-            if (args.Target.Name == "Bline Tengit" && args.Target is GameNPC npc)
+            var wArgs = args.Source as BTPlayer;
+            if (wArgs == null) return;
+
+            if (args.Target is not GameNPC npc)
+                return;
+
+            if (npc.Name == "Bline Tengit")
             {
-                npc.SayTo(args.Source as BTPlayer, $"So, you’re after the [Hidden Eye], eh? Then listen well. " +
+                npc.SayTo(wArgs, $"So, you\\’re after the [Hidden Eye], eh? Then listen well. " +
                     $"From Humberton, ride toward Ludlow until you reach the dual bridge. Cross it, then turn right along the hillside. " +
                     $"Keep going until you find the boar markings carved into the rock beneath them, the spiders make their nest. " +
                     $"Those are the ones you want. Take the Eye from one of them and hurry back before the forest swallows the trail.");
@@ -181,7 +166,10 @@ namespace Blackthorn.GS
             var wArgs = args.Source as BTPlayer;
             if (wArgs == null) return;
 
-            if (args.Target is GameNPC npc)
+            if (args.Target is not GameNPC npc)
+                return;
+
+            if (npc.Name == "Bline Tengit")
             {
                 switch (args.Text)
                 {
@@ -221,11 +209,11 @@ namespace Blackthorn.GS
             if (args.Target is not GameNPC npc)
                 return;
 
-            if (args.Target.Name == "Bline Tengit")
+            if (npc.Name == "Bline Tengit")
             {
                 npc.SayTo(wArgs, $"The fate of the realm may rest on it, but you must go now, {wArgs.Name}! Bring me that Eye before the shadows claim it!");
             }
-            else if (args.Target.Name == "Lundeg Tranyth")
+            else if (npc.Name == "Lundeg Tranyth")
             {
                 npc.SayTo(wArgs, $"Have you spoken with Bline Tengit in Humberton yet? He holds the knowledge you’ll need to find the spiders’ lair, without his guidance, the Hidden Eye will remain lost.");
             }
@@ -303,7 +291,10 @@ namespace Blackthorn.GS
             var wArgs = args.Source as BTPlayer;
             if (wArgs == null) return;
 
-            if (args.Target is GameNPC npc)
+            if (args.Target is not GameNPC npc)
+                return;
+
+            if (npc.Name == "Lundeg Tranyth")
             {
                 switch (args.Text)
                 {
@@ -315,10 +306,6 @@ namespace Blackthorn.GS
                             wArgs.Inventory.RemoveItem(item);
                             wArgs.Out.SendMessage("The Hidden Eye has been taken by Lundeg Tranyth.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
                         }
-                        /*else
-                        {
-                            wArgs.Out.SendMessage("You do not have the Hidden Eye.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
-                        }*/
 
                         this.Quest.AdvanceQuestStep();
                         break;
