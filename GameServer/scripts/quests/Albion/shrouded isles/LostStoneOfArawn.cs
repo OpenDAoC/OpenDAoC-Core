@@ -698,7 +698,7 @@ public class LostStoneofArawn : BaseQuest
         return 0;
     }
 
-    public override bool CheckQuestQualification(GamePlayer player)
+    public override bool CheckQuestQualification(GameObject giver, GamePlayer player)
     {
         // if the player is already doing the quest his level is no longer of relevance
         if (player.IsDoingQuest(typeof(LostStoneofArawn)) != null)

@@ -2189,7 +2189,7 @@ namespace DOL.GS.Commands
                                     }
                                     else
                                     {
-                                        areaInfo += ", Eligible = " + questArea.DataQuest.CheckQuestQualification(targetPlayer);
+                                        areaInfo += ", Eligible = " + questArea.DataQuest.CheckQuestQualification(null, targetPlayer);
                                     }
                                 }
                             }

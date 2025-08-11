@@ -186,7 +186,7 @@ namespace DOL.GS.Quests
             return Step != -1;
         }
 
-        public abstract bool CheckQuestQualification(GamePlayer player);
+        public abstract bool CheckQuestQualification(GameObject giver, GamePlayer player);
 
         public virtual void FinishQuest()
         {

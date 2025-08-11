@@ -2,6 +2,7 @@
 using DOL.Events;
 using DOL.GS;
 using DOL.GS.Quests;
+using DOL.GS.Trainer;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -52,6 +53,13 @@ namespace Blackthorn.GS
 
             return npc.Name == "Bob" && npc is GameNPC;
         }
+        /*
+        public override bool CheckQuestQualification(GameObject giver, GamePlayer player)
+        {
+            if (!base.CheckQuestQualification(giver, player)) return false;
+
+            return giver is GameTrainer trainer && trainer.TrainedClass == (eCharacterClass)player.CharacterClass.ID;
+        }*/
     }
     public class Step_TalkToBob: BlackthornQuestStep
     {
@@ -102,7 +110,7 @@ namespace Blackthorn.GS
         public override void OnInteractWithNPC(InteractWithEventArgs args)
         {
             if (args.Target.Name == "Bob" && args.Target is GameNPC npc)
-            {
+            { 
                 npc.SayTo(args.Source as BTPlayer, $"Kill some wolves");
             }
         }
