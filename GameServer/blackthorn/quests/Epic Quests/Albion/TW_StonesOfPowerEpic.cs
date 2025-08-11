@@ -112,7 +112,7 @@ namespace Blackthorn.GS
     }
     public class Step_TalkToLundeg : BlackthornQuestStep
     {
-        public Step_TalkToLundeg(BTPlayer player, Quest_StonesOfPower quest) : base(player, quest)
+        public Step_TalkToLundeg(BTPlayer player, BlackthornQuest quest) : base(player, quest)
         {
             Target = 1;
         }
@@ -141,7 +141,7 @@ namespace Blackthorn.GS
 
             if (npc.Name == "Lundeg Tranyth")
             {
-                npc.SayTo(wArgs, $"Ah, you’ve come about the relic. Good. Travel to Humberton and seek out Bline Tengit. He can be found in a house near the Bindstone. He will tell you how to reach the boar-marked hills in the South Black Mountains, where the spiders guard the Hidden Eye. Bring it back to me quickly… such things rarely remain in mortal hands for long.");
+                npc.SayTo(wArgs, $"Ah, you’ve come about the relic. Good. Travel to Humberton and seek out Bline Tengit. He can be found in a house near the Bindstone. He will tell you how to reach the boar-marked hills in the South Black Mountains, where the spiders guard the Hidden Eye. Bring it back to me quickly, for such things rarely remain in mortal hands for long.");
                 this.Quest.AdvanceQuestStep();
             }
         }
@@ -172,7 +172,7 @@ namespace Blackthorn.GS
             {
                 npc.SayTo(args.Source as BTPlayer, $"So, you’re after the [Hidden Eye], eh? Then listen well. " +
                     $"From Humberton, ride toward Ludlow until you reach the dual bridge. Cross it, then turn right along the hillside. " +
-                    $"Keep going until you find the boar markings carved into the rock—beneath them, the spiders make their nest. " +
+                    $"Keep going until you find the boar markings carved into the rock beneath them, the spiders make their nest. " +
                     $"Those are the ones you want. Take the Eye from one of them and hurry back before the forest swallows the trail.");
             }
         }
@@ -186,7 +186,7 @@ namespace Blackthorn.GS
                 switch (args.Text)
                 {
                     case "Hidden Eye":
-                        npc.SayTo(wArgs, $"The fate of the realm may rest on it—go now, {wArgs.Name}! Bring me that Eye before the shadows claim it!");
+                        npc.SayTo(wArgs, $"The fate of the realm may rest on it, but you must go now, {wArgs.Name}! Bring me that Eye before the shadows claim it!");
                         this.Quest.AdvanceQuestStep();
                         break;
                 }
@@ -209,7 +209,7 @@ namespace Blackthorn.GS
         {
             get
             {
-                return $"Kill giant spiders under the boar markings past Ludlow’s dual bridge.";
+                return $"Kill giant spiders under the boar markings past Ludlow\\’s dual bridge.";
             }
         }
 
@@ -223,7 +223,7 @@ namespace Blackthorn.GS
 
             if (args.Target.Name == "Bline Tengit")
             {
-                npc.SayTo(wArgs, $"The fate of the realm may rest on it—go now, {wArgs.Name}! Bring me that Eye before the shadows claim it!");
+                npc.SayTo(wArgs, $"The fate of the realm may rest on it, but you must go now, {wArgs.Name}! Bring me that Eye before the shadows claim it!");
             }
             else if (args.Target.Name == "Lundeg Tranyth")
             {
@@ -252,7 +252,7 @@ namespace Blackthorn.GS
                             DbItemTemplate itemTemplate = GameServer.Database.FindObjectByKey<DbItemTemplate>("quest_hidden_eye");
                             GameInventoryItem item = GameInventoryItem.Create(itemTemplate);
                             player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, item);
-
+                            player.Out.SendMessage("You have received the Hidden Eye.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
                             this.Quest.AdvanceQuestStep();
                         }
                         break;
@@ -268,7 +268,7 @@ namespace Blackthorn.GS
 
     public class Step_ReturnToLundeg : BlackthornQuestStep
     {
-        public Step_ReturnToLundeg(BTPlayer player, Quest_StonesOfPower quest) : base(player, quest)
+        public Step_ReturnToLundeg(BTPlayer player, BlackthornQuest quest) : base(player, quest)
         {
             Target = 1;
         }
@@ -309,22 +309,21 @@ namespace Blackthorn.GS
                 {
                     case "claim":
                         npc.SayTo(wArgs, $"Excellent! You’ve done well to retrieve the Hidden Eye. This will help protect our lands from the creeping darkness. Take this as a token of our gratitude. Prepare yourself, for greater challenges await.");
-                        DbItemTemplate itemTemplate = GameServer.Database.FindObjectByKey<DbItemTemplate>("quest_hidden_eye");
-                        if (itemTemplate != null && GameObject.PlayerHasItem(wArgs, "quest_hidden_eye"))
+                        var item = wArgs.Inventory.GetFirstItemByID("quest_hidden_eye", eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+                        if (item != null)
                         {
-                            wArgs.Inventory.RemoveTemplate(itemTemplate.Id_nb, 1, eInventorySlot.FirstEmptyBackpack, eInventorySlot.LastEmptyBackpack);
+                            wArgs.Inventory.RemoveItem(item);
                             wArgs.Out.SendMessage("The Hidden Eye has been taken by Lundeg Tranyth.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
-
                         }
+                        /*else
+                        {
+                            wArgs.Out.SendMessage("You do not have the Hidden Eye.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+                        }*/
+
                         this.Quest.AdvanceQuestStep();
                         break;
                 }
             }
-        }
-
-        public override bool ShowQuestInteractIcon(GameObject target)
-        {
-            return target is GameNPC npc && npc.Name == "Lundeg Tranyth";
         }
     }
 
