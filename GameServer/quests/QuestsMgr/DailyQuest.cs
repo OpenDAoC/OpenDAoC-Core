@@ -14,7 +14,7 @@ namespace DOL.GS.Quests
 
         public DailyQuest(GamePlayer questingPlayer, DbQuest dbQuest) : base(questingPlayer, dbQuest) { }
 
-        public override bool CheckQuestQualification(GamePlayer player)
+        public override bool CheckQuestQualification(GameObject giver, GamePlayer player)
         {
             return !player.HasFinishedQuest(this);
         }

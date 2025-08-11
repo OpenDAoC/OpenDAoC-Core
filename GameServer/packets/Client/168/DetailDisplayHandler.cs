@@ -500,7 +500,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 							if (dqrq == null && client.Player.TargetObject is GameObject tobj)
                             {
  
-								dqrq = tobj.DataQuestList.Where(a => a.CheckQuestQualification(client.Player)).FirstOrDefault(); 
+								dqrq = tobj.DataQuestList.Where(a => a.CheckQuestQualification(tobj, client.Player)).FirstOrDefault(); 
 
 
                             }

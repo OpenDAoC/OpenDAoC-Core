@@ -1213,13 +1213,12 @@ namespace DOL.GS.Quests
         /// </summary>
         /// <param name="player"></param>
         /// <returns></returns>
-        public override bool CheckQuestQualification(GamePlayer player)
+        public override bool CheckQuestQualification(GameObject giver, GamePlayer player)
         {
             if (player.Level < m_minLevel || player.Level > m_maxLevel)
             {
                 return false;
-            }
-
+            } 
             if (m_questType == (int)EQuestType.DynamicTimed && m_endTime.Year > 1 && DateTime.UtcNow.AddMinutes(2) > m_endTime)
             {
                 return false;
@@ -1689,11 +1688,12 @@ namespace DOL.GS.Quests
                     var a = args as InteractEventArgs;
                     var o = sender as GameObject;
                     var p = a.Source as GamePlayer;
+
                     Console.WriteLine($"DQRQRQRQRQ INTERACT {this.Name}");
 
                     if (p != null && o != null)
                     {
-                        if (this.CheckQuestQualification(p))
+                        if (this.CheckQuestQualification(o, p))
                         {
                             if (m_autoComplete)
                             {
@@ -2109,7 +2109,7 @@ namespace DOL.GS.Quests
             {
                 Console.WriteLine("CheckOfferQuest");
                 // Can we offer this quest to the player?
-                if (CheckQuestQualification(player))
+                if (CheckQuestQualification(obj, player))
                 {
                     Console.WriteLine("canoffer");
                     // Send offer quest dialog

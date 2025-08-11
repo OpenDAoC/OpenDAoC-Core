@@ -1682,7 +1682,7 @@ namespace DOL.GS
 			{
 				foreach (AbstractQuest q in m_questListToGive)
 				{
-					if (q.GetType().Equals(questType) && q.CheckQuestQualification(player) && player.HasFinishedQuest(questType) < q.MaxQuestCount)
+					if (q.GetType().Equals(questType) && q.CheckQuestQualification(this, player) && player.HasFinishedQuest(questType) < q.MaxQuestCount)
 					{
 						return q.MaxQuestCount - player.HasFinishedQuest(questType);
 					}
@@ -1763,7 +1763,7 @@ namespace DOL.GS
 				{
 					Type questType = q.GetType();
 					int doingQuest = (player.IsDoingQuest(questType) != null ? 1 : 0);
-					if (q.CheckQuestQualification(player) && player.HasFinishedQuest(questType) + doingQuest < q.MaxQuestCount)
+					if (q.CheckQuestQualification(this, player) && player.HasFinishedQuest(questType) + doingQuest < q.MaxQuestCount)
 						return true;
 				}
 			}
@@ -1773,7 +1773,7 @@ namespace DOL.GS
             {
                 foreach (DQRewardQ quest in RewardQuestList)
                 {
-                    if (quest.CheckQuestQualification(player))
+                    if (quest.CheckQuestQualification(this, player))
                     {
                         return true;
                     }

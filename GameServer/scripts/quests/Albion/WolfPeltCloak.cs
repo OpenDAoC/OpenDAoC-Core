@@ -250,7 +250,7 @@ namespace DOL.GS.Quests.Albion
             }
         }
 
-        public override bool CheckQuestQualification(GamePlayer player)
+        public override bool CheckQuestQualification(GameObject giver, GamePlayer player)
         {            
             if (player.IsDoingQuest(typeof(WolfPeltCloak)) != null)
                 return true;
