@@ -132,8 +132,6 @@ namespace DOL.GS
             // [BT] Stuff
             if (Owner is GamePlayer player)
             {
-                var spell = startCastSpellRequest.Spell;
-
                 // Task 9.1: Auto-equip proper instrument when casting songs (ranged slot only)
                 if (spell.InstrumentRequirement != 0)
                 {
@@ -153,8 +151,7 @@ namespace DOL.GS
                     //spellToCast.Power = spell.Power;
                     //spellToCast.Level = spell.Level;
                     spellToCast.ID = spell.ID;
-                    _startSkillRequests.Enqueue(new StartCastSpellRequest(this, spellToCast, startCastSpellRequest.SpellLine, startCastSpellRequest.SpellCastingAbilityHandler, startCastSpellRequest.Target));
-                    return true;
+                    spell = spellToCast;
                 }
                 else
                 {
@@ -285,7 +282,7 @@ namespace DOL.GS
         private void HandleNextSequence()
         {
             if (_currentSequence[0].Item1 is Spell spell && _currentSequence[0].Item2 is SpellLine line)
-                RequestStartCastSpell(spell, line);
+                RequestCastSpell(spell, line);
             else if (_currentSequence[0].Item1 is Ability ability)
             {
                 if (Owner.GetSkillDisabledDuration(ability) > 0)
@@ -295,9 +292,8 @@ namespace DOL.GS
                     FinishCurrentSequenceCast();
                     return;
                 }
-                RequestStartUseAbility(ability);
+                RequestUseAbility(ability);
             }
-                
         }
 
         public void FinishCurrentSequenceCast()

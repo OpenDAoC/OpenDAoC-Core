@@ -185,7 +185,7 @@ namespace DOL.GS.Commands
             if (SpellQueue.Count > 0)
             {
                 var tuple = SpellQueue[0];
-                this.castingComponent.RequestStartCastSpell(tuple.Item1, tuple.Item2, null, this);
+                this.castingComponent.RequestCastSpell(tuple.Item1, tuple.Item2, null, this);
                 SpellQueue.RemoveAt(0);
             }
 
@@ -654,7 +654,7 @@ namespace DOL.GS.Commands
                         LinkedPlayer.TargetObject = player;
                         LinkedPlayer.Mana = LinkedPlayer.MaxMana;
                         //  guardian2.LinkedPlayer.castingComponent.RequestStartCastSpell(tuple.Item1, tuple.Item2, null, guardian2.LinkedPlayer);
-                        LinkedPlayer.castingComponent.RequestStartCastSpell(targetSpell, targetSpellLine, null, player);
+                        LinkedPlayer.castingComponent.RequestCastSpell(targetSpell, targetSpellLine, null, player);
 
 
                       //  FakePlayerGuardianBrain brain = this.Brain as FakePlayerGuardianBrain;
@@ -718,7 +718,7 @@ namespace DOL.GS.Commands
             if (this.Body is FakePlayerGuardian guardian2 && SpellQueue.Count > 0 && guardian2.castingComponent != null && !guardian2.castingComponent.IsCasting)
             {
                 var tuple = SpellQueue[0];
-                guardian2.LinkedPlayer.castingComponent.RequestStartCastSpell(tuple.Item1, tuple.Item2, null, guardian2.LinkedPlayer);
+                guardian2.LinkedPlayer.castingComponent.RequestCastSpell(tuple.Item1, tuple.Item2, null, guardian2.LinkedPlayer);
                 SpellQueue.RemoveAt(0);
             }
         }
