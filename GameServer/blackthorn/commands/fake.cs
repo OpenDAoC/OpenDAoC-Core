@@ -1126,7 +1126,7 @@ namespace DOL.GS.Commands
                 // Filter quests that the bot can accept
                 foreach (var quest in allQuests)
                 {
-                    if (quest != null && quest.Givers.Count > 0 && quest.Name != "For a better experience" && quest.CheckQuestQualification(Bot) && quest.Givers[0].CurrentRegionID == Bot.CurrentRegionID && quest.Goals.Count > 0)
+                    if (quest != null && quest.Givers.Count > 0 && quest.Name != "For a better experience" && quest.CheckQuestQualification(null, Bot) && quest.Givers[0].CurrentRegionID == Bot.CurrentRegionID && quest.Goals.Count > 0)
                     {
                         // Additional checks for bot-specific criteria
                         
