@@ -49,15 +49,12 @@ namespace DOL.GS.PropertyCalc
             if (!living.InCombat || living is GamePlayer gamePlayer && gamePlayer.HasMeleeStyles())
                 regen += living.AbilityBonus[property];
 
-            // Clamp the regen value coming from all sources to a maximum defined by the server properties.
-            regen = Math.Clamp(regen, 0.0, ServerProperties.Properties.ENDURANCE_BUFF_REGEN_CAP);
+            if (!living.InCombat)
+            {
 
-            // Apply any debuffs after clamping, otherwise endo 5 + tireless 2 would be better than the cap.
-            regen += debuff;
-
-            // If the player is not in combat and not sprinting, add a bonus to regen.
-            if (!living.InCombat && (living is not GamePlayer player || !player.IsSprinting))
-                regen += 5;
+                if (living is not GamePlayer player || !player.IsSprinting)
+                    regen += 5;
+            }
 
             regen *= ServerProperties.Properties.ENDURANCE_REGEN_AMOUNT_MODIFIER;
             return Math.Max(0, (int) regen);

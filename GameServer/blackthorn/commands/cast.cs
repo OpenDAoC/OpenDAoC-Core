@@ -92,7 +92,7 @@ namespace DOL.GS.Commands
                 player.Out.SendMessage($"You don't have access to a spell named '{name}'", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                 return;
             }
-            player.castingComponent.RequestStartCastSpell(spell, spellLine);
+            player.castingComponent.RequestCastSpell(spell, spellLine);
            
         }
     }

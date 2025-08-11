@@ -49,7 +49,7 @@ namespace DOL.GS.PropertyCalc
             else if (living is GamePlayer)
             {
                 if (living.IsSitting)
-                    regen *= 2.5;
+                    regen *= 1.75;
             }
 
             regen *= ServerProperties.Properties.HEALTH_REGEN_AMOUNT_MODIFIER;
