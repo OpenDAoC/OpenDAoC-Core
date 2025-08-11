@@ -2543,21 +2543,43 @@ namespace DOL.GS
 		/// </summary>
 		protected ECSGameTimer m_enduRegenerationTimer;
 
-		protected virtual int GetHealthRegenerationInterval()
+		/// <summary>
+		/// The default frequency of regenerating health in milliseconds
+		/// </summary>
+		protected const ushort m_healthRegenerationPeriod = 6000;
+
+		/// <summary>
+		/// Interval for health regeneration tics
+		/// </summary>
+		protected virtual ushort HealthRegenerationPeriod
 		{
-			// Not sure if 30 is correct, but it's supposed to be very slow.
-			int interval = InCombat ? 30 : 6;
-			return interval * 1000;
+			get { return m_healthRegenerationPeriod; }
 		}
 
-		protected virtual int GetPowerRegenerationInterval()
+		/// <summary>
+		/// The default frequency of regenerating power in milliseconds
+		/// </summary>
+		protected const ushort m_powerRegenerationPeriod = 6000;
+
+		/// <summary>
+		/// Interval for power regeneration tics
+		/// </summary>
+		protected virtual ushort PowerRegenerationPeriod
 		{
-			return 0;
+			get { return m_powerRegenerationPeriod; }
 		}
 
-		protected virtual int GetEnduranceRegenerationInterval()
+		/// <summary>
+		/// The default frequency of regenerating endurance in milliseconds
+		/// </summary>
+		protected const ushort m_enduranceRegenerationPeriod = 1500;
+
+		/// <summary>
+		/// Interval for endurance regeneration tics
+		/// </summary>
+		protected virtual ushort EnduranceRegenerationPeriod
 		{
-			return 0;
+			get { return m_enduranceRegenerationPeriod; }
 		}
 
 		/// <summary>
@@ -2573,7 +2595,7 @@ namespace DOL.GS
 			else if (m_healthRegenerationTimer.IsAlive)
 				return;
 
-			m_healthRegenerationTimer.Start(GetHealthRegenerationInterval());
+			m_healthRegenerationTimer.Start(m_healthRegenerationPeriod);
 		}
 
 		/// <summary>
@@ -2627,7 +2649,12 @@ namespace DOL.GS
 			}
 
 			ChangeHealth(this, eHealthChangeType.Regenerate, GetModified(eProperty.HealthRegenerationAmount));
-			return GetHealthRegenerationInterval();
+
+
+			if (InCombat)
+				return HealthRegenerationPeriod * 5;
+
+			return HealthRegenerationPeriod;
 		}
 
 		protected virtual int PowerRegenerationTimerCallback(ECSGameTimer selfRegenerationTimer)
@@ -2655,7 +2682,15 @@ namespace DOL.GS
 				ChangeMana(this, eManaChangeType.Regenerate, GetModified(eProperty.PowerRegenerationAmount));
 			}
 
-			return GetPowerRegenerationInterval();
+			int totalRegenPeriod = PowerRegenerationPeriod;
+
+			if (InCombat)
+				totalRegenPeriod *= 2;
+
+			if (IsSitting)
+				totalRegenPeriod /= 2;
+
+			return totalRegenPeriod;
 
 			bool IsVampiirOrMauler()
 			{
@@ -2682,7 +2717,7 @@ namespace DOL.GS
 			if (regen > 0)
 				ChangeEndurance(this, eEnduranceChangeType.Regenerate, regen);
 
-			return GetEnduranceRegenerationInterval();
+			return EnduranceRegenerationPeriod;
 		}
 
 		#endregion

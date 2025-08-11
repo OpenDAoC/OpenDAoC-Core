@@ -49,8 +49,12 @@ namespace DOL.GS.PropertyCalc
             if (!living.InCombat || living is GamePlayer gamePlayer && gamePlayer.HasMeleeStyles())
                 regen += living.AbilityBonus[property];
 
-            if (!living.InCombat && living is GamePlayer player && !player.IsMoving)
-                regen += player.IsSitting ? 4 : 1;
+            if (!living.InCombat)
+            {
+
+                if (living is not GamePlayer player || !player.IsSprinting)
+                    regen += 5;
+            }
 
             regen *= ServerProperties.Properties.ENDURANCE_REGEN_AMOUNT_MODIFIER;
             return Math.Max(0, (int) regen);
