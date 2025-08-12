@@ -6,6 +6,7 @@ mod tray;
 
 use std::{
     env,
+    path::PathBuf,
     sync::{
         atomic::{AtomicBool, AtomicI32},
         Mutex,
@@ -16,9 +17,9 @@ use tauri::{menu::Menu, Emitter, Manager, Wry};
 use tauri_plugin_window_state::{AppHandleExt, StateFlags};
 use tray::Tray;
 
-//use tokio_tungstenite::{connect_async, tungstenite::protocol::Message};
-
 use error_chain::error_chain;
+use tokio_tungstenite::{connect_async, tungstenite::protocol::Message};
+use url::Url;
 //use pathdiff::diff_paths;
 //use raw_window_handle::{HasRawWindowHandle, RawWindowHandle};
 //use serde_json::json;
@@ -33,26 +34,24 @@ use error_chain::error_chain;
 //use tauri::{self, AppHandle, Emitter};
 //use tempfile::Builder;
 
-// use windows::Win32::UI::Controls::{
-//     WTA_NONCLIENT, WTNCA_NODRAWICON, WTNCA_NOMIRRORHELP, WTNCA_NOSYSMENU,
-// };
-// use windows::{
-//     Win32::Foundation::{LPARAM, LRESULT, WPARAM},
-//     Win32::UI::WindowsAndMessaging::{
-//         GetWindowLongPtrW, GetWindowLongW, SetWindowLongPtrA, SetWindowLongPtrW, GWL_EXSTYLE,
-//         SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOCOPYBITS, SWP_NOOWNERZORDER, SWP_NOSENDCHANGING,
-//         SWP_NOZORDER, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TRANSPARENT,
-//     },
-// };
+use windows::Win32::UI::Controls::{
+    WTA_NONCLIENT, WTNCA_NODRAWICON, WTNCA_NOMIRRORHELP, WTNCA_NOSYSMENU,
+};
+use windows::{
+    Win32::Foundation::{LPARAM, LRESULT, WPARAM},
+    Win32::UI::WindowsAndMessaging::{
+        GetWindowLongPtrW, GetWindowLongW, SetWindowLongPtrA, SetWindowLongPtrW, GWL_EXSTYLE,
+        SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOCOPYBITS, SWP_NOOWNERZORDER, SWP_NOSENDCHANGING,
+        SWP_NOZORDER, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TRANSPARENT,
+    },
+};
 // use zip::ZipArchive;
 // use zip_extensions::*;
 // extern crate user32;
 
 use inputbot::KeybdKey;
-/*
-use crate::{
-    windows_api::WindowsApi,
-};*/
+
+//use crate::windows_api::WindowsApi;
 
 pub struct TrayMenu(Mutex<Menu<Wry>>);
 pub struct CurrentWindow(AtomicI32);
@@ -196,10 +195,10 @@ pub fn run() {
             #[cfg(not(target_os = "macos"))]
             let _ = launcher.set_always_on_top(true);
             // window.set_ignore_cursor_events(true);
-            _ = craft.hide();
-            _ = map.hide();
-            _ = market.hide();
-            _ = bug.hide();
+            //_ = craft.hide();
+            //_ = map.hide();
+            //_ = market.hide();
+            //_ = bug.hide();
 
             // set the document title for the main window
             // TODO: we could just get the tauri window title in js as an alternative?
@@ -215,13 +214,13 @@ pub fn run() {
             // NOTE: this might be a bug?
             _ = launcher.set_decorations(false);
             _ = launcher.set_shadow(false);
-            let app_handle = app.handle().clone();
+            //let app_handle = app.handle().clone();
 
-            tauri_dotnet_bridge_host::register_emit(move |event_name, payload| {
-                app_handle
-                    .emit(event_name, payload)
-                    .expect(&format!("Failed to emit event {}", event_name));
-            });
+            // tauri_dotnet_bridge_host::register_emit(move |event_name, payload| {
+            //     app_handle
+            //         .emit(event_name, payload)
+            //         .expect(&format!("Failed to emit event {}", event_name));
+            // });
 
             _ = Tray::update_tray(app.app_handle());
 
@@ -249,7 +248,7 @@ pub fn run() {
             get_exe_path,
             run_command,
             run_command_async,
-            dotnet_request,
+            //dotnet_request,
             get_current_window_name,
             get_mouse_enabled,
             set_mouse_enabled

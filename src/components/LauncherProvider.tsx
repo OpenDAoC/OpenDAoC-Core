@@ -25,17 +25,17 @@ export default function LauncherProvider({ }: Props) {
             return;
         }
         //console.log("requestfocuschange calling changeToGame");
-        await invoke('dotnet_request', {
-            request: JSON.stringify({ controller: 'home', action: 'changeToGame', data: document.activeElement?.tagName})
-        })
+        // await invoke('dotnet_request', {
+        //     request: JSON.stringify({ controller: 'home', action: 'changeToGame', data: document.activeElement?.tagName})
+        // })
     });
     const { } = useQuery(
         ["launcher_config"],
         async () => {
             try {
-                const response: any = await invoke('dotnet_request', {
-                    request: JSON.stringify({ controller: 'home', action: 'appConfig' })
-                })
+                // const response: any = await invoke('dotnet_request', {
+                //     request: JSON.stringify({ controller: 'home', action: 'appConfig' })
+                // })
                 console.log("launcherConfig", response)
                 clientStore.setConfig(JSON.parse(response).data);
                 return response;

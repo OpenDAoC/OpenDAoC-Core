@@ -52,10 +52,10 @@ pub async fn write_text_file(window: WebviewWindow, game_path: String, _content:
     download_files_from_patchlist(app, game_path).await.unwrap()
 }
 
-#[tauri::command]
-pub fn dotnet_request(request: &str) -> String {
-    tauri_dotnet_bridge_host::process_request(request)
-}
+// #[tauri::command]
+// pub fn dotnet_request(request: &str) -> String {
+//     tauri_dotnet_bridge_host::process_request(request)
+// }
 
 #[tauri::command]
 pub fn get_exe_path() -> String {

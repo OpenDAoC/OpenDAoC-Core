@@ -32,9 +32,9 @@ const BTInput = forwardRef<HTMLInputElement, BTInputProps>(({ onFocus, onBlur, .
     await invoke('dotnet_request', {
       request: JSON.stringify({ controller: 'home', action: 'inInput', data: "false" })
     })*/
-    await invoke('dotnet_request', {
-      request: JSON.stringify({ controller: 'home', action: 'changeToGame', data: document.activeElement?.tagName })
-    })
+    // await invoke('dotnet_request', {
+    //   request: JSON.stringify({ controller: 'home', action: 'changeToGame', data: document.activeElement?.tagName })
+    // })
     setIsInInput(false);
 
   };

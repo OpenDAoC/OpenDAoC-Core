@@ -454,11 +454,11 @@ function Login() {
             setDebug(`Executed command`);*/
 
 
-            setTimeout(() => {
-              invoke("dotnet_request", {
-                request: JSON.stringify({ controller: 'home', action: 'injectCharSelect' })
-              })
-            }, 6000);
+            // setTimeout(() => {
+            //   invoke("dotnet_request", {
+            //     request: JSON.stringify({ controller: 'home', action: 'injectCharSelect' })
+            //   })
+            // }, 6000);
             if (!skipOpenGame && details.username !== "gesh") {
               let args = [path, serverIp, details.username, data.otp ? data.otp.toString() : details.password];
               if (data.createdCharacter) {

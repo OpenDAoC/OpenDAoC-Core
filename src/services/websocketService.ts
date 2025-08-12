@@ -63,13 +63,13 @@ export class WebSocketService {
                 emit(`websocketmessage`, message);
 
                 // Send to dotnet
-                invoke("dotnet_request", {
-                    request: JSON.stringify({
-                        controller: "home",
-                        action: "websocketMessage",
-                        data: messageStr.data,
-                    }),
-                });
+                // invoke("dotnet_request", {
+                //     request: JSON.stringify({
+                //         controller: "home",
+                //         action: "websocketMessage",
+                //         data: messageStr.data,
+                //     }),
+                // });
 
                 console.log("Received msgobj tauri", message);
 
