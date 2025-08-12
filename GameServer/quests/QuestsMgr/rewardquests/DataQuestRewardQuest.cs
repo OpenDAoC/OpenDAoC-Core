@@ -1829,7 +1829,7 @@ namespace DOL.GS.Quests
             return true;
 
         }
-        public virtual bool CanFinishQuestAtNPC(GameNPC npc)
+        public virtual bool CanFinishQuestAtNPC(GameNPC npc, GamePlayer player)
         {
             if (CurrentGoal.Triggers != null)
             {

@@ -1813,7 +1813,7 @@ namespace DOL.GS
                         if (currentGoalIndex >= 0 && currentGoalIndex == allGoals.Count - 1)
                         {
                             // Check if the current goal has triggers with AdvanceQuestStep result
-                            if (dqrQuest.CanFinishQuestAtNPC(this))
+                            if (dqrQuest.CanFinishQuestAtNPC(this, player))
                             {
 								return true;
                             }
@@ -4743,7 +4743,7 @@ namespace DOL.GS
                 {
                     dqrQuest = (DQRewardQ)q;
 
-                    if (dqrQuest != null && dqrQuest.CurrentGoal != null && dqrQuest.CurrentGoal.ShowQuestInteractIcon(this))
+                    if (dqrQuest != null && dqrQuest.CurrentGoal != null && dqrQuest.CurrentGoal.ShowQuestInteractIcon(this, player))
                     {
                         return true;
                     }

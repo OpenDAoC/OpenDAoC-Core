@@ -241,7 +241,7 @@ namespace DOL.GS.Quests
         /// <summary>
         /// Check if a target object shows indicator icon to player.
         /// </summary>		
-        public virtual bool ShowQuestInteractIcon(GameObject target)
+        public virtual bool ShowQuestInteractIcon(GameObject target, GamePlayer player)
         {
             try
             {
