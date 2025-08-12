@@ -729,13 +729,20 @@ namespace DOL.GS.Quests
 
                 // Get all optional rewards for this quest from the DBRewardQuestReward table
 
-                //var optionalRewards = GameServer.Database.SelectObjects<DBRewardQuestReward>(DB.Column("QuestID").IsEqualTo(m_questID).And(DB.Column("IsOptional").IsEqualTo(1)));
                 var optionalRewards = GameObject.QuestRewardCache.Where(a => a.QuestID == m_questID && a.IsOptional).ToList();
                 if (optionalRewards != null && optionalRewards.Count > 0)
                 {
+                    string playerClass = player?.CharacterClass?.Name?.ToLower();
+                    
                     foreach (var reward in optionalRewards)
                     {
-                        if (!string.IsNullOrEmpty(reward.ItemTemplateID))
+                        bool classOk = true;
+                        if (!string.IsNullOrEmpty(reward.ClassRequirement))
+                        {
+                            var allowed = reward.ClassRequirement.ToLower().Split(',');
+                            classOk = allowed.Contains(playerClass);
+                        }
+                        if (classOk && !string.IsNullOrEmpty(reward.ItemTemplateID))
                         {
                             DbItemTemplate item = GameServer.Database.FindObjectByKey<DbItemTemplate>(reward.ItemTemplateID);
                             if (item != null)
