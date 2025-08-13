@@ -20,6 +20,7 @@ using System.Linq;
 using System.Numerics;
 using System.Reflection;
 using System.Text;
+using System.Text.RegularExpressions;
 using static DOL.GS.Quests.DQRQuestGoal;
 
 namespace DOL.GS.Quests
@@ -556,8 +557,20 @@ namespace DOL.GS.Quests
             }
             catch (Exception ex)
             {
-                log.Error($"Failed to load quest startobject {dataQuest.ID} - {dataQuest.StartObject.ToString()}");
-                StartObject = new Dictionary<string, object>();
+
+                log.Info($"Failed to load quest startobject, trying innner - {ex.Message} {dataQuest.ID} - {Regex.Unescape(dataQuest.StartObject.ToString())}");
+                try
+                {
+                    var inner = JsonConvert.DeserializeObject<string>(dataQuest.StartObject.ToString());
+                    StartObject = JsonConvert.DeserializeObject<Dictionary<string, object>>(inner);
+                }
+                catch (Exception ex2)
+                {
+                    log.Error($"Inner also failed - Failed to load quest startobject {dataQuest.ID}");
+                    StartObject = new Dictionary<string, object>();
+
+                }
+
             }
             m_startQuestOnFinish = dataQuest.StartQuestOnFinish;
             m_rewardType = dataQuest.RewardType;

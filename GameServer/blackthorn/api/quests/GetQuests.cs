@@ -208,6 +208,27 @@ namespace DOL.GS
                     step.Current = 0;
                     step.isComplete = false;
                 } 
+                /*if (quest.Givers.Count == 0)
+                {
+                    if (quest.StartCriteria != null && quest.StartCriteria.Count >= 1)
+                    {
+                        Console.WriteLine($"StartCriteria count {quest.StartCriteria.Count}");
+                        if (quest.StartCriteria.ContainsKey("InternalID"))
+                        {
+                            string internalId = quest.StartCriteria["InternalID"].ToString();
+                            GameNPC npc = WorldMgr.GetNPCByInternalID(internalId);
+                            if (npc != null)
+                            {
+                                Console.WriteLine($"Found giver");
+                                quest.Givers.Add(npc);
+                                if (!npc.DQRewardQList.Contains(quest))
+                                {
+                                    npc.DQRewardQList.Add(quest);
+                                }
+                            }
+                        }
+                    }
+                }*/
                 if (quest.Givers.Count > 0)
                 {
                     string desc = $"Talk to {quest.Givers[0].Name} to start the quest";
@@ -316,7 +337,7 @@ namespace DOL.GS
             //player level 21
 
 
-            List<BTUIQuest> availableQuests = BTCache.GetOrUpdate<List<BTUIQuest>>($"AVAILABLE_QUESTSss_{player.Realm}_{player.Level}", () => GetAvailableQuests(player.Realm, player.Level), 63);
+            List<BTUIQuest> availableQuests = BTCache.GetOrUpdate<List<BTUIQuest>>($"AVAILABLE_QUESTSss_{player.Realm}_{player.Level}", () => GetAvailableQuests(player.Realm, player.Level), 60);
            // availableQuests = availableQuests.Where(a => !playerQuestIds.Contains(a.ID) && player.Level <= a.MaxLevel && (int)Math.Abs(a.MaxLevel - player.Level) <= 5).ToList();
             availableQuests = availableQuests.Where(a => !playerQuestIds.Contains(a.ID) && !finishedPlayerQuestIds.Contains(a.ID) && player.Level <= a.MaxLevel && player.Level >= a.MinLevel).ToList();
       
