@@ -41,10 +41,10 @@ namespace Blackthorn.GS
         {
             get
             {
-                return $"Magus Cormac of the Camelot Academy has entrusted you with an ancient tome discovered near Stonehenge, its words written in three forgotten tongues. " +
+                return $"Your class trainer of the Camelot Academy has entrusted you with an ancient tome discovered near Stonehenge, its words written in three forgotten tongues. " +
                        $"Travel east into Camelot Hills to the guard tower near Prydwen Keep and present the book to Sage Nelson. " +
                        $"Follow her direction to Sage Lissa at the tower south of Ludlow, then to Sage Crystal at the right hand tower beyond the northern bridge. " +
-                       $"Answer her riddle to complete the translation, then return the tome to Magus Cormac in Camelot for your reward.";
+                       $"Answer her riddle to complete the translation, then return the tome to your class trainer in Camelot for your reward.";
 
 
             }
@@ -53,7 +53,7 @@ namespace Blackthorn.GS
         {
             get
             {
-                return "Magus Cormac has given you an ancient tome written in three forgotten tongues. Deliver it to Sage Nelson, Sage Lissa, and Sage Crystal, answer the final riddle, and return the book to him in Camelot.";
+                return "Your class trainer has given you an ancient tome written in three forgotten tongues. Deliver it to Sage Nelson, Sage Lissa, and Sage Crystal, answer the final riddle, and return the book to him in Camelot.";
             }
         }
 
