@@ -7544,12 +7544,30 @@ namespace DOL.GS
                                 // So for the case of potions we will only restrict the level of usage if LevelRequirement is >0 for the item.
                                 long nextPotionAvailTime = TempProperties.GetProperty<long>($"{NEXT_POTION_AVAIL_TIME}_Type{spell.SharedTimerGroup}");
 
-                                // You can only have 1 spec or single stat buff potion (does not include subsistence):
-                                if (ActiveMainBuffCharges >= 1
+                                // If you have 2 active buff charges, you cannot use a subsistence potion
+                                if (spell.SpellType == eSpellType.AllStatsBarrel
+                                    && ActiveBuffCharges >= 2
+                                    && !HasSubsistenceActive)
+                                {
+                                    Out.SendMessage("You have reached the maximum amount of stat potion buffs!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                    return;
+                                }
+
+                                // You can only have 2 stat buffs period (base + spec, base + base, base + subsistence, spec + subsistence)
+                                if (ActiveBuffCharges >= 2
                                     && StatBuffChargeIDs.Contains(spell.ID)
                                     && effectListComponent.GetSpellEffects().FirstOrDefault(x => x.SpellHandler.Spell.ID == spell.ID) == null)
                                 {
                                     Out.SendMessage("You have reached the maximum amount of stat potion buffs!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                    return;
+                                }
+
+                                // You can't have 2 spec buff potions
+                                if (ActiveSpecBuffCharges >= 1
+                                    && SpecStatBuffChargeIDs.Contains(spell.ID)
+                                    && effectListComponent.GetSpellEffects().FirstOrDefault(x => x.SpellHandler.Spell.ID == spell.ID) == null)
+                                {
+                                    Out.SendMessage("You have reached the maximum amount of spec stat potion buffs!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                     return;
                                 }
 
@@ -10006,7 +10024,9 @@ namespace DOL.GS
             _statsSenderOnEquipmentChange ??= new(this, OnStatsSendCompletionAfterEquipmentChange);
         }
 
-        public int ActiveMainBuffCharges => effectListComponent.GetSpellEffects().Select(e => e).Count(e => StatBuffChargeIDs.Contains(e.SpellHandler.Spell.ID));
+        public int ActiveBuffCharges => effectListComponent.GetSpellEffects().Select(e => e).Count(e => StatBuffChargeIDs.Contains(e.SpellHandler.Spell.ID))
+                                        + (effectListComponent.GetSpellEffects().Select(e => e).Any(e => SubsistenceSpellIds.Contains(e.SpellHandler.Spell.ID)) ? 1 : 0); // Subsistence spells count as 1 
+        public int ActiveSpecBuffCharges => effectListComponent.GetSpellEffects().Select(e => e).Count(e => SpecStatBuffChargeIDs.Contains(e.SpellHandler.Spell.ID));
         public int ActiveSecondaryBuffCharges => effectListComponent.GetSpellEffects().Select(e => e).Count(e => SecondaryBuffChargeIDs.Contains(((ECSGameSpellEffect)e).SpellHandler.Spell.ID));
 
         public bool HasSubsistenceActive => (effectListComponent.GetSpellEffects().Select(e => e).Any(e => SubsistenceSpellIds.Contains(e.SpellHandler.Spell.ID)));
@@ -10049,75 +10069,106 @@ namespace DOL.GS
                 if (m_selfBuffIds == null)
                 {
                     m_selfBuffIds = new List<int>();
-                    
-                    //Str/Con 
-                    m_selfBuffIds.Add(62028); //Weak barrel 40
-                    m_selfBuffIds.Add(62031); //Weak draught 50
-                    m_selfBuffIds.Add(62034); //Weak elixir 50
-                    m_selfBuffIds.Add(62035); //Barrel 70
-                    m_selfBuffIds.Add(62032); //Draught 70
-                    m_selfBuffIds.Add(62029); //Elixir 70
-                    m_selfBuffIds.Add(62036); //Strong barrel 75
-                    m_selfBuffIds.Add(62033); //Strong draught 75
-                    m_selfBuffIds.Add(62030); //Strong elixir 75
-                    
-                    //Dex/Qui 
-                    m_selfBuffIds.Add(62043); //Weak barrel 50
-                    m_selfBuffIds.Add(62040); //Weak draught 50
-                    m_selfBuffIds.Add(62037); //Weak elixir 50
-                    m_selfBuffIds.Add(62044); //Barrel 70
-                    m_selfBuffIds.Add(62041); //Draught 70
-                    m_selfBuffIds.Add(62038); //Elixir 70
-                    m_selfBuffIds.Add(62045); //Strong barrel 75
-                    m_selfBuffIds.Add(62042); //Strong draught 75
-                    m_selfBuffIds.Add(62039); //Strong elixir 75
-                    
-                    //Acuity
-                    m_selfBuffIds.Add(62052); //Weak Barrel 50
-                    m_selfBuffIds.Add(62049); //Weak Draught 50
-                    m_selfBuffIds.Add(62046); //Weak Elixir 50
-                    m_selfBuffIds.Add(62053); //Barrel 70
-                    m_selfBuffIds.Add(62050); //Draught 70
-                    m_selfBuffIds.Add(62047); //Elixir 70
-                    m_selfBuffIds.Add(62054); //Strong barrel 75 
-                    m_selfBuffIds.Add(62051); //Strong draught 75
-                    m_selfBuffIds.Add(62048); //Strong elixir 75
-                    
-                    //Str 
-                    m_selfBuffIds.Add(62003); //Weak barrel 30
-                    m_selfBuffIds.Add(62002); //Weak draught 30
-                    m_selfBuffIds.Add(62001); //Weak elixir 30
-                    m_selfBuffIds.Add(62006); //Barrel 40
-                    m_selfBuffIds.Add(62005); //Draught 40
-                    m_selfBuffIds.Add(62004); //Elixir 40
-                    m_selfBuffIds.Add(62009); //Strong barrel 45
-                    m_selfBuffIds.Add(62008); //Strong draught 45
-                    m_selfBuffIds.Add(62007); //Strong elixir 45
-                    
-                    //Con 
-                    m_selfBuffIds.Add(62025); //Weak barrel 30
-                    m_selfBuffIds.Add(62022); //Weak draught 30
-                    m_selfBuffIds.Add(62019); //Weak elixir 30
-                    m_selfBuffIds.Add(62026); //Barrel 40
-                    m_selfBuffIds.Add(62023); //Draught 40
-                    m_selfBuffIds.Add(62020); //Elixir 40
-                    m_selfBuffIds.Add(62027); //Strong barrel 45
-                    m_selfBuffIds.Add(62024); //Strong draught 45
-                    m_selfBuffIds.Add(62021); //Strong elixir 45
-                    
-                    //Dex 
-                    m_selfBuffIds.Add(62016); //Weak barrel 30
-                    m_selfBuffIds.Add(62013); //Weak draught 30
-                    m_selfBuffIds.Add(62010); //Weak elixir 30
-                    m_selfBuffIds.Add(62017); //Barrel  40
-                    m_selfBuffIds.Add(62014); //Draught 40
-                    m_selfBuffIds.Add(62011); //Elixir 40
-                    m_selfBuffIds.Add(62018); //Strong barrel 45
-                    m_selfBuffIds.Add(62015); //Strong draught 45
-                    m_selfBuffIds.Add(62012); //Strong elixir 45
+                    m_selfBuffIds.AddRange(SpecStatBuffChargeIDs);
+                    m_selfBuffIds.AddRange(BaseStatBuffChargeIDs);
                 }
 
                 return m_selfBuffIds;
+            }
+        }
+
+        private List<int> m_selfSpecBuffIds;
+        public List<int> SpecStatBuffChargeIDs
+        {
+            get
+            {
+                if (m_selfSpecBuffIds == null)
+                {
+                    m_selfSpecBuffIds = new List<int>();
+
+                    //Str/Con 
+                    m_selfSpecBuffIds.Add(62028); //Weak barrel 40
+                    m_selfSpecBuffIds.Add(62031); //Weak draught 50
+                    m_selfSpecBuffIds.Add(62034); //Weak elixir 50
+                    m_selfSpecBuffIds.Add(62035); //Barrel 70
+                    m_selfSpecBuffIds.Add(62032); //Draught 70
+                    m_selfSpecBuffIds.Add(62029); //Elixir 70
+                    m_selfSpecBuffIds.Add(62036); //Strong barrel 75
+                    m_selfSpecBuffIds.Add(62033); //Strong draught 75
+                    m_selfSpecBuffIds.Add(62030); //Strong elixir 75
+
+                    //Dex/Qui 
+                    m_selfSpecBuffIds.Add(62043); //Weak barrel 50
+                    m_selfSpecBuffIds.Add(62040); //Weak draught 50
+                    m_selfSpecBuffIds.Add(62037); //Weak elixir 50
+                    m_selfSpecBuffIds.Add(62044); //Barrel 70
+                    m_selfSpecBuffIds.Add(62041); //Draught 70
+                    m_selfSpecBuffIds.Add(62038); //Elixir 70
+                    m_selfSpecBuffIds.Add(62045); //Strong barrel 75
+                    m_selfSpecBuffIds.Add(62042); //Strong draught 75
+                    m_selfSpecBuffIds.Add(62039); //Strong elixir 75
+
+                    //Acuity
+                    m_selfSpecBuffIds.Add(62052); //Weak Barrel 50
+                    m_selfSpecBuffIds.Add(62049); //Weak Draught 50
+                    m_selfSpecBuffIds.Add(62046); //Weak Elixir 50
+                    m_selfSpecBuffIds.Add(62053); //Barrel 70
+                    m_selfSpecBuffIds.Add(62050); //Draught 70
+                    m_selfSpecBuffIds.Add(62047); //Elixir 70
+                    m_selfSpecBuffIds.Add(62054); //Strong barrel 75 
+                    m_selfSpecBuffIds.Add(62051); //Strong draught 75
+                    m_selfSpecBuffIds.Add(62048); //Strong elixir 75
+                }
+
+                return m_selfSpecBuffIds;
+            }
+        }
+
+        private List<int> m_selfBaseBuffIds;
+
+        public List<int> BaseStatBuffChargeIDs
+        {
+            get
+            {
+                if (m_selfBaseBuffIds == null)
+                {
+                    m_selfBaseBuffIds = new List<int>();
+
+                    //Str 
+                    m_selfBaseBuffIds.Add(62003); //Weak barrel 30
+                    m_selfBaseBuffIds.Add(62002); //Weak draught 30
+                    m_selfBaseBuffIds.Add(62001); //Weak elixir 30
+                    m_selfBaseBuffIds.Add(62006); //Barrel 40
+                    m_selfBaseBuffIds.Add(62005); //Draught 40
+                    m_selfBaseBuffIds.Add(62004); //Elixir 40
+                    m_selfBaseBuffIds.Add(62009); //Strong barrel 45
+                    m_selfBaseBuffIds.Add(62008); //Strong draught 45
+                    m_selfBaseBuffIds.Add(62007); //Strong elixir 45
+
+                    //Con 
+                    m_selfBaseBuffIds.Add(62025); //Weak barrel 30
+                    m_selfBaseBuffIds.Add(62022); //Weak draught 30
+                    m_selfBaseBuffIds.Add(62019); //Weak elixir 30
+                    m_selfBaseBuffIds.Add(62026); //Barrel 40
+                    m_selfBaseBuffIds.Add(62023); //Draught 40
+                    m_selfBaseBuffIds.Add(62020); //Elixir 40
+                    m_selfBaseBuffIds.Add(62027); //Strong barrel 45
+                    m_selfBaseBuffIds.Add(62024); //Strong draught 45
+                    m_selfBaseBuffIds.Add(62021); //Strong elixir 45
+
+                    //Dex 
+                    m_selfBaseBuffIds.Add(62016); //Weak barrel 30
+                    m_selfBaseBuffIds.Add(62013); //Weak draught 30
+                    m_selfBaseBuffIds.Add(62010); //Weak elixir 30
+                    m_selfBaseBuffIds.Add(62017); //Barrel  40
+                    m_selfBaseBuffIds.Add(62014); //Draught 40
+                    m_selfBaseBuffIds.Add(62011); //Elixir 40
+                    m_selfBaseBuffIds.Add(62018); //Strong barrel 45
+                    m_selfBaseBuffIds.Add(62015); //Strong draught 45
+                    m_selfBaseBuffIds.Add(62012); //Strong elixir 45
+                }
+
+                return m_selfBaseBuffIds;
             }
         }
 
