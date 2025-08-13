@@ -95,23 +95,27 @@ namespace DOL.GS
             quest.FinishQuest(player);
             player.WebSocket.SendRefetchQuests();*/
 
-            if (dto.newSystem)
+
+            GameLoopService.PostBeforeTick(static async state =>
             {
-                bool res = quest.TryFinish(dto.selectedOptionalRewards);
-                await c.Response.WriteAsJsonAsync(new
+                var (context, taskCompletionSource, player, quest, selectedOptionalRewards, newSystem) = state;
+                if (newSystem)
                 {
-                    success = res,
-                });
-                return;
-            }
-            else
-            {
-                player.Out.SendQuestRewardWindow(player, player, quest);
-            }
-            await c.Response.WriteAsJsonAsync(new
-            {
-                success = true,
-            });
+                    bool res = quest.TryFinish(selectedOptionalRewards);
+                    await context.Response.WriteAsJsonAsync(new
+                    {
+                        success = res,
+                    });
+                    return;
+                }
+                else
+                {
+                    player.Out.SendQuestRewardWindow(player, player, quest);
+                }
+                taskCompletionSource.SetResult();
+
+            }, (c, taskCompletionSource, player, quest, dto.selectedOptionalRewards, dto.newSystem));
+            await taskCompletionSource.Task;
         }
     }
 
