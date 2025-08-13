@@ -11252,6 +11252,7 @@ namespace DOL.GS
             VerifySpecPoints();
             GuildMgr.AddPlayerToGuildMemberViews(this); // Needed for starter guilds since they are forced onto the `DBCharacter`.
             styleComponent.OnPlayerLoadFromDatabase(); // Sets `AutomaticBackupStyle`.
+            castingComponent.OnPlayerLoadFromDatabase(); // Sets cast sequences
 
             void HandleWorldPosition()
             {
