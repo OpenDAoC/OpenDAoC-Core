@@ -146,7 +146,7 @@ namespace Blackthorn.GS
                     case "something to do":
                         npc.SayTo(wArgs, $"I require the use of your brain more than the use of your brawn today. A few days ago, an ancient book was uncovered near Stonehenge. " +
                             $"Whoever wrote this book must have been wise.\n");
-                        npc.SayTo(wArgs, $"It seems to be written in three anguages and I can not seem to untangle the words within. " +
+                        npc.SayTo(wArgs, $"It seems to be written in three languages and I can not seem to untangle the words within. " +
                             $"I do know of three women that can. [Three sages] were dispatched to study the weather at three towers.");                       
                         break;
                     case "Three sages":
@@ -211,6 +211,10 @@ namespace Blackthorn.GS
                 npc.SayTo(wArgs, $"Greetings, adventurer. I see you have brought the ancient tome—let me [examine] it closely.\n");
             }
 
+            if (npc is GameTrainer trainer && trainer.TrainedClass == (eCharacterClass)wArgs.CharacterClass.ID)
+            {
+                npc.SayTo(wArgs, $"Ok, run through Camelot and take a right at the end of the street through Cotswold Village. Keep running a short while until you see a guard tower. Talk to Sage Nelson. Follow the prompts until she asks to see the book. Give her the book. She mumbles on a little then gives you the book back.");
+            }
         }
         public override void OnWhisperWithNPC(WhisperEventArgs args)
         {
