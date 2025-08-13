@@ -208,7 +208,7 @@ namespace Blackthorn.GS
 
             if (npc.Name == "Sage Nelson")
             {
-                npc.SayTo(wArgs, $"Greetings, adventurer. I see you have brought the ancient tome—let me [examine] it closely.\n");
+                npc.SayTo(wArgs, $"Greetings, adventurer. I see you have brought the ancient tome, let me [examine] it closely.\n");
             }
 
             if (npc is GameTrainer trainer && trainer.TrainedClass == (eCharacterClass)wArgs.CharacterClass.ID)
@@ -413,10 +413,19 @@ namespace Blackthorn.GS
                         
                         break;
                     case "answer this riddle":
-                        var random = Util.Random(1, 3);
-                        wArgs.TempProperties.SetProperty(RIDDLE_KEY, random);
+                        // Check if player already has a riddle assigned
+                        int existingRiddle = wArgs.TempProperties.GetProperty<int>(RIDDLE_KEY, 0);
+                        
+                        // If no riddle assigned yet, generate a new one
+                        if (existingRiddle == 0)
+                        {
+                            var random = Util.Random(1, 3);
+                            wArgs.TempProperties.SetProperty(RIDDLE_KEY, random);
+                            existingRiddle = random;
+                        }
 
-                        switch (random)
+                        // Show the riddle based on the existing or newly assigned number
+                        switch (existingRiddle)
                         {
                             case 1:
                                 // Answer: book
