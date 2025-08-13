@@ -81,6 +81,8 @@
       <Folder Include="blackthorn\areas\" />
       <Folder Include="blackthorn\quests\Epic Quests\Hibernia\" />
       <Folder Include="blackthorn\quests\Epic Quests\Midgard\" />
+      <Folder Include="blackthorn\quests\Epic Quests\New Epic\Hibernia\" />
+      <Folder Include="blackthorn\quests\Epic Quests\New Epic\Midgard\" />
       <Folder Include="blackthorn\triggers\results\" />
     </ItemGroup>
     <Target Name="CopyFiles" AfterTargets="AfterBuild">

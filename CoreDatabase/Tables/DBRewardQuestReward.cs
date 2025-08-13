@@ -30,6 +30,7 @@ namespace DOL.Database
         private int m_questID;
         private string m_itemTemplateID;
         private bool m_isOptional;
+        private string m_classRequirement;
 
         /// <summary>
         /// The ID of the quest this reward belongs to
@@ -61,6 +62,11 @@ namespace DOL.Database
             set { m_isOptional = value; Dirty = true; }
         }
 
-         
+        [DataElement(AllowDbNull = true, Varchar = 100)]
+        public string ClassRequirement
+        {
+            get { return m_classRequirement; }
+            set { m_classRequirement = value; Dirty = true; }
+        }
     }
 }
