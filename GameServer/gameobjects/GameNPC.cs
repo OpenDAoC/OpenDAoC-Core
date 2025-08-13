@@ -1203,6 +1203,36 @@ namespace DOL.GS
 			}
 		}
 
+        // saves LastKilledTime into db
+        public void SaveBlackthornRelatedInfo()
+		{
+
+            // Do not allow saving of controlled NPCs.
+            if (Brain is IControlledBrain)
+                return;
+            DbMob mob = null;
+
+            if (InternalID != null)
+                mob = GameServer.Database.FindObjectByKey<DbMob>(InternalID);
+
+            if (mob == null)
+            {
+                if (LoadedFromScript == false)
+                    mob = new DbMob();
+                else
+                    return;
+            }
+
+            mob.LastKilledTime = LastKilledTime;
+
+            if (InternalID != null)
+            {
+                GameServer.Database.SaveObject(mob);
+            }
+
+            Dirty = false;
+        }
+
 		/// <summary>
 		/// Saves or updates a NPC in the DB.
 		/// </summary>
