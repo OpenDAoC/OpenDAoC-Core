@@ -1,4 +1,5 @@
 using Blackthorn.GS;
+using Discord;
 using DOL.AI;
 using DOL.AI.Brain;
 using DOL.Database;
@@ -12,7 +13,6 @@ using DOL.GS.PacketHandler;
 using DOL.GS.PacketHandler.Client.v168;
 using DOL.GS.PlayerClass;
 using DOL.GS.PlayerTitles;
-using DOL.GS.PropertyCalc;
 using DOL.GS.Quests;
 using DOL.GS.RealmAbilities;
 using DOL.GS.ServerProperties;
@@ -33,7 +33,6 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using static Google.Rpc.Context.AttributeContext.Types;
 
 namespace DOL.GS
 {
@@ -7545,15 +7544,8 @@ namespace DOL.GS
                                 // So for the case of potions we will only restrict the level of usage if LevelRequirement is >0 for the item.
                                 long nextPotionAvailTime = TempProperties.GetProperty<long>($"{NEXT_POTION_AVAIL_TIME}_Type{spell.SharedTimerGroup}");
 
-                                if (spell.SpellType == eSpellType.AllStatsBarrel
-                                    && ActiveMainBuffCharges >= 2 
-                                    && !HasSubsistenceActive) 
-                                {
-                                    Out.SendMessage("You have reached the maximum amount of stat potion buffs!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                                    return;
-                                }
-
-                                if (ActiveMainBuffCharges >= 2
+                                // You can only have 1 spec or single stat buff potion (does not include subsistence):
+                                if (ActiveMainBuffCharges >= 1
                                     && StatBuffChargeIDs.Contains(spell.ID)
                                     && effectListComponent.GetSpellEffects().FirstOrDefault(x => x.SpellHandler.Spell.ID == spell.ID) == null)
                                 {
@@ -7561,7 +7553,8 @@ namespace DOL.GS
                                     return;
                                 }
 
-                                if(ActiveSecondaryBuffCharges >= 2
+                                // You can only have 2 secondary potion buffs:
+                                if (ActiveSecondaryBuffCharges >= 2
                                    && SecondaryBuffChargeIDs.Contains(spell.ID)
                                    && effectListComponent.GetSpellEffects().FirstOrDefault(x => x.SpellHandler.Spell.ID == spell.ID) == null)
                                 {
@@ -7585,53 +7578,34 @@ namespace DOL.GS
                                                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.CantUseState", useItem.GetName(0, false)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                             else if (spell.CastTime > 0 && IsCasting)
                                                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.CantUseCast", useItem.GetName(0, false)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                            else if (CheckSpellTimerForPotionRefresh(spell, out long nextSpellAvailTime) == false)
+                                                Out.SendMessage(LanguageMgr.GetTranslation(Client, "GamePlayer.CastSpell.MustWaitBeforeCast", (nextSpellAvailTime - CurrentRegion.Time) / 1000), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                             else if ((StatBuffChargeIDs.Contains(spell.ID) || SecondaryBuffChargeIDs.Contains(spell.ID) || ShardSkinIDArray.Contains(spell.ID)) && effectListComponent.GetSpellEffects().FirstOrDefault(x => x.SpellHandler.Spell.ID == spell.ID) != null)
                                             {
-                                                var existingEffect = effectListComponent.GetSpellEffects().FirstOrDefault(x => x.SpellHandler.Spell.ID == spell.ID);
-                                                existingEffect.Duration = Math.Min(spell.Duration + existingEffect.Duration, 1800000); //30 minute cap
-                                                existingEffect.ExpireTick = existingEffect.Duration + GameLoop.GameLoopTime;
-                                                effectListComponent.RequestPlayerUpdate(EffectService.PlayerUpdate.ICONS);
-                                                if (existingEffect.SpellHandler is SpellHandler spellHandler)
-                                                {
-                                                    spellHandler.SendEffectAnimation(this, 0, false, 1);
-                                                }
-                                            } else if ((spell.ID is 31051 or 310510) && HasSubsistenceActive)// special handling for subsistence
+                                                DrinkPoiton(useItem, spell);
+                                                RefreshPotion(effectListComponent, spell.Duration, spell.ID);
+                                                DecrementPotionCharge(useItem);
+                                            }
+                                            else if ((spell.ID is 31051 or 310510) && HasSubsistenceActive) // special handling for subsistence
                                             {
+                                                DrinkPoiton(useItem, spell);
+
                                                 if (spell.ID == 31051)
                                                 {
                                                     foreach (var subsistencebuff in AllStatsBarrel.BuffList)
                                                     {
-                                                        var existingEffect = effectListComponent.GetSpellEffects().FirstOrDefault(x => x.SpellHandler.Spell.ID == subsistencebuff);
-                                                        if (existingEffect != null)
-                                                        {
-                                                            existingEffect.Duration = Math.Min(1200000 + existingEffect.Duration, 1800000); // 30 minute cap
-                                                            existingEffect.ExpireTick = existingEffect.Duration + GameLoop.GameLoopTime;
-                                                            effectListComponent.RequestPlayerUpdate(EffectService.PlayerUpdate.ICONS);
-                                                            if (existingEffect.SpellHandler is SpellHandler spellHandler)
-                                                            {
-                                                                spellHandler.SendEffectAnimation(this, 0, false, 1);
-                                                            }
-                                                        }
+                                                        RefreshPotion(effectListComponent, spell.Duration, subsistencebuff);
                                                     }
                                                 }
                                                 else if (spell.ID == 310510)
                                                 {
-                                                    foreach (var subsistencebuff in AllStatsBarrelWeak.BuffList)
+                                                    foreach (var subsistencebuff in AllStatsBarrelWeak.BuffList) 
                                                     {
-                                                        var existingEffect = effectListComponent.GetSpellEffects().FirstOrDefault(x => x.SpellHandler.Spell.ID == subsistencebuff);
-                                                        if (existingEffect != null)
-                                                        {
-                                                            existingEffect.Duration = Math.Min(1200000 + existingEffect.Duration, 1800000); // 30 minute cap
-                                                            existingEffect.ExpireTick = existingEffect.Duration + GameLoop.GameLoopTime;
-                                                            effectListComponent.RequestPlayerUpdate(EffectService.PlayerUpdate.ICONS);
-                                                            if (existingEffect.SpellHandler is SpellHandler spellHandler)
-                                                            {
-                                                                spellHandler.SendEffectAnimation(this, 0, false, 1);
-                                                            }
-                                                        }
+                                                        RefreshPotion(effectListComponent, spell.Duration, subsistencebuff);
                                                     }
                                                 }
-                                                
+
+                                                DecrementPotionCharge(useItem);
                                             }
                                             else
                                             {
@@ -7643,15 +7617,7 @@ namespace DOL.GS
                                                         return;
                                                     }
 
-                                                    Stealth(false);
-
-                                                    if (useItem.Item_Type == (int) eInventorySlot.FirstBackpack)
-                                                    {
-                                                        Emote(eEmote.Drink);
-
-                                                        if (spell.CastTime > 0)
-                                                            TempProperties.SetProperty(NEXT_SPELL_AVAIL_TIME_BECAUSE_USE_POTION, 6 * 1000 + CurrentRegion.Time);
-                                                    }
+                                                    DrinkPoiton(useItem, spell);
 
                                                     if (spellHandler.StartSpell(this, useItem))
                                                     {
@@ -7662,13 +7628,7 @@ namespace DOL.GS
                                                         }
                                                         else
                                                         {
-                                                            useItem.Charges--;
-
-                                                            if (useItem.Charges < 1)
-                                                            {
-                                                                Inventory.RemoveCountFromStack(useItem, 1);
-                                                                InventoryLogging.LogInventoryAction(this, "(potion)", eInventoryActionType.Other, useItem.Template);
-                                                            }
+                                                            DecrementPotionCharge(useItem);
                                                         }
 
                                                         Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.Used", useItem.GetName(0, false)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -7740,6 +7700,70 @@ namespace DOL.GS
                 }
 
                 Notify(GamePlayerEvent.UseSlot, this, new UseSlotEventArgs(slot, type));
+            }
+        }
+
+        // Decrement the potion charge and remove the item from inventory if charges reach zero.
+        private void DecrementPotionCharge(DbInventoryItem useItem)
+        {
+            if (useItem == null)
+                return;
+
+            useItem.Charges--;
+
+            if (useItem.Charges < 1)
+            {
+                Inventory.RemoveCountFromStack(useItem, 1);
+                InventoryLogging.LogInventoryAction(this, "(potion)", eInventoryActionType.Other, useItem.Template);
+            }
+        }
+
+        // Check if the spell timer allows for a potion to be drank
+        private bool CheckSpellTimerForPotionRefresh(Spell spell, out long nextSpellAvailTime)
+        {
+            nextSpellAvailTime = TempProperties.GetProperty<long>(NEXT_SPELL_AVAIL_TIME_BECAUSE_USE_POTION);
+            if (nextSpellAvailTime > CurrentRegion.Time && spell.CastTime > 0) // instant spells ignore the potion cast delay
+            {
+                return false;
+            }
+
+            return true;
+        }
+
+        // Unstealth, emote the potion swig, and set the next spell available time if the potion has a cast time.
+        private void DrinkPoiton(DbInventoryItem useItem, Spell spell)
+        {
+            Stealth(false);
+
+            if (useItem.Item_Type == (int)eInventorySlot.FirstBackpack)
+            {
+                Emote(eEmote.Drink);
+
+                if (spell.CastTime > 0)
+                    TempProperties.SetProperty(NEXT_SPELL_AVAIL_TIME_BECAUSE_USE_POTION, 6 * 1000 + CurrentRegion.Time);
+            }
+        }
+
+        // Refresh the potion effect on the player if it already exists.
+        private void RefreshPotion(EffectListComponent effectListComponent, int spellDuration, int spellId)
+        {
+            if (effectListComponent == null)
+            {
+                return;
+            }
+
+            var existingEffect = effectListComponent.GetSpellEffects().FirstOrDefault(x => x.SpellHandler.Spell.ID == spellId);
+            if (existingEffect == null)
+            {
+                return;
+            }
+
+            existingEffect.Duration = Math.Min(spellDuration + existingEffect.Duration, Properties.POTION_STACKING_DURATION_CAP); // 30 minute cap
+            existingEffect.ExpireTick = existingEffect.Duration + GameLoop.GameLoopTime;
+            effectListComponent.RequestPlayerUpdate(EffectService.PlayerUpdate.ICONS);
+            if (existingEffect.SpellHandler is SpellHandler spellHandler)
+            {
+                spellHandler.SendEffectAnimation(this, 0, false, 1);
             }
         }
 
@@ -9982,8 +10006,7 @@ namespace DOL.GS
             _statsSenderOnEquipmentChange ??= new(this, OnStatsSendCompletionAfterEquipmentChange);
         }
 
-        public int ActiveMainBuffCharges => effectListComponent.GetSpellEffects().Select(e => e).Count(e => StatBuffChargeIDs.Contains(e.SpellHandler.Spell.ID)) 
-                                            + (effectListComponent.GetSpellEffects().Select(e => e).Any(e => SubsistenceSpellIds.Contains(e.SpellHandler.Spell.ID)) ? 1 : 0); // Subsistence spells count as 1 main buff if any are found
+        public int ActiveMainBuffCharges => effectListComponent.GetSpellEffects().Select(e => e).Count(e => StatBuffChargeIDs.Contains(e.SpellHandler.Spell.ID));
         public int ActiveSecondaryBuffCharges => effectListComponent.GetSpellEffects().Select(e => e).Count(e => SecondaryBuffChargeIDs.Contains(((ECSGameSpellEffect)e).SpellHandler.Spell.ID));
 
         public bool HasSubsistenceActive => (effectListComponent.GetSpellEffects().Select(e => e).Any(e => SubsistenceSpellIds.Contains(e.SpellHandler.Spell.ID)));

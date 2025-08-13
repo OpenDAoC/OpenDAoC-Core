@@ -2328,13 +2328,16 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("spells", "spell_charm_named_check", "Prevents charm spell to work on Named Mobs, 0 = disable, 1 = enable", 1)]
 		public static int SPELL_CHARM_NAMED_CHECK;
 
-		#endregion
+        [ServerProperty("spells", "stacking_potion_duration_cap", "The maximum amount of time a player can stack potions to, in milliseconds.", 1800000)]
+        public static int POTION_STACKING_DURATION_CAP;
 
-		#region GUILDS / ALLIANCES
-		/// <summary>
-		/// The max number of guilds in an alliance
-		/// </summary>
-		[ServerProperty("guild", "alliance_max", "Max Guilds In Alliance - Edit this to change the maximum number of guilds in an alliance -1 = unlimited, 0=disable alliances", -1)]
+        #endregion
+
+        #region GUILDS / ALLIANCES
+        /// <summary>
+        /// The max number of guilds in an alliance
+        /// </summary>
+        [ServerProperty("guild", "alliance_max", "Max Guilds In Alliance - Edit this to change the maximum number of guilds in an alliance -1 = unlimited, 0=disable alliances", -1)]
 		public static int ALLIANCE_MAX;
 
 		/// <summary>
