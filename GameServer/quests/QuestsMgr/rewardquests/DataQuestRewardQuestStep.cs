@@ -583,6 +583,11 @@ namespace DOL.GS.Quests
             set;
         } = new List<Trigger>();
         public List<BTUIMapMarker> MapMarkers { get; set; } = new List<BTUIMapMarker>();
+        public virtual string ReceiveStepMessage { get; }
+        public virtual void OnAdvanceToStep(BTPlayer player)
+        {
+
+        }
 
         public enum eRequirementCheckType: int 
         {

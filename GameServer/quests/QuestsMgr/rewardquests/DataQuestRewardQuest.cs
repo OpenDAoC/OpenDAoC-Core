@@ -1551,7 +1551,6 @@ namespace DOL.GS.Quests
                             return true;
                         }
                     }
-                    Console.WriteLine($"Current: {CurrentGoal.Current}/{CurrentGoal.Target}");
 
                     if (CurrentGoal.Current >= CurrentGoal.Target)
                     {
@@ -1564,6 +1563,13 @@ namespace DOL.GS.Quests
                             if (goal.Current < goal.Target)
                             {
                                 CurrentGoal = goal;
+                                CurrentGoal.OnAdvanceToStep(m_questPlayer as BTPlayer);
+
+                                string receiveStepMessage = CurrentGoal.ReceiveStepMessage;
+                                if (!string.IsNullOrEmpty(receiveStepMessage))
+                                {
+                                    m_questPlayer.Out.SendMessage(receiveStepMessage, eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
+                                }
                                 m_questPlayer.Debug($"Now on step {goal.ID}");
                                 break;
                             }
