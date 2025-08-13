@@ -7,12 +7,12 @@ using Blackthorn.GS;
 
 namespace DOL.GS.Commands
 {
-    [Cmd(
-        "&pickpocket",
-        ePrivLevel.Player,
-        "Attempt a pickpocket on a target NPC.",
-        "/pickpocket"
-        )]
+    //[Cmd(
+    //    "&pickpocket",
+    //    ePrivLevel.Player,
+    //    "Attempt a pickpocket on a target NPC.",
+    //    "/pickpocket"
+    //    )]
     public class PickPocketCommandHandler : AbstractCommandHandler, ICommandHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
