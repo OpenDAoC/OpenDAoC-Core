@@ -1,19 +1,16 @@
-using Blackthorn.GS;
-using DOL.Database;
-using DOL.Events;
-using DOL.GS.PacketHandler;
-using DOL.GS.Quests;
-using DOL.GS.Scripts.discord;
-using ECS.Debug;
-using Microsoft.Extensions.Caching.Memory;
-using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
-using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
+using Blackthorn.GS;
+using DOL.Database;
+using DOL.Events;
+using DOL.GS.Quests;
+using ECS.Debug;
+using Microsoft.Extensions.Caching.Memory;
+using Newtonsoft.Json;
 
 namespace DOL.GS
 {
@@ -158,12 +155,14 @@ namespace DOL.GS
                 if (running)
                 {
                     //Console.WriteLine("DynamicQuestGenService Already running");
+                    Diagnostics.StopPerfCounter(SERVICE_NAME);
                     return;
                 }
                 try
                 {
                     if (!ServerProperties.Properties.ENABLE_DYNAMIC_QUEST_GEN)
                     {
+                        Diagnostics.StopPerfCounter(SERVICE_NAME);
                         return;
                     }
                     running = true;
@@ -186,14 +185,9 @@ namespace DOL.GS
                 {
                     running = false;
                 }
-
-            }
-            else
-            {
-
-                Diagnostics.StopPerfCounter(SERVICE_NAME);
             }
 
+            Diagnostics.StopPerfCounter(SERVICE_NAME);
         }
 
         static List<DbZone> allDbZones = null;
