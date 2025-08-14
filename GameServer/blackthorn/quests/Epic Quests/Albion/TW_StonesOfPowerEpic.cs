@@ -88,6 +88,16 @@ namespace Blackthorn.GS
 
             return npc.Name == "Lundeg Tranyth" && npc is GameNPC;
         }
+        public override void AbortQuest()
+        {
+            base.AbortQuest();
+            var item = m_questPlayer.Inventory.GetFirstItemByID("quest_hidden_eye", eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+            if (item != null)
+            {
+                m_questPlayer.Inventory.RemoveItem(item);
+                m_questPlayer.Out.SendMessage($"The Hidden Eye has been removed from your inventory.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+            }
+        }
     }
     public class Step_TalkToLundeg : BlackthornQuestStep
     {
