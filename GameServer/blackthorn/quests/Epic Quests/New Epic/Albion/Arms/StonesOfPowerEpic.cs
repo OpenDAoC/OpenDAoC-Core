@@ -55,7 +55,7 @@ namespace Blackthorn.GS
         {
             return obj is ArmsmanTrainer && obj is GameNPC && obj.CurrentRegionID == 10;
         }
-        public override bool CanFinishQuestAtNPC(GameNPC npc)
+        public override bool CanFinishQuestAtNPC(GameNPC npc, GamePlayer player)
         {
             if (!this.GoalsCompleted()) return false;
 
@@ -90,7 +90,7 @@ namespace Blackthorn.GS
                 this.Quest.AdvanceQuestStep();
             }
         }
-        public override bool ShowQuestInteractIcon(GameObject target)
+        public override bool ShowQuestInteractIcon(GameObject target, GamePlayer player)
         {
             return target is ArmsmanTrainer;
         }

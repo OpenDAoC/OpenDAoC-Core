@@ -35,7 +35,7 @@ namespace DOL.GS
 				if (npc.Dirty)
                 {
 					log.Info($"npc is dirty, saving");
-                    npc.SaveIntoDatabase();
+                    npc.SaveBlackthornRelatedInfo();
 
 					log.Info($"npc saved");
                     dirtyNPCs += 1;

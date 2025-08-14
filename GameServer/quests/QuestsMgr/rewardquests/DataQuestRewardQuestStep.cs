@@ -241,7 +241,7 @@ namespace DOL.GS.Quests
         /// <summary>
         /// Check if a target object shows indicator icon to player.
         /// </summary>		
-        public virtual bool ShowQuestInteractIcon(GameObject target)
+        public virtual bool ShowQuestInteractIcon(GameObject target, GamePlayer player)
         {
             try
             {
@@ -583,6 +583,11 @@ namespace DOL.GS.Quests
             set;
         } = new List<Trigger>();
         public List<BTUIMapMarker> MapMarkers { get; set; } = new List<BTUIMapMarker>();
+        public virtual string ReceiveStepMessage { get; }
+        public virtual void OnAdvanceToStep(BTPlayer player)
+        {
+
+        }
 
         public enum eRequirementCheckType: int 
         {

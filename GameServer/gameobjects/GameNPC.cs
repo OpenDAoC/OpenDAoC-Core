@@ -1203,6 +1203,36 @@ namespace DOL.GS
 			}
 		}
 
+        // saves LastKilledTime into db
+        public void SaveBlackthornRelatedInfo()
+		{
+
+            // Do not allow saving of controlled NPCs.
+            if (Brain is IControlledBrain)
+                return;
+            DbMob mob = null;
+
+            if (InternalID != null)
+                mob = GameServer.Database.FindObjectByKey<DbMob>(InternalID);
+
+            if (mob == null)
+            {
+                if (LoadedFromScript == false)
+                    mob = new DbMob();
+                else
+                    return;
+            }
+
+            mob.LastKilledTime = LastKilledTime;
+
+            if (InternalID != null)
+            {
+                GameServer.Database.SaveObject(mob);
+            }
+
+            Dirty = false;
+        }
+
 		/// <summary>
 		/// Saves or updates a NPC in the DB.
 		/// </summary>
@@ -1813,7 +1843,7 @@ namespace DOL.GS
                         if (currentGoalIndex >= 0 && currentGoalIndex == allGoals.Count - 1)
                         {
                             // Check if the current goal has triggers with AdvanceQuestStep result
-                            if (dqrQuest.CanFinishQuestAtNPC(this))
+                            if (dqrQuest.CanFinishQuestAtNPC(this, player))
                             {
 								return true;
                             }
@@ -4743,7 +4773,7 @@ namespace DOL.GS
                 {
                     dqrQuest = (DQRewardQ)q;
 
-                    if (dqrQuest != null && dqrQuest.CurrentGoal != null && dqrQuest.CurrentGoal.ShowQuestInteractIcon(this))
+                    if (dqrQuest != null && dqrQuest.CurrentGoal != null && dqrQuest.CurrentGoal.ShowQuestInteractIcon(this, player))
                     {
                         return true;
                     }

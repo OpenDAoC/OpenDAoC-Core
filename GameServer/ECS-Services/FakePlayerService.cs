@@ -38,34 +38,32 @@ namespace DOL.GS
                  
                 Parallel.ForEach(FakePlayers, fakePlayer =>
                 {
-                    
-                    GameLoopService.PostBeforeTick(static fakePlayer =>
+                    using (var measure = BTUtils.MeasurePerformance($"FakePlayerTick", 10))
                     {
-                        using (var measure = BTUtils.MeasurePerformance($"FakePlayerTick", 10))
+                        if (!fakePlayer.IsAlive)
                         {
-                            if (!fakePlayer.IsAlive)
+                            long deathTime = fakePlayer.TempProperties.GetProperty<long>("DEAD_TIME");
+                            if (GameLoop.GameLoopTime - deathTime > 10000)
                             {
-                                long deathTime = fakePlayer.TempProperties.GetProperty<long>("DEAD_TIME");
-                                if (GameLoop.GameLoopTime - deathTime > 10000)
-                                {
 
-                                    fakePlayer.Health = fakePlayer.MaxHealth;
-                                    fakePlayer.Mana = fakePlayer.MaxMana;
-                                    fakePlayer.Endurance = fakePlayer.MaxEndurance;
-                                    measure.Start("Functions");
-                                    fakePlayer.UpdateFake();
-                                    fakePlayer.OnRez();
-                                    fakePlayer.StopReleaseTimer();
-                                    fakePlayer.Notify(GamePlayerEvent.Revive, fakePlayer);
-                                    measure.End("Functions");
-                                }
+                                fakePlayer.Health = fakePlayer.MaxHealth;
+                                fakePlayer.Mana = fakePlayer.MaxMana;
+                                fakePlayer.Endurance = fakePlayer.MaxEndurance;
+                                measure.Start("Functions1");
+                                fakePlayer.UpdateFake();
+                                fakePlayer.OnRez();
+                                measure.End("Functions1");
+                                measure.Start("Functions2");
+                                fakePlayer.StopReleaseTimer();
+                                fakePlayer.Notify(GamePlayerEvent.Revive, fakePlayer);
+                                measure.End("Functions2");
                             }
-                                
-                            measure.Start("UpdateFake");
-                            fakePlayer.UpdateFake();
-                            measure.End("UpdateFake");
                         }
-                    }, fakePlayer);
+                                
+                        measure.Start("UpdateFake");
+                        fakePlayer.UpdateFake();
+                        measure.End("UpdateFake");
+                    }
                 });
                 
                 lastTick = GameLoop.GameLoopTime;

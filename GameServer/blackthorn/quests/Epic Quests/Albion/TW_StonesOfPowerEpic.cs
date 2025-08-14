@@ -82,7 +82,7 @@ namespace Blackthorn.GS
             return giver is GameTrainer trainer && trainer.TrainedClass == (eCharacterClass)player.CharacterClass.ID;
         }
 
-        public override bool CanFinishQuestAtNPC(GameNPC npc)
+        public override bool CanFinishQuestAtNPC(GameNPC npc, GamePlayer player)
         {
             if (!this.GoalsCompleted()) return false;
 
@@ -124,7 +124,7 @@ namespace Blackthorn.GS
                 this.Quest.AdvanceQuestStep();
             }
         }
-        public override bool ShowQuestInteractIcon(GameObject target)
+        public override bool ShowQuestInteractIcon(GameObject target, GamePlayer player)
         {
             return target is GameNPC npc && npc.Name == "Lundeg Tranyth";
         }
@@ -180,7 +180,7 @@ namespace Blackthorn.GS
                 }
             }
         }
-        public override bool ShowQuestInteractIcon(GameObject target)
+        public override bool ShowQuestInteractIcon(GameObject target, GamePlayer player)
         {
             return target is GameNPC npc && npc.Name == "Bline Tengit";
         }
@@ -247,7 +247,7 @@ namespace Blackthorn.GS
                 }
             }
         }
-        public override bool ShowQuestInteractIcon(GameObject target)
+        public override bool ShowQuestInteractIcon(GameObject target, GamePlayer player)
         {
             return target is GameNPC npc && npc.Name == "Lundeg Tranyth";
         }
