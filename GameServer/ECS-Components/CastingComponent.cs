@@ -37,6 +37,7 @@ namespace DOL.GS
         public int SequenceBindingNumber = 0;
         public Dictionary<int, List<Tuple<Skill, Skill>>> CastSequences = new();
         private List<Tuple<Skill,Skill>> _currentSequence = new();
+        private long _nextSequenceHandleTick = 0; // Track when to fire the next spell in sequence
 
         protected CastingComponent(GameLiving owner)
         {
@@ -62,6 +63,13 @@ namespace DOL.GS
             }
 
             SpellHandler?.Tick();
+            
+            // Handle delayed sequence casting - fire one spell per tick
+            if (_nextSequenceHandleTick != 0 && GameLoop.GameLoopTime >= _nextSequenceHandleTick)
+            {
+                _nextSequenceHandleTick = 0;
+                HandleNextSequence();
+            }
 
             while (_startSkillRequests.TryDequeue(out StartSkillRequest startSkillRequest))
             {
@@ -69,7 +77,7 @@ namespace DOL.GS
                 startSkillRequest.ResetAndReturn();
             }
 
-            if (SpellHandler == null && QueuedSpellHandler == null && _startSkillRequests.Count == 0)
+            if (SpellHandler == null && QueuedSpellHandler == null && _startSkillRequests.Count == 0 && _nextSequenceHandleTick == 0)
                 ServiceObjectStore.Remove(this);
         }
 
@@ -306,8 +314,11 @@ namespace DOL.GS
                     _currentSequence.RemoveAt(0);
                 
                 if (_currentSequence.Count > 0)
-                    HandleNextSequence();
-                        
+                {
+                    // Schedule the next spell in the sequence to fire on the next tick
+                    // This ensures proper timing and allows pulse effect cleanup to complete
+                    _nextSequenceHandleTick = GameLoop.GameLoopTime + 1;
+                }
                 else
                     _currentSequence.Clear();
             }
