@@ -144,6 +144,7 @@ pub fn run() {
     let window_state_plugin = tauri_plugin_window_state::Builder::default().with_state_flags(flags);
 
     let mut builder = tauri::Builder::default()
+        .plugin(tauri_plugin_log::Builder::new().build())
         .plugin(tauri_plugin_window_state::Builder::new().build())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_shell::init())
@@ -190,6 +191,9 @@ pub fn run() {
             let map = app.get_webview_window(JOURNAL_WINDOW_NAME).unwrap();
             let market = app.get_webview_window(MARKET_WINDOW_NAME).unwrap();
             let bug = app.get_webview_window(BUG_WINDOW_NAME).unwrap();
+
+            craft.open_devtools();
+            map.open_devtools();
 
             // Set launcher always on top (will happen for all windows)
             #[cfg(not(target_os = "macos"))]

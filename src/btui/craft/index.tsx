@@ -61,6 +61,13 @@ function Craft({ chosenCraftSkill, setChosenCraftSkill, inventoryItems, refetchI
         return cachedCraftRecipes;
       }
     }
+    if (!playerInfo) {
+        debug
+      return {
+        recipes: [],
+        ingredients: []
+      }
+    }
     const response: any = await httpPost(`http://${CONFIG.SERVER_IP}:5000/craft/recipes`, {
       type: chosenCraftSkill,
       realm: playerInfo?.realm
@@ -73,6 +80,7 @@ function Craft({ chosenCraftSkill, setChosenCraftSkill, inventoryItems, refetchI
         ingredients: []
       }
     }
+  
 
     const data: CraftRecipesResponse = response.recipes;
     localStorage.setItem(cacheKey, JSON.stringify({

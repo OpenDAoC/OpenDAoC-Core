@@ -91,6 +91,7 @@ export class WebSocketService {
             switch (message.Type) {
                 case MessageType.OpenWindow:
                     openWindow(message.Data, message.ExtraData);
+                    invoke("open_window", message.Data, message.ExtraData);
                     break;
                 case MessageType.ClientState:
                     emit(`clientstateupdate`, { payload: message.Data.state });

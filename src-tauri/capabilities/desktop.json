@@ -19,6 +19,7 @@
     "window-state:default",
     "opener:default",
     "websocket:default",
-    "fs:default"
+    "fs:default",
+    "log:default"
   ]
 }
