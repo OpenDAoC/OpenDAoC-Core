@@ -22,9 +22,24 @@ public static class MeterRegistry
         if (log.IsInfoEnabled)
             log.Info("Configuring Meter Providers");
 
+        double[] packetDurationBoundaries =
+        [
+            0.00005,  // 50 µs
+            0.0001,   // 100 µs
+            0.0002,   // 200 µs
+            0.0005,   // 500 µs
+            0.001,    // 1 ms
+            0.002,    // 2 ms
+            0.003,    // 3 ms
+            0.005,    // 5 ms
+            0.007,    // 7 ms
+            0.01      // 10 ms
+        ];
+
         MeterProviderBuilder builder = Sdk.CreateMeterProviderBuilder()
             .ConfigureResource(resource => resource.AddService("GameServer"))
             .AddRuntimeInstrumentation()
+            .AddView(instrumentName: "daoc.packet.handler.duration", new ExplicitBucketHistogramConfiguration() { Boundaries = packetDurationBoundaries })
             .AddOtlpExporter((options, readerOptions) =>
             {
                 options.Endpoint = GameServer.Instance.Configuration.OtlpEndpoint;
