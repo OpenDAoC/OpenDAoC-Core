@@ -51,7 +51,7 @@ export class FindRelatedBugResult {
  */
 export const getBugDetails = async (bugId: string): Promise<DBBug> => {
     let data = await httpGet(`http://${CONFIG.SERVER_IP}:5000/bugs/${bugId}`);
-    console.log("RawGetButDetails", data);
+    console.log("[API Bugs] RawGetButDetails", data);
     return data?.bug;
 }
 

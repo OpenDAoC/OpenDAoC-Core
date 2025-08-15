@@ -52,7 +52,7 @@ function Bugs() {
           getAllBugs(), 
           getUserBugs()
         ]);
-        console.log("myBugsData", myBugsData);
+        console.log("[Bugs] myBugsData", myBugsData);
         setClassBugs(wizardBugs);
         setAllBugs(allBugsData);
         setUserBugs(myBugsData);
@@ -69,7 +69,7 @@ function Bugs() {
 
   const onWebsocketMessage = (message: any) => {
     if (message.payload.Type === MessageType.UpdateInventory) {
-      console.log("Getting inventory!");
+      console.log("[Bugs] Getting inventory!");
     } else if (message.payload.Type == MessageType.ClientState) {
       //close the window when client state changes
       getCurrentWebviewWindow().hide();
@@ -214,7 +214,7 @@ function Bugs() {
                       <input
                         type="text"
                         value={title}
-                        onChange={(e) => { console.log("change title to ", e.target.value); setTitle(e.target.value) }}
+                        onChange={(e) => { console.log("[Bugs] change title to ", e.target.value); setTitle(e.target.value) }}
                         className="bg-neutral-700/70 border border-neutral-600 rounded-md p-2 text-amber-50 w-full placeholder-amber-200/30"
                         placeholder="Enter bug title"
                       />

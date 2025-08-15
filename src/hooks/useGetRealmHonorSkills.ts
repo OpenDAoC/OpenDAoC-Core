@@ -29,7 +29,7 @@ export function useGetRealmHonorSkills() {
   const { playerInfo } = usePlayerInfo();
 
   const key = `rh_skills`;
-  console.log("key", key);
+  console.log("[Hooks: realmHonor] key", key);
   const { data, refetch } = useQuery(
     [key],
     async() => {
@@ -37,7 +37,7 @@ export function useGetRealmHonorSkills() {
         getAllRealmHonorSkills(),
         getPlayerRealmHonorSkills()
       ])
-      console.log("allskills refetch", allSkills);
+      console.log("[Hooks: realmHonor] allskills refetch", allSkills);
       if (allSkills.error) {
         setError(allSkills.error);
         //setAllSkills([]);
@@ -48,7 +48,7 @@ export function useGetRealmHonorSkills() {
       for (let skill of allSkills.skills) {
         skill.playerSkill = playerSkills.skills.find((ps: PlayerRealmHonorSkill) => ps.type === skill.type);
       }
-      console.log("allSkills", allSkills.skills);
+      console.log("[Hooks: realmHonor] allSkills", allSkills.skills);
       let categories: RealmHonorCategory[] = [];
       for (let skill of allSkills.skills) {
   
@@ -56,7 +56,7 @@ export function useGetRealmHonorSkills() {
 
         
         const pointsInPreviousTier = allSkills.skills.filter((s: any) => s.category === skill.category && s.tier === skill.tier - 1).reduce((total: number, skill: any) => total += (skill.playerSkill?.tier || 0), 0);
-        console.log(`${skill.name} has ${pointsInPreviousTier} pointsInPreviousTier`, pointsInPreviousTier);
+        console.log(`[Hooks: realmHonor] ${skill.name} has ${pointsInPreviousTier} pointsInPreviousTier`, pointsInPreviousTier);
         if (pointsInPreviousTier < 3 && skill.tier > 1) {
           skill.error = `You must spend 3 points in the previous tier to unlock this skill`;
         }

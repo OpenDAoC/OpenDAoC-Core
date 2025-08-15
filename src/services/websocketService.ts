@@ -33,7 +33,7 @@ export class WebSocketService {
                 });
             }, 3000);
         } catch (error) {
-            console.error("Failed to connect to websocket:", error);
+            console.error("[WS Svc] Failed to connect to websocket:", error);
             throw error;
         }
     }
@@ -43,16 +43,16 @@ export class WebSocketService {
 
         this.ws.addListener((messageStr: any) => {
             if (typeof messageStr.data === "object") {
-                console.log("Object! conert to string");
+                console.log("[WS Svc] Object! conert to string");
                 messageStr.data = JSON.stringify(messageStr.data);
             }
-            console.log("Received msgstrr", messageStr);
-            console.log("Received msgstrr data", messageStr.data);
+            console.log("[WS Svc] Received msgstrr", messageStr);
+            console.log("[WS Svc] Received msgstrr data", messageStr.data);
 
             try {
                 let message = JSON.parse(messageStr.data);
                 if (message.reason === "Connection closed") {
-                    console.log("connection closed, Reconnecting to websocket");
+                    console.log("[WS Svc] connection closed, Reconnecting to websocket");
                     setTimeout(() => {
                         this.connect(this.token);
                     }, 1000);
@@ -71,13 +71,13 @@ export class WebSocketService {
                 //     }),
                 // });
 
-                console.log("Received msgobj tauri", message);
+                console.log("[WS Svc] Received msgobj tauri", message);
 
                 this.handleMessage(message);
             } catch (error) {
-                console.error("Error parsing websocket message:", error);
+                console.error("[WS Svc] Error parsing websocket message:", error);
                 if (messageStr.includes("An existing connection was forcibly closed")) {
-                    console.log("Reconnecting to websocket");
+                    console.log("[WS Svc] Reconnecting to websocket");
                     this.connect(this.token);
                 }
             }
@@ -86,7 +86,7 @@ export class WebSocketService {
 
     private handleMessage(message: any): void {
         if (message.Type) {
-            //console.log("Processing message type:", message.Type);
+            //console.log("[WS Svc] Processing message type:", message.Type);
 
             switch (message.Type) {
                 case MessageType.OpenWindow:
@@ -97,10 +97,10 @@ export class WebSocketService {
                     emit(`clientstateupdate`, { payload: message.Data.state });
                     break;
                 default:
-                    console.log("Unknown message type:", message.Type);
+                    console.log("[WS Svc] Unknown message type:", message.Type);
             }
         } else {
-            console.log("Message without type received");
+            console.log("[WS Svc] Message without type received");
         }
     }
 
@@ -112,7 +112,7 @@ export class WebSocketService {
         try {
             await this.ws.send(JSON.stringify(message));
         } catch (error) {
-            console.error("Failed to send websocket message :", error);
+            console.error("[WS Svc] Failed to send websocket message :", error);
 
             //throw error;
         }

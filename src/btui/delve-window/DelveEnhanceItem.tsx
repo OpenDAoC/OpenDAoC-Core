@@ -24,7 +24,7 @@ function DelveEnhanceItem({ onClickBack, item, enhanceData, inventoryItem }: Pro
             itemId: item.objectId,
             barsId: enhanceData?.barsId ?? ""
         }).then((response) => {
-            console.log("response", response);
+            console.log("[Del Win] response", response);
         });
     }
     return (

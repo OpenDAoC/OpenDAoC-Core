@@ -54,7 +54,7 @@ export const completeQuest = async (questId: number, selectedOptionalRewards?: s
         selectedOptionalRewards,
         newSystem: true
     });
-    console.log("completeQuest response", data);
+    console.log("[API Plyr] completeQuest response", data);
     return data;
 }
 export const abandonQuest = async (questId: number) => {

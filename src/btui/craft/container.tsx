@@ -39,9 +39,9 @@ function CraftContainer() {
     if (!playerInfo) return;
 
     if (!chosenCraftSkill || chosenCraftSkill === eCraftingSkill.BasicCrafting) {
-      console.log("chosenCraftSkill try update");
+      console.log("[Craft Cont] chosenCraftSkill try update");
       const craftSkill = craftSkills.find(a => a.name === playerInfo.craftSkill);
-      console.log("chosenCraftSkill updating", craftSkill);
+      console.log("[Craft Cont] chosenCraftSkill updating", craftSkill);
       if (craftSkill) {
         setChosenCraftSkill(craftSkill.value);
       }
@@ -51,12 +51,12 @@ function CraftContainer() {
  
   const handlebtwebsocketmessage = (wspayload: any) => {
     const message = JSON.parse(JSON.parse(wspayload.payload));
-    console.log(`Workaround received new message ${MessageType}`, message);
+    console.log(`[Craft Cont] Workaround received new message ${MessageType}`, message);
     if (message.Type == MessageType.ClientState) {
       //close the window when client state changes
       getCurrentWebviewWindow().hide();
     } else if (message.Type == MessageType.PlayerInfo) {
-      console.log("playerInfo updating via handlebt", message.Data);
+      console.log("[Craft Cont] playerInfo updating via handlebt", message.Data);
       setPlayerInfo(message.Data);
 
     }

@@ -4,10 +4,10 @@ import { httpGet, httpPost } from "../../http/http";
 import { eCraftingSkill } from "../../util";
 
 export const getInventoryItems = async () => { 
-    console.log("GetInventoryItems called", await getBTToken());
+    console.log("[API Inv] GetInventoryItems called", await getBTToken());
 
     const data = await httpGet(`http://${CONFIG.SERVER_IP}:5000/backpackItems`);
-    console.log("getInventoryItems", data);
+    console.log("[API Inv] getInventoryItems", data);
     return data;
 }
 

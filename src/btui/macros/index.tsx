@@ -43,12 +43,12 @@ for (let i = 0; i < 64; i++) {
     yIndex += 75;
   }
 }
-console.log("icons", icons);
+console.log("[Macros] icons", icons);
 let spells: Array<any> = [];
 for (let i = 0; i <= 500; i += 7) {
   spells.push(icon_data[i]);
 }
-console.log("spells", spells);
+console.log("[Macros] spells", spells);
 
 function Macros() {
   const handleWebsocketMsg = (message: any) => {
@@ -76,7 +76,7 @@ function Macros() {
           macro.name = currentMacro.name;
           macro.icon = currentMacro.icon;
           macro.dirty = currentMacro.dirty
-          console.log("updated");
+          console.log("[Macros] updated");
         }
       }
       setExistingMacros(newArr);
@@ -93,7 +93,7 @@ function Macros() {
 
   const getExistingMacros = async () => {
     let respBody = await getMacros();
-    console.log("results", respBody);
+    console.log("[Macros] results", respBody);
     if (!respBody.macros) {
       alert("Error getting macros items");
     } else {
@@ -120,7 +120,7 @@ function Macros() {
       for (let macro of existingMacros) {
         if (!macro.objectId) continue;
         if (!macro.dirty) continue;
-        console.log("Saving macro", macro.objectId)
+        console.log("[Macros] Saving macro", macro.objectId)
         await createMacro(macro);
         macro.dirty = false;
         updated += 1;
@@ -156,7 +156,7 @@ function Macros() {
   const handleCursorPosition = (event: any) => {
     // Getting the current cursor position
     const position = event.target.selectionStart;
-    console.log("handleCursorPositionhandleCursorPosition", position);
+    console.log("[Macros] handleCursorPositionhandleCursorPosition", position);
     setCursorPosition(position);
   };
   const addToMacro = (text: string) => {
@@ -239,7 +239,7 @@ function Macros() {
                   <div className="relative w-full">
                     <textarea placeholder='/target self                                                                        /cast spellname                                                                        /bind                                                                              /dance                                                                        /style style name' style={{ resize: "none" }} value={currentMacro?.command}
                       onKeyUp={handleCursorPosition}
-                      onChange={(e) => { console.log("changed", e); setCurrentMacro({ ...currentMacro, command: e.target.value, dirty: true }) }} className='bg-neutral-800 w-full border-2 border-neutral-700 rounded-lg focus:border-neutral-500 focus:outline-none p-1 text-base' rows={8} />
+                      onChange={(e) => { console.log("[Macros] changed", e); setCurrentMacro({ ...currentMacro, command: e.target.value, dirty: true }) }} className='bg-neutral-800 w-full border-2 border-neutral-700 rounded-lg focus:border-neutral-500 focus:outline-none p-1 text-base' rows={8} />
                     {commandHelper === "cast" && (
                       <div className="absolute left-0 top-0 w-full bg-neutral-900">
                         <div>Enter a spell to cast</div>

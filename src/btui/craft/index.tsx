@@ -57,7 +57,7 @@ function Craft({ chosenCraftSkill, setChosenCraftSkill, inventoryItems, refetchI
       if (cachedCraftRecipes.expireTime <= Date.now()) {
         localStorage.removeItem(cacheKey);
       } else {
-        console.log("cache yes cachedCraftRecipes " + cacheKey, cachedCraftRecipes);
+        console.log("[Craft] cache yes cachedCraftRecipes " + cacheKey, cachedCraftRecipes);
         return cachedCraftRecipes;
       }
     }
@@ -73,7 +73,7 @@ function Craft({ chosenCraftSkill, setChosenCraftSkill, inventoryItems, refetchI
       realm: playerInfo?.realm
     });
 
-    console.log("cache no response " + cacheKey, response);
+    console.log("[Craft] cache no response " + cacheKey, response);
     if (!response.success) {
       return {
         recipes: [],
@@ -91,7 +91,7 @@ function Craft({ chosenCraftSkill, setChosenCraftSkill, inventoryItems, refetchI
     return data;
   }
   const key = `crafting_${chosenCraftSkill}_realm${playerInfo?.realm}_recipes`;
-  console.log("key", key);
+  console.log("[Craft] key", key);
   const { data: craftRecipes } = useQuery(
     [key],
     fetchCraftRecipes,
@@ -103,7 +103,7 @@ function Craft({ chosenCraftSkill, setChosenCraftSkill, inventoryItems, refetchI
 
 
   const appConfig = useClientStore((state) => state.config);
-  console.log("appConfig", appConfig);
+  console.log("[Craft] appConfig", appConfig);
   
   const { data: manualCraftCategories, refetch: refetchManualCraftCategories } = useQuery(
     ["manualCraftCategories"],
@@ -123,12 +123,12 @@ function Craft({ chosenCraftSkill, setChosenCraftSkill, inventoryItems, refetchI
   /*
 const [, setNumber] = useState<string>("defaultnumb?? how.");
 useEffect(() => {
-  console.log("Craft grabbing initial info");
-  console.log("Craft grabbing initial info");
-  console.log("Craft grabbing initial info");
-  console.log("Craft grabbing initial info");
-  console.log("Craft grabbing initial info");
-  console.log("Craft grabbing initial info");
+  console.log("[Craft] Craft grabbing initial info");
+  console.log("[Craft] Craft grabbing initial info");
+  console.log("[Craft] Craft grabbing initial info");
+  console.log("[Craft] Craft grabbing initial info");
+  console.log("[Craft] Craft grabbing initial info");
+  console.log("[Craft] Craft grabbing initial info");
   setNumber(Math.random().toString().substring(2, 7));
   updatePlayerInfo();
 
@@ -138,7 +138,7 @@ useEffect(() => {
 
   const getCraftSkill = () => {
     if (!chosenCraftSkill) return "";
-    console.log("getCraftSKill", playerInfo);
+    console.log("[Craft] getCraftSKill", playerInfo);
     //
     switch (chosenCraftSkill) {
       case eCraftingSkill.ArmorCrafting:
@@ -160,19 +160,19 @@ useEffect(() => {
   const parentCraftCategories = useMemo(() => {
 
     if (!playerInfo) {
-      console.log("parentCraftCategories - No player info yet");
+      console.log("[Craft] parentCraftCategories - No player info yet");
       return [];
     }
     if (!inventoryItems) {
-      console.log("parentCraftCategories - No inventory items yet");
+      console.log("[Craft] parentCraftCategories - No inventory items yet");
       return [];
     }
     if (!craftRecipes) {
-      console.log("parentCraftCategories - No craft recipes yet");
+      console.log("[Craft] parentCraftCategories - No craft recipes yet");
       return [];
     }
 
-    console.log("parentCraftCategories - updating");
+    console.log("[Craft] parentCraftCategories - updating");
 
 
     /*
@@ -210,20 +210,20 @@ useEffect(() => {
     }
 
     const playerRealmStr = getRealmName(playerInfo?.realm || 0);
-    console.log("cdcd", cd);
+    console.log("[Craft] cdcd", cd);
     let categories: CraftCategory[] = [{
       "items": cd,
       name: "All"
     }]
     cd.sort((a, b) => a.skill - b.skill);
-    console.log("-------");
-    console.log("manualCraftCategories", manualCraftCategories);
+    console.log("[Craft] -------");
+    console.log("[Craft] manualCraftCategories", manualCraftCategories);
 
     const fullChosenCraftSkill = craftSkills.find(a => a.value === chosenCraftSkill);
-    console.log("josht fullChosenCraftSkill", fullChosenCraftSkill);
+    console.log("[Craft] josht fullChosenCraftSkill", fullChosenCraftSkill);
     const skillCategory = manualCraftCategories?.skillCategories?.find(a => a.skill.toLowerCase() === fullChosenCraftSkill?.name.toLowerCase() && a.realm.toLowerCase() === playerRealmStr.toLowerCase() );
     
-    console.log("josht skillCategory", skillCategory);
+    console.log("[Craft] josht skillCategory", skillCategory);
     for (let craftItem of cd) {
       let split = craftItem.name.split(' ');
 
@@ -282,9 +282,9 @@ useEffect(() => {
       for (let item of category.items) {
         existingParent.lowestSkill = Math.min(existingParent.lowestSkill, item.skill);
       }
-      console.log("existingPArent", existingParent);
+      console.log("[Craft] existingPArent", existingParent);
     }
-    console.log("localParentCategories", localParentCategories);
+    console.log("[Craft] localParentCategories", localParentCategories);
     localParentCategories.sort((a, b) => {
       return a.lowestSkill - b.lowestSkill;
     })
@@ -323,8 +323,8 @@ useEffect(() => {
   }, craftingItem ? 33 : null);
 
   const getIngredientClassName = (ingredient: any) => {/*
-    console.log("ingredient", ingredient);
-    console.log("invitems", inventoryItems);
+    console.log("[Craft] ingredient", ingredient);
+    console.log("[Craft] invitems", inventoryItems);
 
     const ingredientCountRequired = ingredient.count * countToCraft;
     const validItems = inventoryItems.filter(a => a.id_nb === ingredient.id_nb);
@@ -351,7 +351,7 @@ useEffect(() => {
       const ingredientItem = craftRecipes?.ingredients.find(a => a.id_nb === ingredient.id_nb);
       const currentCount = inventoryItems?.filter(b => b.id_nb === ingredient.id_nb).reduce((acc, b) => acc + b.count, 0);
       const needed = (ingredient.count * countToCraft);// - currentCount;
-      console.log("ingredientItem", ingredientItem);
+      console.log("[Craft] ingredientItem", ingredientItem);
       ingredients.push({
         id_nb: ingredient.id_nb,
         needed,
@@ -368,19 +368,19 @@ useEffect(() => {
   }, [selectedItem, countToCraft, inventoryItems]);
 
   const onBuyIngredients = async () => {
-    console.log("onBuyIngredients")
+    console.log("[Craft] onBuyIngredients")
     if (!selectedRecipe) return;
     const { error } = await buyIngredients(selectedRecipe?.ingredients.map((a: any) => ({ id_nb: a.id_nb, count: (a.needed - a.currentCount) })));
     if (error) {
-      console.log("error", error);
-      console.log("getInventoryItems onBuyIngredients Error");
+      console.log("[Craft] error", error);
+      console.log("[Craft] getInventoryItems onBuyIngredients Error");
       refetchInventory();
       // error(error);
       setBuyError(error);
       return;
     }
     setBuyError("");
-    console.log("getInventoryItems onBuyIngredients");
+    console.log("[Craft] getInventoryItems onBuyIngredients");
     refetchInventory();
   }
   const onClickCraft = async () => {
@@ -434,19 +434,19 @@ useEffect(() => {
   const onChangeCraftSkill = async (skill: eCraftingSkill) => {
     const { error } = await changeCraftSkill(skill);
     if (error) {
-      console.log("error", error);
+      console.log("[Craft] error", error);
       return;
     }
-    console.log("Updatnig playerinfo!! changed skill");
+    console.log("[Craft] Updatnig playerinfo!! changed skill");
     updatePlayerInfo();
 
   }
   const onSearchChange = (e: any) => {
-    console.log("onSearchChange search", e);
+    console.log("[Craft] onSearchChange search", e);
     const search = e.target.value.toLowerCase();
-    console.log("onSearchChange we la search for '" + search + "'");
+    console.log("[Craft] onSearchChange we la search for '" + search + "'");
     if (!search) {
-      console.log("onSearchChange nothin");
+      console.log("[Craft] onSearchChange nothin");
       setSearchItemsToShow([]);
       return;
     }
@@ -456,13 +456,13 @@ useEffect(() => {
       for (let category of parent.children) {
         if (category.name === "All" || category.name === "all") continue;
 
-        console.log("onSearchChange category", category);
+        console.log("[Craft] onSearchChange category", category);
         toShow.push(...category.items.filter((item: any) => item.name.toLowerCase().includes(search)));
 
       }
     }
     toShow.sort((a, b) => a.skill - b.skill);
-    console.log("onSearchChange toShow", toShow);
+    console.log("[Craft] onSearchChange toShow", toShow);
     setSearchItemsToShow(toShow);
   }
 

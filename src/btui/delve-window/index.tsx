@@ -36,10 +36,10 @@ function DelveWindow() {
 
   const [showEnhanceItem, setShowEnhanceItem] = useState(true);
 
-  console.log("windowExtraData", JSON.stringify(windowExtraData));
-  console.log("windowExtraData2", windowExtraData);
+  console.log("[Del Win] windowExtraData", JSON.stringify(windowExtraData));
+  console.log("[Del Win] windowExtraData2", windowExtraData);
   if (!windowExtraData) {
-    console.log("testdata", testdata);
+    console.log("[Del Win] testdata", testdata);
     localStorage.setItem("WindowExtraData", JSON.stringify(testdata));
     // return <div>No window extra data</div>
   }
@@ -54,7 +54,7 @@ function DelveWindow() {
         player: "",
         itemId: item.objectId
       });
-      console.log("enhance response", response);
+      console.log("[Del Win] enhance response", response);
 
       return {
         qualityIncrease: response.preview.qualityIncrease ?? 0,
@@ -68,8 +68,8 @@ function DelveWindow() {
     enabled: !!playerInfo,
     staleTime: 120000
   });
-  console.log("enhance player", playerInfo);
-  console.log("enhancement data", enhanceData);
+  console.log("[Del Win] enhance player", playerInfo);
+  console.log("[Del Win] enhancement data", enhanceData);
 
 
 
@@ -85,7 +85,7 @@ function DelveWindow() {
 
   const onWebsocketMessage = (message: any) => {
     if (message.payload.Type === MessageType.UpdateInventory) {
-      console.log("Getting inventory!");
+      console.log("[Del Win] Getting inventory!");
     } else if (message.payload.Type == MessageType.ClientState) {
       //close the window when client state changes
       getCurrentWebviewWindow().close();

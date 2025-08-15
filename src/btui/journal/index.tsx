@@ -39,7 +39,7 @@ function Journal() {
   const { quests, refetchQuests } = useGetQuests();
 
 
-  console.log("Wehave quests", quests);
+  console.log("[Journal] Wehave quests", quests);
 /*
   const [questCategories, setQuestCategories] = useState<QuestCategory[]>([{
     name: "Test",
@@ -76,7 +76,7 @@ function Journal() {
         }
         category.quests.push({ ...quest });
       }
-      console.log("newCategories", newCategories);
+      console.log("[Journal] newCategories", newCategories);
 
       return newCategories;
     } else {
@@ -88,12 +88,12 @@ function Journal() {
 
 
   const onWebsocketMessage = (message: any) => {
-    console.log(`Workaround received new message`, message);
+    console.log(`[Journal] Workaround received new message`, message);
     if (message.payload.Type === MessageType.RefetchQuests) {
-      console.log("refetching quests");
+      console.log("[Journal] refetching quests");
       refetchQuests().then(_ => {
-        console.log("Quests successfully refetched!!");
-        console.log("refetched quests", quests);
+        console.log("[Journal] Quests successfully refetched!!");
+        console.log("[Journal] refetched quests", quests);
         /*
                 const selectedId = selectedQuest?.id;
                 if (selectedId) {
@@ -102,12 +102,12 @@ function Journal() {
                   if (nqu) {
                     setSelectedQuest(nqu);
                   }
-                  console.log("successfully reshowed selected quest")
+                  console.log("[Journal] successfully reshowed selected quest")
                 }*/
 
       })
     } else if (message.payload.Type == MessageType.UpdateQuestProgress) {
-      console.log("updating quest progress", message);
+      console.log("[Journal] updating quest progress", message);
 
       refetchQuests();
       /*
@@ -115,7 +115,7 @@ function Journal() {
       const newQuests = [...quests];
       const quest = newQuests.find(q => q.id === questId);
       if (!quest) {
-        console.error("Could not find quest with id", {
+        console.error("[Journal] Could not find quest with id", {
           questId,
           newQuests
         });
@@ -123,20 +123,20 @@ function Journal() {
       }
       quest.steps = [...quest.steps];
       quest.currentStepId = currentStepId;
-      console.log("updatedSteps", steps);
+      console.log("[Journal] updatedSteps", steps);
 
       let isComplete = true;
       for (let step of quest.steps) {
         const updatedStep = steps.find((s: any) => s.stepId === step.id);
         if (!updatedStep) {
-          console.error("Could not find updatedStep with id", step);
+          console.error("[Journal] Could not find updatedStep with id", step);
           continue;
         }
         step.current = updatedStep.current;
-        console.log(`Updating step to ${step.current}`, {
+        console.log(`[Journal] Updating step to ${step.current}`, {
           step, updatedStep
         });
-        console.log("its now ", step.current, step.max, step.isComplete);
+        console.log("[Journal] its now ", step.current, step.max, step.isComplete);
         step.max = updatedStep.target || updatedStep.max;
         step.isComplete = step.current >= step.max;
         if (!step.isComplete) {
@@ -154,16 +154,16 @@ function Journal() {
 
         let step = quest.steps.find(s => s.id === stepId);
         if (!step) {
-          console.error("Could not find step with id", step);
+          console.error("[Journal] Could not find step with id", step);
           continue;
         }
         const newCurrent = Number(updatedStep.current);
         step.current = 31;
         step.currenta = newCurrent;
-        console.log(`Updating step to ${newCurrent}`, {
+        console.log(`[Journal] Updating step to ${newCurrent}`, {
           step, updatedStep
         });
-        console.log("its now ", step.current, step.target, step.isComplete);
+        console.log("[Journal] its now ", step.current, step.target, step.isComplete);
         step.target = updatedStep.target || updatedStep.max;
         step.isComplete = updatedStep.current >= updatedStep.target;
         step.beenEdited = "yesir";

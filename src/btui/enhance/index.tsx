@@ -84,7 +84,7 @@ function Enhance() {
   const onWebsocketMessage = (message: any) => {
     console.log(`Workaround received new message`, message);
     if (message.payload.Type === MessageType.UpdateInventory) {
-      console.log("Getting inventory!");
+      console.log("[Enhance] Getting inventory!");
       onClickItem(player, item!);
     } else if (message.payload.Type == MessageType.ClientState) {
       //close the window when client state changes
@@ -152,7 +152,7 @@ function Enhance() {
       player: player,
       itemId: item.objectId
     }).then((response) => {
-      console.log("response", response);
+      console.log("[Enhance] response", response);
       setEnhancePreviews(response.previews);
       setToggledBars(response.previews[0]);
       setItem(item);
@@ -166,7 +166,7 @@ function Enhance() {
       itemId: item.objectId,
       barsId: toggledBars.barsId
     }).then((response) => {
-      console.log("response", response);
+      console.log("[Enhance] response", response);
       getEnhanceGroups();
       setIsComplete(true);
     });

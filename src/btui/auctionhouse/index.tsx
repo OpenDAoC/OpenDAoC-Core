@@ -153,40 +153,40 @@ function AuctionHouse() {
     const modelData = [{"objectType": 0, "model": 603},{"objectType": 2, "model": 14},{"objectType": 3, "model": 310},{"objectType": 4, "model": 643},{"objectType": 5, "model": 471},{"objectType": 6, "model": 6},{"objectType": 7, "model": 26},{"objectType": 8, "model": 19},{"objectType": 9, "model": 569},{"objectType": 10, "model": 226},{"objectType": 11, "model": 310},{"objectType": 12, "model": 320},{"objectType": 13, "model": 315},{"objectType": 14, "model": 328},{"objectType": 15, "model": 564},{"objectType": 16, "model": 334},{"objectType": 17, "model": 316},{"objectType": 18, "model": 471},{"objectType": 19, "model": 446},{"objectType": 20, "model": 14},{"objectType": 21, "model": 455},{"objectType": 22, "model": 576},{"objectType": 23, "model": 469},{"objectType": 24, "model": 857},{"objectType": 25, "model": 964},{"objectType": 26, "model": 932},{"objectType": 27, "model": 3476},{"objectType": 28, "model": 19},{"objectType": 31, "model": 139},{"objectType": 32, "model": 139},{"objectType": 33, "model": 62},{"objectType": 34, "model": 824},{"objectType": 35, "model": 834},{"objectType": 36, "model": 93},{"objectType": 37, "model": 423},{"objectType": 38, "model": 428},{"objectType": 40, "model": 499},{"objectType": 41, "model": 103},{"objectType": 42, "model": 59},{"objectType": 43, "model": 1634},{"objectType": 44, "model": 1636},{"objectType": 45, "model": 228},{"objectType": 46, "model": 2538},{"objectType": 47, "model": 605},{"objectType": 48, "model": 116},{"objectType": 49, "model": 1324},{"objectType": 50, "model": 2912},{"objectType": 51, "model": 1339},{"objectType": 52, "model": 522},{"objectType": 53, "model": 593},{"objectType": 54, "model": 1489},{"objectType": 55, "model": 1496},{"objectType": 56, "model": 522},{"objectType": 57, "model": 555},{"objectType": 58, "model": 61},{"objectType": 59, "model": 520},{"objectType": 60, "model": 520},{"objectType": 61, "model": 520},{"objectType": 62, "model": 520},{"objectType": 63, "model": 520},{"objectType": 64, "model": 520},{"objectType": 66, "model": 555},{"objectType": 67, "model": 61},{"objectType": 68, "model": 1490},{"objectType": 69, "model": 522},{"objectType": 70, "model": 522},{"objectType": 71, "model": 522},{"objectType": 83, "model": 2605}];
 
     let itemTypesA: any = itemtypes;
-    console.log("itemTypesA", itemTypesA);
+    console.log("[Auction] itemTypesA", itemTypesA);
     for (let key of Object.keys(itemtypes)) {
 
       const anyKey: any = key;
     //  let realmItemTypes = itemTypesA[anyKey];
       
       for (let realmItemType of realmItemTypes) {
-        console.log(`realmItemType ${realmItemType.name}`, realmItemType);
+        console.log(`[Auction] realmItemType ${realmItemType.name}`, realmItemType);
         for (let objectTypeDump of realmItemType.objectTypeDumps) {
-          console.log(`objectTypeDump `, objectTypeDump);
+          console.log(`[Auction] objectTypeDump `, objectTypeDump);
           const objectType = objectTypeDump.objectType;
           for (let itemType of objectTypeDump.itemTypes) {
-            console.log(`itemType ${itemType.itemType} ${itemType.name}`)
+            console.log(`[Auction] itemType ${itemType.itemType} ${itemType.name}`)
             let model = modelData.find((m) => m.objectType === objectType && m.itemType === itemType.itemType);
             if (model) {
-              console.log("Updated model");
+              console.log("[Auction] Updated model");
               itemType.model = model.model;
             } else {
-              console.log("cant find");
+              console.log("[Auction] cant find");
             }
           }
           if (objectTypeDump.itemTypes.length === 0) {
-            console.log("no itemTypes", objectTypeDump);
+            console.log("[Auction] no itemTypes", objectTypeDump);
             let model = modelData.find((m) => m.objectType === objectType);
             if (model) {
-              console.log("Updated model");
+              console.log("[Auction] Updated model");
               objectTypeDump.model = model.model;
             }
           }
         }
       }
     }*/
-    console.log("itemTypesA", itemtypes);
-    console.log("itemTypesA", JSON.stringify(itemtypes ));
+    console.log("[Auction] itemTypesA", itemtypes);
+    console.log("[Auction] itemTypesA", JSON.stringify(itemtypes ));
     if (!playerInfo) return;
     let menus: Menu[] = [];
 
@@ -247,7 +247,7 @@ function AuctionHouse() {
         menu.children.push(childMenu);
 
         if (objectType.itemTypes) {
-          console.log("objectType.itemTypes", objectType.itemTypes);
+          console.log("[Auction] objectType.itemTypes", objectType.itemTypes);
           for (let itemType of objectType.itemTypes) {
             let itemTypeMenu = new Menu();
             itemTypeMenu.name = itemType.name;
@@ -271,19 +271,19 @@ function AuctionHouse() {
 
     for (let utility = 5; utility < 80; utility++) {
       let price = (utility * utility * utility * utility) / 3;
-      console.log(`Utility ${utility} being listed for ${GetShortString(price)}`)
+      console.log(`[Auction] Utility ${utility} being listed for ${GetShortString(price)}`)
     }
-    console.log("menus", menus);
+    console.log("[Auction] menus", menus);
     setMenus(menus);
   }, [playerInfo]);
   const search = async () => {
-    console.log("search", {
+    console.log("[Auction] search", {
       searchFilter,
     })
     setShowAdvancedFilters(false);
     setResults([]);
     setIsSearching(true);
-    console.log("selectedMenu", selectedMenu);
+    console.log("[Auction] selectedMenu", selectedMenu);
     searchFilter.stat1Value = stat1Ref.current || 0;
     searchFilter.stat1Type = stat1TypeRef.current || 0;
     searchFilter.stat2Value = stat2Ref.current || 0;
@@ -297,7 +297,7 @@ function AuctionHouse() {
       ...searchFilter
     });
     setIsSearching(false);
-    console.log("results", response);
+    console.log("[Auction] results", response);
     if (!response.items) {
       error(response.error);
     }
@@ -313,13 +313,13 @@ function AuctionHouse() {
   }
 
   const onContextMenu = async (e: any, item: any) => {
-    console.log("type", item);
+    console.log("[Auction] type", item);
     e.preventDefault();
 
     let response = await httpPost(`http://${CONFIG.SERVER_IP}:5000/delveItem`, {
       objectId: item.objectId
     });
-    console.log("resp", response);
+    console.log("[Auction] resp", response);
 
   }
   const buyItem = async () => {

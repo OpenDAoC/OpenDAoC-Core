@@ -18,7 +18,7 @@ const setupMainWindowCloseHandler = async () => {
 
     const mainWindow = getCurrentWebviewWindow();
     await mainWindow.onCloseRequested(async () => {
-        console.log("Main window close requested, closing all child windows");
+        console.log("[WindowHandler] Main window close requested, closing all child windows");
         // Close all open child windows
         for (const window of openWindows) {
             try {
@@ -33,7 +33,7 @@ const setupMainWindowCloseHandler = async () => {
     isMainWindowCloseHandlerSet = true;
 };
 export const openWindow = async (dto: Dto, extraData?: any) => {
-    console.log("openWindows trying to open " + dto.WindowName, openWindows);
+    console.log("[WindowHandler] openWindows trying to open " + dto.WindowName, openWindows);
 
     // Ensure main window close handler is set up
     await setupMainWindowCloseHandler();
@@ -118,13 +118,13 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
         }
     }
     if (typeAlreadyOpen) {
-        console.log("Already open", typeAlreadyOpen.windowName);
+        console.log("[WindowHandler] Already open", typeAlreadyOpen.windowName);
         typeAlreadyOpen.webViewWindow.emit("force_show", { url: url, windowName: dto.WindowName });
         return;
     }
     //typeAlreadyOpen stuff isnt working right now: 17:30 firday
-    console.log("typeAlreadyOpen", typeAlreadyOpen);
-    console.log("dto", dto);
+    console.log("[WindowHandler] typeAlreadyOpen", typeAlreadyOpen);
+    console.log("[WindowHandler] dto", dto);
 
     try {
         let pos = {
@@ -138,13 +138,13 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
             });
             pos = JSON.parse(data);
         } catch (err) {}
-        console.log(`Read file :)`, pos);
+        console.log(`[WindowHandler] Read file :)`, pos);
         const windowScale = pos.windowScale;
         const lastWindowScale = 1;
         let textScale = window.devicePixelRatio / lastWindowScale;
         const scaleFactor = await (await getCurrentWebviewWindow()).scaleFactor();
         textScale = textScale / scaleFactor;
-        console.log("textScale", textScale);
+        console.log("[WindowHandler] textScale", textScale);
         var offsetWidth = 0 + width * textScale;
         var offsetHeight = 0 + height * textScale;
         offsetWidth *= windowScale;
@@ -159,7 +159,7 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
             pos.y = 100;
         }
 
-        //console.log(`Create window ${url} with width ${offsetWidth} and height ${offsetHeight}`);
+        //console.log(`[WindowHandler] Create window ${url} with width ${offsetWidth} and height ${offsetHeight}`);
         const d = new WebviewWindow(url, {
             url: `${url}?windowScale=${windowScale}`,
             title: `BTUI - ${dto.WindowName}`,
@@ -181,7 +181,7 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
             windowName: dto.WindowName,
         });
         d.onCloseRequested(() => {
-            console.log("close requested", dto.WindowName);
+            console.log("[WindowHandler] close requested", dto.WindowName);
             //  openWindows.splice(openWindows.indexOf(d), 1);
             openWindows = openWindows.filter((a) => a.windowName !== dto.WindowName);
         });
@@ -190,7 +190,7 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
             name: "joshhhh",
         });
 
-        console.log(" window.devicePixelRatio ", window.devicePixelRatio);
+        console.log("[WindowHandler]  window.devicePixelRatio ", window.devicePixelRatio);
         //  dd.setZoom(0.2);
         // dd.setSize(new LogicalSize(500, 500));
     } catch (e) {}

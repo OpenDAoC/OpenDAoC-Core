@@ -73,7 +73,7 @@ function Login() {
       }
 
       const executableDirPath: string = await invoke("get_exe_path");
-      console.log("executable", executableDirPath);
+      console.log("[Login] executable", executableDirPath);
       executableDirectory.current = executableDirPath.replace("\BlackthornLauncher.exe", "")
 
       /*
@@ -87,7 +87,7 @@ function Login() {
 
       const doesExist = await exists("config.json", { baseDir: BaseDirectory.Resource });
       if (!doesExist) {
-        console.log("No ocnfig file");
+        console.log("[Login] No ocnfig file");
         await saveConfig({
           gamePath: "",
           keyBindings: {
@@ -99,7 +99,7 @@ function Login() {
       }
       setExecutablePath(executableDirPath);
       const contents = await readTextFile("config.json", { baseDir: fs.BaseDirectory.Resource });
-      console.log("reading config", contents);
+      console.log("[Login] reading config", contents);
       const conf = JSON.parse(contents)
       setConfig(conf);
 
@@ -145,7 +145,7 @@ function Login() {
       let onUserClick = true;
 
       if (update === null) {
-        console.log("No upda  te available");
+        console.log("[Login] No upda  te available");
         return;
       } else if (update?.available) {
         const yes = await ask(`Update to ${update.version} is available!\n\nRelease notes: ${update.body}`, {
@@ -188,10 +188,10 @@ function Login() {
 
       var offsetWidth = 0 + (width * textScale);
       var offsetHeight = 0 + container.clientHeight * textScale;
-      console.log("rect", {
+      console.log("[Login] rect", {
         offsetWidth, offsetHeight
       })
-      /*console.log("autosize: eChanging window size to " + offsetWidth + " (" + width + ")", {
+      /*console.log("[Login] autosize: eChanging window size to " + offsetWidth + " (" + width + ")", {
         clientWidth: container.clientWidth,
         realOffsetWidth: container.offsetWidth,
         offsetWidth,
@@ -233,38 +233,38 @@ function Login() {
 
   const calledUpdater = useRef<boolean>(false);
   const handleDownloadProgressUpdate = async (wspayload: any) => {
-    console.log("Download progress", wspayload);
+    console.log("[Login] Download progress", wspayload);
     const percent = Number(wspayload.payload);
     setUpdateProgress({
       patching: true,
       percent: percent
     });
     if (percent >= 1000) {
-      console.log("Running patcher", `${executableDirectory.current}\BlackthornLauncherUpdater.exe`);
+      console.log("[Login] Running patcher", `${executableDirectory.current}\BlackthornLauncherUpdater.exe`);
       if (calledUpdater.current) return;
       calledUpdater.current = true;
       await invoke("run_command_async", { command: `BlackthornLauncherUpdater.exe`, args: [] });
-      console.log("ran updater"); // D:\Projects\tauri\bt-launcher\src-tauri\target\debug\BlackthornLauncherUpdater.exe
+      console.log("[Login] ran updater"); // D:\Projects\tauri\bt-launcher\src-tauri\target\debug\BlackthornLauncherUpdater.exe
 
       getCurrentWebviewWindow().close();
     }
   };
   useListen('update-progress', handleDownloadProgressUpdate);
   useListen("keyboardinput", (wspayload: any) => {
-    console.log("keyboardinput", wspayload);
+    console.log("[Login] keyboardinput", wspayload);
   });
 
   useListen('tauri://update-status', (wspayload: any) => {
-    console.log("update-status", wspayload);
-    console.log(" ");
-    console.log(" ");
-    console.log(" ");
-    console.log(" ");
+    console.log("[Login] update-status", wspayload);
+    console.log("[Login]  ");
+    console.log("[Login]  ");
+    console.log("[Login]  ");
+    console.log("[Login]  ");
   });
 
   // Listen for client state updates from websocket
   useListen('clientstateupdate', (wspayload: any) => {
-    console.log("Client state update:", wspayload);
+    console.log("[Login] Client state update:", wspayload);
     if (wspayload.payload === 5 || wspayload.payload === 6) {
       setState("");
     }
@@ -406,7 +406,7 @@ function Login() {
         }),
       });
 
-      console.log("response", response);
+      console.log("[Login] response", response);
       let data = await response.json();
       /*
             let response = await fetch(`http://${CONFIG.SERVER_IP}:5000/login`, {
@@ -415,7 +415,7 @@ function Login() {
               headers: { "Content-type": "application/json; charset=UTF-8" },
             });*/
       // const data = await response.json();
-      console.log("data", data);
+      console.log("[Login] data", data);
       if (data.error) {
         setError(data.error);
       } else {
@@ -431,7 +431,7 @@ function Login() {
             await websocketService.connect(token);
             lastMsg = "connected to websocket";
           } catch (error) {
-            console.error("Failed to connect to websocket:", error);
+            console.error("[Login] Failed to connect to websocket:", error);
             setError("Failed to connect to game server");
             return;
           }
@@ -442,14 +442,14 @@ function Login() {
           lastMsg = "opening daoc";
           let path = config.gamePath + "\\game1127.dll";
           let serverIp = CONFIG.SERVER_IP;
-          console.log("running");
+          console.log("[Login] running");
           //if (details.username === "gesh") return;
           try {
             //const cmd = new Command('opendaoc', [path, serverIp, details.username, details.password]);
-            /*console.log("executing command");
+            /*console.log("[Login] executing command");
             setDebug(`Executing command`);
             const cmd = Command.create("opendaoc", [path, serverIp, details.username, details.password]);
-            console.log("Executing command", cmd);
+            console.log("[Login] Executing command", cmd);
             await cmd.execute();
             setDebug(`Executed command`);*/
 
@@ -466,17 +466,17 @@ function Login() {
                 args.push(data.createdCharacter);
                 args.push(data.createdCharacterRealm.toString());
               }
-              console.log("args", args);
+              console.log("[Login] args", args);
               getCurrentWebviewWindow().hide();
               const ddd = await invoke("run_command", { command: `connect.exe`, args });
               
-              console.log("ddd", ddd);
+              console.log("[Login] ddd", ddd);
             }
           }
           catch (e) {
             setDebug(`Can't run command ${e}`);
 
-            console.error("Can't run command", e);
+            console.error("[Login] Can't run command", e);
           }
           /*
           setTimeout(() => {
@@ -514,10 +514,10 @@ function Login() {
   })
 
   useEffect(() => {
-    console.log("Switched to", state);
+    console.log("[Login] Switched to", state);
     switch (state) {
       case "patching":
-        console.log("Trypatch");
+        console.log("[Login] Trypatch");
         //tryPatch();
         break;
     }
@@ -526,7 +526,7 @@ function Login() {
   /*
   const tryPatch = async () => {
     if (!config.gamePath) {
-      console.log("No path change to settings");
+      console.log("[Login] No path change to settings");
       setState("settings");
       return;
     }
@@ -569,7 +569,7 @@ function Login() {
   }
   const saveConfig = (conf: any) => {
     let txt = JSON.stringify(conf);
-    console.log("Config saved", conf);
+    console.log("[Login] Config saved", conf);
     fs.writeTextFile(
       "config.json",
       txt,
@@ -583,7 +583,7 @@ function Login() {
   useEffect(() => {
 
     const registerf = async () => {
-      console.log("Registering shortcuts");
+      console.log("[Login] Registering shortcuts");
       /*
       await register('CommandOrControl+Shift+C', () => {
         console.log('Shortcut triggered');
@@ -600,7 +600,7 @@ function Login() {
 
         const requiredHeight = size.width * requiredAr;
         const currentSize = await getCurrentWebviewWindow().outerSize();
-        console.log("currentSize", currentSize);
+        console.log("[Login] currentSize", currentSize);
         if (currentSize.height !== requiredHeight) {
           //getCurrentWebviewWindow().setSize(new LogicalSize(size.width, requiredHeight));
         }

@@ -42,7 +42,7 @@ function Salvage({  inventoryItems, playerInfo }: Props) {
   }, [craftDataStatic]);
   useEffect(() => {
     const nn = [...selectedItems.map(a => a.objectId)]
-    console.log("Updatnig selecteditemids", nn);
+    console.log("[Salvage] Updatnig selecteditemids", nn);
     setSelectedItemIds(nn);
 
 
@@ -153,7 +153,7 @@ function Salvage({  inventoryItems, playerInfo }: Props) {
 
   const salvageableItems =inventoryItems?.filter(a => a.salvage);
 
-  console.log("salvageableItems", salvageableItems);
+  console.log("[Salvage] salvageableItems", salvageableItems);
   if (!salvageableItems) return (<div></div>);
   return (
     <div className="w-full">

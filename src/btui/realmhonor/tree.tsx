@@ -22,7 +22,7 @@ function RealmHonorTree({ category , goBack}: Props) {
   const chosenCategory = allCategories?.find(a => a.key === parseInt(category!));
 
   const groups = chosenCategory ? groupByKey(chosenCategory!.skills, "tier") : []
-  console.log("groups", groups);
+  console.log("[Realm Tree] groups", groups);
   return (
     <div className=" w-full mt-2 ysabeau">
       <button className='absolute left-[20px] top-[55px]' onClick={() => goBack()}>

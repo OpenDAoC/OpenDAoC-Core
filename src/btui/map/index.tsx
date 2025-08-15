@@ -67,7 +67,7 @@ const ParticipationCountdown: React.FC<ParticipationCountdownProps> = ({
       newTimeLeft = 300;
     }
 
-    console.log(`newTimeLeft: ${newTimeLeft} baseTime: ${baseTime} elapsedSeconds: ${elapsedSeconds} currentTime: ${currentTime} startTime: ${startTime}`);
+    console.log(`[Map] newTimeLeft: ${newTimeLeft} baseTime: ${baseTime} elapsedSeconds: ${elapsedSeconds} currentTime: ${currentTime} startTime: ${startTime}`);
     setTimeLeft(newTimeLeft);
   }, 1000);
 
@@ -172,7 +172,7 @@ function Map() {
   //const setStateMarkers = useClientStore((state) => state.setStateMarkers);
 
 
-  console.log("Wehave quests", quests);
+  console.log("[Map] Wehave quests", quests);
   /*
     const [questCategories, setQuestCategories] = useState<QuestCategory[]>([{
       name: "Test",
@@ -235,7 +235,7 @@ function Map() {
         }
         category.quests.push({ ...quest });
       }
-      console.log("newCategories", newCategories);
+      console.log("[Map] newCategories", newCategories);
 
       return newCategories;
     } else {
@@ -337,12 +337,12 @@ function Map() {
   const drawHeatmap = () => {
     const canvas = heatmapCanvas.current;
     if (!canvas) {
-      console.error("No heatmap canvas found");
+      console.error("[Map] No heatmap canvas found");
       return;
     }
     const ctx = canvas.getContext('2d');
     if (!ctx) {
-      console.error("No heatmap ctx found");
+      console.error("[Map] No heatmap ctx found");
       return;
     }
 
@@ -351,10 +351,10 @@ function Map() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
     let markers = quests?.flatMap(a => a.markers) || [];
-    console.log("heatmap markers for " + currentMap?.name, markers);
+    console.log("[Map] heatmap markers for " + currentMap?.name, markers);
     markers = markers.filter(a => a.zoneId === currentMap?.id && a.type === MapMarkerType.QuestStepGoal && a.id === `quest_step_goal_${selectedQuest?.currentStepId}`);
 
-    console.log("heatmap markers for 22" + currentMap?.name, markers);
+    console.log("[Map] heatmap markers for 22" + currentMap?.name, markers);
     const points = markers.map((marker) => {
       return {
         x: (heatmapWidth * (marker.x / 65536)),
@@ -373,7 +373,7 @@ function Map() {
     offCanvas.height = heatmapHeight;
     const offCtx = offCanvas.getContext('2d');
     if (!offCtx) {
-      console.error("No offscreen ctx found");
+      console.error("[Map] No offscreen ctx found");
       return;
 
     }
@@ -598,7 +598,7 @@ function Map() {
     addZone(3, 201, 239, "Silvermine Mts.", 2);
     addZone(3, 206, 239, "Valley of Bri Leith", 10);
 
-    console.log("Got maps again");
+    console.log("[Map] Got maps again");
     return zones;
   }, [playerInfo]); // only compute once on mount
   useEffect(() => {
@@ -639,7 +639,7 @@ function Map() {
   const mapMarkersToDraw = useMemo(() => {
     if (!quests) return [];
 
-    console.log("currentMap changed to " + currentMap?.name + " - " + selectedQuestId);
+    console.log("[Map] currentMap changed to " + currentMap?.name + " - " + selectedQuestId);
 
     let markers: MapMarker[] = [];
 
@@ -680,8 +680,8 @@ function Map() {
     // Add static markers (towns, etc.)
     markers.push(...staticBTUIMarkers);
 
-    console.log("mapMarkersToDraw - stateMarkers", stateMarkers);
-    console.log("mapMarkersToDraw", markers);
+    console.log("[Map] mapMarkersToDraw - stateMarkers", stateMarkers);
+    console.log("[Map] mapMarkersToDraw", markers);
     return markers;
 
   }, [quests, currentMap, selectedQuestId, stateMarkers, showRealmOverview]);
@@ -695,7 +695,7 @@ function Map() {
 
   const getCurrentMapFileName = () => {
     if (!currentMap) {
-      console.error("No current map found");
+      console.error("[Map] No current map found");
       return "";
     }
     if (!currentMap.hasMapFile) {
@@ -713,7 +713,7 @@ function Map() {
 
   }
   const onSelectMap = (map: MapZone) => {
-    console.log("Selected map", map);
+    console.log("[Map] Selected map", map);
     setOverrideMapZone(map);
     setShowRealmOverview(false);
   }
@@ -768,26 +768,26 @@ function Map() {
   }, isMapMounted ? 5000 : null);
   const handlebtwebsocketmessage = async (wspayload: any) => {
     const message = JSON.parse(JSON.parse(wspayload.payload));
-    console.log(`Workaround received new message`, message);
+    console.log(`[Map] Workaround received new message`, message);
 
     if (message.Type === MessageType.RefetchQuests) {
-      console.log("refetching quests");
+      console.log("[Map] refetching quests");
       refetchQuests().then(_ => {
-        console.log("Quests successfully refetched!!");
-        console.log("refetched quests", quests);
+        console.log("[Map] Quests successfully refetched!!");
+        console.log("[Map] refetched quests", quests);
       })
     } else if (message.Type == MessageType.UpdateQuestProgress) {
-      console.log("updating quest progress", message);
+      console.log("[Map] updating quest progress", message);
       refetchQuests();
     } else if (message.Type == MessageType.UpdateMapObjects) {
-      console.log("updating map objects", message);
-      console.log("message.Data;", message.Data);
+      console.log("[Map] updating map objects", message);
+      console.log("[Map] message.Data;", message.Data);
 
       const markers = message.Data;
 
       // Use functional update to ensure we always have the latest state
       setStateMarkers(prevMarkers => {
-        console.log("update markers currently we have " + prevMarkers.length + " stateMarkers", markers);
+        console.log("[Map] update markers currently we have " + prevMarkers.length + " stateMarkers", markers);
 
         const newStateMarkers = [...prevMarkers];
         for (const marker of markers) {
@@ -801,23 +801,23 @@ function Map() {
             existingMarker.type = marker.type;
             existingMarker.name = marker.name;
           }
-          console.log("updated marker to " + marker.x + "," + marker.y);
+          console.log("[Map] updated marker to " + marker.x + "," + marker.y);
         }
-        console.log("newStateMarkers", newStateMarkers);
+        console.log("[Map] newStateMarkers", newStateMarkers);
         return newStateMarkers;
       });
 
     } else if (message.Type == MessageType.PlayerInfo) {
-      console.log("PlayerInfo", message.Data);
+      console.log("[Map] PlayerInfo", message.Data);
       setPlayerInfo(message.Data);
 
     } else if (message.Type == MessageType.AllMapObjects) {
-      console.log("AllMapObjects", message.Data);
+      console.log("[Map] AllMapObjects", message.Data);
       const markers = message.Data;
 
       // Use functional update to ensure we always have the latest state
       setStateMarkers(prevMarkers => {
-        console.log("AllMapObjects - update markers", markers);
+        console.log("[Map] AllMapObjects - update markers", markers);
 
         const newStateMarkers = [...prevMarkers];
         for (const marker of markers) {
@@ -831,13 +831,13 @@ function Map() {
             existingMarker.type = marker.type;
             existingMarker.name = marker.name;
           }
-          console.log("AllMapObjects - updated marker");
+          console.log("[Map] AllMapObjects - updated marker");
         }
-        console.log("AllMapObjects - newStateMarkers", newStateMarkers);
+        console.log("[Map] AllMapObjects - newStateMarkers", newStateMarkers);
         return newStateMarkers;
       });
     } else if (message.Type == MessageType.EntityInfluences) {
-      console.log("EntityInfluences", message.Data);
+      console.log("[Map] EntityInfluences", message.Data);
       setEntityInfluences(message.Data);
     }
   };

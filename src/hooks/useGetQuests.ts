@@ -34,7 +34,7 @@ export function useGetQuests() {
 
   const refetchQuests = async (): Promise<Quest[]> => {
     const data = await getQuests();
-    console.log("quests refetch", data);
+    console.log("[Hooks: getQuests] quests refetch", data);
     if (data.error) {
       setError(data.error); 
       console.error(data.error);
@@ -67,7 +67,7 @@ export function useGetQuests() {
           quest.nameColor = "daoc-gray";
         }
       } else {
-        console.log("No player info")
+        console.log("[Hooks: getQuests] No player info")
       }
 
     }
@@ -83,7 +83,7 @@ export function useGetQuests() {
 
   /*
   const forceSetQuests = (qqs: Quest[]) => {
-    console.log("forceSetQuests called");
+    console.log("[Hooks: getQuests] forceSetQuests called");
     cached = qqs;
     setQuests(qqs);
   }*/
