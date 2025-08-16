@@ -11,7 +11,7 @@ namespace DOL.GS.Commands
         "&battlechat",
         new string[] { "&bc", "&bchat" },
         ePrivLevel.Player,
-        "Battle group command",
+        "Sends a message to the battlegroup chat",
         "/bc <text>")]
     public class BattleGroupCommandHandler : AbstractCommandHandler, ICommandHandler
     {
