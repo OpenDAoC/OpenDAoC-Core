@@ -7546,7 +7546,7 @@ namespace DOL.GS
                                     {
                                         int requiredLevel = useItem.Template.LevelRequirement > 0 ? useItem.Template.LevelRequirement : Math.Min(MaxLevel, useItem.Level);
 
-                                        if (requiredLevel <= Level)
+                                        if (requiredLevel <= LevelToUse)
                                         {
                                             if (spell.CastTime > 0 && attackComponent.AttackState)
                                                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.CantUseInCombat"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -15282,3 +15282,4 @@ namespace DOL.GS
         DownLevel = 2
     }
 }
+
