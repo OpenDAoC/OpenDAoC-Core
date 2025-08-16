@@ -31,16 +31,11 @@ namespace DOL.GS.Spells
 
 		// Minimum lower variance bound. Not supposed to be changed.
 		private const double MIN_LOWER_VARIANCE_BOUND = 0.208;
-    
+
 		// Maximum number of Concentration spells that a single caster is allowed to cast.
 		private const int MAX_CONC_SPELLS = 20;
-    
+
 		private const int PULSING_SPELL_END_OF_CAST_MESSAGE_INTERVAL = 2000;
-    
-		// Array of pulse spell groups allowed to exist with others.
-		// Used to allow players to have more than one pulse spell refreshing itself automatically.
-		// [BT] Allow pulsing charm spells to run with other pulsing charms (1151 = minstrel, 4211 = mentalist).
-		private static readonly int[] PulseSpellGroupsIgnoringOtherPulseSpells = [1151, 4211];
 
 		public GameLiving Target { get; set; }
 		public eCastState CastState { get; private set; }

@@ -101,6 +101,17 @@ namespace Blackthorn.GS
 
             return npc is GameTrainer trainer && trainer.TrainedClass == (eCharacterClass)player.CharacterClass.ID;
         }
+
+        public override void AbortQuest()
+        {
+            base.AbortQuest();
+            var item = m_questPlayer.Inventory.GetFirstItemByID("quest_ancient_book", eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+            if (item != null)
+            {
+                m_questPlayer.Inventory.RemoveItem(item);
+                m_questPlayer.Out.SendMessage($"The Lemnian Manuscript has been removed from your inventory.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+            }
+        }
     }
     public class Step_TalkClassTrainer : BlackthornQuestStep
     {

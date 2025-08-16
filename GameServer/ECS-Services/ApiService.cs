@@ -1,14 +1,12 @@
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Collections.Generic;
-using System.Linq;
 using ECS.Debug;
 using Microsoft.AspNetCore.Http;
-using OpenTelemetry;
 
 namespace DOL.GS.API
 {
@@ -73,10 +71,13 @@ namespace DOL.GS.API
                 
                 batchRequests.Add(request);
             }
-            
+
             if (batchRequests.Count == 0)
+            {
+                Diagnostics.StopPerfCounter(SERVICE_NAME);
                 return; // Nothing to process
-                 
+            }
+
             using (var batchTimeoutCts = new CancellationTokenSource(MAX_REQUEST_TIME_MS))
             using (var batchCts = CancellationTokenSource.CreateLinkedTokenSource(_globalCts.Token, batchTimeoutCts.Token))
             {
