@@ -1396,20 +1396,14 @@ namespace DOL.GS.Spells
 				}
 			}
 
-			// Cancel existing pulse effects, using 'SpellGroupsCancellingOtherPulseSpells'.
+			// Always create the pulse effect and let the effect list component keep the latest one alive, since there may be already pending ones.
+			// We exclude flute mez, since `EffectListService` won't handle it correctly.
 			if (m_spell.IsPulsing)
 			{
-				if (!PulseSpellGroupsIgnoringOtherPulseSpells.Contains(m_spell.Group))
-				{
-					IEnumerable<ECSPulseEffect> effects = m_caster.effectListComponent.GetPulseEffects().Where(x => !PulseSpellGroupsIgnoringOtherPulseSpells.Contains(x.SpellHandler.Spell.Group));
-
-					foreach (ECSPulseEffect effect in effects)
-						effect.Stop();
-				}
-
-				// Prevent `EffectListService` from pulsing flute mez, since it won't handle it correctly.
 				if (m_spell.SpellType is not eSpellType.Mesmerize)
 					PulseEffect = CreateECSPulseEffect(Caster, CasterEffectiveness);
+				else
+					Caster.effectListComponent.CancelIncompatiblePulseEffects(this);
 			}
 
 			if (playerWeapon != null)
