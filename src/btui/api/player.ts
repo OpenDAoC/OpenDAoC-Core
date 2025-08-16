@@ -1,6 +1,6 @@
 import { CONFIG } from "../../config";
 import { RealmHonorSkill } from "../../hooks/useGetRealmHonorSkills";
-import { httpGet, httpPost } from "../../http/http"; 
+import { httpGet, httpPost } from "../../http/http";
 import { eCraftingSkill } from "../../util";
 
 export interface EntityInfluence {
@@ -11,7 +11,7 @@ export interface EntityInfluence {
 }
 
 export class PlayerInfo {
-    level!: number
+    level!: number;
     realm!: number;
     craftSkill!: string;
     craftSkills!: any;
@@ -29,56 +29,54 @@ export class PlayerInfo {
     }[];
 }
 export const getPlayerInfo = async (): Promise<PlayerInfo> => {
+    console.log(`[API Plyr]: Fetching Player info`);
     let data = await httpGet(`http://${CONFIG.SERVER_IP}:5000/player-info`);
+    console.log(`[API Plyr]: ${JSON.stringify(data)}`);
     return data;
-}
+};
 export const changeCraftSkill = async (skill: eCraftingSkill) => {
-
     return await httpPost(`http://${CONFIG.SERVER_IP}:5000/choose-craft-skill`, {
-        craftSkill: skill
+        craftSkill: skill,
     });
-}
-export const requestDynamicMapUpdate = async ( ) => {
-
-    return await httpPost(`http://${CONFIG.SERVER_IP}:5000/map/request-dynamic`, {
-        
-    });
-}
+};
+export const requestDynamicMapUpdate = async () => {
+    return await httpPost(`http://${CONFIG.SERVER_IP}:5000/map/request-dynamic`, {});
+};
 export const getQuests = async () => {
     let data = await httpGet(`http://${CONFIG.SERVER_IP}:5000/quests/get`);
     return data;
-}
+};
 export const completeQuest = async (questId: number, selectedOptionalRewards?: string[]) => {
     let data = await httpPost(`http://${CONFIG.SERVER_IP}:5000/quests/finish`, {
         questId,
         selectedOptionalRewards,
-        newSystem: true
+        newSystem: true,
     });
     console.log("[API Plyr] completeQuest response", data);
     return data;
-}
+};
 export const abandonQuest = async (questId: number) => {
     let data = await httpPost(`http://${CONFIG.SERVER_IP}:5000/abandon`, {
-        questId
+        questId,
     });
     return data;
-}
+};
 export const getAllRealmHonorSkills = async () => {
     let data = await httpGet(`http://${CONFIG.SERVER_IP}:5000/realmhonor/all-skills`);
     return data;
-}
+};
 export const getPlayerRealmHonorSkills = async () => {
     let data = await httpGet(`http://${CONFIG.SERVER_IP}:5000/realmhonor/player-skills`);
     return data;
-}
+};
 export const buyRealmHonorSkill = async (skill: RealmHonorSkill) => {
     let data = await httpPost(`http://${CONFIG.SERVER_IP}:5000/realmhonor/purchase-skill`, {
-        type: skill.type
+        type: skill.type,
     });
     return data;
-}
+};
 
 export const getEntityInfluences = async () => {
     let data = await httpGet(`http://${CONFIG.SERVER_IP}:5000/player/influence`);
     return data;
-}
+};

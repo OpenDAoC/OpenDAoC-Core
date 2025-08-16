@@ -1,4 +1,9 @@
-import { getCurrentWebviewWindow, WebviewWindow } from "@tauri-apps/api/webviewWindow";
+import {
+    getAllWebviewWindows,
+    getCurrentWebviewWindow,
+    WebviewWindow,
+} from "@tauri-apps/api/webviewWindow";
+
 import * as fs from "@tauri-apps/plugin-fs";
 import { WindowType } from "../../util";
 import { BaseDirectory } from "@tauri-apps/plugin-fs";
@@ -35,8 +40,25 @@ const setupMainWindowCloseHandler = async () => {
 export const openWindow = async (dto: Dto, extraData?: any) => {
     console.log("[WindowHandler] openWindows trying to open " + dto.WindowName, openWindows);
 
+    let windows = await getAllWebviewWindows();
+    console.log(`we have ${windows.length} windows available`);
+    for (let i = 0; i < windows.length; i++) {
+        let win = windows[i];
+        if (dto.WindowName.toLowerCase() == win.label) {
+            await win.show();
+            await win.setAlwaysOnTop(true);
+            await win.setFocus();
+            await win.setIgnoreCursorEvents(false);
+            return;
+        } else {
+            await win.hide();
+            await win.setAlwaysOnTop(false);
+            await win.setIgnoreCursorEvents(true);
+        }
+    }
+
     // Ensure main window close handler is set up
-    await setupMainWindowCloseHandler();
+    // await setupMainWindowCloseHandler();
     let url = "/btui/auctionhouse";
     let width = 470;
     let height = 785;
@@ -102,29 +124,45 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
                 width = 1000;
                 height = 657;
                 break;
+            case "Launcher":
+                url = "/";
+                type = WindowType.Intro;
+                width = 1000;
+                height = 657;
+                break;
+            case "None":
+                for (let i = 0; i < windows.length; i++) {
+                    let win = windows[i];
+                    i;
+                    await win.hide();
+                    await win.setAlwaysOnTop(false);
+                    await win.setIgnoreCursorEvents(true);
+                    return;
+                }
+                break;
         }
     }
 
-    let typeAlreadyOpen: BTWindow | undefined = undefined;
+    // let typeAlreadyOpen: BTWindow | undefined = undefined;
 
-    for (let window of openWindows) {
-        console.log(
-            `window.. ${window.windowName} v ${dto.WindowName}`,
-            window.windowName === dto.WindowName,
-        );
-        if (window.windowName === dto.WindowName) {
-            typeAlreadyOpen = window;
-            break;
-        }
-    }
-    if (typeAlreadyOpen) {
-        console.log("[WindowHandler] Already open", typeAlreadyOpen.windowName);
-        typeAlreadyOpen.webViewWindow.emit("force_show", { url: url, windowName: dto.WindowName });
-        return;
-    }
-    //typeAlreadyOpen stuff isnt working right now: 17:30 firday
-    console.log("[WindowHandler] typeAlreadyOpen", typeAlreadyOpen);
-    console.log("[WindowHandler] dto", dto);
+    // for (let window of openWindows) {
+    //     console.log(
+    //         `window.. ${window.windowName} v ${dto.WindowName}`,
+    //         window.windowName === dto.WindowName,
+    //     );
+    //     if (window.windowName === dto.WindowName) {
+    //         typeAlreadyOpen = window;
+    //         break;
+    //     }
+    // }
+    // if (typeAlreadyOpen) {
+    //     console.log("[WindowHandler] Already open", typeAlreadyOpen.windowName);
+    //     typeAlreadyOpen.webViewWindow.emit("force_show", { url: url, windowName: dto.WindowName });
+    //     return;
+    // }
+    // //typeAlreadyOpen stuff isnt working right now: 17:30 firday
+    // console.log("[WindowHandler] typeAlreadyOpen", typeAlreadyOpen);
+    // console.log("[WindowHandler] dto", dto);
 
     try {
         let pos = {
@@ -159,8 +197,10 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
             pos.y = 100;
         }
 
-        //console.log(`[WindowHandler] Create window ${url} with width ${offsetWidth} and height ${offsetHeight}`);
-        const d = new WebviewWindow(url, {
+        console.log(
+            `[WindowHandler] Create window ${url} with width ${offsetWidth} and height ${offsetHeight}`,
+        );
+        const d = new WebviewWindow(dto.WindowName.toLowerCase(), {
             url: `${url}?windowScale=${windowScale}`,
             title: `BTUI - ${dto.WindowName}`,
             alwaysOnTop: true,
@@ -176,23 +216,27 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
             x: pos.x,
             y: pos.y,
         });
-        openWindows.push({
-            webViewWindow: d,
-            windowName: dto.WindowName,
-        });
-        d.onCloseRequested(() => {
-            console.log("[WindowHandler] close requested", dto.WindowName);
-            //  openWindows.splice(openWindows.indexOf(d), 1);
-            openWindows = openWindows.filter((a) => a.windowName !== dto.WindowName);
-        });
-        localStorage.setItem("Dooodi", "josh");
-        d.emit("statetest", {
-            name: "joshhhh",
-        });
+        await d.show();
+        await d.setAlwaysOnTop(true);
+        await d.setFocus();
+        await d.setIgnoreCursorEvents(true);
+        //     openWindows.push({
+        //         webViewWindow: d,
+        //         windowName: dto.WindowName,
+        //     });
+        //     d.onCloseRequested(() => {
+        //         console.log("[WindowHandler] close requested", dto.WindowName);
+        //         //  openWindows.splice(openWindows.indexOf(d), 1);
+        //         openWindows = openWindows.filter((a) => a.windowName !== dto.WindowName);
+        //     });
+        //     localStorage.setItem("Dooodi", "josh");
+        //     d.emit("statetest", {
+        //         name: "joshhhh",
+        //     });
 
-        console.log("[WindowHandler]  window.devicePixelRatio ", window.devicePixelRatio);
-        //  dd.setZoom(0.2);
-        // dd.setSize(new LogicalSize(500, 500));
+        //     console.log("[WindowHandler]  window.devicePixelRatio ", window.devicePixelRatio);
+        //     //  dd.setZoom(0.2);
+        //     // dd.setSize(new LogicalSize(500, 500));
     } catch (e) {}
 };
 class Dto {

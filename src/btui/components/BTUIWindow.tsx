@@ -1,16 +1,16 @@
-import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
+import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { useEffect, useRef, useState } from "react";
 import { useClientStore } from "../../store/clientStore";
 import { useListen } from "../../hooks/useListen";
 import { isInExecutable } from "../../http/http";
-import { listen } from '@tauri-apps/api/event';
-import { MessageType } from '../../websockets/MessageType';
+import { listen } from "@tauri-apps/api/event";
+import { MessageType } from "../../websockets/MessageType";
 
 import * as fs from "@tauri-apps/plugin-fs";
-import { BaseDirectory } from '@tauri-apps/api/path';
-import { setWindowHasFocus, WindowType } from '../../util';
-import DAoCButton from './DAoCButton';
-import { LogicalSize } from '@tauri-apps/api/dpi';
+import { BaseDirectory } from "@tauri-apps/api/path";
+import { setWindowHasFocus, WindowType } from "../../util";
+import DAoCButton from "./DAoCButton";
+import { LogicalSize } from "@tauri-apps/api/dpi";
 
 let ws = 1;
 
@@ -22,26 +22,31 @@ interface Props {
     onWebsocketMessage?: (message: any) => void;
     width?: number;
     height?: number;
-
 }
 
-export default function BTUIWindow({ width, height, style, containerClassName, type, children, onWebsocketMessage }: Props) {
-
-
+export default function BTUIWindow({
+    width,
+    height,
+    style,
+    containerClassName,
+    type,
+    children,
+    onWebsocketMessage,
+}: Props) {
     // const isWindowActive = useClientStore((state) => state.isWindowActive);
     const [isWindowActive, setIsWindowActive] = useState<boolean>(true);
     const [isClosed, setIsClosed] = useState<boolean>(false);
     const [isIngame, setIsIngame] = useState<boolean>(true);
     const messages = useClientStore((state) => state.messages);
     const setMessages = useClientStore((state) => state.setMessages);
-   // const [number, setNumber] = useState<number>(0);
+    // const [number, setNumber] = useState<number>(0);
     useEffect(() => {
-        console.log("Location changed", window.location);
+        console.log("[BTUIWindow] Location changed", window.location);
         const queryString = window.location.search;
         const urlParams = new URLSearchParams(queryString);
-        console.log("urlParams", urlParams);
-        const wss = Number(urlParams.get('windowScale')) || 1;
-        console.log("windowScale", wss);
+        console.log("[BTUIWindow] urlParams", urlParams);
+        const wss = Number(urlParams.get("windowScale")) || 1;
+        console.log("[BTUIWindow] windowScale", wss);
         setWindowScale(wss);
         ws = wss;
     }, [window.location]);
@@ -55,7 +60,7 @@ export default function BTUIWindow({ width, height, style, containerClassName, t
             try {
                 fs.readTextFile(`data/window_${WindowType[type]}`, { baseDir: BaseDirectory.Resource }).then((data) => {
                     const pos = JSON.parse(data);
-                    console.log(`Read file :)`, pos);
+                    console.log(`[BTUIWindow] Read file :)`, pos);
                     getCurrentWebviewWindow().setPosition(new LogicalPosition(pos.x, pos.y));
                 }).catch((e) => {
                     console.error(e);
@@ -73,27 +78,24 @@ export default function BTUIWindow({ width, height, style, containerClassName, t
                     pos.y = pos.y / scaleFactor;
                     const windowSettings = {
                         ...pos,
-                        windowScale: ws
-                    }
-                    console.log("SAING");
-                    console.log("SAING");
-                    console.log("SAING");
+                        windowScale: ws,
+                    };
+                    console.log("[BTUIWindow] SAING");
+                    console.log("[BTUIWindow] SAING");
+                    console.log("[BTUIWindow] SAING");
                     try {
-                        await fs.writeTextFile(`data/window_${WindowType[type]}`, JSON.stringify(windowSettings), { baseDir: BaseDirectory.Resource });
-                    }
-                    catch (ex) {
-
-                    }
+                        await fs.writeTextFile(
+                            `data/window_${WindowType[type]}`,
+                            JSON.stringify(windowSettings),
+                            { baseDir: BaseDirectory.Resource },
+                        );
+                    } catch (ex) {}
                 });
-            }
-            catch (e) {
-
-            }
+            } catch (e) {}
         }
     }, []);
 
     useEffect(() => {
-
         let unlisten: any = null;
         if (isInExecutable()) {
             const subscribeEvent = async () => {
@@ -110,34 +112,32 @@ export default function BTUIWindow({ width, height, style, containerClassName, t
                         nn.shift();
                     }
                     setMessages(nn);
-
                 });
             };
             subscribeEvent();
         }
         return () => {
-
             if (unlisten) {
                 unlisten.then((f: any) => f());
             }
-        }
+        };
     }, []);
 
     const handleClientStateUpdate = (wspayload: any) => {
         const { payload } = wspayload;
         setIsIngame(payload === 4);
     };
-    useListen('clientstateupdate', handleClientStateUpdate);
+    useListen("clientstateupdate", handleClientStateUpdate);
 
     const handleIsGameActive = (payload: any) => {
-        console.log("isGameActive", payload.payload);
+        console.log("[BTUIWindow] isGameActive", payload.payload);
         setIsWindowActive(payload.payload == "true");
     };
-    useListen('isGameActive', handleIsGameActive);
-    useListen('force_show', (payload: any) => {
-        console.log("FORCE SHOW", payload);
-        console.log("document.title", document.title);
-        console.log("path", window.location.pathname);
+    useListen("isGameActive", handleIsGameActive);
+    useListen("force_show", (payload: any) => {
+        console.log("[BTUIWindow] FORCE SHOW", payload);
+        console.log("[BTUIWindow] document.title", document.title);
+        console.log("[BTUIWindow] path", window.location.pathname);
 
         if (payload.payload.url === window.location.pathname) {
             setIsClosed(false);
@@ -152,21 +152,20 @@ export default function BTUIWindow({ width, height, style, containerClassName, t
     useEffect(() => {
         async function dstuff() {
             try {
-                const container = document.getElementById('mainBTUI');
+                const container = document.getElementById("mainBTUI");
                 if (!container) {
                     console.error(`autosize: Container not loaded yet?`);
                     return;
                 }
-                let textScale = window.devicePixelRatio / lastWindowScale.current;;
+                let textScale = window.devicePixelRatio / lastWindowScale.current;
                 const scaleFactor = await (await getCurrentWebviewWindow()).scaleFactor();
 
-                console.log(`textScale: ${textScale}`);
-                console.log(`scaleFactor: ${scaleFactor}`);
-                console.log(`scaleFactor: ${scaleFactor}`);
+                console.log(`[BTUIWindow] textScale: ${textScale}`);
+                console.log(`[BTUIWindow] scaleFactor: ${scaleFactor}`);
+                console.log(`[BTUIWindow] scaleFactor: ${scaleFactor}`);
 
                 textScale = textScale / scaleFactor;
                 //  textScale = windowScale / textScale;
-
 
                 /*
                     Round 1:
@@ -181,7 +180,7 @@ export default function BTUIWindow({ width, height, style, containerClassName, t
                         textScale = textScale 
                 */
 
-                const newScale = windowScale;// 0.5;
+                const newScale = windowScale; // 0.5;
 
                 // width = 500 base
 
@@ -195,7 +194,7 @@ export default function BTUIWindow({ width, height, style, containerClassName, t
                 var offsetHeight = 0 + container.clientHeight * textScale;
                 offsetWidth *= newScale;
                 offsetHeight *= newScale;
-                console.log(`${windowScale} (was ${lastWindowScale.current}) autoresize: eChanging window size to " + offsetWidth + " (" + width + ")`, {
+                console.log(`[BTUIWindow] ${windowScale} (was ${lastWindowScale.current}) autoresize: eChanging window size to " + offsetWidth + " (" + width + ")`, {
                     clientWidth: container.clientWidth,
                     realOffsetWidth: container.offsetWidth,
                     offsetWidth,
@@ -208,33 +207,36 @@ export default function BTUIWindow({ width, height, style, containerClassName, t
 
                 })*/
 
-                getCurrentWebviewWindow().setZoom(newScale).then(() => {
-                    // alert(`Done? ${a}`)
-                    if (width && height) {
-                        var newWidth = (width * textScale) * newScale;
-                        var newHeight = (height * textScale) * newScale;
-                        console.log(`Changing window size to ${newWidth}x${newHeight}`);
-                        getCurrentWebviewWindow().setSize(new LogicalSize(newWidth, newHeight));
-                    } else {
-                        alert("no width/height");
-                    }
-                }).catch(() => {
-                    alert("problem");
-                });
+                getCurrentWebviewWindow()
+                    .setZoom(newScale)
+                    .then(() => {
+                        // alert(`Done? ${a}`)
+                        if (width && height) {
+                            var newWidth = width * textScale * newScale;
+                            var newHeight = height * textScale * newScale;
+                            console.log(
+                                `[BTUIWindow] Changing window size to ${newWidth}x${newHeight}`,
+                            );
+                            getCurrentWebviewWindow().setSize(new LogicalSize(newWidth, newHeight));
+                        } else {
+                            alert("no width/height");
+                        }
+                    })
+                    .catch(() => {
+                        alert("problem");
+                    });
                 /*
            await Promise.allSettled([
                getCurrentWebview().setZoom(newScale),
                getCurrentWebviewWindow().
                //getCurrentWebviewWindow().setSize(new LogicalSize(offsetWidth, offsetHeight))
            ]);*/
-                setInitialised(true)
-            }
-            catch (e) {
-                console.error(`autosize: Error changing window size `, e)
+                setInitialised(true);
+            } catch (e) {
+                console.error(`autosize: Error changing window size `, e);
             }
             //  getCurrentWebviewWindow().setSize(new LogicalSize(offsetWidth, offsetHeight));
             lastWindowScale.current = windowScale;
-
         }
         if (isInExecutable()) {
             dstuff();
@@ -243,23 +245,19 @@ export default function BTUIWindow({ width, height, style, containerClassName, t
         }
     }, [windowScale]);
 
-
     useEffect(() => {
         try {
             if (isInExecutable()) {
                 if (!isWindowActive || isClosed) {
                     //getCurrentWebviewWindow().minimize()
-                    console.log("ignore cursor!");
+                    console.log("[BTUIWindow] ignore cursor!");
                     getCurrentWebviewWindow().setIgnoreCursorEvents(true);
                 } else {
-                    console.log("need cursor!");
+                    console.log("[BTUIWindow] need cursor!");
                     getCurrentWebviewWindow().setIgnoreCursorEvents(false);
                 }
             }
-        }
-        catch (e) {
-
-        }
+        } catch (e) {}
     }, [isWindowActive, isClosed]);
 
     const onContextMenu = async (e: any) => {
@@ -267,7 +265,7 @@ export default function BTUIWindow({ width, height, style, containerClassName, t
         if (d === 5) {
             e.preventDefault();
         }
-    }
+    };
 
     const [showSettings, setShowSettings] = useState<boolean>(false);
     const changeScale = async (scale: number) => {
@@ -277,48 +275,89 @@ export default function BTUIWindow({ width, height, style, containerClassName, t
         ws = scale;
         const windowSettings = {
             ...pos,
-            windowScale: ws
-        }
-        console.log("SAING");
-        await fs.writeTextFile(`data/window_${WindowType[type]}`, JSON.stringify(windowSettings), { baseDir: BaseDirectory.Resource });
-
-    }
+            windowScale: ws,
+        };
+        console.log("[BTUIWindow] SAING");
+        await fs.writeTextFile(`data/window_${WindowType[type]}`, JSON.stringify(windowSettings), {
+            baseDir: BaseDirectory.Resource,
+        });
+    };
     const renderContent = () => {
         if (showSettings) {
             return (
                 <div className="pt-16 text-white px-8 bg-neutral-900">
                     <div className="font-bold">Window Scale</div>
                     <div className="flex justify-center items-center flex-wrap w-full gap-0">
-                        <DAoCButton onClick={() => { changeScale(0.50) }} className="py-4">50%</DAoCButton>
-                        <DAoCButton onClick={() => { changeScale(0.75) }} className="py-4">75%</DAoCButton>
-                        <DAoCButton onClick={() => { changeScale(1.0) }} className="py-4">100%</DAoCButton>
-                        <DAoCButton onClick={() => { changeScale(1.25) }} className="py-4">125%</DAoCButton>
-                        <DAoCButton onClick={() => { changeScale(1.50) }} className="py-4">150%</DAoCButton>
+                        <DAoCButton
+                            onClick={() => {
+                                changeScale(0.5);
+                            }}
+                            className="py-4"
+                        >
+                            50%
+                        </DAoCButton>
+                        <DAoCButton
+                            onClick={() => {
+                                changeScale(0.75);
+                            }}
+                            className="py-4"
+                        >
+                            75%
+                        </DAoCButton>
+                        <DAoCButton
+                            onClick={() => {
+                                changeScale(1.0);
+                            }}
+                            className="py-4"
+                        >
+                            100%
+                        </DAoCButton>
+                        <DAoCButton
+                            onClick={() => {
+                                changeScale(1.25);
+                            }}
+                            className="py-4"
+                        >
+                            125%
+                        </DAoCButton>
+                        <DAoCButton
+                            onClick={() => {
+                                changeScale(1.5);
+                            }}
+                            className="py-4"
+                        >
+                            150%
+                        </DAoCButton>
                     </div>
 
                     <div className="flex justify-center items-center flex-wrap w-full gap-0 mt-16 font-bold">
-                        <DAoCButton onClick={() => { setShowSettings(false) }} className="py-4">Continue</DAoCButton>
+                        <DAoCButton
+                            onClick={() => {
+                                setShowSettings(false);
+                            }}
+                            className="py-4"
+                        >
+                            Continue
+                        </DAoCButton>
                     </div>
                 </div>
-            )
+            );
         }
         return children;
-    }
+    };
     const alwaysShow = false;
     const onClickDragButton = async (e: React.MouseEvent<HTMLButtonElement, MouseEvent>) => {
         if (e.buttons === 1 && e.detail === 1) {
             e.preventDefault();
             //setWindowHasFocus(true)
             await getCurrentWebviewWindow().startDragging();
-            
+
             setTimeout(() => {
-              //  setWindowHasFocus(false);
+                //  setWindowHasFocus(false);
             }, 5000);
         }
+    };
 
-
-    }
-    
     const onMainMouseDown = async (e: React.MouseEvent<HTMLElement, MouseEvent>) => {
         // Check for shift+left-click
         if (e.shiftKey && e.button === 0) {
@@ -330,40 +369,84 @@ export default function BTUIWindow({ width, height, style, containerClassName, t
                 await getCurrentWebviewWindow().startDragging();
             }, 1);
         }
-    }
-    
-    const mouseup = () => {
-    }
+    };
+
+    const mouseup = () => {};
     const stopKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
         e.preventDefault();
-
-    }
+    };
 
     const debugWindowState = false;
     return (
         <>
-            {debugWindowState && (<div className="absolute top-0 left-0 bg-red-500 text-white p-4">
-                {isWindowActive ? 'active' : 'inactive'}<br/>
-                {isIngame ? 'ingame' : 'not ingame'}<br/>
-                {isClosed ? 'closed' : 'open'}
+            {debugWindowState && (
+                <div className="absolute top-0 left-0 bg-red-500 text-white p-4">
+                    {isWindowActive ? "active" : "inactive"}
+                    <br />
+                    {isIngame ? "ingame" : "not ingame"}
+                    <br />
+                    {isClosed ? "closed" : "open"}
                 </div>
             )}
-            <main tabIndex={-1} style={style} onFocus={(_e) => { /*e.target.blur()*/ }} onMouseUp={mouseup} onMouseDown={onMainMouseDown} id="mainBTUI" className={`${containerClassName} relative ${alwaysShow || (isWindowActive && isIngame && !isClosed) ? 'block' : 'pointer-events-none  hidden'} ${initialised || alwaysShow ? 'o' : 'opacity-0'}`} onContextMenu={(e: any) => onContextMenu(e)}>
+            <main
+                tabIndex={-1}
+                style={style}
+                onFocus={(_e) => {
+                    /*e.target.blur()*/
+                }}
+                onMouseUp={mouseup}
+                onMouseDown={onMainMouseDown}
+                id="mainBTUI"
+                className={`${containerClassName} relative ${
+                    alwaysShow || (isWindowActive && isIngame && !isClosed)
+                        ? "block"
+                        : "pointer-events-none  hidden"
+                } ${initialised || alwaysShow ? "o" : "opacity-0"}`}
+                onContextMenu={(e: any) => onContextMenu(e)}
+            >
                 {/*<div className="bg-red-500 text-white p-4">{initialised ? 'initialised' : ' not yet'}</div>*/}
-                <button tabIndex={-1} id="btuidrag" onMouseDown={(e) => onClickDragButton(e)} onKeyDown={stopKeyDown} className='absolute left-[0px] top-0 w-[20px] h-[20px] cursor-move z-10 '></button>
-                <button tabIndex={-1} onClick={() => { try { /*getCurrentWebviewWindow().close();*/ setWindowHasFocus(false); setIsClosed(true); console.log("clicked") } catch (err) { } }} className='absolute z-10 right-[0px] top-0 w-[30px] h-[30px]'></button>
-                <button tabIndex={-1} onClick={() => { setShowSettings(true) }} className='absolute z-10 bottom-[0px] right-0  w-[20px] h-[20px] p-2'>
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="#FFFFFF" className="size-3">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 4.5 15 15m0 0V8.25m0 11.25H8.25" />
+                <button
+                    tabIndex={-1}
+                    id="btuidrag"
+                    onMouseDown={(e) => onClickDragButton(e)}
+                    onKeyDown={stopKeyDown}
+                    className="absolute left-[0px] top-0 w-[20px] h-[20px] cursor-move z-10 "
+                ></button>
+                <button
+                    tabIndex={-1}
+                    onClick={() => {
+                        try {
+                            /*getCurrentWebviewWindow().close();*/ setWindowHasFocus(false);
+                            setIsClosed(true);
+                            console.log("[BTUIWindow] clicked");
+                        } catch (err) {}
+                    }}
+                    className="absolute z-10 right-[0px] top-0 w-[30px] h-[30px]"
+                ></button>
+                <button
+                    tabIndex={-1}
+                    onClick={() => {
+                        setShowSettings(true);
+                    }}
+                    className="absolute z-10 bottom-[0px] right-0  w-[20px] h-[20px] p-2"
+                >
+                    <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        strokeWidth={1.5}
+                        stroke="#FFFFFF"
+                        className="size-3"
+                    >
+                        <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            d="m4.5 4.5 15 15m0 0V8.25m0 11.25H8.25"
+                        />
                     </svg>
-
-
                 </button>
-                <div className="h-full">
-                    {renderContent()}
-                </div>
+                <div className="h-full">{renderContent()}</div>
             </main>
         </>
-    )
-
+    );
 }

@@ -1,25 +1,15 @@
 {
-  "identifier": "desktop-capability",
-  "platforms": [
-    "macOS",
-    "windows",
-    "linux"
-  ],
-  "windows": [
-    "launcher",
-    "crafting",
-    "map",
-    "market",
-    "bug_report"
-  ],
-  "permissions": [
-    "http:default",
-    "dialog:default",
-    "websocket:default",
-    "window-state:default",
-    "opener:default",
-    "websocket:default",
-    "fs:default",
-    "log:default"
-  ]
+    "identifier": "desktop-capability",
+    "platforms": ["macOS", "windows", "linux"],
+    "windows": ["launcher", "crafting", "map", "market", "bug_report", "journal"],
+    "permissions": [
+        "http:default",
+        "dialog:default",
+        "websocket:default",
+        "window-state:default",
+        "opener:default",
+        "websocket:default",
+        "fs:default",
+        "log:default"
+    ]
 }

@@ -55,11 +55,12 @@ use inputbot::KeybdKey;
 
 pub struct TrayMenu(Mutex<Menu<Wry>>);
 pub struct CurrentWindow(AtomicI32);
+
 pub struct MouseEnabled(AtomicBool);
 use crate::commands::*;
 use crate::constants::{
     BUG_WINDOW_NAME, CRAFTING_WINDOW_NAME, JOURNAL_WINDOW_NAME, LAUNCHER_WINDOW_NAME,
-    MARKET_WINDOW_NAME,
+    MAP_WINDOW_NAME, MARKET_WINDOW_NAME,
 };
 use crate::tray::hide_show;
 
@@ -186,59 +187,38 @@ pub fn run() {
         .setup(|app| {
             log::info!("app setup!");
 
-            let launcher = app.get_webview_window(LAUNCHER_WINDOW_NAME).unwrap();
-            let craft = app.get_webview_window(CRAFTING_WINDOW_NAME).unwrap();
-            let map = app.get_webview_window(JOURNAL_WINDOW_NAME).unwrap();
-            let market = app.get_webview_window(MARKET_WINDOW_NAME).unwrap();
-            let bug = app.get_webview_window(BUG_WINDOW_NAME).unwrap();
-
-            craft.open_devtools();
-            map.open_devtools();
-
-            // Set launcher always on top (will happen for all windows)
-            #[cfg(not(target_os = "macos"))]
-            let _ = launcher.set_always_on_top(true);
-            // window.set_ignore_cursor_events(true);
-            //_ = craft.hide();
-            //_ = map.hide();
-            //_ = market.hide();
-            //_ = bug.hide();
-
-            // set the document title for the main window
-            // TODO: we could just get the tauri window title in js as an alternative?
-            _ = launcher.set_title("Blackthorn Launcher");
-
-            // set the document title for the settings window
-            _ = craft.set_title("BT UI Crafting");
-            _ = map.set_title("BT UI Journal");
-            _ = market.set_title("BT UI Marketplace");
-            _ = bug.set_title("BT UI Bug Report");
-
+            //let launcher = app.get_webview_window(LAUNCHER_WINDOW_NAME).unwrap();
             // setting this seems to fix windows somehow
             // NOTE: this might be a bug?
-            _ = launcher.set_decorations(false);
-            _ = launcher.set_shadow(false);
-            //let app_handle = app.handle().clone();
-
-            // tauri_dotnet_bridge_host::register_emit(move |event_name, payload| {
-            //     app_handle
-            //         .emit(event_name, payload)
-            //         .expect(&format!("Failed to emit event {}", event_name));
-            // });
+            //_ = launcher.set_decorations(false);
+            //_ = launcher.set_shadow(false);
+            let app_clone = app.handle().clone();
+            hide_show(LAUNCHER_WINDOW_NAME, &app_clone);
 
             _ = Tray::update_tray(app.app_handle());
 
             let app_clone1 = app.handle().clone();
             let app_clone2 = app.handle().clone();
+            let app_clone3 = app.handle().clone();
 
             KeybdKey::JKey.bind(move || {
                 log::debug!("J Key pressed");
-                hide_show(JOURNAL_WINDOW_NAME, &app_clone1);
+                let _ = app_clone1.emit(
+                    "websocketmessage",
+                    "{\"Type\":4,\"Data\":{\"WindowName\":\"Journal\"}}",
+                );
             });
             KeybdKey::CKey.bind(move || {
                 log::debug!("C Key pressed");
-                hide_show(CRAFTING_WINDOW_NAME, &app_clone2);
+                let _ = app_clone2.emit(
+                    "websocketmessage",
+                    "{\"Type\":4,\"Data\":{\"WindowName\":\"Craft\"}}",
+                );
             });
+
+            // app.listen("keybind-pressed",move |event| {
+            //     hide_show(payload
+            // })
 
             log::info!("app setup complete!");
             Ok(())
@@ -255,7 +235,8 @@ pub fn run() {
             //dotnet_request,
             get_current_window_name,
             get_mouse_enabled,
-            set_mouse_enabled
+            set_mouse_enabled,
+            open_window
         ]);
     builder
         .build(tauri::generate_context!())

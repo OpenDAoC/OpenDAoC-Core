@@ -46,8 +46,8 @@ export class WebSocketService {
                 console.log("[WS Svc] Object! conert to string");
                 messageStr.data = JSON.stringify(messageStr.data);
             }
-            console.log("[WS Svc] Received msgstrr", messageStr);
-            console.log("[WS Svc] Received msgstrr data", messageStr.data);
+            console.log(`[WS Svc] Received msgstrr: ${messageStr}`);
+            console.log(`[WS Svc] Received msgstrr data ${messageStr.data}`);
 
             try {
                 let message = JSON.parse(messageStr.data);
@@ -71,7 +71,7 @@ export class WebSocketService {
                 //     }),
                 // });
 
-                console.log("[WS Svc] Received msgobj tauri", message);
+                console.log(`[WS Svc] Received msgobj tauri: ${message}`);
 
                 this.handleMessage(message);
             } catch (error) {
@@ -91,13 +91,18 @@ export class WebSocketService {
             switch (message.Type) {
                 case MessageType.OpenWindow:
                     openWindow(message.Data, message.ExtraData);
-                    invoke("open_window", message.Data, message.ExtraData);
+                    console.log(`[WS Svc] opening window: ${message.Data.WindowName}`);
+                    // const res = invoke("open_window", message.Data.WindowName);
+                    // res.then((data) => {
+                    //     console.log(`[WS Svc] Got response from rust: ${JSON.stringify(data)}`);
+                    // });
+
                     break;
                 case MessageType.ClientState:
                     emit(`clientstateupdate`, { payload: message.Data.state });
                     break;
                 default:
-                    console.log("[WS Svc] Unknown message type:", message.Type);
+                    console.log(`[WS Svc] Unknown message type: ${message.Type}`);
             }
         } else {
             console.log("[WS Svc] Message without type received");

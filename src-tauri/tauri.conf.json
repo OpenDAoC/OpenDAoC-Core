@@ -73,54 +73,76 @@
                 "maximized": false
             },
             {
-                "label": "journal",
+                "label": "map",
                 "fullscreen": false,
                 "decorations": false,
                 "resizable": false,
-                "title": "Blackthorn UI Map",
+                "title": "BT UI Map",
                 "url": "/btui/map",
                 "width": 1001,
                 "height": 658,
                 "transparent": true,
-                "maximized": false
+                "maximized": false,
+
+                "shadow": false
+            },
+            {
+                "label": "journal",
+                "fullscreen": false,
+                "decorations": false,
+                "resizable": false,
+                "title": "BT UI Journal",
+                "url": "/btui/journal",
+                "width": 1001,
+                "height": 658,
+                "transparent": true,
+                "maximized": false,
+
+                "shadow": false
             },
             {
                 "label": "crafting",
                 "fullscreen": false,
                 "decorations": false,
                 "resizable": false,
-                "title": "Blackthorn UI Crafting",
+                "title": "BT UI Crafting",
                 "url": "/btui/craft",
                 "width": 462,
                 "height": 790,
                 "transparent": true,
-                "maximized": false
+                "maximized": false,
+
+                "shadow": false
             },
             {
                 "label": "bug_report",
                 "fullscreen": false,
                 "decorations": false,
                 "resizable": false,
-                "title": "Blackthorn UI Bugs",
+                "title": "BT UI Bugs",
                 "url": "/btui/bugs",
                 "width": 462,
                 "height": 790,
                 "transparent": true,
-                "maximized": false
+                "maximized": false,
+
+                "shadow": false
             },
             {
                 "label": "market",
                 "fullscreen": false,
                 "decorations": false,
                 "resizable": false,
-                "title": "Blackthorn UI Market",
+                "title": "BT UI Market",
                 "url": "/btui/auctionhouse",
                 "width": 800,
                 "height": 600,
                 "minWidth": 400,
                 "minHeight": 300,
                 "transparent": true,
-                "maximized": false
+                "maximized": false,
+
+                "shadow": false
             }
         ],
         "security": {

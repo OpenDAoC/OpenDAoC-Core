@@ -1,6 +1,7 @@
 pub const LAUNCHER_WINDOW_NAME: &str = "launcher";
 pub const CRAFTING_WINDOW_NAME: &str = "crafting";
 pub const JOURNAL_WINDOW_NAME: &str = "journal";
+pub const MAP_WINDOW_NAME: &str = "map";
 pub const BUG_WINDOW_NAME: &str = "bug_report";
 pub const MARKET_WINDOW_NAME: &str = "market";
 pub const HIDE_ALL_NAME: &str = "hide_all";
@@ -11,11 +12,13 @@ pub const TRAY_RELOAD: &str = "reload";
 pub const TRAY_CRAFTING: &str = "show_crafting";
 pub const TRAY_BUG_REPORT: &str = "show_bug_report";
 pub const TRAY_JOURNAL: &str = "show_journal";
+pub const TRAY_MAP: &str = "show_map";
 pub const TRAY_MARKET: &str = "show_auction_house";
 pub const TRAY_HIDE_ALL: &str = "hide_all_windows";
 pub const TRAY_OPEN_DEVTOOLS_LAUNCHER: &str = "open_devtools_launcher";
 pub const TRAY_OPEN_DEVTOOLS_CRAFTING: &str = "open_devtools_crafting";
 pub const TRAY_OPEN_DEVTOOLS_JOURNAL: &str = "open_devtools_journal";
+pub const TRAY_OPEN_DEVTOOLS_MAP: &str = "open_devtools_map";
 pub const TRAY_OPEN_DEVTOOLS_BUG_REPORT: &str = "open_devtools_bug_report";
 pub const TRAY_OPEN_DEVTOOLS_MARKET: &str = "open_devtools_market";
 

@@ -1,7 +1,7 @@
 use pathdiff::diff_paths;
 use serde_json::json;
 use std::{
-    env,
+    env::{self, home_dir},
     fs::{create_dir_all, File},
     io::Write,
     ops::Deref,
@@ -12,15 +12,16 @@ use std::{
         Mutex,
     },
 };
-use tauri::{menu::Menu, AppHandle, Emitter, Manager, State, WebviewWindow, Wry};
+use tauri::{menu::Menu, window, AppHandle, Emitter, Manager, State, WebviewWindow, Wry};
 
 //use zip_extensions::zip_extract;
 
 use crate::{
     constants::{
-        BUG_WINDOW_NAME, CRAFTING_WINDOW_NAME, JOURNAL_WINDOW_NAME, LAUNCHER_WINDOW_NAME,
-        MARKET_WINDOW_NAME,
+        BUG_WINDOW_NAME, CRAFTING_WINDOW_NAME, HIDE_ALL_NAME, JOURNAL_WINDOW_NAME,
+        LAUNCHER_WINDOW_NAME, MAP_WINDOW_NAME, MARKET_WINDOW_NAME,
     },
+    tray::hide_show,
     AppState, CurrentWindow, DownloadProgress, MouseEnabled, TrayMenu,
 };
 
@@ -89,7 +90,30 @@ pub fn set_btwindow_has_focus(val: bool, state: State<AppState>) {
 }
 
 #[tauri::command]
-pub async fn run_command(command: String, args: Vec<String>) -> String {
+pub fn open_window(window: WebviewWindow, win_to_open: String) {
+    let app = window.app_handle();
+    let map_str = "Map".to_string();
+    let craft = "Craft".to_string();
+    match win_to_open {
+        map_str => {
+            log::debug!("Showing map window");
+            hide_show(MAP_WINDOW_NAME, app);
+        }
+        craft => {
+            log::debug!("Showing crafting window");
+            hide_show(CRAFTING_WINDOW_NAME, app);
+        }
+        _ => {
+            log::debug!("Showing default window");
+            hide_show(MAP_WINDOW_NAME, app);
+        }
+    }
+}
+
+#[tauri::command]
+pub async fn run_command(window: WebviewWindow, command: String, args: Vec<String>) -> String {
+    let app = window.app_handle();
+    hide_show(HIDE_ALL_NAME, app);
     let cwd = env::current_dir().unwrap();
     println!("Current working directory: {}", cwd.display());
 
@@ -124,6 +148,7 @@ pub async fn run_command(command: String, args: Vec<String>) -> String {
         .map_err(|e| e.to_string());
     println!("run_command: {:#?}", output);
 
+    log::debug!("Done");
     "Done".to_string()
 }
 
@@ -321,6 +346,8 @@ impl Deref for MouseEnabled {
         &self.0
     }
 }
+
+
 
 #[tauri::command]
 pub fn set_current_window(_window: WebviewWindow, state: State<CurrentWindow>, value: i32) {
