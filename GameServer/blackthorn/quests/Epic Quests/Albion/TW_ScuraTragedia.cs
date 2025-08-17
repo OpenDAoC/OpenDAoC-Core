@@ -688,18 +688,29 @@ namespace Blackthorn.GS
             }
             else if (summonedSpirit != null && args.Text.ToLower().Trim() == "life becomes death")
             {
+                                
                 summonedSpirit.SayTo(wArgs, $"Your words echo within the ears of my brethren, {wArgs.CharacterClass.Name}! Remember what you have learned and do not speak unto others what you hear this day.");
                 summonedSpirit.SayTo(wArgs, $"The necromancers who once walked these lands are Vislun, Bernor, Ignuixs, Ablivmu, Arnor, Blaise, Merlin, Ganieda, Viviane, Nimue, Morgana, Elaine, Garlon, Annowre and Byanne.");
-                
+
                 DbItemTemplate itemTemplate = GameServer.Database.FindObjectByKey<DbItemTemplate>("quest_scroll_of_summoning");
                 if (itemTemplate != null)
                 {
                     GameInventoryItem item = GameInventoryItem.Create(itemTemplate);
-                    wArgs.ReceiveItem(summonedSpirit, item);
+                    if (wArgs.ReceiveItem(summonedSpirit, item))
+                    {
+                        // wait 5 seconds before dismissing the spirit
+                        new ECSGameTimer(summonedSpirit, new ECSGameTimer.ECSTimerCallback(DismissSpirit), 5000);
+                        return;
+                    }
+                    else
+                    { 
+                        summonedSpirit.Say("You can not obtain the Scroll of Summoning, your inventory is full. Say the words again if you wish to receive it.");
+                        wArgs.Out.SendMessage("Your inventory is full! You can not receive the Scroll of Summoning.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                        new ECSGameTimer(summonedSpirit, new ECSGameTimer.ECSTimerCallback(DismissSpirit), 5000);
+                        return;
+                    }
                 }
 
-                // wait 5 seconds before dismissing the spirit
-                new ECSGameTimer(summonedSpirit, new ECSGameTimer.ECSTimerCallback(DismissSpirit), 5000);
             }
             else if (summonedSpirit != null)
             {
@@ -742,11 +753,20 @@ namespace Blackthorn.GS
                     if (itemTemplate != null)
                     {
                         GameInventoryItem item = GameInventoryItem.Create(itemTemplate);
-                        wArgs.ReceiveItem(summonedSpirit, item);
+                        if(wArgs.ReceiveItem(summonedSpirit, item))
+                        {
+                            // wait 5 seconds before dismissing the spirit
+                            new ECSGameTimer(summonedSpirit, new ECSGameTimer.ECSTimerCallback(DismissSpirit), 5000);
+                            break;
+                        }
+                        else
+                        {
+                            summonedSpirit.SayTo(wArgs, "You can not obtain the Scroll of Summoning, your inventory is full. Say the words again if you wish to receive it.");
+                            wArgs.Out.SendMessage("Your inventory is full! You can not receive the Scroll of Summoning.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                            new ECSGameTimer(summonedSpirit, new ECSGameTimer.ECSTimerCallback(DismissSpirit), 5000);
+                            break;
+                        }
                     }
-
-                    // wait 5 seconds before dismissing the spirit
-                    new ECSGameTimer(summonedSpirit, new ECSGameTimer.ECSTimerCallback(DismissSpirit), 5000);
                     break;
 
                 case "death":
@@ -905,11 +925,6 @@ namespace Blackthorn.GS
 
                 }
             }
-        }
-
-        public override bool ShowQuestInteractIcon(GameObject target, GamePlayer player)
-        {
-            return target.Name == "Master Vismer" && target is GameNPC;
         }
     }
 }

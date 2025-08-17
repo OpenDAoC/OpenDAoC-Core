@@ -190,16 +190,7 @@ namespace Blackthorn.GS
         {
             get
             {
-                var item = Player.Inventory.GetFirstItemByID("quest_roman_skeleton_dust", eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
-                if (item != null)
-                {
-                    return $"Return to Master Vismer with the bone dust.";
-                }
-                else 
-                {
-                    return $"Slay Roman legionnaires at the broken bridge in Salisbury Plains for bone dust.";
-                }
-                   
+                return $"Get bone dust from Salisbury Plains legionnaires nearby broken bridge for Vismer.";  
             }
         }
 
@@ -736,48 +727,62 @@ namespace Blackthorn.GS
                 var boneDust = wArgs.Inventory.GetFirstItemByID("quest_roman_skeleton_dust", eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
                 var druidEye = wArgs.Inventory.GetFirstItemByID("quest_druids_eye", eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
 
-                if (boneDust != null && druidEye != null)
-                {
+                
                     switch (args.Text)
                     {
                         case "weave the ritual":
+                        if (boneDust != null && druidEye != null)
+                        {
                             npc.SayTo(wArgs, $"Indeed. Place the relics before me and speak the binding words that Master Ferowl taught you. " +
                                              $"The incantation will unite Roman discipline with druidic sight through shadow's [embrace].");
-                            break;
-                            
+
+                        }
+                        break;   
                         case "embrace":
-                            // Remove the quest items as they are consumed in the ritual
-                            if (boneDust != null)
-                            {
-                                wArgs.Inventory.RemoveItem(boneDust);
-                                wArgs.Out.SendMessage("The Roman Skeleton Dust dissolves into shadow as the ritual begins.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
-                            }
-                            if (druidEye != null)
-                            {
-                                wArgs.Inventory.RemoveItem(druidEye);
-                                wArgs.Out.SendMessage("The Druid's Eye merges with the darkness, its ancient power released.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
-                            }
-                            
+                        // Remove the quest items as they are consumed in the ritual
+                        if (boneDust != null && druidEye != null)
+                        {
+                           
+                            wArgs.Inventory.RemoveItem(boneDust);
+                            wArgs.Out.SendMessage("The Roman Skeleton Dust dissolves into shadow as the ritual begins.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+                                                     
+                            wArgs.Inventory.RemoveItem(druidEye);
+                            wArgs.Out.SendMessage("The Druid's Eye merges with the darkness, its ancient power released.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+
                             npc.SayTo(wArgs, $"~Vismer weaves arcane gestures as shadow and light dance around the relics~");
                             npc.SayTo(wArgs, $"Mortis disciplina, oculus sapientiae, in umbra coniuncti sunt!");
                             npc.SayTo(wArgs, $"The ritual is complete! The essence of La Morti Parla now flows through you. " +
                                              $"The dead shall speak when you command, and ancient wisdom shall guide your path. " +
                                              $"You have mastered another fragment of the Scura Tragedia's dark [design].");
+                        }   
                             break;
                             
                         case "design":
-                            npc.SayTo(wArgs, $"This is but one thread in the greater tapestry of shadow magic. Your journey into " +
-                                             $"the darker arts has only begun. Go now, and may the power of La Morti Parla serve you well."); 
-                            this.Quest.AdvanceQuestStep();
+                            // Only allow quest completion if items were already consumed in the ritual
+                            var checkBoneDust = wArgs.Inventory.GetFirstItemByID("quest_roman_skeleton_dust", eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+                            var checkDruidEye = wArgs.Inventory.GetFirstItemByID("quest_druids_eye", eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+                            
+                            if (checkBoneDust == null && checkDruidEye == null)
+                            {
+                                // Items were consumed, ritual was completed
+                                npc.SayTo(wArgs, $"This is but one thread in the greater tapestry of shadow magic. Your journey into " +
+                                                 $"the darker arts has only begun. Go now, and may the power of La Morti Parla serve you well."); 
+                                this.Quest.AdvanceQuestStep();
+                            }
+                            else
+                            {
+                                // Items still present, ritual not completed
+                                npc.SayTo(wArgs, $"The ritual must be completed first. Speak the words '[embrace]' to bind the relics.");
+                            }
                             break;
                     }
-                }
-                else
-                {
-                    npc.SayTo(wArgs, $"The ritual cannot proceed without both sacred components. Return when you have " +
-                                     $"gathered the bone dust and the druid's eye.");
-                }
+            }
+            else
+            {
+                npc.SayTo(wArgs, $"The ritual cannot proceed without both sacred components. Return when you have " +
+                                    $"gathered the bone dust and the druid's eye.");
             }
         }
     }
 }
+
