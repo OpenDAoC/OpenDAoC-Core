@@ -63,7 +63,7 @@ namespace Blackthorn.GS
         public override bool CanObjectStartQuest(GameObject obj)
         {
             // Camelot City
-            return obj.CurrentRegionID == 10;
+            return obj.CurrentRegionID == 10 && obj is GameNPC && obj.Name == "Master Vismer";
         }
         public override bool CheckQuestQualification(GameObject giver, GamePlayer player)
         {
@@ -240,9 +240,19 @@ namespace Blackthorn.GS
                 switch (args.Text)
                 {
                     case "dark purpose":
-                        npc.SayTo(wArgs, $"Indeed. But the bone dust alone is not enough. We require a second component, " +
-                                         $"the eye of a Druid. When you have both relics, return to me and we shall proceed.");                      
-                        this.Quest.AdvanceQuestStep();
+                        // Check if player actually has the bone dust before advancing
+                        var boneDust = wArgs.Inventory.GetFirstItemByID("quest_roman_skeleton_dust", eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+                        if (boneDust != null)
+                        {
+                            npc.SayTo(wArgs, $"Indeed. But the bone dust alone is not enough. We require a second component, " +
+                                             $"the eye of a Druid. When you have both relics, return to me and we shall proceed.");                      
+                            this.Quest.AdvanceQuestStep();
+                        }
+                        else
+                        {
+                            npc.SayTo(wArgs, $"You speak of dark purposes, but where is the bone dust I requested? " +
+                                             $"Return when you have gathered it from the Roman legionnaires.");
+                        }
                         break;
                 }
             }
@@ -285,7 +295,7 @@ namespace Blackthorn.GS
                         break;
                     case 10:
                         args?.Target.Say("For Rome... even in death...");
-                        
+
                         // Give the bone dust to the player
                         var player = this.Player;
                         if (player != null)
@@ -293,23 +303,34 @@ namespace Blackthorn.GS
                             var existingItem = player.Inventory.GetFirstItemByID("quest_roman_skeleton_dust", eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
                             if (existingItem == null) // Only give if they don't have one
                             {
+                                // Check inventory space first
+                                if (!player.Inventory.IsSlotsFree(1, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
+                                {
+                                    player.Out.SendMessage("Your inventory is full! Clear space to receive the Roman Skeleton Dust.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                                    return;
+                                }
+
                                 DbItemTemplate itemTemplate = GameServer.Database.FindObjectByKey<DbItemTemplate>("quest_roman_skeleton_dust");
                                 if (itemTemplate != null)
                                 {
                                     GameInventoryItem item = GameInventoryItem.Create(itemTemplate);
-                                    player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, item);
-                                    player.Out.SendMessage("You have gathered the Roman Skeleton Dust from the fallen legionnaire.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
-                                    this.Quest.AdvanceQuestStep();
-                                }
-                                else
-                                {
-                                    player.Out.SendMessage("Error: Roman Skeleton Dust item template not found in database.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                    player.ReceiveItem(player, item);
                                 }
                             }
                         }
                         break;
                 }
             }
+        }
+
+        public override void OnGiveItemToPlayer(ReceiveItemEventArgs args)
+        {
+            if (args.Item.Id_nb == "quest_roman_skeleton_dust")
+            {
+                Player.Out.SendMessage("You have gathered the Roman Skeleton Dust from the fallen legionnaire.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+                this.Quest.AdvanceQuestStep();
+            }
+            base.OnGiveItemToPlayer(args);
         }
 
         public override bool ShowQuestInteractIcon(GameObject target, GamePlayer player)
@@ -346,7 +367,7 @@ namespace Blackthorn.GS
                 npc.SayTo(wArgs, $"Very good, you have found the first relic. You must now travel south of West Downs to the druid ring. At dawn, the druids " +
                                  $"rise in ancient chant. Slay one and claim their eye, it holds the power we need.");
             }
-        }   
+        }
 
         public override void OnKillMob(EnemyKilledEventArgs args)
         {
@@ -371,34 +392,43 @@ namespace Blackthorn.GS
                         break;
                     case 5:
                         args?.Target.Say("The ancient stones weep");
-                        break; 
+                        break;
                     case 6:
                         args?.Target.Say("My eye sees beyond the veil");
-                        
-                        // Give the druid's eye to the player
+
                         var player = this.Player;
                         if (player != null)
                         {
                             var existingItem = player.Inventory.GetFirstItemByID("quest_druids_eye", eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
-                            if (existingItem == null) // Only give if they don't have one
+                            if (existingItem == null)
                             {
+                                if (!player.Inventory.IsSlotsFree(1, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
+                                {
+                                    player.Out.SendMessage("Your inventory is full! Clear space to receive the Druid's Eye.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                                    return;
+                                }
+
                                 DbItemTemplate itemTemplate = GameServer.Database.FindObjectByKey<DbItemTemplate>("quest_druids_eye");
                                 if (itemTemplate != null)
                                 {
                                     GameInventoryItem item = GameInventoryItem.Create(itemTemplate);
-                                    player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, item);
-                                    player.Out.SendMessage("You have claimed the Druid's Eye, still glimmering with ancient power.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
-                                    this.Quest.AdvanceQuestStep();
-                                }
-                                else
-                                {
-                                    player.Out.SendMessage("Error: Druid's Eye item template not found in database.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                    player.ReceiveItem(player, item);
                                 }
                             }
                         }
                         break;
                 }
             }
+
+        }
+        public override void OnGiveItemToPlayer(ReceiveItemEventArgs args)
+        {
+            if (args.Item.Id_nb == "quest_druids_eye")
+            {
+                Player.Out.SendMessage("You have claimed the Druid's Eye, still glimmering with ancient power.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+                this.Quest.AdvanceQuestStep();
+            }
+            base.OnGiveItemToPlayer(args);
         }
 
         public override bool ShowQuestInteractIcon(GameObject target, GamePlayer player)
@@ -492,8 +522,13 @@ namespace Blackthorn.GS
                             npc.SayTo(wArgs, $"Master Ferowl is a scholar of the old tongues. He will teach you the words " +
                                              $"that bind death to sight, discipline to wisdom. When you have learned from him, " +
                                              $"return and we shall complete the rite of La Morti Parla.");
+                            this.Quest.AdvanceQuestStep();
                         }
-                        this.Quest.AdvanceQuestStep();
+                        else
+                        {
+                            npc.SayTo(wArgs, $"You must possess both sacred relics before I can guide you further. " +
+                                             $"Gather the bone dust and the druid's eye first.");
+                        }
                         break;
                 }
             }
