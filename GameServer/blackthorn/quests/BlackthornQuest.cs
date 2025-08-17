@@ -152,5 +152,9 @@ namespace Blackthorn.GS
         {
 
         }
+        public virtual void OnLootItem(LootItemEventArgs args)
+        {
+
+        }
     }
 }

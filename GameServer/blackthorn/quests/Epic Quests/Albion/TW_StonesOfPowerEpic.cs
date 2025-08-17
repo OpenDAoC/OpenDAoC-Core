@@ -207,7 +207,7 @@ namespace Blackthorn.GS
         {
             get
             {
-                return $"Kill giant spiders under the boar markings past Ludlow\\’s dual bridge.";
+                return $"Kill giant spiders under the boar markings past Ludlow’s dual bridge.";
             }
         }
 
@@ -286,6 +286,18 @@ namespace Blackthorn.GS
             }
             base.OnGiveItemToPlayer(args);
         }
+        public override void OnLootItem(LootItemEventArgs args)
+        {
+            Player.Out.SendMessage($"DEBUG: Looted item ID: {args.Item.Id_nb}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+            if (args.Item.Id_nb == "quest_hidden_eye")
+            {
+                Player.Out.SendMessage("You have received the Hidden Eye.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+                this.Quest.AdvanceQuestStep();
+            }
+            base.OnLootItem(args);
+        }
+
         public override bool ShowQuestInteractIcon(GameObject target, GamePlayer player)
         {
             return target is GameNPC npc && npc.Name == "Lundeg Tranyth";

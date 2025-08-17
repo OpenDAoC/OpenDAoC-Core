@@ -10887,6 +10887,8 @@ namespace DOL.GS
                 return TryPickUpResult.FAILED;
             }
 
+            Notify(GameLivingEvent.LootItem, this, new LootItemEventArgs(item.Item));
+
             // Trigger LootItem action for quest system - only for items that came from mobs
             if (this is BTPlayer btPlayer && !string.IsNullOrEmpty(item.Item.Creator) && !item.Item.IsCrafted)
             {

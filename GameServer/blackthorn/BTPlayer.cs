@@ -583,6 +583,9 @@ namespace DOL.GS
                         case EPlayerAction.GiveItemToPlayer:
                             btQuestStep.OnGiveItemToPlayer(eventArgs as ReceiveItemEventArgs);
                             break;
+                        case EPlayerAction.LootItem:
+                            btQuestStep.OnLootItem(eventArgs as LootItemEventArgs);
+                            break;
                     }
                 }
             }
