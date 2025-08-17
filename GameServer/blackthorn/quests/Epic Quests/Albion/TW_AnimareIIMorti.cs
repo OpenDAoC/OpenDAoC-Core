@@ -279,15 +279,23 @@ namespace Blackthorn.GS
                         if (itemTemplate != null)
                         {
                             GameInventoryItem item = GameInventoryItem.Create(itemTemplate);
-                            if (player.ReceiveItem(npc, item))
+                            var existingItem = player.Inventory.GetFirstItemByID("quest_summoning_spell_components", eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+                            if (existingItem == null)
                             {
-                                npc.SayTo(wArgs, $"These Summoning Spell Components hold the power to call forth the ancient dead. " +
-                                                 $"But first, you must prove your worth by slaying [Favius], a Roman Guard who lingers " +
-                                                 $"near the Fallen Tower in Salisbury Plains.");
+                                if (player.ReceiveItem(npc, item))
+                                {
+                                    npc.SayTo(wArgs, $"These Summoning Spell Components hold the power to call forth the ancient dead. " +
+                                                     $"But first, you must prove your worth by slaying [Favius], a Roman Guard who lingers " +
+                                                     $"near the Fallen Tower in Salisbury Plains.");
+                                }
+                                else
+                                {
+                                    npc.SayTo(wArgs, $"Your bags seem quite full, {wArgs.Name}. Make some space and I'll give you the components.");
+                                }
                             }
                             else
                             {
-                                npc.SayTo(wArgs, $"Your bags seem quite full, {wArgs.Name}. Make some space and I'll give you the components.");
+                                npc.SayTo(wArgs, $"You already have the components.");
                             }
                         }
                         break;
@@ -499,14 +507,22 @@ namespace Blackthorn.GS
                     return;
                 }
 
-                if (!summoningCompleted)
+                // Check if the quest is actually completed (knight defeated)
+                if (knightDefeated)
                 {
-                    SummonKnight(wArgs, components);
+                    wArgs.Out.SendMessage("The ritual has already been completed successfully.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return;
                 }
-                else
+
+                // Check if there's already a knight summoned and alive
+                if (summonedKnight != null && summonedKnight.IsAlive)
                 {
-                    wArgs.Out.SendMessage("The ritual has already been completed.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    wArgs.Out.SendMessage("The Roman Burning Knight still walks this realm. Defeat it before attempting to summon another.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return;
                 }
+
+                // Allow summoning if no knight exists or if the previous one was dismissed
+                SummonKnight(wArgs, components);
             }
 
             base.OnSay(args);
@@ -526,6 +542,14 @@ namespace Blackthorn.GS
                         knightDefeated = true;
                         summonedKnight = null;
                         
+                        // Remove the summoning components only when the knight is defeated
+                        var components = player.Inventory.GetFirstItemByID("quest_summoning_spell_components", eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+                        if (components != null)
+                        {
+                            player.Inventory.RemoveItem(components);
+                            player.Out.SendMessage("The Summoning Spell Components dissolve in a burst of dark energy, their purpose fulfilled!", eChatType.CT_Spell, eChatLoc.CL_SystemWindow);
+                        }
+                        
                         player.Out.SendMessage("The Roman Burning Knight has been defeated! Return to Master Vismer with news of your victory.", eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
                         this.Quest.AdvanceQuestStep();
                     }
@@ -544,12 +568,6 @@ namespace Blackthorn.GS
 
         private void SummonKnight(BTPlayer player, DbInventoryItem components)
         {
-            summoningCompleted = true;
-
-            // Remove the summoning components as they are consumed
-            player.Inventory.RemoveItem(components);
-            player.Out.SendMessage("The Summoning Spell Components dissolve in a burst of dark energy!", eChatType.CT_Spell, eChatLoc.CL_SystemWindow);
-
             // Create dramatic effect messages
             player.Out.SendMessage("The ancient words echo through the night air.", eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
             player.Out.SendMessage("Dark energies swirl around the summoning circle!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -557,7 +575,7 @@ namespace Blackthorn.GS
             // Summon the Roman Burning Knight
             summonedKnight = new GameNPC();
             summonedKnight.Name = "Roman Burning Knight";
-            summonedKnight.Model = 137;
+            summonedKnight.Model = 109;
             summonedKnight.Size = 60;
             summonedKnight.Level = 30;
             summonedKnight.Realm = eRealm.None;
@@ -588,7 +606,6 @@ namespace Blackthorn.GS
             // Start a 3-minute timer to check if the knight should be dismissed
             new ECSGameTimer(summonedKnight, new ECSGameTimer.ECSTimerCallback(DismissKnight), 180000);
 
-            player.Out.SendMessage("The summoning ritual is complete! Now defeat the Roman Burning Knight to prove your mastery.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
         }
 
         private int DismissKnight(ECSGameTimer timer)
@@ -597,16 +614,13 @@ namespace Blackthorn.GS
             {
                 if (summonedKnight.InCombat)
                 { 
-                    return 30000;
+                    return 30000; // Check again in 30 seconds if still in combat
                 }
                 else
                 {
                     summonedKnight.Say("My flames fade... I return to the underworld!");
                     summonedKnight.RemoveFromWorld();
                     summonedKnight = null;
-
-                    // Reset for potential re-summoning
-                    summoningCompleted = false;
                 }
             }
             return 0;
@@ -637,16 +651,11 @@ namespace Blackthorn.GS
                     }
                     else
                     {
-                        npc.SayTo(wArgs, $"The Roman Burning Knight seems to have vanished. Return to the summoning circle " +
-                                         $"and perform the ritual again.");
-                        summoningCompleted = false;
-                        summonedKnight = null;
+                        npc.SayTo(wArgs, $"You must wait for nightfall and speak the words 'abeo decido animus exspecto terra' " +
+                                     $"within the summoning circle. The components will call forth a Roman Burning Knight. " +
+                                     $"Defeat it to prove your mastery over the undead.");
                     }
                 }
-            }
-            else if (npc.Name == "Roman Burning Knight")
-            {
-                npc.SayTo(wArgs, "Face me if you dare, mortal! I am bound by flame and fury to test your strength!");
             }
         }
 
