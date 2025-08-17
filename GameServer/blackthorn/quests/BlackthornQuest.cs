@@ -140,6 +140,10 @@ namespace Blackthorn.GS
         {
 
         }
+        public virtual void OnGiveItemToPlayer(ReceiveItemEventArgs args)
+        {
+
+        }
         public virtual void OnWhisperWithNPC(WhisperEventArgs args)
         {
 
