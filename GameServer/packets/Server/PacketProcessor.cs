@@ -8,7 +8,6 @@ using System.Threading;
 using DOL.Network;
 using ECS.Debug;
 using static DOL.GS.GameClient;
-using static DOL.GS.PacketHandler.IPacketLib;
 
 namespace DOL.GS.PacketHandler
 {
@@ -322,7 +321,7 @@ namespace DOL.GS.PacketHandler
             _udpSendArgs?.Dispose();
 
             // Drain all pending packets on the next game loop tick to avoid concurrent modification issues.
-            GameLoopService.Post(static (state) =>
+            GameLoopService.Post(static state =>
             {
                 try
                 {
