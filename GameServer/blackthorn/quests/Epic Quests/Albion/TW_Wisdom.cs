@@ -181,7 +181,7 @@ namespace Blackthorn.GS
                         if (itemTemplate != null)
                         {
                             GameInventoryItem item = GameInventoryItem.Create(itemTemplate);
-                            if (player.ReceiveItem(player, item))
+                            if (player.ReceiveItem(npc, item))
                             {
                                 npc.SayTo(Player, $"Ok, run through Camelot and take a right at the end of the street through Cotswold Village. Keep running a short while until you see a guard tower. Talk to Sage Nelson. Follow the prompts until she asks to see the book. Give her the book. She mumbles on a little then gives you the book back.");
                             }

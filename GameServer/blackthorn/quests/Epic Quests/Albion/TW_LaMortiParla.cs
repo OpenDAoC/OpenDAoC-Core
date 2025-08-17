@@ -314,7 +314,22 @@ namespace Blackthorn.GS
                                 if (itemTemplate != null)
                                 {
                                     GameInventoryItem item = GameInventoryItem.Create(itemTemplate);
-                                    player.ReceiveItem(player, item);
+
+                                    if (player.ReceiveItem(args.Target, item))
+                                    {
+                                        // Quest will advance with OnGiveItemToPlayer event
+                                        return;
+                                    }
+                                    else
+                                    {
+                                        player.Out.SendMessage("Your inventory is full! The Roman Skeleton Dust has been dropped on the ground.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                                        
+                                        WorldInventoryItem groundItem = player.CreateItemOnTheGround(item);
+                                        if (groundItem != null)
+                                        {
+                                            groundItem.AddOwner(player);
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -328,9 +343,17 @@ namespace Blackthorn.GS
             if (args.Item.Id_nb == "quest_roman_skeleton_dust")
             {
                 Player.Out.SendMessage("You have gathered the Roman Skeleton Dust from the fallen legionnaire.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
-                this.Quest.AdvanceQuestStep();
             }
             base.OnGiveItemToPlayer(args);
+        }
+
+        public override void OnLootItem(LootItemEventArgs args)
+        {
+            if (args.Item.Id_nb == "quest_roman_skeleton_dust")
+            {
+                Player.Out.SendMessage("You have gathered the Roman Skeleton Dust from the fallen legionnaire.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+            }
+            base.OnLootItem(args);
         }
 
         public override bool ShowQuestInteractIcon(GameObject target, GamePlayer player)
@@ -412,7 +435,22 @@ namespace Blackthorn.GS
                                 if (itemTemplate != null)
                                 {
                                     GameInventoryItem item = GameInventoryItem.Create(itemTemplate);
-                                    player.ReceiveItem(player, item);
+
+                                    if (player.ReceiveItem(args.Target, item))
+                                    {
+                                        // Quest will advance with OnGiveItemToPlayer event
+                                        return;
+                                    }
+                                    else
+                                    {
+                                        player.Out.SendMessage("Your inventory is full! The Druid's Eye has been dropped on the ground.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                                        
+                                        WorldInventoryItem groundItem = player.CreateItemOnTheGround(item);
+                                        if (groundItem != null)
+                                        {
+                                            groundItem.AddOwner(player);
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -429,6 +467,16 @@ namespace Blackthorn.GS
                 this.Quest.AdvanceQuestStep();
             }
             base.OnGiveItemToPlayer(args);
+        }
+
+        public override void OnLootItem(LootItemEventArgs args)
+        {
+            if (args.Item.Id_nb == "quest_druids_eye")
+            {
+                Player.Out.SendMessage("You have claimed the Druid's Eye, still glimmering with ancient power.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+                this.Quest.AdvanceQuestStep();
+            }
+            base.OnLootItem(args);
         }
 
         public override bool ShowQuestInteractIcon(GameObject target, GamePlayer player)

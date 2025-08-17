@@ -268,7 +268,7 @@ namespace Blackthorn.GS
                         if (itemTemplate != null)
                         {
                             GameInventoryItem item = GameInventoryItem.Create(itemTemplate);
-                            if (player.ReceiveItem(player, item))
+                            if (player.ReceiveItem(npc, item))
                             {
                                 npc.SayTo(wArgs, $"Take this Gold Signet Ring, my mark and my authority. With it, travel to Adribard's Retreat, where Scribe Eril serves as vassal to Lord Adribard.");
                                 npc.SayTo(wArgs, $"You will find him atop the tower, gazing over the swamp. Show him the ring and speak to him of the undead. He alone knows where to begin the search for the lost knowledge of necromancy.");
@@ -498,7 +498,7 @@ namespace Blackthorn.GS
                         if (itemTemplate != null)
                         {
                             GameInventoryItem itemBack = GameInventoryItem.Create(itemTemplate);
-                            if (wArgs.ReceiveItem(wArgs, itemBack))
+                            if (wArgs.ReceiveItem(npc, itemBack))
                             {
                                 // Quest advances via OnGiveItemToPlayer
                             }
@@ -695,7 +695,7 @@ namespace Blackthorn.GS
                 if (itemTemplate != null)
                 {
                     GameInventoryItem item = GameInventoryItem.Create(itemTemplate);
-                    wArgs.ReceiveItem(wArgs, item);
+                    wArgs.ReceiveItem(summonedSpirit, item);
                 }
 
                 // wait 5 seconds before dismissing the spirit
@@ -742,7 +742,7 @@ namespace Blackthorn.GS
                     if (itemTemplate != null)
                     {
                         GameInventoryItem item = GameInventoryItem.Create(itemTemplate);
-                        wArgs.ReceiveItem(wArgs, item);
+                        wArgs.ReceiveItem(summonedSpirit, item);
                     }
 
                     // wait 5 seconds before dismissing the spirit
