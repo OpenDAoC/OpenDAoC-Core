@@ -174,20 +174,38 @@ namespace Blackthorn.GS
                         break;
                     case "About that book":
                         var player = this.Player;
-                        if (player == null) 
+                        if (player == null)
                             return;
 
                         DbItemTemplate itemTemplate = GameServer.Database.FindObjectByKey<DbItemTemplate>("quest_ancient_book");
-                        GameInventoryItem item = GameInventoryItem.Create(itemTemplate);
-                        player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, item);
-                        player.Out.SendMessage("You have received the \"The Lemnian Manuscript\".", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
-                        npc.SayTo(wArgs, $"Ok, run through Camelot and take a right at the end of the street through Cotswold Village. Keep running a short while until you see a guard tower. Talk to Sage Nelson. Follow the prompts until she asks to see the book. Give her the book. She mumbles on a little then gives you the book back.");
-                        this.Quest.AdvanceQuestStep();
+                        if (itemTemplate != null)
+                        {
+                            GameInventoryItem item = GameInventoryItem.Create(itemTemplate);
+                            if (player.ReceiveItem(npc, item))
+                            {
+                                npc.SayTo(Player, $"Ok, run through Camelot and take a right at the end of the street through Cotswold Village. Keep running a short while until you see a guard tower. Talk to Sage Nelson. Follow the prompts until she asks to see the book. Give her the book. She mumbles on a little then gives you the book back.");
+                            }
+                            else
+                            {
+                                npc.SayTo(wArgs, $"Your bags seem quite full, {wArgs.Name}. Make some space and return to me for the ancient tome.");
+                            }
+                        }
                         break;
-                       
+
                 }
             }
         }
+
+        public override void OnGiveItemToPlayer(ReceiveItemEventArgs args)
+        {
+            if (args.Item.Id_nb == "quest_ancient_book")
+            {
+                Player.Out.SendMessage("You have received the \"The Lemnian Manuscript\".", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+                this.Quest.AdvanceQuestStep();
+            }
+            base.OnGiveItemToPlayer(args);
+        }
+
         public override bool ShowQuestInteractIcon(GameObject target, GamePlayer player)
         {
             return target is GameTrainer trainer && trainer.TrainedClass == (eCharacterClass)player.CharacterClass.ID;
@@ -241,11 +259,18 @@ namespace Blackthorn.GS
                 {
                     case "examine":
                         npc.SayTo(wArgs, $"The Lemnian script is faint, but I can make out fragments. This [language] is spoken only on the island of Lemnos.\n");
-                        
                         break;
                     case "language":
-                        npc.SayTo(wArgs, $"I must pass this on to Sage Lissa at the tower south of Ludlow. Take the book to her and let her study it.\n");
-                        this.Quest.AdvanceQuestStep();
+                        var book = wArgs.Inventory.GetFirstItemByID("quest_ancient_book", eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+                        if (book != null)
+                        {
+                            npc.SayTo(wArgs, $"I must pass this on to Sage Lissa at the tower south of Ludlow. Take the book to her and let her study it.\n");
+                            this.Quest.AdvanceQuestStep();
+                        }
+                        else
+                        {
+                            npc.SayTo(wArgs, $"I cannot proceed without examining the ancient tome. Please bring it to me first.");
+                        }
                         break;
                 }
             }
@@ -281,8 +306,16 @@ namespace Blackthorn.GS
 
             if (npc.Name == "Sage Lissa")
             {
-                npc.SayTo(wArgs, $"This ancient tome holds fragments of forgotten knowledge, but the script is layered in riddles. " +
+                var book = wArgs.Inventory.GetFirstItemByID("quest_ancient_book", eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+                if (book != null)
+                {
+                    npc.SayTo(wArgs, $"This ancient tome holds fragments of forgotten knowledge, but the script is layered in riddles. " +
                     $"Only by passing it to Sage Crystal at the northern tower can we hope to [unravel its full meaning].");
+                }
+                else
+                {
+                    npc.SayTo(wArgs, $"I cannot proceed without examining the ancient tome. Please bring it to me first.");
+                }
             }
             else if (npc.Name == "Sage Nelson")
             {
@@ -303,9 +336,17 @@ namespace Blackthorn.GS
                 switch (args.Text)
                 {
                     case "unravel its full meaning":
-                        npc.SayTo(wArgs, $"Sage Crystal at the northern tower is a master of the ancient runes. " +
+                        var book = wArgs.Inventory.GetFirstItemByID("quest_ancient_book", eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+                        if (book != null)
+                        {
+                            npc.SayTo(wArgs, $"Sage Crystal at the northern tower is a master of the ancient runes. " +
                             $"Take the tome to him, and perhaps he will shed light on the riddles within.");
-                        this.Quest.AdvanceQuestStep();
+                            this.Quest.AdvanceQuestStep();
+                                                }
+                        else
+                        {
+                            npc.SayTo(wArgs, $"I cannot proceed without examining the ancient tome. Please bring it to me first.");
+                        }
                         break;
                 }
             }
@@ -576,7 +617,15 @@ namespace Blackthorn.GS
 
             if (npc is GameTrainer trainer && trainer.TrainedClass == (eCharacterClass)wArgs.CharacterClass.ID)
             {
-                npc.SayTo(wArgs, $"Welcome back {wArgs.Name}, glad to see you again. Did you find the [answer] about the ancient tome?\n");
+                var book = wArgs.Inventory.GetFirstItemByID("quest_ancient_book", eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+                if (book != null)
+                {
+                    npc.SayTo(wArgs, $"Welcome back {wArgs.Name}, glad to see you again. Did you find the [answer] about the ancient tome?\n");
+                }
+                else
+                {
+                    npc.SayTo(wArgs, $"Welcome back {wArgs.Name}, glad to see you again. Do you still have the ancient tome?\n");
+                }
             }
 
             if (npc.Name == "Sage Crystal")
@@ -598,17 +647,22 @@ namespace Blackthorn.GS
                 switch (args.Text)
                 {
                     case "answer":
-                        npc.SayTo(wArgs, $"Remarkable! The three sages were able to decipher the ancient tome? This is valuable knowledge indeed.");
-                        npc.SayTo(wArgs, $"The book contains wisdom from the early days of our realm. It speaks of forgotten magical techniques that could prove useful in your training.");
-                        npc.SayTo(wArgs, $"The academy will study it further, but your intellect and perseverance in solving the final riddle show you are worthy of advancement. Take this as a token of appreciation for your service to the realm.");
-
-                        var item = wArgs.Inventory.GetFirstItemByID("quest_ancient_book", eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
-                        if (item != null)
+                        // Check if player actually has the book
+                        var book = wArgs.Inventory.GetFirstItemByID("quest_ancient_book", eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+                        if (book != null)
                         {
-                            wArgs.Inventory.RemoveItem(item);
+                            npc.SayTo(wArgs, $"Remarkable! The three sages were able to decipher the ancient tome? This is valuable knowledge indeed.");
+                            npc.SayTo(wArgs, $"The book contains wisdom from the early days of our realm. It speaks of forgotten magical techniques that could prove useful in your training.");
+                            npc.SayTo(wArgs, $"The academy will study it further, but your intellect and perseverance in solving the final riddle show you are worthy of advancement. Take this as a token of appreciation for your service to the realm.");
+
+                            wArgs.Inventory.RemoveItem(book);
                             wArgs.Out.SendMessage($"The Lemnian Manuscript has been given to {npc.Name}.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+                            this.Quest.AdvanceQuestStep();
                         }
-                        this.Quest.AdvanceQuestStep();
+                        else
+                        {
+                            npc.SayTo(wArgs, $"You speak of answers and riddles, but where is the ancient tome? I cannot complete your training without examining the translated manuscript.");
+                        }
                         break;
                 }
             }

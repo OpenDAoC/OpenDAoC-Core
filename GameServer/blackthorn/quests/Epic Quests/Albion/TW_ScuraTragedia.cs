@@ -87,8 +87,9 @@ namespace Blackthorn.GS
         public override bool CanObjectStartQuest(GameObject obj)
         {
             // Camelot City
-            return obj.CurrentRegionID == 10;
+            return obj.CurrentRegionID == 10 && obj is GameNPC && obj.Name == "Master Vismer";
         }
+
         public override bool CheckQuestQualification(GameObject giver, GamePlayer player)
         {
             if (!base.CheckQuestQualification(giver, player)) return false;
@@ -241,7 +242,7 @@ namespace Blackthorn.GS
 
             if (npc.Name == "Master Vismer")
             {
-                npc.SayTo(wArgs, $"Ah, my student. I have a task for you. You must take this [ring] and travel to Adribard’s Retreat. Seek Scribe Eril, a vassal of Lord Adribard.");
+                npc.SayTo(wArgs, $"Ah, my student. I have a task for you. You must take this [ring] and travel to Adribard's Retreat. Seek Scribe Eril, a vassal of Lord Adribard.");
             }
 
         }
@@ -264,17 +265,34 @@ namespace Blackthorn.GS
                             return;
 
                         DbItemTemplate itemTemplate = GameServer.Database.FindObjectByKey<DbItemTemplate>("quest_gold_signet_ring");
-                        GameInventoryItem item = GameInventoryItem.Create(itemTemplate);
-                        player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, item);
-                        player.Out.SendMessage("You have received the Gold Signet Ring.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
-                        npc.SayTo(wArgs, $"Take this Gold Signet Ring, my mark and my authority. With it, travel to Adribard’s Retreat, where Scribe Eril serves as vassal to Lord Adribard.");
-                        npc.SayTo(wArgs, $"You will find him atop the tower, gazing over the swamp. Show him the ring and speak to him of the undead. He alone knows where to begin the search for the lost knowledge of necromancy.");
-                        this.Quest.AdvanceQuestStep();
+                        if (itemTemplate != null)
+                        {
+                            GameInventoryItem item = GameInventoryItem.Create(itemTemplate);
+                            if (player.ReceiveItem(npc, item))
+                            {
+                                npc.SayTo(wArgs, $"Take this Gold Signet Ring, my mark and my authority. With it, travel to Adribard's Retreat, where Scribe Eril serves as vassal to Lord Adribard.");
+                                npc.SayTo(wArgs, $"You will find him atop the tower, gazing over the swamp. Show him the ring and speak to him of the undead. He alone knows where to begin the search for the lost knowledge of necromancy.");
+                            }
+                            else
+                            {
+                                npc.SayTo(wArgs, $"Your bags seem quite full, {wArgs.Name}. Make some space and I'll give you the ring.");
+                            }
+                        }
                         break;
-
                 }
             }
         }
+
+        public override void OnGiveItemToPlayer(ReceiveItemEventArgs args)
+        {
+            if (args.Item.Id_nb == "quest_gold_signet_ring")
+            {
+                Player.Out.SendMessage("You have received the Gold Signet Ring.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+                this.Quest.AdvanceQuestStep();
+            }
+            base.OnGiveItemToPlayer(args);
+        }
+
         public override bool ShowQuestInteractIcon(GameObject target, GamePlayer player)
         {
             return target.Name == "Master Vismer" && target is GameNPC;
@@ -292,7 +310,7 @@ namespace Blackthorn.GS
         {
             get
             {
-                return $"Travel to Adribard’s Retreat and meet Scribe Eril atop the tower.";
+                return $"Travel to Adribard's Retreat and meet Scribe Eril atop the tower.";
             }
         }
         public override void OnInteractWithNPC(InteractWithEventArgs args)
@@ -369,7 +387,7 @@ namespace Blackthorn.GS
 
             if (npc.Name == "Scribe Veral")
             {
-                npc.SayTo(wArgs, $"Greetings, young {Player.CharacterClass.Name}. I hear you have returned from Adribard’s Retreat, bearing Vismer’s gold signet ring. You seek knowledge of the [necromancers], do you not?");
+                npc.SayTo(wArgs, $"Greetings, young {Player.CharacterClass.Name}. I hear you have returned from Adribard's Retreat, bearing Vismer's gold signet ring. You seek knowledge of the [necromancers], do you not?");
             }
             if (npc.Name == "Scribe Eril")
             {
@@ -420,7 +438,7 @@ namespace Blackthorn.GS
         {
             get
             {
-                return $"Leave Camelot’s north gate, head west to the abbey, and present Vismer’s ring.";
+                return $"Leave Camelot's north gate, head west to the abbey, and present Vismer's ring.";
             }
         }
         public override void OnInteractWithNPC(InteractWithEventArgs args)
@@ -475,16 +493,36 @@ namespace Blackthorn.GS
                         break;
                     case "Olorustos":
                         npc.SayTo(wArgs, $"Olurustos will direct you to the summoning circle in Salisbury Plains. There, the spirits of the undead linger, and your answers await, if you are prepared.");
+                        
                         DbItemTemplate itemTemplate = GameServer.Database.FindObjectByKey<DbItemTemplate>("quest_gold_signet_ring");
-                        var itemBack = GameInventoryItem.Create(itemTemplate);
-                        wArgs.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, itemBack);
-                        wArgs.Out.SendMessage("You have received the Gold Signet Ring.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
-                        this.Quest.AdvanceQuestStep();
+                        if (itemTemplate != null)
+                        {
+                            GameInventoryItem itemBack = GameInventoryItem.Create(itemTemplate);
+                            if (wArgs.ReceiveItem(npc, itemBack))
+                            {
+                                // Quest advances via OnGiveItemToPlayer
+                            }
+                            else
+                            {
+                                wArgs.Out.SendMessage("Your inventory is full! Make space to receive the ring back.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                            }
+                        }
                         break;
 
                 }
             }
         }
+
+        public override void OnGiveItemToPlayer(ReceiveItemEventArgs args)
+        {
+            if (args.Item.Id_nb == "quest_gold_signet_ring")
+            {
+                Player.Out.SendMessage("You have received the Gold Signet Ring.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+                this.Quest.AdvanceQuestStep();
+            }
+            base.OnGiveItemToPlayer(args);
+        }
+
         public override bool ShowQuestInteractIcon(GameObject target, GamePlayer player)
         {
             return target.Name == "Brother Darren" && target is GameNPC;
@@ -650,16 +688,29 @@ namespace Blackthorn.GS
             }
             else if (summonedSpirit != null && args.Text.ToLower().Trim() == "life becomes death")
             {
+                                
                 summonedSpirit.SayTo(wArgs, $"Your words echo within the ears of my brethren, {wArgs.CharacterClass.Name}! Remember what you have learned and do not speak unto others what you hear this day.");
                 summonedSpirit.SayTo(wArgs, $"The necromancers who once walked these lands are Vislun, Bernor, Ignuixs, Ablivmu, Arnor, Blaise, Merlin, Ganieda, Viviane, Nimue, Morgana, Elaine, Garlon, Annowre and Byanne.");
-                DbItemTemplate itemTemplate = GameServer.Database.FindObjectByKey<DbItemTemplate>("quest_scroll_of_summoning");
-                GameInventoryItem item = GameInventoryItem.Create(itemTemplate);
-                wArgs.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, item);
-                wArgs.Out.SendMessage("You have received the Scroll of Summoning.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
-                this.Quest.AdvanceQuestStep();
 
-                // wait 5 seconds before dismissing the spirit
-                new ECSGameTimer(summonedSpirit, new ECSGameTimer.ECSTimerCallback(DismissSpirit), 5000);
+                DbItemTemplate itemTemplate = GameServer.Database.FindObjectByKey<DbItemTemplate>("quest_scroll_of_summoning");
+                if (itemTemplate != null)
+                {
+                    GameInventoryItem item = GameInventoryItem.Create(itemTemplate);
+                    if (wArgs.ReceiveItem(summonedSpirit, item))
+                    {
+                        // wait 5 seconds before dismissing the spirit
+                        new ECSGameTimer(summonedSpirit, new ECSGameTimer.ECSTimerCallback(DismissSpirit), 5000);
+                        return;
+                    }
+                    else
+                    { 
+                        summonedSpirit.Say("You can not obtain the Scroll of Summoning, your inventory is full. Say the words again if you wish to receive it.");
+                        wArgs.Out.SendMessage("Your inventory is full! You can not receive the Scroll of Summoning.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                        new ECSGameTimer(summonedSpirit, new ECSGameTimer.ECSTimerCallback(DismissSpirit), 5000);
+                        return;
+                    }
+                }
+
             }
             else if (summonedSpirit != null)
             {
@@ -697,14 +748,25 @@ namespace Blackthorn.GS
                 case "life becomes death":
                     summonedSpirit.SayTo(wArgs, $"Your words echo within the ears of my brethren, {wArgs.CharacterClass.Name}! Remember what you have learned and do not speak unto others what you hear this day.");
                     summonedSpirit.SayTo(wArgs, $"The necromancers who once walked these lands are Vislun, Bernor, Ignuixs, Ablivmu, Arnor, Blaise, Merlin, Ganieda, Viviane, Nimue, Morgana, Elaine, Garlon, Annowre and Byanne.");
+                    
                     DbItemTemplate itemTemplate = GameServer.Database.FindObjectByKey<DbItemTemplate>("quest_scroll_of_summoning");
-                    GameInventoryItem item = GameInventoryItem.Create(itemTemplate);
-                    wArgs.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, item);
-                    wArgs.Out.SendMessage("You have received the Scroll of Summoning.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
-                    this.Quest.AdvanceQuestStep();
-
-                    // wait 5 seconds before dismissing the spirit
-                    new ECSGameTimer(summonedSpirit, new ECSGameTimer.ECSTimerCallback(DismissSpirit), 5000);
+                    if (itemTemplate != null)
+                    {
+                        GameInventoryItem item = GameInventoryItem.Create(itemTemplate);
+                        if(wArgs.ReceiveItem(summonedSpirit, item))
+                        {
+                            // wait 5 seconds before dismissing the spirit
+                            new ECSGameTimer(summonedSpirit, new ECSGameTimer.ECSTimerCallback(DismissSpirit), 5000);
+                            break;
+                        }
+                        else
+                        {
+                            summonedSpirit.SayTo(wArgs, "You can not obtain the Scroll of Summoning, your inventory is full. Say the words again if you wish to receive it.");
+                            wArgs.Out.SendMessage("Your inventory is full! You can not receive the Scroll of Summoning.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                            new ECSGameTimer(summonedSpirit, new ECSGameTimer.ECSTimerCallback(DismissSpirit), 5000);
+                            break;
+                        }
+                    }
                     break;
 
                 case "death":
@@ -721,6 +783,16 @@ namespace Blackthorn.GS
             }
 
             base.OnWhisperWithNPC(args);
+        }
+
+        public override void OnGiveItemToPlayer(ReceiveItemEventArgs args)
+        {
+            if (args.Item.Id_nb == "quest_scroll_of_summoning")
+            {
+                Player.Out.SendMessage("You have received the Scroll of Summoning.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+                this.Quest.AdvanceQuestStep();
+            }
+            base.OnGiveItemToPlayer(args);
         }
 
         private bool IsNightTime(BTPlayer player)
@@ -818,23 +890,37 @@ namespace Blackthorn.GS
                 switch (args.Text)
                 {
                     case "carry":
-                        var item = wArgs.Inventory.GetFirstItemByID("quest_gold_signet_ring", eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
-                        if (item != null)
+                        var ringItem = wArgs.Inventory.GetFirstItemByID("quest_gold_signet_ring", eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+                        var scrollItem = wArgs.Inventory.GetFirstItemByID("quest_scroll_of_summoning", eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+                        
+                        if (ringItem != null && scrollItem != null)
                         {
-                            wArgs.Inventory.RemoveItem(item);
+                            wArgs.Inventory.RemoveItem(ringItem);
                             wArgs.Out.SendMessage($"The Gold Signet Ring has been given to {npc.Name}.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
-                            var scroll = wArgs.Inventory.GetFirstItemByID("quest_scroll_of_summoning", eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
-                            if (scroll != null)
-                            {
-                                wArgs.Inventory.RemoveItem(scroll);
-                                wArgs.Out.SendMessage($"The Scroll of Summoning has been given to {npc.Name}.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
-                            }
+                            wArgs.Inventory.RemoveItem(scrollItem);
+                            wArgs.Out.SendMessage($"The Scroll of Summoning has been given to {npc.Name}.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+                            npc.SayTo(wArgs, $"Good. Your trustworthiness is [proven]. Few would deliver this safely after dealing with spirits and necromancers alike.");
                         }
-                        npc.SayTo(wArgs, $"Good. Your trustworthiness is [proven]. Few would deliver this safely after dealing with spirits and necromancers alike.");
+                        else
+                        {
+                            npc.SayTo(wArgs, $"You speak of carrying spoils, but I need both the ring and the scroll. Return when you have both items.");
+                        }
                         break;
-                    case "proven":      
-                        npc.SayTo(wArgs, $"Excellent. With this, the knowledge of the dead is contained once more. You have done well, young {Player.CharacterClass.Name}. Take pride in your learning and your courage.");
-                        this.Quest.AdvanceQuestStep();
+                    case "proven":
+                        // Verify items have been given before quest completion
+                        ringItem = wArgs.Inventory.GetFirstItemByID("quest_gold_signet_ring", eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+                        scrollItem = wArgs.Inventory.GetFirstItemByID("quest_scroll_of_summoning", eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+
+                        // Items should be gone after "carry"
+                        if (ringItem == null && scrollItem == null) 
+                        {
+                            npc.SayTo(wArgs, $"Excellent. With this, the knowledge of the dead is contained once more. You have done well, young {Player.CharacterClass.Name}. Take pride in your learning and your courage.");
+                            this.Quest.AdvanceQuestStep();
+                        }
+                        else
+                        {
+                            npc.SayTo(wArgs, $"I still need both the ring and scroll before we can conclude this matter.");
+                        }
                         break;
 
                 }

@@ -115,6 +115,9 @@ namespace DOL.GS
         [StringValue("Say")]
         Say = 25,
 
+        [StringValue("GiveItemToPlayer")]
+        GiveItemToPlayer = 26,
+
     }
     public enum BTPlayerType : int
     {
@@ -576,6 +579,12 @@ namespace DOL.GS
                             break;
                         case EPlayerAction.WhisperToNPC:
                             btQuestStep.OnWhisperWithNPC(eventArgs as WhisperEventArgs);
+                            break;
+                        case EPlayerAction.GiveItemToPlayer:
+                            btQuestStep.OnGiveItemToPlayer(eventArgs as ReceiveItemEventArgs);
+                            break;
+                        case EPlayerAction.LootItem:
+                            btQuestStep.OnLootItem(eventArgs as LootItemEventArgs);
                             break;
                     }
                 }

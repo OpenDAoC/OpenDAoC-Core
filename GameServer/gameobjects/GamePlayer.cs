@@ -10579,6 +10579,14 @@ namespace DOL.GS
                 return false;
             InventoryLogging.LogInventoryAction(source, this, eInventoryActionType.Trade, item.Template, item.Count);
 
+            ReceiveItemEventArgs args = new ReceiveItemEventArgs(sourcePlayer, source, item);
+
+            Notify(GameLivingEvent.ReceiveItem, this, args);
+            if (this is BTPlayer btp)
+            {
+                btp.OnDoAction(EPlayerAction.GiveItemToPlayer, args);
+            }
+
             if (source == null)
             {
                 Out.SendMessage(String.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.ReceiveItem.Receive", item.GetName(0, false))), eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
@@ -10871,6 +10879,13 @@ namespace DOL.GS
             if (this is BTPlayer btPlayer && !string.IsNullOrEmpty(item.Item.Creator) && !item.Item.IsCrafted)
             {
                 btPlayer.OnDoAction(EPlayerAction.LootItem, new LootItemEventArgs(item.Item));
+            }
+            else if (this is BTPlayer btP && !string.IsNullOrEmpty(item.Item.OwnerID))
+            {
+
+                LootItemEventArgs args = new LootItemEventArgs(item.Item);
+                Notify(GameLivingEvent.LootItem, this, args);
+                btP.OnDoAction(EPlayerAction.LootItem, args);     
             }
 
             string itemName = item.Name;
