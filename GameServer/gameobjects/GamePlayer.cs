@@ -11210,88 +11210,15 @@ namespace DOL.GS
             var inventoryTask = Inventory.StartLoadFromDatabaseTask(InternalID);
             var craftingForRealmTask = DOLDB<DbAccountXCrafting>.SelectObjectAsync(DB.Column("AccountID").IsEqualTo(AccountName).And(DB.Column("Realm").IsEqualTo(Realm)));
             var scriptedQuestsTask = DOLDB<DbQuest>.SelectObjectsAsync(DB.Column("Character_ID").IsEqualTo(QuestPlayerID));
-
-            var dataQuestsTask = DOLDB<DbCharacterXRewardQuest>.SelectObjectsAsync(DB.Column("Character_ID").IsEqualTo(QuestPlayerID)).ContinueWith(task2 =>
-            {
-                var characterDataQuests = task2.Result;
-                var innerTasks = characterDataQuests.Select(characterQuest => DOLDB<DBRewardQuest>.SelectObjectAsync(DB.Column("ID").IsEqualTo(characterQuest.DataQuestID))
-                    .ContinueWith(dbDataQuestTask =>
-                    {
-                    var dbDataQuest = dbDataQuestTask.Result;
-
-                    if (dbDataQuest == null)
-                    {
-                            return null;
-                    }
-
-                    // public DQRewardQ(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, DQRewardQ baseQuest)
-                         var characterQuestInfo = characterDataQuests.FirstOrDefault(a => a.DataQuestID == dbDataQuest.ID);
-                         List <DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == dbDataQuest.ID).ToList();
-
-                        var baseQuest = GameObject.DataQuestCache.FirstOrDefault(a => a.ID == dbDataQuest.ID);
-                        if (baseQuest == null)
-                        {
-                            //Console.WriteLine($"Loading quest {dbDataQuest.ID} nbaseqeuest ull there are {GameObject.DataQuestCache.Count} cached");
-                            return null;
-                        }
-
-                        return QuestManager.GetDQRewardQ(this as BTPlayer, baseQuest, dbDataQuest.ClassType, characterQuestInfo);
-                       // return new DQRewardQ(this, steps, null, dbDataQuest, characterQuestInfo);
-                    })).ToArray();
-                return Task.WhenAll(innerTasks);
-            }).Unwrap();
-
-
-            /*
-             * // Reward data driven quests for this player 
-                //todo: greatlyh optimise this
-                var dqRewardQ = DOLDB<CharacterXRewardQuest>.SelectObjects(DB.Column(nameof(CharacterXRewardQuest.Character_ID)).IsEqualTo(QuestPlayerID));
-                foreach (CharacterXRewardQuest quest in dqRewardQ)
-                {
-                    DBRewardQuest dbDQRQ = GameServer.Database.FindObjectByKey<DBRewardQuest>(quest.DataQuestID);
-                    if (dbDQRQ != null)
-                    {
-                        List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == dbDQRQ.ID).ToList();
-                        DQRewardQ dqrq = new DQRewardQ(this, steps, null, dbDQRQ, quest);
-
-                        if (quest.Step > 0)
-                        {
-                            if (!AvailableQuestIndexes.TryDequeue(out byte index))
-                                index = (byte)QuestList.Count;
-
-                            QuestList.TryAdd((AbstractQuest)dqrq, index);
-                        }
-                        else if (quest.Count > 0)
-                        {
-                            _questListFinished.Add((AbstractQuest)dqrq);
-                        }
-                    }
-                }
-            */
+            var dataQuestsTask = LoadDataQuestsAsync();
             var factionRelationsTask = DOLDB<DbFactionAggroLevel>.SelectObjectsAsync(DB.Column("CharacterID").IsEqualTo(ObjectId));
             var tasksTask = DOLDB<DbTask>.SelectObjectsAsync(DB.Column("Character_ID").IsEqualTo(InternalID));
             var masterLevelsTask = DOLDB<DbCharacterXMasterLevel>.SelectObjectsAsync(DB.Column("Character_ID").IsEqualTo(QuestPlayerID));
             var loginRewardsTask = DOLDB<DbCharacterLoginReward>.SelectObjectsAsync(DB.Column("Character_ID").IsEqualTo(InternalID));
 
-            //[BT]
+            // [BT]
             Console.WriteLine($"FIRST_TIME_KILL_KEY: {FIRST_TIME_KILL_KEY}");
             var firstTimeMobKillsTask = RedisManager.GetListAsync(FIRST_TIME_KILL_KEY);
-
-            // Wait for tasks to complete. This may not be necessary.
-            List<Task> tasks =
-            [
-                moneyForRealmTask,
-                inventoryTask,
-                craftingForRealmTask,
-                scriptedQuestsTask,
-                dataQuestsTask,
-                factionRelationsTask,
-                tasksTask,
-                masterLevelsTask,
-                loginRewardsTask,
-                firstTimeMobKillsTask
-            ];
-            await Task.WhenAll(tasks);
 
             SetCharacterClass(DBCharacter.Class);
             HandleWorldPosition();
@@ -11310,11 +11237,39 @@ namespace DOL.GS
             HandleTitles(); // Should be done after loading crafting skills.
             HandleFirstTimeMobKills(await firstTimeMobKillsTask);
 
-
             VerifySpecPoints();
             GuildMgr.AddPlayerToGuildMemberViews(this); // Needed for starter guilds since they are forced onto the `DBCharacter`.
             styleComponent.OnPlayerLoadFromDatabase(); // Sets `AutomaticBackupStyle`.
             castingComponent.OnPlayerLoadFromDatabase(); // Sets cast sequences
+
+            // [BT] Rewritten
+            Task<DQRewardQ[]> LoadDataQuestsAsync()
+            {
+                return DOLDB<DbCharacterXRewardQuest>.SelectObjectsAsync(DB.Column("Character_ID").IsEqualTo(QuestPlayerID)).ContinueWith(task2 =>
+                {
+                    var characterDataQuests = task2.Result;
+                    var innerTasks = characterDataQuests.Select(characterQuest => DOLDB<DBRewardQuest>.SelectObjectAsync(DB.Column("ID").IsEqualTo(characterQuest.DataQuestID))
+                        .ContinueWith(dbDataQuestTask =>
+                        {
+                            var dbDataQuest = dbDataQuestTask.Result;
+
+                            if (dbDataQuest == null)
+                                return null;
+
+                            var characterQuestInfo = characterDataQuests.FirstOrDefault(a => a.DataQuestID == dbDataQuest.ID);
+                            List<DBRewardQuestStep> steps = DQRewardStepsCache.Where(a => a.QuestID == dbDataQuest.ID).ToList();
+
+                            var baseQuest = DataQuestCache.FirstOrDefault(a => a.ID == dbDataQuest.ID);
+
+                            if (baseQuest == null)
+                                return null;
+
+                            return QuestManager.GetDQRewardQ(this as BTPlayer, baseQuest, dbDataQuest.ClassType, characterQuestInfo);
+                        })).ToArray();
+
+                    return Task.WhenAll(innerTasks);
+                }).Unwrap();
+            }
 
             void HandleWorldPosition()
             {

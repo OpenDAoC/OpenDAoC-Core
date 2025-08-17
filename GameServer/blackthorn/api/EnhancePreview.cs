@@ -75,7 +75,7 @@ namespace DOL.GS
             }
             GameInventoryItem item = new GameInventoryItem(dbItem);
 
-            GameLoopService.PostBeforeTick(static async state =>
+            GameLoopService.Post(static async state =>
             {
                 var (context, taskCompletionSource, item, craftSkill, playerToEnhance) = state;
 
