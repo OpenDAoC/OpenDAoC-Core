@@ -1143,7 +1143,7 @@ namespace DOL.GS
             // Cancel all effects until saving of running effects is done.
             try
             {
-                EffectService.SaveAllEffects(this);
+                EffectHelper.SaveAllEffects(this);
                 CancelAllConcentrationEffects();
                 EffectList.CancelAll();
             }
@@ -1276,7 +1276,7 @@ namespace DOL.GS
                 if (_playerOwner.ObjectState is eObjectState.Active)
                     _playerOwner.movementComponent.BroadcastPosition();
 
-                if (!ServiceUtils.ShouldTick(_playerOwner.Client.LinkDeathTime + SECONDS_TO_QUIT_ON_LINKDEATH * 1000))
+                if (!GameServiceUtils.ShouldTick(_playerOwner.Client.LinkDeathTime + SECONDS_TO_QUIT_ON_LINKDEATH * 1000))
                     return Interval;
 
                 if (!_playerOwner.IsAlive)
@@ -6506,7 +6506,7 @@ namespace DOL.GS
             List<GamePlayer> players;
 
             if (messageDistance == 0)
-                players = ClientService.GetPlayersOfRegion(CurrentRegion);
+                players = ClientService.Instance.GetPlayersOfRegion(CurrentRegion);
             else
                 players = GetPlayersInRadius(messageDistance);
 
@@ -7736,7 +7736,7 @@ namespace DOL.GS
 
             existingEffect.Duration = Math.Min(spellDuration + existingEffect.Duration, Properties.POTION_STACKING_DURATION_CAP); // 30 minute cap
             existingEffect.ExpireTick = existingEffect.Duration + GameLoop.GameLoopTime;
-            effectListComponent.RequestPlayerUpdate(EffectService.PlayerUpdate.ICONS);
+            effectListComponent.RequestPlayerUpdate(EffectHelper.PlayerUpdate.ICONS);
             if (existingEffect.SpellHandler is SpellHandler spellHandler)
             {
                 spellHandler.SendEffectAnimation(this, 0, false, 1);
@@ -8633,7 +8633,7 @@ namespace DOL.GS
             RefreshItemBonuses();
             LastPositionUpdatePacketReceivedTime = GameLoop.GameLoopTime;
             LastPlayerActivityTime = GameLoop.GameLoopTime;
-            ClientService.OnPlayerJoin(this);
+            ClientService.Instance.OnPlayerJoin(this);
 
             if (RestedExperience?.RestedBuffer > 0)
             {
@@ -8780,7 +8780,7 @@ namespace DOL.GS
             AutoGroupService.DequeuePlayer(this);
 
             Duel?.Stop();
-            ClientService.OnPlayerLeave(this);
+            ClientService.Instance.OnPlayerLeave(this);
             return true;
         }
 

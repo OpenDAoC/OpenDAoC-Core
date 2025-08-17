@@ -261,7 +261,7 @@ namespace DOL.GS.Commands
             var clss = options.FirstOrDefault();
             player.ChangeClass(clss.Key);
 
-            ClientService.FakeClientsToAddToWorld.Add(fakeClient);
+            ClientService.Instance.FakeClientsToAddToWorld.Add(fakeClient);
 
           
             /*
@@ -840,7 +840,7 @@ namespace DOL.GS.Commands
             bot.Endurance = bot.MaxEndurance;
 
             bot.LoadFromDatabase(character);
-            ClientService.FakeClientsToAddToWorld.Add(fakeClient);
+            ClientService.Instance.FakeClientsToAddToWorld.Add(fakeClient);
 
             // Set to a basic class
             var clss = classXRealm.Where(A => A.Value == living.Realm).FirstOrDefault();

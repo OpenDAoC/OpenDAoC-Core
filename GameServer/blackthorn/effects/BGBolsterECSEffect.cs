@@ -241,7 +241,7 @@ namespace DOL.GS
 
 
 
-                OwnerPlayer.effectListComponent.RequestPlayerUpdate(EffectService.PlayerUpdate.STATS | EffectService.PlayerUpdate.ENCUMBERANCE);
+                OwnerPlayer.effectListComponent.RequestPlayerUpdate(EffectHelper.PlayerUpdate.STATS | EffectHelper.PlayerUpdate.ENCUMBERANCE);
 
 
 
@@ -274,7 +274,7 @@ namespace DOL.GS
             }*/
 
         //    OwnerPlayer.Out.SendUpdatePlayer(); 
-            OwnerPlayer.effectListComponent.RequestPlayerUpdate(EffectService.PlayerUpdate.STATS | EffectService.PlayerUpdate.ENCUMBERANCE); 
+            OwnerPlayer.effectListComponent.RequestPlayerUpdate(EffectHelper.PlayerUpdate.STATS | EffectHelper.PlayerUpdate.ENCUMBERANCE); 
 
         }
 

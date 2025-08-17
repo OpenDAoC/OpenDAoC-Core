@@ -51,7 +51,7 @@ namespace Blackthorn.GS
         /// </summary>
         public static void Tick()
         {
-            GameLoop.CurrentServiceTick = SERVICE_NAME;
+            GameLoop.ActiveService = SERVICE_NAME;
             Diagnostics.StartPerfCounter(SERVICE_NAME);
             
             try

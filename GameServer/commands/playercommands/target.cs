@@ -12,7 +12,7 @@ namespace DOL.GS.Commands
 
             if (args.Length == 2)
             {
-
+                // [BT] ?
                 GameLiving target = null;
                 switch (args[1])
                 {
@@ -27,7 +27,7 @@ namespace DOL.GS.Commands
                         target = client.Player.ControlledBrain?.Body;
                         break;
                     default:
-                        target = ClientService.GetPlayerByPartialName(args[1], out ClientService.PlayerGuessResult result);
+                        target = ClientService.Instance.GetPlayerByPartialName(args[1], out ClientService.PlayerGuessResult result);
                         break;
 
                 }

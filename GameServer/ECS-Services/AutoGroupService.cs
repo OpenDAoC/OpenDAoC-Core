@@ -34,7 +34,7 @@ namespace DOL.GS
 
         public static void Tick(bool isDebugging = false)
         {
-            GameLoop.CurrentServiceTick = SERVICE_NAME;
+            GameLoop.ActiveService = SERVICE_NAME;
             Diagnostics.StartPerfCounter(SERVICE_NAME);
             
             if (LastGroupTick + (ServerProperties.Properties.AUTOGROUP_FORMATION_INTERVAL * 1000) <= GameLoop.GameLoopTime)
@@ -193,7 +193,7 @@ namespace DOL.GS
                             catch (Exception e)
                             {
                                 log.Error($"Error while messaging players in the autogroup queue. {e}");
-                                ServiceUtils.HandleServiceException(e, SERVICE_NAME, pair.Key.Client, pair.Key);
+                                GameServiceUtils.HandleServiceException(e, SERVICE_NAME, pair.Key.Client, pair.Key);
                             }
                         }
                     }

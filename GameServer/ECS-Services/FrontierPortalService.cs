@@ -37,7 +37,7 @@ namespace DOL.GS
 
         public static void Tick()
         {
-            GameLoop.CurrentServiceTick = SERVICE_NAME;
+            GameLoop.ActiveService = SERVICE_NAME;
             Diagnostics.StartPerfCounter(SERVICE_NAME);
             try
             {
@@ -204,7 +204,7 @@ namespace DOL.GS
             if (oldStatus == newStatus) return;
 
             var message = newStatus ? activatedMessage : deactivatedMessage;
-            foreach (var player in ClientService.GetPlayers().Where(p => p.Realm == realm || (p.CurrentZone.IsRvR && !p.CurrentZone.IsBG && p.CurrentRegion.ID == GetPrimaryLocation(realm).RegionID)))
+            foreach (var player in ClientService.Instance.GetPlayers().Where(p => p.Realm == realm || (p.CurrentZone.IsRvR && !p.CurrentZone.IsBG && p.CurrentRegion.ID == GetPrimaryLocation(realm).RegionID)))
                 player.Out.SendMessage(message, eChatType.CT_ScreenCenterSmaller_And_CT_System, eChatLoc.CL_SystemWindow);
             
         }

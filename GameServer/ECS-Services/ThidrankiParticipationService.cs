@@ -43,7 +43,7 @@ namespace DOL.GS
         {
             /*
             log.Info(msg);
-            foreach (GamePlayer player in ClientService.GetPlayers())
+            foreach (GamePlayer player in ClientService.Instance.GetPlayers())
             {
                 if ( player.Client.Account.PrivLevel >= (uint)ePrivLevel.Admin)
                 {
@@ -54,7 +54,7 @@ namespace DOL.GS
         }
         public static void Tick(bool isDebugging = false)
         {
-            GameLoop.CurrentServiceTick = SERVICE_NAME;
+            GameLoop.ActiveService = SERVICE_NAME;
             Diagnostics.StartPerfCounter(SERVICE_NAME);
 
             if (lastAwardTick + TICK_INTERVAL <= GameLoop.GameLoopTime)
@@ -63,7 +63,7 @@ namespace DOL.GS
                 //Console.WriteLine($"PROCESSING PARTICIPATION AWARDS");
                 // List<Participant> list = EntityManager.UpdateAndGetAll<Participant>(EntityManager.EntityType.Participant, out int lastValidIndex);
 
-                List<BTPlayer> list = ClientService.GetPlayers().Where(a => a.CurrentZone != null && a.CurrentZone.ID == 299).Select(a => a as BTPlayer).ToList();
+                List<BTPlayer> list = ClientService.Instance.GetPlayers().Where(a => a.CurrentZone != null && a.CurrentZone.ID == 299).Select(a => a as BTPlayer).ToList();
 
                 Debug($"There are {list.Count} participators");
                 // Remove objects from one sub zone, and add them to another.
@@ -93,7 +93,7 @@ namespace DOL.GS
                     catch (Exception e)
                     {
                         log.Error($"Something went wrong with ParticipationService");
-                        ServiceUtils.HandleServiceException(e, SERVICE_NAME, player.Client, player);
+                        GameServiceUtils.HandleServiceException(e, SERVICE_NAME, player.Client, player);
                     }
                 });
                 Debug($"ParticipationService finished rewarding");

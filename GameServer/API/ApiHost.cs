@@ -192,7 +192,7 @@ namespace DOL.GS.API
             {
                 await c.Response.WriteAsJsonAsync(new
                 {
-                    tick = GameLoop.CurrentServiceTick
+                    tick = GameLoop.ActiveService
                 });
 
             });

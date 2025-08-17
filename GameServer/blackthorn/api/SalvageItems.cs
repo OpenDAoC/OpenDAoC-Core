@@ -43,7 +43,7 @@ namespace DOL.GS
                 return;
             }
 
-            GameLoopService.Post(static async state =>
+            GameLoopService.Instance.Post(static async state =>
             {
                 var (context, player, taskCompletionSource, objectIds) = state;
                 var items = player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack).Where(a => objectIds.Contains(a.ObjectId)).ToList();

@@ -92,7 +92,7 @@ namespace DOL.GS.SkillHandler
                     }
                     
                     // Update the effect display
-                    player.effectListComponent.RequestPlayerUpdate(EffectService.PlayerUpdate.ICONS);
+                    player.effectListComponent.RequestPlayerUpdate(EffectHelper.PlayerUpdate.ICONS);
                     
                     string skillName = ExtraCraftPointsECSAbilityEffect.GetCraftingSkillName(skill);
                     player.Out.SendMessage($"Your {skillName} enhancement has been refreshed! You now have {craftEffect.RemainingCharges} charges remaining.", 

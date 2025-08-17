@@ -57,7 +57,7 @@ namespace DOL.GS
                 ExpireTick = GameLoop.GameLoopTime + 10000;
 
                 if (Owner is GamePlayer p)
-                    p.effectListComponent.RequestPlayerUpdate(EffectService.GetPlayerUpdateFromEffect(EffectType));
+                    p.effectListComponent.RequestPlayerUpdate(EffectHelper.GetPlayerUpdateFromEffect(EffectType));
             }
         }
     }
