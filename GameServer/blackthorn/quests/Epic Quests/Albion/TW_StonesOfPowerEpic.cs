@@ -243,19 +243,40 @@ namespace Blackthorn.GS
                         break;
                     case 3:
                         args?.Target.Say("My precious sight... fading!");
-                        //player get spider eye
+                        
                         var player = this.Player;
                         if (player != null)
                         {
-                            DbItemTemplate itemTemplate = GameServer.Database.FindObjectByKey<DbItemTemplate>("quest_hidden_eye");
-                            GameInventoryItem item = GameInventoryItem.Create(itemTemplate);
-                            player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, item);
-                            player.Out.SendMessage("You have received the Hidden Eye.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
-                            this.Quest.AdvanceQuestStep();
+                            var existingItem = player.Inventory.GetFirstItemByID("quest_hidden_eye", eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+                            if (existingItem == null)
+                            {
+                                // Check inventory space first
+                                if (!player.Inventory.IsSlotsFree(1, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
+                                {
+                                    player.Out.SendMessage("Your inventory is full! Clear space to receive the Hidden Eye.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                                    return;
+                                }
+
+                                DbItemTemplate itemTemplate = GameServer.Database.FindObjectByKey<DbItemTemplate>("quest_hidden_eye");
+                                if (itemTemplate != null)
+                                {
+                                    GameInventoryItem item = GameInventoryItem.Create(itemTemplate);
+                                    player.ReceiveItem(player, item);
+                                }
+                            }
                         }
                         break;
                 }
             }
+        }
+        public override void OnGiveItemToPlayer(ReceiveItemEventArgs args)
+        {
+            if (args.Item.Id_nb == "quest_hidden_eye")
+            {
+                Player.Out.SendMessage("You have received the Hidden Eye.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+                this.Quest.AdvanceQuestStep();
+            }
+            base.OnGiveItemToPlayer(args);
         }
         public override bool ShowQuestInteractIcon(GameObject target, GamePlayer player)
         {
@@ -309,15 +330,19 @@ namespace Blackthorn.GS
                 switch (args.Text)
                 {
                     case "claim":
-                        npc.SayTo(wArgs, $"Excellent! You’ve done well to retrieve the Hidden Eye. This will help protect our lands from the creeping darkness. Take this as a token of our gratitude. Prepare yourself, for greater challenges await.");
+                        // Check if player actually has the Hidden Eye
                         var item = wArgs.Inventory.GetFirstItemByID("quest_hidden_eye", eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
                         if (item != null)
                         {
+                            npc.SayTo(wArgs, $"Excellent! You've done well to retrieve the Hidden Eye. This will help protect our lands from the creeping darkness. Take this as a token of our gratitude. Prepare yourself, for greater challenges await.");
                             wArgs.Inventory.RemoveItem(item);
                             wArgs.Out.SendMessage("The Hidden Eye has been taken by Lundeg Tranyth.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+                            this.Quest.AdvanceQuestStep();
                         }
-
-                        this.Quest.AdvanceQuestStep();
+                        else
+                        {
+                            npc.SayTo(wArgs, $"You speak of claiming the Hidden Eye, but I don't see it in your possession. Return when you have actually retrieved it from the spiders.");
+                        }
                         break;
                 }
             }
