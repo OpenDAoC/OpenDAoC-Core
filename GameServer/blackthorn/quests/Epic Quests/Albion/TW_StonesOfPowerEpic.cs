@@ -250,18 +250,26 @@ namespace Blackthorn.GS
                             var existingItem = player.Inventory.GetFirstItemByID("quest_hidden_eye", eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
                             if (existingItem == null)
                             {
-                                // Check inventory space first
-                                if (!player.Inventory.IsSlotsFree(1, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
-                                {
-                                    player.Out.SendMessage("Your inventory is full! Clear space to receive the Hidden Eye.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                                    return;
-                                }
-
                                 DbItemTemplate itemTemplate = GameServer.Database.FindObjectByKey<DbItemTemplate>("quest_hidden_eye");
                                 if (itemTemplate != null)
                                 {
                                     GameInventoryItem item = GameInventoryItem.Create(itemTemplate);
-                                    player.ReceiveItem(player, item);
+
+                                    if (player.ReceiveItem(args.Target, item))
+                                    {
+                                        // Quest will advance with OnGiveItemToPlayer event
+                                        return;
+                                    }
+                                    else
+                                    {
+                                        player.Out.SendMessage("Your inventory is full! The Hidden Eye has been dropped on the ground.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                                        
+                                        WorldInventoryItem groundItem = player.CreateItemOnTheGround(item);
+                                        if (groundItem != null)
+                                        {
+                                            groundItem.AddOwner(player);
+                                        }
+                                    }
                                 }
                             }
                         }

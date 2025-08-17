@@ -10591,6 +10591,14 @@ namespace DOL.GS
                 return false;
             InventoryLogging.LogInventoryAction(source, this, eInventoryActionType.Trade, item.Template, item.Count);
 
+            ReceiveItemEventArgs args = new ReceiveItemEventArgs(sourcePlayer, source, item);
+
+            Notify(GameLivingEvent.ReceiveItem, this, args);
+            if (this is BTPlayer btp)
+            {
+                btp.OnDoAction(EPlayerAction.GiveItemToPlayer, args);
+            }
+
             if (source == null)
             {
                 Out.SendMessage(String.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.ReceiveItem.Receive", item.GetName(0, false))), eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
