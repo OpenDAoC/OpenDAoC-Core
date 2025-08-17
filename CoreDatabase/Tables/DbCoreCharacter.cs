@@ -188,10 +188,10 @@ namespace DOL.Database
         private bool m_receiveROG; // toggle receiving ROGs for the player
         private bool m_boosted; // set to true if player has used a free level/rr NPC
 
-        // Controls automation
-        private ushort _automaticBackupStyleId;
+        // json string of automatic backup styles
+        private string m_automaticBackupStyles = string.Empty;
 
-		// Herald Statistics
+        // Herald Statistics
         private long m_lastWeekRps;
         private long m_currentWeekRps;
 
@@ -2303,21 +2303,24 @@ namespace DOL.Database
 			}
 		}
 
-		[DataElement(AllowDbNull = false)]
-		public ushort AutomaticBackupStyleId
-		{
-			get => _automaticBackupStyleId;
-			set
-			{
-				Dirty = true;
-				_automaticBackupStyleId = value;
-			}
-		}
+        /// <summary>
+        /// The automatic backup styles of a character.
+        /// </summary>
+        [DataElement(AllowDbNull = true)]
+        public string AutomaticBackupStyles
+        {
+            get { return m_automaticBackupStyles; }
+            set
+            {
+                Dirty = true;
+                m_automaticBackupStyles = value;
+            }
+        }
 
-		/// <summary>
-		/// Do we ignore all statistics for this player?
-		/// </summary>
-		[DataElement(AllowDbNull = false)]
+        /// <summary>
+        /// Do we ignore all statistics for this player?
+        /// </summary>
+        [DataElement(AllowDbNull = false)]
 		public bool IgnoreStatistics
 		{
 			get { return m_ignoreStatistics; }
