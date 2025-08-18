@@ -1715,7 +1715,8 @@ namespace DOL.GS
             if (TargetObject is GameCraftedItemsMerchant gcim)
             {
                 bool sending_dynamic_trade_items_merchant = this.TempProperties.GetProperty<bool>("sending_dynamic_trade_items_merchant");
-                if (sending_dynamic_trade_items_merchant) {
+                if (sending_dynamic_trade_items_merchant) 
+                {
                     return gcim.HasItemInStock(item);
                 }
             }
@@ -1727,7 +1728,7 @@ namespace DOL.GS
                     return gcim2.HasItemInStock(item);
                 }
             }
-            return base.HasAbilityToUseItem(item); ;
+            return base.HasAbilityToUseItem(item);
         }
     }
     public sealed class MaxStatsIndexer : IPropertyIndexer
