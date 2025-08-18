@@ -1,6 +1,7 @@
 ﻿using System;
 using DOL.Database;
 using DOL.GS.PacketHandler;
+using DOL.GS.ServerProperties;
 using DOL.Language;
 
 namespace DOL.GS
@@ -170,7 +171,7 @@ namespace DOL.GS
         /// Generates ROG loot for players killing NPCs in enemy frontier zones
         /// Only generates Armor or Weapons (no jewelry), with quality 95-98%, max level 49
         /// </summary>
-        public static GeneratedUniqueItem GenerateEnemyFrontierROG(eRealm playerRealm, eCharacterClass charClass, byte npcLevel)
+        public static GeneratedUniqueItem GenerateEnemyFrontierROG(eRealm playerRealm, eCharacterClass charClass, byte npcLevel, GamePlayer killerPlayer)
         {
             // Ensure max level is 49
             byte itemLevel = Math.Min(npcLevel, (byte)49);
@@ -185,7 +186,7 @@ namespace DOL.GS
             else
             {
                 // Generate class-appropriate weapon
-                objectType = GetClassAppropriateWeapon(playerRealm, charClass);
+                objectType = GetClassAppropriateWeapon(playerRealm, charClass, killerPlayer);
             }
             
             GeneratedUniqueItem item = new GeneratedUniqueItem(playerRealm, charClass, itemLevel, objectType);
@@ -229,18 +230,35 @@ namespace DOL.GS
         /// <summary>
         /// Gets class-appropriate weapon type for the given realm and class
         /// </summary>
-        private static eObjectType GetClassAppropriateWeapon(eRealm realm, eCharacterClass charClass)
+        private static eObjectType GetClassAppropriateWeapon(eRealm realm, eCharacterClass charClass, GamePlayer player)
         {
-            switch (realm)
+            if (Properties.ROG_USE_PLAYER_SPEC)
             {
-                case eRealm.Albion:
-                    return GeneratedUniqueItem.GetAlbionWeapon(charClass);
-                case eRealm.Midgard:
-                    return GeneratedUniqueItem.GetMidgardWeapon(charClass);
-                case eRealm.Hibernia:
-                    return GeneratedUniqueItem.GetHiberniaWeapon(charClass);
-                default:
-                    return eObjectType.GenericWeapon;
+                switch (realm)
+                {
+                    case eRealm.Albion:
+                        return GeneratedUniqueItem.GetAlbionWeaponUseSpec(player);
+                    case eRealm.Midgard:
+                        return GeneratedUniqueItem.GetMidgardWeaponUseSpec(player);
+                    case eRealm.Hibernia:
+                        return GeneratedUniqueItem.GetHiberniaWeaponUseSpec(player);
+                    default:
+                        return eObjectType.GenericWeapon;
+                }
+            }
+            else
+            {
+                switch (realm)
+                {
+                    case eRealm.Albion:
+                        return GeneratedUniqueItem.GetAlbionWeapon(charClass);
+                    case eRealm.Midgard:
+                        return GeneratedUniqueItem.GetMidgardWeapon(charClass);
+                    case eRealm.Hibernia:
+                        return GeneratedUniqueItem.GetHiberniaWeapon(charClass);
+                    default:
+                        return eObjectType.GenericWeapon;
+                }
             }
         }
 
