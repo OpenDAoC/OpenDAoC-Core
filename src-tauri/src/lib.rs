@@ -187,13 +187,24 @@ pub fn run() {
         .setup(|app| {
             log::info!("app setup!");
 
-            //let launcher = app.get_webview_window(LAUNCHER_WINDOW_NAME).unwrap();
+            let craft = app.get_webview_window(CRAFTING_WINDOW_NAME).unwrap();
+            let map = app.get_webview_window(MAP_WINDOW_NAME).unwrap();
+            let journal = app.get_webview_window(JOURNAL_WINDOW_NAME).unwrap();
+            let bug = app.get_webview_window(BUG_WINDOW_NAME).unwrap();
+            let launcher = app.get_webview_window(LAUNCHER_WINDOW_NAME).unwrap();
+            let market = app.get_webview_window(MARKET_WINDOW_NAME).unwrap();
+
+            craft.close();
+            map.close();
+            journal.close();
+            market.close();
+            bug.close();
             // setting this seems to fix windows somehow
             // NOTE: this might be a bug?
             //_ = launcher.set_decorations(false);
             //_ = launcher.set_shadow(false);
             let app_clone = app.handle().clone();
-            hide_show(LAUNCHER_WINDOW_NAME, &app_clone);
+            //hide_show(LAUNCHER_WINDOW_NAME, &app_clone);
 
             _ = Tray::update_tray(app.app_handle());
 

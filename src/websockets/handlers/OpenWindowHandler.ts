@@ -38,22 +38,26 @@ const setupMainWindowCloseHandler = async () => {
     isMainWindowCloseHandlerSet = true;
 };
 export const openWindow = async (dto: Dto, extraData?: any) => {
-    console.log("[WindowHandler] openWindows trying to open " + dto.WindowName, openWindows);
+    console.debug("[WindowHandler] openWindows trying to open " + dto.WindowName, openWindows);
 
     let windows = await getAllWebviewWindows();
-    console.log(`we have ${windows.length} windows available`);
+    console.debug(`[WindowHandler] we have ${windows.length} windows available`);
     for (let i = 0; i < windows.length; i++) {
         let win = windows[i];
+        console.debug(`[WindowHandler] lavel of window: ${win.label}`);
         if (dto.WindowName.toLowerCase() == win.label) {
+            console.debug("[WindowHandler] WINDOW above is already open lets focus it");
             await win.show();
             await win.setAlwaysOnTop(true);
             await win.setFocus();
             await win.setIgnoreCursorEvents(false);
             return;
         } else {
-            await win.hide();
-            await win.setAlwaysOnTop(false);
-            await win.setIgnoreCursorEvents(true);
+            console.debug("[WindowHandler] WINDOW above is not the one needed lets close(Hide) it");
+            win.hide();
+            win.setAlwaysOnTop(false);
+            win.setIgnoreCursorEvents(true);
+            console.debug(`[WindowHandler] Window should be hidden`);
         }
     }
 
@@ -64,6 +68,7 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
     let height = 785;
     let type: WindowType = WindowType.Intro;
     if (dto) {
+        console.debug(`[WindowHandler] setting ui to ${dto.WindowName}`);
         switch (dto.WindowName) {
             case "Craft":
                 url = "/btui/craft";
@@ -133,13 +138,11 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
             case "None":
                 for (let i = 0; i < windows.length; i++) {
                     let win = windows[i];
-                    i;
                     await win.hide();
                     await win.setAlwaysOnTop(false);
                     await win.setIgnoreCursorEvents(true);
                     return;
                 }
-                break;
         }
     }
 
@@ -163,7 +166,7 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
     // //typeAlreadyOpen stuff isnt working right now: 17:30 firday
     // console.log("[WindowHandler] typeAlreadyOpen", typeAlreadyOpen);
     // console.log("[WindowHandler] dto", dto);
-
+    console.debug(`[WindowHandler] New windoes url is  ${url}`);
     try {
         let pos = {
             x: 100,
@@ -216,10 +219,13 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
             x: pos.x,
             y: pos.y,
         });
-        await d.show();
-        await d.setAlwaysOnTop(true);
-        await d.setFocus();
-        await d.setIgnoreCursorEvents(true);
+        d.once("tauri://webview-created", async (event) => {
+            await d.show();
+            await d.setAlwaysOnTop(true);
+            await d.setFocus();
+            await d.setIgnoreCursorEvents(true);
+        });
+
         //     openWindows.push({
         //         webViewWindow: d,
         //         windowName: dto.WindowName,
@@ -237,7 +243,9 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
         //     console.log("[WindowHandler]  window.devicePixelRatio ", window.devicePixelRatio);
         //     //  dd.setZoom(0.2);
         //     // dd.setSize(new LogicalSize(500, 500));
-    } catch (e) {}
+    } catch (e) {
+        console.error(`[WindowHandler] We got an error starting window: ${e}`);
+    }
 };
 class Dto {
     WindowName!: string;
