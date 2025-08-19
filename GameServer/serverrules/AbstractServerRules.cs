@@ -3077,7 +3077,7 @@ namespace DOL.GS.ServerRules
                 return;
 
             // Generate enemy frontier ROG item
-            GeneratedUniqueItem rogItem = AtlasROGManager.GenerateEnemyFrontierROG(killerPlayer.Realm, (eCharacterClass)killerPlayer.CharacterClass.ID, killedNpc.Level);
+            GeneratedUniqueItem rogItem = AtlasROGManager.GenerateEnemyFrontierROG(killerPlayer.Realm, (eCharacterClass)killerPlayer.CharacterClass.ID, killedNpc.Level, killerPlayer);
             
             // Create inventory item and world item
             DbInventoryItem invItem = GameInventoryItem.Create<DbItemUnique>(rogItem);

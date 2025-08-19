@@ -2011,7 +2011,7 @@ namespace DOL.GS
         {
 			try
 			{
-				attackComponent.StopAttack();
+                attackComponent.StopAttack();
 				List<GamePlayer> playerAttackers = new();
 
 				foreach (GameObject attacker in attackComponent.AttackerTracker.Attackers)
@@ -2033,7 +2033,6 @@ namespace DOL.GS
 								if (!playerAttackers.Contains(player))
 									playerAttackers.Add(player);
 							}
-
 							// Pet gets the killed message as well
 							livingAttacker.EnemyKilled(this);
 						}
@@ -2058,6 +2057,10 @@ namespace DOL.GS
 				}
 				measure?.Start("player.EnemyKilled");
 
+				if (killer is GamePlayer killerP && !playerAttackers.Contains(killerP))
+				{
+					playerAttackers.Add(killerP);
+                }
                 foreach (GamePlayer player in playerAttackers)
 				{
 

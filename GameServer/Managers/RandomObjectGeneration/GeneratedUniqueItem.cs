@@ -1,9 +1,9 @@
-﻿using System;
-using System.Collections;
-using System.Collections.Generic;
-using DOL.Database;
+﻿using DOL.Database;
 using DOL.Events;
 using DOL.GS.ServerProperties;
+using System;
+using System.Collections;
+using System.Collections.Generic;
 
 namespace DOL.GS
 {
@@ -5021,6 +5021,114 @@ namespace DOL.GS
             return genTypes[Util.Random(genTypes.Count - 1)];
         }
 
+        public static eObjectType PickRandomType(List<eObjectType> objectTypes)
+        {
+            //clone existing list
+            List<eObjectType> outputList = new List<eObjectType>(objectTypes);
+
+            //add duplicate values
+            foreach (eObjectType type in objectTypes)
+            {
+                outputList.Add(type);
+            }
+
+            //get our random value from the list
+            int randomGrab = Util.Random(0, outputList.Count - 1);
+
+            //return a random type from our list of valid types
+            return outputList[randomGrab];
+        }
+
+        public static eObjectType GetAlbionWeaponUseSpec(GamePlayer player)
+        {
+            int minSpec = Properties.ROG_PLAYER_SPEC_MINIMUM;
+            eCharacterClass charClass = (eCharacterClass)player.CharacterClass.ID;
+            List<eObjectType> weaponTypes = new List<eObjectType>();
+            switch (charClass)
+            {
+                //staff classes
+                case eCharacterClass.Cabalist:
+                case eCharacterClass.Necromancer:
+                case eCharacterClass.Sorcerer:
+                case eCharacterClass.Theurgist:
+                case eCharacterClass.Wizard:
+                    weaponTypes.Add(eObjectType.Staff);
+                    break;
+                case eCharacterClass.Friar:
+                    if (player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_Staff)) >= minSpec)
+                    {
+                        weaponTypes.Add(eObjectType.Staff);
+                    }
+                    else
+                    {
+                        weaponTypes.Add(eObjectType.CrushingWeapon); // if they are dead set on full rejuv
+                        weaponTypes.Add(eObjectType.Shield);
+                    }
+                    break;
+                case eCharacterClass.Paladin:
+                case eCharacterClass.Armsman:
+                case eCharacterClass.Reaver:
+                case eCharacterClass.Mercenary:
+                case eCharacterClass.Infiltrator:
+                case eCharacterClass.Minstrel:
+                case eCharacterClass.Scout:
+                    // some higher weight when specced in the 2h lines because they will also be specced in one hand lines on Albion
+                    
+                    if (player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_Polearms)) >= minSpec)
+                    {
+                        weaponTypes.Add(eObjectType.PolearmWeapon);
+                        weaponTypes.Add(eObjectType.PolearmWeapon);
+                    }
+
+                    if (player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_Two_Handed)) >= minSpec)
+                    {
+                        weaponTypes.Add(eObjectType.TwoHandedWeapon);
+                        weaponTypes.Add(eObjectType.TwoHandedWeapon);
+                    }
+
+                    if (player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_Slashing)) >= minSpec)
+                        weaponTypes.Add(eObjectType.SlashingWeapon);
+
+                    if (player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_Thrusting)) >= minSpec)
+                        weaponTypes.Add(eObjectType.ThrustWeapon);
+
+                    if (player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_Crushing)) >= minSpec)
+                        weaponTypes.Add(eObjectType.CrushingWeapon);
+
+                    if (player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_Cross_Bows)) >= minSpec)
+                        weaponTypes.Add(eObjectType.Crossbow);
+
+                    if (player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_Flexible_Weapon)) >= minSpec)
+                        weaponTypes.Add(eObjectType.Flexible);
+
+                    if (charClass == eCharacterClass.Minstrel)
+                    {
+                        weaponTypes.Add(eObjectType.Instrument);
+                        weaponTypes.Add(eObjectType.Instrument);
+                    }
+
+                    if (charClass == eCharacterClass.Scout && player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_Long_bows)) >= minSpec)
+                    {
+                        weaponTypes.Add(eObjectType.Longbow);
+                        weaponTypes.Add(eObjectType.Longbow);
+                    }
+
+                    // only give shields to ppl specced into shields, or minstrels
+                    if (player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_Shields)) >= minSpec || charClass == eCharacterClass.Minstrel)
+                        weaponTypes.Add(eObjectType.Shield);
+                    break;
+
+                case eCharacterClass.Cleric:
+                    weaponTypes.Add(eObjectType.CrushingWeapon);
+                    weaponTypes.Add(eObjectType.Shield);
+                    break;
+                default:
+                    return eObjectType.Staff;
+            }
+
+            return PickRandomType(weaponTypes);
+        }
+
         public static eObjectType GetAlbionWeapon(eCharacterClass charClass)
         {
             List<eObjectType> weaponTypes = new List<eObjectType>();
@@ -5135,22 +5243,7 @@ namespace DOL.GS
 
             //this list nonsense is kind of weird but we need to duplicate the 
             //items in the list to avoid apparent mid-number bias for random number gen
-
-            //clone existing list
-            List<eObjectType> outputList = new List<eObjectType>(weaponTypes);
-
-            //add duplicate values
-            foreach (eObjectType type in weaponTypes)
-            {
-                outputList.Add(type);
-            }
-
-            //get our random value from the list
-            int randomGrab = Util.Random(0, outputList.Count - 1);
-
-            //return a random type from our list of valid weapons
-            return outputList[randomGrab];
-
+            return PickRandomType(weaponTypes);
         }
 
         public static List<eObjectType> GetAlbionWeaponTypes(eCharacterClass charClass)
@@ -5184,25 +5277,16 @@ namespace DOL.GS
                     break;
                 case eCharacterClass.Friar:
                     weaponTypes.Add(eObjectType.Staff);
-                    weaponTypes.Add(eObjectType.Staff);
-                    weaponTypes.Add(eObjectType.Staff);
                     weaponTypes.Add(eObjectType.CrushingWeapon);
                     weaponTypes.Add(eObjectType.Shield);
                     break;
                 case eCharacterClass.Armsman:
                     weaponTypes.Add(eObjectType.PolearmWeapon);
-                    weaponTypes.Add(eObjectType.PolearmWeapon);
-                    weaponTypes.Add(eObjectType.PolearmWeapon);
                     weaponTypes.Add(eObjectType.SlashingWeapon);
                     weaponTypes.Add(eObjectType.ThrustWeapon);
                     weaponTypes.Add(eObjectType.CrushingWeapon);
-                    weaponTypes.Add(eObjectType.SlashingWeapon);
-                    weaponTypes.Add(eObjectType.ThrustWeapon);
-                    weaponTypes.Add(eObjectType.CrushingWeapon);
-                    weaponTypes.Add(eObjectType.TwoHandedWeapon);
                     weaponTypes.Add(eObjectType.TwoHandedWeapon);
                     weaponTypes.Add(eObjectType.Crossbow);
-                    weaponTypes.Add(eObjectType.Shield);
                     weaponTypes.Add(eObjectType.Shield);
                     break;
                 case eCharacterClass.Paladin:
@@ -5210,14 +5294,9 @@ namespace DOL.GS
                     weaponTypes.Add(eObjectType.ThrustWeapon);
                     weaponTypes.Add(eObjectType.CrushingWeapon);
                     weaponTypes.Add(eObjectType.TwoHandedWeapon);
-                    weaponTypes.Add(eObjectType.TwoHandedWeapon);
-                    weaponTypes.Add(eObjectType.Shield);
                     weaponTypes.Add(eObjectType.Shield);
                     break;
                 case eCharacterClass.Reaver:
-                    weaponTypes.Add(eObjectType.Flexible);
-                    weaponTypes.Add(eObjectType.Flexible);
-                    weaponTypes.Add(eObjectType.Flexible);
                     weaponTypes.Add(eObjectType.Flexible);
                     weaponTypes.Add(eObjectType.SlashingWeapon);
                     weaponTypes.Add(eObjectType.CrushingWeapon);
@@ -5225,20 +5304,12 @@ namespace DOL.GS
                     break;
                 case eCharacterClass.Minstrel:
                     weaponTypes.Add(eObjectType.Instrument);
-                    weaponTypes.Add(eObjectType.Instrument);
-                    weaponTypes.Add(eObjectType.SlashingWeapon);
-                    weaponTypes.Add(eObjectType.ThrustWeapon);
                     weaponTypes.Add(eObjectType.SlashingWeapon);
                     weaponTypes.Add(eObjectType.ThrustWeapon);
                     weaponTypes.Add(eObjectType.Shield);
                     break;
                 case eCharacterClass.Infiltrator:
                     weaponTypes.Add(eObjectType.SlashingWeapon);
-                    weaponTypes.Add(eObjectType.ThrustWeapon);
-                    weaponTypes.Add(eObjectType.SlashingWeapon);
-                    weaponTypes.Add(eObjectType.ThrustWeapon);
-                    weaponTypes.Add(eObjectType.SlashingWeapon);
-                    weaponTypes.Add(eObjectType.ThrustWeapon);
                     weaponTypes.Add(eObjectType.ThrustWeapon);
                     weaponTypes.Add(eObjectType.Crossbow);
                     weaponTypes.Add(eObjectType.Shield);
@@ -5247,14 +5318,10 @@ namespace DOL.GS
                     weaponTypes.Add(eObjectType.SlashingWeapon);
                     weaponTypes.Add(eObjectType.ThrustWeapon);
                     weaponTypes.Add(eObjectType.Longbow);
-                    weaponTypes.Add(eObjectType.Longbow);
                     weaponTypes.Add(eObjectType.Shield);
                     break;
                 case eCharacterClass.Mercenary:
                     weaponTypes.Add(eObjectType.Fired); //shortbow
-                    weaponTypes.Add(eObjectType.SlashingWeapon);
-                    weaponTypes.Add(eObjectType.ThrustWeapon);
-                    weaponTypes.Add(eObjectType.CrushingWeapon);
                     weaponTypes.Add(eObjectType.SlashingWeapon);
                     weaponTypes.Add(eObjectType.ThrustWeapon);
                     weaponTypes.Add(eObjectType.CrushingWeapon);
@@ -5384,19 +5451,109 @@ namespace DOL.GS
                     return eObjectType.Cloth;
             }
         }
-        public static eObjectType GetWeaponType(eRealm realm, eCharacterClass charClass)
+        public static eObjectType GetWeaponType(eRealm realm, eCharacterClass charClass, GamePlayer player)
         {
-            switch (realm)
+            if (Properties.ROG_USE_PLAYER_SPEC)
             {
-                case eRealm.Albion:
-                    return GetAlbionWeapon(charClass);
-                case eRealm.Midgard:
-                    return GetMidgardWeapon(charClass);
-                case eRealm.Hibernia:
-                    return GetHiberniaWeapon(charClass);
+                switch (realm)
+                {
+                    case eRealm.Albion:
+                        return GetAlbionWeaponUseSpec(player);
+                    case eRealm.Midgard:
+                        return GetMidgardWeaponUseSpec(player);
+                    case eRealm.Hibernia:
+                        return GetHiberniaWeaponUseSpec(player);
+                }
             }
+            else
+            {
+                switch (realm)
+                {
+                    case eRealm.Albion:
+                        return GetAlbionWeapon(charClass);
+                    case eRealm.Midgard:
+                        return GetMidgardWeapon(charClass);
+                    case eRealm.Hibernia:
+                        return GetHiberniaWeapon(charClass);
+                }
+            }
+               
             return eObjectType.AlchemyTincture;
         }
+
+        public static eObjectType GetMidgardWeaponUseSpec(GamePlayer player)
+        {
+            int minSpec = Properties.ROG_PLAYER_SPEC_MINIMUM;
+            eCharacterClass charClass = (eCharacterClass)player.CharacterClass.ID;
+            List<eObjectType> weaponTypes = new List<eObjectType>();
+
+            switch (charClass)
+            {
+                //staff classes
+                case eCharacterClass.Bonedancer:
+                case eCharacterClass.Runemaster:
+                case eCharacterClass.Spiritmaster:
+                    weaponTypes.Add(eObjectType.Staff);
+                    break;
+                case eCharacterClass.Healer:
+                case eCharacterClass.Shaman:
+                    weaponTypes.Add(eObjectType.Staff);
+                    weaponTypes.Add(eObjectType.Hammer);
+                    weaponTypes.Add(eObjectType.Hammer);
+                    weaponTypes.Add(eObjectType.Hammer);
+                    weaponTypes.Add(eObjectType.Shield);
+                    break;
+                case eCharacterClass.Savage:
+                case eCharacterClass.Hunter:
+                case eCharacterClass.Shadowblade:
+                case eCharacterClass.Berserker:
+                case eCharacterClass.Thane:
+                case eCharacterClass.Warrior:
+                case eCharacterClass.Skald:
+                    if (player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_Hammer)) >= minSpec)
+                        weaponTypes.Add(eObjectType.Hammer);
+
+                    if (player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_Sword)) >= minSpec)
+                        weaponTypes.Add(eObjectType.Sword);
+
+                    if (player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_Axe)) >= minSpec)
+                        weaponTypes.Add(eObjectType.Axe);
+
+                    if (charClass == eCharacterClass.Savage && player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_HandToHand)) >= minSpec)
+                        weaponTypes.Add(eObjectType.HandToHand);
+
+                    if (charClass == eCharacterClass.Hunter)
+                    {
+                        if (player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_Spear)) >= minSpec)
+                            weaponTypes.Add(eObjectType.Spear);
+
+                        if (player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_Composite)) >= minSpec)
+                        {
+                            weaponTypes.Add(eObjectType.CompositeBow);
+                            weaponTypes.Add(eObjectType.CompositeBow);
+                        }
+                    }
+
+                    if (charClass == eCharacterClass.Berserker || charClass == eCharacterClass.Shadowblade)
+                    {
+                        if (player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_Left_Axe)) >= minSpec)
+                        {
+                            weaponTypes.Add(eObjectType.LeftAxe);
+                            weaponTypes.Add(eObjectType.LeftAxe);
+                        }
+                    }
+
+                    if (player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_Shields)) >= minSpec || charClass == eCharacterClass.Skald)
+                        weaponTypes.Add(eObjectType.Shield);
+
+                    break;
+                default:
+                    return eObjectType.Staff;
+            }
+
+            return PickRandomType(weaponTypes);
+        }
+
         public static eObjectType GetMidgardWeapon(eCharacterClass charClass)
         {
 
@@ -5500,25 +5657,8 @@ namespace DOL.GS
 
             //this list nonsense is kind of weird but we need to duplicate the 
             //items in the list to avoid apparent mid-number bias for random number gen
-
-            //clone existing list
-            List<eObjectType> outputList = new List<eObjectType>(weaponTypes);
-
-            //add duplicate values
-            foreach (eObjectType type in weaponTypes)
-            {
-                outputList.Add(type);
-            }
-
-            //get our random value from the list
-            int randomGrab = Util.Random(0, outputList.Count - 1);
-
-
-            //return a random type from our list of valid weapons
-            return outputList[randomGrab];
-
+            return PickRandomType(weaponTypes);
         }
-
 
         public static List<eObjectType> GetMidgardWeaponTypes(eCharacterClass charClass)
         {
@@ -5549,22 +5689,14 @@ namespace DOL.GS
                 case eCharacterClass.Healer:
                 case eCharacterClass.Shaman:
                     weaponTypes.Add(eObjectType.Hammer);
-                    weaponTypes.Add(eObjectType.Hammer);
                     weaponTypes.Add(eObjectType.Shield);
                     break;
                 case eCharacterClass.Hunter:
                     weaponTypes.Add(eObjectType.Spear);
                     weaponTypes.Add(eObjectType.CompositeBow);
-                    weaponTypes.Add(eObjectType.Spear);
-                    weaponTypes.Add(eObjectType.CompositeBow);
                     weaponTypes.Add(eObjectType.Sword);
                     break;
                 case eCharacterClass.Savage:
-                    weaponTypes.Add(eObjectType.HandToHand);
-                    weaponTypes.Add(eObjectType.HandToHand);
-                    weaponTypes.Add(eObjectType.HandToHand);
-                    weaponTypes.Add(eObjectType.HandToHand);
-                    weaponTypes.Add(eObjectType.HandToHand);
                     weaponTypes.Add(eObjectType.HandToHand);
                     weaponTypes.Add(eObjectType.Sword);
                     weaponTypes.Add(eObjectType.Axe);
@@ -5573,22 +5705,11 @@ namespace DOL.GS
                 case eCharacterClass.Shadowblade:
                     weaponTypes.Add(eObjectType.Sword);
                     weaponTypes.Add(eObjectType.Axe);
-                    weaponTypes.Add(eObjectType.Sword);
-                    weaponTypes.Add(eObjectType.Axe);
-                    weaponTypes.Add(eObjectType.LeftAxe);
-                    weaponTypes.Add(eObjectType.LeftAxe);
-                    weaponTypes.Add(eObjectType.LeftAxe);
                     weaponTypes.Add(eObjectType.LeftAxe);
                     weaponTypes.Add(eObjectType.Shield);
                     break;
                 case eCharacterClass.Berserker:
                     weaponTypes.Add(eObjectType.LeftAxe);
-                    weaponTypes.Add(eObjectType.LeftAxe);
-                    weaponTypes.Add(eObjectType.LeftAxe);
-                    weaponTypes.Add(eObjectType.LeftAxe);
-                    weaponTypes.Add(eObjectType.Sword);
-                    weaponTypes.Add(eObjectType.Axe);
-                    weaponTypes.Add(eObjectType.Hammer);
                     weaponTypes.Add(eObjectType.Sword);
                     weaponTypes.Add(eObjectType.Axe);
                     weaponTypes.Add(eObjectType.Hammer);
@@ -5596,24 +5717,7 @@ namespace DOL.GS
                     break;
                 case eCharacterClass.Thane:
                 case eCharacterClass.Warrior:
-                    weaponTypes.Add(eObjectType.Sword);
-                    weaponTypes.Add(eObjectType.Axe);
-                    weaponTypes.Add(eObjectType.Hammer);
-                    weaponTypes.Add(eObjectType.Sword);
-                    weaponTypes.Add(eObjectType.Axe);
-                    weaponTypes.Add(eObjectType.Hammer);
-                    weaponTypes.Add(eObjectType.Shield);
-                    weaponTypes.Add(eObjectType.Shield);
-                    break;
                 case eCharacterClass.Skald:
-                    weaponTypes.Add(eObjectType.Sword);
-                    weaponTypes.Add(eObjectType.Axe);
-                    weaponTypes.Add(eObjectType.Hammer);
-                    weaponTypes.Add(eObjectType.Sword);
-                    weaponTypes.Add(eObjectType.Axe);
-                    weaponTypes.Add(eObjectType.Hammer);
-                    weaponTypes.Add(eObjectType.Shield);
-                    break;
                 case eCharacterClass.Viking:
                     weaponTypes.Add(eObjectType.Sword);
                     weaponTypes.Add(eObjectType.Axe);
@@ -5706,6 +5810,79 @@ namespace DOL.GS
                 default:
                     return eObjectType.Cloth;
             }
+        }
+
+        public static eObjectType GetHiberniaWeaponUseSpec(GamePlayer player)
+        {
+            int minSpec = Properties.ROG_PLAYER_SPEC_MINIMUM;
+            eCharacterClass charClass = (eCharacterClass)player.CharacterClass.ID;
+            List<eObjectType> weaponTypes = new List<eObjectType>();
+
+            switch (charClass)
+            {
+                //staff classes
+                case eCharacterClass.Eldritch:
+                case eCharacterClass.Enchanter:
+                case eCharacterClass.Mentalist:
+                case eCharacterClass.Animist:
+                    weaponTypes.Add(eObjectType.Staff);
+                    break;
+                case eCharacterClass.Valewalker:
+                    weaponTypes.Add(eObjectType.Scythe);
+                    break;
+                case eCharacterClass.Druid:
+                    weaponTypes.Add(eObjectType.Blades);
+                    weaponTypes.Add(eObjectType.Blunt);
+                    weaponTypes.Add(eObjectType.Shield);
+                    break;
+
+                case eCharacterClass.Nightshade:
+                case eCharacterClass.Champion:
+                case eCharacterClass.Hero:
+                case eCharacterClass.Warden:
+                case eCharacterClass.Ranger:
+                case eCharacterClass.Blademaster:
+                case eCharacterClass.Bard:
+                    if (player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_Blunt)) >= minSpec)
+                        weaponTypes.Add(eObjectType.Blunt);
+
+                    if (player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_Blades)) >= minSpec)
+                        weaponTypes.Add(eObjectType.Blades);
+
+                    if (player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_Piercing)) >= minSpec)
+                        weaponTypes.Add(eObjectType.Piercing);
+
+                    if (charClass == eCharacterClass.Ranger && player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_RecurvedBow)) >= minSpec)
+                    {
+                        weaponTypes.Add(eObjectType.RecurvedBow);
+                        weaponTypes.Add(eObjectType.RecurvedBow);
+                    }
+
+                    if (charClass == eCharacterClass.Hero || charClass == eCharacterClass.Champion)
+                    {
+                        if (player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_Large_Weapon)) >= minSpec)
+                        {
+                            weaponTypes.Add(eObjectType.LargeWeapons);
+                            weaponTypes.Add(eObjectType.LargeWeapons);
+                        }
+                    }
+
+                    if (charClass == eCharacterClass.Hero && player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_Celtic_Spear)) >= minSpec)
+                    {
+                        weaponTypes.Add(eObjectType.CelticSpear);
+                        weaponTypes.Add(eObjectType.CelticSpear);
+                    }
+
+                    if (player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_Shields)) >= minSpec || charClass == eCharacterClass.Warden || charClass == eCharacterClass.Bard)
+                        weaponTypes.Add(eObjectType.Shield);
+
+                    break;
+                default:
+                    return eObjectType.Staff;
+            }
+
+            return PickRandomType(weaponTypes);
+
         }
 
         public static eObjectType GetHiberniaWeapon(eCharacterClass charClass)
@@ -5816,23 +5993,7 @@ namespace DOL.GS
 
             //this list nonsense is kind of weird but we need to duplicate the 
             //items in the list to avoid apparent mid-number bias for random number gen
-
-            //clone existing list
-            List<eObjectType> outputList = new List<eObjectType>(weaponTypes);
-
-            //add duplicate values
-            foreach (eObjectType type in weaponTypes)
-            {
-                outputList.Add(type);
-            }
-
-            //get our random value from the list
-            int randomGrab = Util.Random(0, outputList.Count - 1);
-
-
-            //return a random type from our list of valid weapons
-            return outputList[randomGrab];
-
+            return PickRandomType(weaponTypes);
         }
 
         public static List<eObjectType> GetHiberniaWeaponTypes(eCharacterClass charClass)
@@ -5868,18 +6029,11 @@ namespace DOL.GS
                 case eCharacterClass.Nightshade:
                     weaponTypes.Add(eObjectType.Blades);
                     weaponTypes.Add(eObjectType.Piercing);
-                    weaponTypes.Add(eObjectType.Blades);
-                    weaponTypes.Add(eObjectType.Piercing);
-                    weaponTypes.Add(eObjectType.Piercing);
                     weaponTypes.Add(eObjectType.Shield);
                     break;
                 case eCharacterClass.Ranger:
                     weaponTypes.Add(eObjectType.Blades);
                     weaponTypes.Add(eObjectType.Piercing);
-                    weaponTypes.Add(eObjectType.Blades);
-                    weaponTypes.Add(eObjectType.Piercing);
-                    weaponTypes.Add(eObjectType.RecurvedBow);
-                    weaponTypes.Add(eObjectType.RecurvedBow);
                     weaponTypes.Add(eObjectType.RecurvedBow);
                     weaponTypes.Add(eObjectType.Shield);
                     break;
@@ -5888,23 +6042,14 @@ namespace DOL.GS
                     weaponTypes.Add(eObjectType.Piercing);
                     weaponTypes.Add(eObjectType.Blunt);
                     weaponTypes.Add(eObjectType.LargeWeapons);
-                    weaponTypes.Add(eObjectType.LargeWeapons);
-                    weaponTypes.Add(eObjectType.LargeWeapons);
                     weaponTypes.Add(eObjectType.Shield);
                     break;
                 case eCharacterClass.Hero:
                     weaponTypes.Add(eObjectType.Blades);
                     weaponTypes.Add(eObjectType.Piercing);
                     weaponTypes.Add(eObjectType.Blunt);
-                    weaponTypes.Add(eObjectType.Blades);
-                    weaponTypes.Add(eObjectType.Piercing);
-                    weaponTypes.Add(eObjectType.Blunt);
                     weaponTypes.Add(eObjectType.LargeWeapons);
                     weaponTypes.Add(eObjectType.CelticSpear);
-                    weaponTypes.Add(eObjectType.LargeWeapons);
-                    weaponTypes.Add(eObjectType.CelticSpear);
-                    weaponTypes.Add(eObjectType.Shield);
-                    weaponTypes.Add(eObjectType.Shield);
                     weaponTypes.Add(eObjectType.Shield);
                     weaponTypes.Add(eObjectType.Fired); //shortbow
                     break;
@@ -5912,15 +6057,10 @@ namespace DOL.GS
                     weaponTypes.Add(eObjectType.Blades);
                     weaponTypes.Add(eObjectType.Piercing);
                     weaponTypes.Add(eObjectType.Blunt);
-                    weaponTypes.Add(eObjectType.Blades);
-                    weaponTypes.Add(eObjectType.Piercing);
-                    weaponTypes.Add(eObjectType.Blunt);
                     weaponTypes.Add(eObjectType.Fired); //shortbow
                     weaponTypes.Add(eObjectType.Shield);
                     break;
                 case eCharacterClass.Warden:
-                    weaponTypes.Add(eObjectType.Blades);
-                    weaponTypes.Add(eObjectType.Blunt);
                     weaponTypes.Add(eObjectType.Blades);
                     weaponTypes.Add(eObjectType.Blunt);
                     weaponTypes.Add(eObjectType.Shield);
@@ -5935,10 +6075,7 @@ namespace DOL.GS
                 case eCharacterClass.Bard:
                     weaponTypes.Add(eObjectType.Blades);
                     weaponTypes.Add(eObjectType.Blunt);
-                    weaponTypes.Add(eObjectType.Blades);
-                    weaponTypes.Add(eObjectType.Blunt);
                     weaponTypes.Add(eObjectType.Shield);
-                    weaponTypes.Add(eObjectType.Instrument);
                     weaponTypes.Add(eObjectType.Instrument);
                     break;
                 case eCharacterClass.Magician:

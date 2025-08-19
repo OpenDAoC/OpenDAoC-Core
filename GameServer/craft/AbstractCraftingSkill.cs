@@ -1334,6 +1334,7 @@ namespace DOL.GS
             player.TempProperties.SetProperty("ENHANCEMENT_SECONDARY_SKILLS", secondarySkills);
             player.TempProperties.SetProperty("ENHANCEMENT_CRAFTER_NAME", EnhancementManager.GetCrafterName(eSkill));
 
+			/*
             // Create and start the enhancement crafting process
             var enhancementAction = new EnhancementCraftAction(player, weapon, this, secondarySkills, materialsNeeded, salvageReturn.ID);
             if (player.craftComponent == null)
@@ -1341,7 +1342,7 @@ namespace DOL.GS
                 player.craftComponent = new CraftComponent(player);
             }
             player.craftComponent.EnhancementCraftAction = enhancementAction;
-            player.craftComponent.CraftState = true;
+            player.craftComponent.CraftState = true;*/
             ServiceObjectStore.Add(player.craftComponent);
 
             return new EnhancementResult(); // Return immediately, completion handled in craft timer

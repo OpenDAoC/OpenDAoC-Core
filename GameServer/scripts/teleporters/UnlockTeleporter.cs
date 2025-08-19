@@ -530,525 +530,546 @@ namespace DOL.GS.Scripts
                 jordUnlocked = unLock.TryGetValue("Jordheim", out var jordTeleporter)
                                && jordTeleporter.Any(npc => btPlayer.ExploreList.Contains(npc.InternalID));
             }
-            
+
             switch (btPlayer.Realm)
             {
                 case eRealm._First:
                     break;
                 case eRealm.Albion:
-                        switch (text)
-                        {
-                            case "Housing":
-
-                                if (housingUnlocked)
-                                {
-                                    btPlayer.Out.SendMessage(camelotUnlocked
-                                        ? "[Entrance]\nThe welcoming entryway to the housing districts, connecting adventurers to their personal and guild spaces. \n[Personal House]\nA private retreat, customized to reflect your style and store personal belongings.\n[Guild House]\nA shared space for guild members to meet, strategize, and strengthen bonds.\n[Hearth]\nA sacred Bindstone, anchoring you to your chosen home."
-                                        : "The Camelot teleport location is currently locked. Would you like to port to [Camelot] to activate this location?", eChatType.CT_System, eChatLoc.CL_PopupWindow);
-                                }
+                    switch (text)
+                    {
+                        case "Housing":
+                            if (housingUnlocked)
+                            {
+                                btPlayer.Out.SendMessage(camelotUnlocked
+                                    ? "[Entrance]\nThe welcoming entryway to the housing districts, connecting adventurers to their personal and guild spaces. \n[Personal House]\nA private retreat, customized to reflect your style and store personal belongings.\n[Guild House]\nA shared space for guild members to meet, strategize, and strengthen bonds.\n[Hearth]\nA sacred Bindstone, anchoring you to your chosen home."
+                                    : "The Camelot teleport location is currently locked. Would you like to port to [Camelot] to activate this location?", eChatType.CT_System, eChatLoc.CL_PopupWindow);
+                            }
+                            break;
+                        case "battlegrounds":
+                            if (btPlayer.Client.Account.PrivLevel <= 1)
                                 break;
-                            case "battlegrounds":
-                                if (btPlayer.Client.Account.PrivLevel <= 1)
-                                    break;
-                                if (btPlayer.Level is >= 10 and <= 35 || btPlayer.Client.Account.PrivLevel > 1)
+                            if (btPlayer.Level is >= 10 and <= 35 || btPlayer.Client.Account.PrivLevel > 1)
+                            {
+                                DbTeleport teleport = new DbTeleport()
                                 {
-                                    DbTeleport teleport = new DbTeleport()
-                                    {
-                                        TeleportID = "Thidranki",
-                                        Realm = (int)eRealm.Albion,
-                                        RegionID = 238,
-                                        X = 554222,
-                                        Y = 635086,
-                                        Z = 5466,
-                                        Heading = 2069
-                                    };
+                                    TeleportID = "Thidranki",
+                                    Realm = (int)eRealm.Albion,
+                                    RegionID = 238,
+                                    X = 554222,
+                                    Y = 635086,
+                                    Z = 5466,
+                                    Heading = 2069
+                                };
+                                OnDestinationPicked(btPlayer, teleport);
+                            }
+                            else if (btPlayer.Level < 10)
+                            {
+                                SayTo(player,
+                                    "Greetings, " + btPlayer.Name +
+                                    ", please come back when you are strong enough to help your realm in the battlegrounds.");
+                                return true;
+                            }
+                            else if (btPlayer.Level > 35)
+                            {
+                                SayTo(btPlayer,
+                                    "Greetings, " + btPlayer.Name +
+                                    ", there are other missions for experienced knights in Old Frontiers, we need everyone to fight for glory.");
+                                return true;
+                            }
+                            break;
+                        case "Entrance":
+                            text = text.ToLower();
+                            break;
+                        case "Personal House":
+                            House houseP = HouseMgr.GetHouseByPlayer(btPlayer);
+
+                            if (houseP == null)
+                            {
+                                text = "entrance"; // Fall through, port to housing entrance.
+                            }
+                            else
+                            {
+                                IGameLocation location = houseP.OutdoorJumpPoint;
+                                DbTeleport teleport = new DbTeleport()
+                                {
+                                    TeleportID = "personal",
+                                    Realm = (int)DestinationRealm,
+                                    RegionID = location.RegionID,
+                                    X = location.X,
+                                    Y = location.Y,
+                                    Z = location.Z,
+                                    Heading = location.Heading
+                                };
+                                if (IsTeleporterUnlocked(teleport, btPlayer))
+                                {
                                     OnDestinationPicked(btPlayer, teleport);
                                 }
-                                else if (btPlayer.Level < 10)
-                                {
-                                    SayTo(player,
-                                        "Greetings, " + btPlayer.Name +
-                                        ", please come back when you are strong enough to help your realm in the battlegrounds.");
-                                    return true;
-                                }
-                                else if (btPlayer.Level > 35)
-                                {
-                                    SayTo(btPlayer,
-                                        "Greetings, " + btPlayer.Name +
-                                        ", there are other missions for experienced knights in Old Frontiers, we need everyone to fight for glory.");
-                                    return true;
-                                }
+                                return true;
+                            }
+                            break;
+                        case "Guild House":
+                            House houseG = HouseMgr.GetGuildHouseByPlayer(btPlayer);
 
-                                break;
-                            case "Entrance":
-                                text = text.ToLower();
-                                break;
-                            case "Personal House":
-                                House houseP = HouseMgr.GetHouseByPlayer(btPlayer);
-
-                                if (houseP == null)
+                            if (houseG == null)
+                            {
+                                string guildName = btPlayer.Guild?.Name ?? "your guild";
+                                SayTo(btPlayer, $"I'm sorry but {guildName} doesn't own a Guild House.");
+                                return false;
+                            }
+                            else
+                            {
+                                IGameLocation location = houseG.OutdoorJumpPoint;
+                                DbTeleport teleport = new DbTeleport()
                                 {
-                                    text = "entrance"; // Fall through, port to housing entrance.
-                                }
-                                else
-                                {
-                                    IGameLocation location = houseP.OutdoorJumpPoint;
-                                    DbTeleport teleport = new DbTeleport()
-                                    {
-                                        TeleportID = "personal",
-                                        Realm = (int)DestinationRealm,
-                                        RegionID = location.RegionID,
-                                        X = location.X,
-                                        Y = location.Y,
-                                        Z = location.Z,
-                                        Heading = location.Heading
-                                    };
-                                    IsTeleporterUnlocked(teleport, btPlayer);
-                                    return true;
-                                }
-
-                                break;
-                            case "Guild House":
-                                House houseG = HouseMgr.GetGuildHouseByPlayer(btPlayer);
-
-                                if (houseG == null)
-                                {
-                                    SayTo(btPlayer, $"I'm sorry but {btPlayer.Guild.Name} doesn't own a Guild House.");
-                                    return false;
-                                }
-                                else
-                                {
-                                    IGameLocation location = houseG.OutdoorJumpPoint;
-                                    DbTeleport teleport = new DbTeleport()
-                                    {
-                                        TeleportID = "guild",
-                                        Realm = (int)DestinationRealm,
-                                        RegionID = location.RegionID,
-                                        X = location.X,
-                                        Y = location.Y,
-                                        Z = location.Z,
-                                        Heading = location.Heading
-                                    };
-                                    IsTeleporterUnlocked(teleport, btPlayer);
-                                }
-
-                                break;
-                            case "Hearth":
-                                // Check if player has set a house bind
-                                if (!(btPlayer.BindHouseRegion > 0))
-                                {
-                                    SayTo(btPlayer, "Sorry, you haven't set any house bind point yet.");
-                                    return false;
-                                }
-
-                                // Check if the house at the player's house bind location still exists
-                                ArrayList houses = (ArrayList)HouseMgr.GetHousesCloseToSpot(
-                                    (ushort)btPlayer.BindHouseRegion,
-                                    btPlayer.BindHouseXpos, btPlayer.BindHouseYpos, 700);
-                                if (houses.Count == 0)
-                                {
-                                    SayTo(btPlayer,
-                                        "I'm afraid I can't teleport you to your hearth since the house at your " +
-                                        "house bind location has been torn down.");
-                                    return false;
-                                }
-
-                                // Check if the house at the player's house bind location contains a bind stone
-                                House targetHouse = (House)houses[0];
-                                if (targetHouse != null)
-                                {
-                                    IDictionary<uint, DbHouseHookPointItem>
-                                        hookpointItems = targetHouse.HousepointItems;
-                                    Boolean hasBindstone = false;
-
-                                    foreach (KeyValuePair<uint, DbHouseHookPointItem> targetHouseItem in hookpointItems)
-                                    {
-                                        if (((GameObject)targetHouseItem.Value.GameObject).GetName(0, false).ToLower()
-                                            .EndsWith("bindstone"))
-                                        {
-                                            hasBindstone = true;
-                                            break;
-                                        }
-                                    }
-
-                                    if (!hasBindstone)
-                                    {
-                                        SayTo(btPlayer,
-                                            "I'm sorry to tell that the bindstone of your current house bind location " +
-                                            "has been removed, so I'm not able to teleport you there.");
-                                        return false;
-                                    }
-                                }
-
-                                // Check if the player has the permission to bind at the house bind stone
-                                if (targetHouse != null && !targetHouse.CanBindInHouse(btPlayer))
-                                {
-                                    SayTo(btPlayer,
-                                        "You're no longer allowed to bind at the house bindstone you've previously " +
-                                        "chosen, hence I'm not allowed to teleport you there.");
-                                    return false;
-                                }
-
-                                DbTeleport teleportH = new DbTeleport()
-                                {
-                                    TeleportID = "hearth",
+                                    TeleportID = "guild",
                                     Realm = (int)DestinationRealm,
-                                    RegionID = btPlayer.BindHouseRegion,
-                                    X = btPlayer.BindHouseXpos,
-                                    Y = btPlayer.BindHouseYpos,
-                                    Z = btPlayer.BindHouseZpos,
-                                    Heading = btPlayer.BindHouseHeading
+                                    RegionID = location.RegionID,
+                                    X = location.X,
+                                    Y = location.Y,
+                                    Z = location.Z,
+                                    Heading = location.Heading
                                 };
-                                IsTeleporterUnlocked(teleportH, btPlayer);
-                                break;
-                        }
-                    
+                                if (IsTeleporterUnlocked(teleport, btPlayer))
+                                {
+                                    OnDestinationPicked(btPlayer, teleport);
+                                }
+                                return true;
+                            }
+                            break;
+                        case "Hearth":
+                            // Check if player has set a house bind
+                            if (!(btPlayer.BindHouseRegion > 0))
+                            {
+                                SayTo(btPlayer, "Sorry, you haven't set any house bind point yet.");
+                                return false;
+                            }
 
+                            // Check if the house at the player's house bind location still exists
+                            ArrayList houses = (ArrayList)HouseMgr.GetHousesCloseToSpot(
+                                (ushort)btPlayer.BindHouseRegion,
+                                btPlayer.BindHouseXpos, btPlayer.BindHouseYpos, 700);
+                            if (houses.Count == 0)
+                            {
+                                SayTo(btPlayer,
+                                    "I'm afraid I can't teleport you to your hearth since the house at your " +
+                                    "house bind location has been torn down.");
+                                return false;
+                            }
+
+                            // Check if the house at the player's house bind location contains a bind stone
+                            House targetHouse = (House)houses[0];
+                            if (targetHouse != null)
+                            {
+                                IDictionary<uint, DbHouseHookPointItem>
+                                    hookpointItems = targetHouse.HousepointItems;
+                                Boolean hasBindstone = false;
+
+                                foreach (KeyValuePair<uint, DbHouseHookPointItem> targetHouseItem in hookpointItems)
+                                {
+                                    if (((GameObject)targetHouseItem.Value.GameObject).GetName(0, false).ToLower()
+                                        .EndsWith("bindstone"))
+                                    {
+                                        hasBindstone = true;
+                                        break;
+                                    }
+                                }
+
+                                if (!hasBindstone)
+                                {
+                                    SayTo(btPlayer,
+                                        "I'm sorry to tell that the bindstone of your current house bind location " +
+                                        "has been removed, so I'm not able to teleport you there.");
+                                    return false;
+                                }
+                            }
+
+                            // Check if the player has the permission to bind at the house bind stone
+                            if (targetHouse != null && !targetHouse.CanBindInHouse(btPlayer))
+                            {
+                                SayTo(btPlayer,
+                                    "You're no longer allowed to bind at the house bindstone you've previously " +
+                                    "chosen, hence I'm not allowed to teleport you there.");
+                                return false;
+                            }
+
+                            DbTeleport teleportH = new DbTeleport()
+                            {
+                                TeleportID = "hearth",
+                                Realm = (int)DestinationRealm,
+                                RegionID = btPlayer.BindHouseRegion,
+                                X = btPlayer.BindHouseXpos,
+                                Y = btPlayer.BindHouseYpos,
+                                Z = btPlayer.BindHouseZpos,
+                                Heading = btPlayer.BindHouseHeading
+                            };
+                            if (IsTeleporterUnlocked(teleportH, btPlayer))
+                            {
+                                OnDestinationPicked(btPlayer, teleportH);
+                            }
+                            return true;
+                    }
                     break;
+
                 case eRealm.Midgard:
-                        switch (text)
-                        {
-                            case "Housing":
-
-                                if (housingUnlocked)
-                                {
-                                    btPlayer.Out.SendMessage(jordUnlocked
-                                            ? "[Entrance]\nThe welcoming entryway to the housing districts in Midgard.\n[Personal House]\nA private retreat with the essence of Norse craftsmanship.\n[Guild House]\nA meeting place for the most honored guilds.\n[Hearth]\nA sacred Bindstone, anchoring you to your chosen home."
-                                            : "The Jordheim teleport location is currently locked. Would you like to port to [Jordheim] to activate this location?",
-                                        eChatType.CT_System, eChatLoc.CL_PopupWindow);
-                                }
-
+                    switch (text)
+                    {
+                        case "Housing":
+                            if (housingUnlocked)
+                            {
+                                btPlayer.Out.SendMessage(jordUnlocked
+                                        ? "[Entrance]\nThe welcoming entryway to the housing districts in Midgard.\n[Personal House]\nA private retreat with the essence of Norse craftsmanship.\n[Guild House]\nA meeting place for the most honored guilds.\n[Hearth]\nA sacred Bindstone, anchoring you to your chosen home."
+                                        : "The Jordheim teleport location is currently locked. Would you like to port to [Jordheim] to activate this location?",
+                                    eChatType.CT_System, eChatLoc.CL_PopupWindow);
+                            }
+                            break;
+                        case "battlegrounds":
+                            if (btPlayer.Client.Account.PrivLevel <= 1)
                                 break;
-                            case "battlegrounds":
-                                if (btPlayer.Client.Account.PrivLevel <= 1)
-                                    break;
-                                if (btPlayer.Level is >= 10 and <= 35 || btPlayer.Client.Account.PrivLevel > 1)
+                            if (btPlayer.Level is >= 10 and <= 35 || btPlayer.Client.Account.PrivLevel > 1)
+                            {
+                                DbTeleport teleport = new DbTeleport()
                                 {
-                                    DbTeleport teleport = new DbTeleport()
-                                    {
-                                        TeleportID = "Thidranki",
-                                        Realm = (int)eRealm.Midgard,
-                                        RegionID = 238,
-                                        X = 570761,
-                                        Y = 605899,
-                                        Z = 5760,
-                                        Heading = 649
-                                    };
+                                    TeleportID = "Thidranki",
+                                    Realm = (int)eRealm.Midgard,
+                                    RegionID = 238,
+                                    X = 570761,
+                                    Y = 605899,
+                                    Z = 5760,
+                                    Heading = 649
+                                };
+                                OnDestinationPicked(btPlayer, teleport);
+                            }
+                            else if (btPlayer.Level < 10)
+                            {
+                                SayTo(btPlayer,
+                                    "Greetings, " + btPlayer.Name +
+                                    ", please come back when you are strong enough to help your realm in the battlegrounds.");
+                                return true;
+                            }
+                            else if (btPlayer.Level > 35)
+                            {
+                                SayTo(player,
+                                    "Greetings, " + btPlayer.Name +
+                                    ", there are other missions for experienced warriors in Old Frontiers, we need everyone to fight for glory.");
+                                return true;
+                            }
+                            break;
+                        case "Entrance":
+                            text = text.ToLower();
+                            break;
+                        case "Personal House":
+                            House houseP = HouseMgr.GetHouseByPlayer(btPlayer);
+
+                            if (houseP == null)
+                            {
+                                text = "entrance"; // Fall through, port to housing entrance.
+                            }
+                            else
+                            {
+                                IGameLocation location = houseP.OutdoorJumpPoint;
+                                DbTeleport teleport = new DbTeleport()
+                                {
+                                    TeleportID = "personal",
+                                    Realm = (int)DestinationRealm,
+                                    RegionID = location.RegionID,
+                                    X = location.X,
+                                    Y = location.Y,
+                                    Z = location.Z,
+                                    Heading = location.Heading
+                                };
+                                if (IsTeleporterUnlocked(teleport, btPlayer))
+                                {
                                     OnDestinationPicked(btPlayer, teleport);
                                 }
-                                else if (btPlayer.Level < 10)
-                                {
-                                    SayTo(btPlayer,
-                                        "Greetings, " + btPlayer.Name +
-                                        ", please come back when you are strong enough to help your realm in the battlegrounds.");
-                                    return true;
-                                }
-                                else if (btPlayer.Level > 35)
-                                {
-                                    SayTo(player,
-                                        "Greetings, " + btPlayer.Name +
-                                        ", there are other missions for experienced warriors in Old Frontiers, we need everyone to fight for glory.");
-                                    return true;
-                                }
+                                return true;
+                            }
+                            break;
+                        case "Guild House":
+                            House house = HouseMgr.GetGuildHouseByPlayer(btPlayer);
 
-                                break;
-                            case "Entrance":
-                                text = text.ToLower();
-                                break;
-                            case "Personal House":
-                                House houseP = HouseMgr.GetHouseByPlayer(btPlayer);
-
-                                if (houseP == null)
+                            if (house == null)
+                            {
+                                string guildName = btPlayer.Guild?.Name ?? "your guild";
+                                SayTo(btPlayer, $"I'm sorry but {guildName} doesn't own a Guild House.");
+                                return false;
+                            }
+                            else
+                            {
+                                IGameLocation location = house.OutdoorJumpPoint;
+                                DbTeleport teleport = new DbTeleport()
                                 {
-                                    text = "entrance"; // Fall through, port to housing entrance.
-                                }
-                                else
-                                {
-                                    IGameLocation location = houseP.OutdoorJumpPoint;
-                                    DbTeleport teleport = new DbTeleport()
-                                    {
-                                        TeleportID = "personal",
-                                        Realm = (int)DestinationRealm,
-                                        RegionID = location.RegionID,
-                                        X = location.X,
-                                        Y = location.Y,
-                                        Z = location.Z,
-                                        Heading = location.Heading
-                                    };
-                                    IsTeleporterUnlocked(teleport, btPlayer);
-                                    return true;
-                                }
-                                break;
-                            case "Guild House":
-                                House house = HouseMgr.GetGuildHouseByPlayer(btPlayer);
-
-                                if (house == null)
-                                {
-                                    SayTo(btPlayer, $"I'm sorry but {btPlayer.Guild.Name} doesn't own a Guild House.");
-                                    return false;
-                                }
-                                else
-                                {
-                                    IGameLocation location = house.OutdoorJumpPoint;
-                                    DbTeleport teleport = new DbTeleport()
-                                    {
-                                        TeleportID = "guild",
-                                        Realm = (int)DestinationRealm,
-                                        RegionID = location.RegionID,
-                                        X = location.X,
-                                        Y = location.Y,
-                                        Z = location.Z,
-                                        Heading = location.Heading
-                                    };
-                                    IsTeleporterUnlocked(teleport, btPlayer);
-                                }
-
-                                break;
-                            case "Hearth":
-                                // Check if player has set a house bind
-                                if (!(btPlayer.BindHouseRegion > 0))
-                                {
-                                    SayTo(player, "Sorry, you haven't set any house bind point yet.");
-                                    return false;
-                                }
-
-                                // Check if the house at the player's house bind location still exists
-                                ArrayList houses = (ArrayList)HouseMgr.GetHousesCloseToSpot(
-                                    (ushort)btPlayer.BindHouseRegion,
-                                    btPlayer.BindHouseXpos, btPlayer.BindHouseYpos, 700);
-                                if (houses.Count == 0)
-                                {
-                                    SayTo(player,
-                                        "I'm afraid I can't teleport you to your hearth since the house at your " +
-                                        "house bind location has been torn down.");
-                                    return false;
-                                }
-
-                                // Check if the house at the player's house bind location contains a bind stone
-                                House targetHouse = (House)houses[0];
-                                if (targetHouse != null)
-                                {
-                                    IDictionary<uint, DbHouseHookPointItem>
-                                        hookpointItems = targetHouse.HousepointItems;
-                                    Boolean hasBindstone = false;
-
-                                    foreach (KeyValuePair<uint, DbHouseHookPointItem> targetHouseItem in hookpointItems)
-                                    {
-                                        if (((GameObject)targetHouseItem.Value.GameObject).GetName(0, false).ToLower()
-                                            .EndsWith("bindstone"))
-                                        {
-                                            hasBindstone = true;
-                                            break;
-                                        }
-                                    }
-
-                                    if (!hasBindstone)
-                                    {
-                                        SayTo(btPlayer,
-                                            "I'm sorry to tell that the bindstone of your current house bind location " +
-                                            "has been removed, so I'm not able to teleport you there.");
-                                        return false;
-                                    }
-                                }
-
-                                // Check if the player has the permission to bind at the house bind stone
-                                if (targetHouse != null && !targetHouse.CanBindInHouse(btPlayer))
-                                {
-                                    SayTo(btPlayer,
-                                        "You're no longer allowed to bind at the house bindstone you've previously " +
-                                        "chosen, hence I'm not allowed to teleport you there.");
-                                    return false;
-                                }
-
-                                DbTeleport teleportH = new DbTeleport()
-                                {
-                                    TeleportID = "hearth",
+                                    TeleportID = "guild",
                                     Realm = (int)DestinationRealm,
-                                    RegionID = btPlayer.BindHouseRegion,
-                                    X = btPlayer.BindHouseXpos,
-                                    Y = btPlayer.BindHouseYpos,
-                                    Z = btPlayer.BindHouseZpos,
-                                    Heading = btPlayer.BindHouseHeading
+                                    RegionID = location.RegionID,
+                                    X = location.X,
+                                    Y = location.Y,
+                                    Z = location.Z,
+                                    Heading = location.Heading
                                 };
-                                IsTeleporterUnlocked(teleportH, btPlayer);
-                                break;
-                        }
-                        break;
+                                if (IsTeleporterUnlocked(teleport, btPlayer))
+                                {
+                                    OnDestinationPicked(btPlayer, teleport);
+                                }
+                                return true;
+                            }
+                            break;
+                        case "Hearth":
+                            // Check if player has set a house bind
+                            if (!(btPlayer.BindHouseRegion > 0))
+                            {
+                                SayTo(player, "Sorry, you haven't set any house bind point yet.");
+                                return false;
+                            }
+
+                            // Check if the house at the player's house bind location still exists
+                            ArrayList houses = (ArrayList)HouseMgr.GetHousesCloseToSpot(
+                                (ushort)btPlayer.BindHouseRegion,
+                                btPlayer.BindHouseXpos, btPlayer.BindHouseYpos, 700);
+                            if (houses.Count == 0)
+                            {
+                                SayTo(player,
+                                    "I'm afraid I can't teleport you to your hearth since the house at your " +
+                                    "house bind location has been torn down.");
+                                return false;
+                            }
+
+                            // Check if the house at the player's house bind location contains a bind stone
+                            House targetHouse = (House)houses[0];
+                            if (targetHouse != null)
+                            {
+                                IDictionary<uint, DbHouseHookPointItem>
+                                    hookpointItems = targetHouse.HousepointItems;
+                                Boolean hasBindstone = false;
+
+                                foreach (KeyValuePair<uint, DbHouseHookPointItem> targetHouseItem in hookpointItems)
+                                {
+                                    if (((GameObject)targetHouseItem.Value.GameObject).GetName(0, false).ToLower()
+                                        .EndsWith("bindstone"))
+                                    {
+                                        hasBindstone = true;
+                                        break;
+                                    }
+                                }
+
+                                if (!hasBindstone)
+                                {
+                                    SayTo(btPlayer,
+                                        "I'm sorry to tell that the bindstone of your current house bind location " +
+                                        "has been removed, so I'm not able to teleport you there.");
+                                    return false;
+                                }
+                            }
+
+                            // Check if the player has the permission to bind at the house bind stone
+                            if (targetHouse != null && !targetHouse.CanBindInHouse(btPlayer))
+                            {
+                                SayTo(btPlayer,
+                                    "You're no longer allowed to bind at the house bindstone you've previously " +
+                                    "chosen, hence I'm not allowed to teleport you there.");
+                                return false;
+                            }
+
+                            DbTeleport teleportH = new DbTeleport()
+                            {
+                                TeleportID = "hearth",
+                                Realm = (int)DestinationRealm,
+                                RegionID = btPlayer.BindHouseRegion,
+                                X = btPlayer.BindHouseXpos,
+                                Y = btPlayer.BindHouseYpos,
+                                Z = btPlayer.BindHouseZpos,
+                                Heading = btPlayer.BindHouseHeading
+                            };
+                            if (IsTeleporterUnlocked(teleportH, btPlayer))
+                            {
+                                OnDestinationPicked(btPlayer, teleportH);
+                            }
+                            return true;
+                    }
+                    break;
+
                 case eRealm.Hibernia:
-                        switch (text)
-                        {
-                            case "Housing":
-
-                                if (housingUnlocked)
-                                {
-                                    btPlayer.Out.SendMessage(
-                                        tnnUnlocked
-                                            ? "[Entrance]\nThe welcoming entryway to the housing districts, connecting adventurers to their personal and guild spaces.\n[Personal House]\nA retreat harmonized with nature's beauty.\n[Guild House]\nA meeting place for Hibernian guilds.\n[Hearth]\nA sacred Bindstone, anchoring you to your chosen home."
-                                            : "The Tir na Nog teleport location is currently locked. Would you like to port to [Tir na Nog] to activate this location?",
-                                        eChatType.CT_System, eChatLoc.CL_PopupWindow);
-                                }
-
+                    switch (text)
+                    {
+                        case "Housing":
+                            if (housingUnlocked)
+                            {
+                                btPlayer.Out.SendMessage(
+                                    tnnUnlocked
+                                        ? "[Entrance]\nThe welcoming entryway to the housing districts, connecting adventurers to their personal and guild spaces.\n[Personal House]\nA retreat harmonized with nature's beauty.\n[Guild House]\nA meeting place for Hibernian guilds.\n[Hearth]\nA sacred Bindstone, anchoring you to your chosen home."
+                                        : "The Tir na Nog teleport location is currently locked. Would you like to port to [Tir na Nog] to activate this location?",
+                                    eChatType.CT_System, eChatLoc.CL_PopupWindow);
+                            }
+                            break;
+                        case "battlegrounds":
+                            if (btPlayer.Client.Account.PrivLevel <= 1)
                                 break;
-                            case "battlegrounds":
-                                if (btPlayer.Client.Account.PrivLevel <= 1)
-                                    break;
-                                if (btPlayer.Level is >= 10 and <= 35 || btPlayer.Client.Account.PrivLevel > 1)
+                            if (btPlayer.Level is >= 10 and <= 35 || btPlayer.Client.Account.PrivLevel > 1)
+                            {
+                                DbTeleport teleport = new DbTeleport()
                                 {
-                                    DbTeleport teleport = new DbTeleport()
-                                    {
-                                        TeleportID = "Thidranki",
-                                        Realm = (int)eRealm.Hibernia,
-                                        RegionID = 238,
-                                        X = 533604,
-                                        Y = 599349,
-                                        Z = 5808,
-                                        Heading = 3530
-                                    };
+                                    TeleportID = "Thidranki",
+                                    Realm = (int)eRealm.Hibernia,
+                                    RegionID = 238,
+                                    X = 533604,
+                                    Y = 599349,
+                                    Z = 5808,
+                                    Heading = 3530
+                                };
+                                OnDestinationPicked(btPlayer, teleport);
+                            }
+                            else if (btPlayer.Level < 10)
+                            {
+                                SayTo(btPlayer,
+                                    "Greetings, " + btPlayer.Name +
+                                    ", please come back when you are strong enough to help your realm in the battlegrounds.");
+                                return true;
+                            }
+                            else if (btPlayer.Level > 35)
+                            {
+                                SayTo(btPlayer,
+                                    "Greetings, " + btPlayer.Name +
+                                    ", there are other missions for experienced guardians in Old Frontiers, we need everyone to fight for glory.");
+                                return true;
+                            }
+                            break;
+                        case "Entrance":
+                            text = text.ToLower();
+                            break;
+                        case "Personal House":
+                            House houseP = HouseMgr.GetHouseByPlayer(btPlayer);
+
+                            if (houseP == null)
+                            {
+                                text = "entrance"; // Fall through, port to housing entrance.
+                            }
+                            else
+                            {
+                                IGameLocation location = houseP.OutdoorJumpPoint;
+                                DbTeleport teleport = new DbTeleport()
+                                {
+                                    TeleportID = "personal",
+                                    Realm = (int)DestinationRealm,
+                                    RegionID = location.RegionID,
+                                    X = location.X,
+                                    Y = location.Y,
+                                    Z = location.Z,
+                                    Heading = location.Heading
+                                };
+                                if (IsTeleporterUnlocked(teleport, btPlayer))
+                                {
                                     OnDestinationPicked(btPlayer, teleport);
                                 }
-                                else if (btPlayer.Level < 10)
-                                {
-                                    SayTo(btPlayer,
-                                        "Greetings, " + btPlayer.Name +
-                                        ", please come back when you are strong enough to help your realm in the battlegrounds.");
-                                    return true;
-                                }
-                                else if (btPlayer.Level > 35)
-                                {
-                                    SayTo(btPlayer,
-                                        "Greetings, " + btPlayer.Name +
-                                        ", there are other missions for experienced guardians in Old Frontiers, we need everyone to fight for glory.");
-                                    return true;
-                                }
+                                return true;
+                            }
+                            break;
+                        case "Guild House":
+                            House house = HouseMgr.GetGuildHouseByPlayer(btPlayer);
 
-                                break;
-                            case "Entrance":
-                                text = text.ToLower();
-                                break;
-                            case "Personal House":
-                                House houseP = HouseMgr.GetHouseByPlayer(btPlayer);
-                                
-                                if (houseP == null)
+                            if (house == null)
+                            {
+                                string guildName = btPlayer.Guild?.Name ?? "your guild";
+                                SayTo(btPlayer, $"I'm sorry but {guildName} doesn't own a Guild House.");
+                                return false;
+                            }
+                            else
+                            {
+                                IGameLocation location = house.OutdoorJumpPoint;
+                                DbTeleport teleport = new DbTeleport()
                                 {
-                                    
-                                    text = "entrance"; // Fall through, port to housing entrance.
-                                }
-                                else
-                                {
-                                    IGameLocation location = houseP.OutdoorJumpPoint;
-                                    DbTeleport teleport = new DbTeleport()
-                                    {
-                                        TeleportID = "personal",
-                                        Realm = (int)DestinationRealm,
-                                        RegionID = location.RegionID,
-                                        X = location.X,
-                                        Y = location.Y,
-                                        Z = location.Z,
-                                        Heading = location.Heading
-                                    };
-                                    IsTeleporterUnlocked(teleport, btPlayer);
-                                }
-                                break;
-                            case "Guild House":
-                                House house = HouseMgr.GetGuildHouseByPlayer(btPlayer);
-
-                                if (house == null)
-                                {
-                                    SayTo(btPlayer, $"I'm sorry but {btPlayer.Guild.Name} doesn't own a Guild House.");
-                                    return false;
-                                }
-                                else
-                                {
-                                    IGameLocation location = house.OutdoorJumpPoint;
-                                    DbTeleport teleport = new DbTeleport()
-                                    {
-                                        TeleportID = "guild",
-                                        Realm = (int)DestinationRealm,
-                                        RegionID = location.RegionID,
-                                        X = location.X,
-                                        Y = location.Y,
-                                        Z = location.Z,
-                                        Heading = location.Heading
-                                    };
-                                    IsTeleporterUnlocked(teleport, btPlayer);
-                                }
-
-                                break;
-                            case "Hearth":
-                                // Check if player has set a house bind
-                                if (!(btPlayer.BindHouseRegion > 0))
-                                {
-                                    SayTo(btPlayer, "Sorry, you haven't set any house bind point yet.");
-                                    return false;
-                                }
-
-                                // Check if the house at the player's house bind location still exists
-                                ArrayList houses = (ArrayList)HouseMgr.GetHousesCloseToSpot(
-                                    (ushort)btPlayer.BindHouseRegion,
-                                    btPlayer.BindHouseXpos, btPlayer.BindHouseYpos, 700);
-                                if (houses.Count == 0)
-                                {
-                                    SayTo(btPlayer,
-                                        "I'm afraid I can't teleport you to your hearth since the house at your " +
-                                        "house bind location has been torn down.");
-                                    return false;
-                                }
-
-                                // Check if the house at the player's house bind location contains a bind stone
-                                House targetHouse = (House)houses[0];
-                                if (targetHouse != null)
-                                {
-                                    IDictionary<uint, DbHouseHookPointItem>
-                                        hookpointItems = targetHouse.HousepointItems;
-                                    Boolean hasBindstone = false;
-
-                                    foreach (KeyValuePair<uint, DbHouseHookPointItem> targetHouseItem in hookpointItems)
-                                    {
-                                        if (((GameObject)targetHouseItem.Value.GameObject).GetName(0, false).ToLower()
-                                            .EndsWith("bindstone"))
-                                        {
-                                            hasBindstone = true;
-                                            break;
-                                        }
-                                    }
-
-                                    if (!hasBindstone)
-                                    {
-                                        SayTo(btPlayer,
-                                            "I'm sorry to tell that the bindstone of your current house bind location " +
-                                            "has been removed, so I'm not able to teleport you there.");
-                                        return false;
-                                    }
-                                }
-
-                                // Check if the player has the permission to bind at the house bind stone
-                                if (targetHouse != null && !targetHouse.CanBindInHouse(btPlayer))
-                                {
-                                    SayTo(btPlayer,
-                                        "You're no longer allowed to bind at the house bindstone you've previously " +
-                                        "chosen, hence I'm not allowed to teleport you there.");
-                                    return false;
-                                }
-
-                                DbTeleport teleportH = new DbTeleport()
-                                {
-                                    TeleportID = "hearth",
+                                    TeleportID = "guild",
                                     Realm = (int)DestinationRealm,
-                                    RegionID = btPlayer.BindHouseRegion,
-                                    X = btPlayer.BindHouseXpos,
-                                    Y = btPlayer.BindHouseYpos,
-                                    Z = btPlayer.BindHouseZpos,
-                                    Heading = btPlayer.BindHouseHeading
+                                    RegionID = location.RegionID,
+                                    X = location.X,
+                                    Y = location.Y,
+                                    Z = location.Z,
+                                    Heading = location.Heading
                                 };
-                                IsTeleporterUnlocked(teleportH, btPlayer);
-                                break;
-                        }
+                                if (IsTeleporterUnlocked(teleport, btPlayer))
+                                {
+                                    OnDestinationPicked(btPlayer, teleport);
+                                }
+                                return true;
+                            }
+                            break;
+                        case "Hearth":
+                            // Check if player has set a house bind
+                            if (!(btPlayer.BindHouseRegion > 0))
+                            {
+                                SayTo(btPlayer, "Sorry, you haven't set any house bind point yet.");
+                                return false;
+                            }
 
-                        break;
+                            // Check if the house at the player's house bind location still exists
+                            ArrayList houses = (ArrayList)HouseMgr.GetHousesCloseToSpot(
+                                (ushort)btPlayer.BindHouseRegion,
+                                btPlayer.BindHouseXpos, btPlayer.BindHouseYpos, 700);
+                            if (houses.Count == 0)
+                            {
+                                SayTo(btPlayer,
+                                    "I'm afraid I can't teleport you to your hearth since the house at your " +
+                                    "house bind location has been torn down.");
+                                return false;
+                            }
+
+                            // Check if the house at the player's house bind location contains a bind stone
+                            House targetHouse = (House)houses[0];
+                            if (targetHouse != null)
+                            {
+                                IDictionary<uint, DbHouseHookPointItem>
+                                    hookpointItems = targetHouse.HousepointItems;
+                                Boolean hasBindstone = false;
+
+                                foreach (KeyValuePair<uint, DbHouseHookPointItem> targetHouseItem in hookpointItems)
+                                {
+                                    if (((GameObject)targetHouseItem.Value.GameObject).GetName(0, false).ToLower()
+                                        .EndsWith("bindstone"))
+                                    {
+                                        hasBindstone = true;
+                                        break;
+                                    }
+                                }
+
+                                if (!hasBindstone)
+                                {
+                                    SayTo(btPlayer,
+                                        "I'm sorry to tell that the bindstone of your current house bind location " +
+                                        "has been removed, so I'm not able to teleport you there.");
+                                    return false;
+                                }
+                            }
+
+                            // Check if the player has the permission to bind at the house bind stone
+                            if (targetHouse != null && !targetHouse.CanBindInHouse(btPlayer))
+                            {
+                                SayTo(btPlayer,
+                                    "You're no longer allowed to bind at the house bindstone you've previously " +
+                                    "chosen, hence I'm not allowed to teleport you there.");
+                                return false;
+                            }
+
+                            DbTeleport teleportH = new DbTeleport()
+                            {
+                                TeleportID = "hearth",
+                                Realm = (int)DestinationRealm,
+                                RegionID = btPlayer.BindHouseRegion,
+                                X = btPlayer.BindHouseXpos,
+                                Y = btPlayer.BindHouseYpos,
+                                Z = btPlayer.BindHouseZpos,
+                                Heading = btPlayer.BindHouseHeading
+                            };
+                            if (IsTeleporterUnlocked(teleportH, btPlayer))
+                            {
+                                OnDestinationPicked(btPlayer, teleportH);
+                            }
+                            return true;
+                    }
+                    break;
+
                 default:
                     throw new ArgumentOutOfRangeException();
             }
-            
+
             DbTeleport port = WorldMgr.GetTeleportLocation(DestinationRealm, String.Format("{0}:{1}", Type, text));
             if (port != null && IsTeleporterUnlocked(port, btPlayer))
             {

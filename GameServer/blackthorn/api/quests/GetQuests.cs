@@ -208,11 +208,11 @@ namespace DOL.GS
                     step.Current = 0;
                     step.isComplete = false;
                 } 
-                /*if (quest.Givers.Count == 0)
+                if (quest.Givers.Count == 0)
                 {
-                    if (quest.StartCriteria != null && quest.StartCriteria.Count >= 1)
+                    if (quest.StartCriteria != null && quest.StartCriteria.Count == 1)
                     {
-                        Console.WriteLine($"StartCriteria count {quest.StartCriteria.Count}");
+                        log.Info($"getAvailableQuests startCriteria fix for {quest.Name}");
                         if (quest.StartCriteria.ContainsKey("InternalID"))
                         {
                             string internalId = quest.StartCriteria["InternalID"].ToString();
@@ -228,7 +228,7 @@ namespace DOL.GS
                             }
                         }
                     }
-                }*/
+                }
                 if (quest.Givers.Count > 0)
                 {
                     string desc = $"Talk to {quest.Givers[0].Name} to start the quest";

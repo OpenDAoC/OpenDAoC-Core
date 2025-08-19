@@ -129,6 +129,12 @@ namespace DOL.GS
             rangeAttackComponent.RangedAttackState = eRangedAttackState.None;
         }
 
+        public void AddPotionCastTimeToTick(int potionCastTime)
+        {
+            _nextMeleeTick += potionCastTime;
+            _nextRangedTick += potionCastTime;
+        }
+
         public void OnHeadingUpdate()
         {
             if (!AttackComponent.AttackState || _owner.ActiveWeaponSlot is eActiveWeaponSlot.Distance)

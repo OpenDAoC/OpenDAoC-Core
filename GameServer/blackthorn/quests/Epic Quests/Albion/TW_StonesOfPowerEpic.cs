@@ -207,7 +207,7 @@ namespace Blackthorn.GS
         {
             get
             {
-                return $"Kill giant spiders under the boar markings past Ludlow\\’s dual bridge.";
+                return $"Kill giant spiders under the boar markings past Ludlow’s dual bridge.";
             }
         }
 
@@ -243,20 +243,61 @@ namespace Blackthorn.GS
                         break;
                     case 3:
                         args?.Target.Say("My precious sight... fading!");
-                        //player get spider eye
+                        
                         var player = this.Player;
                         if (player != null)
                         {
-                            DbItemTemplate itemTemplate = GameServer.Database.FindObjectByKey<DbItemTemplate>("quest_hidden_eye");
-                            GameInventoryItem item = GameInventoryItem.Create(itemTemplate);
-                            player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, item);
-                            player.Out.SendMessage("You have received the Hidden Eye.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
-                            this.Quest.AdvanceQuestStep();
+                            var existingItem = player.Inventory.GetFirstItemByID("quest_hidden_eye", eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+                            if (existingItem == null)
+                            {
+                                DbItemTemplate itemTemplate = GameServer.Database.FindObjectByKey<DbItemTemplate>("quest_hidden_eye");
+                                if (itemTemplate != null)
+                                {
+                                    GameInventoryItem item = GameInventoryItem.Create(itemTemplate);
+
+                                    if (player.ReceiveItem(args.Target, item))
+                                    {
+                                        // Quest will advance with OnGiveItemToPlayer event
+                                        return;
+                                    }
+                                    else
+                                    {
+                                        player.Out.SendMessage("Your inventory is full! The Hidden Eye has been dropped on the ground.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                                        
+                                        WorldInventoryItem groundItem = player.CreateItemOnTheGround(item);
+                                        if (groundItem != null)
+                                        {
+                                            groundItem.AddOwner(player);
+                                        }
+                                    }
+                                }
+                            }
                         }
                         break;
                 }
             }
         }
+        public override void OnGiveItemToPlayer(ReceiveItemEventArgs args)
+        {
+            if (args.Item.Id_nb == "quest_hidden_eye")
+            {
+                Player.Out.SendMessage("You have received the Hidden Eye.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+                this.Quest.AdvanceQuestStep();
+            }
+            base.OnGiveItemToPlayer(args);
+        }
+        public override void OnLootItem(LootItemEventArgs args)
+        {
+            Player.Out.SendMessage($"DEBUG: Looted item ID: {args.Item.Id_nb}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+            if (args.Item.Id_nb == "quest_hidden_eye")
+            {
+                Player.Out.SendMessage("You have received the Hidden Eye.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+                this.Quest.AdvanceQuestStep();
+            }
+            base.OnLootItem(args);
+        }
+
         public override bool ShowQuestInteractIcon(GameObject target, GamePlayer player)
         {
             return target is GameNPC npc && npc.Name == "Lundeg Tranyth";
@@ -309,15 +350,19 @@ namespace Blackthorn.GS
                 switch (args.Text)
                 {
                     case "claim":
-                        npc.SayTo(wArgs, $"Excellent! You’ve done well to retrieve the Hidden Eye. This will help protect our lands from the creeping darkness. Take this as a token of our gratitude. Prepare yourself, for greater challenges await.");
+                        // Check if player actually has the Hidden Eye
                         var item = wArgs.Inventory.GetFirstItemByID("quest_hidden_eye", eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
                         if (item != null)
                         {
+                            npc.SayTo(wArgs, $"Excellent! You've done well to retrieve the Hidden Eye. This will help protect our lands from the creeping darkness. Take this as a token of our gratitude. Prepare yourself, for greater challenges await.");
                             wArgs.Inventory.RemoveItem(item);
                             wArgs.Out.SendMessage("The Hidden Eye has been taken by Lundeg Tranyth.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+                            this.Quest.AdvanceQuestStep();
                         }
-
-                        this.Quest.AdvanceQuestStep();
+                        else
+                        {
+                            npc.SayTo(wArgs, $"You speak of claiming the Hidden Eye, but I don't see it in your possession. Return when you have actually retrieved it from the spiders.");
+                        }
                         break;
                 }
             }

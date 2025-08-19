@@ -156,8 +156,15 @@ namespace DOL.GS.PacketHandler.Client.v168
                         return;
                     }
 
-                    player.Out.SendMessage($"You will now use {style.Name} as your backup.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    player.styleComponent.AutomaticBackupStyle = style;
+                    bool success = player.styleComponent.CreateAutomaticBackupStyleKey(style, out var key, out string outputReason);
+                    if (!success)
+                    {
+                        player.Out.SendMessage($"Failed to set automatic backup style: {outputReason}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        return;
+                    }
+
+                    player.Out.SendMessage(outputReason, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    player.styleComponent.AutomaticBackupStyleMap[key] = style;
                     return;
                 }
 

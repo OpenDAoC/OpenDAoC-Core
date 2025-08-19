@@ -881,12 +881,18 @@ namespace Blackthorn.GS
                     return;
                 }
 
+                // Single out-of-stock check to prevent dialog box
+                if (!originalTradeItems.IsInStock(template.Name))
+                {
+                    player.Out.SendMessage("This item is currently out of stock.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return;
+                }
+
                 // Find the original page and slot for this item
                 int originalPage = -1;
                 int originalSlot = -1;
 
                 var allMerchantData = this.TradeItems.GetAllMerchantData();
-
 
                 foreach (var merchantItem in allMerchantData)
                 {
@@ -905,13 +911,7 @@ namespace Blackthorn.GS
                     player.Out.SendMessage("The selected item is no longer available.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     return;
                 }
-
-                // Check if item is in stock using original page and slot
-                if (!originalTradeItems.IsInStock(template.Name))
-                {
-                    player.Out.SendMessage("This item is currently out of stock.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    return;
-                }
+                
                 Stopwatch finalStageWatch = Stopwatch.StartNew();
                 // Process the purchase (use base merchant logic)
                 BTUtils.MeasurePerformance(() => ProcessItemPurchase(player, template, number));
@@ -922,7 +922,6 @@ namespace Blackthorn.GS
                 // Refresh the merchant window
                 BTUtils.MeasurePerformance(() => ShowDynamicMerchantList(player));
                 BTUtils.MeasurePerformance(() => CalculateLowestStockItems());
-
 
                 finalStageWatch.Stop();
                 log.Info($"[PERFORMANCE] finalStageWatch took {finalStageWatch.ElapsedMilliseconds}ms");

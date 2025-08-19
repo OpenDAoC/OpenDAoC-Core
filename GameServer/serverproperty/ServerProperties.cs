@@ -2851,11 +2851,17 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("atlas_rog", "rog_use_weighted_generation", "toggle weighted rolls vs. simple generation", false)]
 		public static bool ROG_USE_WEIGHTED_GENERATION;
 
-		#endregion
+        [ServerProperty("atlas_rog", "rog_use_player_spec", "whether or not to use player spec in determining item types for orbs", true)]
+        public static bool ROG_USE_PLAYER_SPEC;
 
-		#region CONTROLS_AUTOMATION
+        [ServerProperty("atlas_rog", "rog_use_player_spec_min", "the minimum spec a player must have to consider an item type", 2)]
+        public static int ROG_PLAYER_SPEC_MINIMUM;
 
-		[ServerProperty("controls_automation", "auto_select_opening_style", "Automatically perform the opening style of the currently selected style if conditions are not met (recursive).", false)]
+        #endregion
+
+        #region CONTROLS_AUTOMATION
+
+        [ServerProperty("controls_automation", "auto_select_opening_style", "Automatically perform the opening style of the currently selected style if conditions are not met (recursive).", false)]
 		public static bool AUTO_SELECT_OPENING_STYLE;
 
 		[ServerProperty("controls_automation", "allow_auto_backup_styles", "Allow players to set a style to be used automatically with /backupstyle.", false)]
