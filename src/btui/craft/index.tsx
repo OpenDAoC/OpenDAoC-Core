@@ -1,25 +1,32 @@
-import { Fragment, useMemo, useState } from 'react'
-import './../shared.css'
-import './../components/tooltip.css';
-import { AppConfigFlag, CraftSkill, craftSkills, eCraftingSkill, getCraftSkillName, getItemImageUrl2, getRealmName, readJsonFile, setWindowHasFocus } from '../../util'
-import DAoCButton from '../components/DAoCButton';
-
-import 'react-toastify/dist/ReactToastify.css';
-import { useInterval } from '../../hooks/useInterval';
-import { buyIngredients, craftItem } from '../api/inventory';
-import { changeCraftSkill, PlayerInfo } from '../api/player';
-import ItemTooltip from '../components/ItemTooltip';
-import Tooltip from 'rc-tooltip';
-import { Menu, Transition } from '@headlessui/react'
-import { httpPost } from '../../http/http';
-import { CONFIG } from '../../config';
-import { InventoryItem } from '../auctionhouse';
+import { Fragment, useMemo, useState } from "react";
+import "./../shared.css";
+import "./../components/tooltip.css";
 import {
-  useQuery,
-} from '@tanstack/react-query';
-import DAoCGold from '../components/DAoCGold';
-import { useClientStore } from '../../store/clientStore';
+    AppConfigFlag,
+    CraftSkill,
+    craftSkills,
+    eCraftingSkill,
+    getCraftSkillName,
+    getItemImageUrl2,
+    getRealmName,
+    readJsonFile,
+    setWindowHasFocus,
+} from "../../util";
+import DAoCButton from "../components/DAoCButton";
 
+import "react-toastify/dist/ReactToastify.css";
+import { useInterval } from "../../hooks/useInterval";
+import { buyIngredients, craftItem } from "../api/inventory";
+import { changeCraftSkill, PlayerInfo } from "../api/player";
+import ItemTooltip from "../components/ItemTooltip";
+import Tooltip from "rc-tooltip";
+import { Menu, Transition } from "@headlessui/react";
+import { httpPost } from "../../http/http";
+import { CONFIG } from "../../config";
+import { InventoryItem } from "../auctionhouse";
+import { useQuery } from "@tanstack/react-query";
+import DAoCGold from "../components/DAoCGold";
+import { useClientStore } from "../../store/clientStore";
 
 /*
 async function customizeTauriWindow() {
@@ -27,100 +34,96 @@ async function customizeTauriWindow() {
 }*/
 
 interface Props {
-  chosenCraftSkill: eCraftingSkill;
-  inventoryItems: InventoryItem[];
-  refetchInventory: () => void;
-  playerInfo?: PlayerInfo;
-  updatePlayerInfo: () => void;
-  setChosenCraftSkill: (skill: eCraftingSkill) => void;
+    chosenCraftSkill: eCraftingSkill;
+    inventoryItems: InventoryItem[];
+    refetchInventory: () => void;
+    playerInfo?: PlayerInfo;
+    updatePlayerInfo: () => void;
+    setChosenCraftSkill: (skill: eCraftingSkill) => void;
 }
-function Craft({ chosenCraftSkill, setChosenCraftSkill, inventoryItems, refetchInventory, playerInfo, updatePlayerInfo }: Props) {
+function Craft({
+    chosenCraftSkill,
+    setChosenCraftSkill,
+    inventoryItems,
+    refetchInventory,
+    playerInfo,
+    updatePlayerInfo,
+}: Props) {
+    const [selectedItem, setSelectedItem] = useState<CraftRecipe | undefined>(undefined); //craftData[0]);
+    const [countToCraft, setCountToCraft] = useState<number>(1);
 
+    const [percentage, setPercentage] = useState<number>(0);
 
-  const [selectedItem, setSelectedItem] = useState<CraftRecipe | undefined>(undefined);//craftData[0]);
-  const [countToCraft, setCountToCraft] = useState<number>(1);
+    const [craftingItem, setCraftingItem] = useState<any>(null);
+    const [buyError, setBuyError] = useState<string>("");
+    const [openedCategories, setOpenedCategories] = useState<string[]>([]);
 
-  const [percentage, setPercentage] = useState<number>(0);
+    const [searchItemsToShow, setSearchItemsToShow] = useState<any[]>([]);
 
-  const [craftingItem, setCraftingItem] = useState<any>(null);
-  const [buyError, setBuyError] = useState<string>("");
-  const [openedCategories, setOpenedCategories] = useState<string[]>([]);
+    const fetchCraftRecipes = async (): Promise<CraftRecipesResponse> => {
+        const cacheKey = `craftRecipes_${chosenCraftSkill}_realm${playerInfo?.realm}`;
+        if (localStorage.getItem(cacheKey)) {
+            const cachedCraftRecipes = JSON.parse(localStorage.getItem(cacheKey) || "{}");
+            if (cachedCraftRecipes.expireTime <= Date.now()) {
+                localStorage.removeItem(cacheKey);
+            } else {
+                console.log("[Craft] cache yes cachedCraftRecipes " + cacheKey, cachedCraftRecipes);
+                return cachedCraftRecipes;
+            }
+        }
+        if (!playerInfo) {
+            return {
+                recipes: [],
+                ingredients: [],
+            };
+        }
+        const response: any = await httpPost(`http://${CONFIG.SERVER_IP}:5000/craft/recipes`, {
+            type: chosenCraftSkill,
+            realm: playerInfo?.realm,
+        });
 
-  const [searchItemsToShow, setSearchItemsToShow] = useState<any[]>([]);
+        console.log("[Craft] cache no response " + cacheKey, response);
+        if (!response.success) {
+            return {
+                recipes: [],
+                ingredients: [],
+            };
+        }
 
-
-
-  const fetchCraftRecipes = async (): Promise<CraftRecipesResponse> => {
-    const cacheKey = `craftRecipes_${chosenCraftSkill}_realm${playerInfo?.realm}`;
-    if (localStorage.getItem(cacheKey)) {
-      const cachedCraftRecipes = JSON.parse(localStorage.getItem(cacheKey) || "{}") ;
-      if (cachedCraftRecipes.expireTime <= Date.now()) {
-        localStorage.removeItem(cacheKey);
-      } else {
-        console.log("[Craft] cache yes cachedCraftRecipes " + cacheKey, cachedCraftRecipes);
-        return cachedCraftRecipes;
-      }
-    }
-    if (!playerInfo) {
-        debug
-      return {
-        recipes: [],
-        ingredients: []
-      }
-    }
-    const response: any = await httpPost(`http://${CONFIG.SERVER_IP}:5000/craft/recipes`, {
-      type: chosenCraftSkill,
-      realm: playerInfo?.realm
+        const data: CraftRecipesResponse = response.recipes;
+        localStorage.setItem(
+            cacheKey,
+            JSON.stringify({
+                recipes: data.recipes,
+                ingredients: data.ingredients,
+                expireTime: Date.now() + 1200000,
+            }),
+        );
+        return data;
+    };
+    const key = `crafting_${chosenCraftSkill}_realm${playerInfo?.realm}_recipes`;
+    console.log("[Craft] key", key);
+    const { data: craftRecipes } = useQuery([key], fetchCraftRecipes, {
+        enabled: !!playerInfo,
+        staleTime: 120000,
     });
 
-    console.log("[Craft] cache no response " + cacheKey, response);
-    if (!response.success) {
-      return {
-        recipes: [],
-        ingredients: []
-      }
-    }
-  
+    const appConfig = useClientStore((state) => state.config);
+    console.log("[Craft] appConfig", appConfig);
 
-    const data: CraftRecipesResponse = response.recipes;
-    localStorage.setItem(cacheKey, JSON.stringify({
-      recipes: data.recipes,
-      ingredients: data.ingredients,
-      expireTime: Date.now() + 1200000
-    }));
-    return data;
-  }
-  const key = `crafting_${chosenCraftSkill}_realm${playerInfo?.realm}_recipes`;
-  console.log("[Craft] key", key);
-  const { data: craftRecipes } = useQuery(
-    [key],
-    fetchCraftRecipes,
-    {
-      enabled: !!playerInfo,
-      staleTime: 120000
-    });
+    const { data: manualCraftCategories, refetch: refetchManualCraftCategories } = useQuery(
+        ["manualCraftCategories"],
+        async () => {
+            const c: ManualCraftCategories = await readJsonFile("data/craft_categories.json");
+            return c;
+        },
+        {
+            enabled: !!playerInfo,
+            staleTime: 120000,
+        },
+    );
 
-
-
-  const appConfig = useClientStore((state) => state.config);
-  console.log("[Craft] appConfig", appConfig);
-  
-  const { data: manualCraftCategories, refetch: refetchManualCraftCategories } = useQuery(
-    ["manualCraftCategories"],
-    async () => {
-      const c: ManualCraftCategories = await readJsonFile("data/craft_categories.json");
-      return c;
-    },
-    {
-      enabled: !!playerInfo,
-      staleTime: 120000
-    });
-
-
-
-
-
-  /*
+    /*
 const [, setNumber] = useState<string>("defaultnumb?? how.");
 useEffect(() => {
   console.log("[Craft] Craft grabbing initial info");
@@ -135,47 +138,44 @@ useEffect(() => {
   //customizeTauriWindow();
 }, []);*/
 
+    const getCraftSkill = () => {
+        if (!chosenCraftSkill) return "";
+        console.log("[Craft] getCraftSKill", playerInfo);
+        //
+        switch (chosenCraftSkill) {
+            case eCraftingSkill.ArmorCrafting:
+                return playerInfo?.craftSkills["ArmorCrafting"];
+            case eCraftingSkill.WeaponCrafting:
+                return playerInfo?.craftSkills["WeaponCrafting"];
+            case eCraftingSkill.MetalWorking:
+                return playerInfo?.craftSkills["MetalWorking"];
+            case eCraftingSkill.LeatherCrafting:
+                return playerInfo?.craftSkills["LeatherCrafting"];
+            case eCraftingSkill.SpellCrafting:
+                return playerInfo?.craftSkills["SpellCrafting"];
+            case eCraftingSkill.WoodWorking:
+                return playerInfo?.craftSkills["WoodWorking"];
+        }
+        return playerInfo?.craftSkills[eCraftingSkill[chosenCraftSkill]] || 1;
+    };
 
-  const getCraftSkill = () => {
-    if (!chosenCraftSkill) return "";
-    console.log("[Craft] getCraftSKill", playerInfo);
-    //
-    switch (chosenCraftSkill) {
-      case eCraftingSkill.ArmorCrafting:
-        return playerInfo?.craftSkills["ArmorCrafting"];
-      case eCraftingSkill.WeaponCrafting:
-        return playerInfo?.craftSkills["WeaponCrafting"];
-      case eCraftingSkill.MetalWorking:
-        return playerInfo?.craftSkills["MetalWorking"];
-      case eCraftingSkill.LeatherCrafting:
-        return playerInfo?.craftSkills["LeatherCrafting"];
-      case eCraftingSkill.SpellCrafting:
-        return playerInfo?.craftSkills["SpellCrafting"];
-      case eCraftingSkill.WoodWorking:
-        return playerInfo?.craftSkills["WoodWorking"];
-    }
-    return playerInfo?.craftSkills[(eCraftingSkill)[chosenCraftSkill]] || 1;
-  }
+    const parentCraftCategories = useMemo(() => {
+        if (!playerInfo) {
+            console.log("[Craft] parentCraftCategories - No player info yet");
+            return [];
+        }
+        if (!inventoryItems) {
+            console.log("[Craft] parentCraftCategories - No inventory items yet");
+            return [];
+        }
+        if (!craftRecipes) {
+            console.log("[Craft] parentCraftCategories - No craft recipes yet");
+            return [];
+        }
 
-  const parentCraftCategories = useMemo(() => {
+        console.log("[Craft] parentCraftCategories - updating");
 
-    if (!playerInfo) {
-      console.log("[Craft] parentCraftCategories - No player info yet");
-      return [];
-    }
-    if (!inventoryItems) {
-      console.log("[Craft] parentCraftCategories - No inventory items yet");
-      return [];
-    }
-    if (!craftRecipes) {
-      console.log("[Craft] parentCraftCategories - No craft recipes yet");
-      return [];
-    }
-
-    console.log("[Craft] parentCraftCategories - updating");
-
-
-    /*
+        /*
     lets have a file called craft_categories.json
     {
       categories: [
@@ -196,103 +196,118 @@ useEffect(() => {
       id_nb: bronzesword3,
 
     }*/
-    /*
+        /*
           const doesExist = await exists("config.json", { baseDir: BaseDirectory.Resource });
           const manualCategoriesTxt = await readTextFile("config.json", { baseDir: fs.BaseDirectory.Resource });
           
           const conf = JSON.parse(contents)*/
 
-
-    const playerCraftSkill = getCraftSkill();
-    const cd = craftRecipes.recipes?.filter(a => a.skill <= playerCraftSkill + 100);
-    if (!selectedItem) {
-      setSelectedItem(cd[0]);
-    }
-
-    const playerRealmStr = getRealmName(playerInfo?.realm || 0);
-    console.log("[Craft] cdcd", cd);
-    let categories: CraftCategory[] = [{
-      "items": cd,
-      name: "All"
-    }]
-    cd.sort((a, b) => a.skill - b.skill);
-    console.log("[Craft] -------");
-    console.log("[Craft] manualCraftCategories", manualCraftCategories);
-
-    const fullChosenCraftSkill = craftSkills.find(a => a.value === chosenCraftSkill);
-    console.log("[Craft] josht fullChosenCraftSkill", fullChosenCraftSkill);
-    const skillCategory = manualCraftCategories?.skillCategories?.find(a => a.skill.toLowerCase() === fullChosenCraftSkill?.name.toLowerCase() && a.realm.toLowerCase() === playerRealmStr.toLowerCase() );
-    
-    console.log("[Craft] josht skillCategory", skillCategory);
-    for (let craftItem of cd) {
-      let split = craftItem.name.split(' ');
-
-      let categoryName = "";
-      if (split.length >= 3) {
-        categoryName = split[split.length - 2] + " " + split[split.length - 1]
-      } else if (split.length >= 2) {
-        categoryName = split[split.length - 1]
-      } else {
-        categoryName = craftItem.name;
-      }
-      if (!categoryName.endsWith("s")) {
-        //categoryName += "s";
-      }
-
-      let overrided = false;
-      if (manualCraftCategories?.skillCategories && skillCategory) {
-        const exists = skillCategory?.categories?.find(a => a.items.includes(craftItem.id_nb));
-        if (exists) {
-          categoryName = exists.name;
-          overrided = true;
+        const playerCraftSkill = getCraftSkill();
+        const cd = craftRecipes.recipes?.filter((a) => a.skill <= playerCraftSkill + 100);
+        if (!selectedItem) {
+            setSelectedItem(cd[0]);
         }
-      }
-      if (!overrided) {
-        const overrideName = manualCraftCategories?.renameCategories?.find(a => a.from.toLowerCase() === categoryName.toLowerCase());
-        if (overrideName) {
-          categoryName = overrideName.to;
-        }
-      }
-      let category = categories.find(a => a.name.toLowerCase() === categoryName.toLowerCase());
-      if (!category) {
-        category = {
-          name: categoryName,
-          items: []
-        }
-        categories.push(category);
-      }
-      if (playerCraftSkill + 100 >= craftItem.skill) {
-        category.items.push(craftItem);
-      }
-    }
 
-    let localParentCategories = [];
-    for (let category of categories) {
-      let parentCategoryName = category.name.includes(" ") ? category.name.split(' ')[0] : 'parent';
-      let existingParent: any = localParentCategories.find(b => b.name === parentCategoryName);
-      if (!existingParent) {
-        existingParent = {
-          name: parentCategoryName,
-          children: [],
-          lowestSkill: 1000
+        const playerRealmStr = getRealmName(playerInfo?.realm || 0);
+        console.log("[Craft] cdcd", cd);
+        let categories: CraftCategory[] = [
+            {
+                items: cd,
+                name: "All",
+            },
+        ];
+        cd.sort((a, b) => a.skill - b.skill);
+        console.log("[Craft] -------");
+        console.log("[Craft] manualCraftCategories", manualCraftCategories);
+
+        const fullChosenCraftSkill = craftSkills.find((a) => a.value === chosenCraftSkill);
+        console.log("[Craft] josht fullChosenCraftSkill", fullChosenCraftSkill);
+        const skillCategory = manualCraftCategories?.skillCategories?.find(
+            (a) =>
+                a.skill.toLowerCase() === fullChosenCraftSkill?.name.toLowerCase() &&
+                a.realm.toLowerCase() === playerRealmStr.toLowerCase(),
+        );
+
+        console.log("[Craft] josht skillCategory", skillCategory);
+        for (let craftItem of cd) {
+            let split = craftItem.name.split(" ");
+
+            let categoryName = "";
+            if (split.length >= 3) {
+                categoryName = split[split.length - 2] + " " + split[split.length - 1];
+            } else if (split.length >= 2) {
+                categoryName = split[split.length - 1];
+            } else {
+                categoryName = craftItem.name;
+            }
+            if (!categoryName.endsWith("s")) {
+                //categoryName += "s";
+            }
+
+            let overrided = false;
+            if (manualCraftCategories?.skillCategories && skillCategory) {
+                const exists = skillCategory?.categories?.find((a) =>
+                    a.items.includes(craftItem.id_nb),
+                );
+                if (exists) {
+                    categoryName = exists.name;
+                    overrided = true;
+                }
+            }
+            if (!overrided) {
+                const overrideName = manualCraftCategories?.renameCategories?.find(
+                    (a) => a.from.toLowerCase() === categoryName.toLowerCase(),
+                );
+                if (overrideName) {
+                    categoryName = overrideName.to;
+                }
+            }
+            let category = categories.find(
+                (a) => a.name.toLowerCase() === categoryName.toLowerCase(),
+            );
+            if (!category) {
+                category = {
+                    name: categoryName,
+                    items: [],
+                };
+                categories.push(category);
+            }
+            if (playerCraftSkill + 100 >= craftItem.skill) {
+                category.items.push(craftItem);
+            }
         }
-        localParentCategories.push(existingParent);
-      }
-      existingParent.children.push(category);
-      for (let item of category.items) {
-        existingParent.lowestSkill = Math.min(existingParent.lowestSkill, item.skill);
-      }
-      console.log("[Craft] existingPArent", existingParent);
-    }
-    console.log("[Craft] localParentCategories", localParentCategories);
-    localParentCategories.sort((a, b) => {
-      return a.lowestSkill - b.lowestSkill;
-    })
-    /*
+
+        let localParentCategories = [];
+        for (let category of categories) {
+            let parentCategoryName = category.name.includes(" ")
+                ? category.name.split(" ")[0]
+                : "parent";
+            let existingParent: any = localParentCategories.find(
+                (b) => b.name === parentCategoryName,
+            );
+            if (!existingParent) {
+                existingParent = {
+                    name: parentCategoryName,
+                    children: [],
+                    lowestSkill: 1000,
+                };
+                localParentCategories.push(existingParent);
+            }
+            existingParent.children.push(category);
+            for (let item of category.items) {
+                existingParent.lowestSkill = Math.min(existingParent.lowestSkill, item.skill);
+            }
+            console.log("[Craft] existingPArent", existingParent);
+        }
+        console.log("[Craft] localParentCategories", localParentCategories);
+        localParentCategories.sort((a, b) => {
+            return a.lowestSkill - b.lowestSkill;
+        });
+        /*
     categories.sort((a: CraftCategory, b: CraftCategory) => {
       return a.name.localeCompare(b.name);
     })*/
-    /*
+        /*
      categories.sort((a: CraftCategory, b: CraftCategory) => {
        let aLowest = 0;
        for (let item of a.items) {
@@ -304,25 +319,33 @@ useEffect(() => {
        }
        return aLowest - bLowest;
      })*/
-    // setCraftCategories(categories);
-    //setCraftData(cd);
+        // setCraftCategories(categories);
+        //setCraftData(cd);
 
-    return localParentCategories;
+        return localParentCategories;
+    }, [
+        countToCraft,
+        inventoryItems,
+        playerInfo,
+        chosenCraftSkill,
+        craftRecipes,
+        manualCraftCategories,
+    ]);
 
-  }, [countToCraft, inventoryItems, playerInfo, chosenCraftSkill, craftRecipes, manualCraftCategories]);
+    useInterval(
+        () => {
+            setPercentage((a) => {
+                if (a >= 100) {
+                    return 0;
+                }
+                return a + 1;
+            });
+        },
+        craftingItem ? 33 : null,
+    );
 
-
-
-  useInterval(() => {
-    setPercentage(a => {
-      if (a >= 100) {
-        return 0;
-      }
-      return a + 1;
-    })
-  }, craftingItem ? 33 : null);
-
-  const getIngredientClassName = (ingredient: any) => {/*
+    const getIngredientClassName = (ingredient: any) => {
+        /*
     console.log("[Craft] ingredient", ingredient);
     console.log("[Craft] invitems", inventoryItems);
 
@@ -332,420 +355,662 @@ useEffect(() => {
     for (let valid of validItems) {
       count += valid.count;
     }*/
-    if (ingredient.currentCount < ingredient.needed) {
-      return "text-neutral-500";
-    }
-    return "text-white";
-
-  }
-
-
-  const selectedRecipe = useMemo(() => {
-    if (!selectedItem) return undefined;
-
-
-
-    let ingredients: { id_nb: string, needed: number, currentCount: number, info?: CraftRecipeIngredient }[] = [];
-    for (let ingredient of selectedItem.ingredients) {
-
-      const ingredientItem = craftRecipes?.ingredients.find(a => a.id_nb === ingredient.id_nb);
-      const currentCount = inventoryItems?.filter(b => b.id_nb === ingredient.id_nb).reduce((acc, b) => acc + b.count, 0);
-      const needed = (ingredient.count * countToCraft);// - currentCount;
-      console.log("[Craft] ingredientItem", ingredientItem);
-      ingredients.push({
-        id_nb: ingredient.id_nb,
-        needed,
-        currentCount,
-        info: ingredientItem
-      })
-    }
-
-    return {
-      ingredients: ingredients,
-      buyButtonDisabled: ingredients.filter((a: any) => a.needed > a.currentCount).length === 0,
-      selectedItem: selectedItem
-    }
-  }, [selectedItem, countToCraft, inventoryItems]);
-
-  const onBuyIngredients = async () => {
-    console.log("[Craft] onBuyIngredients")
-    if (!selectedRecipe) return;
-    const { error } = await buyIngredients(selectedRecipe?.ingredients.map((a: any) => ({ id_nb: a.id_nb, count: (a.needed - a.currentCount) })));
-    if (error) {
-      console.log("[Craft] error", error);
-      console.log("[Craft] getInventoryItems onBuyIngredients Error");
-      refetchInventory();
-      // error(error);
-      setBuyError(error);
-      return;
-    }
-    setBuyError("");
-    console.log("[Craft] getInventoryItems onBuyIngredients");
-    refetchInventory();
-  }
-  const onClickCraft = async () => {
-    if (!selectedItem) return;
-    if (craftingItem) {
-      setCraftingItem(null);
-      setPercentage(0)
-    } else {
-      await craftItem(selectedItem.id_nb, chosenCraftSkill, countToCraft)
-      //getInventoryItems();
-    }
-  }
-  const getCraftItemClassName = (item: any) => {
-
-    if (selectedItem === item) {
-      return "text-white selectedCraftItem";
-    }
-    const delta = item.skill - getCraftSkill();
-    if (delta <= -50) {
-      return "daoc-gray";
+        if (ingredient.currentCount < ingredient.needed) {
+            return "text-neutral-500";
+        }
+        return "text-white";
     };
-    if (delta <= -31) {
-      return "daoc-green";
+
+    const selectedRecipe = useMemo(() => {
+        if (!selectedItem) return undefined;
+
+        let ingredients: {
+            id_nb: string;
+            needed: number;
+            currentCount: number;
+            info?: CraftRecipeIngredient;
+        }[] = [];
+        for (let ingredient of selectedItem.ingredients) {
+            const ingredientItem = craftRecipes?.ingredients.find(
+                (a) => a.id_nb === ingredient.id_nb,
+            );
+            const currentCount = inventoryItems
+                ?.filter((b) => b.id_nb === ingredient.id_nb)
+                .reduce((acc, b) => acc + b.count, 0);
+            const needed = ingredient.count * countToCraft; // - currentCount;
+            console.log("[Craft] ingredientItem", ingredientItem);
+            ingredients.push({
+                id_nb: ingredient.id_nb,
+                needed,
+                currentCount,
+                info: ingredientItem,
+            });
+        }
+
+        return {
+            ingredients: ingredients,
+            buyButtonDisabled:
+                ingredients.filter((a: any) => a.needed > a.currentCount).length === 0,
+            selectedItem: selectedItem,
+        };
+    }, [selectedItem, countToCraft, inventoryItems]);
+
+    const onBuyIngredients = async () => {
+        console.log("[Craft] onBuyIngredients");
+        if (!selectedRecipe) return;
+        const { error } = await buyIngredients(
+            selectedRecipe?.ingredients.map((a: any) => ({
+                id_nb: a.id_nb,
+                count: a.needed - a.currentCount,
+            })),
+        );
+        if (error) {
+            console.log("[Craft] error", error);
+            console.log("[Craft] getInventoryItems onBuyIngredients Error");
+            refetchInventory();
+            // error(error);
+            setBuyError(error);
+            return;
+        }
+        setBuyError("");
+        console.log("[Craft] getInventoryItems onBuyIngredients");
+        refetchInventory();
     };
-    if (delta <= -11) {
-      return "daoc-blue";
+    const onClickCraft = async () => {
+        if (!selectedItem) return;
+        if (craftingItem) {
+            setCraftingItem(null);
+            setPercentage(0);
+        } else {
+            await craftItem(selectedItem.id_nb, chosenCraftSkill, countToCraft);
+            //getInventoryItems();
+        }
     };
-    if (delta <= 0) {
-      return "daoc-yellow";
+    const getCraftItemClassName = (item: any) => {
+        if (selectedItem === item) {
+            return "text-white selectedCraftItem";
+        }
+        const delta = item.skill - getCraftSkill();
+        if (delta <= -50) {
+            return "daoc-gray";
+        }
+        if (delta <= -31) {
+            return "daoc-green";
+        }
+        if (delta <= -11) {
+            return "daoc-blue";
+        }
+        if (delta <= 0) {
+            return "daoc-yellow";
+        }
+        if (delta <= 19) {
+            return "daoc-orange";
+        }
+        if (delta <= 49) {
+            return "daoc-red";
+        }
+        return "daoc-purple";
+
+        return item.skill >= getCraftSkill() + 15 ? "text-red-900" : "text-white";
     };
-    if (delta <= 19) {
-      return "daoc-orange";
+    const onClickCategory = (category: CraftCategory) => {
+        //setOpenedCategories([...openedCategories, category.name])
+        if (openedCategories.includes(category.name)) {
+            setOpenedCategories((a) => a.filter((b) => b !== category.name));
+        } else {
+            setOpenedCategories([...openedCategories, category.name]);
+        }
     };
-    if (delta <= 49) {
-      return "daoc-red";
+
+    const onChangeCraftSkill = async (skill: eCraftingSkill) => {
+        const { error } = await changeCraftSkill(skill);
+        if (error) {
+            console.log("[Craft] error", error);
+            return;
+        }
+        console.log("[Craft] Updatnig playerinfo!! changed skill");
+        updatePlayerInfo();
     };
-    return "daoc-purple";
+    const onSearchChange = (e: any) => {
+        console.log("[Craft] onSearchChange search", e);
+        const search = e.target.value.toLowerCase();
+        console.log("[Craft] onSearchChange we la search for '" + search + "'");
+        if (!search) {
+            console.log("[Craft] onSearchChange nothin");
+            setSearchItemsToShow([]);
+            return;
+        }
 
-    return item.skill >= (getCraftSkill() + 15) ? 'text-red-900' : 'text-white';
-  }
-  const onClickCategory = (category: CraftCategory) => {
-    //setOpenedCategories([...openedCategories, category.name])
-    if (openedCategories.includes(category.name)) {
-      setOpenedCategories(a => a.filter(b => b !== category.name))
-    } else {
-      setOpenedCategories([...openedCategories, category.name])
-    }
-  }
+        const toShow = [];
+        for (let parent of parentCraftCategories) {
+            for (let category of parent.children) {
+                if (category.name === "All" || category.name === "all") continue;
 
+                console.log("[Craft] onSearchChange category", category);
+                toShow.push(
+                    ...category.items.filter((item: any) =>
+                        item.name.toLowerCase().includes(search),
+                    ),
+                );
+            }
+        }
+        toShow.sort((a, b) => a.skill - b.skill);
+        console.log("[Craft] onSearchChange toShow", toShow);
+        setSearchItemsToShow(toShow);
+    };
 
-  const onChangeCraftSkill = async (skill: eCraftingSkill) => {
-    const { error } = await changeCraftSkill(skill);
-    if (error) {
-      console.log("[Craft] error", error);
-      return;
-    }
-    console.log("[Craft] Updatnig playerinfo!! changed skill");
-    updatePlayerInfo();
+    if (!playerInfo) return <div></div>;
+    if (parentCraftCategories?.length === 0) return <div></div>;
 
-  }
-  const onSearchChange = (e: any) => {
-    console.log("[Craft] onSearchChange search", e);
-    const search = e.target.value.toLowerCase();
-    console.log("[Craft] onSearchChange we la search for '" + search + "'");
-    if (!search) {
-      console.log("[Craft] onSearchChange nothin");
-      setSearchItemsToShow([]);
-      return;
-    }
+    const totalIngredientsPrice = selectedRecipe?.ingredients
+        .filter((a) => a.needed > a.currentCount)
+        .reduce((acc, a) => acc + (a.info?.price || 0) * (a.needed - a.currentCount), 0);
 
-    const toShow = [];
-    for (let parent of parentCraftCategories) {
-      for (let category of parent.children) {
-        if (category.name === "All" || category.name === "all") continue;
+    return (
+        <div className="w-full" id={chosenCraftSkill.toString() ?? "nocraftmm"}>
+            {chosenCraftSkill == eCraftingSkill.BasicCrafting && (
+                <div className="w-full h-full  flex flex-col">
+                    <div>
+                        <div
+                            data-tauri-drag-region
+                            className="overflow-hidden flex justify-between items-center rounded-t-md p-2 pr-0 sticky top-0"
+                        >
+                            <div className="text-lg font-bold ysabeauBold">Craft</div>
+                            <div className="flex justify-start items-center">
+                                <Menu as="div" className="relative inline-block text-left">
+                                    <div>
+                                        <Menu.Button className="inline-flex w-full justify-center items-center rounded-md text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/75">
+                                            <div>{getCraftSkillName(chosenCraftSkill)}</div>
+                                            <svg
+                                                xmlns="http://www.w3.org/2000/svg"
+                                                fill="none"
+                                                viewBox="0 0 24 24"
+                                                strokeWidth={1.5}
+                                                stroke="currentColor"
+                                                className="ml-1 w-4 h-4"
+                                            >
+                                                <path
+                                                    strokeLinecap="round"
+                                                    strokeLinejoin="round"
+                                                    d="m19.5 8.25-7.5 7.5-7.5-7.5"
+                                                />
+                                            </svg>
+                                        </Menu.Button>
+                                    </div>
+                                    <Transition
+                                        as={Fragment}
+                                        enter="transition ease-out duration-100"
+                                        enterFrom="transform opacity-0 scale-95"
+                                        enterTo="transform opacity-100 scale-100"
+                                        leave="transition ease-in duration-75"
+                                        leaveFrom="transform opacity-100 scale-100"
+                                        leaveTo="transform opacity-0 scale-95"
+                                    >
+                                        <Menu.Items className="absolute left-0 mt-2 w-32 origin-top-left divide-y divide-gray-100 rounded-md bg-neutral-800 border border-2 border-neutral-600 shadow-lg ring-1 ring-black/5 focus:outline-none">
+                                            <div className="px-1 py-1 text-white ">
+                                                {craftSkills.map((skill: any) => (
+                                                    <Menu.Item key={skill.name}>
+                                                        {({}) => (
+                                                            <button
+                                                                className="w-full mb-2 text-xs text-left hover:text-yellow-500"
+                                                                onClick={() =>
+                                                                    setChosenCraftSkill(skill.name)
+                                                                }
+                                                            >
+                                                                {skill.name}
+                                                            </button>
+                                                        )}
+                                                    </Menu.Item>
+                                                ))}
+                                            </div>
+                                        </Menu.Items>
+                                    </Transition>
+                                </Menu>
 
-        console.log("[Craft] onSearchChange category", category);
-        toShow.push(...category.items.filter((item: any) => item.name.toLowerCase().includes(search)));
+                                <div className="ml-2 bg-neutral-900 relative w-[100px] h-6 rounded-md">
+                                    <div className="absolute inset-0 text-sm leading-none alignMiddle z-50">
+                                        {getCraftSkill()}/1100
+                                    </div>
+                                    <div
+                                        className="absolute inset-0 redbar h-6"
+                                        style={{ width: (getCraftSkill() / 1100) * 100 + "%" }}
+                                    ></div>
+                                </div>
+                            </div>
+                        </div>
 
-      }
-    }
-    toShow.sort((a, b) => a.skill - b.skill);
-    console.log("[Craft] onSearchChange toShow", toShow);
-    setSearchItemsToShow(toShow);
-  }
-
-  if (!playerInfo) return (<div></div>)
-  if (parentCraftCategories?.length === 0) return (<div></div>)
-
-
-  const totalIngredientsPrice = selectedRecipe?.ingredients.filter(a => a.needed > a.currentCount).reduce((acc, a) => acc + (a.info?.price || 0) * (a.needed - a.currentCount), 0);
-
-
-  return (
-    <div className='w-full' id={chosenCraftSkill.toString() ?? 'nocraftmm'}>
-      {chosenCraftSkill == eCraftingSkill.BasicCrafting && (
-
-        <div className='w-full h-full  flex flex-col'>
-          <div>
-            <div data-tauri-drag-region className='overflow-hidden flex justify-between items-center rounded-t-md p-2 pr-0 sticky top-0'>
-              <div className='text-lg font-bold ysabeauBold'>Craft</div>
-              <div className='flex justify-start items-center'>
-
-
-                <Menu as="div" className="relative inline-block text-left">
-                  <div>
-                    <Menu.Button className="inline-flex w-full justify-center items-center rounded-md text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/75">
-                      <div>{getCraftSkillName(chosenCraftSkill)}</div>
-                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="ml-1 w-4 h-4">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
-                      </svg>
-
-                    </Menu.Button>
-                  </div>
-                  <Transition
-                    as={Fragment}
-                    enter="transition ease-out duration-100"
-                    enterFrom="transform opacity-0 scale-95"
-                    enterTo="transform opacity-100 scale-100"
-                    leave="transition ease-in duration-75"
-                    leaveFrom="transform opacity-100 scale-100"
-                    leaveTo="transform opacity-0 scale-95"
-                  >
-                    <Menu.Items className="absolute left-0 mt-2 w-32 origin-top-left divide-y divide-gray-100 rounded-md bg-neutral-800 border border-2 border-neutral-600 shadow-lg ring-1 ring-black/5 focus:outline-none">
-                      <div className="px-1 py-1 text-white ">
-                        {craftSkills.map((skill: any) => (
-                          <Menu.Item key={skill.name}>
-                            {({ }) => (
-                              <button className="w-full mb-2 text-xs text-left hover:text-yellow-500" onClick={() => setChosenCraftSkill(skill.name)}>{skill.name}</button>
-                            )}
-                          </Menu.Item>
-                        ))}
-
-                      </div>
-                    </Menu.Items>
-                  </Transition>
-                </Menu>
-
-                <div className="ml-2 bg-neutral-900 relative w-[100px] h-6 rounded-md">
-                  <div className='absolute inset-0 text-sm leading-none alignMiddle z-50'>{getCraftSkill()}/1100</div>
-                  <div className="absolute inset-0 redbar h-6" style={{ width: (getCraftSkill() / 1100) * 100 + '%' }}></div>
-                </div>
-              </div>
-
-            </div>
-
-            <div className="p-4 mt-2">
-              <div className="text-xl font-bold text-left w-full mb-2">Select a Tradeskill</div>
-              <button onClick={() => onChangeCraftSkill(eCraftingSkill.Alchemy)} className="bg-neutral-800 hover:bg-neutral-900 p-2 rounded-lg flex justify-start items-center gap-2 w-full mb-2 ">
-                <img src="/client/alchemy.jpg" className="w-10 h-10" />
-                <div>Alchemy</div>
-              </button>
-              <button onClick={() => onChangeCraftSkill(eCraftingSkill.ArmorCrafting)} className="bg-neutral-800 hover:bg-neutral-900 p-2 rounded-lg flex justify-start items-center gap-2 w-full mb-2 ">
-                <img src="/client/armorcraft.jpg" className="w-10 h-10" />
-                <div>Armorcraft</div>
-              </button>
-              <button onClick={() => onChangeCraftSkill(eCraftingSkill.Fletching)} className="bg-neutral-800 hover:bg-neutral-900 p-2 rounded-lg flex justify-start items-center gap-2 w-full mb-2 ">
-                <img src="/client/fletching.jpg" className="w-10 h-10" />
-                <div>Fletching</div>
-              </button>
-              <button onClick={() => onChangeCraftSkill(eCraftingSkill.SpellCrafting)} className="bg-neutral-800 hover:bg-neutral-900 p-2 rounded-lg flex justify-start items-center gap-2 w-full mb-2 ">
-                <img src="/client/spellcrafting.jpg" className="w-10 h-10" />
-                <div>Spellcrafting</div>
-              </button>
-              <button onClick={() => onChangeCraftSkill(eCraftingSkill.Tailoring)} className="bg-neutral-800 hover:bg-neutral-900 p-2 rounded-lg flex justify-start items-center gap-2 w-full mb-2 ">
-                <img src="/client/tailoring.jpg" className="w-10 h-10" />
-                <div>Tailoring</div>
-              </button>
-              <button onClick={() => onChangeCraftSkill(eCraftingSkill.WeaponCrafting)} className="bg-neutral-800 hover:bg-neutral-900 p-2 rounded-lg flex justify-start items-center gap-2 w-full mb-2 ">
-                <img src="/client/weaponcraft.jpg" className="w-10 h-10" />
-                <div>Weaponcraft</div>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-      {chosenCraftSkill !== eCraftingSkill.BasicCrafting && (
-        <div className='w-full h-full  flex flex-col'>
-          <div>
-            <div data-tauri-drag-region className='flex overflowd-hidden justify-between items-center rounded-t-md p-2 pr-0 sticky top-0'>
-              <div className='text-lg font-bold ysabeauBold' onClick={() => refetchManualCraftCategories()}>Craft</div>
-              <div className='flex justify-start items-center'>
-
-
-                <Menu as="div" className="relative inline-block text-left">
-                  <div>
-                    <Menu.Button className="inline-flex w-full justify-center items-center rounded-md text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/75">
-                      <div>{getCraftSkillName(chosenCraftSkill)}</div>
-                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="ml-1 w-4 h-4">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
-                      </svg>
-
-                    </Menu.Button>
-                  </div>
-                  <Transition
-                    as={Fragment}
-                    enter="transition ease-out duration-100"
-                    enterFrom="transform opacity-0 scale-95"
-                    enterTo="transform opacity-100 scale-100"
-                    leave="transition ease-in duration-75"
-                    leaveFrom="transform opacity-100 scale-100"
-                    leaveTo="transform opacity-0 scale-95"
-                  >
-                    <Menu.Items className="absolute left-0 mt-2 w-32 origin-top-left divide-y divide-gray-100 rounded-md bg-neutral-800 border border-2 border-neutral-600 shadow-lg ring-1 ring-black/5 focus:outline-none">
-                      <div className="px-1 py-1 text-white ">
-                        {craftSkills.map((skill: CraftSkill) => (
-                          <Menu.Item key={skill.name}>
-                            {({ }) => (
-                              <button className="w-full mb-2 text-xs text-left hover:text-yellow-500" onClick={() => { setChosenCraftSkill(skill.value); setSearchItemsToShow([]) }}>{skill.name}</button>
-                            )}
-                          </Menu.Item>
-                        ))}
-
-                      </div>
-                    </Menu.Items>
-                  </Transition>
-                </Menu>
-
-                <div className="ml-2 bg-neutral-900 relative w-[100px] h-6 rounded-md overflow-hidden">
-                  <div className='absolute inset-0 text-sm mt-px z-50'>{getCraftSkill()}/1100</div>
-                  <div className="absolute inset-0 redbar h-6" style={{ width: (getCraftSkill() / 1100) * 100 + '%' }}></div>
-                </div>
-              </div>
-
-            </div>
-            <div className='h-[370px] w-full overflow-y-auto text-left'>
-              <input onFocus={() => setWindowHasFocus(true)} onBlur={() => setWindowHasFocus(false)} className="px-2 mx-2 my-1 w-[370px] bg-neutral-800 focus:outline-none" placeholder="Search for an item" onChange={(e) => onSearchChange(e)} />
-              {searchItemsToShow.length > 0 && searchItemsToShow.map((item: any) => (
-                <button key={'searchitem' + item.id_nb} onClick={() => setSelectedItem(item)} className={`${getCraftItemClassName(item)} px-4 w-full text-xs flex justify-start items-center`}>
-                  <Tooltip overlayClassName='pop-in pointer-events-none' destroyTooltipOnHide={true} placement="top" trigger={['hover']} overlay={<ItemTooltip playerLevel={playerInfo?.level || 1} showIcon={false} item={item.item} />}>
-                    <div style={{ background: getItemImageUrl2(item?.model, 1) }} className="mr-1 rounded-lg cursor-pointer border border-transparent w-[32px] h-[32px]"></div>
-
-                  </Tooltip>
-                  <div>{item.name}</div>
-                  <div className='ml-auto'>{item.skill}</div>
-                </button>
-              ))}
-              {searchItemsToShow.length === 0 && parentCraftCategories.map((parent: ParentCraftCategory) => (
-                parent.children.map((category: CraftCategory) => (
-                  <div className='px-2'>
-                    <button onFocus={(e) => e.target.blur()} className='flex justify-start items-center text-sm' onClick={() => onClickCategory(category)}>
-
-                      {!openedCategories.includes(category.name) ?
-                        (<button className="relative bg-neutral-800 border border-neutral-700 rounded-2xl w-[16px] h-[16px] shrink-0">
-                          <div className='absolute top-[30%] text-lg alignMiddle3 '>-</div>
-                        </button>
-                        ) : (
-                          <button className="relative bg-neutral-800 border border-neutral-700 rounded-2xl w-[16px] h-[16px] shrink-0">
-                            <div className='absolute top-[30%] text-lg alignMiddle3 '>+</div>
-                          </button>
-
-                        )}
-
-                      <button className='text-left font-bold w-full px-1'>{category.name}</button>
-                    </button>
-                    {openedCategories.includes(category.name) && category.items.map((item: CraftRecipe) => (
-
-                      <button key={item.id_nb} tabIndex={-1} onFocus={(e) => e.target.blur()} onClick={() => setSelectedItem(item)} className={`${getCraftItemClassName(item)} px-4 w-full text-sm flex justify-start items-center`}>
-                        <Tooltip overlayClassName='pop-in pointer-events-none' destroyTooltipOnHide={true} placement="top" trigger={['hover']} overlay={<ItemTooltip playerLevel={playerInfo?.level || 1} showIcon={false} item={item.item} />}>
-                          <div style={{ background: getItemImageUrl2(item?.item?.model, 0.75) }} className="mr-1 rounded-lg cursor-pointer border border-transparent w-[24px] h-[24px]"></div>
-
-                        </Tooltip>
-                        <div>{item.name.replace(" " + category.name, "")}</div>
-                        <div className='ml-auto'>{item.skill}</div>
-                      </button>
-                    ))}
-                  </div>
-                ))
-              ))}
-            </div>
-            <div className='border-t border-neutral-800 text-white min-h-[60px] w-full p-2 py-2'>
-
-              {selectedItem && (
-                <div>
-                  <div className='text-left mb-2 text-sm'>Crafting:
-                    {appConfig?.flags?.includes(AppConfigFlag.DebugCraft) && (
-                      <span className='select-text'>
-                        {selectedItem.id_nb}
-                      </span>
-                    )}
-                  </div>
-                  <div className='flex justify-start items-center text-white'>
-                    <div className='text-sm p-2 text-center w-12'>{countToCraft}</div>
-                    <Tooltip overlayClassName='pop-in pointer-events-none' destroyTooltipOnHide={true} placement="top" trigger={['hover']} overlay={<ItemTooltip playerLevel={playerInfo?.level || 1} showIcon={false} item={selectedItem.item} />}>
-                      <div style={{ background: getItemImageUrl2(selectedItem?.item?.model, 1.5) }} className="mr-px rounded-lg cursor-pointer border border-transparent w-[48px] h-[48px]"></div>
-                    </Tooltip>
-                    <div className='relative text-base w-[210px] whitespace-nowrap'>
-                      <div className={`relative bg-neutfral-800 h-8 z-0 w-full rounded-md`}>
-                        <div className="absolute inset-0 bg-blue-500 bg-opacity-50 h-full rounded-md" style={{ width: (percentage) + '%' }}></div>
-
-                      </div>
-                      <div className="absolute inset-0 pl-2 z-10 text-left ysabeauBold">
-                        <div>{selectedItem.name}</div>
-                      </div>
-
+                        <div className="p-4 mt-2">
+                            <div className="text-xl font-bold text-left w-full mb-2">
+                                Select a Tradeskill
+                            </div>
+                            <button
+                                onClick={() => onChangeCraftSkill(eCraftingSkill.Alchemy)}
+                                className="bg-neutral-800 hover:bg-neutral-900 p-2 rounded-lg flex justify-start items-center gap-2 w-full mb-2 "
+                            >
+                                <img src="/client/alchemy.jpg" className="w-10 h-10" />
+                                <div>Alchemy</div>
+                            </button>
+                            <button
+                                onClick={() => onChangeCraftSkill(eCraftingSkill.ArmorCrafting)}
+                                className="bg-neutral-800 hover:bg-neutral-900 p-2 rounded-lg flex justify-start items-center gap-2 w-full mb-2 "
+                            >
+                                <img src="/client/armorcraft.jpg" className="w-10 h-10" />
+                                <div>Armorcraft</div>
+                            </button>
+                            <button
+                                onClick={() => onChangeCraftSkill(eCraftingSkill.Fletching)}
+                                className="bg-neutral-800 hover:bg-neutral-900 p-2 rounded-lg flex justify-start items-center gap-2 w-full mb-2 "
+                            >
+                                <img src="/client/fletching.jpg" className="w-10 h-10" />
+                                <div>Fletching</div>
+                            </button>
+                            <button
+                                onClick={() => onChangeCraftSkill(eCraftingSkill.SpellCrafting)}
+                                className="bg-neutral-800 hover:bg-neutral-900 p-2 rounded-lg flex justify-start items-center gap-2 w-full mb-2 "
+                            >
+                                <img src="/client/spellcrafting.jpg" className="w-10 h-10" />
+                                <div>Spellcrafting</div>
+                            </button>
+                            <button
+                                onClick={() => onChangeCraftSkill(eCraftingSkill.Tailoring)}
+                                className="bg-neutral-800 hover:bg-neutral-900 p-2 rounded-lg flex justify-start items-center gap-2 w-full mb-2 "
+                            >
+                                <img src="/client/tailoring.jpg" className="w-10 h-10" />
+                                <div>Tailoring</div>
+                            </button>
+                            <button
+                                onClick={() => onChangeCraftSkill(eCraftingSkill.WeaponCrafting)}
+                                className="bg-neutral-800 hover:bg-neutral-900 p-2 rounded-lg flex justify-start items-center gap-2 w-full mb-2 "
+                            >
+                                <img src="/client/weaponcraft.jpg" className="w-10 h-10" />
+                                <div>Weaponcraft</div>
+                            </button>
+                        </div>
                     </div>
-                  </div>
-                  <div className="w-full flex justify-between items-center">
-                    <div className='text-left my-2 text-sm'>Ingredients:</div>
-                    <DAoCGold price={totalIngredientsPrice || 0} />
-                  </div>
-                  <div className='flex justify-start content-start flex-wrap gap-1 overflow-y-auto h-[177px]'>
-                    {selectedRecipe?.ingredients.map((ingredient) => (
-                      <div className={`${getIngredientClassName(ingredient)} flex justify-start items-center rounded-md h-[48px]`}>
-
-                        <div style={{ background: getItemImageUrl2(ingredient?.info?.model || 1, 1.5) }} className="relative mr-px rounded-lg cursor-pointer border border-transparent w-[48px] h-[48px]">
-
-                        </div>
-
-                        <div className='text-left pl-1 leading-none rounded-md bg-neutral-800 border border-black h-[48px] flex justify-center items-start flex-col min-w-[145px]'>
-                          <div className='ysabeauBold text-xs'>{ingredient.info?.name}</div>
-                          <div className="w-full flex justify-between items-center">
-
-                            <div className='text-xs'>{ingredient.currentCount}/{ingredient.needed}</div>
-                            <DAoCGold price={(ingredient.info?.price || 0) * (ingredient.needed - ingredient.currentCount)} />
-                          </div>
-
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-
-
                 </div>
-              )}
-            </div>
-          </div>
-          <div className="mt-auto flex justify-end items-center  w-full h-[25px] relative abg-blue-500">
-
-            {buyError && (
-              <div onClick={() => setBuyError("")} className='absolute w-[300px] left-[80px] top-[-55px] text-sm rounded-md bg-neutral-800 border border-neutral-600 px-4 py-2'>
-                <div className='text-red-500'>{buyError}</div>
-              </div>
             )}
-            <div className=" flex justify-start items-center">
-              <button className='' onClick={(e) => setCountToCraft(a => Math.max(1, a - (e.shiftKey ? 10 : 1)))}>
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-6 h-6">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
-                </svg>
+            {chosenCraftSkill !== eCraftingSkill.BasicCrafting && (
+                <div className="w-full h-full  flex flex-col">
+                    <div>
+                        <div
+                            data-tauri-drag-region
+                            className="flex overflowd-hidden justify-between items-center rounded-t-md p-2 pr-0 sticky top-0"
+                        >
+                            <div
+                                className="text-lg font-bold ysabeauBold"
+                                onClick={() => refetchManualCraftCategories()}
+                            >
+                                Craft
+                            </div>
+                            <div className="flex justify-start items-center">
+                                <Menu as="div" className="relative inline-block text-left">
+                                    <div>
+                                        <Menu.Button className="inline-flex w-full justify-center items-center rounded-md text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/75">
+                                            <div>{getCraftSkillName(chosenCraftSkill)}</div>
+                                            <svg
+                                                xmlns="http://www.w3.org/2000/svg"
+                                                fill="none"
+                                                viewBox="0 0 24 24"
+                                                strokeWidth={1.5}
+                                                stroke="currentColor"
+                                                className="ml-1 w-4 h-4"
+                                            >
+                                                <path
+                                                    strokeLinecap="round"
+                                                    strokeLinejoin="round"
+                                                    d="m19.5 8.25-7.5 7.5-7.5-7.5"
+                                                />
+                                            </svg>
+                                        </Menu.Button>
+                                    </div>
+                                    <Transition
+                                        as={Fragment}
+                                        enter="transition ease-out duration-100"
+                                        enterFrom="transform opacity-0 scale-95"
+                                        enterTo="transform opacity-100 scale-100"
+                                        leave="transition ease-in duration-75"
+                                        leaveFrom="transform opacity-100 scale-100"
+                                        leaveTo="transform opacity-0 scale-95"
+                                    >
+                                        <Menu.Items className="absolute left-0 mt-2 w-32 origin-top-left divide-y divide-gray-100 rounded-md bg-neutral-800 border border-2 border-neutral-600 shadow-lg ring-1 ring-black/5 focus:outline-none">
+                                            <div className="px-1 py-1 text-white ">
+                                                {craftSkills.map((skill: CraftSkill) => (
+                                                    <Menu.Item key={skill.name}>
+                                                        {({}) => (
+                                                            <button
+                                                                className="w-full mb-2 text-xs text-left hover:text-yellow-500"
+                                                                onClick={() => {
+                                                                    setChosenCraftSkill(
+                                                                        skill.value,
+                                                                    );
+                                                                    setSearchItemsToShow([]);
+                                                                }}
+                                                            >
+                                                                {skill.name}
+                                                            </button>
+                                                        )}
+                                                    </Menu.Item>
+                                                ))}
+                                            </div>
+                                        </Menu.Items>
+                                    </Transition>
+                                </Menu>
 
-              </button>
-              <input onFocus={() => setWindowHasFocus(true)} onBlur={() => setWindowHasFocus(false)} onChange={(e) => setCountToCraft(e.target.valueAsNumber)} value={countToCraft} type="number" min={1} max={999} className='w-[40px] text-center bg-neutral-600 border border-black active:outline-none outline-none' />
-              <button onClick={(e) => setCountToCraft(a => Math.min(999, a + (e.shiftKey ? 10 : 1)))}>
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-6 h-6">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
-                </svg>
+                                <div className="ml-2 bg-neutral-900 relative w-[100px] h-6 rounded-md overflow-hidden">
+                                    <div className="absolute inset-0 text-sm mt-px z-50">
+                                        {getCraftSkill()}/1100
+                                    </div>
+                                    <div
+                                        className="absolute inset-0 redbar h-6"
+                                        style={{ width: (getCraftSkill() / 1100) * 100 + "%" }}
+                                    ></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div className="h-[370px] w-full overflow-y-auto text-left">
+                            <input
+                                onFocus={() => setWindowHasFocus(true)}
+                                onBlur={() => setWindowHasFocus(false)}
+                                className="px-2 mx-2 my-1 w-[370px] bg-neutral-800 focus:outline-none"
+                                placeholder="Search for an item"
+                                onChange={(e) => onSearchChange(e)}
+                            />
+                            {searchItemsToShow.length > 0 &&
+                                searchItemsToShow.map((item: any) => (
+                                    <button
+                                        key={"searchitem" + item.id_nb}
+                                        onClick={() => setSelectedItem(item)}
+                                        className={`${getCraftItemClassName(
+                                            item,
+                                        )} px-4 w-full text-xs flex justify-start items-center`}
+                                    >
+                                        <Tooltip
+                                            overlayClassName="pop-in pointer-events-none"
+                                            destroyTooltipOnHide={true}
+                                            placement="top"
+                                            trigger={["hover"]}
+                                            overlay={
+                                                <ItemTooltip
+                                                    playerLevel={playerInfo?.level || 1}
+                                                    showIcon={false}
+                                                    item={item.item}
+                                                />
+                                            }
+                                        >
+                                            <div
+                                                style={{
+                                                    background: getItemImageUrl2(item?.model, 1),
+                                                }}
+                                                className="mr-1 rounded-lg cursor-pointer border border-transparent w-[32px] h-[32px]"
+                                            ></div>
+                                        </Tooltip>
+                                        <div>{item.name}</div>
+                                        <div className="ml-auto">{item.skill}</div>
+                                    </button>
+                                ))}
+                            {searchItemsToShow.length === 0 &&
+                                parentCraftCategories.map((parent: ParentCraftCategory) =>
+                                    parent.children.map((category: CraftCategory) => (
+                                        <div className="px-2">
+                                            <button
+                                                onFocus={(e) => e.target.blur()}
+                                                className="flex justify-start items-center text-sm"
+                                                onClick={() => onClickCategory(category)}
+                                            >
+                                                {!openedCategories.includes(category.name) ? (
+                                                    <button className="relative bg-neutral-800 border border-neutral-700 rounded-2xl w-[16px] h-[16px] shrink-0">
+                                                        <div className="absolute top-[30%] text-lg alignMiddle3 ">
+                                                            -
+                                                        </div>
+                                                    </button>
+                                                ) : (
+                                                    <button className="relative bg-neutral-800 border border-neutral-700 rounded-2xl w-[16px] h-[16px] shrink-0">
+                                                        <div className="absolute top-[30%] text-lg alignMiddle3 ">
+                                                            +
+                                                        </div>
+                                                    </button>
+                                                )}
 
-              </button>
-            </div>
-            <button disabled={selectedRecipe?.buyButtonDisabled} onClick={onBuyIngredients} className='ml-4 px-4 py-1 baseButton text-xs'>Buy Ingredients</button>
-            <DAoCButton disabled={!selectedRecipe?.buyButtonDisabled} onClick={() => onClickCraft()} className='ml-4 w-32'>{craftingItem ? 'Cancel' : 'Craft'}</DAoCButton>
-          </div>
+                                                <button className="text-left font-bold w-full px-1">
+                                                    {category.name}
+                                                </button>
+                                            </button>
+                                            {openedCategories.includes(category.name) &&
+                                                category.items.map((item: CraftRecipe) => (
+                                                    <button
+                                                        key={item.id_nb}
+                                                        tabIndex={-1}
+                                                        onFocus={(e) => e.target.blur()}
+                                                        onClick={() => setSelectedItem(item)}
+                                                        className={`${getCraftItemClassName(
+                                                            item,
+                                                        )} px-4 w-full text-sm flex justify-start items-center`}
+                                                    >
+                                                        <Tooltip
+                                                            overlayClassName="pop-in pointer-events-none"
+                                                            destroyTooltipOnHide={true}
+                                                            placement="top"
+                                                            trigger={["hover"]}
+                                                            overlay={
+                                                                <ItemTooltip
+                                                                    playerLevel={
+                                                                        playerInfo?.level || 1
+                                                                    }
+                                                                    showIcon={false}
+                                                                    item={item.item}
+                                                                />
+                                                            }
+                                                        >
+                                                            <div
+                                                                style={{
+                                                                    background: getItemImageUrl2(
+                                                                        item?.item?.model,
+                                                                        0.75,
+                                                                    ),
+                                                                }}
+                                                                className="mr-1 rounded-lg cursor-pointer border border-transparent w-[24px] h-[24px]"
+                                                            ></div>
+                                                        </Tooltip>
+                                                        <div>
+                                                            {item.name.replace(
+                                                                " " + category.name,
+                                                                "",
+                                                            )}
+                                                        </div>
+                                                        <div className="ml-auto">{item.skill}</div>
+                                                    </button>
+                                                ))}
+                                        </div>
+                                    )),
+                                )}
+                        </div>
+                        <div className="border-t border-neutral-800 text-white min-h-[60px] w-full p-2 py-2">
+                            {selectedItem && (
+                                <div>
+                                    <div className="text-left mb-2 text-sm">
+                                        Crafting:
+                                        {appConfig?.flags?.includes(AppConfigFlag.DebugCraft) && (
+                                            <span className="select-text">
+                                                {selectedItem.id_nb}
+                                            </span>
+                                        )}
+                                    </div>
+                                    <div className="flex justify-start items-center text-white">
+                                        <div className="text-sm p-2 text-center w-12">
+                                            {countToCraft}
+                                        </div>
+                                        <Tooltip
+                                            overlayClassName="pop-in pointer-events-none"
+                                            destroyTooltipOnHide={true}
+                                            placement="top"
+                                            trigger={["hover"]}
+                                            overlay={
+                                                <ItemTooltip
+                                                    playerLevel={playerInfo?.level || 1}
+                                                    showIcon={false}
+                                                    item={selectedItem.item}
+                                                />
+                                            }
+                                        >
+                                            <div
+                                                style={{
+                                                    background: getItemImageUrl2(
+                                                        selectedItem?.item?.model,
+                                                        1.5,
+                                                    ),
+                                                }}
+                                                className="mr-px rounded-lg cursor-pointer border border-transparent w-[48px] h-[48px]"
+                                            ></div>
+                                        </Tooltip>
+                                        <div className="relative text-base w-[210px] whitespace-nowrap">
+                                            <div
+                                                className={`relative bg-neutfral-800 h-8 z-0 w-full rounded-md`}
+                                            >
+                                                <div
+                                                    className="absolute inset-0 bg-blue-500 bg-opacity-50 h-full rounded-md"
+                                                    style={{ width: percentage + "%" }}
+                                                ></div>
+                                            </div>
+                                            <div className="absolute inset-0 pl-2 z-10 text-left ysabeauBold">
+                                                <div>{selectedItem.name}</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div className="w-full flex justify-between items-center">
+                                        <div className="text-left my-2 text-sm">Ingredients:</div>
+                                        <DAoCGold price={totalIngredientsPrice || 0} />
+                                    </div>
+                                    <div className="flex justify-start content-start flex-wrap gap-1 overflow-y-auto h-[177px]">
+                                        {selectedRecipe?.ingredients.map((ingredient) => (
+                                            <div
+                                                className={`${getIngredientClassName(
+                                                    ingredient,
+                                                )} flex justify-start items-center rounded-md h-[48px]`}
+                                            >
+                                                <div
+                                                    style={{
+                                                        background: getItemImageUrl2(
+                                                            ingredient?.info?.model || 1,
+                                                            1.5,
+                                                        ),
+                                                    }}
+                                                    className="relative mr-px rounded-lg cursor-pointer border border-transparent w-[48px] h-[48px]"
+                                                ></div>
 
-
+                                                <div className="text-left pl-1 leading-none rounded-md bg-neutral-800 border border-black h-[48px] flex justify-center items-start flex-col min-w-[145px]">
+                                                    <div className="ysabeauBold text-xs">
+                                                        {ingredient.info?.name}
+                                                    </div>
+                                                    <div className="w-full flex justify-between items-center">
+                                                        <div className="text-xs">
+                                                            {ingredient.currentCount}/
+                                                            {ingredient.needed}
+                                                        </div>
+                                                        <DAoCGold
+                                                            price={
+                                                                (ingredient.info?.price || 0) *
+                                                                (ingredient.needed -
+                                                                    ingredient.currentCount)
+                                                            }
+                                                        />
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                    <div className="mt-auto flex justify-end items-center  w-full h-[25px] relative abg-blue-500">
+                        {buyError && (
+                            <div
+                                onClick={() => setBuyError("")}
+                                className="absolute w-[300px] left-[80px] top-[-55px] text-sm rounded-md bg-neutral-800 border border-neutral-600 px-4 py-2"
+                            >
+                                <div className="text-red-500">{buyError}</div>
+                            </div>
+                        )}
+                        <div className=" flex justify-start items-center">
+                            <button
+                                className=""
+                                onClick={(e) =>
+                                    setCountToCraft((a) => Math.max(1, a - (e.shiftKey ? 10 : 1)))
+                                }
+                            >
+                                <svg
+                                    xmlns="http://www.w3.org/2000/svg"
+                                    fill="none"
+                                    viewBox="0 0 24 24"
+                                    strokeWidth={1.5}
+                                    stroke="currentColor"
+                                    className="w-6 h-6"
+                                >
+                                    <path
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        d="M15.75 19.5 8.25 12l7.5-7.5"
+                                    />
+                                </svg>
+                            </button>
+                            <input
+                                onFocus={() => setWindowHasFocus(true)}
+                                onBlur={() => setWindowHasFocus(false)}
+                                onChange={(e) => setCountToCraft(e.target.valueAsNumber)}
+                                value={countToCraft}
+                                type="number"
+                                min={1}
+                                max={999}
+                                className="w-[40px] text-center bg-neutral-600 border border-black active:outline-none outline-none"
+                            />
+                            <button
+                                onClick={(e) =>
+                                    setCountToCraft((a) => Math.min(999, a + (e.shiftKey ? 10 : 1)))
+                                }
+                            >
+                                <svg
+                                    xmlns="http://www.w3.org/2000/svg"
+                                    fill="none"
+                                    viewBox="0 0 24 24"
+                                    strokeWidth={1.5}
+                                    stroke="currentColor"
+                                    className="w-6 h-6"
+                                >
+                                    <path
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        d="m8.25 4.5 7.5 7.5-7.5 7.5"
+                                    />
+                                </svg>
+                            </button>
+                        </div>
+                        <button
+                            disabled={selectedRecipe?.buyButtonDisabled}
+                            onClick={onBuyIngredients}
+                            className="ml-4 px-4 py-1 baseButton text-xs"
+                        >
+                            Buy Ingredients
+                        </button>
+                        <DAoCButton
+                            disabled={!selectedRecipe?.buyButtonDisabled}
+                            onClick={() => onClickCraft()}
+                            className="ml-4 w-32"
+                        >
+                            {craftingItem ? "Cancel" : "Craft"}
+                        </DAoCButton>
+                    </div>
+                </div>
+            )}
         </div>
-      )}
-    </div>
-  )
+    );
 }
 class CraftCategory {
-  name: string;
-  items: CraftRecipe[];
-  constructor(name: string) {
-    this.name = name;
-    this.items = [];
-  }
+    name: string;
+    items: CraftRecipe[];
+    constructor(name: string) {
+        this.name = name;
+        this.items = [];
+    }
 }
 /*
 class CraftCategoryItem {
@@ -756,28 +1021,26 @@ class CraftCategoryItem {
   item!: InventoryItem;
 }*/
 export class CraftIngredient {
-  hasEnough!: boolean;
-  id_nb!: string;
-
+    hasEnough!: boolean;
+    id_nb!: string;
 }
 
 export class CraftRecipesResponse {
-  recipes!: CraftRecipe[];
-  ingredients!: Array<CraftRecipeIngredient>;
+    recipes!: CraftRecipe[];
+    ingredients!: Array<CraftRecipeIngredient>;
 }
 class CraftRecipeIngredient {
-  id_nb!: string;
-  name!: string;
-  model!: number;
-  price!: number;
+    id_nb!: string;
+    name!: string;
+    model!: number;
+    price!: number;
 }
 export class CraftRecipe {
-  id_nb!: string;
-  name!: string;
-  skill!: number;
-  ingredients!: Array<{ id_nb: string, count: number }>;
-  item!: InventoryItem;
-
+    id_nb!: string;
+    name!: string;
+    skill!: number;
+    ingredients!: Array<{ id_nb: string; count: number }>;
+    item!: InventoryItem;
 }
 /*
     {
@@ -801,21 +1064,20 @@ export class CraftRecipe {
     }*/
 
 class ManualCraftCategories {
-  skillCategories?: Array<{
-    skill: string,
-    realm: string,
-    categories?: Array<{
-      name: string,
-      items: Array<string>; 
-    }>
-  }>; 
-  renameCategories?: Array<{
-    from: string,
-    to: string
-  }>;
+    skillCategories?: Array<{
+        skill: string;
+        realm: string;
+        categories?: Array<{
+            name: string;
+            items: Array<string>;
+        }>;
+    }>;
+    renameCategories?: Array<{
+        from: string;
+        to: string;
+    }>;
 }
 class ParentCraftCategory {
-  children!: CraftCategory[];
+    children!: CraftCategory[];
 }
-export default Craft
-
+export default Craft;
