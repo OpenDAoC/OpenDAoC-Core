@@ -39,7 +39,7 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
             // _ = craft.set_ignore_cursor_events(true);
             // _ = journal.set_ignore_cursor_events(true);
             let _ = app.emit(
-                "websocketmessage",
+                "open-window",
                 "{\"Type\":4,\"Data\":{\"WindowName\":\"None\"}}",
             );
             //set_current_window(launcher, app.state::<CurrentWindow>(), 0);
@@ -53,7 +53,7 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
             // let journal = app.get_webview_window(JOURNAL_WINDOW_NAME).unwrap();
             log::debug!("[Tray] Showing crafting");
             let _ = app.emit(
-                "websocketmessage",
+                "open-window",
                 "{\"Type\":4,\"Data\":{\"WindowName\":\"Craft\"}}",
             );
             // let already_open = craft.is_visible().unwrap();
@@ -91,7 +91,7 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
             // journal.show().unwrap();
             log::debug!("[Tray] Showing journal");
             let _ = app.emit(
-                "websocketmessage",
+                "open-window",
                 "{\"Type\":4,\"Data\":{\"WindowName\":\"Journal\"}}",
             );
             //guild.set_focus().unwrap();
@@ -124,7 +124,7 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
             // map.show().unwrap();
             log::debug!("[Tray] Showing map");
             let _ = app.emit(
-                "websocketmessage",
+                "open-window",
                 "{\"Type\":4,\"Data\":{\"WindowName\":\"Map\"}}",
             );
             //guild.set_focus().unwrap();
@@ -156,8 +156,8 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
             // }
             // bug.show().unwrap();
             log::debug!("[Tray] Showing bug report");
-             let _ =app.emit(
-                "websocketmessage",
+            let _ = app.emit(
+                "open-window",
                 "{\"Type\":4,\"Data\":{\"WindowName\":\"Bug\"}}",
             );
             //leaderboard.set_focus().unwrap();
@@ -189,8 +189,8 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
             // }
             // market.show().unwrap();
             log::debug!("[Tray] Showing market");
-             let _ =app.emit(
-                "websocketmessage",
+            let _ = app.emit(
+                "open-window",
                 "{\"Type\":4,\"Data\":{\"WindowName\":\"MarketExplorer\"}}",
             );
             //leaderboard.set_focus().unwrap();
@@ -223,7 +223,10 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
             // launcher.show().unwrap();
             // launcher.set_focus().unwrap();
             log::debug!("[Tray] Showing launcher");
-
+            let _ = app.emit(
+                "open-window",
+                "{\"Type\":4,\"Data\":{\"WindowName\":\"Launcher\"}}",
+            );
             // let _ = craft.hide();
             // _ = map.hide();
             // _ = bug.hide();
@@ -252,8 +255,8 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
             // launcher.show().unwrap();
             // launcher.set_focus().unwrap();
             log::debug!("[Tray] Showing default aka launcher");
-             let _ =app.emit(
-                "websocketmessage",
+            let _ = app.emit(
+                "open-window",
                 "{\"Type\":4,\"Data\":{\"WindowName\":\"Launcher\"}}",
             );
             // let _ = craft.hide();

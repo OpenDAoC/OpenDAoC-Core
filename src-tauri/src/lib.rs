@@ -216,16 +216,22 @@ pub fn run() {
             let app_clone3 = app.handle().clone();
 
             KeybdKey::JKey.bind(move || {
-                log::debug!("J Key pressed");
+                if KeybdKey::JKey.is_pressed() {
+                    return;
+                }
+                log::debug!("J Key Relased");
                 let _ = app_clone1.emit(
-                    "websocketmessage",
-                    "{\"Type\":4,\"Data\":{\"WindowName\":\"Journal\"}}",
+                    "open-window",
+                    "{\"Type\":4,\"Data\":{\"WindowName\":\"Map\"}}",
                 );
             });
             KeybdKey::CKey.bind(move || {
                 log::debug!("C Key pressed");
+                if KeybdKey::CKey.is_pressed() {
+                    return;
+                }
                 let _ = app_clone2.emit(
-                    "websocketmessage",
+                    "open-window",
                     "{\"Type\":4,\"Data\":{\"WindowName\":\"Craft\"}}",
                 );
             });

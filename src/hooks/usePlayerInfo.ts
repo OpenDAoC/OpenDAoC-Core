@@ -5,23 +5,11 @@ import { useQuery } from "@tanstack/react-query";
 //const key = `player_info`
 
 export function usePlayerInfo() {
-    const [overridePlayerInfo, setOverridePlayerInfo] = useState<PlayerInfo>({
-        level: 10,
-        realm: 3,
-        craftSkill: "Weaponcrafting",
-        craftSkillValue: 0,
-        craftSkills: [],
-        error: "",
-        zoneId: 0,
-        thidParticipationEffort: 0,
-        thidParticipationNextTick: 0,
-        inRvr: false,
-        currentGameLoopTime: 0,
-    });
+    const [overridePlayerInfo, setOverridePlayerInfo] = useState<PlayerInfo>();
 
-    const { data: playerInfo, refetch: refetchPlayerInfo } = useQuery(
-        [`player_info`],
-        async () => {
+    const { data: playerInfo, refetch: refetchPlayerInfo } = useQuery({
+        queryKey: [`player_info`],
+        queryFn: async () => {
             if (overridePlayerInfo) {
                 return overridePlayerInfo;
             }
@@ -29,12 +17,11 @@ export function usePlayerInfo() {
 
             return response;
         },
-        {
-            enabled: true,
-            //reduce stale time to make sure we get most update to date info on player may move this into rust
-            staleTime: 30000,
-        },
-    );
+
+        enabled: true,
+        //reduce stale time to make sure we get most update to date info on player may move this into rust
+        staleTime: 30000,
+    });
 
     async function setPlayerInfo(playerInfo: PlayerInfo) {
         setOverridePlayerInfo(playerInfo);

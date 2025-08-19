@@ -117,7 +117,7 @@ function Craft({
     });
 
     const appConfig = useClientStore((state) => state.config);
-    console.log(`[Craft] appConfig: ${appConfig}`);
+    console.log(`[Craft] appConfig: ${JSON.stringify(appConfig)}`);
 
     const { data: manualCraftCategories, refetch: refetchManualCraftCategories } = useQuery(
         ["manualCraftCategories"],
@@ -148,7 +148,7 @@ useEffect(() => {
 
     const getCraftSkill = () => {
         if (!chosenCraftSkill) return "";
-        console.log(`[Craft] getCraftSKill:  ${playerInfo}`);
+        console.log(`[Craft] getCraftSKill:  ${JSON.stringify(playerInfo)}`);
         //
         switch (chosenCraftSkill) {
             case eCraftingSkill.ArmorCrafting:

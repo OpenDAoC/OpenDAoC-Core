@@ -1,5 +1,5 @@
 import WebSocket from "@tauri-apps/plugin-websocket";
-import { emit } from "@tauri-apps/api/event";
+import { emit, listen } from "@tauri-apps/api/event";
 import { invoke } from "@tauri-apps/api/core";
 import { MessageType } from "../websockets/MessageType";
 import { openWindow } from "../websockets/handlers/OpenWindowHandler";
@@ -40,13 +40,17 @@ export class WebSocketService {
 
     private setupMessageListener(): void {
         if (!this.ws) return;
-
+        listen<string>("open-window", (event) => {
+            console.debug(`[WS Svc] got open window from rust ${event.payload}`);
+            const parsed = JSON.parse(event.payload);
+            this.handleMessage(parsed);
+        });
         this.ws.addListener((messageStr: any) => {
             if (typeof messageStr.data === "object") {
                 console.log("[WS Svc] Object! conert to string");
                 messageStr.data = JSON.stringify(messageStr.data);
             }
-            console.log(`[WS Svc] Received msgstrr: ${messageStr}`);
+            console.log(`[WS Svc] Received msgstrr: ${JSON.stringify(messageStr)}`);
             console.log(`[WS Svc] Received msgstrr data ${messageStr.data}`);
 
             try {
