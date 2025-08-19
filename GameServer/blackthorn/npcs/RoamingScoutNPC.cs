@@ -1,13 +1,11 @@
-using Blackthorn.GS;
 using DOL.Database;
 using DOL.GS;
-using DOL.GS.API;
 using DOL.GS.PacketHandler;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
-using static DOL.Database.DB;
+using DOL.GS.ServerProperties;
 
 namespace Blackthorn.GS
 {
@@ -64,27 +62,26 @@ namespace Blackthorn.GS
                     {
                         Item = item,
                         Score = item.Level - player.Level,
-                        BadnessScore = Math.Abs(item.Level - player.Level) + (item.Level < player.Level ? 100 : 0), // Heavily penalize under-leveled items
+                        // Heavily penalize under-leveled items, and give some priority to armor/weapons over jewelry.
+                        BadnessScore = Math.Abs(item.Level - player.Level) + (item.Level < player.Level ? 100 : 0) + (item.Object_Type != (int)eObjectType.Magical ? 10 : 0),
                         IsMissingSlot = false
                     })
                     .OrderByDescending(x => x.BadnessScore) // Worst items first
-                    .Take(3)
+                    .Take(5) // take 5 because we might remove some that aren't in importantSlots
                     .ToList<dynamic>();
             }
 
             // Check for missing equipment slots and add them as high priority items to recommend
-            List<eInventorySlot> importantSlots = new List<eInventorySlot>()
-            {
-                eInventorySlot.RightHandWeapon,  // Main weapon - highest priority
-                eInventorySlot.TwoHandWeapon,    // Two-handed weapon alternative
-                eInventorySlot.DistanceWeapon,   // Ranged weapon alternative
-                eInventorySlot.TorsoArmor,       // Chest armor
-                eInventorySlot.LegsArmor,        // Leg armor
-                eInventorySlot.HeadArmor,        // Head armor
-                eInventorySlot.HandsArmor,
-                eInventorySlot.FeetArmor,
-                eInventorySlot.LeftHandWeapon,   // Shield/off-hand
-            };
+            List<eInventorySlot> importantSlots = GetApplicableItemSlotsForCharacter(player);
+
+            // Use importantSlots to remove any itemScores that for items we shouldn't recommend.
+            // For example, if a Mercenary already has a ranged weapon that is low level, we still don't want to recommend a ranged weapon.
+            itemScores = itemScores
+                .Where(x =>
+                    x.Item.Object_Type == (int)eObjectType.Magical ||
+                    importantSlots.Contains((eInventorySlot)x.Item.Item_Type)
+                )
+                .ToList();
 
             foreach (var slot in importantSlots)
             {
@@ -135,7 +132,7 @@ namespace Blackthorn.GS
             {
                 DbItemTemplate upgrade = null;
                 string itemName = "";
-                 
+
                 if (itemScore.IsMissingSlot)
                 {
                     var upgradeInfo = FindUpgradeForItem(itemScore.Item.Object_Type, itemScore.Item.Item_Type, itemScore.Item.Level, player, npcList);
@@ -193,10 +190,9 @@ namespace Blackthorn.GS
         private UpgradeInfo FindUpgradeForItem(int objectType, int slot, int level, GamePlayer player, IEnumerable<GameNPC> npcList)
         { 
             try
-            { 
-
-
+            {
                 Stopwatch watch = Stopwatch.StartNew();
+               
                 // Get all NPCs in the same region as the player  
                 foreach (var npc in npcList)//  npcsInRegion.Take(5).OrderBy(a => a.GetDistanceTo(this)))
                 {
@@ -270,19 +266,19 @@ namespace Blackthorn.GS
                 var messages = isBoss
                 ? new[]
                 {
-                    $"That {playerItem.Name} isn't going to cut it. If you want a serious upgrade, you'll need to bring down {monsterName}. They�re said to carry exceptional {itemTypeDescription} out to the {direction} near {townName}.",
+                    $"That {playerItem.Name} isn't going to cut it. If you want a serious upgrade, you'll need to bring down {monsterName}. They're said to carry exceptional {itemTypeDescription} out to the {direction} near {townName}.",
                     $"Looking for a better {itemTypeDescription}? Word is {monsterName}, lurking to the {direction} of {townName}, guards one of the finest I've heard of.",
-                    $"*glances at your gear* You won�t stand a chance against {monsterName} with that. But bring them down, and you might just claim a {itemTypeDescription} that puts this to shame.",
-                    $"If it�s a real upgrade you�re after, seek out {monsterName}. They dwell to the {direction} from {townName}, and they don�t fall without dropping something worth the effort.",
+                    $"*glances at your gear* You won't stand a chance against {monsterName} with that. But bring them down, and you might just claim a {itemTypeDescription} that puts this to shame.",
+                    $"If it's a real upgrade you're after, seek out {monsterName}. They dwell to the {direction} from {townName}, and they don't fall without dropping something worth the effort.",
                     $"*lowers voice* {monsterName} roams the {direction} of {townName}. Defeat them, and you might just come away with a {itemTypeDescription} fit for a legend."
                 }
                 : new[]
                 {
-                    $"*examines your {playerItem.Name}* That won�t hold long. I�ve seen better {itemTypeDescription} come off the {bodyTypeDescription} out to the {direction} near {townName}.",
+                    $"*examines your {playerItem.Name}* That won't hold long. I've seen better {itemTypeDescription} come off the {bodyTypeDescription} out to the {direction} near {townName}.",
                     $"You should hunt the {bodyTypeDescription} that roam to the {direction} of {townName}. They're known to carry {itemTypeDescription} better than that one.",
-                    $"*taps your {playerItem.Name}* That�s serviceable, but the {bodyTypeDescription} out {direction} from {townName} are rumored to drop finer {itemTypeDescription}.",
-                    $"The {bodyTypeDescription} to the {direction} of {townName} often carry {itemTypeDescription} a cut above what you�re wearing. Worth checking out.",
-                    $"If you�re after an upgrade, track down the {bodyTypeDescription} near {townName}, to the {direction}. I�ve heard they drop high-quality {itemTypeDescription}."
+                    $"*taps your {playerItem.Name}* That's serviceable, but the {bodyTypeDescription} out {direction} from {townName} are rumored to drop finer {itemTypeDescription}.",
+                    $"The {bodyTypeDescription} to the {direction} of {townName} often carry {itemTypeDescription} a cut above what you're wearing. Worth checking out.",
+                    $"If you're after an upgrade, track down the {bodyTypeDescription} near {townName}, to the {direction}. I've heard they drop high-quality {itemTypeDescription}."
                 };
 
                 return messages[Util.Random(0, messages.Length - 1)];
@@ -524,6 +520,175 @@ namespace Blackthorn.GS
                 log.Error($"Error generating missing slot message: {ex.Message}", ex);
                 return $"You're missing a {slotName}, {player.Name}. Perhaps you should explore the area more thoroughly to find one.";
             }
+        }
+
+        // This only applies to recommendations, obviously certain characters like Mercenary can use a ranged weapon, but no one wants recommendations for that
+        private List<eInventorySlot> GetApplicableItemSlotsForCharacter(GamePlayer player)
+        {
+            // Check for missing equipment slots and add them as high priority items to recommend
+            List<eInventorySlot> importantSlots = new List<eInventorySlot>()
+            {
+                eInventorySlot.RightHandWeapon,  // Main weapon - highest priority
+                eInventorySlot.TwoHandWeapon,    // Two-handed weapon alternative
+                eInventorySlot.DistanceWeapon,   // Ranged weapon alternative
+                eInventorySlot.TorsoArmor,       
+                eInventorySlot.LegsArmor,        
+                eInventorySlot.HeadArmor,        
+                eInventorySlot.ArmsArmor,
+                eInventorySlot.HandsArmor,
+                eInventorySlot.FeetArmor,
+                eInventorySlot.LeftHandWeapon,   // Shield/off-hand
+            };
+
+            // List casters are the quickest case to handle
+            if (player.CharacterClass.ClassType == eClassType.ListCaster)
+            {
+                importantSlots.Remove(eInventorySlot.DistanceWeapon);
+                importantSlots.Remove(eInventorySlot.LeftHandWeapon);
+                importantSlots.Remove(eInventorySlot.RightHandWeapon);
+                return importantSlots;
+            }
+
+            eCharacterClass classId = (eCharacterClass)player.CharacterClass.ID;
+
+            // Remove two-handed weapon for classes that typically don't use them
+            switch (classId)
+            {
+                case eCharacterClass.Infiltrator:
+                case eCharacterClass.Shadowblade:
+                case eCharacterClass.Nightshade:
+                case eCharacterClass.Reaver:
+                case eCharacterClass.Mercenary:
+                case eCharacterClass.Blademaster:
+                case eCharacterClass.Ranger:
+                case eCharacterClass.Bard:
+                case eCharacterClass.Druid:
+                case eCharacterClass.Warden:
+                case eCharacterClass.Healer:
+                case eCharacterClass.Cleric:
+                case eCharacterClass.Shaman:
+                case eCharacterClass.Minstrel:
+                    importantSlots.Remove(eInventorySlot.TwoHandWeapon);
+                    break;
+            }
+
+            // remove ranged weapon for classes that typically don't use them
+            switch (classId)
+            {
+                case eCharacterClass.Infiltrator:
+                case eCharacterClass.Shadowblade:
+                case eCharacterClass.Nightshade:
+                case eCharacterClass.Reaver:
+                case eCharacterClass.Mercenary:
+                case eCharacterClass.Blademaster:
+                case eCharacterClass.Bard:
+                case eCharacterClass.Druid:
+                case eCharacterClass.Warden:
+                case eCharacterClass.Healer:
+                case eCharacterClass.Cleric:
+                case eCharacterClass.Shaman:
+                case eCharacterClass.Minstrel:
+                case eCharacterClass.Armsman:
+                case eCharacterClass.Friar:
+                case eCharacterClass.Paladin:
+                case eCharacterClass.Berserker:
+                case eCharacterClass.Savage:
+                case eCharacterClass.Skald:
+                case eCharacterClass.Thane:
+                case eCharacterClass.Warrior:
+                case eCharacterClass.Valewalker:
+                case eCharacterClass.Champion:
+                case eCharacterClass.Hero:
+                    importantSlots.Remove(eInventorySlot.DistanceWeapon);
+                    break;
+            }
+
+            // remove left hand weapon for classes that typically don't use them
+            switch (classId)
+            {
+                case eCharacterClass.Friar:
+                case eCharacterClass.Hunter:
+                case eCharacterClass.Valewalker:
+                    importantSlots.Remove(eInventorySlot.LeftHandWeapon);
+                    break;
+            }
+
+            // remove right hand weapon for classes that typically don't use them
+            switch (classId)
+            {
+                case eCharacterClass.Friar:
+                case eCharacterClass.Valewalker:
+                    importantSlots.Remove(eInventorySlot.RightHandWeapon);
+                    break;
+            }
+
+            // Now check weapon specs for a few specific classes:
+            // Hero and Champion don't have to spec into the regular weapons, so if they didn't remove right hand weapons.
+            // If they didn't spec into the two-handed lines, remove two-handed weapon.
+            if (classId == eCharacterClass.Hero || classId == eCharacterClass.Champion)
+            {
+                int bladesSpec = player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_Blades));
+                int piercingSpec = player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_Piercing));
+                int bluntSpec = player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_Blunt));
+                int largeWeaponSpec = player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_Large_Weapon));
+                int celticSpearSpec = player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_Celtic_Spear));
+
+                if ((classId == eCharacterClass.Hero && largeWeaponSpec < Properties.ROG_PLAYER_SPEC_MINIMUM && celticSpearSpec < Properties.ROG_PLAYER_SPEC_MINIMUM) 
+                    || (classId == eCharacterClass.Champion && largeWeaponSpec < Properties.ROG_PLAYER_SPEC_MINIMUM))
+                {
+                    importantSlots.Remove(eInventorySlot.TwoHandWeapon);
+                }
+                else if (bladesSpec < Properties.ROG_PLAYER_SPEC_MINIMUM && piercingSpec < Properties.ROG_PLAYER_SPEC_MINIMUM && bluntSpec < Properties.ROG_PLAYER_SPEC_MINIMUM)
+                {
+                    importantSlots.Remove(eInventorySlot.RightHandWeapon);
+                }
+
+                return importantSlots;
+            }
+
+            // Hunter, if they have more spec in spears than swords, remove right hand weapon
+            // But don't do the opposite, because they might use two-handed swords
+            if (classId == eCharacterClass.Hunter)
+            {
+                int spearSpec = player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_Spear));
+                int swordsSpec = player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_Sword));
+                if (spearSpec > swordsSpec)
+                {
+                    importantSlots.Remove(eInventorySlot.RightHandWeapon);
+                }
+
+                return importantSlots;
+            }
+
+            if (classId == eCharacterClass.Savage)
+            {
+                int handToHandSpec = player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_HandToHand));
+                int swordSpec = player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_Sword));
+                int hammerSpec = player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_Hammer));
+                int axeSpec = player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_Axe));
+
+                if (handToHandSpec > hammerSpec && handToHandSpec > axeSpec && handToHandSpec > swordSpec)
+                {
+                    // If you're going h2h you don't need a two-handed weapon
+                    importantSlots.Remove(eInventorySlot.TwoHandWeapon);
+                }
+
+                return importantSlots;
+            }
+
+            if (classId == eCharacterClass.Berserker)
+            {
+                int leftAxeSpec = player.GetBaseSpecLevel(SkillBase.GetPropertyName(eProperty.Skill_Left_Axe));
+                if (leftAxeSpec < Properties.ROG_PLAYER_SPEC_MINIMUM)
+                {
+                    // For some reason if you have no left axe spec, you don't need left hand weapon
+                    importantSlots.Remove(eInventorySlot.LeftHandWeapon);
+                }
+
+                return importantSlots;
+            }
+
+            return importantSlots;
         }
     }
 } 

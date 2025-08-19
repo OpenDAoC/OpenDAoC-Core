@@ -55,7 +55,7 @@ namespace DOL.GS
                         break;
                     case "ethereal_orb_weaponry":
                     case "rare_ethereal_orb_weaponry":
-                        objectType = GeneratedUniqueItem.GetWeaponType(player.Realm, (eCharacterClass)player.CharacterClass.ID);
+                        objectType = GeneratedUniqueItem.GetWeaponType(player.Realm, (eCharacterClass)player.CharacterClass.ID, player);
                         break;
                     default:
                         SayTo(player, "I don't know what that item is...");
