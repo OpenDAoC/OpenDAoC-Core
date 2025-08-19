@@ -197,11 +197,11 @@ pub fn run() {
             let launcher = app.get_webview_window(LAUNCHER_WINDOW_NAME).unwrap();
             let market = app.get_webview_window(MARKET_WINDOW_NAME).unwrap();
 
-            craft.close();
-            map.close();
-            journal.close();
-            market.close();
-            bug.close();
+            _ = craft.hide();
+            _ = map.hide();
+            _ = journal.hide();
+            _ = market.hide();
+            _ = bug.hide();
             // setting this seems to fix windows somehow
             // NOTE: this might be a bug?
             //_ = launcher.set_decorations(false);

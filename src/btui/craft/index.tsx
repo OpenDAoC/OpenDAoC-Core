@@ -67,7 +67,11 @@ function Craft({
             if (cachedCraftRecipes.expireTime <= Date.now()) {
                 localStorage.removeItem(cacheKey);
             } else {
-                console.log("[Craft] cache yes cachedCraftRecipes " + cacheKey, cachedCraftRecipes);
+                console.log(
+                    `[Craft] cache yes cachedCraftRecipes key: ${cacheKey}, recipes: ${JSON.stringify(
+                        cachedCraftRecipes,
+                    )}`,
+                );
                 return cachedCraftRecipes;
             }
         }
@@ -82,7 +86,7 @@ function Craft({
             realm: playerInfo?.realm,
         });
 
-        console.log("[Craft] cache no response " + cacheKey, response);
+        console.log(`[Craft] cache no response ${cacheKey}, resp: ${JSON.stringify(response)}`);
         if (!response.success) {
             return {
                 recipes: [],
@@ -103,14 +107,17 @@ function Craft({
     };
 
     const key = `crafting_${chosenCraftSkill}_realm${playerInfo?.realm}_recipes`;
-    console.log("[Craft] key", key);
-    const { data: craftRecipes } = useQuery([key], fetchCraftRecipes, {
+
+    console.log(`[Craft] key ${key}`);
+    const { data: craftRecipes } = useQuery({
+        queryKey: [key],
+        queryFn: fetchCraftRecipes,
         enabled: !!playerInfo,
         staleTime: 10000, //120000,
     });
 
     const appConfig = useClientStore((state) => state.config);
-    console.log("[Craft] appConfig", appConfig);
+    console.log(`[Craft] appConfig: ${appConfig}`);
 
     const { data: manualCraftCategories, refetch: refetchManualCraftCategories } = useQuery(
         ["manualCraftCategories"],
@@ -141,7 +148,7 @@ useEffect(() => {
 
     const getCraftSkill = () => {
         if (!chosenCraftSkill) return "";
-        console.log("[Craft] getCraftSKill", playerInfo);
+        console.log(`[Craft] getCraftSKill:  ${playerInfo}`);
         //
         switch (chosenCraftSkill) {
             case eCraftingSkill.ArmorCrafting:
