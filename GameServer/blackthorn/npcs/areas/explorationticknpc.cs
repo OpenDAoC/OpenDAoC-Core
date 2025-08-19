@@ -21,6 +21,7 @@ public class ExplorationAreaControllerNPC : NPCArea
         bool added = base.AddToWorld();
         if (added)
         {
+            Flags = GameNPC.eFlags.INVISIBLETOPLAYERS | GameNPC.eFlags.PEACE;  //overwrite all flags and set them to this
             if (Brain is NPCAreaBrain aggroBrain)
             {
                 if (aggroBrain.AggroRange < 100)
@@ -39,16 +40,7 @@ public class ExplorationAreaControllerNPC : NPCArea
             dbMob.Brain = "Blackthorn.GS.NPCAreaBrain";
         }
         base.LoadFromDatabase(obj);
-    }
-    public override bool IsVisibleTo(GameObject checkObject)
-    {
-        if (checkObject is GamePlayer)
-        {
-            GamePlayer check = (GamePlayer)checkObject;
-            return check.Client.Account.PrivLevel >= (uint)ePrivLevel.GM;
-        }
-        return base.IsVisibleTo(checkObject);
-    }
+    } 
 
     public override void OnEnterArea(BTPlayer player)
     {

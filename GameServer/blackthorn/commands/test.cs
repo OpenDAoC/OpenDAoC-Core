@@ -50,6 +50,23 @@ namespace DOL.GS.Commands
             BTPlayer player = client.Player as BTPlayer;
             switch (args[1])
             {
+                case "path":
+                    player.Out.SendMessage($"you are at Z: {player.Z}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    for (int i = 0; i <= 50; i++)
+                    {
+                        int z = player.Z - (i * 20);
+
+                        var point = PathingMgr.Instance.GetClosestPointAsync(player.CurrentZone, new(player.X, player.Y, z));
+                        if (point == null)
+                        {
+                            player.Out.SendMessage($"null at {z}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                        } else
+                        {
+
+                            player.Out.SendMessage($"Found at {z}: {point.ToString()}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                        }
+                    }
+                    break;
                 case "stat":
                     eInventorySlot slot = eInventorySlot.Cloak;
                     if (args.Length >= 2) { 

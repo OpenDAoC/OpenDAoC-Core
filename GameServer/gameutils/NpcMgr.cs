@@ -32,7 +32,7 @@ namespace DOL.GS
             int dirtyNPCs = 0;
 			foreach (GameNPC npc in m_npcs)
 			{
-				if (npc.Dirty)
+				if (npc != null && npc.Dirty)
                 {
 					log.Info($"npc is dirty, saving");
                     npc.SaveBlackthornRelatedInfo();

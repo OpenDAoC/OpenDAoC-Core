@@ -243,7 +243,7 @@ namespace DOL.GS
           //  int[,] heatmap = new int[width, height];
             List<HeatmapBlob> heatmap = new List<HeatmapBlob>();
            
-            if (Client?.Account.Name == "gesh")
+            if (Client?.Account.Name == "geshee")
             {
                 List<GameNPC>[,] heatmapInitial = new List<GameNPC>[width, height];
                 foreach (GameNPC npc in CurrentZone.GetNPCsOfZone(eRealm.None))
@@ -552,6 +552,7 @@ namespace DOL.GS
         { 
             if (TriggerManager.Triggers == null) return false;
 
+            measure?.Start($"StaticFunctionsAndQuests");
             TriggerManager.TryStaticFunctions(action, this, eventArgs);
              
             foreach (var quest in CurrentQuests)
@@ -581,18 +582,23 @@ namespace DOL.GS
                 }
             }
 
+            measure?.End($"StaticFunctionsAndQuests");
             Stopwatch watch = Stopwatch.StartNew();
+            measure?.Start($"GetTriggers");
             List<Trigger> triggers = TriggerManager.GetTriggers(ETriggerOwnerType.AllPlayers, action).ToList();
             triggers.AddRange(TriggerManager.GetTriggers(ETriggerOwnerType.QuestStep, action).Where(a => CurrentQuestStepIDs.Contains(a.OwnerIDInt)));
+            measure?.End($"GetTriggers");
             //log.Info($"{action.GetStringValue()} - ondoaction {triggers.Count} triggers CurrentQuestStepIDs:{string.Join(',',CurrentQuestStepIDs)}-----");
             bool anyTriggered = false;
             foreach (Trigger trigger in triggers)
-            { 
+            {
+                measure?.Start($"trigger_{trigger.DBTrigger?.ObjectId}");
                 bool result = trigger.TryTrigger(this, eventArgs); 
                 if (result)
                 {
                     anyTriggered = true;
                 }
+                measure?.End($"trigger_{trigger.DBTrigger?.ObjectId}");
             }
             watch.Stop();
             if (watch.ElapsedMilliseconds > 30)
@@ -670,7 +676,7 @@ namespace DOL.GS
         }
 
         public override void EnemyKilled(GameLiving enemy, PerformanceMeasurer measure = null)
-        {   
+        {
             /*
             if (Group != null)
             {
@@ -690,7 +696,6 @@ namespace DOL.GS
                 this.OnDoAction(EPlayerAction.KillMob, new EnemyKilledEventArgs(enemy));
 
             }*/
-
             if (enemy is GameNPC npc)
             {
                 measure?.Start($"OnDoAction");

@@ -501,6 +501,7 @@ namespace DOL.GS
             foreach (var quest in newQuests)
             {
                 bool refresh = GameObject.RefreshQuest(quest.ID);
+                log.Info($"Created quest {quest.Name}");
                 if (!refresh)
                 {
                     Debug($"Failed to refresh quest {quest.ID}");
