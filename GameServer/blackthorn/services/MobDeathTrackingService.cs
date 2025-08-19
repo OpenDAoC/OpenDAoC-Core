@@ -7,7 +7,6 @@ using System.Threading.Tasks;
 using DOL.Database;
 using DOL.Events;
 using DOL.GS.ServerProperties;
-using ECS.Debug;
 
 namespace DOL.GS.Services
 {
@@ -15,10 +14,9 @@ namespace DOL.GS.Services
     /// Service for tracking mob deaths with rolling daily windows
     /// Used to identify rare mobs for exploration item drops
     /// </summary>
-    public static class MobDeathTrackingService
+    public sealed class MobDeathTrackingService : GameServiceBase
     {
         private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
-        private const string SERVICE_NAME = nameof(MobDeathTrackingService);
         
         // Ring buffer for daily data
         private const int MAX_DAYS = 30;
@@ -40,13 +38,20 @@ namespace DOL.GS.Services
         private const int PERSISTENCE_INTERVAL_MS = 30 * 60 * 1000; // 30 minutes
         private const int CACHE_REFRESH_INTERVAL_MS = 15 * 60 * 1000; // 15 minutes
         private const int MIDNIGHT_CHECK_INTERVAL_MS = 60 * 1000; // 1 minute
-        
+
         private class DailyBucket
         {
             public DateTime Date { get; set; }
             public ConcurrentDictionary<string, int> Deaths { get; set; } = new ConcurrentDictionary<string, int>();
         }
-        
+
+        public static MobDeathTrackingService Instance { get; }
+
+        static MobDeathTrackingService()
+        {
+            Instance = new();
+        }
+
         /// <summary>
         /// Initialize the MobDeathTrackingService
         /// </summary>
@@ -96,14 +101,11 @@ namespace DOL.GS.Services
         /// <summary>
         /// Called by the GameLoop to update the service
         /// </summary>
-        public static void Tick()
+        public override void Tick()
         {
             if (!_isInitialized || !Properties.MOB_DEATH_TRACKING_ENABLED)
                 return;
-                
-            GameLoop.ActiveService = SERVICE_NAME;
-            Diagnostics.StartPerfCounter(SERVICE_NAME);
-            
+
             try
             {
                 long currentTime = GameLoop.GameLoopTime;
@@ -133,12 +135,8 @@ namespace DOL.GS.Services
             {
                 log.Error("Error in MobDeathTrackingService.Tick", ex);
             }
-            finally
-            {
-                Diagnostics.StopPerfCounter(SERVICE_NAME);
-            }
         }
-        
+
         /// <summary>
         /// Record a mob death from a GameNPC object
         /// </summary>

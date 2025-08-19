@@ -1,20 +1,16 @@
-using DOL.Database;
-using DOL.Events;
-using DOL.GS.PacketHandler;
-using log4net;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
-using System.Timers;
 using DOL.GS.Keeps;
-using DOL.GS.Housing;
+using DOL.GS.PacketHandler;
+using log4net;
 
 namespace DOL.GS
 {
-    public static class TaskmasterService
+    public sealed class TaskmasterService : GameServiceBase
     {
-        private const string SERVICE_NAME = "TaskmasterService";
+        private const string ServiceName = "TaskmasterService";
         private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
 
         public static bool IsTaskmasterActive { get; private set; }
@@ -54,7 +50,14 @@ namespace DOL.GS
         // Passive Rewards
         private static readonly List<string> _completedTaskPlayers = new List<string>();
 
-        public static void Tick()
+        public static TaskmasterService Instance { get; }
+
+        static TaskmasterService()
+        {
+            Instance = new();
+        }
+
+        public override void Tick()
         {
             long currentTime = GameLoop.GameLoopTime;
 
