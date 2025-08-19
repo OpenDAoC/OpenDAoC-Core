@@ -159,21 +159,9 @@ namespace DOL.GS
                 byte[] buffer = new byte[1024];
                 while (webSocket.State == WebSocketState.Open)
                 {
-                   // CleanupWebSocket(webSocket, currentToken);
-                  //  return;
-                    WebSocketReceiveResult result;
-                    using (var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30)))
-                    {
-                        try
-                        {
-                            result = await webSocket.ReceiveAsync(new ArraySegment<byte>(buffer), cts.Token);
-                        }
-                        catch (OperationCanceledException)
-                        {
-                            log.Warn($"WebSocket receive operation timed out after 30 seconds for token: {currentToken}");
-                            break; // Exit the loop to trigger cleanup
-                        }
-                    }
+                    // CleanupWebSocket(webSocket, currentToken);
+                    //  return;
+                    WebSocketReceiveResult result = await webSocket.ReceiveAsync(new ArraySegment<byte>(buffer), CancellationToken.None);
 
                     if (result.MessageType == WebSocketMessageType.Text)
                     {
