@@ -130,7 +130,7 @@ namespace DOL.GS
             {
                 ECS.Debug.Diagnostics.StartPerfCounter(nameof(GameLoop));
 
-                GameLoopService.BeginTick();
+                GameLoopService.Tick();
                 TimerService.Tick();
                 ClientService.BeginTick();
                 NpcService.Tick();
@@ -163,7 +163,6 @@ namespace DOL.GS
                 {
                     DOL.GS.API.ApiService.Tick();
                 }
-                GameLoopService.EndTick();
                 CurrentServiceTick = string.Empty;
 
                 ECS.Debug.Diagnostics.StopPerfCounter(nameof(GameLoop));

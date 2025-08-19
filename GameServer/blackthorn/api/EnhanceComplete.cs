@@ -56,7 +56,7 @@ namespace DOL.GS
                 });
                 return;
             }
-            GameLoopService.PostBeforeTick(static async state =>
+            GameLoopService.Post(static async state =>
             {
                 var (context, taskCompletionSource, dbItem, player, barsId) = state;
                 AbstractCraftingSkill craftSkill = CraftingMgr.getSkillbyEnum(player.CraftingPrimarySkill);

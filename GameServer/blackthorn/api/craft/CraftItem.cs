@@ -97,7 +97,7 @@ namespace DOL.GS
             if (itemToCraftId > 0)
             {
 
-                GameLoopService.PostBeforeTick(static async state =>
+                GameLoopService.Post(static async state =>
                 {
                     var (context, player, taskCompletionSource, itemToCraftId) = state;
                     player.CraftItem(itemToCraftId);

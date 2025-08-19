@@ -115,6 +115,9 @@ namespace DOL.GS
         [StringValue("Say")]
         Say = 25,
 
+        [StringValue("GiveItemToPlayer")]
+        GiveItemToPlayer = 26,
+
     }
     public enum BTPlayerType : int
     {
@@ -577,6 +580,12 @@ namespace DOL.GS
                             break;
                         case EPlayerAction.WhisperToNPC:
                             btQuestStep.OnWhisperWithNPC(eventArgs as WhisperEventArgs);
+                            break;
+                        case EPlayerAction.GiveItemToPlayer:
+                            btQuestStep.OnGiveItemToPlayer(eventArgs as ReceiveItemEventArgs);
+                            break;
+                        case EPlayerAction.LootItem:
+                            btQuestStep.OnLootItem(eventArgs as LootItemEventArgs);
                             break;
                     }
                 }
@@ -1711,7 +1720,8 @@ namespace DOL.GS
             if (TargetObject is GameCraftedItemsMerchant gcim)
             {
                 bool sending_dynamic_trade_items_merchant = this.TempProperties.GetProperty<bool>("sending_dynamic_trade_items_merchant");
-                if (sending_dynamic_trade_items_merchant) {
+                if (sending_dynamic_trade_items_merchant) 
+                {
                     return gcim.HasItemInStock(item);
                 }
             }
@@ -1723,7 +1733,7 @@ namespace DOL.GS
                     return gcim2.HasItemInStock(item);
                 }
             }
-            return base.HasAbilityToUseItem(item); ;
+            return base.HasAbilityToUseItem(item);
         }
     }
     public sealed class MaxStatsIndexer : IPropertyIndexer

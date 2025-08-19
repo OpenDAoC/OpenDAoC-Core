@@ -75,7 +75,7 @@ namespace DOL.GS.API.Routes
                 }
 
                 // Execute quest management through the game loop
-                GameLoopService.PostBeforeTick(static async state =>
+                GameLoopService.Post(static async state =>
                 {
                     var (httpContext, gamePlayer, taskCompletionSource, questId, questStepId) = state;
 

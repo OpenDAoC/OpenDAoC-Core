@@ -1,11 +1,11 @@
-using System;
-using System.Collections.Generic;
 using DOL.Database;
 using DOL.GS.Effects;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
 using DOL.GS.Spells;
 using DOL.Language;
+using System;
+using System.Collections.Generic;
 
 namespace DOL.GS.Styles
 {
@@ -186,29 +186,29 @@ namespace DOL.GS.Styles
 			}
 
 			bool automaticStyleUsed = false;
-			if (Properties.AUTO_SELECT_OPENING_STYLE && style.OpeningRequirementType != Style.eOpening.Positional)
+            if (Properties.AUTO_SELECT_OPENING_STYLE && style.OpeningRequirementType != Style.eOpening.Positional)
 			{
-				AttackData lastAttackData = player.attackComponent.attackAction.LastAttackData;
-				Style styleToUse = style;
-
-				while (!CanUseStyle(lastAttackData, player, styleToUse, weapon))
-				{
-					styleToUse = SkillBase.GetStyleByID(style.OpeningRequirementValue, player.CharacterClass.ID);
-
-					if (styleToUse == null)
-						break;
-
-					style = styleToUse;
-					automaticStyleUsed = true;
-				}
+                style = FindNextValidStyleInChain(style, player.attackComponent.attackAction.LastAttackData, weapon, player, out automaticStyleUsed);
 			}
 
 			int fatCost = CalculateEnduranceCost(player, style, weapon.SPD_ABS);
-
 			if (player.Endurance < fatCost)
 			{
-				player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "StyleProcessor.TryToUseStyle.Fatigued"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-				return;
+                // Goal: They didn't have enough endurance, but if they have enough for their automatic backup style, use that.
+                bool keyFound = player.styleComponent.GetAutomaticBackupKey(out var styleKey, out var unused);
+                Style autoBackupStyle = keyFound ? player.styleComponent.GetAutomaticBackupStyle(styleKey) : null;
+                autoBackupStyle = FindNextValidStyleInChain(autoBackupStyle, player.attackComponent.attackAction.LastAttackData, weapon, player, out automaticStyleUsed);
+                if (autoBackupStyle != null && CanUseStyle(player.attackComponent.attackAction.LastAttackData, player, autoBackupStyle, weapon) && player.Endurance >= CalculateEnduranceCost(player, autoBackupStyle, weapon.SPD_ABS))
+                {
+                    automaticStyleUsed = true;
+                    player.Out.SendMessage($"You didn't have enough endurance for {style.Name}, but you have enough for your backup style {autoBackupStyle.Name}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    style = autoBackupStyle;
+                }
+                else
+                {
+                    player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "StyleProcessor.TryToUseStyle.Fatigued"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return;
+                }
 			}
 
 			Style preRequireStyle = null;
@@ -289,7 +289,16 @@ namespace DOL.GS.Styles
 
 						// If no, set the secondary backup style.
 						player.styleComponent.NextCombatBackupStyle = style;
-						if(automaticStyleUsed || style == player.styleComponent.AutomaticBackupStyle)
+
+                        bool styleMatchesBackup = false;
+                        if (automaticStyleUsed == false) // avoid doing all this if the automatic style was used 
+                        {
+                            bool keyFound = player.styleComponent.GetAutomaticBackupKey(out var styleKey, out var unused);
+                            Style autoBackupStyle = keyFound ? player.styleComponent.GetAutomaticBackupStyle(styleKey) : null;
+							styleMatchesBackup = autoBackupStyle != null && autoBackupStyle.ID == style.ID;
+                        }
+
+                        if (automaticStyleUsed || styleMatchesBackup)
 							player.Out.SendMessage($"You automatically attempt {style.Name} style as a backup for {player.styleComponent.NextCombatStyle.Name}!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 						else
 							player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "StyleProcessor.TryToUseStyle.BackupStyle", style.Name, player.styleComponent.NextCombatStyle.Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -297,6 +306,25 @@ namespace DOL.GS.Styles
 				}
 			}
 		}
+
+        private static Style FindNextValidStyleInChain(Style style, AttackData lastAttackData, DbInventoryItem weapon, GamePlayer player, out bool automaticStyleUsed)
+        {
+            automaticStyleUsed = false;
+            Style styleToUse = style;
+
+            while (!CanUseStyle(lastAttackData, player, styleToUse, weapon))
+            {
+                styleToUse = SkillBase.GetStyleByID(style.OpeningRequirementValue, player.CharacterClass.ID);
+
+                if (styleToUse == null)
+                    break;
+
+                style = styleToUse;
+                automaticStyleUsed = true;
+            }
+
+            return style;
+        }
 
 		public static bool ExecuteStyle(GameLiving living, GameLiving target, Style style, DbInventoryItem weapon, double unstyledDamage, double unstyledDamageCap, eArmorSlot armorHitLocation, List<ISpellHandler> styleEffects, out double styleDamage, out double styleDamageCap, out int animationId)
 		{
