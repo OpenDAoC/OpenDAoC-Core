@@ -154,6 +154,9 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(
             tauri_plugin_log::Builder::new()
+                .level_for("tokio", log::LevelFilter::Off)
+                .level_for("tokio_tungstenite", log::LevelFilter::Off)
+                .level_for("tungstenite", log::LevelFilter::Off)
                 .target(tauri_plugin_log::Target::new(
                     tauri_plugin_log::TargetKind::LogDir {
                         file_name: Some("logs".to_string()),
@@ -275,6 +278,11 @@ pub fn run() {
                     win.hide().unwrap();
                 }
                 if label == BUG_WINDOW_NAME {
+                    let win = app.get_webview_window(label.as_str()).unwrap();
+                    let _ = app.save_window_state(StateFlags::POSITION | StateFlags::SIZE);
+                    win.hide().unwrap();
+                }
+                if label == MAP_WINDOW_NAME {
                     let win = app.get_webview_window(label.as_str()).unwrap();
                     let _ = app.save_window_state(StateFlags::POSITION | StateFlags::SIZE);
                     win.hide().unwrap();

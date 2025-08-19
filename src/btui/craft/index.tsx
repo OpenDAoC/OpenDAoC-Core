@@ -101,11 +101,12 @@ function Craft({
         );
         return data;
     };
+
     const key = `crafting_${chosenCraftSkill}_realm${playerInfo?.realm}_recipes`;
     console.log("[Craft] key", key);
     const { data: craftRecipes } = useQuery([key], fetchCraftRecipes, {
         enabled: !!playerInfo,
-        staleTime: 120000,
+        staleTime: 10000, //120000,
     });
 
     const appConfig = useClientStore((state) => state.config);

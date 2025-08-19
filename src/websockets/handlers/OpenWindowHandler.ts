@@ -42,23 +42,30 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
 
     let windows = await getAllWebviewWindows();
     console.debug(`[WindowHandler] we have ${windows.length} windows available`);
-    for (let i = 0; i < windows.length; i++) {
-        let win = windows[i];
-        console.debug(`[WindowHandler] lavel of window: ${win.label}`);
-        if (dto.WindowName.toLowerCase() == win.label) {
-            console.debug("[WindowHandler] WINDOW above is already open lets focus it");
-            await win.show();
-            await win.setAlwaysOnTop(true);
-            await win.setFocus();
-            await win.setIgnoreCursorEvents(false);
-            return;
-        } else {
-            console.debug("[WindowHandler] WINDOW above is not the one needed lets close(Hide) it");
-            win.hide();
-            win.setAlwaysOnTop(false);
-            win.setIgnoreCursorEvents(true);
-            console.debug(`[WindowHandler] Window should be hidden`);
+    try {
+        for (let i = 0; i < windows.length; i++) {
+            let win = windows[i];
+            console.debug(`[WindowHandler] label of window: ${win.label}`);
+            if (dto.WindowName.toLowerCase() == win.label) {
+                console.debug("[WindowHandler] WINDOW above is already open lets focus it");
+                await win.show();
+                await win.setAlwaysOnTop(true);
+                await win.setFocus();
+                await win.setIgnoreCursorEvents(false);
+                console.debug(`[WindowHandler] ${win.label} should now be shown returning`);
+                return;
+            } else {
+                console.debug(
+                    "[WindowHandler] WINDOW above is not the one needed lets close(Hide) it",
+                );
+                await win.hide();
+                await win.setAlwaysOnTop(false);
+                await win.setIgnoreCursorEvents(true);
+                console.debug(`[WindowHandler] Window should be hidden`);
+            }
         }
+    } catch (e) {
+        console.log(`[WindowHandler] got error checking if window is open: ${e}`);
     }
 
     // Ensure main window close handler is set up

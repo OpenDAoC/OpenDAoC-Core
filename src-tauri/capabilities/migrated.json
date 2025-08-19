@@ -2,7 +2,7 @@
     "identifier": "migrated",
     "description": "permissions that were migrated from v1",
     "local": true,
-    "windows": ["launcher", "crafting", "map", "market", "bug", "journal"],
+    "windows": ["launcher", "craft", "map", "market", "bug", "journal"],
     "permissions": [
         {
             "identifier": "shell:allow-execute",
@@ -31,7 +31,6 @@
         "core:path:default",
         "core:event:default",
         "core:window:default",
-
         "core:app:default",
         "core:resources:default",
         "core:menu:default",
@@ -46,6 +45,7 @@
         "core:window:allow-close",
         "core:window:allow-start-dragging",
         "core:window:allow-set-ignore-cursor-events",
+        "core:window:allow-set-always-on-top",
         "core:window:allow-set-focus",
         "core:window:allow-destroy",
         "core:window:allow-set-position",

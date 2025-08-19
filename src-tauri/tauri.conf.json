@@ -101,7 +101,7 @@
                 "shadow": false
             },
             {
-                "label": "crafting",
+                "label": "craft",
                 "fullscreen": false,
                 "decorations": false,
                 "resizable": false,
@@ -115,7 +115,7 @@
                 "shadow": false
             },
             {
-                "label": "bug_report",
+                "label": "bug",
                 "fullscreen": false,
                 "decorations": false,
                 "resizable": false,
