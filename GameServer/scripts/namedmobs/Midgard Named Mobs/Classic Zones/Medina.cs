@@ -86,10 +86,10 @@ namespace DOL.GS.Scripts
                                     "Arachnid Protector",
                                     "Medinas Brood"
                                 };
-            mob.Name = mobNames[Util.Random(0, mobNames.Length)];
+            mob.Name = mobNames[Util.Random(0, mobNames.Length - 1)];
             
             ushort[] mobModels = { 59, 71, 60, 72, 117, 132, 453 };
-            mob.Model = mobModels[Util.Random(0, mobModels.Length)];
+            mob.Model = mobModels[Util.Random(0, mobModels.Length - 1)];
             mob.Size = (byte)Util.Random(70, 120);
 
             mob.PackageID = "MedinaSpawn";
