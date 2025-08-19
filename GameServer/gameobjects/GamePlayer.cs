@@ -7548,9 +7548,7 @@ namespace DOL.GS
 
                                         if (requiredLevel <= LevelToUse)
                                         {
-                                            if (spell.CastTime > 0 && attackComponent.AttackState)
-                                                Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.CantUseInCombat"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                                            else if ((IsStunned && !(Steed != null && Steed.Name == "Forceful Zephyr")) || IsMezzed || !IsAlive)
+                                            if ((IsStunned && !(Steed != null && Steed.Name == "Forceful Zephyr")) || IsMezzed || !IsAlive)
                                                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.CantUseState", useItem.GetName(0, false)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                             else if (spell.CastTime > 0 && IsCasting)
                                                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.CantUseCast", useItem.GetName(0, false)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -7558,13 +7556,13 @@ namespace DOL.GS
                                                 Out.SendMessage(LanguageMgr.GetTranslation(Client, "GamePlayer.CastSpell.MustWaitBeforeCast", (nextSpellAvailTime - CurrentRegion.Time) / 1000), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                             else if ((StatBuffChargeIDs.Contains(spell.ID) || SecondaryBuffChargeIDs.Contains(spell.ID) || ShardSkinIDArray.Contains(spell.ID)) && effectListComponent.GetSpellEffects().FirstOrDefault(x => x.SpellHandler.Spell.ID == spell.ID) != null)
                                             {
-                                                DrinkPoiton(useItem, spell);
+                                                DrinkPotion(useItem, spell);
                                                 RefreshPotion(effectListComponent, spell.Duration, spell.ID);
                                                 DecrementPotionCharge(useItem);
                                             }
                                             else if ((spell.ID is 31051 or 310510) && HasSubsistenceActive) // special handling for subsistence
                                             {
-                                                DrinkPoiton(useItem, spell);
+                                                DrinkPotion(useItem, spell);
 
                                                 if (spell.ID == 31051)
                                                 {
@@ -7593,7 +7591,7 @@ namespace DOL.GS
                                                         return;
                                                     }
 
-                                                    DrinkPoiton(useItem, spell);
+                                                    DrinkPotion(useItem, spell);
 
                                                     if (spellHandler.StartSpell(this, useItem))
                                                     {
@@ -7608,7 +7606,6 @@ namespace DOL.GS
                                                         }
 
                                                         Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.Used", useItem.GetName(0, false)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                                                        TempProperties.SetProperty($"{NEXT_POTION_AVAIL_TIME}_Type{spell.SharedTimerGroup}", useItem.CanUseEvery * 1000 + CurrentRegion.Time);
                                                     }
                                                 }
                                                 else
@@ -7707,7 +7704,7 @@ namespace DOL.GS
         }
 
         // Unstealth, emote the potion swig, and set the next spell available time if the potion has a cast time.
-        private void DrinkPoiton(DbInventoryItem useItem, Spell spell)
+        private void DrinkPotion(DbInventoryItem useItem, Spell spell)
         {
             Stealth(false);
 
@@ -7716,7 +7713,13 @@ namespace DOL.GS
                 Emote(eEmote.Drink);
 
                 if (spell.CastTime > 0)
-                    TempProperties.SetProperty(NEXT_SPELL_AVAIL_TIME_BECAUSE_USE_POTION, 6 * 1000 + CurrentRegion.Time);
+                {
+                    TempProperties.SetProperty(NEXT_SPELL_AVAIL_TIME_BECAUSE_USE_POTION, spell.CastTime + CurrentRegion.Time);
+                    attackComponent.StopAttack(); // stop attacking if you drank a potion with a cast time
+                    attackComponent.attackAction.AddPotionCastTimeToTick(spell.CastTime);
+                }
+
+                TempProperties.SetProperty($"{NEXT_POTION_AVAIL_TIME}_Type{spell.SharedTimerGroup}", useItem.CanUseEvery * 1000 + CurrentRegion.Time);
             }
         }
 
