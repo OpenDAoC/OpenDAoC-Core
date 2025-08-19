@@ -6,11 +6,10 @@ using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
 using log4net;
-using DOL.AI.Brain;
 
 namespace DOL.GS
 {
-    public class PredatorService
+    public sealed class PredatorService : GameServiceBase
     {
         private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
 
@@ -36,7 +35,14 @@ namespace DOL.GS
         private static long outofBoundsMessageCooldown = 10;
         private static long boundsCheckInterval = 5;
 
-        public static void Tick()
+        public static PredatorService Instance { get; }
+
+        static PredatorService()
+        {
+            Instance = new();
+        }
+
+        public override void Tick()
         {
             long currentTime = GameLoop.GameLoopTime;
 

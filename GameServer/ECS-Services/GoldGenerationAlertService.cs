@@ -1,32 +1,25 @@
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Linq;
-using System.Reflection;
 using System.Threading.Tasks;
-using DOL.Database;
-using DOL.GS.API;
-using DOL.GS.PacketHandler;
-using ECS.Debug;
-using log4net;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace DOL.GS
 {
-    public class GoldGenerationAlertService
+    public sealed class GoldGenerationAlertService : GameServiceBase
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
-        private const string SERVICE_NAME = nameof(GoldGenerationAlertService);
         private static long lastTick = 0;
         // private const long TICK_INTERVAL = 1800000; // 30 mins
         private const long TICK_INTERVAL = 60000; // 1min
 
+        public static GoldGenerationAlertService Instance { get; }
 
-        public static void Tick()
+        static GoldGenerationAlertService()
         {
-            GameLoop.ActiveService = SERVICE_NAME;
-            Diagnostics.StartPerfCounter(SERVICE_NAME);
+            Instance = new();
+        }
 
+        public override void Tick()
+        {
             if (lastTick + TICK_INTERVAL <= GameLoop.GameLoopTime)
             {
                 Console.WriteLine($"PROCESSING PARTICIPATION AWARDS");
@@ -43,19 +36,15 @@ namespace DOL.GS
                     }
                     catch (Exception e)
                     {
-                        log.Error($"ServiceFail ({SERVICE_NAME}) {player.Name}", e);
+                        log.Error($"ServiceFail ({ServiceName}) {player.Name}", e);
                     }
                 });
 
                 lastTick = GameLoop.GameLoopTime;
             }
-
-            Diagnostics.StopPerfCounter(SERVICE_NAME);
         }
-
-
-
     }
+
     public class GoldGeneratingEvent
     {
         public EMoneySource Source

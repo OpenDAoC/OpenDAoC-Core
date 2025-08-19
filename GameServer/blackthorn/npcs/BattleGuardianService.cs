@@ -3,19 +3,15 @@ using System.Collections.Generic;
 using System.Reflection;
 using DOL.AI.Brain;
 using DOL.GS;
-using DOL.GS.PacketHandler;
-using DOL.GS.Utils;
-using ECS.Debug;
 
 namespace Blackthorn.GS
 {
     /// <summary>
     /// Service responsible for managing Battle Guardian NPCs
     /// </summary>
-    public static class BattleGuardianService
+    public sealed class BattleGuardianService : GameServiceBase
     {
         private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
-        private const string SERVICE_NAME = nameof(BattleGuardianService);
         
         // Configuration properties
         private const string BATTLE_GUARDIAN_ENABLED = "battle_guardian_enabled";
@@ -32,7 +28,14 @@ namespace Blackthorn.GS
         // Service state
         private static long _nextSpawnTick = 0;
         private static readonly int SPAWN_INTERVAL_TICKS = 60000; // 1 minute
-        
+
+        public static BattleGuardianService Instance { get; }
+
+        static BattleGuardianService()
+        {
+            Instance = new();
+        }
+
         /// <summary>
         /// Initialize the Battle Guardian service
         /// </summary>
@@ -49,11 +52,8 @@ namespace Blackthorn.GS
         /// <summary>
         /// Called by the GameLoop to update the service state
         /// </summary>
-        public static void Tick()
+        public override void Tick()
         {
-            GameLoop.ActiveService = SERVICE_NAME;
-            Diagnostics.StartPerfCounter(SERVICE_NAME);
-            
             try
             {
                 if (IsEnabled())
@@ -83,8 +83,6 @@ namespace Blackthorn.GS
                 if (log.IsErrorEnabled)
                     log.Error($"Error in BattleGuardianService.Tick: {e}");
             }
-            
-            Diagnostics.StopPerfCounter(SERVICE_NAME);
         }
          
         

@@ -1,22 +1,22 @@
 using System;
-using System.Collections.Generic;
 using DOL.Database;
-using ECS.Debug;
-using log4net;
 
 namespace DOL.GS
 {
-    public static class MonthlyRpsResetService
+    public sealed class MonthlyRpsResetService : GameServiceBase
     {
-        private const string SERVICE_NAME = "MonthlyRpsResetService";
         private const string Monthly_RPS_KEY = "MONTHLY_RPS";
         private static DateTime lastMonthlyRpsRollover;
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(
            System.Reflection.MethodBase.GetCurrentMethod().DeclaringType
        );
 
+        public static MonthlyRpsResetService Instance { get; }
+
         static MonthlyRpsResetService()
         {
+            Instance = new();
+
             try
             {
                 var intervals = GameServer.Database.SelectAllObjects<DbTaskRefreshInterval>();
@@ -28,15 +28,12 @@ namespace DOL.GS
             }
             catch (Exception ex)
             {
-                log.Error(SERVICE_NAME + ": Error loading monthly RPS reset intervals", ex);
+                log.Error(Instance.ServiceName + ": Error loading monthly RPS reset intervals", ex);
             }
         }
 
-        public static void Tick()
+        public override void Tick()
         {
-            GameLoop.ActiveService = SERVICE_NAME;
-            Diagnostics.StartPerfCounter(SERVICE_NAME);
-
             try
             {
                 DateTime now = DateTime.UtcNow;
@@ -67,7 +64,7 @@ namespace DOL.GS
                     }
                     catch (Exception ex)
                     {
-                        log.Error(SERVICE_NAME + $": Error updating interval: {ex}");
+                        log.Error(ServiceName + $": Error updating interval: {ex}");
                         return;
                     }
 
@@ -87,16 +84,14 @@ namespace DOL.GS
                     }
                     catch (Exception ex)
                     {
-                        log.Error(SERVICE_NAME + $": Error updating characters: {ex}");
+                        log.Error(ServiceName + $": Error updating characters: {ex}");
                     }
                 }
             }
             catch (Exception ex)
             {
-                log.Error(SERVICE_NAME + $": Error in MonthlyRpsResetService.Tick: {ex}");
+                log.Error(ServiceName + $": Error in MonthlyRpsResetService.Tick: {ex}");
             }
-
-            Diagnostics.StopPerfCounter(SERVICE_NAME);
         }
     }
 }

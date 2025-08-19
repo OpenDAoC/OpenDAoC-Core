@@ -1,23 +1,14 @@
-    using System;
-using System.Collections.Concurrent;
+using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 using System.Threading.Tasks;
-using DOL.Database;
-using DOL.GS.API;
 using DOL.GS.PacketHandler;
-using DOL.GS.Spells;
-using ECS.Debug;
-using log4net;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace DOL.GS
 {
-    public class ThidrankiParticipationService
+    public sealed class ThidrankiParticipationService : GameServiceBase
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
-        private const string SERVICE_NAME = nameof(ThidrankiParticipationService);
         private static long lastAwardTick = 0;
 
         private const int PLAYER_KILL_CONTRIBUTION = 20;
@@ -31,7 +22,6 @@ namespace DOL.GS
        // private const long TICK_INTERVAL = 300000; // 5 minutes = 300000 ms
         private const long TICK_INTERVAL = 300000; // 5 minutes = 300000 ms
 
-        
         public static long NextTick
         {
             get
@@ -39,6 +29,7 @@ namespace DOL.GS
                 return lastAwardTick + TICK_INTERVAL;
             }
         }
+
         public static void Debug(string msg)
         {
             /*
@@ -52,11 +43,16 @@ namespace DOL.GS
             }
             */
         }
-        public static void Tick(bool isDebugging = false)
-        {
-            GameLoop.ActiveService = SERVICE_NAME;
-            Diagnostics.StartPerfCounter(SERVICE_NAME);
 
+        public static ThidrankiParticipationService Instance { get; }
+
+        static ThidrankiParticipationService()
+        {
+            Instance = new();
+        }
+
+        public override void Tick()
+        {
             if (lastAwardTick + TICK_INTERVAL <= GameLoop.GameLoopTime)
             {
                 Debug($"ParticipationService trying to reward");
@@ -93,7 +89,7 @@ namespace DOL.GS
                     catch (Exception e)
                     {
                         log.Error($"Something went wrong with ParticipationService");
-                        GameServiceUtils.HandleServiceException(e, SERVICE_NAME, player.Client, player);
+                        GameServiceUtils.HandleServiceException(e, ServiceName, player.Client, player);
                     }
                 });
                 Debug($"ParticipationService finished rewarding");
@@ -101,13 +97,8 @@ namespace DOL.GS
                 lastAwardTick = GameLoop.GameLoopTime;
             } else
             {
-                if (isDebugging)
-                {
-                    Debug("PAricipationSErvice cant tick yet");
-                }
+                // Debug("PAricipationSErvice cant tick yet");
             }
-
-            Diagnostics.StopPerfCounter(SERVICE_NAME);
         }
 
         //Returns true if the player received any type of award, false otherwise

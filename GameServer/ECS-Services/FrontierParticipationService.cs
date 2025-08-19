@@ -1,19 +1,15 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 using System.Threading.Tasks;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
-using ECS.Debug;
-using log4net;
 
 namespace DOL.GS
 {
-    public class FrontierParticipationService
+    public sealed class FrontierParticipationService : GameServiceBase
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
-        private const string SERVICE_NAME = nameof(FrontierParticipationService);
         private static long lastAwardTick = 0;
 
         private const int PLAYER_KILL_CONTRIBUTION = 25;
@@ -21,12 +17,16 @@ namespace DOL.GS
         private const int DIE_TO_PLAYER_CONTRIBUTION = 15;
 
         private static long AWARD_INTERVAL = Properties.FRONTIER_PARTICIPATION_AWARD_INTERVAL * 60000;
-        
-        public static void Tick(bool isDebugging = false)
+
+        public static FrontierParticipationService Instance { get; }
+
+        static FrontierParticipationService()
         {
-            GameLoop.ActiveService = SERVICE_NAME;
-            Diagnostics.StartPerfCounter(SERVICE_NAME);
-            
+            Instance = new();
+        }
+
+        public override void Tick()
+        {
             if (lastAwardTick + AWARD_INTERVAL <= GameLoop.GameLoopTime)
             {
                 List<BTPlayer> list = ClientService.Instance.GetPlayers()
@@ -54,20 +54,15 @@ namespace DOL.GS
                     catch (Exception e)
                     {
                         log.Error("Something went wrong with ParticipationService", e);
-                        GameServiceUtils.HandleServiceException(e, SERVICE_NAME, player.Client, player);
+                        GameServiceUtils.HandleServiceException(e, ServiceName, player.Client, player);
                     }
                 });
 
                 lastAwardTick = GameLoop.GameLoopTime;
             } else
             {
-                if (isDebugging)
-                {
-                    log.Info($"Not enough time has passed since last award tick. Last award tick was at {lastAwardTick} and current time is {GameLoop.GameLoopTime}");
-                }
+                // log.Info($"Not enough time has passed since last award tick. Last award tick was at {lastAwardTick} and current time is {GameLoop.GameLoopTime}");
             }
-
-            Diagnostics.StopPerfCounter(SERVICE_NAME);
         }
 
         private static bool ProcessAward(FrontierParticipant part)

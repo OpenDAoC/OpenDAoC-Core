@@ -8,7 +8,6 @@ using Blackthorn.GS;
 using DOL.Database;
 using DOL.Events;
 using DOL.GS.Quests;
-using ECS.Debug;
 using Microsoft.Extensions.Caching.Memory;
 using Newtonsoft.Json;
 
@@ -66,10 +65,10 @@ namespace DOL.GS
             set;
         }
     }
-    public class DynamicQuestGenService
+
+    public sealed class DynamicQuestGenService : GameServiceBase
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
-        private const string SERVICE_NAME = nameof(DynamicQuestGenService);
         private static long lastTick = 0;
 
 
@@ -79,6 +78,13 @@ namespace DOL.GS
         public static bool ENABLE_DEBUG = false;
 
         static bool running = false;
+
+        public static DynamicQuestGenService Instance { get; }
+
+        static DynamicQuestGenService()
+        {
+            Instance = new();
+        }
 
         //we should use subzones, for now, do this 
         static Dictionary<ushort, List<QuestGenMob>> RegionXMobs = new Dictionary<ushort, List<QuestGenMob>>();
@@ -137,15 +143,12 @@ namespace DOL.GS
             _cache.Set(key, res);
             return res;
         }
-        public static void Tick(bool isDebugging = false)
+        public override void Tick()
         {
             if (_cache == null)
             {
                 _cache = new MemoryCache(new MemoryCacheOptions());
             }
-            GameLoop.ActiveService = SERVICE_NAME;
-            Diagnostics.StartPerfCounter(SERVICE_NAME);
-           // return;
 
             if (lastTick + TICK_INTERVAL <= GameLoop.GameLoopTime)
             {
@@ -155,14 +158,12 @@ namespace DOL.GS
                 if (running)
                 {
                     //Console.WriteLine("DynamicQuestGenService Already running");
-                    Diagnostics.StopPerfCounter(SERVICE_NAME);
                     return;
                 }
                 try
                 {
                     if (!ServerProperties.Properties.ENABLE_DYNAMIC_QUEST_GEN)
                     {
-                        Diagnostics.StopPerfCounter(SERVICE_NAME);
                         return;
                     }
                     running = true;
@@ -186,8 +187,6 @@ namespace DOL.GS
                     running = false;
                 }
             }
-
-            Diagnostics.StopPerfCounter(SERVICE_NAME);
         }
 
         static List<DbZone> allDbZones = null;

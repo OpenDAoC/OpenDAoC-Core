@@ -5,8 +5,8 @@ using System.Reflection;
 using System.Threading;
 using Blackthorn.GS;
 using DOL.GS.ServerProperties;
-using DOL.Logging;
 using DOL.GS.Services;
+using DOL.Logging;
 using ECS.Debug;
 
 namespace DOL.GS
@@ -121,20 +121,6 @@ namespace DOL.GS
                 ExecutionContext.Run(tickStep.Context, TickCallback, tickStep.State);
             }
 
-            // Blackthorn services.
-            ThidrankiParticipationService.Tick();
-            FrontierParticipationService.Tick();
-            FrontierPortalService.Tick();
-            FrontierCashoutService.Tick();
-            AutoGroupService.Tick();
-            PredatorService.Tick();
-            TaskmasterService.Tick();
-            DynamicQuestGenService.Tick();
-            FakePlayerService.Tick();
-            BountyService.Tick();
-            BattleGuardianService.Tick();
-            MobDeathTrackingService.Tick();
-
             Diagnostics.StopPerfCounter(THREAD_NAME);
             Diagnostics.Tick();
 
@@ -172,10 +158,28 @@ namespace DOL.GS
             AddStep(ZoneService.Instance, ZoneService.Instance.Tick);
             AddStep(CraftingService.Instance, CraftingService.Instance.Tick);
             AddStep(ReaperService.Instance, ReaperService.Instance.Tick);
+
+            // [BT] Blackthorn services start.
+            AddStep(ThidrankiParticipationService.Instance, ThidrankiParticipationService.Instance.Tick);
+            AddStep(FrontierParticipationService.Instance, FrontierParticipationService.Instance.Tick);
+            AddStep(FrontierPortalService.Instance, FrontierPortalService.Instance.Tick);
+            AddStep(FrontierCashoutService.Instance, FrontierCashoutService.Instance.Tick);
+            AddStep(AutoGroupService.Instance, AutoGroupService.Instance.Tick);
+            AddStep(PredatorService.Instance, PredatorService.Instance.Tick);
+            AddStep(TaskmasterService.Instance, TaskmasterService.Instance.Tick);
+            AddStep(DynamicQuestGenService.Instance, DynamicQuestGenService.Instance.Tick);
+            AddStep(FakePlayerService.Instance, FakePlayerService.Instance.Tick);
+            AddStep(BountyService.Instance, BountyService.Instance.Tick);
+            AddStep(BattleGuardianService.Instance, BattleGuardianService.Instance.Tick);
+            AddStep(MobDeathTrackingService.Instance, MobDeathTrackingService.Instance.Tick);
+            // [BT] Blackthorn services end.
+
             AddStep(ClientService.Instance, ClientService.Instance.EndTick);
-            AddStep(DailyQuestService.Instance, DailyQuestService.Instance.Tick);
-            AddStep(WeeklyQuestService.Instance, WeeklyQuestService.Instance.Tick);
-            AddStep(MonthlyQuestService.Instance, MonthlyQuestService.Instance.Tick);
+
+            // [BT] Disabled.
+            // AddStep(DailyQuestService.Instance, DailyQuestService.Instance.Tick);
+            // AddStep(WeeklyQuestService.Instance, WeeklyQuestService.Instance.Tick);
+            // AddStep(MonthlyQuestService.Instance, MonthlyQuestService.Instance.Tick);
 
             GameServiceContext.Current.Value = null;
 

@@ -1,38 +1,28 @@
-using Discord;
-using DOL.Database;
-using DOL.Events;
-using DOL.GS.API;
-using DOL.GS.Commands;
-using DOL.GS.PacketHandler;
-using DOL.GS.PacketHandler.Client.v168;
-using ECS.Debug;
-using log4net;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
-using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Linq;
-using System.Numerics;
-using System.Reflection;
 using System.Threading.Tasks;
-using static DOL.GS.PacketHandler.Client.v168.PlayerPositionUpdateHandler;
+using DOL.Events;
+using DOL.GS.Commands;
 
 namespace DOL.GS
 {
-    public class FakePlayerService
+    public sealed class FakePlayerService : GameServiceBase
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
-        private const string SERVICE_NAME = nameof(FakePlayerService);
 
         public static List<FakePlayer> FakePlayers = new();
 
         private static long lastTick = 0;
         private const long TICK_INTERVAL = 1000; // 1s
-        public static void Tick()
-        {
-            GameLoop.ActiveService = SERVICE_NAME;
-            Diagnostics.StartPerfCounter(SERVICE_NAME);
 
+        public static FakePlayerService Instance { get; }
+
+        static FakePlayerService()
+        {
+            Instance = new();
+        }
+
+        public override void Tick()
+        {
             if (lastTick + TICK_INTERVAL <= GameLoop.GameLoopTime)
             {
                  
@@ -68,8 +58,6 @@ namespace DOL.GS
                 
                 lastTick = GameLoop.GameLoopTime;
             }
-
-            Diagnostics.StopPerfCounter(SERVICE_NAME);
         }
     }
 }

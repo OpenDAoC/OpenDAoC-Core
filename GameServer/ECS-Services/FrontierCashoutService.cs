@@ -1,19 +1,24 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 using DOL.GS.ServerProperties;
-using log4net;
 
 namespace DOL.GS
 {
-    public class FrontierCashoutService
+    public sealed class FrontierCashoutService : GameServiceBase
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         private static readonly Dictionary<string, FrontierParticipantHolder> _participants = new();
         public static long lastCleanupTick = 0;
 
-        public static void Tick()
+        public static FrontierCashoutService Instance { get; }
+
+        static FrontierCashoutService()
+        {
+            Instance = new();
+        }
+
+        public override void Tick()
         {
             if (lastCleanupTick + Properties.FRONTIER_PARTICPANT_CLEANUP_INTERVAL * 60000 <= GameLoop.GameLoopTime)
             {

@@ -13,10 +13,9 @@ namespace DOL.GS.API
     /// <summary>
     /// Service that processes API requests through the gameloop using Task Parallel Library
     /// </summary>
-    public static class ApiService
+    public sealed class ApiService : GameServiceBase
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
-        private const string SERVICE_NAME = nameof(ApiService);
 
         // TPL dataflow buffer for pending API requests
         private static ConcurrentQueue<ApiRequest> _pendingRequests = new ConcurrentQueue<ApiRequest>();
@@ -32,14 +31,19 @@ namespace DOL.GS.API
         private static CancellationTokenSource _globalCts = new CancellationTokenSource();
 
         static Stopwatch stopwatch = new Stopwatch();
+
+        public static ApiService Instance { get; }
+
+        static ApiService()
+        {
+            Instance = new();
+        }
+
         /// <summary>
         /// Processes API requests in the gameloop using TPL
         /// </summary>
-        public static void Tick()
+        public override void Tick()
         {
-            GameLoop.ActiveService = SERVICE_NAME;
-            Diagnostics.StartPerfCounter(SERVICE_NAME);
-
             int requestCount = Math.Min(Interlocked.Exchange(ref _pendingRequestCount, 0), MAX_REQUESTS_PER_TICK);
 
             if (requestCount > 0 && log.IsDebugEnabled)
@@ -74,7 +78,6 @@ namespace DOL.GS.API
 
             if (batchRequests.Count == 0)
             {
-                Diagnostics.StopPerfCounter(SERVICE_NAME);
                 return; // Nothing to process
             }
 
@@ -157,7 +160,7 @@ namespace DOL.GS.API
             }
 
             stopwatch.Stop();
-            Diagnostics.StopPerfCounter(SERVICE_NAME);
+            Diagnostics.StopPerfCounter(ServiceName);
         }
 
         /// <summary>

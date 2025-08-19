@@ -1,18 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 using System.Threading.Tasks;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
-using ECS.Debug;
-using log4net;
 
 namespace DOL.GS
 {
-    public class FrontierPortalService
+    public sealed class FrontierPortalService : GameServiceBase
     {
-        private const string SERVICE_NAME = nameof(FrontierPortalService);
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         private static long lastPlayerCountTick;
         private static long lastPortalCheckTick;
@@ -35,10 +31,15 @@ namespace DOL.GS
         
         public static long NextTick => lastPortalCheckTick + Properties.FRONTIER_PORTAL_CHECK_INTERVAL * 60000;
 
-        public static void Tick()
+        public static FrontierPortalService Instance { get; }
+
+        static FrontierPortalService()
         {
-            GameLoop.ActiveService = SERVICE_NAME;
-            Diagnostics.StartPerfCounter(SERVICE_NAME);
+            Instance = new();
+        }
+
+        public override void Tick()
+        {
             try
             {
                 if (lastPlayerCountTick + Properties.FRONTIER_ROLLING_AVERAGE_WINDOW * 60000 < GameLoop.GameLoopTime)
@@ -55,10 +56,8 @@ namespace DOL.GS
             }
             catch (Exception e)
             {
-                log.Error($"Error in {SERVICE_NAME}", e);
+                log.Error($"Error in {ServiceName}", e);
             }
-
-            Diagnostics.StopPerfCounter(SERVICE_NAME);
         }
 
         private static void UpdateEnemyCounts()

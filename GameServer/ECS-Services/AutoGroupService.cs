@@ -1,23 +1,16 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Linq.Expressions;
-using System.Reflection;
 using System.Threading;
-using System.Threading.Tasks;
 using DOL.Database;
-using DOL.GS.API;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
-using ECS.Debug;
-using log4net;
 
 namespace DOL.GS
 {
-    public class AutoGroupService
+    public sealed class AutoGroupService : GameServiceBase
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
-        private const string SERVICE_NAME = "AutoGroupService";
         private static long LastGroupTick = 0;
         private static long LastPurgeTick = 0;
         
@@ -32,11 +25,15 @@ namespace DOL.GS
         private static string LeaderWaitMessage = "You are currently flagged as a willing group leader. Please wait for a group to form around you.";
         private static string LeadershipEncouragementMessage = "There are currently no open groups and no willing group leaders in the autogroup queue. Please wait for a group to form or type `/autogroup leader on` to have a group form around you.";
 
-        public static void Tick(bool isDebugging = false)
+        public static AutoGroupService Instance { get; }
+
+        static AutoGroupService()
         {
-            GameLoop.ActiveService = SERVICE_NAME;
-            Diagnostics.StartPerfCounter(SERVICE_NAME);
-            
+            Instance = new();
+        }
+
+        public override void Tick()
+        {
             if (LastGroupTick + (ServerProperties.Properties.AUTOGROUP_FORMATION_INTERVAL * 1000) <= GameLoop.GameLoopTime)
             {
                 LastGroupTick = GameLoop.GameLoopTime;
@@ -193,7 +190,7 @@ namespace DOL.GS
                             catch (Exception e)
                             {
                                 log.Error($"Error while messaging players in the autogroup queue. {e}");
-                                GameServiceUtils.HandleServiceException(e, SERVICE_NAME, pair.Key.Client, pair.Key);
+                                GameServiceUtils.HandleServiceException(e, ServiceName, pair.Key.Client, pair.Key);
                             }
                         }
                     }
@@ -209,8 +206,6 @@ namespace DOL.GS
                     PlayerQueue.Remove(player.Key);
                 }
             }
-
-            Diagnostics.StopPerfCounter(SERVICE_NAME);
         }
 
         private static readonly Lock QueueLock = new ();
