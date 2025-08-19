@@ -113,7 +113,8 @@ pub fn open_window(window: WebviewWindow, win_to_open: String) {
 #[tauri::command]
 pub async fn run_command(window: WebviewWindow, command: String, args: Vec<String>) -> String {
     let app = window.app_handle();
-    hide_show(HIDE_ALL_NAME, app);
+    let _ = window.hide();
+    //hide_show(HIDE_ALL_NAME, app);
     let cwd = env::current_dir().unwrap();
     println!("Current working directory: {}", cwd.display());
 
@@ -346,8 +347,6 @@ impl Deref for MouseEnabled {
         &self.0
     }
 }
-
-
 
 #[tauri::command]
 pub fn set_current_window(_window: WebviewWindow, state: State<CurrentWindow>, value: i32) {
