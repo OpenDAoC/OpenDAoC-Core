@@ -5,27 +5,28 @@ using System.Reflection;
 using System.Threading;
 using Blackthorn.GS;
 using DOL.GS.ServerProperties;
+using DOL.Logging;
 using DOL.GS.Services;
+using ECS.Debug;
 
 namespace DOL.GS
 {
     public static class GameLoop
     {
-        private static readonly Logging.Logger log = Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
-        public const string THREAD_NAME = "GameLoop";
-        private const bool DYNAMIC_BUSY_WAIT_THRESHOLD = true; // Setting it to false disables busy waiting completely unless a default value is given to '_busyWaitThreshold'.
+        private static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
-        private static Thread _gameLoopThread; // Main thread.
-        private static Thread _busyWaitThresholdThread; // Secondary thread that attempts to calculate by how much `Thread.Sleep` overshoots.
+        public const string THREAD_NAME = "GameLoop";
+
+        private static Thread _gameLoopThread;
         private static GameLoopThreadPool _threadPool;
-        private static int _busyWaitThreshold;
+        private static GameLoopTickPacer _tickPacer;
         private static long _stopwatchFrequencyMilliseconds = Stopwatch.Frequency / 1000;
-        private static GameLoopStats _gameLoopStats;
         private static bool _running;
+        private static List<TickStep> _tickSequence;
 
         public static long TickDuration { get; private set; }
         public static long GameLoopTime { get; private set; }
-        public static string CurrentServiceTick { get; set; }
+        public static string ActiveService { get; set; }
 
         // This is unrelated to the game loop and should probably be moved elsewhere.
         public static long GetRealTime()
@@ -39,7 +40,7 @@ namespace DOL.GS
                 return false;
 
             TickDuration = Properties.GAME_LOOP_TICK_RATE;
-            _gameLoopStats = new([60000, 30000, 10000], 1000.0 / TickDuration);
+
             _gameLoopThread = new Thread(new ThreadStart(Run))
             {
                 Name = THREAD_NAME,
@@ -47,17 +48,8 @@ namespace DOL.GS
             };
             _gameLoopThread.Start();
 
-            if (DYNAMIC_BUSY_WAIT_THRESHOLD)
-            {
-                _busyWaitThresholdThread = new Thread(new ThreadStart(UpdateBusyWaitThreshold))
-                {
-                    Name = $"{THREAD_NAME}_BusyWaitThreshold",
-                    Priority = ThreadPriority.AboveNormal,
-                    IsBackground = true
-                };
-                _busyWaitThresholdThread.Start();
-            }
-
+            _tickPacer = new(TickDuration);
+            _tickPacer.Start();
             return true;
         }
 
@@ -69,20 +61,18 @@ namespace DOL.GS
             if (Thread.CurrentThread != _gameLoopThread && _gameLoopThread.IsAlive)
                 _gameLoopThread.Join();
 
-            if (_busyWaitThresholdThread.IsAlive)
-                _busyWaitThresholdThread.Interrupt(); // This thread sleeps for a long time, let's not wait for it to finish.
-
+            _tickPacer.Stop();
             _threadPool.Dispose();
         }
 
         public static List<(int, double)> GetAverageTps()
         {
-            return _gameLoopStats.GetAverageTicks(GameLoopTime);
+            return _tickPacer.Stats.GetAverageTicks();
         }
 
-        public static void ExecuteWork(int count, Action<int> action)
+        public static void ExecuteForEach<T>(List<T> items, int toExclusive, Action<T> action)
         {
-            _threadPool.ExecuteWork(count, action);
+            _threadPool.ExecuteForEach(items, toExclusive, action);
         }
 
         public static T GetForTick<T>(PooledObjectKey poolKey, Action<T> initializer) where T : IPooledObject<T>, new()
@@ -98,20 +88,14 @@ namespace DOL.GS
                 _threadPool = new GameLoopThreadPoolMultiThreaded(Environment.ProcessorCount);
 
             _threadPool.Init(); // Must be done from the game loop thread.
-
-            double gameLoopTime = 0;
-            double totalElapsedTime = 0;
-            double elapsedTime = 0;
-            Stopwatch stopwatch = new();
-            stopwatch.Start();
+            BuildTickSequence();
 
             while (Volatile.Read(ref _running))
             {
                 try
                 {
                     TickServices();
-                    Sleep();
-                    UpdateStatsAndTime();
+                    GameLoopTime = _tickPacer.WaitForNextTick();
                 }
                 catch (Exception e)
                 {
@@ -125,125 +109,107 @@ namespace DOL.GS
 
             if (log.IsInfoEnabled)
                 log.Info($"Thread \"{Thread.CurrentThread.Name}\" is stopping");
+        }
 
-            static void TickServices()
+        private static void TickServices()
+        {
+            Diagnostics.StartPerfCounter(THREAD_NAME);
+
+            for (int i = 0; i < _tickSequence.Count; i++)
             {
-                ECS.Debug.Diagnostics.StartPerfCounter(nameof(GameLoop));
-
-                GameLoopService.Tick();
-                TimerService.Tick();
-                ClientService.BeginTick();
-                NpcService.Tick();
-                AttackService.Tick();
-                CastingService.Tick();
-                EffectListService.BeginTick();
-                EffectListService.EndTick();
-                MovementService.Tick();
-                ZoneService.Tick();
-                CraftingService.Tick();
-                ReaperService.Tick();
-                ThidrankiParticipationService.Tick();
-                FrontierParticipationService.Tick();
-                FrontierPortalService.Tick();
-                FrontierCashoutService.Tick();
-                AutoGroupService.Tick();
-                PredatorService.Tick();
-                TaskmasterService.Tick();
-                DynamicQuestGenService.Tick();
-                FakePlayerService.Tick();
-                ClientService.EndTick();
-                //DailyQuestService.Tick();
-                //WeeklyQuestService.Tick();
-                BountyService.Tick();
-                // Blackthorn services
-                BattleGuardianService.Tick();
-                MobDeathTrackingService.Tick();
-                // Process API requests through the gameloop
-                if (Properties.ATLAS_API)
-                {
-                    DOL.GS.API.ApiService.Tick();
-                }
-                CurrentServiceTick = string.Empty;
-
-                ECS.Debug.Diagnostics.StopPerfCounter(nameof(GameLoop));
-                ECS.Debug.Diagnostics.Tick();
+                TickStep tickStep = _tickSequence[i];
+                ExecutionContext.Run(tickStep.Context, TickCallback, tickStep.State);
             }
 
-            void Sleep()
+            // Blackthorn services.
+            ThidrankiParticipationService.Tick();
+            FrontierParticipationService.Tick();
+            FrontierPortalService.Tick();
+            FrontierCashoutService.Tick();
+            AutoGroupService.Tick();
+            PredatorService.Tick();
+            TaskmasterService.Tick();
+            DynamicQuestGenService.Tick();
+            FakePlayerService.Tick();
+            BountyService.Tick();
+            BattleGuardianService.Tick();
+            MobDeathTrackingService.Tick();
+
+            Diagnostics.StopPerfCounter(THREAD_NAME);
+            Diagnostics.Tick();
+
+            static void TickCallback(object state)
             {
-                int sleepFor = (int) (TickDuration - stopwatch.Elapsed.TotalMilliseconds);
-                int busyWaitThreshold = _busyWaitThreshold;
+                TickState tickState = (TickState) state;
+                ActiveService = tickState.ProfileKey;
+                Diagnostics.StartPerfCounter(ActiveService);
 
-                if (sleepFor >= busyWaitThreshold)
-                    Thread.Sleep(sleepFor - busyWaitThreshold);
-                else
-                    Thread.Yield();
-
-                if (TickDuration > stopwatch.Elapsed.TotalMilliseconds)
+                try
                 {
-                    SpinWait spinWait = new();
-
-                    while (TickDuration > stopwatch.Elapsed.TotalMilliseconds)
-                        spinWait.SpinOnce(-1);
+                    tickState.TickAction();
                 }
-            }
-
-            void UpdateStatsAndTime()
-            {
-                elapsedTime = stopwatch.Elapsed.TotalMilliseconds;
-                totalElapsedTime += elapsedTime;
-                stopwatch.Restart();
-
-                // In case the game loop is running faster than the tick rate. We don't want things to run faster than intended.
-                gameLoopTime += elapsedTime < TickDuration ? elapsedTime : TickDuration;
-                GameLoopTime = (long) gameLoopTime;
-                _gameLoopStats.RecordTick(totalElapsedTime);
+                finally
+                {
+                    Diagnostics.StopPerfCounter(ActiveService);
+                    ActiveService = string.Empty;
+                }
             }
         }
 
-        private static void UpdateBusyWaitThreshold()
+        private static void BuildTickSequence()
         {
-            int maxIteration = 10;
-            int sleepFor = 1;
-            int pauseFor = 10000;
-            Stopwatch stopwatch = new();
-            stopwatch.Start();
+            _tickSequence = new();
 
-            try
+            AddStep(GameLoopService.Instance, GameLoopService.Instance.Tick);
+            AddStep(TimerService.Instance, TimerService.Instance.Tick);
+            AddStep(ClientService.Instance, ClientService.Instance.BeginTick);
+            AddStep(NpcService.Instance, NpcService.Instance.Tick);
+            AddStep(AttackService.Instance, AttackService.Instance.Tick);
+            AddStep(CastingService.Instance, CastingService.Instance.Tick);
+            AddStep(EffectListService.Instance, EffectListService.Instance.BeginTick);
+            AddStep(EffectListService.Instance, EffectListService.Instance.EndTick);
+            AddStep(MovementService.Instance, MovementService.Instance.Tick);
+            AddStep(ZoneService.Instance, ZoneService.Instance.Tick);
+            AddStep(CraftingService.Instance, CraftingService.Instance.Tick);
+            AddStep(ReaperService.Instance, ReaperService.Instance.Tick);
+            AddStep(ClientService.Instance, ClientService.Instance.EndTick);
+            AddStep(DailyQuestService.Instance, DailyQuestService.Instance.Tick);
+            AddStep(WeeklyQuestService.Instance, WeeklyQuestService.Instance.Tick);
+            AddStep(MonthlyQuestService.Instance, MonthlyQuestService.Instance.Tick);
+
+            GameServiceContext.Current.Value = null;
+
+            static void AddStep(IGameService service, Action action)
             {
-                while (Volatile.Read(ref _running))
-                {
-                    double start;
-                    double overSleptFor;
-                    double highest = 0;
-
-                    for (int i = 0; i < maxIteration; i++)
-                    {
-                        start = stopwatch.Elapsed.TotalMilliseconds;
-                        Thread.Sleep(sleepFor);
-                        overSleptFor = stopwatch.Elapsed.TotalMilliseconds - start - sleepFor;
-
-                        if (highest < overSleptFor)
-                            highest = overSleptFor;
-                    }
-
-                    _busyWaitThreshold = Math.Max(0, (int) highest);
-                    Thread.Sleep(pauseFor);
-                }
+                string methodName = action.Method.Name;
+                string profileKey = methodName == nameof(IGameService.Tick) ? service.ServiceName : $"{service.ServiceName}.{methodName}";
+                GameServiceContext.Current.Value = service;
+                _tickSequence.Add(new(new(action, profileKey), ExecutionContext.Capture()));
             }
-            catch (ThreadInterruptedException)
+        }
+
+        private readonly struct TickStep
+        {
+            public readonly TickState State;
+            public readonly ExecutionContext Context;
+
+            public TickStep(TickState state, ExecutionContext context)
             {
-                if (log.IsWarnEnabled)
-                    log.Warn($"Thread \"{Thread.CurrentThread.Name}\" was interrupted");
+                State = state;
+                Context = context;
             }
-            catch (Exception e)
-            {
-                if (log.IsErrorEnabled)
-                    log.Error($"Critical error encountered in {nameof(GameLoop)}: {e}");
-            }
+        }
 
-            if (log.IsInfoEnabled)
-                log.Info($"Thread \"{Thread.CurrentThread.Name}\" is stopping");
+        private sealed class TickState
+        {
+            public readonly Action TickAction;
+            public readonly string ProfileKey;
+
+            public TickState(Action tickAction, string profileKey)
+            {
+                TickAction = tickAction;
+                ProfileKey = profileKey;
+            }
         }
     }
 }

@@ -143,7 +143,7 @@ namespace DOL.GS
             {
                 _cache = new MemoryCache(new MemoryCacheOptions());
             }
-            GameLoop.CurrentServiceTick = SERVICE_NAME;
+            GameLoop.ActiveService = SERVICE_NAME;
             Diagnostics.StartPerfCounter(SERVICE_NAME);
            // return;
 

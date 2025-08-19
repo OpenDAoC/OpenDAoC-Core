@@ -37,7 +37,7 @@ namespace DOL.GS.API
         /// </summary>
         public static void Tick()
         {
-            GameLoop.CurrentServiceTick = SERVICE_NAME;
+            GameLoop.ActiveService = SERVICE_NAME;
             Diagnostics.StartPerfCounter(SERVICE_NAME);
 
             int requestCount = Math.Min(Interlocked.Exchange(ref _pendingRequestCount, 0), MAX_REQUESTS_PER_TICK);

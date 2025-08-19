@@ -30,7 +30,7 @@ namespace Blackthorn.Commands
             // If a player name is specified, find that player
             if (args.Length > 1)
             {
-                targetPlayer = ClientService.GetPlayerByPartialName(args[1], out var _);
+                targetPlayer = ClientService.Instance.GetPlayerByPartialName(args[1], out var _);
                 if (targetPlayer == null)
                 {
                     DisplayMessage(player, $"Player '{args[1]}' not found.");

@@ -30,7 +30,7 @@ namespace DOL.GS
             }
 
 
-            GameLoopService.Post(static async state =>
+            GameLoopService.Instance.Post(static async state =>
             {
                 Console.WriteLine($"Postbeforetick");
                 var (context, player, taskCompletionSource) = state;

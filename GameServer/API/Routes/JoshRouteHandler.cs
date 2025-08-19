@@ -25,7 +25,7 @@ namespace DOL.GS.API.Routes
             await Task.Delay(500);
 
 
-            GameLoopService.Post(static async state =>
+            GameLoopService.Instance.Post(static async state =>
             {
                 var (httpContext, gamePlayer, taskCompletionSource) = state;
 

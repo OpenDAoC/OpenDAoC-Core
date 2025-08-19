@@ -164,7 +164,7 @@ namespace Blackthorn.Commands
 
         private async void GenerateQuestForOtherPlayer(GamePlayer adminPlayer, string targetPlayerName, Blackthorn.GS.QuestDifficulty difficulty = Blackthorn.GS.QuestDifficulty.Medium)
         {
-            var targetPlayer = ClientService.GetPlayerByPartialName(targetPlayerName, out var _);
+            var targetPlayer = ClientService.Instance.GetPlayerByPartialName(targetPlayerName, out var _);
             if (targetPlayer == null)
             {
                 DisplayMessage(adminPlayer, $"Player '{targetPlayerName}' not found.");
@@ -201,7 +201,7 @@ namespace Blackthorn.Commands
                 return;
             }
 
-            var targetPlayer = ClientService.GetPlayerByPartialName(targetPlayerName, out var _);
+            var targetPlayer = ClientService.Instance.GetPlayerByPartialName(targetPlayerName, out var _);
             if (targetPlayer == null)
             {
                 DisplayMessage(adminPlayer, $"Player '{targetPlayerName}' not found.");

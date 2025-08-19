@@ -243,7 +243,7 @@ public class BountyManager
                         if (bP.PostedTime + bountyDuration >= expireTime && expireTime != 0) continue;
                         expireTime = bP.PostedTime + bountyDuration;
                         m_nextPosterToExpire = bP;
-                        if (!ServiceUtils.ShouldTick(expireTime)) continue;
+                        if (!GameServiceUtils.ShouldTick(expireTime)) continue;
 
                         GamePlayer playerToReimburse = bP.Ganked;
                         var reward = (long) (bP.Reward * 10000 * bountyRate); // *10000 to convert to gold
@@ -331,13 +331,13 @@ public class BountyManager
     {
         string message = $"{poster.Ganked.Name} is offering {poster.Reward} gold for the head of {poster.Target.Name} in {poster.Target.CurrentZone.Description}";
 
-        foreach (GamePlayer player in ClientService.GetPlayersOfRealm(poster.Ganked.Realm))
+        foreach (GamePlayer player in ClientService.Instance.GetPlayersOfRealm(poster.Ganked.Realm))
         {
             player.Out.SendMessage(message, eChatType.CT_ScreenCenterSmaller, eChatLoc.CL_SystemWindow);
             player.Out.SendMessage(message, eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow);
         }
 
-        GamePlayer killer = ClientService.GetPlayerByPartialName(poster.Target.Name, out _);
+        GamePlayer killer = ClientService.Instance.GetPlayerByPartialName(poster.Target.Name, out _);
 
         if (killer == null)
             return;
@@ -351,7 +351,7 @@ public class BountyManager
     {
         string message = $"{poster.Target.Name} has been killed and the bounty has been paid out!";
 
-        foreach (GamePlayer player in ClientService.GetPlayersOfRealm(poster.Ganked.Realm))
+        foreach (GamePlayer player in ClientService.Instance.GetPlayersOfRealm(poster.Ganked.Realm))
             player.Out.SendMessage(message, eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow);
     }
 
@@ -359,10 +359,10 @@ public class BountyManager
     {
         string message = $"{poster.Ganked.Name}'s Bounty Hunt for {poster.Target.Name}'s head has expired.";
 
-        foreach (GamePlayer player in ClientService.GetPlayersOfRealm(poster.Ganked.Realm))
+        foreach (GamePlayer player in ClientService.Instance.GetPlayersOfRealm(poster.Ganked.Realm))
             player.Out.SendMessage(message, eChatType.CT_ScreenCenter_And_CT_System, eChatLoc.CL_SystemWindow);
 
-        GamePlayer killer = ClientService.GetPlayerByPartialName(poster.Target.Name, out _);
+        GamePlayer killer = ClientService.Instance.GetPlayerByPartialName(poster.Target.Name, out _);
 
         if (killer == null)
             return;

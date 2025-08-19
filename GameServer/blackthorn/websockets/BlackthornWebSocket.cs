@@ -63,7 +63,7 @@ namespace BlackthornLauncher
                     return tokenPlayer;
                 }
             }
-            foreach (var player in ClientService.GetPlayers())
+            foreach (var player in ClientService.Instance.GetPlayers())
             {
                 string playerToken = GetPlayerToken(player);
                 if (playerToken != null && playerToken == token)

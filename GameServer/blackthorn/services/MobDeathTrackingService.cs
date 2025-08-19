@@ -101,7 +101,7 @@ namespace DOL.GS.Services
             if (!_isInitialized || !Properties.MOB_DEATH_TRACKING_ENABLED)
                 return;
                 
-            GameLoop.CurrentServiceTick = SERVICE_NAME;
+            GameLoop.ActiveService = SERVICE_NAME;
             Diagnostics.StartPerfCounter(SERVICE_NAME);
             
             try

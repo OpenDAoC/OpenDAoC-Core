@@ -197,7 +197,7 @@ namespace DOL.GS.Commands
 
                 if (player.CurrentRegion.IsCapitalCity)
                 {
-                    ServiceUtils.KickPlayerToCharScreen(_player);
+                    GameServiceUtils.KickPlayerToCharScreen(_player);
                     return;
                 }
 

@@ -96,7 +96,7 @@ namespace DOL.GS
             player.WebSocket.SendRefetchQuests();*/
 
 
-            GameLoopService.Post(static async state =>
+            GameLoopService.Instance.Post(static async state =>
             {
                 var (context, taskCompletionSource, player, quest, selectedOptionalRewards, newSystem) = state;
                 if (newSystem)

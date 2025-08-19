@@ -12,10 +12,10 @@ namespace DOL.GS
 
         public static void Tick()
         {
-            GameLoop.CurrentServiceTick = SERVICE_NAME;
+            GameLoop.ActiveService = SERVICE_NAME;
             Diagnostics.StartPerfCounter(SERVICE_NAME);
 
-            if (ServiceUtils.ShouldTick(_nextUpdate))
+            if (GameServiceUtils.ShouldTick(_nextUpdate))
             {
                 _nextUpdate += _updateInterval;
                 BountyManager.CheckExpiringBounty();

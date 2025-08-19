@@ -1116,7 +1116,7 @@ namespace DOL.GS
             if (string.IsNullOrEmpty(playerName))
                 return null;
 
-            return ClientService.GetPlayerByExactName(playerName);
+            return ClientService.Instance.GetPlayerByExactName(playerName);
         }
 
         /// <summary>

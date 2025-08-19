@@ -30,7 +30,7 @@ namespace DOL.GS
         private const long TICK_INTERVAL = 1000; // 1s
         public static void Tick()
         {
-            GameLoop.CurrentServiceTick = SERVICE_NAME;
+            GameLoop.ActiveService = SERVICE_NAME;
             Diagnostics.StartPerfCounter(SERVICE_NAME);
 
             if (lastTick + TICK_INTERVAL <= GameLoop.GameLoopTime)

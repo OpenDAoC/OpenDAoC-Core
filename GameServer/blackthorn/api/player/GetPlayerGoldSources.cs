@@ -14,7 +14,7 @@ namespace DOL.GS
         public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
         {
             string name = c.Request.RouteValues["name"].ToString();
-            GamePlayer player = ClientService.GetPlayerByExactName(name);
+            GamePlayer player = ClientService.Instance.GetPlayerByExactName(name);
             if (player == null)
             {
                 await c.Response.WriteAsJsonAsync(new

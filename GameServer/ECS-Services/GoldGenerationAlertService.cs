@@ -24,14 +24,14 @@ namespace DOL.GS
 
         public static void Tick()
         {
-            GameLoop.CurrentServiceTick = SERVICE_NAME;
+            GameLoop.ActiveService = SERVICE_NAME;
             Diagnostics.StartPerfCounter(SERVICE_NAME);
 
             if (lastTick + TICK_INTERVAL <= GameLoop.GameLoopTime)
             {
                 Console.WriteLine($"PROCESSING PARTICIPATION AWARDS");
 
-                List<GamePlayer> list = ClientService.GetPlayers();
+                List<GamePlayer> list = ClientService.Instance.GetPlayers();
 
                 // Remove objects from one sub zone, and add them to another.
                 Parallel.ForEach(list, p =>

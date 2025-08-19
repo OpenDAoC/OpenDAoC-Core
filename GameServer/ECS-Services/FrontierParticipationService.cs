@@ -24,12 +24,12 @@ namespace DOL.GS
         
         public static void Tick(bool isDebugging = false)
         {
-            GameLoop.CurrentServiceTick = SERVICE_NAME;
+            GameLoop.ActiveService = SERVICE_NAME;
             Diagnostics.StartPerfCounter(SERVICE_NAME);
             
             if (lastAwardTick + AWARD_INTERVAL <= GameLoop.GameLoopTime)
             {
-                List<BTPlayer> list = ClientService.GetPlayers()
+                List<BTPlayer> list = ClientService.Instance.GetPlayers()
                     .Where(a => a is BTPlayer {FrontierParticipant.TotalEffort: > 0})
                     .Select(a => a as BTPlayer)
                     .ToList();
@@ -54,7 +54,7 @@ namespace DOL.GS
                     catch (Exception e)
                     {
                         log.Error("Something went wrong with ParticipationService", e);
-                        ServiceUtils.HandleServiceException(e, SERVICE_NAME, player.Client, player);
+                        GameServiceUtils.HandleServiceException(e, SERVICE_NAME, player.Client, player);
                     }
                 });
 

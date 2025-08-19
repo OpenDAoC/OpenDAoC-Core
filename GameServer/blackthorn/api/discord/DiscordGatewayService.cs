@@ -505,7 +505,7 @@ namespace DOL.GS
                 }*/
                 if (channelId == "1259966168463183893") //hardcoding because lazy
                 {
-                    foreach (GamePlayer player in ClientService.GetPlayers())
+                    foreach (GamePlayer player in ClientService.Instance.GetPlayers())
                     {
                         player.Out.SendMessage($"[ADVICE] {username}: {content}", PacketHandler.eChatType.CT_Advise, PacketHandler.eChatLoc.CL_ChatWindow);
                     }
@@ -534,9 +534,9 @@ namespace DOL.GS
 
                 if (content.Equals("!online", StringComparison.OrdinalIgnoreCase) || content.Equals("!serverinfo", StringComparison.OrdinalIgnoreCase))
                 { 
-                    int albion = ClientService.GetPlayersOfRealm(eRealm.Albion).Where(a => !(a is FakePlayer)).ToList().Count;
-                    int midgard = ClientService.GetPlayersOfRealm(eRealm.Midgard).Where(a => !(a is FakePlayer)).ToList().Count;
-                    int hibernia = ClientService.GetPlayersOfRealm(eRealm.Hibernia).Where(a => !(a is FakePlayer)).ToList().Count;
+                    int albion = ClientService.Instance.GetPlayersOfRealm(eRealm.Albion).Where(a => !(a is FakePlayer)).ToList().Count;
+                    int midgard = ClientService.Instance.GetPlayersOfRealm(eRealm.Midgard).Where(a => !(a is FakePlayer)).ToList().Count;
+                    int hibernia = ClientService.Instance.GetPlayersOfRealm(eRealm.Hibernia).Where(a => !(a is FakePlayer)).ToList().Count;
                     int total = albion + midgard + hibernia;
                     var embed = new EmbedBuilder()
                         .WithTitle("Server Status")
@@ -805,7 +805,7 @@ namespace DOL.GS
                     );
                     return;
                 }
-                GameClient client = ClientService.GetClientFromAccountName(matchedAccount);
+                GameClient client = ClientService.Instance.GetClientFromAccountName(matchedAccount);
                 if (client?.Player == null)
                 {
                     await linkChannel.SendMessageAsync(
