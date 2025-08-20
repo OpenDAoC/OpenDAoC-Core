@@ -303,12 +303,6 @@ namespace DOL.GS
                 case -3: //gray
                     chanceMult = 0;
                     break;
-                case -2: //green
-                    chanceMult = 0.25;
-                    break;
-                case -1: //blue
-                    chanceMult = 0.75;
-                    break;
                 case 0: //yellow
                     chanceMult = 1.0;
                     break;
