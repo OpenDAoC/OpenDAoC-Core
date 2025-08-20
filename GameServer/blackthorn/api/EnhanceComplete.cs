@@ -58,13 +58,13 @@ namespace DOL.GS
             }
             GameLoopService.Instance.Post(static async state =>
             {
-                var (context, taskCompletionSource, dbItem, player, barsId) = state;
-                AbstractCraftingSkill craftSkill = CraftingMgr.getSkillbyEnum(player.CraftingPrimarySkill);
-                GameInventoryItem item = dbItem as GameInventoryItem;
-                EnhancementResult response = craftSkill.HandleEnhancement(player, item, EnhancementManager.GetSecondaries(player.CraftingPrimarySkill), barsId);
+                var (context, taskCompletionSource, dbItem, player, craftSkillValue) = state;
+                AbstractCraftingSkill craftSkill = CraftingMgr.getSkillbyEnum(craftSkillValue);
+                GameInventoryItem item = dbItem as GameInventoryItem; 
+                EnhancementResult response = craftSkill.HandleEnhancement(player, item, EnhancementManager.GetSecondaries(craftSkillValue));
                 await context.Response.WriteAsJsonAsync(response);
                 taskCompletionSource.SetResult();
-            }, (c, taskCompletionSource, dbItem, player, dto.barsId));
+            }, (c, taskCompletionSource, dbItem, player, dto.craftSkillValue));
             await taskCompletionSource.Task;
         }
     }
@@ -81,6 +81,11 @@ namespace DOL.GS
             set;
         }
         public string barsId
+        {
+            get;
+            set;
+        }
+        public eCraftingSkill craftSkillValue
         {
             get;
             set;

@@ -6,6 +6,31 @@ using System.Threading.Tasks;
 
 namespace DOL.GS
 {
+    public class EnhancementError
+    {
+        public string m_error;
+        public EnhancementError()
+        {
+        }
+        public EnhancementError(eEnhancementError type)
+        {
+            this.m_error = type.GetStringValue();
+        }
+        public string Error
+        {
+            get
+            {
+                return m_error;
+            }
+        }
+    }
+    public class EnhancementError_SkillTooLow : EnhancementError
+    {
+        public EnhancementError_SkillTooLow(int requiredCraft, eCraftingSkill craftSkill)
+        {
+            this.m_error = $"You need {requiredCraft} {CraftingMgr.GetSkillFriendlyName(craftSkill)} to enhance this item!";
+        }
+    }
     public enum eEnhancementError : int
     {
         [StringValue("None")]
@@ -18,8 +43,8 @@ namespace DOL.GS
         [StringValue("This item is 10 levels too high for you to enhance!")]
         TooPowerful = 2,
 
-        [StringValue("You are not trained to enhance this item!")]
-        NotTrained  = 3,
+        /*[StringValue("You are not trained to enhance this item!")]
+        NotTrained  = 3,*/
 
 
         [StringValue("Something went wrong getting the salvage material!")]
@@ -46,17 +71,17 @@ namespace DOL.GS
         [StringValue("You need to be near the appropriate crafting station!")]
         NoCraftingStation = 11,
 
-        [StringValue("Your crafting skill is too low to enhance this item!")]
+        [StringValue("You need {craftskillvalue} {craftskill} to enhance this item!")]
         SkillTooLow = 12,
 
         [StringValue("This item has already been enhanced!")]
         OneEnhancementPerItem = 13,
-
-        [StringValue("This item requires primary enhancement before secondary enhancement!")]
-        PrimaryEnhancementRequired = 14,
+         
 
         [StringValue("This item has already received secondary enhancement!")]
-        SecondaryAlreadyComplete = 15
+        SecondaryAlreadyComplete = 15,
+        [StringValue("This is unsupported!")]
+        Unsupported = 16
 
     }
 }

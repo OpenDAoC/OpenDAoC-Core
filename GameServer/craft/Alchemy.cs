@@ -357,7 +357,16 @@ namespace DOL.GS
     }
     public class EnhancementResult
     {
-        
+        public bool Success
+        {
+            get;
+            set;
+        }
+        public string Error
+        {
+            get;
+            set;
+        }
     }
 
     public class AlchemyEnhancementResult : EnhancementResult

@@ -512,9 +512,10 @@ namespace DOL.GS
 					}
 					count = 0;
 				}
-			}
-			
-			GameInventoryItem newItem = null;
+			} 
+
+
+            GameInventoryItem newItem = null;
 			GameInventoryItem lastCraftedItem = null; // Track the last item for final messages
 
 			player.Inventory.BeginChanges();
@@ -948,13 +949,13 @@ namespace DOL.GS
             //SalvageReturn salvage = calc.GetSalvage(player, weapon, true);
 
             string crafterName = EnhancementManager.GetCrafterName(this.eSkill);
-			var error = CanEnhanceItem(player, weapon, false, silent);
-            if (error != eEnhancementError.None)
+			var error = CanEnhanceItem(player, weapon, eSkill, null, silent);
+            if (error != null)
             {
-                return new EnhancementPreviewResponse()
-                {
-                    Error = error.GetStringValue()
-                };
+				return new EnhancementPreviewResponse()
+				{
+					Error = error.Error 
+				};
             }
             SalvageCalculator calc = new SalvageCalculator();
             SalvageReturn salvage = calc.GetSalvage(player, weapon, true);
@@ -1121,59 +1122,68 @@ namespace DOL.GS
 				return true;
 			}
 		}
-        public virtual eEnhancementError CanEnhanceItem(GamePlayer player, DbInventoryItem item, bool ignoreCraftCheck = false, bool silent = false)
+		public static List<eCraftingSkill> PrimaryEnhancementSkills
+		{
+			get
+			{
+				return new()
+				{
+					eCraftingSkill.ArmorCrafting,
+					eCraftingSkill.WeaponCrafting,
+					eCraftingSkill.Tailoring,
+					eCraftingSkill.Fletching,
+				};
+			}
+		}
+        public static List<eCraftingSkill> SecondaryEnhancementSkills
         {
-            string crafterName = EnhancementManager.GetCrafterName(eSkill);
-            
-            // Check if this specific crafter has already enhanced this item
-            if (item.Description.Contains($"Upgraded by {crafterName}") || 
-                item.Description.Contains($"Secondary Enhancement by {crafterName}"))
+            get
             {
-                return eEnhancementError.AlreadyEnhanced;
+                return new()
+                {
+                    eCraftingSkill.Alchemy,
+                    eCraftingSkill.SpellCrafting, 
+                };
             }
+        }
+        public virtual EnhancementError CanEnhanceItem(GamePlayer player, DbInventoryItem item, eCraftingSkill craftSkill, DbItemData itemData = null, bool silent = false)
+        {
+            eCraftingSkill itemCraftSkill = CraftingMgr.GetCraftingSkill(item);
+			
+			if (!PrimaryEnhancementSkills.Contains(eSkill) && !SecondaryEnhancementSkills.Contains(eSkill))
+			{
+				return new EnhancementError(eEnhancementError.Unsupported);
+			}
 
+            string crafterName = EnhancementManager.GetCrafterName(eSkill);
+
+			if (itemData == null)
+			{
+				itemData = GameServer.Database.FindObjectByKey<DbItemData>(item.Id_nb);
+			}
+
+			if (itemData != null && PrimaryEnhancementSkills.Contains(eSkill) && itemData.EnhancementType > 0)
+            {
+				return new EnhancementError(eEnhancementError.AlreadyEnhanced);
+            }
+            if (itemData != null && SecondaryEnhancementSkills.Contains(eSkill) && itemData.SecondaryEnhancementType > 0)
+            {
+				return new EnhancementError(eEnhancementError.AlreadyEnhanced);
+            }
+			 
             if (item.Description.Contains($"Cannot Be Upgraded"))
             {
-                return eEnhancementError.CanNotBeEnhanced;
+				return new EnhancementError(eEnhancementError.CanNotBeEnhanced);
             }
 
             // Determine if this is a primary or secondary enhancement skill
             bool isPrimarySkill = IsPrimaryEnhancementSkill(eSkill);
             bool isSecondarySkill = IsSecondaryEnhancementSkill(eSkill);
-            
-            if (isPrimarySkill)
-            {
-                // Primary enhancement: item must not have any "Upgraded by" text
-                if (item.Description.Contains("Upgraded by"))
-                {
-                    return eEnhancementError.OneEnhancementPerItem;
-                }
-            }
-            else if (isSecondarySkill)
-            {
-                // Secondary enhancement: item must have primary enhancement but not secondary
-                if (!item.Description.Contains("Upgraded by"))
-                {
-                    return eEnhancementError.PrimaryEnhancementRequired;
-                }
-                if (item.Description.Contains("Secondary Enhancement by"))
-                {
-                    return eEnhancementError.SecondaryAlreadyComplete;
-                }
-            }
-            else
-            {
-                // Unknown enhancement type - use old logic
-                if (item.Description.Contains("Upgraded by"))
-                {
-                    return eEnhancementError.OneEnhancementPerItem;
-                }
-            }
-
+ 
             // Check level restrictions (1-49, max 50 after enhancement)
             if (item.Level >= 50)
-            { 
-				return eEnhancementError.ItemTooHighLevel;
+            {
+				return new EnhancementError(eEnhancementError.ItemTooHighLevel);
             }
 
             if (item.OwnerID != player.ObjectId)
@@ -1182,7 +1192,7 @@ namespace DOL.GS
 				{
 					player.Out.SendMessage($"This item is no longer yours!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				}
-                return eEnhancementError.NoLongerYours;
+				return new EnhancementError(eEnhancementError.NoLongerYours);
             }
             if (item.Level > player.Level + 10)
             {
@@ -1190,7 +1200,7 @@ namespace DOL.GS
 				{
 					player.Out.SendMessage($"This item is too powerful for you to enhance!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				}
-                return eEnhancementError.TooPowerful;
+				return new EnhancementError(eEnhancementError.TooPowerful);
             }
             if (item.Level < 1)
             {
@@ -1198,26 +1208,16 @@ namespace DOL.GS
 				{
 					player.Out.SendMessage($"This item can not be enhanced", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				}
-                return eEnhancementError.CanNotBeEnhanced;
+				return new EnhancementError(eEnhancementError.CanNotBeEnhanced);
             }
 
-            eCraftingSkill itemCraftSkill = CraftingMgr.GetCraftingSkill(item);
-            if (itemCraftSkill != eSkill && ignoreCraftCheck == false && HasItemCraftSkillCheck)
-            {
-				if (!silent)
-				{
-					player.Debug($"You need {itemCraftSkill} to enhance this item");
-					player.Out.SendMessage($"You are not trained to enhance this item!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-				}
-                return eEnhancementError.NotTrained;
-            }
 
             // Check for appropriate crafting station
             if (!CheckForEnhancementTools(player, item))
             {
-                return eEnhancementError.NoCraftingStation;
+				return new EnhancementError(eEnhancementError.NoCraftingStation);
             }
-
+			 
             // Check skill requirements - player must be within 200 points of required skill
             int itemCraftSkillLevel = item.Level * 20;
             int playerCraftSkillLevel = player.GetCraftingSkillValue(itemCraftSkill);
@@ -1233,11 +1233,11 @@ namespace DOL.GS
                 {
                     player.Out.SendMessage($"Your {CraftingMgr.GetSkillFriendlyName(itemCraftSkill)} skill is too low to enhance this item! You need at least {itemCraftSkillLevel - 200} skill.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 }
-                return eEnhancementError.SkillTooLow;
+				return new EnhancementError_SkillTooLow(itemCraftSkillLevel - 200, eSkill);
             }
- 
 
-            return eEnhancementError.None;
+
+			return null;
         }
 
 
@@ -1296,13 +1296,13 @@ namespace DOL.GS
             }
         }
 
-        public virtual EnhancementResult HandleEnhancement(BTPlayer player, GameInventoryItem weapon, List<eCraftingSkill> secondarySkills, string barsId)
+        public virtual EnhancementResult HandleEnhancement(BTPlayer player, GameInventoryItem weapon, List<eCraftingSkill> secondarySkills)
         {
             // Check if player can enhance the item
-            eEnhancementError enhancementError = CanEnhanceItem(player, weapon, false, false);
-            if (enhancementError != eEnhancementError.None)
+            EnhancementError enhancementError = CanEnhanceItem(player, weapon, eSkill, null, false);
+            if (enhancementError != null)
             {
-                player.Out.SendMessage($"Cannot enhance item: {enhancementError.GetStringValue()}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage($"Cannot enhance item: {enhancementError.Error}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return null;
             }
 
@@ -1323,30 +1323,150 @@ namespace DOL.GS
                 return null;
             }
 
-            // Start the 3-second crafting process
-            player.Out.SendMessage($"You begin enhancing {weapon.Name}...", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            player.Out.SendTimerWindow("Enhancing Item", 3);
-
-            // Set up enhancement data for completion
-            player.TempProperties.SetProperty("ENHANCEMENT_WEAPON", weapon);
-            player.TempProperties.SetProperty("ENHANCEMENT_MATERIALS_NEEDED", materialsNeeded);
-            player.TempProperties.SetProperty("ENHANCEMENT_MATERIAL_ID", salvageReturn.ID);
-            player.TempProperties.SetProperty("ENHANCEMENT_SECONDARY_SKILLS", secondarySkills);
-            player.TempProperties.SetProperty("ENHANCEMENT_CRAFTER_NAME", EnhancementManager.GetCrafterName(eSkill));
-
-			/*
-            // Create and start the enhancement crafting process
-            var enhancementAction = new EnhancementCraftAction(player, weapon, this, secondarySkills, materialsNeeded, salvageReturn.ID);
-            if (player.craftComponent == null)
-            {
-                player.craftComponent = new CraftComponent(player);
-            }
-            player.craftComponent.EnhancementCraftAction = enhancementAction;
-            player.craftComponent.CraftState = true;*/
-            ServiceObjectStore.Add(player.craftComponent);
-
-            return new EnhancementResult(); // Return immediately, completion handled in craft timer
+            // Perform instant enhancement
+            player.Out.SendMessage($"You enhance {weapon.Name}!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            
+            return CompleteEnhancementInstantly(player, weapon, secondarySkills, materialsNeeded, salvageReturn.ID);
         }
+
+        private EnhancementResult CompleteEnhancementInstantly(GamePlayer player, GameInventoryItem weapon, List<eCraftingSkill> secondarySkills, int materialsNeeded, string materialId)
+        {
+            try
+            {
+                // Remove materials from inventory
+                int removedSoFar = 0;
+                var materialsInInventory = player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack)
+                    .Where(item => item.Id_nb == materialId)
+                    .ToList();
+
+                foreach (var material in materialsInInventory)
+                {
+                    int countToRemove = Math.Min(materialsNeeded - removedSoFar, material.Count);
+                    player.Inventory.RemoveCountFromStack(material, countToRemove);
+                    removedSoFar += countToRemove;
+                    if (removedSoFar >= materialsNeeded) break;
+                }
+
+                // Remove the original weapon
+                player.Inventory.RemoveItem(weapon);
+
+                // Create enhanced version
+                DbItemUnique unique = new DbItemUnique(weapon.Template);
+                DbItemData itemData = weapon.GetItemData();
+                
+                // Apply enhancement effects
+                EnhancementPreview preview = new EnhancementPreview();
+                EnhancementResult enhanceResult = EnhanceItem(player, preview, unique, weapon);
+
+                // Add enhancement description
+                if (unique.Description == null)
+                {
+                    unique.Description = "";
+                }
+                string crafterName = EnhancementManager.GetCrafterName(eSkill);
+                
+                // Determine if this is primary or secondary enhancement
+                bool isPrimarySkill = eSkill == eCraftingSkill.WeaponCrafting ||
+                                     eSkill == eCraftingSkill.ArmorCrafting ||
+                                     eSkill == eCraftingSkill.Fletching ||
+                                     eSkill == eCraftingSkill.Tailoring;
+                                     
+                bool isSecondarySkill = eSkill == eCraftingSkill.SpellCrafting ||
+                                       eSkill == eCraftingSkill.Alchemy;
+                
+                if (isPrimarySkill)
+                {
+                    unique.Description += "\nUpgraded by " + crafterName + " " + player.Name;
+                }
+                else if (isSecondarySkill)
+                {
+                    unique.Description += "\nSecondary Enhancement by " + crafterName + " " + player.Name;
+                }
+
+                // Cap the level at 50 if enhancement increases it
+                if (unique.Level > 50)
+                {
+                    unique.Level = 50;
+                }
+
+                // Save to database and create new inventory item
+                GameServer.Database.AddObject(unique);
+                GameInventoryItem newItem = GameInventoryItem.Create(unique);
+                
+                // Set up item data for the enhanced item
+                DbItemData newItemData = CreateEnhancedItemData(weapon, player, itemData);
+                GameServer.Database.AddObject(newItemData);
+
+                // Add to player's inventory
+                if (!player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, newItem))
+                {
+                    player.CreateItemOnTheGround(newItem);
+                    player.Out.SendMessage("Your inventory is full, the enhanced item has been placed on the ground!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                }
+
+                player.Out.SendMessage($"You have successfully enhanced {weapon.Name}!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return new EnhancementResult { Success = true };
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Error completing enhancement for player {player.Name}: {ex}");
+                player.Out.SendMessage("An error occurred while enhancing your item.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return new EnhancementResult { Success = false, Error = "Enhancement failed" };
+            }
+        }
+
+        private DbItemData CreateEnhancedItemData(GameInventoryItem originalItem, GamePlayer player, DbItemData itemDataToCopy)
+        {
+            // Determine if this is primary or secondary enhancement
+            bool isPrimarySkill = eSkill == eCraftingSkill.WeaponCrafting ||
+                                 eSkill == eCraftingSkill.ArmorCrafting ||
+                                 eSkill == eCraftingSkill.Fletching ||
+                                 eSkill == eCraftingSkill.Tailoring;
+                                 
+            bool isSecondarySkill = eSkill == eCraftingSkill.SpellCrafting ||
+                                   eSkill == eCraftingSkill.Alchemy;
+
+            DbItemData itemData = new DbItemData
+            {
+                Id_nb = originalItem.Id_nb,
+                QualityAssessmentXP = 0,
+                SecondaryQualityAssessmentXP = 0,
+                CraftedBy = itemDataToCopy?.CraftedBy ?? string.Empty,
+                CraftedInTown = itemDataToCopy?.CraftedInTown ?? string.Empty,
+                IsCrafted = itemDataToCopy?.IsCrafted ?? originalItem.IsCrafted,
+                BoughtInTown = itemDataToCopy?.BoughtInTown ?? string.Empty,
+                ItemLevelPreEnhancement = itemDataToCopy?.ItemLevelPreEnhancement ?? originalItem.Level
+            };
+
+            // Set enhancement fields based on type
+            if (isPrimarySkill)
+            {
+                itemData.EnhancedBy = player.Name;
+                itemData.EnhancementType = (int)eSkill;
+            }
+            else if (isSecondarySkill)
+            {
+                itemData.SecondaryEnhancedBy = player.Name;
+                itemData.SecondaryEnhancementType = (int)eSkill;
+                // Copy primary enhancement data from original item if it exists
+                if (itemDataToCopy != null)
+                {
+                    itemData.EnhancedBy = itemDataToCopy.EnhancedBy;
+                    itemData.EnhancementType = itemDataToCopy.EnhancementType;
+                    itemData.QualityAssessmentXP = itemDataToCopy.QualityAssessmentXP;
+                    itemData.QualityAssessmentCompleted = itemDataToCopy.QualityAssessmentCompleted;
+                }
+            }
+            else
+            {
+                // Fallback for other skills
+                itemData.EnhancedBy = player.Name;
+                itemData.EnhancementType = (int)eSkill;
+            }
+
+            return itemData;
+        }
+
         public virtual EnhancementResult EnhanceItem(GamePlayer player, EnhancementPreview preview, DbItemUnique unique, GameInventoryItem originalItem)
         {
             // NOTE: No immediate enhancement effects are applied here

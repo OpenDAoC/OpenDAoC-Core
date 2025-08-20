@@ -33,7 +33,7 @@ namespace Blackthorn.Tests
             {
                 return $"test1 - Something went wrong getting previews";
             } 
-            AlchemyEnhancementResult response = craftSkill.HandleEnhancement(player, weapon, EnhancementManager.GetSecondaries(player.CraftingPrimarySkill), "arcanite_metal_bars") as AlchemyEnhancementResult;
+            AlchemyEnhancementResult response = craftSkill.HandleEnhancement(player, weapon, EnhancementManager.GetSecondaries(player.CraftingPrimarySkill) ) as AlchemyEnhancementResult;
             if (response == null)
             {
                 return $"test1 - Something went wrong enhancing item";

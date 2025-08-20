@@ -52,7 +52,7 @@ namespace DOL.GS
             {
                 Name = player.Name,
                 Id = player.ObjectId,
-                Items = enhancerItems.Select(a => new EnhanceItem(a, player, craftSkill)).ToList()
+                Items = enhancerItems.Select(a => new EnhanceItem(a, player)).ToList()
             };
 
             List<GamePlayer> enhancePlayers = player.GetPlayersInRadius(500).ToList();
