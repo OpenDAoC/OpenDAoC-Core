@@ -12,7 +12,7 @@ use std::{
         Mutex,
     },
 };
-use tauri::{menu::Menu, window, AppHandle, Emitter, Manager, State, WebviewWindow, Wry};
+use tauri::{menu::Menu, webview, window, AppHandle, Emitter, Manager, State, WebviewWindow, Wry};
 
 //use zip_extensions::zip_extract;
 
@@ -83,6 +83,52 @@ pub fn set_token(val: &str, state: State<AppState>) {
 }
 
 #[tauri::command]
+pub fn open_bt_ui(app: AppHandle) {
+    // log::debug!("Opening ui windows");
+
+    // let craft = tauri::WebviewWindowBuilder::new(
+    //     &app,
+    //     CRAFTING_WINDOW_NAME,
+    //     tauri::WebviewUrl::App("/btui/craft".into()),
+    // )
+    // .build()
+    // .unwrap();
+    // log::debug!("Crafting ui opened");
+    // let map = tauri::WebviewWindowBuilder::new(
+    //     &app,
+    //     MAP_WINDOW_NAME,
+    //     tauri::WebviewUrl::App("/btui/map".into()),
+    // )
+    // .build()
+    // .unwrap();
+    // log::debug!("map ui opened");
+    // let journal = tauri::WebviewWindowBuilder::new(
+    //     &app,
+    //     JOURNAL_WINDOW_NAME,
+    //     tauri::WebviewUrl::App("/btui/journal".into()),
+    // )
+    // .build()
+    // .unwrap();
+    // log::debug!("journal ui opened");
+    // let market = tauri::WebviewWindowBuilder::new(
+    //     &app,
+    //     MARKET_WINDOW_NAME,
+    //     tauri::WebviewUrl::App("/btui/auctionhouse".into()),
+    // )
+    // .build()
+    // .unwrap();
+    // log::debug!("market ui opened");
+    // let bug = tauri::WebviewWindowBuilder::new(
+    //     &app,
+    //     BUG_WINDOW_NAME,
+    //     tauri::WebviewUrl::App("/btui/bugs".into()),
+    // )
+    // .build()
+    // .unwrap();
+    // log::debug!("bug ui opened");
+}
+
+#[tauri::command]
 pub fn set_btwindow_has_focus(val: bool, state: State<AppState>) {
     let mut window_has_focus = state.window_has_focus.lock().unwrap();
     *window_has_focus = val;
@@ -90,24 +136,53 @@ pub fn set_btwindow_has_focus(val: bool, state: State<AppState>) {
 }
 
 #[tauri::command]
-pub fn open_window(window: WebviewWindow, win_to_open: String) {
-    let app = window.app_handle();
-    let map_str = "Map".to_string();
-    let craft = "Craft".to_string();
-    match win_to_open {
-        map_str => {
+pub fn open_window(app: AppHandle, win_to_open: String) {
+    log::debug!("Attempting to show {}", win_to_open);
+    match win_to_open.as_str() {
+        "Map" => {
             log::debug!("Showing map window");
-            hide_show(MAP_WINDOW_NAME, app);
+            hide_show(MAP_WINDOW_NAME, &app);
         }
-        craft => {
+        "Craft" => {
             log::debug!("Showing crafting window");
-            hide_show(CRAFTING_WINDOW_NAME, app);
+            hide_show(CRAFTING_WINDOW_NAME, &app);
+        }
+        "MarketExplorer" => {
+            log::debug!("Showing crafting window");
+            hide_show(MARKET_WINDOW_NAME, &app);
+        }
+        "Journal" => {
+            log::debug!("Showing crafting window");
+            hide_show(JOURNAL_WINDOW_NAME, &app);
+        }
+        "Launcher" => {
+            log::debug!("Showing crafting window");
+            hide_show(LAUNCHER_WINDOW_NAME, &app);
+        }
+        "Bug" => {
+            log::debug!("Showing crafting window");
+            hide_show(BUG_WINDOW_NAME, &app);
         }
         _ => {
             log::debug!("Showing default window");
-            hide_show(MAP_WINDOW_NAME, app);
+            hide_show(LAUNCHER_WINDOW_NAME, &app);
         }
     }
+}
+
+#[tauri::command]
+pub fn reload_windows(app: AppHandle, win_to_open: String) {
+    let craft = app.get_webview_window(CRAFTING_WINDOW_NAME).unwrap();
+    let map = app.get_webview_window(MAP_WINDOW_NAME).unwrap();
+    let bug = app.get_webview_window(BUG_WINDOW_NAME).unwrap();
+    //let launcher = app.get_webview_window(LAUNCHER_WINDOW_NAME).unwrap();
+    let market = app.get_webview_window(MARKET_WINDOW_NAME).unwrap();
+    let journal = app.get_webview_window(JOURNAL_WINDOW_NAME).unwrap();
+    craft.reload();
+    map.reload();
+    bug.reload();
+    market.reload();
+    journal.reload();
 }
 
 #[tauri::command]

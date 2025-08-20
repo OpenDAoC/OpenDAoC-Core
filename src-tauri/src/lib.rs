@@ -157,6 +157,7 @@ pub fn run() {
                 .level_for("tokio", log::LevelFilter::Off)
                 .level_for("tokio_tungstenite", log::LevelFilter::Off)
                 .level_for("tungstenite", log::LevelFilter::Off)
+                .level_for("reqwest", log::LevelFilter::Off)
                 .target(tauri_plugin_log::Target::new(
                     tauri_plugin_log::TargetKind::LogDir {
                         file_name: Some("logs".to_string()),
@@ -220,20 +221,20 @@ pub fn run() {
                     return;
                 }
                 log::debug!("J Key Relased");
-                let _ = app_clone1.emit(
-                    "open-window",
-                    "{\"Type\":4,\"Data\":{\"WindowName\":\"Map\"}}",
-                );
+                // let _ = app_clone1.emit(
+                //     "open-window",
+                //     "{\"Type\":4,\"Data\":{\"WindowName\":\"Map\"}}",
+                // );
             });
             KeybdKey::CKey.bind(move || {
                 log::debug!("C Key pressed");
                 if KeybdKey::CKey.is_pressed() {
                     return;
                 }
-                let _ = app_clone2.emit(
-                    "open-window",
-                    "{\"Type\":4,\"Data\":{\"WindowName\":\"Craft\"}}",
-                );
+                // let _ = app_clone2.emit(
+                //     "open-window",
+                //     "{\"Type\":4,\"Data\":{\"WindowName\":\"Craft\"}}",
+                // );
             });
 
             // app.listen("keybind-pressed",move |event| {
@@ -256,7 +257,8 @@ pub fn run() {
             get_current_window_name,
             get_mouse_enabled,
             set_mouse_enabled,
-            open_window
+            open_window,
+            open_bt_ui
         ]);
     builder
         .build(tauri::generate_context!())

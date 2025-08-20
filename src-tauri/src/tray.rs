@@ -56,6 +56,7 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
             //     "open-window",
             //     "{\"Type\":4,\"Data\":{\"WindowName\":\"Craft\"}}",
             // );
+            //craft.reload();
             let already_open = craft.is_visible().unwrap();
             if already_open {
                 craft.set_focus().unwrap();
@@ -86,6 +87,7 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
             let market = app.get_webview_window(MARKET_WINDOW_NAME).unwrap();
             let journal = app.get_webview_window(JOURNAL_WINDOW_NAME).unwrap();
             let already_open = journal.is_visible().unwrap();
+            //journal.reload();
             if already_open {
                 journal.set_focus().unwrap();
                 return;
@@ -120,10 +122,12 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
             let market = app.get_webview_window(MARKET_WINDOW_NAME).unwrap();
             let journal = app.get_webview_window(JOURNAL_WINDOW_NAME).unwrap();
             let already_open = map.is_visible().unwrap();
+            //map.reload();
             if already_open {
                 map.set_focus().unwrap();
                 return;
             }
+
             map.show().unwrap();
             log::debug!("[Tray] Showing map");
             // let _ = app.emit(
@@ -154,6 +158,7 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
             let market = app.get_webview_window(MARKET_WINDOW_NAME).unwrap();
             let journal = app.get_webview_window(JOURNAL_WINDOW_NAME).unwrap();
             let already_open = bug.is_visible().unwrap();
+            //bug.reload();
             if already_open {
                 bug.set_focus().unwrap();
                 return;
@@ -188,6 +193,7 @@ pub fn hide_show(open_window: &str, app: &AppHandle) {
             let market = app.get_webview_window(MARKET_WINDOW_NAME).unwrap();
             let journal = app.get_webview_window(JOURNAL_WINDOW_NAME).unwrap();
             let already_open = market.is_visible().unwrap();
+            //market.reload();
             if already_open {
                 market.set_focus().unwrap();
                 return;
@@ -359,34 +365,32 @@ impl Tray {
                 window.eval("window.location.reload();").unwrap();
             }
             TRAY_OPEN_DEVTOOLS_LAUNCHER => {
-                let window = app.get_webview_window(TRAY_OPEN_DEVTOOLS_LAUNCHER).unwrap();
+                let window = app.get_webview_window(LAUNCHER_WINDOW_NAME).unwrap();
                 window.open_devtools();
                 window.show().unwrap();
             }
             TRAY_OPEN_DEVTOOLS_JOURNAL => {
-                let window = app.get_webview_window(TRAY_OPEN_DEVTOOLS_JOURNAL).unwrap();
+                let window = app.get_webview_window(JOURNAL_WINDOW_NAME).unwrap();
                 window.open_devtools();
                 window.show().unwrap();
             }
             TRAY_OPEN_DEVTOOLS_MAP => {
-                let window = app.get_webview_window(TRAY_OPEN_DEVTOOLS_MAP).unwrap();
+                let window = app.get_webview_window(MAP_WINDOW_NAME).unwrap();
                 window.open_devtools();
                 window.show().unwrap();
             }
             TRAY_OPEN_DEVTOOLS_CRAFTING => {
-                let window = app.get_webview_window(TRAY_OPEN_DEVTOOLS_CRAFTING).unwrap();
+                let window = app.get_webview_window(CRAFTING_WINDOW_NAME).unwrap();
                 window.open_devtools();
                 window.show().unwrap();
             }
             TRAY_OPEN_DEVTOOLS_MARKET => {
-                let window = app.get_webview_window(TRAY_OPEN_DEVTOOLS_MARKET).unwrap();
+                let window = app.get_webview_window(MARKET_WINDOW_NAME).unwrap();
                 window.open_devtools();
                 window.show().unwrap();
             }
             TRAY_OPEN_DEVTOOLS_BUG_REPORT => {
-                let window = app
-                    .get_webview_window(TRAY_OPEN_DEVTOOLS_BUG_REPORT)
-                    .unwrap();
+                let window = app.get_webview_window(BUG_WINDOW_NAME).unwrap();
                 window.open_devtools();
                 window.show().unwrap();
             }
