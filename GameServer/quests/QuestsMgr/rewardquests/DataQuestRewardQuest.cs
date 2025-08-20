@@ -639,6 +639,7 @@ namespace DOL.GS.Quests
                 goal.MapMarkers = new List<BTUIMapMarker>();
                 foreach (Trigger trigger in goal.Triggers)
                 {
+                    if (trigger == null) continue;
                     if (string.IsNullOrEmpty(trigger.DBTrigger?.Target)) continue; //A lot of triggers will probably have an empty trigger, this might cause no markers for some quests
                     if (trigger.DBTrigger.Type == EPlayerAction.KillMob.GetStringValue()
                         || trigger.DBTrigger.Type == EPlayerAction.LootItem.GetStringValue())
@@ -1854,6 +1855,7 @@ namespace DOL.GS.Quests
             {
                 foreach (var trigger in CurrentGoal.Triggers)
                 {
+                    if (trigger == null) continue;
                     if (trigger.TriggerResults != null && trigger.DBTrigger.Target == this.Name)
                     {
                         foreach (var triggerResult in trigger.TriggerResults)

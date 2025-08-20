@@ -336,6 +336,7 @@ namespace DOL.GS.Spells
 				if (necroOwner.effectListComponent.ContainsEffectForEffectType(eEffect.MasteryOfConcentration))
 					return false;
 			}
+			if (Caster is BTPlayer btp && btp.BTPlayerType == BTPlayerType.LoadTestWizard) return false;
 
 			if (Spell.Uninterruptible)
 				return false;
@@ -389,7 +390,7 @@ namespace DOL.GS.Spells
 				return false;
 			}
 
-			GamePlayer playerCaster = m_caster as GamePlayer;
+			BTPlayer playerCaster = m_caster as BTPlayer;
 
 			// Even with the spell queue disabled, spells are allowed to be queued silently to help counteract the client's anti spam feature.
 			// But this means we should use the most up-to-date target, as no actual queuing behavior is expected.
@@ -568,7 +569,7 @@ namespace DOL.GS.Spells
 					if (playerCaster != null)
 					{
 						if (!IsQuickCasting &&
-							!m_caster.effectListComponent.ContainsEffectForEffectType(eEffect.MasteryOfConcentration))
+							!m_caster.effectListComponent.ContainsEffectForEffectType(eEffect.MasteryOfConcentration) && playerCaster.BTPlayerType != BTPlayerType.LoadTestWizard)
 						{
 							if (!quiet)
 								MessageToCaster($"You must wait {interruptRemainingDuration} seconds to cast a spell!", eChatType.CT_SpellResisted);

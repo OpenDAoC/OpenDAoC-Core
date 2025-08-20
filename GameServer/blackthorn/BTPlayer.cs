@@ -1,4 +1,5 @@
 using Blackthorn.GS;
+using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
 using DOL.GS.API;
@@ -122,7 +123,8 @@ namespace DOL.GS
     public enum BTPlayerType : int
     {
         Normal = 0,
-        CreatingCharacter = 1
+        CreatingCharacter = 1,
+        LoadTestWizard = 2
     }
     public class BTPlayer : GamePlayer
     {
@@ -163,6 +165,44 @@ namespace DOL.GS
             WebSocket = new PlayerWebSocket(this);
             ThidParticipant = new ThidParticipant(this); 
             FrontierParticipant = new FrontierParticipant(this);
+        }
+
+        public override bool CastSpell(Spell spell, SpellLine line, ISpellCastingAbilityHandler spellCastingAbilityHandler = null)
+        {
+            if (BTPlayerType == BTPlayerType.LoadTestWizard)
+            {
+                var nearbyKillableMonsters = this.GetNPCsInRadius(5000).Where(a => GameServer.ServerRules.IsAllowedToAttack(this, a, true) && a.Level < 65 && a is not GameTrainingDummy).ToList();
+                if (nearbyKillableMonsters.Count == 0)
+                {
+                    var npcsToPortTo = WorldMgr.GetNPCsFromRegion(this.CurrentRegionID).Where(a => GameServer.ServerRules.IsAllowedToAttack(this, a, true) && a.Level >= this.Level - 5 && a.Level < 65 && a is not GameTrainingDummy).ToList();
+                    npcsToPortTo.Shuffle();
+
+                    GameNPC npcToPortTo = npcsToPortTo.FirstOrDefault();
+                    if (npcToPortTo != null)
+                    {
+                        this.MoveTo(npcToPortTo.CurrentRegionID, npcToPortTo.X, npcToPortTo.Y, npcToPortTo.Z, 1);
+                        this.Out.SendPlayerPositionAndObjectID();
+                    }
+                }
+                else
+                {
+                    //Mobs nearby? make them run to the wiz, we want carnage
+                    foreach (GameNPC npc in nearbyKillableMonsters)
+                    {
+                        StandardMobBrain brain = npc.Brain as StandardMobBrain;
+                        if (brain == null) continue;
+
+                        if (npc.Brain is StandardMobBrain b && b.HasAggro) continue;
+                        brain.AddToAggroList(this, 1000);
+                    }
+                }
+            }
+            return base.CastSpell(spell, line, spellCastingAbilityHandler);
+        }
+        public override bool CastSpell(ISpellCastingAbilityHandler ab)
+        {
+           
+            return base.CastSpell(ab);
         }
 
         public override bool DelveItem<T>(T item, List<string> delveInfo)
@@ -497,6 +537,12 @@ namespace DOL.GS
                 return true;
             }
             return false;
+        }
+        public override void TakeDamage(GameObject source, eDamageType damageType, int damageAmount, int criticalAmount)
+        {
+            if (BTPlayerType == BTPlayerType.LoadTestWizard) return;
+
+            base.TakeDamage(source, damageType, damageAmount, criticalAmount);
         }
 
         // this is for the BT Launcher Map, this is updated every 2-3s by the launcher, then we check below if it has been updated in the last 5s, if so we send the players position to the launcher!
@@ -1015,7 +1061,7 @@ namespace DOL.GS
         { 
             get
             {
-                if (IsSimulatedPlayer)
+                if (IsSimulatedPlayer || BTPlayerType == BTPlayerType.LoadTestWizard)
                 {
                     return 1000000;
                 }
@@ -1291,6 +1337,10 @@ namespace DOL.GS
         {
             if (base.AddToWorld())
             {
+                if (this.Name.Contains("FooWi"))
+                {
+                    this.BTPlayerType = BTPlayerType.LoadTestWizard;
+                }
                 var doneOrInProgressDbQuestIds = this.GetFinishedQuests().Where(a => a is DQRewardQ).Select(a => a as DQRewardQ).Select(a => a.DBDataQuest.ID).ToList();
                 foreach (var quest in this.QuestList.Keys)
                 {

@@ -68,7 +68,8 @@ namespace DOL.GS
                 List<object> itemSlots = new List<object>();
                 if (slots != null)
                 {
-                    foreach (eInventorySlot slot in slots.ToList())
+                    var slotts = slots.ToList();
+                    foreach (eInventorySlot slot in slotts) 
                     {
                         var item = player.Inventory.GetItem(slot);
                         AppInventoryItem appItem = null;
