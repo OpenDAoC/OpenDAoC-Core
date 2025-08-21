@@ -197,7 +197,9 @@ namespace DOL.GS.Styles
                 // Goal: They didn't have enough endurance, but if they have enough for their automatic backup style, use that.
                 bool keyFound = player.styleComponent.GetAutomaticBackupKey(out var styleKey, out var unused);
                 Style autoBackupStyle = keyFound ? player.styleComponent.GetAutomaticBackupStyle(styleKey) : null;
-                autoBackupStyle = FindNextValidStyleInChain(autoBackupStyle, player.attackComponent.attackAction.LastAttackData, weapon, player, out automaticStyleUsed);
+                if (autoBackupStyle != null)
+                    autoBackupStyle = FindNextValidStyleInChain(autoBackupStyle, player.attackComponent.attackAction.LastAttackData, weapon, player, out automaticStyleUsed);
+
                 if (autoBackupStyle != null && CanUseStyle(player.attackComponent.attackAction.LastAttackData, player, autoBackupStyle, weapon) && player.Endurance >= CalculateEnduranceCost(player, autoBackupStyle, weapon.SPD_ABS))
                 {
                     automaticStyleUsed = true;
