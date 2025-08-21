@@ -146,8 +146,8 @@ namespace DOL.GS
             if (!string.IsNullOrEmpty(response.Error)) return response;
             if (response.Preview != null)
             {
-                int qualLevelBuff = (5 - response.Preview.EffectiveTierDifference);
-                if (qualLevelBuff > 5) qualLevelBuff = 5;
+                int qualLevelBuff = QualityAssessmentService.GetItemThresholds(weapon.Level).levelAndQuality;
+
                 response.Preview.QualityIncrease = qualLevelBuff;
                 response.Preview.LevelIncrease = qualLevelBuff;
             }

@@ -1032,24 +1032,6 @@ namespace DOL.GS
 
                 int effectiveTierDifference = itemTier - combinedTier;
 
-                int points = (10 - effectiveTierDifference);
-                if (itemTier < playerCraftSkillTier - 1)
-                {
-                    points = 0;
-                }
-                if (points > 10)
-                {
-					if (!silent)
-					{
-						player.Out.SendMessage($"[Tip] You can use lower value materials in order to gain the same amount of craft skill points!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-					}
-                    points = 10;
-                }
-                if (boughtOrCrafted)
-                {
-                    points = points / 5;
-                }
-
 				/*
                 long xp = CraftingMgr.GetXPGainForRecipe(weapon.Level * 20, player.Level) * 5;
 				if (boughtOrCrafted)
@@ -1094,7 +1076,7 @@ namespace DOL.GS
                     CombinedTier = combinedTier,
                     ItemTier = itemTier,
                     EffectiveTierDifference = effectiveTierDifference,
-                    Points = points,
+                    Points = QualityAssessmentService.GetItemThresholds(weapon.Level).levelAndQuality,
                     ExpReward = xp,
                     BarsCount = totalMaterials,
                     BarsNeeded = materialsNeeded,
@@ -1394,7 +1376,7 @@ namespace DOL.GS
                 GameInventoryItem newItem = GameInventoryItem.Create(unique);
                 
                 // Set up item data for the enhanced item
-                DbItemData newItemData = CreateEnhancedItemData(weapon, player, itemData);
+                DbItemData newItemData = CreateEnhancedItemData(unique, player, itemData);
                 GameServer.Database.AddObject(newItemData);
 
                 // Add to player's inventory
@@ -1415,7 +1397,7 @@ namespace DOL.GS
             }
         }
 
-        private DbItemData CreateEnhancedItemData(GameInventoryItem originalItem, GamePlayer player, DbItemData itemDataToCopy)
+        private DbItemData CreateEnhancedItemData(DbItemUnique originalItem, GamePlayer player, DbItemData itemDataToCopy)
         {
             // Determine if this is primary or secondary enhancement
             bool isPrimarySkill = eSkill == eCraftingSkill.WeaponCrafting ||
@@ -1433,7 +1415,7 @@ namespace DOL.GS
                 SecondaryQualityAssessmentXP = 0,
                 CraftedBy = itemDataToCopy?.CraftedBy ?? string.Empty,
                 CraftedInTown = itemDataToCopy?.CraftedInTown ?? string.Empty,
-                IsCrafted = itemDataToCopy?.IsCrafted ?? originalItem.IsCrafted,
+                IsCrafted = itemDataToCopy?.IsCrafted ?? itemDataToCopy.IsCrafted,
                 BoughtInTown = itemDataToCopy?.BoughtInTown ?? string.Empty,
                 ItemLevelPreEnhancement = itemDataToCopy?.ItemLevelPreEnhancement ?? originalItem.Level
             };
@@ -1463,16 +1445,15 @@ namespace DOL.GS
                 itemData.EnhancedBy = player.Name;
                 itemData.EnhancementType = (int)eSkill;
             }
+			itemData.AllowAdd = true;
 
             return itemData;
         }
 
         public virtual EnhancementResult EnhanceItem(GamePlayer player, EnhancementPreview preview, DbItemUnique unique, GameInventoryItem originalItem)
         {
-            // NOTE: No immediate enhancement effects are applied here
-            // Enhancement effects are applied later during Quality Assessment completion
-            // This method now only marks the item as enhanced
             
+
             return new EnhancementResult()
             {
                 // Enhancement marked for later application

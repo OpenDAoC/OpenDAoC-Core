@@ -46,17 +46,7 @@ namespace DOL.GS
             }
         }
         public override EnhancementResult EnhanceItem(GamePlayer player, EnhancementPreview preview, DbItemUnique unique, GameInventoryItem originalItem)
-        {
-            if (preview.QualityIncrease > 0)
-            {
-                unique.Quality += preview.QualityIncrease;
-                if (unique.Quality > 100) unique.Quality = 100;
-            }
-            if (preview.LevelIncrease > 0)
-            {
-                unique.Level += preview.LevelIncrease;
-                if (unique.Level > 50) unique.Level = 50;
-            }
+        { 
             return new EnhancementResult();
         }
         protected override bool CheckForTools(GamePlayer player, Recipe recipe)
@@ -147,8 +137,8 @@ namespace DOL.GS
             if (!string.IsNullOrEmpty(response.Error)) return response;
             if (response.Preview != null)
             {
-                int qualLevelBuff = (5 - response.Preview.EffectiveTierDifference);
-                if (qualLevelBuff > 5) qualLevelBuff = 5;
+                int qualLevelBuff = QualityAssessmentService.GetItemThresholds(weapon.Level).levelAndQuality;
+
                 response.Preview.QualityIncrease = qualLevelBuff;
                 response.Preview.LevelIncrease = qualLevelBuff;
             }
