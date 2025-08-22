@@ -2087,8 +2087,7 @@ namespace DOL.GS.Spells
 
 			foreach (GameLiving targetInList in targets)
 			{
-				// [BT] Quickcasted spells can not be resisted.
-				if (!IsQuickCasting && CheckSpellResist(targetInList))
+				if (CheckSpellResist(targetInList))
 					continue;
 
 				if (Spell.Radius == 0 || HasPositiveEffect)

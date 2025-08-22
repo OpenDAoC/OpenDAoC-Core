@@ -74,9 +74,10 @@ namespace DOL.GS
 
             bool isDualWieldStyle = styleWeaponReq == 1000; // 1000 is the dual-wield weapon type requirement in the DB.
             bool isCriticalStrikeStyle = styleWeaponReq == 1001; // 1001 is the critical strike weapon type requirement in the DB.
+            bool leftAxeForAxes = (eObjectType)Owner.ActiveWeapon.Object_Type == eObjectType.LeftAxe && styleWeaponReq == (int)eObjectType.Axe;
 
             // If it's a regular style whose requirement will actually match an ObjectType, we need to check the main weapon.
-            if (!isDualWieldStyle && !isCriticalStrikeStyle && !isShieldStyle && styleWeaponReq != Owner.ActiveWeapon.Object_Type)
+            if (!isDualWieldStyle && !isCriticalStrikeStyle && !isShieldStyle && !leftAxeForAxes && styleWeaponReq != Owner.ActiveWeapon.Object_Type)
             {
                 outputReason = $"The style {style.Name} requires a weapon of type {(eObjectType)styleWeaponReq}, but your main weapon is type {(eObjectType)Owner.ActiveWeapon.Object_Type}.";
                 return false;
@@ -116,7 +117,7 @@ namespace DOL.GS
             }
 
             bool isDualWielding = WeaponAction.IsDualWieldAttack(Owner.ActiveWeapon, Owner.ActiveLeftWeapon, Owner);
-            eActiveWeaponSlot weaponSlot = isDualWielding ? eActiveWeaponSlot.Standard : Owner.ActiveWeaponSlot;
+            eActiveWeaponSlot weaponSlot = isDualWielding || Owner.ActiveLeftWeapon != null ? eActiveWeaponSlot.Standard : Owner.ActiveWeaponSlot;
             styleKey = ((eObjectType)Owner.ActiveWeapon.Object_Type, weaponSlot, isDualWielding);
             return true;
         }
