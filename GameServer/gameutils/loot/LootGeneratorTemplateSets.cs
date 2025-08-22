@@ -579,7 +579,6 @@ namespace DOL.GS
                         int chance = GetItemDropChance(null, mob, killer);
                         if (!Util.Chance(chance))
                         {
-                            Console.WriteLine($"No loot! chance was {chance}");
                             return loot;
                         }
                         foreach (var item in set.Items)

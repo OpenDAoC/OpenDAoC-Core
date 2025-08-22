@@ -169,12 +169,28 @@ namespace DOL.GS
 
         public override bool CastSpell(Spell spell, SpellLine line, ISpellCastingAbilityHandler spellCastingAbilityHandler = null)
         {
-            if (BTPlayerType == BTPlayerType.LoadTestWizard)
+            if (BTPlayerType == BTPlayerType.LoadTestWizard && true)
             {
-                var nearbyKillableMonsters = this.GetNPCsInRadius(5000).Where(a => GameServer.ServerRules.IsAllowedToAttack(this, a, true) && a.Level < 65 && a is not GameTrainingDummy).ToList();
+                var nearbyKillableMonsters = this.GetNPCsInRadius(5000).Where(a => GameServer.ServerRules.IsAllowedToAttack(this, a, true) && a.Level < 65 && a is not GameTrainingDummy && a is not GameGuard && a is not GameKeepGuard).ToList();
                 if (nearbyKillableMonsters.Count == 0)
                 {
-                    var npcsToPortTo = WorldMgr.GetNPCsFromRegion(this.CurrentRegionID).Where(a => GameServer.ServerRules.IsAllowedToAttack(this, a, true) && a.Level >= this.Level - 5 && a.Level < 65 && a is not GameTrainingDummy).ToList();
+                    foreach (var npc in WorldMgr.GetNPCsFromRegion(this.CurrentRegionID))
+                    {
+                        if (!GameServer.ServerRules.IsAllowedToAttack(this, npc, true)) continue;
+                        if (npc.Level < this.Level - 5) continue;
+                        if (npc.Level >= 65) continue;
+                        if (npc is GameGuard || npc is GameKeepGuard || npc is GameTrainingDummy) continue;
+                        if (Util.Chance(99)) continue;
+                        var playersNear = npc.GetPlayersInRadius(10000).ToList().Count;
+                        if (playersNear > 2) continue;
+
+                        this.MoveTo(npc.CurrentRegionID, npc.X, npc.Y, npc.Z, 1);
+                        this.Out.SendPlayerPositionAndObjectID();
+
+                        break;
+                    }
+                    /*
+                    var npcsToPortTo = WorldMgr.GetNPCsFromRegion(this.CurrentRegionID).Where(a => GameServer.ServerRules.IsAllowedToAttack(this, a, true) && a.Level >= this.Level - 5 && a.Level < 65 && a is not GameTrainingDummy && a is not GameGuard && a is not GameKeepGuard).ToList();
                     npcsToPortTo.Shuffle();
 
                     GameNPC npcToPortTo = npcsToPortTo.FirstOrDefault();
@@ -182,7 +198,7 @@ namespace DOL.GS
                     {
                         this.MoveTo(npcToPortTo.CurrentRegionID, npcToPortTo.X, npcToPortTo.Y, npcToPortTo.Z, 1);
                         this.Out.SendPlayerPositionAndObjectID();
-                    }
+                    }*/
                 }
                 else
                 {

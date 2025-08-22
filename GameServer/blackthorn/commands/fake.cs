@@ -83,7 +83,7 @@ namespace DOL.GS.Commands
                 return GameLoop.GameLoopTime;
             }
         }
-
+         
     }
 
     public class FakePlayer : BTPlayer

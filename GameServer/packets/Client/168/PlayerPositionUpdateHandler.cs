@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using System.Text;
 using DOL.Database;
+using DOL.GS.Commands;
 using DOL.GS.Utils;
 using DOL.Language;
 
@@ -549,6 +550,8 @@ namespace DOL.GS.PacketHandler.Client.v168
 
                     if ((player.InHouse || otherPlayer.InHouse) && otherPlayer.CurrentHouse != player.CurrentHouse)
                         continue;
+
+                    if (otherPlayer is FakePlayer) continue;
 
                     if (otherPlayer.CanDetect(player))
                     {

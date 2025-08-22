@@ -35,12 +35,15 @@ namespace Blackthorn.GS
             get;
             set;
         } = new HashSet<Trigger>();
-         
+
         public static Dictionary<ETriggerOwnerType, Dictionary<EPlayerAction, List<Trigger>>> Triggers
         {
             get;
             set;
-        } = new Dictionary<ETriggerOwnerType, Dictionary<EPlayerAction, List<Trigger>>>();
+        } = new Dictionary<ETriggerOwnerType, Dictionary<EPlayerAction, List<Trigger>>>()
+        {
+            { ETriggerOwnerType.QuestStep, new Dictionary<EPlayerAction, List<Trigger>>() }
+        };
 
         public static Dictionary<EPlayerAction, Type> ACTIONxTYPE = new Dictionary<EPlayerAction, Type>
         {
@@ -137,7 +140,10 @@ namespace Blackthorn.GS
             }
 
 
-            Triggers = new Dictionary<ETriggerOwnerType, Dictionary<EPlayerAction, List<Trigger>>>();
+            Triggers = new Dictionary<ETriggerOwnerType, Dictionary<EPlayerAction, List<Trigger>>>()
+            {
+                {  ETriggerOwnerType.QuestStep, new Dictionary<EPlayerAction, List<Trigger>>() }
+            };
             var dbTriggers = GameServer.Database.SelectAllObjects<DBTrigger>();
             var dbTriggerResults = GameServer.Database.SelectAllObjects<DBTriggerResult>();
             foreach (DBTrigger dbTrigger in dbTriggers)

@@ -46,10 +46,15 @@ namespace DOL.GS
         public void SendTCP(GSTCPPacketOut packet) { }
         public void SendWarlockChamberEffect(GamePlayer player) { }
         public void SendTCP(byte[] buf) { }
-        public void SendTCPRaw(GSTCPPacketOut packet) { }
+        public void SendTCPRaw(GSTCPPacketOut packet) { 
+            GSTCPPacketOut.Release(packet);
+        }
         public void SendUDP(GSUDPPacketOut packet) { }
         public void SendUDP(byte[] buf) { }
-        public void SendUDPRaw(GSUDPPacketOut packet) { }
+        public void SendUDPRaw(GSUDPPacketOut packet)
+        {
+            GSUDPPacketOut.Release(packet);
+        }
         public void SendVersionAndCryptKey() { }
         public void SendLoginDenied(eLoginError et) { }
         public void SendLoginGranted() { }

@@ -1415,7 +1415,7 @@ namespace DOL.GS
                 SecondaryQualityAssessmentXP = 0,
                 CraftedBy = itemDataToCopy?.CraftedBy ?? string.Empty,
                 CraftedInTown = itemDataToCopy?.CraftedInTown ?? string.Empty,
-                IsCrafted = itemDataToCopy?.IsCrafted ?? itemDataToCopy.IsCrafted,
+                IsCrafted = itemDataToCopy?.IsCrafted ?? false,
                 BoughtInTown = itemDataToCopy?.BoughtInTown ?? string.Empty,
                 ItemLevelPreEnhancement = itemDataToCopy?.ItemLevelPreEnhancement ?? originalItem.Level
             };
