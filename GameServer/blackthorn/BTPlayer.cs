@@ -172,22 +172,52 @@ namespace DOL.GS
             if (BTPlayerType == BTPlayerType.LoadTestWizard && true)
             {
                 var nearbyKillableMonsters = this.GetNPCsInRadius(5000).Where(a => GameServer.ServerRules.IsAllowedToAttack(this, a, true) && a.Level < 65 && a is not GameTrainingDummy && a is not GameGuard && a is not GameKeepGuard).ToList();
-                if (nearbyKillableMonsters.Count == 0)
+                if (nearbyKillableMonsters.Count <= 1)
                 {
-                    foreach (var npc in WorldMgr.GetNPCsFromRegion(this.CurrentRegionID))
+
+                    using (var measure = BTUtils.MeasurePerformance("joshHuh", 50))
                     {
-                        if (!GameServer.ServerRules.IsAllowedToAttack(this, npc, true)) continue;
-                        if (npc.Level < this.Level - 5) continue;
-                        if (npc.Level >= 65) continue;
-                        if (npc is GameGuard || npc is GameKeepGuard || npc is GameTrainingDummy) continue;
-                        if (Util.Chance(99)) continue;
-                        var playersNear = npc.GetPlayersInRadius(10000).ToList().Count;
-                        if (playersNear > 2) continue;
+                        measure.Start("One");
+                        foreach (BTPlayer pl in this.GetPlayersInRadius(500))
+                        {
+                            if (pl.Client.Account.Name == "gesh")
+                            {
+                                pl.Out.SendMessage($"{this.Name} trying to port", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                            }
+                        }
+                        measure.End("One");
+                        measure.Start("Two");
+                        //foreach (var npc in WorldMgr.GetNPCsFromRegion(this.CurrentRegionID))
 
-                        this.MoveTo(npc.CurrentRegionID, npc.X, npc.Y, npc.Z, 1);
-                        this.Out.SendPlayerPositionAndObjectID();
+                        bool found = false;
+                        for (int radiusI = 1; radiusI <= 10; radiusI++)
+                        {
+                            foreach (var npc in this.GetNPCsInRadius((ushort)(50000 + (radiusI * 30000))))  
+                            {
+                                if (found) break;
+                                if (!GameServer.ServerRules.IsAllowedToAttack(this, npc, true)) continue;
+                               // if (npc.Level < this.Level - 5) continue;
+                                if (npc.Level >= 65) continue;
+                                if (npc is GameGuard || npc is GameKeepGuard || npc is GameTrainingDummy) continue;
+                             //   if (Util.Chance(99)) continue;
+                                var playersNear = npc.GetPlayersInRadius(10000).ToList().Count;
+                                if (playersNear > 2) continue;
 
-                        break;
+                                this.MoveTo(npc.CurrentRegionID, npc.X, npc.Y, npc.Z, 1);
+                                this.Out.SendPlayerPositionAndObjectID();
+                                found = true;
+                                break;
+                            }
+                            if (found) break;
+                        }
+                        foreach (BTPlayer pl in this.GetPlayersInRadius(500))
+                        {
+                            if (pl.Client.Account.Name == "gesh")
+                            {
+                                pl.Out.SendMessage($"{this.Name} ported? {found}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                            }
+                        }
+                        measure.End("Two");
                     }
                     /*
                     var npcsToPortTo = WorldMgr.GetNPCsFromRegion(this.CurrentRegionID).Where(a => GameServer.ServerRules.IsAllowedToAttack(this, a, true) && a.Level >= this.Level - 5 && a.Level < 65 && a is not GameTrainingDummy && a is not GameGuard && a is not GameKeepGuard).ToList();
@@ -202,6 +232,13 @@ namespace DOL.GS
                 }
                 else
                 {
+                    foreach (BTPlayer pl in this.GetPlayersInRadius(500))
+                    {
+                        if (pl.Client.Account.Name == "gesh")
+                        {
+                            pl.Out.SendMessage($"{this.Name} has {nearbyKillableMonsters.Count} nearby", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                        }
+                    }
                     //Mobs nearby? make them run to the wiz, we want carnage
                     foreach (GameNPC npc in nearbyKillableMonsters)
                     {

@@ -98,7 +98,6 @@ namespace Blackthorn.GS
                     log.Error($"TryStaticFunctions invoke failed - {ex.Message}");
                 }
                 watch.Stop();
-                Console.WriteLine($"TryStaticFunctions Invoke took {watch.ElapsedMilliseconds}ms");
             }
             return true;
         }

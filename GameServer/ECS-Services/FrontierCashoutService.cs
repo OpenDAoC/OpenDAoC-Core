@@ -67,7 +67,7 @@ namespace DOL.GS
 
         public static void CleanupExpiredParticipants()
         {
-            var expiredKeys = _participants.Where(p => p.Value.IsExpired()).Select(p => p.Key).ToList();
+            var expiredKeys = _participants.Where(p => p.Value != null && p.Value.IsExpired()).Select(p => p.Key).ToList();
             foreach (var key in expiredKeys)
             {
                 _participants.Remove(key);
