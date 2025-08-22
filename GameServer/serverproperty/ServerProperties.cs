@@ -533,10 +533,16 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("server", "group_max_member", "Max number of members allowed in a group.", 8)]
 		public static int GROUP_MAX_MEMBER;
 
-		/// <summary>
-		/// Sets the disabled commands for the server split by ;
-		/// </summary>
-		[ServerProperty("server", "disabled_commands", "Serialized list of disabled commands separated by semi-colon, example /realm;/toon;/quit", "")]
+        /// <summary>
+        ///  This specifies the max amount of people in one group in Thidranki.
+        /// </summary>
+        [ServerProperty("server", "group_max_member_thidranki", "Max number of members allowed in a group in Thidranki.", 8)]
+        public static int GROUP_MAX_MEMBER_THIDRANKI;
+
+        /// <summary>
+        /// Sets the disabled commands for the server split by ;
+        /// </summary>
+        [ServerProperty("server", "disabled_commands", "Serialized list of disabled commands separated by semi-colon, example /realm;/toon;/quit", "")]
 		public static string DISABLED_COMMANDS;
 
 		/// <summary>

@@ -47,10 +47,12 @@ namespace DOL.GS.ServerRules
 
         public virtual int GetGroupCap(GameLiving leader, GameLiving playerToInvite)
         {
-            if (leader != null && leader.CurrentRegionID == 238) return 5;
-            if (playerToInvite != null && playerToInvite.CurrentRegionID == 238) return 5;
+            if (leader != null && leader.CurrentRegionID == 238)
+                return Properties.GROUP_MAX_MEMBER_THIDRANKI;
+            if (playerToInvite != null && playerToInvite.CurrentRegionID == 238)
+                return Properties.GROUP_MAX_MEMBER_THIDRANKI;
 
-            return ServerProperties.Properties.GROUP_MAX_MEMBER;
+            return Properties.GROUP_MAX_MEMBER;
         }
 
         /// <summary>
