@@ -20,6 +20,9 @@ use tray::Tray;
 use error_chain::error_chain;
 use tokio_tungstenite::{connect_async, tungstenite::protocol::Message};
 use url::Url;
+
+use active_win_pos_rs::get_active_window;
+
 //use pathdiff::diff_paths;
 //use raw_window_handle::{HasRawWindowHandle, RawWindowHandle};
 //use serde_json::json;
@@ -221,10 +224,19 @@ pub fn run() {
                     return;
                 }
                 log::debug!("J Key Relased");
-                let _ = app_clone1.emit(
-                    "open-window",
-                    "{\"Type\":4,\"Data\":{\"WindowName\":\"Map\"}}",
-                );
+                // let _ = app_clone1.emit(
+                //     "open-window",
+                //     "{\"Type\":4,\"Data\":{\"WindowName\":\"Map\"}}",
+                // );
+
+                match get_active_window() {
+                    Ok(active_window) => {
+                        println!("active window: {:#?}", active_window);
+                    }
+                    Err(()) => {
+                        println!("error occurred while getting the active window");
+                    }
+                }
             });
             KeybdKey::CKey.bind(move || {
                 log::debug!("C Key pressed");
