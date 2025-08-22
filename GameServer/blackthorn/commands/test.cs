@@ -56,7 +56,7 @@ namespace DOL.GS.Commands
                     {
                         int z = player.Z - (i * 20);
 
-                        var point = PathingMgr.Instance.GetClosestPointAsync(player.CurrentZone, new(player.X, player.Y, z));
+                        var point = PathingMgr.Instance.GetClosestPoint(player.CurrentZone, new(player.X, player.Y, z));
                         if (point == null)
                         {
                             player.Out.SendMessage($"null at {z}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
