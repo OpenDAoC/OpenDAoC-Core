@@ -223,18 +223,19 @@ pub fn run() {
                 if KeybdKey::JKey.is_pressed() {
                     return;
                 }
-                log::debug!("J Key Relased");
-                // let _ = app_clone1.emit(
-                //     "open-window",
-                //     "{\"Type\":4,\"Data\":{\"WindowName\":\"Map\"}}",
-                // );
 
                 match get_active_window() {
                     Ok(active_window) => {
-                        println!("active window: {:#?}", active_window);
+                        if active_window.title.as_str().contains("Dark Age of Camelot") {
+                            log::debug!("J Key Relased while in DAOC game");
+                            let _ = app_clone1.emit(
+                                "open-window",
+                                "{\"Type\":4,\"Data\":{\"WindowName\":\"Map\"}}",
+                            );
+                        }
                     }
                     Err(()) => {
-                        println!("error occurred while getting the active window");
+                        log::error!("error occurred while getting the active window");
                     }
                 }
             });
@@ -243,10 +244,20 @@ pub fn run() {
                 if KeybdKey::CKey.is_pressed() {
                     return;
                 }
-                let _ = app_clone2.emit(
-                    "open-window",
-                    "{\"Type\":4,\"Data\":{\"WindowName\":\"Craft\"}}",
-                );
+                match get_active_window() {
+                    Ok(active_window) => {
+                        if active_window.title.as_str().contains("Dark Age of Camelot") {
+                            log::debug!("C Key Relased while in DAOC game");
+                            let _ = app_clone2.emit(
+                                "open-window",
+                                "{\"Type\":4,\"Data\":{\"WindowName\":\"Craft\"}}",
+                            );
+                        }
+                    }
+                    Err(()) => {
+                        log::error!("error occurred while getting the active window");
+                    }
+                }
             });
 
             KeybdKey::LAltKey.bind(move || {
