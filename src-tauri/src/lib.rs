@@ -198,11 +198,11 @@ pub fn run() {
             let launcher = app.get_webview_window(LAUNCHER_WINDOW_NAME).unwrap();
             let market = app.get_webview_window(MARKET_WINDOW_NAME).unwrap();
 
-            _ = craft.hide();
-            _ = map.hide();
-            _ = journal.hide();
-            _ = market.hide();
-            _ = bug.hide();
+            _ = craft.destroy();
+            _ = map.destroy();
+            _ = journal.destroy();
+            _ = market.destroy();
+            _ = bug.destroy();
             // setting this seems to fix windows somehow
             // NOTE: this might be a bug?
             //_ = launcher.set_decorations(false);
@@ -221,20 +221,30 @@ pub fn run() {
                     return;
                 }
                 log::debug!("J Key Relased");
-                // let _ = app_clone1.emit(
-                //     "open-window",
-                //     "{\"Type\":4,\"Data\":{\"WindowName\":\"Map\"}}",
-                // );
+                let _ = app_clone1.emit(
+                    "open-window",
+                    "{\"Type\":4,\"Data\":{\"WindowName\":\"Map\"}}",
+                );
             });
             KeybdKey::CKey.bind(move || {
                 log::debug!("C Key pressed");
                 if KeybdKey::CKey.is_pressed() {
                     return;
                 }
-                // let _ = app_clone2.emit(
-                //     "open-window",
-                //     "{\"Type\":4,\"Data\":{\"WindowName\":\"Craft\"}}",
-                // );
+                let _ = app_clone2.emit(
+                    "open-window",
+                    "{\"Type\":4,\"Data\":{\"WindowName\":\"Craft\"}}",
+                );
+            });
+
+            KeybdKey::LAltKey.bind(move || {
+                if KeybdKey::TabKey.is_pressed() {
+                    let _ = app_clone3.emit(
+                        "open-window",
+                        "{\"Type\":4,\"Data\":{\"WindowName\":\"None\"}}",
+                    );
+                    return;
+                }
             });
 
             // app.listen("keybind-pressed",move |event| {
@@ -258,7 +268,8 @@ pub fn run() {
             get_mouse_enabled,
             set_mouse_enabled,
             open_window,
-            open_bt_ui
+            open_bt_ui,
+            reload_windows
         ]);
     builder
         .build(tauri::generate_context!())
@@ -270,6 +281,7 @@ pub fn run() {
                 ..
             } = event
             {
+                log::debug!("Got close of {}", label);
                 if label == JOURNAL_WINDOW_NAME {
                     let win = app.get_webview_window(label.as_str()).unwrap();
                     let _ = app.save_window_state(StateFlags::POSITION | StateFlags::SIZE);

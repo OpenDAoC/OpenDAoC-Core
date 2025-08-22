@@ -84,48 +84,40 @@ pub fn set_token(val: &str, state: State<AppState>) {
 
 #[tauri::command]
 pub fn open_bt_ui(app: AppHandle) {
-    // log::debug!("Opening ui windows");
+    log::debug!("Opening ui windows");
 
-    // let craft = tauri::WebviewWindowBuilder::new(
-    //     &app,
-    //     CRAFTING_WINDOW_NAME,
-    //     tauri::WebviewUrl::App("/btui/craft".into()),
-    // )
-    // .build()
-    // .unwrap();
-    // log::debug!("Crafting ui opened");
-    // let map = tauri::WebviewWindowBuilder::new(
-    //     &app,
-    //     MAP_WINDOW_NAME,
-    //     tauri::WebviewUrl::App("/btui/map".into()),
-    // )
-    // .build()
-    // .unwrap();
-    // log::debug!("map ui opened");
-    // let journal = tauri::WebviewWindowBuilder::new(
-    //     &app,
-    //     JOURNAL_WINDOW_NAME,
-    //     tauri::WebviewUrl::App("/btui/journal".into()),
-    // )
-    // .build()
-    // .unwrap();
-    // log::debug!("journal ui opened");
-    // let market = tauri::WebviewWindowBuilder::new(
-    //     &app,
-    //     MARKET_WINDOW_NAME,
-    //     tauri::WebviewUrl::App("/btui/auctionhouse".into()),
-    // )
-    // .build()
-    // .unwrap();
-    // log::debug!("market ui opened");
-    // let bug = tauri::WebviewWindowBuilder::new(
-    //     &app,
-    //     BUG_WINDOW_NAME,
-    //     tauri::WebviewUrl::App("/btui/bugs".into()),
-    // )
-    // .build()
-    // .unwrap();
-    // log::debug!("bug ui opened");
+    let craft = tauri::WebviewWindowBuilder::new(
+        &app,
+        CRAFTING_WINDOW_NAME,
+        tauri::WebviewUrl::App("/btui/craft".into()),
+    )
+    .build()
+    .unwrap();
+    log::debug!("Crafting ui opened");
+    let map = tauri::WebviewWindowBuilder::new(
+        &app,
+        MAP_WINDOW_NAME,
+        tauri::WebviewUrl::App("/btui/map".into()),
+    )
+    .build()
+    .unwrap();
+    log::debug!("map ui opened");
+    let journal = tauri::WebviewWindowBuilder::new(
+        &app,
+        JOURNAL_WINDOW_NAME,
+        tauri::WebviewUrl::App("/btui/journal".into()),
+    )
+    .build()
+    .unwrap();
+    log::debug!("journal ui opened");
+    let market = tauri::WebviewWindowBuilder::new(
+        &app,
+        MARKET_WINDOW_NAME,
+        tauri::WebviewUrl::App("/btui/auctionhouse".into()),
+    )
+    .build()
+    .unwrap();
+    log::debug!("market ui opened");
 }
 
 #[tauri::command]
@@ -174,13 +166,11 @@ pub fn open_window(app: AppHandle, win_to_open: String) {
 pub fn reload_windows(app: AppHandle, win_to_open: String) {
     let craft = app.get_webview_window(CRAFTING_WINDOW_NAME).unwrap();
     let map = app.get_webview_window(MAP_WINDOW_NAME).unwrap();
-    let bug = app.get_webview_window(BUG_WINDOW_NAME).unwrap();
     //let launcher = app.get_webview_window(LAUNCHER_WINDOW_NAME).unwrap();
     let market = app.get_webview_window(MARKET_WINDOW_NAME).unwrap();
     let journal = app.get_webview_window(JOURNAL_WINDOW_NAME).unwrap();
     craft.reload();
     map.reload();
-    bug.reload();
     market.reload();
     journal.reload();
 }
