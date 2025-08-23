@@ -15,6 +15,7 @@ import { useClientStore } from '../../store/clientStore';
 import { useEffect, useState } from 'react';
 import Salvage from '../salvage';
 import { useListen } from '../../hooks/useListen';
+import Enhance from '../enhance';
 
 
 
@@ -66,7 +67,7 @@ function CraftContainer() {
 
   }
 
-  const [selectedTab, setSelectedTab] = useState<"Craft" | "Salvage">("Craft");
+  const [selectedTab, setSelectedTab] = useState<"Craft" | "Salvage" | "Enhance">("Enhance");
 
   return (
     <BTUIWindow width={SIZE.Width} height={SIZE.Height} containerClassName={`w-[${SIZE.Width}px] h-[${SIZE.Height}px]`} type={WindowType.Craft}onWebsocketMessage={onWebsocketMessage} >
@@ -79,7 +80,9 @@ function CraftContainer() {
           <div className={`w-full ${selectedTab === "Salvage" ? "" : "hidden"}`}>
             <Salvage playerInfo={playerInfo} updatePlayerInfo={refetchPlayerInfo} chosenCraftSkill={chosenCraftSkill} setChosenCraftSkill={setChosenCraftSkill} inventoryItems={inventoryItems} refetchInventory={refetchInventory} />
           </div>
-
+          <div className={`w-full ${selectedTab === "Enhance" ? "" : "hidden"}`}>
+            <Enhance playerInfo={playerInfo} updatePlayerInfo={refetchPlayerInfo} chosenCraftSkill={chosenCraftSkill} setChosenCraftSkill={setChosenCraftSkill} inventoryItems={inventoryItems} refetchInventory={refetchInventory} />
+          </div>
           {/* <Craft playerInfo={playerInfo} updatePlayerInfo={refetchPlayerInfo} chosenCraftSkill={chosenCraftSkill} setChosenCraftSkill={setChosenCraftSkill} inventoryItems={inventoryItems} refetchInventory={refetchInventory} />*/}
         </div >
 
@@ -88,7 +91,7 @@ function CraftContainer() {
           <DAoCButton disabled={selectedTab === 'Craft'} onClick={() => setSelectedTab("Craft")} className='w-32 rounded-b-lg ysabeauBold'>Craft</DAoCButton>
 
           <DAoCButton disabled={selectedTab === 'Salvage'} onClick={() => setSelectedTab("Salvage")} className='ml-4 w-32 rounded-b-lg ysabeauBold'>Salvage</DAoCButton>
-
+          <DAoCButton disabled={selectedTab === 'Enhance'} onClick={() => setSelectedTab("Enhance")} className='ml-4 w-32 rounded-b-lg ysabeauBold'>Enhance</DAoCButton>
           {/*<DAoCButton onClick={() => { openWindow({ WindowName: "Enhance" }) }} className='ml-4 w-32 rounded-b-lg ysabeauBold'>Enhance</DAoCButton>*/}
         </div>
       </div>

@@ -118,33 +118,35 @@ function Craft({
 
     const appConfig = useClientStore((state) => state.config);
     console.log(`[Craft] appConfig: ${JSON.stringify(appConfig)}`);
-
-    const { data: manualCraftCategories, refetch: refetchManualCraftCategories } = useQuery(
-        ["manualCraftCategories"],
-        async () => {
+  
+    const { data: manualCraftCategories, refetch: refetchManualCraftCategories } = useQuery({
+        queryKey: [`manualCraftCategories`],
+        queryFn: async () => {
             const c: ManualCraftCategories = await readJsonFile("data/craft_categories.json");
             return c;
         },
-        {
-            enabled: !!playerInfo,
-            staleTime: 120000,
-        },
-    );
+        enabled: !!playerInfo,
+        staleTime: 120000
+    });
+
+
+
+
 
     /*
-const [, setNumber] = useState<string>("defaultnumb?? how.");
-useEffect(() => {
-  console.log("[Craft] Craft grabbing initial info");
-  console.log("[Craft] Craft grabbing initial info");
-  console.log("[Craft] Craft grabbing initial info");
-  console.log("[Craft] Craft grabbing initial info");
-  console.log("[Craft] Craft grabbing initial info");
-  console.log("[Craft] Craft grabbing initial info");
-  setNumber(Math.random().toString().substring(2, 7));
-  updatePlayerInfo();
-
-  //customizeTauriWindow();
-}, []);*/
+  const [, setNumber] = useState<string>("defaultnumb?? how.");
+  useEffect(() => {
+    console.log("[Craft] Craft grabbing initial info");
+    console.log("[Craft] Craft grabbing initial info");
+    console.log("[Craft] Craft grabbing initial info");
+    console.log("[Craft] Craft grabbing initial info");
+    console.log("[Craft] Craft grabbing initial info");
+    console.log("[Craft] Craft grabbing initial info");
+    setNumber(Math.random().toString().substring(2, 7));
+    updatePlayerInfo();
+  
+    //customizeTauriWindow();
+  }, []);*/
 
     const getCraftSkill = () => {
         if (!chosenCraftSkill) return "";
@@ -558,7 +560,7 @@ useEffect(() => {
                                             <div className="px-1 py-1 text-white ">
                                                 {craftSkills.map((skill: any) => (
                                                     <Menu.Item key={skill.name}>
-                                                        {({}) => (
+                                                        {({ }) => (
                                                             <button
                                                                 className="w-full mb-2 text-xs text-left hover:text-yellow-500"
                                                                 onClick={() =>
@@ -684,7 +686,7 @@ useEffect(() => {
                                             <div className="px-1 py-1 text-white ">
                                                 {craftSkills.map((skill: CraftSkill) => (
                                                     <Menu.Item key={skill.name}>
-                                                        {({}) => (
+                                                        {({ }) => (
                                                             <button
                                                                 className="w-full mb-2 text-xs text-left hover:text-yellow-500"
                                                                 onClick={() => {

@@ -29,9 +29,9 @@ export default function LauncherProvider({ }: Props) {
         //     request: JSON.stringify({ controller: 'home', action: 'changeToGame', data: document.activeElement?.tagName})
         // })
     });
-    const { } = useQuery(
-        ["launcher_config"],
-        async () => {
+    const { } = useQuery({
+        queryKey: ["launcher_config"],
+        queryFn: async () => {
             try {
                 // const response: any = await invoke('dotnet_request', {
                 //     request: JSON.stringify({ controller: 'home', action: 'appConfig' })
@@ -44,11 +44,9 @@ export default function LauncherProvider({ }: Props) {
                 return null;
             }
         },
-        {
-            enabled: true,
-            staleTime: 120000
-
-        });
+        enabled: true,
+        staleTime: 120000
+    });
     /*
      
     const response = await invoke('dotnet_request', {

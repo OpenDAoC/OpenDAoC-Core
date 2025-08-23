@@ -161,7 +161,7 @@ function Salvage({  inventoryItems, playerInfo }: Props) {
       <button onClick={() => getCurrentWebviewWindow().hide()} className='absolute right-[0px] top-0 w-[30px] h-[30px]'></button>
       <div className='h-full w-full flex flex-col'>
         <div data-tauri-drag-region className=' overflow-hidden flex justify-between items-center rounded-t-md p-2 pr-0 sticky top-0'>
-          <div className='text-lg font-bold'>Salvage</div>
+          <div className='text-lg font-bold ysabeauBold'>Salvage</div>
           <div className='flex justify-start items-center'>
 
             <div>{playerInfo?.craftSkill}</div>

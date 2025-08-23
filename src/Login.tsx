@@ -569,29 +569,34 @@ function Login() {
       setState("ready to login");
     }, 1000);
   };*/
-    const openSetGamePath = async () => {
-        const selectedPath = await open({
-            directory: true,
-            multiple: false,
-            defaultPath:
-                config.gamePath || "C:\\Program Files (x86)\\Electronic Arts\\Dark Age of Camelot",
-        });
+  async function isDirectory(path: string) {
+    return await invoke("check_directory_exists", { path });
+  }
+  
+  const openSetGamePath = async () => {
+    const selectedPath = await open({
+      directory: true,
+      multiple: false,
+      defaultPath: config.gamePath || "C:\\Program Files (x86)\\Electronic Arts\\Dark Age of Camelot"
+    });
 
-        const gameDllExists = await exists(`${selectedPath?.toString()}/game1127.dll`);
-        if (!gameDllExists) {
-            await message(`Please select a valid Open DAoC directory`, "Blackthorn");
-            return;
-        }
-        const conf = {
-            ...config,
-            gamePath: selectedPath?.toString() || "",
-        };
-        const oldPath = conf.gamePath;
-        setConfig(conf);
-        saveConfig(conf);
-        if (oldPath !== conf.gamePath) {
-            //setState("patching")
-        }
+    const gameDllExists = await exists(`${selectedPath?.toString()}/game1127.dll`);
+    if (!gameDllExists) {
+
+      await message(`Please select a valid Blackthorn DAoC directory`, 'Blackthorn');
+      return
+    }
+
+    const btZonesExists = await isDirectory(`${selectedPath?.toString()}/frontiers/zones/zone299`);
+    if (!btZonesExists) {
+      await message(`You do not have the correct Blackthorn client installed, please reinstall it from the Blackthorn website`, 'Blackthorn');
+      return
+    }
+
+
+    const conf = {
+      ...config,
+      gamePath: selectedPath?.toString() || ""
     };
     const saveConfig = (conf: any) => {
         let txt = JSON.stringify(conf);

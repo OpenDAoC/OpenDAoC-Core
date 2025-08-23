@@ -5,11 +5,9 @@ import AuctionHouse from "./btui/auctionhouse";
 import LauncherProvider from "./components/LauncherProvider";
 import ErrorBoundary from "./components/ErrorBoundary";
 import RouterErrorBoundary from "./components/RouterErrorBoundary";
-import { warn, debug, trace, info, error } from "@tauri-apps/plugin-log";
 import "./services/errorReportingService"; // Initialize error reporting service
 import Login from "./Login";
 import { invoke } from "@tauri-apps/api/core";
-import Enhance from "./btui/enhance";
 import Macros from "./btui/macros";
 import Journal from "./btui/journal";
 import Map from "./btui/map";
@@ -25,24 +23,13 @@ import MiniMenu from "./btui/minimenu";
 import MyRefreshTest from "./btui/myrefreshtest";
 import DelveWindow from "./btui/delve-window";
 export const getBTToken = async (): Promise<string> => {
-    const defaultToken =
-        "eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJleHAiOjE3NTM2MzAwMjcsImFjY291bnQiOiJnZXNoIiwidmVyc2lvbiI6IjAuNS4yIn0.I5dF1jMSh0YkPeb6eB5CW4F9QlmPVVyZh4EbE7qyfRWvX9o1fPtJkABwJqE10reVbZe48U-p6eC3xkwI8NRmONqQG8uct4a7D10ebqzFjaArrLswdi9w5LQXU4j08xm8JFrjDOcJq0zTT84xnqLzTWjji2SjWVGqWmEEi3HnpmHmetJxiU53vPMTmMP4scbv-7H4Nw1cT7FQivroT7rP0cymJsDMEeaqT9n7MKyzdGZV-Wdc9ssqPi47J5wxXtlZP_fnUHWFPTIBqJt9rW-fXAMStR0Y3s7Qau1iCxejdrBO6d1gNupuPPAsHzqtrC5s4e0UcA0BsNrcrWkoAKBrCw";
-    try {
-        return (await invoke("get_token")) || defaultToken;
-    } catch (e) {
-        return defaultToken;
-    }
-};
-
-function forwardConsole(
-    fnName: "log" | "debug" | "info" | "warn" | "error",
-    logger: (message: string) => Promise<void>,
-) {
-    const original = console[fnName];
-    console[fnName] = (message) => {
-        original(message);
-        logger(message);
-    };
+  const defaultToken = "eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJleHAiOjE3NTU4MTE5MzEsImFjY291bnQiOiJnZXNoIiwidmVyc2lvbiI6IjAuNS4yIn0.BCaawOdWtoDUuj1iwafo1FvEs2UCB-xO4suhQKHHgvcFHkjSxOn7orPSj_NLHw3JFMaIywF5WFfIxkKMJPuEY6UQDUBy4o3zZVI2xelN_qgNN-nC8thPQR1m5QsVDlrd_vb_va0VSDIQl6SyDLyeq9Jq6uY8dUb1BVP_qsi3pMfD_ZeLtOFdClV3Tl61Iva75DlD9-VONIXRV_qYUitNNW39zbKN5prALEOQfqanIJ14wif3y4Qi5aR6eG-F9QqQoOOBV8-tJZCSDAcOEFsB1YrkyFD47TK9W2YfhQvJ4oZGUQ9iVqd_8LlV_1FoN_GAecC1ocoK-uxIc1IgwnabVw";
+  try {
+    return (await invoke("get_token")) || defaultToken;
+  }
+  catch (e) {
+    return defaultToken
+  }
 }
 
 //forwardConsole('log', trace);
@@ -53,91 +40,86 @@ function forwardConsole(
 
 // Moved to LauncherProvider to avoid breaking fast refresh
 const router = createBrowserRouter([
-    {
-        path: "/",
-        element: <Login />,
-        errorElement: <RouterErrorBoundary />,
-    },
-    {
-        path: "/ingamee",
-        element: <AuctionHouse />,
-        errorElement: <RouterErrorBoundary />,
-    },
-    {
-        path: "/btui/auctionhouse",
-        element: <AuctionHouse />,
-        errorElement: <RouterErrorBoundary />,
-    },
-    {
-        path: "/btui/craft",
-        element: <CraftContainer />,
-        errorElement: <RouterErrorBoundary />,
-    },
-    {
-        path: "/btui/delve",
-        element: <DelveWindow />,
-        errorElement: <RouterErrorBoundary />,
-    },
-    {
-        path: "/btui/bugs",
-        element: <Bugs />,
-        errorElement: <RouterErrorBoundary />,
-    },
-    {
-        path: "/btui/chat",
-        element: <Chat />,
-        errorElement: <RouterErrorBoundary />,
-    },
-    {
-        path: "/btui/map",
-        element: <Map />,
-        errorElement: <RouterErrorBoundary />,
-    },
-    {
-        path: "/btui/mytest",
-        element: <MyTest />,
-        errorElement: <RouterErrorBoundary />,
-    },
-    {
-        path: "/btui/myrefreshtest",
-        element: <MyRefreshTest />,
-        errorElement: <RouterErrorBoundary />,
-    },
-    {
-        path: "/btui/gamemap",
-        element: <GameMap />,
-        errorElement: <RouterErrorBoundary />,
-    },
-    {
-        path: "/btui/enhance",
-        element: <Enhance />,
-        errorElement: <RouterErrorBoundary />,
-    },
-    {
-        path: "/btui/macros",
-        element: <Macros />,
-        errorElement: <RouterErrorBoundary />,
-    },
-    {
-        path: "/btui/journal",
-        element: <Journal />,
-        errorElement: <RouterErrorBoundary />,
-    },
-    {
-        path: "/btui/realmhonormenu",
-        element: <RealmHonorMenu />,
-        errorElement: <RouterErrorBoundary />,
-    },
-    {
-        path: "/btui/menu",
-        element: <BTMenu />,
-        errorElement: <RouterErrorBoundary />,
-    },
-    {
-        path: "/btui/minimenu",
-        element: <MiniMenu />,
-        errorElement: <RouterErrorBoundary />,
-    },
+  {
+    path: "/",
+    element: <Login />,
+    errorElement: <RouterErrorBoundary />
+  },
+  {
+    path: "/ingamee",
+    element: <AuctionHouse />,
+    errorElement: <RouterErrorBoundary />
+  },
+  {
+    path: "/btui/auctionhouse",
+    element: <AuctionHouse />,
+    errorElement: <RouterErrorBoundary />
+  },
+  {
+    path: "/btui/craft",
+    element: <CraftContainer />,
+    errorElement: <RouterErrorBoundary />
+  },
+  {
+    path: "/btui/delve",
+    element: <DelveWindow />,
+    errorElement: <RouterErrorBoundary />
+  },
+  {
+    path: "/btui/bugs",
+    element: <Bugs />,
+    errorElement: <RouterErrorBoundary />
+  },
+  {
+    path: "/btui/chat",
+    element: <Chat />,
+    errorElement: <RouterErrorBoundary />
+  },
+  {
+    path: "/btui/map",
+    element: <Map />,
+    errorElement: <RouterErrorBoundary />
+  },
+  {
+    path: "/btui/mytest",
+    element: <MyTest />,
+    errorElement: <RouterErrorBoundary />
+  },
+  {
+    path: "/btui/myrefreshtest",
+    element: <MyRefreshTest />,
+    errorElement: <RouterErrorBoundary />
+  },
+  {
+    path: "/btui/gamemap",
+    element: <GameMap />,
+    errorElement: <RouterErrorBoundary />
+  }, 
+  {
+    path: "/btui/macros",
+    element: <Macros />,
+    errorElement: <RouterErrorBoundary />
+  },
+  {
+    path: "/btui/journal",
+    element: <Journal />,
+    errorElement: <RouterErrorBoundary />
+  },
+  {
+    path: "/btui/realmhonormenu",
+    element: <RealmHonorMenu />,
+    errorElement: <RouterErrorBoundary />
+  },
+  {
+    path: "/btui/menu",
+    element: <BTMenu />,
+    errorElement: <RouterErrorBoundary />
+  },
+  {
+    path: "/btui/minimenu",
+    element: <MiniMenu />,
+    errorElement: <RouterErrorBoundary />
+  }
 ]);
 
 const queryClient = new QueryClient({});

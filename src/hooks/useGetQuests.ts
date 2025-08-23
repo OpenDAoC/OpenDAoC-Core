@@ -6,28 +6,29 @@ import { useQuery } from '@tanstack/react-query';
 import { Quest } from '../models/Quest';
 
 export function useGetQuests() {
- 
-  const key = `journal_quests`; 
-  const { data: quests, refetch } = useQuery(
-    [key],
-    async() => {
+  
+  const { playerInfo } = usePlayerInfo();
+  const { data: quests, refetch } = useQuery({
+    queryKey: [`journal_quests`],
+    queryFn: async() => {
       /*
       const data = await getQuests();
       return data.quests;*/
 
+      console.log("useQuery refetch quests");
       return refetchQuests();
     },
-    {  
-    });
-
+    staleTime:  10000,
+    enabled: !!playerInfo,
+  });
 
 
   const [error, setError] = useState<string>("");
-
-  const { playerInfo } = usePlayerInfo();
+ 
 
   useEffect(() => {
     if (playerInfo) {
+      console.log("useEffect refetch quests");
       refetch();
     }
   }, [playerInfo]);
