@@ -52,7 +52,7 @@ use windows::{
 // use zip_extensions::*;
 // extern crate user32;
 
-use inputbot::KeybdKey;
+use inputbot::{BlockInput::*, KeybdKey::*};
 
 //use crate::windows_api::WindowsApi;
 
@@ -218,9 +218,12 @@ pub fn run() {
             let app_clone1 = app.handle().clone();
             let app_clone2 = app.handle().clone();
             let app_clone3 = app.handle().clone();
+            let app_clone4 = app.handle().clone();
+            let app_clone5 = app.handle().clone();
+            let app_clone6 = app.handle().clone();
 
-            KeybdKey::JKey.bind(move || {
-                if KeybdKey::JKey.is_pressed() {
+            JKey.bind(move || {
+                if JKey.is_pressed() {
                     return;
                 }
 
@@ -239,9 +242,9 @@ pub fn run() {
                     }
                 }
             });
-            KeybdKey::CKey.bind(move || {
+            CKey.bind(move || {
                 log::debug!("C Key pressed");
-                if KeybdKey::CKey.is_pressed() {
+                if CKey.is_pressed() {
                     return;
                 }
                 match get_active_window() {
@@ -260,13 +263,55 @@ pub fn run() {
                 }
             });
 
-            KeybdKey::LAltKey.bind(move || {
-                if KeybdKey::TabKey.is_pressed() {
+            TabKey.bind(move || {
+                if LAltKey.is_pressed() {
                     let _ = app_clone3.emit(
                         "open-window",
                         "{\"Type\":4,\"Data\":{\"WindowName\":\"None\"}}",
                     );
                     return;
+                }
+            });
+
+            EnterKey.bind(move || {
+                log::debug!("Typing or finish typing in chatbox");
+                match get_active_window() {
+                    Ok(active_window) => {
+                        if active_window.title.as_str().contains("Dark Age of Camelot") {
+                            let _ = app_clone4.emit("typing-chatbox", {});
+                        }
+                    }
+                    Err(()) => {
+                        log::error!("error occurred while getting the active window");
+                    }
+                }
+            });
+
+            SlashKey.bind(move || {
+                log::debug!("Typing or finish typing in chatbox");
+                match get_active_window() {
+                    Ok(active_window) => {
+                        if active_window.title.as_str().contains("Dark Age of Camelot") {
+                            let _ = app_clone5.emit("typing-chatbox", {});
+                        }
+                    }
+                    Err(()) => {
+                        log::error!("error occurred while getting the active window");
+                    }
+                }
+            });
+
+            RBracketKey.bind(move || {
+                log::debug!("Typing or finish typing in chatbox");
+                match get_active_window() {
+                    Ok(active_window) => {
+                        if active_window.title.as_str().contains("Dark Age of Camelot") {
+                            let _ = app_clone6.emit("typing-chatbox", {});
+                        }
+                    }
+                    Err(()) => {
+                        log::error!("error occurred while getting the active window");
+                    }
                 }
             });
 
