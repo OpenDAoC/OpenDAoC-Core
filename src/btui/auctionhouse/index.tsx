@@ -346,7 +346,7 @@ function AuctionHouse() {
             success(`You bought ${selectedItem.name} for ${GetShortString(selectedItem.price)}`);
         }
         await search();
-        j;
+
         setSelectedItem(null);
     };
     const error = (msg: string) => {

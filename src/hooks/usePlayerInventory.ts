@@ -4,7 +4,7 @@ import { getInventoryItems } from "../btui/api/inventory";
 import { MessageType } from "../websockets/MessageType";
 import { listen } from "@tauri-apps/api/event";
 import { errorReportingService } from "../services/errorReportingService";
-import { Update } from "@tauri-apps/plugin-updater";
+//import { Update } from "@tauri-apps/plugin-updater";
 
 let cachedInventory: InventoryItem[] = [];
 export function usePlayerInventory() {

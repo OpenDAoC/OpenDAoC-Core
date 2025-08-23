@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
+//import { invoke } from "@tauri-apps/api/core";
 import icons from "./data/icon_data.json";
 import propertyData from "./data/property_data.json";
 import { BaseDirectory, exists, readTextFile } from "@tauri-apps/plugin-fs";
@@ -783,11 +783,11 @@ export const craftSkills: CraftSkill[] = [
     },
 ];
 
-export const setWindowHasFocus = async (hasFocus: boolean) => {
-    if (isInExecutable()) {
-        //await invoke("set_btwindow_has_focus", { val: hasFocus });
-    }
-};
+// export const setWindowHasFocus = async (hasFocus: boolean) => {
+//     if (isInExecutable()) {
+//         //await invoke("set_btwindow_has_focus", { val: hasFocus });
+//     }
+// };
 
 craftSkills.sort((a, b) => {
     return a.name.localeCompare(b.name);

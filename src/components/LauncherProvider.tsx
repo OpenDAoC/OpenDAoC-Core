@@ -1,6 +1,6 @@
 import { useClientStore } from "../store/clientStore";
 import { useQuery } from "@tanstack/react-query";
-import { invoke } from "@tauri-apps/api/core";
+//import { invoke } from "@tauri-apps/api/core";
 import { useListen } from "../hooks/useListen";
 
 
@@ -36,9 +36,9 @@ export default function LauncherProvider({ }: Props) {
                 // const response: any = await invoke('dotnet_request', {
                 //     request: JSON.stringify({ controller: 'home', action: 'appConfig' })
                 // })
-                console.log("launcherConfig", response)
-                clientStore.setConfig(JSON.parse(response).data);
-                return response;
+                //console.log("launcherConfig", response)
+                //clientStore.setConfig(JSON.parse(response).data);
+                //return response;
             }
             catch (e) {
                 return null;

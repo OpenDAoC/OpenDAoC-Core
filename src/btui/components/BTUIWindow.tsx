@@ -8,11 +8,11 @@ import { MessageType } from "../../websockets/MessageType";
 
 import * as fs from "@tauri-apps/plugin-fs";
 import { BaseDirectory } from "@tauri-apps/api/path";
-import { setWindowHasFocus, WindowType } from "../../util";
+import {  WindowType } from "../../util";
 import DAoCButton from "./DAoCButton";
 import { LogicalSize } from "@tauri-apps/api/dpi";
-import { openWindow } from "../../websockets/handlers/OpenWindowHandler";
-import { invoke } from "@tauri-apps/api/core";
+//import { openWindow } from "../../websockets/handlers/OpenWindowHandler";
+//import { invoke } from "@tauri-apps/api/core";
 
 let ws = 1;
 
@@ -37,7 +37,7 @@ export default function BTUIWindow({
 }: Props) {
     // const isWindowActive = useClientStore((state) => state.isWindowActive);
     const [isWindowActive, setIsWindowActive] = useState<boolean>(true);
-    const [isClosed, setIsClosed] = useState<boolean>(false);
+    //const [isClosed, setIsClosed] = useState<boolean>(false);
     const [isIngame, setIsIngame] = useState<boolean>(true);
     const messages = useClientStore((state) => state.messages);
     const setMessages = useClientStore((state) => state.setMessages);

@@ -18,25 +18,26 @@ let openWindows: BTWindow[] = [];
 
 // Set up main window close handler to close all child windows
 let isMainWindowCloseHandlerSet = false;
-const setupMainWindowCloseHandler = async () => {
-    if (isMainWindowCloseHandlerSet) return;
+// const setupMainWindowCloseHandler = async () => {
+//     if (isMainWindowCloseHandlerSet) return;
 
-    const mainWindow = getCurrentWebviewWindow();
-    await mainWindow.onCloseRequested(async () => {
-        console.log("[WindowHandler] Main window close requested, closing all child windows");
-        // Close all open child windows
-        for (const window of openWindows) {
-            try {
-                await window.webViewWindow.close();
-            } catch (error) {
-                console.error(`Failed to close window ${window.windowName}:`, error);
-            }
-        }
-        openWindows = [];
-    });
+//     const mainWindow = getCurrentWebviewWindow();
+//     await mainWindow.onCloseRequested(async () => {
+//         console.log("[WindowHandler] Main window close requested, closing all child windows");
+//         // Close all open child windows
+//         for (const window of openWindows) {
+//             try {
+//                 await window.webViewWindow.close();
+//             } catch (error) {
+//                 console.error(`Failed to close window ${window.windowName}:`, error);
+//             }
+//         }
+//         openWindows = [];
+//     });
 
-    isMainWindowCloseHandlerSet = true;
-};
+//     isMainWindowCloseHandlerSet = true;
+// };
+
 export const openWindow = async (dto: Dto, extraData?: any) => {
     console.debug("[WindowHandler] openWindows trying to open " + dto.WindowName, openWindows);
 
@@ -227,6 +228,7 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
             y: pos.y,
         });
         d.once("tauri://webview-created", async (event) => {
+            console.debug(`got webview created ${event.event}`);
             await d.show();
             await d.setAlwaysOnTop(true);
             await d.setFocus();

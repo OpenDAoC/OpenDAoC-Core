@@ -1,6 +1,6 @@
 import WebSocket from "@tauri-apps/plugin-websocket";
 import { emit, listen } from "@tauri-apps/api/event";
-import { invoke } from "@tauri-apps/api/core";
+//import { invoke } from "@tauri-apps/api/core";
 import { MessageType } from "../websockets/MessageType";
 import { openWindow } from "../websockets/handlers/OpenWindowHandler";
 import { CONFIG } from "../config";
@@ -57,7 +57,7 @@ export class WebSocketService {
             }, 15000);
         });
         listen<string>("typing-chatbox", async (event) => {
-            console.debug(`[WS Svc] got typing from rust`);
+            console.debug(`[WS Svc] got ${event.event} from rust`);
             if (!this.gotTyping) {
                 this.typing = !this.typing;
                 this.gotTyping = true;
