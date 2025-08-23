@@ -43,17 +43,24 @@ namespace DOL.GS
         }
 
         public byte GetPacketCode(eServerPackets packetCode) { return 0; }
-        public void SendTCP(GSTCPPacketOut packet) { }
+        public void SendTCP(GSTCPPacketOut packet)
+        {
+            packet.ReleasePooledObject();
+        }
         public void SendWarlockChamberEffect(GamePlayer player) { }
         public void SendTCP(byte[] buf) { }
-        public void SendTCPRaw(GSTCPPacketOut packet) { 
-            GSTCPPacketOut.Release(packet);
+        public void SendTCPRaw(GSTCPPacketOut packet)
+        { 
+            packet.ReleasePooledObject();
         }
-        public void SendUDP(GSUDPPacketOut packet) { }
+        public void SendUDP(GSUDPPacketOut packet)
+        {
+            packet.ReleasePooledObject();
+        }
         public void SendUDP(byte[] buf) { }
         public void SendUDPRaw(GSUDPPacketOut packet)
         {
-            GSUDPPacketOut.Release(packet);
+            packet.ReleasePooledObject();
         }
         public void SendVersionAndCryptKey() { }
         public void SendLoginDenied(eLoginError et) { }
