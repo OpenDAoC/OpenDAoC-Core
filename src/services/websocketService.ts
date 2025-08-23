@@ -8,6 +8,9 @@ import { CONFIG } from "../config";
 export class WebSocketService {
     private ws: WebSocket | null = null;
     private token: string = "";
+    private pendingKeybind = false;
+    private typing = false;
+    private gotTyping = false;
 
     constructor() {}
 
@@ -40,10 +43,28 @@ export class WebSocketService {
 
     private setupMessageListener(): void {
         if (!this.ws) return;
-        listen<string>("open-window", (event) => {
-            console.debug(`[WS Svc] got open window from rust ${event.payload}`);
-            const parsed = JSON.parse(event.payload);
-            this.handleMessage(parsed);
+        listen<string>("open-window", async (event) => {
+            // lets only detect one keybind at a time even though we get it multiple times we will ignore them
+            if (!this.pendingKeybind && !this.typing) {
+                console.debug(`[WS Svc] got open window from rust ${event.payload}`);
+                const parsed = JSON.parse(event.payload);
+                this.handleMessage(parsed);
+                this.pendingKeybind = true;
+            }
+            // Reset keybind listener after 15 seconds to avoid issues.
+            setTimeout(() => {
+                this.pendingKeybind = false;
+            }, 15000);
+        });
+        listen<string>("typing-chatbox", async (event) => {
+            console.debug(`[WS Svc] got typing from rust`);
+            if (!this.gotTyping) {
+                this.typing = !this.typing;
+                this.gotTyping = true;
+            }
+            setTimeout(() => {
+                this.gotTyping = false;
+            }, 2500);
         });
         this.ws.addListener((messageStr: any) => {
             if (typeof messageStr.data === "object") {
@@ -95,15 +116,29 @@ export class WebSocketService {
             switch (message.Type) {
                 case MessageType.OpenWindow:
                     openWindow(message.Data, message.ExtraData);
-                    console.log(`[WS Svc] opening window: ${message.Data.WindowName}`);
-                    // const res = invoke("open_window", message.Data.WindowName);
-                    // res.then((data) => {
-                    //     console.log(`[WS Svc] Got response from rust: ${JSON.stringify(data)}`);
+
+                    // This is the send to rust to handle open unhide of windows
+                    // console.debug(`[WS Svc] opening window: ${message.Data.WindowName}`);
+                    // const res = invoke("open_window", { win_to_open: message.Data.WindowName });
+                    // res.then(() => {
+                    //     console.debug(`[WS Svc] Got response from rust`);
                     // });
 
                     break;
                 case MessageType.ClientState:
+                    console.debug(`[WS Svc] client state update ${JSON.stringify(message)}`);
+                    if (message.Data.state === 3) {
+                        setTimeout(async () => {
+                            await openWindow({ WindowName: "Craft" });
+                            await openWindow({ WindowName: "Map" });
+                            await openWindow({ WindowName: "Journal" });
+                            await openWindow({ WindowName: "MarketExplorer" });
+                            await openWindow({ WindowName: "Bug" });
+                            await openWindow({ WindowName: "None" });
+                        }, 2500);
+                    }
                     emit(`clientstateupdate`, { payload: message.Data.state });
+
                     break;
                 default:
                     console.log(`[WS Svc] Unknown message type: ${message.Type}`);

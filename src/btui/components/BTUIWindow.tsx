@@ -11,6 +11,8 @@ import { BaseDirectory } from "@tauri-apps/api/path";
 import { setWindowHasFocus, WindowType } from "../../util";
 import DAoCButton from "./DAoCButton";
 import { LogicalSize } from "@tauri-apps/api/dpi";
+import { openWindow } from "../../websockets/handlers/OpenWindowHandler";
+import { invoke } from "@tauri-apps/api/core";
 
 let ws = 1;
 
@@ -102,7 +104,9 @@ export default function BTUIWindow({
                 unlisten = listen("websocketmessage", async (message: any) => {
                     if (message.payload.Type == MessageType.ClientState) {
                         //close the window when client state changes
-                        getCurrentWebviewWindow().close();
+                        // Lets not do this lol
+                        //getCurrentWebviewWindow().close();
+                        //window.location.reload();
                     }
                     if (onWebsocketMessage) {
                         onWebsocketMessage(message);
@@ -134,15 +138,15 @@ export default function BTUIWindow({
         setIsWindowActive(payload.payload == "true");
     };
     useListen("isGameActive", handleIsGameActive);
-    useListen("force_show", (payload: any) => {
-        console.log("[BTUIWindow] FORCE SHOW", payload);
-        console.log("[BTUIWindow] document.title", document.title);
-        console.log("[BTUIWindow] path", window.location.pathname);
+    // useListen("force_show", (payload: any) => {
+    //     console.log("[BTUIWindow] FORCE SHOW", payload);
+    //     console.log("[BTUIWindow] document.title", document.title);
+    //     console.log("[BTUIWindow] path", window.location.pathname);
 
-        if (payload.payload.url === window.location.pathname) {
-            setIsClosed(false);
-        }
-    });
+    //     if (payload.payload.url === window.location.pathname) {
+    //         setIsClosed(false);
+    //     }
+    // });
 
     const [initialised, setInitialised] = useState(false);
 
@@ -245,20 +249,21 @@ export default function BTUIWindow({
         }
     }, [windowScale]);
 
-    useEffect(() => {
-        try {
-            if (isInExecutable()) {
-                if (!isWindowActive || isClosed) {
-                    //getCurrentWebviewWindow().minimize()
-                    console.log("[BTUIWindow] ignore cursor!");
-                    getCurrentWebviewWindow().setIgnoreCursorEvents(true);
-                } else {
-                    console.log("[BTUIWindow] need cursor!");
-                    getCurrentWebviewWindow().setIgnoreCursorEvents(false);
-                }
-            }
-        } catch (e) {}
-    }, [isWindowActive, isClosed]);
+    // This is handled with hiding a window
+    // useEffect(() => {
+    //     try {
+    //         if (isInExecutable()) {
+    //             if (!isWindowActive || isClosed) {
+    //                 //getCurrentWebviewWindow().minimize()
+    //                 console.log("[BTUIWindow] ignore cursor!");
+    //                 getCurrentWebviewWindow().setIgnoreCursorEvents(true);
+    //             } else {
+    //                 console.log("[BTUIWindow] need cursor!");
+    //                 getCurrentWebviewWindow().setIgnoreCursorEvents(false);
+    //             }
+    //         }
+    //     } catch (e) {}
+    // }, [isWindowActive, isClosed]);
 
     const onContextMenu = async (e: any) => {
         let d = 3;
@@ -385,7 +390,7 @@ export default function BTUIWindow({
                     <br />
                     {isIngame ? "ingame" : "not ingame"}
                     <br />
-                    {isClosed ? "closed" : "open"}
+                    {/* {isClosed ? "closed" : "open"} */}
                 </div>
             )}
             <main
@@ -416,8 +421,11 @@ export default function BTUIWindow({
                     tabIndex={-1}
                     onClick={() => {
                         try {
-                            /*getCurrentWebviewWindow().close();*/ setWindowHasFocus(false);
-                            setIsClosed(true);
+                            /*getCurrentWebviewWindow().close();*/ //setWindowHasFocus(false);
+                            const currentWindow = getCurrentWebviewWindow();
+                            currentWindow.hide();
+                            currentWindow.setIgnoreCursorEvents(true);
+                            //setIsClosed(true);
                             console.log("[BTUIWindow] clicked");
                         } catch (err) {}
                     }}

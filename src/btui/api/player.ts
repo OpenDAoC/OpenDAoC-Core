@@ -29,9 +29,9 @@ export class PlayerInfo {
     }[];
 }
 export const getPlayerInfo = async (): Promise<PlayerInfo> => {
-    console.log(`[API Plyr]: Fetching Player info`);
+    //console.debug(`[API Plyr]: Fetching Player info`);
     let data = await httpGet(`http://${CONFIG.SERVER_IP}:5000/player-info`);
-    console.log(`[API Plyr]: ${JSON.stringify(data)}`);
+    //console.debug(`[API Plyr]: ${JSON.stringify(data)}`);
     return data;
 };
 export const changeCraftSkill = async (skill: eCraftingSkill) => {
@@ -52,7 +52,7 @@ export const completeQuest = async (questId: number, selectedOptionalRewards?: s
         selectedOptionalRewards,
         newSystem: true,
     });
-    console.log("[API Plyr] completeQuest response", data);
+    console.debug("[API Plyr] completeQuest response", data);
     return data;
 };
 export const abandonQuest = async (questId: number) => {

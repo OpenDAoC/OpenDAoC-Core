@@ -36,20 +36,20 @@ export const getBTToken = async (): Promise<string> => {
 
 function forwardConsole(
     fnName: "log" | "debug" | "info" | "warn" | "error",
-    logger: (message: string) => Promise<void>,
+    logger: (message: string, ...args: any) => Promise<void>,
 ) {
     const original = console[fnName];
-    console[fnName] = (message) => {
-        original(message);
-        logger(message);
+    console[fnName] = (message, ...args) => {
+        original(message, ...args);
+        logger(message, ...args);
     };
 }
 
-//forwardConsole('log', trace);
-//forwardConsole('debug', debug);
-//forwardConsole('info', info);
-//forwardConsole('warn', warn);
-//forwardConsole('error', error);
+//forwardConsole("log", trace);
+forwardConsole("debug", debug);
+//forwardConsole("info", info);
+//forwardConsole("warn", warn);
+forwardConsole("error", error);
 
 // Moved to LauncherProvider to avoid breaking fast refresh
 const router = createBrowserRouter([

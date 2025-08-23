@@ -67,11 +67,11 @@ function Craft({
             if (cachedCraftRecipes.expireTime <= Date.now()) {
                 localStorage.removeItem(cacheKey);
             } else {
-                console.log(
-                    `[Craft] cache yes cachedCraftRecipes key: ${cacheKey}, recipes: ${JSON.stringify(
-                        cachedCraftRecipes,
-                    )}`,
-                );
+                // console.log(
+                //     `[Craft] cache yes cachedCraftRecipes key: ${cacheKey}, recipes: ${JSON.stringify(
+                //         cachedCraftRecipes,
+                //     )}`,
+                // );
                 return cachedCraftRecipes;
             }
         }
@@ -86,7 +86,7 @@ function Craft({
             realm: playerInfo?.realm,
         });
 
-        console.log(`[Craft] cache no response ${cacheKey}, resp: ${JSON.stringify(response)}`);
+        //console.log(`[Craft] cache no response ${cacheKey}, resp: ${JSON.stringify(response)}`);
         if (!response.success) {
             return {
                 recipes: [],
@@ -113,7 +113,7 @@ function Craft({
         queryKey: [key],
         queryFn: fetchCraftRecipes,
         enabled: !!playerInfo,
-        staleTime: 10000, //120000,
+        staleTime: 120000,
     });
 
     const appConfig = useClientStore((state) => state.config);
