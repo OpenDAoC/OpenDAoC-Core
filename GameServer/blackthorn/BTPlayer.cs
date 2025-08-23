@@ -958,15 +958,6 @@ namespace DOL.GS
             return ok;
         }
 
-        public override void OnSkillTrained(Specialization skill)
-        {
-            base.OnSkillTrained(skill);
-
-            if (Bolstered)
-            {
-                RefreshBolsterEffect(false);
-            }
-        }
         public void RefreshBolsterEffect(bool refreshNpcs = true)
         {
             switch (BolsterType)
