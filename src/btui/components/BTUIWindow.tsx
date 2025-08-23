@@ -8,7 +8,7 @@ import { MessageType } from "../../websockets/MessageType";
 
 import * as fs from "@tauri-apps/plugin-fs";
 import { BaseDirectory } from "@tauri-apps/api/path";
-import {  WindowType } from "../../util";
+import { WindowType } from "../../util";
 import DAoCButton from "./DAoCButton";
 import { LogicalSize } from "@tauri-apps/api/dpi";
 //import { openWindow } from "../../websockets/handlers/OpenWindowHandler";
@@ -403,7 +403,7 @@ export default function BTUIWindow({
                 onMouseDown={onMainMouseDown}
                 id="mainBTUI"
                 className={`${containerClassName} relative ${
-                    alwaysShow || (isWindowActive && isIngame && !isClosed)
+                    alwaysShow || (isWindowActive && isIngame)
                         ? "block"
                         : "pointer-events-none  hidden"
                 } ${initialised || alwaysShow ? "o" : "opacity-0"}`}

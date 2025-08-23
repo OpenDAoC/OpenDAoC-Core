@@ -12,6 +12,7 @@ use std::{
         Mutex,
     },
     thread,
+    time::Duration,
 };
 use tauri::{menu::Menu, Emitter, Manager, Wry};
 use tauri_plugin_window_state::{AppHandleExt, StateFlags};
@@ -386,6 +387,20 @@ pub fn run() {
 
             thread::spawn(move || {
                 inputbot::handle_input_events();
+            });
+            let app_clone = app.clone();
+            thread::spawn(move || {
+                match get_active_window() {
+                    Ok(active_window) => {
+                        if active_window.title.as_str().contains("Dark Age of Camelot") {
+                            let _ = app_clone.emit("isGameActive", "true");
+                        }
+                    }
+                    Err(()) => {
+                        log::error!("error occurred while getting the active window");
+                    }
+                }
+                thread::sleep(Duration::from_secs(10));
             });
         });
     // .unwrap_or_else(|err| {

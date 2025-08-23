@@ -17,7 +17,7 @@ class BTWindow {
 let openWindows: BTWindow[] = [];
 
 // Set up main window close handler to close all child windows
-let isMainWindowCloseHandlerSet = false;
+//let isMainWindowCloseHandlerSet = false;
 // const setupMainWindowCloseHandler = async () => {
 //     if (isMainWindowCloseHandlerSet) return;
 

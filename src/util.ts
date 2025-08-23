@@ -4,6 +4,7 @@ import propertyData from "./data/property_data.json";
 import { BaseDirectory, exists, readTextFile } from "@tauri-apps/plugin-fs";
 import * as fs from "@tauri-apps/plugin-fs";
 import { isInExecutable } from "./http/http";
+import { getCurrentWebview } from "@tauri-apps/api/webview";
 export const getPropertyName = (property: number) => {
     return propertyData.find((a) => property == a.name)?.value || "Nothing for " + property;
 };
@@ -783,11 +784,15 @@ export const craftSkills: CraftSkill[] = [
     },
 ];
 
-// export const setWindowHasFocus = async (hasFocus: boolean) => {
-//     if (isInExecutable()) {
-//         //await invoke("set_btwindow_has_focus", { val: hasFocus });
-//     }
-// };
+export const setWindowHasFocus = async (hasFocus: boolean) => {
+    if (isInExecutable()) {
+        //await invoke("set_btwindow_has_focus", { val: hasFocus });
+        const view = getCurrentWebview();
+        if (hasFocus) {
+            view.setFocus();
+        }
+    }
+};
 
 craftSkills.sort((a, b) => {
     return a.name.localeCompare(b.name);
