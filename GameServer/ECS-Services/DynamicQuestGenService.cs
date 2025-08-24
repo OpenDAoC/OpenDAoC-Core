@@ -394,7 +394,7 @@ namespace DOL.GS
           
 
 
-                    GameNPC questGiver = regionPotentialGiversNPCs[Util.Random(0, regionPotentialGiversNPCs.Count)];
+                    GameNPC questGiver = regionPotentialGiversNPCs[Util.Random(0, regionPotentialGiversNPCs.Count - 1)];
                     if (questGiver == null)
                     {
                         Debug($"Can't find a questGiver to use for region {zone.RegionID}");
