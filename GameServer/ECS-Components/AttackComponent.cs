@@ -1,9 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading;
-using DOL.AI.Brain;
+﻿using DOL.AI.Brain;
 using DOL.Database;
 using DOL.GS.Effects;
 using DOL.GS.Keeps;
@@ -14,6 +9,11 @@ using DOL.GS.SkillHandler;
 using DOL.GS.Spells;
 using DOL.GS.Styles;
 using DOL.Language;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading;
 using static DOL.GS.GameObject;
 
 namespace DOL.GS
@@ -680,6 +680,8 @@ namespace DOL.GS
                         if (!player.effectListComponent.ContainsEffectForEffectType(eEffect.Volley))
                             player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GamePlayer.StartAttack.YouPrepare", typeMsg, speed / 10, speed % 10, targetMsg), eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
                     }
+
+                    StopSalvagingWhenUnsheathing(player);
                 }
             }
             else if (owner is GameNPC)
@@ -706,6 +708,17 @@ namespace DOL.GS
 
             AttackState = true;
             return true;
+        }
+
+        private void StopSalvagingWhenUnsheathing(GamePlayer playerOwner)
+        {
+            if (playerOwner.IsSalvagingOrRepairing)
+            {
+                playerOwner.Out.SendMessage(LanguageMgr.GetTranslation(playerOwner.Client.Account.Language, "GamePlayer.Attack.InterruptedCrafting"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                playerOwner.CraftTimer.Stop();
+                playerOwner.CraftTimer = null;
+                playerOwner.Out.SendCloseTimerWindow();
+            }
         }
 
         private void NpcStartAttack()
@@ -820,13 +833,7 @@ namespace DOL.GS
                     playerOwner.Out.SendCloseTimerWindow();
                 }
 
-                if (playerOwner.IsSalvagingOrRepairing)
-                {
-                    playerOwner.Out.SendMessage(LanguageMgr.GetTranslation(playerOwner.Client.Account.Language, "GamePlayer.Attack.InterruptedCrafting"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    playerOwner.CraftTimer.Stop();
-                    playerOwner.CraftTimer = null;
-                    playerOwner.Out.SendCloseTimerWindow();
-                }
+                StopSalvagingWhenUnsheathing(playerOwner);
 
                 AttackData ad = LivingMakeAttack(action, target, weapon, style, effectiveness * playerOwner.Effectiveness, interval, dualWield);
 
