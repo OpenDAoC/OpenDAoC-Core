@@ -2722,7 +2722,22 @@ namespace DOL.GS.ServerProperties
 
         [ServerProperty("blackthorn", "player_xp_value_multiplier", "Value multiplied against base experience value for player kills", 5)]
         public static int PLAYER_XP_VALUE_MULTIPLIER;
-        
+
+        [ServerProperty("blackthorn", "crafting_xp_player_level_bottom_tier", "Below this level players will earn a certain con of xp per craft", 20)]
+        public static int CRAFTING_XP_PLAYER_LEVEL_BOTTOM_TIER;
+
+        [ServerProperty("blackthorn", "crafting_xp_player_level_middle_tier", "Below this level players will earn a certain con of xp per craft", 40)]
+        public static int CRAFTING_XP_PLAYER_LEVEL_MIDDLE_TIER;
+
+        [ServerProperty("blackthorn", "base_crafting_time_for_xp_calculation_secs", "The crafting time of the recipe after factoring out the increase from tiers will be divided by this to increase or reduce the xp", 3)]
+        public static int BASE_CRAFTING_TIME_FOR_XP_CALCULATION_SECS;
+
+        [ServerProperty("blackthorn", "max_crafting_xp_multiplier", "What is the multiplier max capped at, applies to crafts that are slower", 3.0)]
+        public static double MAX_CRAFTING_XP_MULTIPLIER;
+
+        [ServerProperty("blackthorn", "min_crafting_xp_multiplier", "What is the multiplier minimum capped at, applies to crafts that are faster", 0.5)]
+        public static double MIN_CRAFTING_XP_MULTIPLIER;
+
         [ServerProperty("blackthorn", "frontier_dynamic_zone_XPmodifier", "XP modifier applied the active Frontier zones (multiplies the existing zone bonus)", 2.0)]
         public static double FRONTIER_DYNAMIC_ZONE_XPMODIFIER;
                 
