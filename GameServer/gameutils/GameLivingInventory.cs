@@ -552,7 +552,7 @@ namespace DOL.GS
 				if (m_items.ContainsKey(slot))
 				{
 					if (Log.IsErrorEnabled)
-						Log.Error("Inventory.AddItem -> Destination slot is not empty (" + (int) slot + ")\n\n" + Environment.StackTrace);
+						Log.Error($"Inventory.AddItem -> Destination slot is not empty ({slot}) - {item.Id_nb}\n\n{Environment.StackTrace}");
 
 					return false;
 				}
