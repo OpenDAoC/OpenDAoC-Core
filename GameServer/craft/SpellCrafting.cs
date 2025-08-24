@@ -1052,21 +1052,21 @@ namespace DOL.GS
             //response.Preview.statToAdd = SkillBase.GetPropertyName(propertyToAdd);
            // response.Preview.statToAddValue = (int)addedStatUtilityValue;
         }
-        public override EnhancementResult EnhanceItem(GamePlayer player, EnhancementPreview preview, DbItemUnique unique, GameInventoryItem originalItem)
+        public override EnhancementResult EnhanceItem(BTPlayer enhancerPlayer, BTPlayer playerWithItemBeingEnhanced, EnhancementPreview preview, DbItemUnique unique, GameInventoryItem originalItem)
         {
             if (string.IsNullOrEmpty(preview.statToAdd) || preview.statToAddValue == 0)
 			{
-				player.Out.SendMessage($"Something went wrong, no stat to add?", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                enhancerPlayer.Out.SendMessage($"Something went wrong, no stat to add?", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
 
 				return null;
             }
 			//eProperty statToAdd = SkillBase.GetPropertyFromName(preview.statToAdd);
-			eProperty statToAdd = player.TempProperties.GetProperty<eProperty>(SC_ENHANCE_PROPERTY(preview.Tier,originalItem));
+			eProperty statToAdd = playerWithItemBeingEnhanced.TempProperties.GetProperty<eProperty>(SC_ENHANCE_PROPERTY(preview.Tier,originalItem));
             for (int i = 0; i < 10; i++)
             {
                 if (unique.GetBonusType2(i) == 0)
                 {
-                    player.Out.SendMessage($"{i} is empty, adding stat here", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    playerWithItemBeingEnhanced.Out.SendMessage($"{i} is empty, adding stat here", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                     unique.SetBonusAmount2(i, preview.statToAddValue);
                     unique.SetBonusType(i, (int)statToAdd);
 
@@ -1075,7 +1075,7 @@ namespace DOL.GS
                 else
                 {
 
-                    player.Debug($"{i} is not empty, cant add stat here");
+                    playerWithItemBeingEnhanced.Debug($"{i} is not empty, cant add stat here");
                 }
             }
             return new EnhancementResult();

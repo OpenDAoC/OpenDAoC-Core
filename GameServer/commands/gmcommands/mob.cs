@@ -152,15 +152,15 @@ namespace DOL.GS.Commands
 						return;
 					}
 
-					// nothing selected - trying to autoselect a mob within AUTOSELECT_RADIUS radius
-					if (client.Player.TargetObject == null)
-					{
-						select(AUTOSELECT_RADIUS, client);
-						return;
-					}
+                    // nothing selected - trying to autoselect a mob within AUTOSELECT_RADIUS radius
+                    
 				}
-
-				switch (args[1])
+                if (client.Player.TargetObject == null)
+                {
+                    select(AUTOSELECT_RADIUS, client);
+                    return;
+                }
+                switch (args[1])
 				{
 						case "create": create(client, args); break;
 						case "fastcreate": fastcreate(client, args); break;
@@ -675,18 +675,26 @@ namespace DOL.GS.Commands
 			}
 
 			ushort model;
-
-			try
+			if (args[2] == "+")
 			{
-				model = Convert.ToUInt16(args[2]);
-				targetMob.Model = model;
+				targetMob.Model = (ushort)(targetMob.Model + 1);
 				targetMob.SaveIntoDatabase();
 				client.Out.SendMessage("Mob model changed to: " + targetMob.Model, eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			}
-			catch (Exception)
+			else
 			{
-				DisplaySyntax(client, args[1]);
-				return;
+				try
+				{
+					model = Convert.ToUInt16(args[2]);
+					targetMob.Model = model;
+					targetMob.SaveIntoDatabase();
+					client.Out.SendMessage("Mob model changed to: " + targetMob.Model, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				}
+				catch (Exception)
+				{
+					DisplaySyntax(client, args[1]);
+					return;
+				}
 			}
 		}
 
@@ -3261,7 +3269,7 @@ namespace DOL.GS.Commands
 				else
 				{
 					client.Out.SendMessage("You have autoselected the mob with OID " + wantedMob.ObjectID.ToString(), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-					client.Out.SendChangeTarget((GameObject)wantedMob);
+					client.Player.TargetObject = wantedMob;
 				}
 				return wantedMob;
 			}

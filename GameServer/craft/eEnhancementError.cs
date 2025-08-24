@@ -31,6 +31,13 @@ namespace DOL.GS
             this.m_error = $"You need {requiredCraft} {CraftingMgr.GetSkillFriendlyName(craftSkill)} to enhance this item!";
         }
     }
+    public class EnhancementError_ItemLevelTooHigh : EnhancementError
+    {
+        public EnhancementError_ItemLevelTooHigh(int requiredLevel)
+        {
+            this.m_error = $"You need to be level {requiredLevel} to enhance this item!";
+        }
+    }
     public enum eEnhancementError : int
     {
         [StringValue("None")]

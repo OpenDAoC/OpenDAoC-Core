@@ -99,7 +99,7 @@ namespace DOL.GS
         /// </summary>
         /// <param name="itemLevel">The level of the item</param>
         /// <returns>A tuple containing (qualityAssessmentThreshold, skillPointThreshold)</returns>
-        public static (int pointsNeeded, int rewardEvery, int levelAndQuality) GetItemThresholds(int itemLevel)
+        public static (int pointsNeeded, int rewardEvery, int levelAndQuality, int totalTicks) GetItemThresholds(int itemLevel)
         {
             /*
              * if (enhancementType == eCraftingSkill.ArmorCrafting ||
@@ -117,13 +117,13 @@ namespace DOL.GS
             */
             return itemLevel switch
             {
-                >= 1 and <= 5 => (12, 4, 3), //3 ticks (3 levels)
-                >= 6 and <= 9 => (18, 6, 3), //3 ticks (3 levels)
-                >= 10 and <= 19 => (40, 10, 4), //4 levels
-                >= 20 and <= 29 => (56, 14, 4), //4 levels
-                >= 30 and <= 39 => (90, 18, 5), //5 levels
-                >= 40 => (120, 24, 5), //5 levels
-                _ => (120, 24, 5),
+                >= 1 and <= 5 => (12, 4, 3, 3), //3 ticks (3 levels)
+                >= 6 and <= 9 => (18, 6, 3, 3), //3 ticks (3 levels)
+                >= 10 and <= 19 => (40, 10, 4, 4), //4 levels
+                >= 20 and <= 29 => (56, 14, 4, 4), //4 levels
+                >= 30 and <= 39 => (90, 18, 5, 5), //5 levels
+                >= 40 => (120, 24, 5, 5), //5 levels
+                _ => (120, 24, 5, 5),
             }; 
         }
          
@@ -320,7 +320,7 @@ namespace DOL.GS
             
             // Use metadata to get the original item level for consistent calculations
             int preEnhancementLevel = GetOriginalItemLevel(item);
-            (int pointsNeeded, int rewardEvery, int levelQualityIncrease) itemThresholds = GetItemThresholds(preEnhancementLevel);
+            (int pointsNeeded, int rewardEvery, int levelQualityIncrease, int totalTicks) itemThresholds = GetItemThresholds(preEnhancementLevel);
             int totalRewards = itemThresholds.pointsNeeded / itemThresholds.rewardEvery;
 
 
@@ -372,7 +372,7 @@ namespace DOL.GS
         /// <summary>
         /// Applies gradual quality increases during quality assessment
         /// </summary>
-        private static void ApplyGradualQualityIncrease(eCraftingSkill enhancementType, GamePlayer player, DbInventoryItem item, int rewardsToGive, int totalRewards, (int pointsNeeded, int rewardEvery, int levelQualityIncrease) itemThresholds)
+        private static void ApplyGradualQualityIncrease(eCraftingSkill enhancementType, GamePlayer player, DbInventoryItem item, int rewardsToGive, int totalRewards, (int pointsNeeded, int rewardEvery, int levelQualityIncrease, int totalTicks) itemThresholds)
         {
             // Get original quality from metadata
             int originalQuality = GetOriginalItemQuality(item); 
@@ -418,7 +418,7 @@ namespace DOL.GS
         /// <summary>
         /// Applies gradual staff focus bonuses
         /// </summary>
-        private static void ApplyGradualStaffFocusBonus(GamePlayer player, DbInventoryItem item, int rewardsToGive, int totalRewards, int preEnhancementLevel, eCraftingSkill enhancementType, (int pointsNeeded, int rewardEvery, int levelQualityIncrease) itemThresholds)
+        private static void ApplyGradualStaffFocusBonus(GamePlayer player, DbInventoryItem item, int rewardsToGive, int totalRewards, int preEnhancementLevel, eCraftingSkill enhancementType, (int pointsNeeded, int rewardEvery, int levelQualityIncrease, int totalTicks) itemThresholds)
         {
             // Find existing focus slot or create new one
             int focusSlot = -1;
@@ -614,7 +614,7 @@ namespace DOL.GS
             ApplyEnhancementEffects(player, item, itemData, isPrimary);
 
             // Award completion rewards
-            AwardCompletionXP(player, item);
+            AwardCompletionXP(player, item, itemData);
             RepairItemCondition(player, item);
             ApplyWeaponColor(player, item);
             AddPlayerLackingStat(player, item, itemData);
@@ -628,18 +628,90 @@ namespace DOL.GS
         }
 
         /// <summary>
-        /// Awards XP equal to 1 yellow mob
+        /// Awards XP equal to 1 yellow mob to the player, crafter, and enhancer (each unique player gets reward once)
         /// </summary>
-        private static void AwardCompletionXP(BTPlayer player, DbInventoryItem item)
+        private static void AwardCompletionXP(BTPlayer player, DbInventoryItem item, DbItemData itemData)
         {
             // Calculate XP equivalent to 1 yellow mob (con level 0)
             long xpReward = GameServer.ServerRules.GetExperienceForLiving(player.Level);
             
-            if (xpReward > 0)
+            if (xpReward <= 0)
+                return;
+
+            // Collect unique players to reward
+            var playersToReward = new HashSet<string>();
+            
+            // Add current player
+            playersToReward.Add(player.Name);
+            
+            // Add crafter if exists
+            if (!string.IsNullOrEmpty(itemData.CraftedBy))
+                playersToReward.Add(itemData.CraftedBy);
+                
+            // Add enhancer if exists
+            if (!string.IsNullOrEmpty(itemData.EnhancedBy))
+                playersToReward.Add(itemData.EnhancedBy);
+
+            // Award XP to each unique player
+            foreach (string playerName in playersToReward)
             {
-                player.GainExperience(eXPSource.NPC, xpReward);
-                player.Out.SendMessage($"You gain {xpReward} experience from completing quality assessment!", 
-                    eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                var targetPlayer = FindPlayerByName(playerName);
+                if (targetPlayer != null)
+                {
+                    // Player is online
+                    targetPlayer.GainExperience(eXPSource.NPC, xpReward);
+                    
+                    string message = GetCompletionMessage(playerName, player.Name, itemData.CraftedBy, itemData.EnhancedBy, xpReward, item.Name);
+                    targetPlayer.Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                        
+                    log.Info($"Player {targetPlayer.Name} awarded {xpReward} XP from quality assessment completion of {item.Name}");
+                }
+                else
+                {
+                    // Player is offline, get character ID and insert login reward
+                    var character = GameServer.Database.SelectObject<DbCoreCharacter>(DB.Column("Name").IsEqualTo(playerName));
+                    if (character != null)
+                    {
+                        string message = GetCompletionMessage(playerName, player.Name, itemData.CraftedBy, itemData.EnhancedBy, xpReward, item.Name);
+                        var loginReward = new DbCharacterLoginReward
+                        {
+                            Character_ID = character.ObjectId,
+                            Type = "quality_assessment_xp",
+                            Message = message,
+                            Data = System.Text.Json.JsonSerializer.Serialize(new
+                            {
+                                xpReward = xpReward,
+                                itemName = item.Name,
+                                completingPlayerName = player.Name
+                            })
+                        };
+                        
+                        GameServer.Database.AddObject(loginReward);
+                        
+                        log.Info($"Player {playerName} is offline - {xpReward} XP queued for next login from quality assessment completion of {item.Name}");
+                    }
+                    else
+                    {
+                        log.Warn($"Character {playerName} not found in database - XP not awarded for quality assessment completion of {item.Name}");
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// Gets the completion message for a player based on their involvement with the item
+        /// </summary>
+        private static string GetCompletionMessage(string recipientName, string completingPlayerName, string craftedBy, string enhancedBy, long xpReward, string itemName)
+        {
+            if (recipientName == completingPlayerName)
+            {
+                // The recipient is the one who completed the assessment
+                return $"You gain {xpReward} experience from completing the enhancement of your {itemName}!";
+            }
+            else
+            {
+                // The recipient is someone else (crafter or enhancer)
+                return $"You gain {xpReward} experience from {completingPlayerName} completing the enhancement of their {itemName}!";
             }
         }
 
@@ -797,95 +869,7 @@ namespace DOL.GS
         {
             return item.Object_Type == (int)eObjectType.Staff || item.Object_Type == (int)eObjectType.MaulerStaff;
         }
-
-        /// <summary>
-        /// Gets relevant skills for an item type
-        /// </summary>
-        private static List<eProperty> GetRelevantSkills(BTPlayer player, DbInventoryItem item)
-        {
-            var skills = new List<eProperty>();
-            
-            // Add weapon skills based on item type
-            if (IsWeapon(item))
-            {
-                // Add weapon-specific skills based on object type
-                // This is a simplified version - you might want to expand this
-                switch ((eObjectType)item.Object_Type)
-                {
-                    case eObjectType.SlashingWeapon:
-                        skills.Add(eProperty.Skill_Slashing);
-                        break;
-                    case eObjectType.ThrustWeapon:
-                        skills.Add(eProperty.Skill_Thrusting);
-                        break;
-                    case eObjectType.CrushingWeapon:
-                        skills.Add(eProperty.Skill_Crushing);
-                        break;
-                    // Add more weapon types as needed
-                }
-            }
-            
-            return skills;
-        }
-
-        /// <summary>
-        /// Helper methods for stat caps
-        /// </summary>
-        private static int GetStatCap(BTPlayer player, eProperty property)
-        {
-            return (int)(player.Level * 1.5) + 50; // Base stat cap
-        }
-
-        private static int GetResistCap(BTPlayer player, eProperty property)
-        {
-            return player.Level + 26; // Base resist cap
-        }
-
-        private static int GetHealthCap(BTPlayer player)
-        {
-            return player.Level * 4 + 200; // Base health cap
-        }
-
-        private static int GetPowerCap(BTPlayer player)
-        {
-            return player.Level * 2 + 100; // Base power cap
-        }
-
-        private static int GetSkillCap(BTPlayer player, eProperty property)
-        {
-            return player.Level + 50; // Base skill cap
-        }
-
-        /// <summary>
-        /// Gets display name for a property
-        /// </summary>
-        private static string GetPropertyDisplayName(eProperty property)
-        {
-            return property switch
-            {
-                eProperty.Strength => "Strength",
-                eProperty.Dexterity => "Dexterity",
-                eProperty.Constitution => "Constitution",
-                eProperty.Quickness => "Quickness",
-                eProperty.Intelligence => "Intelligence",
-                eProperty.Piety => "Piety",
-                eProperty.Empathy => "Empathy",
-                eProperty.Charisma => "Charisma",
-                eProperty.MaxHealth => "Hit Points",
-                eProperty.MaxMana => "Power",
-                eProperty.Resist_Body => "Body Resistance",
-                eProperty.Resist_Cold => "Cold Resistance",
-                eProperty.Resist_Crush => "Crush Resistance",
-                eProperty.Resist_Energy => "Energy Resistance",
-                eProperty.Resist_Heat => "Heat Resistance",
-                eProperty.Resist_Matter => "Matter Resistance",
-                eProperty.Resist_Slash => "Slash Resistance",
-                eProperty.Resist_Spirit => "Spirit Resistance",
-                eProperty.Resist_Thrust => "Thrust Resistance",
-                _ => property.ToString()
-            };
-        }
-
+          
         /// <summary>
         /// Checks if skill point threshold is reached and awards skill points plus gradual enhancement effects
         /// </summary>

@@ -380,6 +380,11 @@ namespace DOL.GS
             return false;
         }
 
+        public DbItemData ItemData
+        {
+            get;
+            set;
+        }
         /// <summary>
         /// Delve this item
         /// </summary>
@@ -414,34 +419,96 @@ namespace DOL.GS
             //**********************************
             //show crafter name
             //**********************************
-            if (IsCrafted)
-            { 
-                DbItemData itemData = this.GetItemData();
-                if (itemData != null && !string.IsNullOrEmpty(itemData.CraftedInTown) && !string.IsNullOrEmpty(itemData.CraftedBy))
-                {
-                    string msg = $"Crafted by {itemData.CraftedBy ?? ""} in {itemData.CraftedInTown}";
-                    if (!string.IsNullOrEmpty(itemData.EnhancedBy))
-                    {
-                        msg += $", Enhanced by {itemData.EnhancedBy}";
-                    }
-                    delve.Add(msg);
-                    if (!string.IsNullOrEmpty(itemData.EnhancedBy))
-                    {
-                        double percent = ((double)itemData.QualityAssessmentXP / 100) / QualityAssessmentService.GetPointsNeededForCompletion(itemData.ItemLevelPreEnhancement);
-                        delve.Add($"Quality Assessment {Math.Floor(percent * 100)}%");
-                       // delve.Add($"")
-                    }
-                }
-                else
-                {
-                    //delve.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "DetailDisplayHandler.HandlePacket.CrafterName", Creator));
-                }
-                delve.Add(" ");
-            }
-            else if (Description != null && Description != string.Empty)
+
+
+            if (Description != null && Description != string.Empty)
             {
                 delve.Add(Description);
                 delve.Add(" ");
+            }
+            if (ItemData == null)
+            {
+                ItemData = GameServer.Database.FindObjectByKey<DbItemData>(Id_nb);
+            }
+            if (ItemData != null)
+            {
+                if (IsCrafted && !string.IsNullOrEmpty(ItemData.CraftedInTown) && !string.IsNullOrEmpty(ItemData.CraftedBy))
+                {
+                    string msg = $"Crafted by {ItemData.CraftedBy ?? ""} in {ItemData.CraftedInTown}";
+                    if (!string.IsNullOrEmpty(ItemData.EnhancedBy))
+                    {
+                        msg += $", Enhanced by {ItemData.EnhancedBy}";
+                    }
+                    delve.Add(msg);
+                }
+                else if (!string.IsNullOrEmpty(ItemData.EnhancedBy))
+                {
+                    double percent = ((double)ItemData.QualityAssessmentXP / 100) / QualityAssessmentService.GetPointsNeededForCompletion(ItemData.ItemLevelPreEnhancement);
+                    delve.Add($"Enhancement Completion: {Math.Floor(percent * 100)}%");
+                    var thresholds = QualityAssessmentService.GetItemThresholds(ItemData.ItemLevelPreEnhancement);
+                    delve.Add($"Kill monsters or players to fully enhance this item!");
+                    double rewardPercent = 100 / thresholds.totalTicks;
+                    delve.Add($"Your item will receive extra quality and an extra level every {rewardPercent}%!");
+                    eCraftingSkill skill = (eCraftingSkill)ItemData.EnhancementType;
+
+                    // Build list of unique players who will receive rewards
+                    var rewardPlayers = new List<string>();
+                    var experiencePlayers = new List<string>();
+                    
+                    // Check if current player is involved
+                    bool isPlayerCrafter = !string.IsNullOrEmpty(ItemData.CraftedBy) && ItemData.CraftedBy == player.Name;
+                    bool isPlayerEnhancer = !string.IsNullOrEmpty(ItemData.EnhancedBy) && ItemData.EnhancedBy == player.Name;
+                    
+                    if (isPlayerCrafter || isPlayerEnhancer)
+                    {
+                        rewardPlayers.Add("You");
+                    }
+                    experiencePlayers.Add("you");
+
+                    // Add EnhancedBy if different from player
+                    if (!string.IsNullOrEmpty(ItemData.EnhancedBy) && ItemData.EnhancedBy != player.Name)
+                    {
+                        rewardPlayers.Add(ItemData.EnhancedBy);
+                        experiencePlayers.Add(ItemData.EnhancedBy);
+                    }
+                    
+                    // Add CraftedBy if different from player and different from EnhancedBy
+                    if (!string.IsNullOrEmpty(ItemData.CraftedBy) && 
+                        ItemData.CraftedBy != player.Name && 
+                        ItemData.CraftedBy != ItemData.EnhancedBy)
+                    {
+                        rewardPlayers.Add(ItemData.CraftedBy);
+                        experiencePlayers.Add(ItemData.CraftedBy);
+                    }
+                    
+                    // Show skill point rewards
+                    if (rewardPlayers.Count > 0)
+                    {
+                        string playersText = string.Join(", ", rewardPlayers);
+                        if (rewardPlayers.Count > 1)
+                        {
+                            int lastComma = playersText.LastIndexOf(", ");
+                            playersText = playersText.Substring(0, lastComma) + " and " + playersText.Substring(lastComma + 2);
+                        }
+                        delve.Add($"{playersText} will also gain a {CraftingMgr.GetSkillFriendlyName(skill)} pt every {rewardPercent}%");
+                    }
+                    
+                    // Show experience rewards
+                    if (experiencePlayers.Count > 0)
+                    {
+                        string expPlayersText = string.Join(", ", experiencePlayers);
+                        if (experiencePlayers.Count > 1)
+                        {
+                            int lastComma = expPlayersText.LastIndexOf(", ");
+                            expPlayersText = expPlayersText.Substring(0, lastComma) + " and " + expPlayersText.Substring(lastComma + 2);
+                        }
+                        delve.Add($"At 100% enhancement, {expPlayersText} will gain Experience");
+                    }
+                }
+            } else
+            {
+
+                delve.Add("no id");
             }
 
             if ((Object_Type >= (int)eObjectType.GenericWeapon) && (Object_Type <= (int)eObjectType._LastWeapon) ||

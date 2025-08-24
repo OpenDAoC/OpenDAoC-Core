@@ -234,7 +234,7 @@ namespace DOL.GS
             return response;
         }
 
-        public override EnhancementResult EnhanceItem(GamePlayer player, EnhancementPreview preview, DbItemUnique weapon, GameInventoryItem originalItem)
+        public override EnhancementResult EnhanceItem(BTPlayer enhancerPlayer, BTPlayer playerWithItemBeingEnhanced, EnhancementPreview preview, DbItemUnique weapon, GameInventoryItem originalItem)
         {
             if (EnhancementSpells.Count == 0)
             {
@@ -292,7 +292,7 @@ namespace DOL.GS
 
             if (!preview.procValues.ContainsKey(procType))
             {
-                player.Out.SendMessage($"Something went wrong getting proc values for {procType}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                playerWithItemBeingEnhanced.Out.SendMessage($"Something went wrong getting proc values for {procType}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                 return null;
             }
             procValue = preview.procValues[procType];
@@ -336,7 +336,7 @@ namespace DOL.GS
             {
                 string msg = $"Can't find proc spell for value {procValue} procTYpe {procType} EnhancementSpells {EnhancementSpells.Count}";
                 log.Error($"EnhancementManager - Alchemy - {msg}");
-                player.Debug(msg);
+                playerWithItemBeingEnhanced.Debug(msg);
             }
             weapon.ProcSpellID = procSpell.SpellID;
             weapon.LevelRequirement = weapon.Level - 4; 

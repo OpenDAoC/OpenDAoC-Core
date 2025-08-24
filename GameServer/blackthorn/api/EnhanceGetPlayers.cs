@@ -55,8 +55,18 @@ namespace DOL.GS
             {
                 enhancer
             };
-            
-            foreach (var near in player.GetPlayersInRadius(500))
+
+            var nearbyPlayers = player.GetPlayersInRadius(250).ToList();
+            if (nearbyPlayers.ToList().Count >= 10)
+            {
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = $"Too many players nearby, move to somewhere with less players"
+                });
+                return;
+            }
+            foreach (var near in nearbyPlayers)
             {
                 if (near.Name == player.Name) continue;
                 List<DbInventoryItem> nearItems = near.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack).Where(a => GlobalConstants.IsArmor(a.Object_Type) || GlobalConstants.IsWeapon(a.Object_Type)).ToList();
@@ -64,7 +74,7 @@ namespace DOL.GS
                 {
                     Name = near.Name,
                     Id = near.ObjectId,
-                    Items = enhancerItems.Select(a => new EnhanceItem(a, player)).ToList()
+                    Items = nearItems.Select(a => new EnhanceItem(a, player)).ToList()
                 };
                 players.Add(nearByEnhance);
             }

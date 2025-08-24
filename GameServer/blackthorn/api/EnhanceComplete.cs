@@ -34,19 +34,20 @@ namespace DOL.GS
             }
             EnhanceCompleteDto dto = JsonConvert.DeserializeObject<EnhanceCompleteDto>(body);
 
-            BTPlayer player = BlackthornWebSocket.GetPlayerFromToken(btToken);
-            if (player == null)
+            BTPlayer enhancerPlayer = BlackthornWebSocket.GetPlayerFromToken(btToken);
+            if (enhancerPlayer == null)
             {
                 await c.Response.WriteAsJsonAsync(new
                 {
                     success = false,
-                    error = "no player found"
+                    error = "no enhancerPlayer found"
                 });
                 return;
             }
+            BTPlayer playerWithItemBeingEnhanced = enhancerPlayer.GetPlayersInRadius(500).Where(a => dto.player == a.Name).FirstOrDefault() as BTPlayer;
+         
 
-
-            DbInventoryItem dbItem = player?.Inventory.AllItems.Where(A => A.ObjectId == dto.itemId).FirstOrDefault();
+            DbInventoryItem dbItem = playerWithItemBeingEnhanced?.Inventory.AllItems.Where(A => A.ObjectId == dto.itemId).FirstOrDefault();
             if (dbItem == null)
             {
                 await c.Response.WriteAsJsonAsync(new
@@ -58,13 +59,13 @@ namespace DOL.GS
             }
             GameLoopService.Instance.Post(static async state =>
             {
-                var (context, taskCompletionSource, dbItem, player, craftSkillValue) = state;
+                var (context, taskCompletionSource, dbItem, enhancerPlayer, playerWithItemBeingEnhanced, craftSkillValue) = state;
                 AbstractCraftingSkill craftSkill = CraftingMgr.getSkillbyEnum(craftSkillValue);
                 GameInventoryItem item = dbItem as GameInventoryItem; 
-                EnhancementResult response = craftSkill.HandleEnhancement(player, item, EnhancementManager.GetSecondaries(craftSkillValue));
+                EnhancementResult response = craftSkill.HandleEnhancement(enhancerPlayer, playerWithItemBeingEnhanced, item, EnhancementManager.GetSecondaries(craftSkillValue));
                 await context.Response.WriteAsJsonAsync(response);
                 taskCompletionSource.SetResult();
-            }, (c, taskCompletionSource, dbItem, player, dto.craftSkillValue));
+            }, (c, taskCompletionSource, dbItem, enhancerPlayer, playerWithItemBeingEnhanced, dto.craftSkillValue));
             await taskCompletionSource.Task;
         }
     }

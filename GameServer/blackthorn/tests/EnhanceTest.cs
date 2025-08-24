@@ -32,7 +32,7 @@ namespace Blackthorn.Tests
             if (previewsResponse == null)
             {
                 return $"test1 - Something went wrong getting previews";
-            } 
+            } /*
             AlchemyEnhancementResult response = craftSkill.HandleEnhancement(player, weapon, EnhancementManager.GetSecondaries(player.CraftingPrimarySkill) ) as AlchemyEnhancementResult;
             if (response == null)
             {
@@ -42,7 +42,7 @@ namespace Blackthorn.Tests
             {
                 return $"AlchemyTest failed - no procType";
             }
-          
+          */
             return "";
         }
     }

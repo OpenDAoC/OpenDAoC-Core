@@ -26,6 +26,7 @@ using DOL.GS.Friends;
 using DOL.GS.Housing;
 using DOL.GS.PacketHandler;
 using DOL.GS.Quests;
+using DOL.GS.Services;
 using Newtonsoft.Json;
 using System;
 using System.Collections;
@@ -50,6 +51,12 @@ namespace DOL.GS.Commands
             BTPlayer player = client.Player as BTPlayer;
             switch (args[1])
             {
+                case "redislist":
+                    player.Out.SendMessage($"Getting redis list", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+                    var list = RedisManager.GetListAsync($"FIRST_MOB_KILLS_{player.InternalID}").Result;
+                    player.Out.SendMessage($"got redis list", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+
+                    break;
                 case "path":
                     player.Out.SendMessage($"you are at Z: {player.Z}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                     for (int i = 0; i <= 50; i++)

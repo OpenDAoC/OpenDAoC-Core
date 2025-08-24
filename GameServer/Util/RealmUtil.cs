@@ -135,5 +135,21 @@ namespace DOL.GS
             allRegions.UnionWith(HIBERNIA_REGION_IDS);
             return allRegions;
         }
+
+        /// <summary>
+        /// Gets the realm for a given region ID.
+        /// </summary>
+        /// <param name="regionId">The region ID to check.</param>
+        /// <returns>The realm that owns the region, or eRealm.None if not found.</returns>
+        public static eRealm GetRealmForRegionId(int regionId)
+        {
+            if (ALBION_REGION_IDS.Contains(regionId))
+                return eRealm.Albion;
+            if (MIDGARD_REGION_IDS.Contains(regionId))
+                return eRealm.Midgard;
+            if (HIBERNIA_REGION_IDS.Contains(regionId))
+                return eRealm.Hibernia;
+            return eRealm.None;
+        }
     }
 } 

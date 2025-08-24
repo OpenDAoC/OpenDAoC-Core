@@ -374,6 +374,12 @@ namespace Blackthorn.GS
 
         public static List<DbItemTemplate> GetQuestRewards(GameNPC killTarget, List<GameNPC> potentialStepEnemies, List<DbItemTemplate> alchemyIngredients)
         {
+            eRealm realm = RealmUtil.GetRealmForRegionId(killTarget.CurrentRegionID);
+            if (realm == eRealm.None)
+            {
+                log.Error($"GetQuestRewards, realm None - {killTarget.Name} in {killTarget.CurrentRegionID}");
+                return new List<DbItemTemplate>();
+            }
             var lootList = LootGeneratorTemplateSets.GetLootTemplatesForName(killTarget.LootListID.ToLower());
             var lootItems = new List<DbItemTemplate>();
             if (lootList != null && lootList.Values.Count > 0)
@@ -402,6 +408,7 @@ namespace Blackthorn.GS
             List<DbItemTemplate> addedItems = new List<DbItemTemplate>();
             foreach (var item in lootItems)
             {
+                if (item.Realm != (int)realm) continue;
                 if (GlobalConstants.IsArmor(item.Object_Type))
                 {
                     int currentArmorCount = addedItems.Where(a => GlobalConstants.IsArmor(item.Object_Type)).ToList().Count;

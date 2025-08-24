@@ -115,12 +115,12 @@ namespace DOL.GS.Services
                 EnsureConnection();
 
                 // Add to the beginning of the list (LPUSH)
-                var length = await _database.ListLeftPushAsync(key, value);
+                var length = await _database.ListLeftPushAsync(key, value).ConfigureAwait(false);
 
                 // Trim if max length is specified
                 if (maxLength.HasValue && maxLength.Value > 0)
                 {
-                    await _database.ListTrimAsync(key, 0, maxLength.Value - 1);
+                    await _database.ListTrimAsync(key, 0, maxLength.Value - 1).ConfigureAwait(false);
                     // Return the actual length after trimming
                     length = Math.Min(length, maxLength.Value);
                 }
@@ -208,12 +208,12 @@ namespace DOL.GS.Services
                 var redisValues = valueArray.Select(v => (RedisValue)v).ToArray();
                 
                 // Add all values to the beginning of the list (LPUSH)
-                var length = await _database.ListLeftPushAsync(key, redisValues);
+                var length = await _database.ListLeftPushAsync(key, redisValues).ConfigureAwait(false);
 
                 // Trim if max length is specified
                 if (maxLength.HasValue && maxLength.Value > 0)
                 {
-                    await _database.ListTrimAsync(key, 0, maxLength.Value - 1);
+                    await _database.ListTrimAsync(key, 0, maxLength.Value - 1).ConfigureAwait(false);
                     // Return the actual length after trimming
                     length = Math.Min(length, maxLength.Value);
                 }
@@ -247,10 +247,9 @@ namespace DOL.GS.Services
             try
             {
                 EnsureConnection();
-                 
-                var values = await _database.ListRangeAsync(key);
-                var result = values.Select(v => v.ToString()).ToList();
 
+                var values = await _database.ListRangeAsync(key).ConfigureAwait(false);
+                var result = values.Select(v => v.ToString()).ToList();
                 log.Debug($"Retrieved {result.Count} items from Redis list '{key}'");
                 return result;
             }
@@ -269,7 +268,7 @@ namespace DOL.GS.Services
         public static List<string> GetList(string key)
         {
             if (string.IsNullOrEmpty(key))
-                throw new ArgumentException("Key cannot be null or empty", nameof(key));
+                throw new ArgumentException("Key cannot be null  or empty", nameof(key));
 
             if (string.IsNullOrEmpty(ServerProperties.Properties.REDIS_URL))
             {
@@ -309,7 +308,7 @@ namespace DOL.GS.Services
             {
                 EnsureConnection();
 
-                var values = await _database.ListRangeAsync(key, start, stop);
+                var values = await _database.ListRangeAsync(key, start, stop).ConfigureAwait(false);
                 var result = values.Select(v => v.ToString()).ToList();
 
                 log.Debug($"Retrieved {result.Count} items from Redis list '{key}' (range {start}:{stop})");
@@ -336,7 +335,7 @@ namespace DOL.GS.Services
             {
                 EnsureConnection();
 
-                var length = await _database.ListLengthAsync(key);
+                var length = await _database.ListLengthAsync(key).ConfigureAwait(false);
                 log.Debug($"Redis list '{key}' length: {length}");
                 return length;
             }
@@ -386,7 +385,7 @@ namespace DOL.GS.Services
             {
                 EnsureConnection();
 
-                var exists = await _database.KeyExistsAsync(key);
+                var exists = await _database.KeyExistsAsync(key).ConfigureAwait(false);
                 log.Debug($"Redis list '{key}' exists: {exists}");
                 return exists;
             }
@@ -411,7 +410,7 @@ namespace DOL.GS.Services
             {
                 EnsureConnection();
 
-                var deleted = await _database.KeyDeleteAsync(key);
+                var deleted = await _database.KeyDeleteAsync(key).ConfigureAwait(false);
                 log.Debug($"Redis list '{key}' deleted: {deleted}");
                 return deleted;
             }
@@ -438,7 +437,7 @@ namespace DOL.GS.Services
             {
                 EnsureConnection();
 
-                await _database.ListTrimAsync(key, start, stop);
+                await _database.ListTrimAsync(key, start, stop).ConfigureAwait(false);
                 log.Debug($"Trimmed Redis list '{key}' to range {start}:{stop}");
             }
             catch (Exception ex)

@@ -391,10 +391,10 @@ namespace DOL.GS
 
                     // List<DbMob> regionPotentialGiversNPCs = GameServer.Database.SelectObjectsRaw<DbMob>($"Region = {zone.RegionID} and Realm > 0  AND (SELECT COUNT(*) \r\n       FROM RewardQuest rq \r\n       WHERE CONVERT(rq.Generated_StartObject_InternalID USING utf8mb3) = mob.Mob_ID AND rq.EndTime > NOW()) < 2\r\n\tAND RAND() < 0.2\r\n\tAND ClassType NOT IN ('Blackthorn.GS.ZonePointTarget')").Where(a => QuestGenBase.IsQuestGiverOk(a)).ToList();
                     List<GameNPC> regionPotentialGiversNPCs = worldNPCs.Where(a => a.CurrentRegionID == zone.RegionID && a.Realm > 0 && a.DQRewardQList.Count == 0 && a.LocalTownController != null && QuestGenBase.IsQuestGiverOk(a)).ToList();
-                    regionPotentialGiversNPCs.Shuffle();
+          
 
 
-                    GameNPC questGiver = regionPotentialGiversNPCs.FirstOrDefault();
+                    GameNPC questGiver = regionPotentialGiversNPCs[Util.Random(0, regionPotentialGiversNPCs.Count)];
                     if (questGiver == null)
                     {
                         Debug($"Can't find a questGiver to use for region {zone.RegionID}");
@@ -414,6 +414,13 @@ namespace DOL.GS
                     Debug($"Trying to get enemies for {questGenZone.Name} - {levelrange.Min}>{levelrange.Max}");
                    
                     int maxRadius = 130000;
+                    if (levelrange.Max < 20)
+                    {
+                        maxRadius = 20000;
+                    } else if (levelrange.Max < 40)
+                    {
+                        maxRadius = 50000; 
+                    }
                     //List<DbMob> potentialStepEnemies   = GameServer.Database.SelectObjectsRaw<DbMob>($"Region = {zone.RegionID} and Realm = 0 and SQRT(POW(X - {questGiver.X}, 2) + POW(Y - {questGiver.Y}, 2)) <= {maxRadius} ORDER BY RAND() LIMIT 2000").Where(a => QuestGenBase.IsQuestStepOk(a)).ToList();
                     List<GameNPC> regionMobs = worldNPCs.Where(a => a.CurrentRegionID == zone.RegionID).ToList();
 

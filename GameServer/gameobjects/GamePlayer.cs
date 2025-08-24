@@ -11234,9 +11234,8 @@ namespace DOL.GS
             var masterLevelsTask = DOLDB<DbCharacterXMasterLevel>.SelectObjectsAsync(DB.Column("Character_ID").IsEqualTo(QuestPlayerID));
             var loginRewardsTask = DOLDB<DbCharacterLoginReward>.SelectObjectsAsync(DB.Column("Character_ID").IsEqualTo(InternalID));
 
-            // [BT]
-            Console.WriteLine($"FIRST_TIME_KILL_KEY: {FIRST_TIME_KILL_KEY}");
-            var firstTimeMobKillsTask = RedisManager.GetListAsync(FIRST_TIME_KILL_KEY);
+            // [BT] Use sync version to avoid deadlock when called from sync LoadFromDatabase
+            List<string> firstTimeMobKills = RedisManager.GetList(FIRST_TIME_KILL_KEY);
 
             SetCharacterClass(DBCharacter.Class);
             HandleWorldPosition();
@@ -11253,7 +11252,7 @@ namespace DOL.GS
             HandleLoginRewards(await loginRewardsTask);
             HandleStats(); // Should be done after loading gear, abilities, buffs.
             HandleTitles(); // Should be done after loading crafting skills.
-            HandleFirstTimeMobKills(await firstTimeMobKillsTask);
+            HandleFirstTimeMobKills(firstTimeMobKills);
 
             VerifySpecPoints();
             GuildMgr.AddPlayerToGuildMemberViews(this); // Needed for starter guilds since they are forced onto the `DBCharacter`.
