@@ -507,8 +507,6 @@ namespace DOL.GS
                 }
             } else
             {
-
-                delve.Add("no id");
             }
 
             if ((Object_Type >= (int)eObjectType.GenericWeapon) && (Object_Type <= (int)eObjectType._LastWeapon) ||
