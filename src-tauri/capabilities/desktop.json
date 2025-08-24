@@ -1,15 +1,13 @@
 {
     "identifier": "desktop-capability",
-    "platforms": ["macOS", "windows", "linux"],
-    "windows": ["launcher", "craft", "map", "market", "bug", "journal"],
-    "permissions": [
-        "http:default",
-        "dialog:default",
-        "websocket:default",
-        "window-state:default",
-        "opener:default",
-        "websocket:default",
-        "fs:default",
-        "log:default"
+    "platforms": [
+      "macOS",
+      "windows",
+      "linux"
+    ],
+    "windows": [
+      "main"
+    ],
+    "permissions": [ 
     ]
-}
+  }

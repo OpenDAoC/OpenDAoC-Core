@@ -82,11 +82,11 @@ function Login() {
             console.log("[Login] executable", executableDirPath);
             executableDirectory.current = executableDirPath.replace("BlackthornLauncher.exe", "");
 
-            /*
+            
             await invoke('dotnet_request', {
               request: JSON.stringify({ controller: 'home', action: 'updateExePath', data: executableDirPath.replace("\BlackthornLauncher.exe", "") })
             })
-            await invoke('dotnet_request', {
+          /*  await invoke('dotnet_request', {
               request: JSON.stringify({ controller: 'home', action: 'startPatcher', data: appVersion })
             })*/
 

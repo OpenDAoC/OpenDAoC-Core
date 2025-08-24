@@ -1,6 +1,5 @@
 import WebSocket from "@tauri-apps/plugin-websocket";
 import { emit, listen } from "@tauri-apps/api/event";
-import { invoke } from "@tauri-apps/api/core";
 import { MessageType } from "../websockets/MessageType";
 import { openWindow } from "../websockets/handlers/OpenWindowHandler";
 import { CONFIG } from "../config";

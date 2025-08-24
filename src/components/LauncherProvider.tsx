@@ -1,7 +1,7 @@
 import { useClientStore } from "../store/clientStore";
 import { useQuery } from "@tanstack/react-query";
-import { invoke } from "@tauri-apps/api/core";
 import { useListen } from "../hooks/useListen";
+import { invoke } from "@tauri-apps/api/core";
 
 
 
@@ -12,7 +12,7 @@ export default function LauncherProvider({ }: Props) {
     const clientStore = useClientStore();
 
     const isInInput = useClientStore(a => a.isInInput)
-    useListen("request-focus-change", async(_event: any) => {
+    useListen("request-focus-change", async (_event: any) => {
         //console.log("requestfocusChange", isInInput);
         //console.log("requestfocuschange  document.activeElement " + document.activeElement?.tagName ,  document.activeElement);
         if (document.activeElement?.tagName === "INPUT" || document.activeElement?.tagName === "TEXTAREA") {
@@ -33,9 +33,9 @@ export default function LauncherProvider({ }: Props) {
         queryKey: ["launcher_config"],
         queryFn: async () => {
             try {
-                // const response: any = await invoke('dotnet_request', {
-                //     request: JSON.stringify({ controller: 'home', action: 'appConfig' })
-                // })
+                const response: any = await invoke('dotnet_request', {
+                    request: JSON.stringify({ controller: 'home', action: 'appConfig' })
+                })
                 console.log("launcherConfig", response)
                 clientStore.setConfig(JSON.parse(response).data);
                 return response;
