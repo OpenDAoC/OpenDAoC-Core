@@ -186,9 +186,7 @@ namespace DOL.GS
                             }
                         }
                         measure.End("One");
-                        measure.Start("Two");
-                        //foreach (var npc in WorldMgr.GetNPCsFromRegion(this.CurrentRegionID))
-
+                        measure.Start("Two"); 
                         bool found = false;
                         for (int radiusI = 1; radiusI <= 10; radiusI++)
                         {
@@ -219,16 +217,6 @@ namespace DOL.GS
                         }
                         measure.End("Two");
                     }
-                    /*
-                    var npcsToPortTo = WorldMgr.GetNPCsFromRegion(this.CurrentRegionID).Where(a => GameServer.ServerRules.IsAllowedToAttack(this, a, true) && a.Level >= this.Level - 5 && a.Level < 65 && a is not GameTrainingDummy && a is not GameGuard && a is not GameKeepGuard).ToList();
-                    npcsToPortTo.Shuffle();
-
-                    GameNPC npcToPortTo = npcsToPortTo.FirstOrDefault();
-                    if (npcToPortTo != null)
-                    {
-                        this.MoveTo(npcToPortTo.CurrentRegionID, npcToPortTo.X, npcToPortTo.Y, npcToPortTo.Z, 1);
-                        this.Out.SendPlayerPositionAndObjectID();
-                    }*/
                 }
                 else
                 {
@@ -267,7 +255,7 @@ namespace DOL.GS
             {
                 List<string> btInfo = new List<string>();
                 ItemComparison.CompareWithEquippedItem(this, inventoryItem, btInfo);
-                delveInfo.InsertRange(0, btInfo);
+                delveInfo.InsertRange(delveInfo.Count, btInfo);
             }
             
             return result;
