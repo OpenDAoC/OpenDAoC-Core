@@ -1377,8 +1377,6 @@ namespace DOL.GS
                     unique.Level = 50;
                 }
 
-                // Save to database and create new inventory item
-                GameServer.Database.AddObject(unique);
                 GameInventoryItem newItem = GameInventoryItem.Create(unique);
                 
                 // Set up item data for the enhanced item
