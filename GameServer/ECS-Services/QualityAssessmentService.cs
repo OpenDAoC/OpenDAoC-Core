@@ -197,7 +197,7 @@ namespace DOL.GS
             foreach (var item in player.Inventory.EquippedItems)
             {
 
-                if (item != null && IsEnhanced(item) && IsEligibleForQualityAssessment(item))
+                if (item != null && IsEnhanced(item))
                 {
                     enhancedItems.Add(item);
                 }
@@ -214,19 +214,7 @@ namespace DOL.GS
             var itemData = GameServer.Database.FindObjectByKey<DbItemData>(item.Id_nb);
             return itemData != null && (itemData.EnhancementType > 0 || itemData.SecondaryEnhancementType > 0);
         }
-
-        /// <summary>
-        /// Checks if an item is eligible for quality assessment (bought or crafted in town)
-        /// </summary>
-        private static bool IsEligibleForQualityAssessment(DbInventoryItem item)
-        {
-            var itemData = GameServer.Database.FindObjectByKey<DbItemData>(item.Id_nb);
-            if (itemData == null)
-                return false;
-
-            // Item must be either bought in town or crafted in town
-            return !string.IsNullOrEmpty(itemData.BoughtInTown) || !string.IsNullOrEmpty(itemData.CraftedInTown);
-        }
+         
 
         /// <summary>
         /// Updates quality assessment XP for an item
