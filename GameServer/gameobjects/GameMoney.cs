@@ -5,7 +5,7 @@ namespace DOL.GS
     public class GameMoney: GameStaticItemTimed
     {
         private const string DEFAULT_NAME = "bag of coins";
-        private static readonly HashSet<string> _names = [DEFAULT_NAME, "small chest", "large chest", "some copper coins"];
+        private static readonly HashSet<string> _names = [DEFAULT_NAME, "small chest", "large chest", "some copper coins", "small bag of coins"];
 
         public long Value { get; set; } // In copper.
         public int Mithril => Money.GetMithril(Value);

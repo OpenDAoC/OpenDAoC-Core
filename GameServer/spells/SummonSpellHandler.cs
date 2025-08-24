@@ -155,17 +155,17 @@ namespace DOL.GS.Spells
 			Caster.OnPetSummoned(m_pet);
 		}
 
-		public virtual void OnPetReleased(GameSummonedPet pet)
+		public virtual void OnPetReleased()
 		{
 			GameLiving petOwner;
 
 			// [BT] Stuff
-			if (pet.Brain is IControlledBrain petBrain)
+			if (Pet.Brain is IControlledBrain petBrain)
 			{
 				petOwner = petBrain.Owner;
 				petOwner.RemoveControlledBrain(petBrain);
 			}
-			else if (pet.Brain is AttackOwnerBrain atkBrain)
+			else if (Pet.Brain is AttackOwnerBrain atkBrain)
 			{
 				petOwner = atkBrain.m_owner;
 

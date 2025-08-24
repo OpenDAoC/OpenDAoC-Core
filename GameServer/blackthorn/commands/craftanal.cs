@@ -176,7 +176,7 @@ namespace DOL.GS.Commands
                         //playerLevel = 1;// GamePlayer.GetLevelForExp(totalExp); 
                         player.Out.SendMessage($"At {craftSkill} we have spent a total of {Money.GetString(totalSpent)} in {Math.Round((double)((double)totalTimeToCraft / 3600d), 2)} hours. Level {player.Level}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                     } 
-                    long xp = CraftingMgr.GetXPGainForRecipe(recipe.Level, player.Level); 
+                    long xp = CraftingMgr.GetXPGainForRecipe(player, recipe, acraftSkill); 
                     if (loops % 100 == 0)
                     {
                         Console.WriteLine($"Added xp {xp}, now {expToGive}. recipe: {recipe.Level}, playerlevel: {player.Level}");
