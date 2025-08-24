@@ -167,6 +167,12 @@ namespace DOL.GS
             FrontierParticipant = new FrontierParticipant(this);
         }
 
+        public override bool AddQuest(AbstractQuest quest)
+        {
+            bool res = base.AddQuest(quest);
+            WebSocket.SendRefetchQuests();
+            return res;
+        }
         public override bool CastSpell(Spell spell, SpellLine line, ISpellCastingAbilityHandler spellCastingAbilityHandler = null)
         {
             if (BTPlayerType == BTPlayerType.LoadTestWizard && true)
@@ -175,7 +181,7 @@ namespace DOL.GS
                 if (nearbyKillableMonsters.Count <= 1)
                 {
 
-                    using (var measure = BTUtils.MeasurePerformance("joshHuh", 50))
+                    using (var measure = BTUtils.MeasurePerformance("CastSpell", 50))
                     {
                         measure.Start("One");
                         foreach (BTPlayer pl in this.GetPlayersInRadius(500))
