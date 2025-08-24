@@ -12735,7 +12735,7 @@ namespace DOL.GS
         /// </summary>
         /// <param name="quest">The quest to add</param>
         /// <returns>true if added, false if player is already doing the quest!</returns>
-        public bool AddQuest(AbstractQuest quest)
+        public virtual bool AddQuest(AbstractQuest quest)
         {
             if (QuestList.Count > 25)
 

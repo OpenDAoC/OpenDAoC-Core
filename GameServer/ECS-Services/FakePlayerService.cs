@@ -39,10 +39,12 @@ namespace DOL.GS
                                 fakePlayer.Health = fakePlayer.MaxHealth;
                                 fakePlayer.Mana = fakePlayer.MaxMana;
                                 fakePlayer.Endurance = fakePlayer.MaxEndurance;
-                                measure.Start("Functions1");
+                                measure.Start("UpdateFake");
                                 fakePlayer.UpdateFake();
+                                measure.End("UpdateFake");
+                                measure.Start("OnRez");
                                 fakePlayer.OnRez();
-                                measure.End("Functions1");
+                                measure.End("OnRez");
                                 measure.Start("Functions2");
                                 fakePlayer.StopReleaseTimer();
                                 fakePlayer.Notify(GamePlayerEvent.Revive, fakePlayer);
