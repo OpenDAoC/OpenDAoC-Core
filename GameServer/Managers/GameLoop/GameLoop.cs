@@ -155,9 +155,9 @@ namespace DOL.GS
             AddStep(EffectListService.Instance, EffectListService.Instance.BeginTick);
             AddStep(EffectListService.Instance, EffectListService.Instance.EndTick);
             AddStep(MovementService.Instance, MovementService.Instance.Tick);
-            AddStep(ZoneService.Instance, ZoneService.Instance.Tick);
             AddStep(CraftingService.Instance, CraftingService.Instance.Tick);
             AddStep(ReaperService.Instance, ReaperService.Instance.Tick);
+            AddStep(ZoneService.Instance, ZoneService.Instance.Tick);
 
             // [BT] Blackthorn services start.
             AddStep(ThidrankiParticipationService.Instance, ThidrankiParticipationService.Instance.Tick);
