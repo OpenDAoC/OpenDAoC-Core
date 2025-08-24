@@ -15,7 +15,6 @@ using DOL.GS.Scripts.discord;
 using DOL.GS.ServerProperties;
 using DOL.Language;
 using DOL.Logging;
-using log4net.Core;
 using static DOL.GS.IGameStaticItemOwner;
 using static DOL.GS.ServerRules.IServerRules;
 
