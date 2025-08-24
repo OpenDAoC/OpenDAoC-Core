@@ -1,8 +1,5 @@
-using System;
 using DOL.Database;
-using DOL.Events;
 using DOL.GS.PacketHandler;
-using DOL.GS.SalvageCalc;
 using DOL.Language;
 using System;
 using System.Collections.Generic;
@@ -70,12 +67,15 @@ namespace DOL.GS
         /// <param name="item"></param>
         public override bool IsAllowedToCombine(GamePlayer player, DbInventoryItem item)
         {
-            if (IsEnhancement(player, item)) return true;
+            if (IsEnhancement(player, item))
+                return true;
+
             if (!base.IsAllowedToCombine(player, item)) 
                 return false;
-			
-			if (((DbInventoryItem)player.TradeWindow.TradeItems[0]).Object_Type != 
-                (int)eObjectType.AlchemyTincture)
+
+            DbInventoryItem itemToCombine = player.TradeWindow.TradeItems[0];
+
+            if (itemToCombine.Object_Type != (int)eObjectType.AlchemyTincture)
 			{
 				player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, 
                     "Alchemy.IsAllowedToCombine.AlchemyTinctures"), PacketHandler.eChatType.CT_System, 
@@ -93,17 +93,72 @@ namespace DOL.GS
 				return false;
 			}
 
-			if (item.ProcSpellID != 0 || item.SpellID != 0)
-			{
-				player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, 
-                    "Alchemy.IsAllowedToCombine.AlreadyImbued", item.Name), 
-                    PacketHandler.eChatType.CT_System, PacketHandler.eChatLoc.CL_SystemWindow);
+            if (IsItemFullOnProcs(player, item, itemToCombine))
+                return false;
 
-				return false;
-			}
-
-			return true;
+            return true;
 		}
+
+        /* BT rules:
+         * A dropped armor can have 1 charge and 1 proc total. Applying to an existing one will override the previous.
+         * A dropped weapon cannot have anything added to it.
+         * A crafted item can only have 1 total.
+         * For starters, let's make it so that you cannot override the existing proc/charge, so it lines up with how DAOC has worked and how alch tincs have worked.
+         */
+        private bool IsItemFullOnProcs(GamePlayer player, DbInventoryItem item, DbInventoryItem alchTinc)
+        {
+            // Crafted items can only have one proc/charge
+            if (item.IsCrafted && (item.ProcSpellID != 0 || item.SpellID != 0))
+            {
+                player.Out.SendMessage("This item cannot have any more charges or procs added to it.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return true;
+            }
+
+            // No adding procs/charges to dropped weapons
+            if (!item.IsCrafted && GlobalConstants.IsWeapon(item.Object_Type))
+            {
+                player.Out.SendMessage("You cannot apply alchemy tinctures to dropped weapons, only crafted ones.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return true;
+            }
+
+            // Dropped armor can have both a proc and a charge, so if either is empty, we're not full
+            if (!item.IsCrafted && GlobalConstants.IsArmor(item.Object_Type))
+            {
+                if (item.ProcSpellID == 0 || item.SpellID == 0)
+                {
+                    // At this point we've already checked that we're not trying to add the wrong type of thing to armor
+                    if (item.ProcSpellID != 0 && alchTinc.ProcSpellID != 0)
+                    {
+                        player.Out.SendMessage("This armor already has a reactive proc on it, you cannot add another.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        return true;
+                    }
+
+                    if (item.SpellID != 0 && alchTinc.SpellID != 0)
+                    {
+                        player.Out.SendMessage("This armor already has a charge on it, you cannot add another.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        return true;
+                    }
+
+                    return false;
+                }
+                else
+                {
+                    player.Out.SendMessage("This item cannot have any more charges or procs added to it.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return true;
+                }
+            }
+
+            // If this is a crafted item that doesn't already have a proc/charge, then it's not full
+            if (item.IsCrafted && (GlobalConstants.IsArmor(item.Object_Type) || GlobalConstants.IsWeapon(item.Object_Type))
+                               && item.ProcSpellID == 0 && item.SpellID == 0)
+            {
+                return false;
+            }
+
+            // Should never get to this point, all situations should be covered above
+            player.Out.SendMessage("This type of combination is not expected and will not be allowed. Please report this.", eChatType.CT_Staff, eChatLoc.CL_SystemWindow);
+            return true;
+        }
 
         #endregion
 
@@ -129,16 +184,33 @@ namespace DOL.GS
 
 			// One item each side of the trade window.
 			if (item == null || tincture == null)
-				return ;
+				return;
 
-			if (tincture.ProcSpellID != 0)
+            // If the item isn't unique already, it needs to be to have procs/charges applied to it.
+            if (item.Template is not DbItemUnique)
+            {
+                player.Inventory.RemoveItem(item);
+                DbItemUnique unique = new DbItemUnique(item.Template);
+                GameInventoryItem newItem = GameInventoryItem.Create(unique);
+                if (!player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, newItem))
+                {
+                    player.CreateItemOnTheGround(newItem);
+                    player.Out.SendMessage("Your inventory is full, the enhanced item has been placed on the ground!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                }
+
+                item = newItem;
+            }
+
+            // only apply a proc if it doesn't have one already
+            if (tincture.ProcSpellID != 0 && item.ProcSpellID == 0)
 			{
 				item.ProcSpellID = tincture.ProcSpellID;
 
 				if (tincture.ProcChance != 0)
 					item.ProcChance = tincture.ProcChance;
 			}
-			else
+            // only apply a charge if it doesn't have one already
+			else if (tincture.SpellID != 0 && item.SpellID  == 0)
 			{
 				item.MaxCharges = GetItemMaxCharges(item);
 				item.Charges = item.MaxCharges;
@@ -148,8 +220,13 @@ namespace DOL.GS
 				GamePlayer playerToSendUpdate = player.TradeWindow.Partner ?? player;
 				playerToSendUpdate.Out.SendInventoryItemsUpdate([item]);
 			}
+            else
+            {
+                player.Out.SendMessage("ApplyMagicalEffect: This type of combination is not expected and will not be allowed. Please report this.", eChatType.CT_Staff, eChatLoc.CL_SystemWindow);
+                return;
+            }
 
-			item.LevelRequirement = tincture.LevelRequirement;
+            item.LevelRequirement = tincture.LevelRequirement;
 
 			player.Inventory.RemoveCountFromStack(tincture, 1);
 			InventoryLogging.LogInventoryAction(player, "(craft)", eInventoryActionType.Craft, tincture.Template);
