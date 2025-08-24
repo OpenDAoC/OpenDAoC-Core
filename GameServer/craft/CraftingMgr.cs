@@ -16,11 +16,10 @@
  * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
  *
  */
-using System;
-using System.Collections.Generic;
-using System.Reflection;
 using DOL.Database;
-using DOL.GS.PacketHandler;
+using DOL.GS.ServerProperties;
+using System;
+using System.Reflection;
 
 namespace DOL.GS
 {
@@ -391,15 +390,70 @@ namespace DOL.GS
         }
 
 
-		public static long GetXPGainForRecipe(int recipeLevel, int playerLevel)
-		{
+		public static long GetXPGainForRecipe(BTPlayer player, Recipe recipe, AbstractCraftingSkill skill)
+        {
+            var recipeLevel = recipe.Level;
+			var playerLevel = player.Level;
+            var con = skill.GetItemCon(player.GetCraftingSkillValue(skill.eSkill), recipeLevel);
+			if (con < ConColor.GREEN) // no xp for items that are grey to your trade skill
+			{
+				return 0;
+			}
+
 			int pl = Math.Max(recipeLevel / 20, 1);
-			if (pl > playerLevel)
+            if (pl > playerLevel)
 			{
 				pl = playerLevel;
 			}
+
+			// Intended to prevent people from always PLing their 1-20 toons and making it a ghost town
+			// Players under 20 get xp as if killing greens
+            if (playerLevel < Properties.CRAFTING_XP_PLAYER_LEVEL_BOTTOM_TIER)
+            {
+                var greenConMobLevel = ConLevels.GetLevelFromConLevel(player.Level, (int)ConColor.GREEN);
+                if (pl > greenConMobLevel)
+                    pl = greenConMobLevel;
+            }
+			// Players under 40 get axp as if kill blues
+			else if (playerLevel < Properties.CRAFTING_XP_PLAYER_LEVEL_MIDDLE_TIER)
+            {
+                var blueConMobConLevel = ConLevels.GetLevelFromConLevel(player.Level, (int)ConColor.BLUE);
+                if (pl > blueConMobConLevel)
+                    pl = blueConMobConLevel;
+            }
+
 			long xp = GameServer.ServerRules.GetExperienceForLiving(pl) * 1;
-			return xp;
+
+			// Apply modification based on base crafting time
+			// We use the base crafting time, which is before any reductions from con, speed bonuses, etc.
+			// Then we divide it by the base multiplier, because each tier (100, 200, etc) adds 1 second to the time.
+			// By dividing it by the base multiplier, we can compare it to a single number and determine "this is fast" / "this is slow"
+            double craftingTime = skill.GetBaseCraftingTime(player, recipe, out var baseMultiplier);
+            if (baseMultiplier > 0)
+                craftingTime /= baseMultiplier;
+
+            craftingTime /= Properties.BASE_CRAFTING_TIME_FOR_XP_CALCULATION_SECS;
+
+            // Examples:
+            // Recipe 115 weapon (dagger) = 5 seconds (pre any bonuses etc)
+            // Base multiplier = 2;
+            // 5 / 2 = 2.5 seconds after factoring out increase from rank
+            // 2.4 / 3 (base time) = .83% of xp
+
+            // 315 weapon = 11s / base (4) = 2.75
+            // 2.75 / 3 = 91%
+
+            // 240 bow = 21s
+            // Base multiplier = 3
+            // 21 / 3 = 7
+            // 7 / 3 = 2.33x
+
+            // clamp the crafting speed multiplier between the min and max (0.5 and 3) to prevent too low or crazy high values we didn't anticipate.
+            craftingTime = Math.Clamp(craftingTime, Properties.MIN_CRAFTING_XP_MULTIPLIER, Properties.MAX_CRAFTING_XP_MULTIPLIER);
+
+            xp = (long)(xp * craftingTime);
+
+            return xp;
 		}
 
 

@@ -651,35 +651,30 @@ namespace DOL.GS
 		#region Calcul functions
 		public virtual int CalculateChanceToMakeItem(GamePlayer player, int craftingLevel)
         {
-			int con = GetItemCon(player.GetCraftingSkillValue(m_eskill), craftingLevel);
-			if (con < -3)
-				con = -3;
-			if (con > 3)
-				con = 3;
-
+			var con = GetItemCon(player.GetCraftingSkillValue(m_eskill), craftingLevel);
 			int value = 0;
 			switch (con)
 			{
 				// Chance to MAKE ! (100 - chance to fail)
-				case -3:
+				case ConColor.GREY:
                     value = 100;
 					break;
-				case -2:
+				case ConColor.GREEN:
                     value = 100;
                     break;
-                case -1:
+                case ConColor.BLUE:
                     value = 100;
                     break;
-                case 0:
+                case ConColor.YELLOW:
                     value = 100 - 8;
                     break;
-                case 1:
+                case ConColor.ORANGE:
                     value = 100 - 16;
                     break;
-                case 2:
+                case ConColor.RED:
                     value = 100 - 32;
                     break;
-                case 3:
+                case ConColor.PURPLE:
                     value = 0;
                     break;
                 default:
@@ -704,33 +699,29 @@ namespace DOL.GS
 		/// </summary>
 		public virtual int CalculateChanceToGainPoint(GamePlayer player, int recipeLevel)
 		{
-			int con = GetItemCon(player.GetCraftingSkillValue(m_eskill), recipeLevel);
-			if (con < -3)
-				con = -3;
-			if (con > 3)
-				con = 3;
+			var con = GetItemCon(player.GetCraftingSkillValue(m_eskill), recipeLevel);
 			int chance;
 
 			switch (con)
 			{
-				case -3:
+				case ConColor.GREY:
 					return 0;
-				case -2:
+				case ConColor.GREEN:
 					chance = 15;
 					break;
-				case -1:
+				case ConColor.BLUE:
 					chance = 30;
 					break;
-				case 0:
+				case ConColor.YELLOW:
 					chance = 45;
 					break;
-				case 1:
+				case ConColor.ORANGE:
 					chance = 55;
 					break;
-				case 2:
+				case ConColor.RED:
 					chance = 65;
 					break;
-				case 3:
+				case ConColor.PURPLE:
 					return 0;
 				default:
 					return 0;
@@ -749,24 +740,37 @@ namespace DOL.GS
 
 			return chance;
 		}
+
+
+
+        // Get the crafting time before any modification (bonuses, con, ...)
+        public virtual int GetBaseCraftingTime(GamePlayer player, Recipe recipe, out double baseMultiplier)
+        {
+            baseMultiplier = (recipe.Level / 100) + 1;
+            if (baseMultiplier < 1) 
+                baseMultiplier = 1;
+
+            ushort materialsCount = 0;
+            foreach (var ingredient in recipe.Ingredients)
+            {
+                var countMod = ingredient.Count;
+                if (countMod > 100) countMod /= 10;
+                    materialsCount += (ushort)countMod;
+            }
+
+            var divisorMod = 4;
+            int craftingTime = (int)(baseMultiplier * materialsCount / divisorMod);
+
+            return craftingTime;
+        }
+
 		public virtual int GetCraftingTime(GamePlayer player, Recipe recipe)
 		{
 			if ((ePrivLevel) player.Client.Account.PrivLevel >= ePrivLevel.GM)
 				return 0;
 
-			double baseMultiplier = (recipe.Level / 100) + 1;
-			if (baseMultiplier < 1) baseMultiplier = 1;
-
-			ushort materialsCount = 0;
-			foreach (var ingredient in recipe.Ingredients)
-			{
-				var countMod = ingredient.Count;
-				if (countMod > 100) countMod /= 10;
-				materialsCount += (ushort)countMod;
-			}
-
-			var divisorMod = 4;
-			int craftingTime = (int)(baseMultiplier * materialsCount / divisorMod);
+            // the crafting time before any modification
+            int craftingTime = GetBaseCraftingTime(player, recipe, out var unused);
 
 			// Player does check for capital city bonus as well
 			craftingTime = (int)(craftingTime / player.CraftingSpeed);
@@ -779,29 +783,29 @@ namespace DOL.GS
 			else if (Keeps.KeepBonusMgr.RealmHasBonus(DOL.GS.Keeps.eKeepBonusType.Craft_Timers_3, (eRealm)player.Realm))
 				craftingTime = (int)(craftingTime / 1.03);
 
-			int con = GetItemCon(player.GetCraftingSkillValue(m_eskill), recipe.Level);
+			var con = GetItemCon(player.GetCraftingSkillValue(m_eskill), recipe.Level);
 			double mod = 1.0;
 			switch (con)
 			{
-				case -3:
+				case ConColor.GREY:
 					mod = 0.4;
 					break;
-				case -2:
+				case ConColor.GREEN:
 					mod = 0.6;
 					break;
-				case -1:
+				case ConColor.BLUE:
 					mod = 0.8;
 					break;
-				case 0:
+				case ConColor.YELLOW:
 					mod = 1.0;
 					break;
-				case 1:
+				case ConColor.ORANGE:
 					mod = 1.0;
 					break;
-				case 2:
+				case ConColor.RED:
 					mod = 1.0;
 					break;
-				case 3:
+				case ConColor.PURPLE:
 					mod = 1.0;
 					break;
 			}
@@ -871,8 +875,8 @@ namespace DOL.GS
 				return 96 + Util.Random(3);
 			}
 
-			int delta = GetItemCon(player.GetCraftingSkillValue(m_eskill), recipeLevel);
-			if (delta < -2)
+			var con = GetItemCon(player.GetCraftingSkillValue(m_eskill), recipeLevel);
+			if (con < ConColor.GREEN)
 			{
 				if (Util.Chance(masterpieceChance))
 					return 100; // grey items get 2% chance to be master piece
@@ -890,7 +894,7 @@ namespace DOL.GS
 			// 96: oo
 			// where one 'o' marks 100 size, this example results in 10% chance for yellow items to be 97% quality
 
-			delta = delta * 100;
+			int delta = (int)con * 100;
 
 			int[] chancePart = new int[4]; // index ranges from 96%(0) to 99%(5)
 			int sum = 0;
@@ -921,23 +925,23 @@ namespace DOL.GS
 		/// <param name="crafterSkill"></param>
 		/// <param name="itemCraftingLevel"></param>
 		/// <returns>-3 grey, -2 green, -1 blue, 0 yellow, 1 orange, 2 red, 3 purple</returns>
-		public int GetItemCon(int crafterSkill, int itemCraftingLevel)
+		public ConColor GetItemCon(int crafterSkill, int itemCraftingLevel)
 		{
 			int diff = itemCraftingLevel - crafterSkill;
 			if (diff <= -50)
-				return -3; // grey
+				return ConColor.GREY; // grey
 			else if (diff <= -31)
-				return -2; // green
+				return ConColor.GREEN; // green
 			else if (diff <= -11)
-				return -1; // blue
+				return ConColor.BLUE; // blue
 			else if (diff <= 0)
-				return 0; // yellow
+				return ConColor.YELLOW; // yellow
 			else if (diff <= 19)
-				return 1; // orange
+				return ConColor.ORANGE; // orange
 			else if (diff <= 49)
-				return 2; // red
+				return ConColor.RED; // red
 			else
-				return 3; // impossible
+				return ConColor.PURPLE; // impossible
 		}
         #endregion
 
