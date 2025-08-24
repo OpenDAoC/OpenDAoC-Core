@@ -17,8 +17,8 @@
  *
  */
 using DOL.Database;
-using DOL.Language;
 using DOL.GS.PacketHandler;
+using DOL.Language;
 
 namespace DOL.GS
 {
@@ -98,18 +98,18 @@ namespace DOL.GS
 				player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "AdvancedCraftingSkill.IsAllowedToCombine.Imbue", item.Name), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return false;	
 			}
-			
-			if(!item.IsCrafted)
-			{
-				player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "AdvancedCraftingSkill.IsAllowedToCombine.CraftedItems"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-				return false;
-			}
-			
 
-            DbInventoryItem itemToCombine = (DbInventoryItem)player.TradeWindow.TradeItems[0];
+            DbInventoryItem itemToCombine = player.TradeWindow.TradeItems[0];
 
             if (itemToCombine.Object_Type == (int)eObjectType.AlchemyTincture)
             {
+                // BT: Can put alch tincs on dropped armor, but not weapons
+                if (!item.IsCrafted && GlobalConstants.IsWeapon(item.Object_Type))
+                {
+                    player.Out.SendMessage("You can only add tinctures to crafted weapons, crafted armor, or dropped armor.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return false;
+                }
+
                 if (item.Object_Type != (int)eObjectType.Instrument) // Only check for non instruments
                 {
                     switch (itemToCombine.Type_Damage)

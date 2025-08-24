@@ -1,3 +1,9 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using System.Text.RegularExpressions;
 using Blackthorn.GS;
 using DOL.AI.Brain;
 using DOL.Database;
@@ -7,29 +13,23 @@ using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using DOL.GS.Scripts.discord;
 using DOL.GS.ServerProperties;
-using DOL.GS.Services;
 using DOL.Language;
-using log4net.Core;
-using System;
-using System.Collections;
-using System.Collections.Generic;
-using System.Linq;
-using System.Reflection;
-using System.Text.RegularExpressions;
+using DOL.Logging;
 using static DOL.GS.IGameStaticItemOwner;
 using static DOL.GS.ServerRules.IServerRules;
 
 namespace DOL.GS.ServerRules
 {
     public abstract class AbstractServerRules : IServerRules
-        {
-            List<int> AlbionIDs = new List<int> { 1, 239 }; // Albion frontier zone IDs
-            List<int> MidgardIDs = new List<int> { 100, 240 }; // Midgard frontier zone IDs  
-            List<int> HiberniaIDs = new List<int> { 200, 241 }; // Hibernia frontier zone IDs
+    {
+        List<int> AlbionIDs = new List<int> { 1, 239 }; // Albion frontier zone IDs
+        List<int> MidgardIDs = new List<int> { 100, 240 }; // Midgard frontier zone IDs  
+        List<int> HiberniaIDs = new List<int> { 200, 241 }; // Hibernia frontier zone IDs
+
         /// <summary>
         /// Defines a logger for this class.
         /// </summary>
-        private static readonly Logging.Logger log = Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
         /// <summary>
         /// This is called after the rules are created to do any event binding or other tasks
@@ -1783,7 +1783,7 @@ namespace DOL.GS.ServerRules
                 };
 
                 NotifyNearbyPlayers(killedNpc, money, playersInRadius);
-                money.AddToWorld();
+
                 // Attempt auto pick up.
                 foreach (ItemOwnerTotalDamagePair itemOwner in itemOwners)
                 {
@@ -1792,6 +1792,8 @@ namespace DOL.GS.ServerRules
                     if (money.TryAutoPickUp(itemOwner.Owner))
                         return;
                 }
+
+                money.AddToWorld();
             }
 
             static WorldInventoryItem CreateItem(GameNPC killedNpc, DbItemTemplate itemTemplate, SortedSet<ItemOwnerTotalDamagePair> itemOwners, List<GamePlayer> nearbyPlayers)
@@ -1827,8 +1829,7 @@ namespace DOL.GS.ServerRules
                     CurrentRegion = killedNpc.CurrentRegion
                 };
 
-               // NotifyNearbyPlayersOfLoot(killedNpc, item, nearbyPlayers);
-                item.AddToWorld();
+                // NotifyNearbyPlayersOfLoot(killedNpc, item, nearbyPlayers);
 
                 // Attempt auto pick up.
                 foreach (ItemOwnerTotalDamagePair itemOwner in itemOwners)
@@ -1845,6 +1846,8 @@ namespace DOL.GS.ServerRules
                         return item;
                     }
                 }
+
+                item.AddToWorld();
                 return item;
             }
 
