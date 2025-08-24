@@ -1,4 +1,4 @@
-import { ItemToEnhance } from "../enhance";
+import { ItemToEnhance, ItemToEnhanceError } from "../enhance";
 
 
 interface Props {
@@ -10,13 +10,12 @@ export default function EnhanceItemTooltip({ item }: Props) {
 
     if (!item) {
         return (<></>)
-    }
-    let errorMessage = item?.enhancementError;// "You can't enhance this item.";
-    if (errorMessage && item?.enhancementError) {
+    } 
+    if (ItemToEnhanceError(item) ) {
 
         return (
             <div className="flex justify-start items-start easyFont pointer-events-none text-red-500 bg-neutral-900 border border-neutral-700 p-2">
-                {errorMessage}
+                {ItemToEnhanceError(item) }
             </div>
         )
     }

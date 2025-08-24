@@ -6,28 +6,49 @@ import { useQuery } from "@tanstack/react-query";
 import { Quest } from "../models/Quest";
 
 export function useGetQuests() {
-    const key = `journal_quests`;
+    const { playerInfo } = usePlayerInfo();
     const { data: quests, refetch } = useQuery({
-        queryKey: [key],
+        queryKey: [`journal_quests`],
         queryFn: async () => {
             /*
       const data = await getQuests();
       return data.quests;*/
 
+            console.log("useQuery refetch quests");
             return refetchQuests();
         },
         staleTime: 10000,
+        enabled: !!playerInfo,
     });
 
     const [error, setError] = useState<string>("");
 
-    const { playerInfo } = usePlayerInfo();
-
     useEffect(() => {
         if (playerInfo) {
+            console.log("useEffect refetch quests");
             refetch();
         }
     }, [playerInfo]);
+
+    //   const refetchQuests = async (): Promise<Quest[]> => {
+    //     const data = await getQuests();
+    //     console.log("[Hooks: getQuests] quests refetch", data);
+    //     if (data.error) {
+    //       setError(data.error);
+    //       console.error(data.error);
+    //       return [];
+    //     }
+    //     for (let quest of data.allQuests) {
+    //       if (!quest.position) quest.position = 0;
+    //       if (!quest.minLevel) quest.minLevel = 0;
+
+    //       if (playerInfo) {
+
+    //         let con = getConLevel(quest.maxLevel - 1, playerInfo.level)
+    //         if (con >= 3) {
+    //           quest.nameColor = "daoc-purple";
+    //         }
+    //     }}}, [playerInfo]);
 
     const refetchQuests = async (): Promise<Quest[]> => {
         const data = await getQuests();

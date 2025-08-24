@@ -29,10 +29,10 @@ export function useGetRealmHonorSkills() {
   const { playerInfo } = usePlayerInfo();
 
   const key = `rh_skills`;
-  console.log("[Hooks: realmHonor] key", key);
-  const { data, refetch } = useQuery(
-    [key],
-    async() => {
+  console.log("key", key);
+  const { data, refetch } = useQuery({
+    queryKey: [key],
+    queryFn: async() => {
       const [allSkills, playerSkills] = await Promise.all([
         getAllRealmHonorSkills(),
         getPlayerRealmHonorSkills()
@@ -89,10 +89,9 @@ export function useGetRealmHonorSkills() {
         playerSkills,
       }
     },
-    {
-      enabled: !!playerInfo,
-      staleTime: 120000
-    });
+    enabled: !!playerInfo,
+    staleTime: 120000
+  });
 
 
   return {

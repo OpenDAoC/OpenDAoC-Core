@@ -9,7 +9,6 @@ import { error } from "@tauri-apps/plugin-log";
 import "./services/errorReportingService"; // Initialize error reporting service
 import Login from "./Login";
 import { invoke } from "@tauri-apps/api/core";
-import Enhance from "./btui/enhance";
 import Macros from "./btui/macros";
 import Journal from "./btui/journal";
 import Map from "./btui/map";
@@ -106,11 +105,6 @@ const router = createBrowserRouter([
     {
         path: "/btui/gamemap",
         element: <GameMap />,
-        errorElement: <RouterErrorBoundary />,
-    },
-    {
-        path: "/btui/enhance",
-        element: <Enhance />,
         errorElement: <RouterErrorBoundary />,
     },
     {
