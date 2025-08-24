@@ -51,7 +51,7 @@ namespace DOL.GS
                     Interlocked.Increment(ref Instance.EntityCount);
 
                 long startTick = GameLoop.GetRealTime();
-                using (var measure = BTUtils.MeasurePerformance($"ReaperService_ProcessDeath", 20))
+                using (var measure = BTUtils.MeasurePerformance($"ReaperService_ProcessDeath", 8))
                 {
                     livingBeingKilled.Killed.ProcessDeath(livingBeingKilled.Killer, measure);
                 }
