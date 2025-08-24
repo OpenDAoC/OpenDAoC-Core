@@ -127,6 +127,14 @@ function Login() {
         checkForUpdates();
     }, []);
 
+    const saveConfig = (conf: any) => {
+        let txt = JSON.stringify(conf);
+        console.log("[Login] Config saved", conf);
+        fs.writeTextFile("config.json", txt, {
+            baseDir: BaseDirectory.Resource,
+        });
+    };
+
     const [state, setState] = useState<LoginState>("settings");
 
     const [error, setError] = useState<string>("");
@@ -598,13 +606,9 @@ function Login() {
       ...config,
       gamePath: selectedPath?.toString() || ""
     };
-    const saveConfig = (conf: any) => {
-        let txt = JSON.stringify(conf);
-        console.log("[Login] Config saved", conf);
-        fs.writeTextFile("config.json", txt, {
-            baseDir: BaseDirectory.Resource,
-        });
-    };
+    setConfig(conf);
+    saveConfig(conf);
+  };
     const [scale] = useState<number>(1);
     useEffect(() => {
         const registerf = async () => {
