@@ -16,13 +16,22 @@ import { useEffect, useState } from 'react';
 import Salvage from '../salvage';
 import { useListen } from '../../hooks/useListen';
 import Enhance from '../enhance';
+import { useLocalStorage } from '@uidotdev/usehooks';
 
 
 
 
 function CraftContainer() {
+  const [tabJson] = useLocalStorage("Tab", { tab: "Enhance" });
+  const {tab} = tabJson;
+  console.log("Tab", tab);
 
-
+  const [selectedTab, setSelectedTab] = useState<"Craft" | "Salvage" | "Enhance">("Enhance");
+  useEffect(() => {
+    if (tab) {
+      setSelectedTab(tab as "Craft" | "Salvage" | "Enhance");
+    }
+  }, [tab]);
 
   const SIZE = {
     Width: 461,
@@ -67,7 +76,6 @@ function CraftContainer() {
 
   }
 
-  const [selectedTab, setSelectedTab] = useState<"Craft" | "Salvage" | "Enhance">("Enhance");
 
   return (
     <BTUIWindow width={SIZE.Width} height={SIZE.Height} containerClassName={`w-[${SIZE.Width}px] h-[${SIZE.Height}px]`} type={WindowType.Craft}onWebsocketMessage={onWebsocketMessage} >

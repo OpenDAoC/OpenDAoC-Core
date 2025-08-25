@@ -16,6 +16,7 @@ import EnhanceItemTooltip from '../components/EnhanceItemTooltip';
 import ExperienceBar from '../components/ExperienceBar';
 import { InventoryItem } from '../auctionhouse';
 import { PlayerInfo } from '../api/player';
+import { useLocalStorage } from '@uidotdev/usehooks';
 
 export enum EnhancementError {
   None = 0,
@@ -106,6 +107,7 @@ interface Props {
 }
 function Enhance({ }: Props) {
   //  const [item, setItem] = useState<ItemToEnhance | undefined>(undefined);
+ 
   const [chosenItem, setChosenItem] = useState<{ player: string, item: ItemToEnhance } | undefined>(undefined);
 
   const [enhanceGroups, setEnhanceGroups] = useState<ItemToEnhanceGroup[]>([]);

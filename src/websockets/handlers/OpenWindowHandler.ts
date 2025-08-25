@@ -33,9 +33,11 @@ const setupMainWindowCloseHandler = async () => {
     
     isMainWindowCloseHandlerSet = true;
 };
-export const openWindow = async (dto: Dto) => {
+export const openWindow = async (dto: Dto, extraData: any = {}) => {
     console.log("openWindows trying to open " + dto.WindowName, openWindows);
     
+    localStorage.setItem("WindowExtraData", JSON.stringify(extraData));
+
     // Ensure main window close handler is set up
     await setupMainWindowCloseHandler();
     let url = "/btui/auctionhouse";
@@ -45,9 +47,15 @@ export const openWindow = async (dto: Dto) => {
     if (dto) {
         switch (dto.WindowName) {
             case "Craft":
+            case "Enhance":
                 url = "/btui/craft";
                 width = 650;
                 type = WindowType.Craft;
+                if (dto.WindowName === "Enhance") {
+                    localStorage.setItem("Tab", JSON.stringify({
+                        tab: "Enhance"
+                    }));
+                } 
                 break;
             case "Bug":
                 url = "/btui/bugs";
@@ -77,12 +85,6 @@ export const openWindow = async (dto: Dto) => {
                 url = "/btui/auctionhouse";
                 type = WindowType.AuctionHouse;
                 width = 1000;
-                break;
-            case "Enhance":
-                url = "/btui/enhance";
-                type = WindowType.Enhance;
-                width = 690;
-                height = 756;
                 break;
             case "Menu":
                 url = "/btui/menu";
