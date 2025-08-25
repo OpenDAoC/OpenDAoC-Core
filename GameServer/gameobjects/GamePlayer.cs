@@ -9835,13 +9835,15 @@ namespace DOL.GS
             {
                 Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemEquipped.Magic", item.GetName(0, false))), eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
                 Out.SendMessage("This item is too powerful for you to benefit from its magical properties!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            } else {
+            }
+            else
+            {
 
                 Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemEquipped.Magic", item.GetName(0, false))), eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
 
                 if (item.Bonus1 != 0)
                 {
-                    ItemBonus[(eProperty) item.Bonus1Type] += item.Bonus1;
+                    ItemBonus[(eProperty)item.Bonus1Type] += item.Bonus1;
 
                     if (item.Bonus1Type < 20)
                         Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemEquipped.Increased", ItemBonusName(item.Bonus1Type))), eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
@@ -9849,7 +9851,7 @@ namespace DOL.GS
 
                 if (item.Bonus2 != 0)
                 {
-                    ItemBonus[(eProperty) item.Bonus2Type] += item.Bonus2;
+                    ItemBonus[(eProperty)item.Bonus2Type] += item.Bonus2;
 
                     if (item.Bonus2Type < 20)
                         Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemEquipped.Increased", ItemBonusName(item.Bonus2Type))), eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
@@ -9857,7 +9859,7 @@ namespace DOL.GS
 
                 if (item.Bonus3 != 0)
                 {
-                    ItemBonus[(eProperty) item.Bonus3Type] += item.Bonus3;
+                    ItemBonus[(eProperty)item.Bonus3Type] += item.Bonus3;
 
                     if (item.Bonus3Type < 20)
                         Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemEquipped.Increased", ItemBonusName(item.Bonus3Type))), eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
@@ -9865,7 +9867,7 @@ namespace DOL.GS
 
                 if (item.Bonus4 != 0)
                 {
-                    ItemBonus[(eProperty) item.Bonus4Type] += item.Bonus4;
+                    ItemBonus[(eProperty)item.Bonus4Type] += item.Bonus4;
 
                     if (item.Bonus4Type < 20)
                         Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemEquipped.Increased", ItemBonusName(item.Bonus4Type))), eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
@@ -9873,7 +9875,7 @@ namespace DOL.GS
 
                 if (item.Bonus5 != 0)
                 {
-                    ItemBonus[(eProperty) item.Bonus5Type] += item.Bonus5;
+                    ItemBonus[(eProperty)item.Bonus5Type] += item.Bonus5;
 
                     if (item.Bonus5Type < 20)
                         Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemEquipped.Increased", ItemBonusName(item.Bonus5Type))), eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
@@ -9881,7 +9883,7 @@ namespace DOL.GS
 
                 if (item.Bonus6 != 0)
                 {
-                    ItemBonus[(eProperty) item.Bonus6Type] += item.Bonus6;
+                    ItemBonus[(eProperty)item.Bonus6Type] += item.Bonus6;
 
                     if (item.Bonus6Type < 20)
                         Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemEquipped.Increased", ItemBonusName(item.Bonus6Type))), eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
@@ -9889,7 +9891,7 @@ namespace DOL.GS
 
                 if (item.Bonus7 != 0)
                 {
-                    ItemBonus[(eProperty) item.Bonus7Type] += item.Bonus7;
+                    ItemBonus[(eProperty)item.Bonus7Type] += item.Bonus7;
 
                     if (item.Bonus7Type < 20)
                         Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemEquipped.Increased", ItemBonusName(item.Bonus7Type))), eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
@@ -9897,7 +9899,7 @@ namespace DOL.GS
 
                 if (item.Bonus8 != 0)
                 {
-                    ItemBonus[(eProperty) item.Bonus8Type] += item.Bonus8;
+                    ItemBonus[(eProperty)item.Bonus8Type] += item.Bonus8;
 
                     if (item.Bonus8Type < 20)
                         Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemEquipped.Increased", ItemBonusName(item.Bonus8Type))), eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
@@ -9905,7 +9907,7 @@ namespace DOL.GS
 
                 if (item.Bonus9 != 0)
                 {
-                    ItemBonus[(eProperty) item.Bonus9Type] += item.Bonus9;
+                    ItemBonus[(eProperty)item.Bonus9Type] += item.Bonus9;
 
                     if (item.Bonus9Type < 20)
                         Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemEquipped.Increased", ItemBonusName(item.Bonus9Type))), eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
@@ -9913,16 +9915,16 @@ namespace DOL.GS
 
                 if (item.Bonus10 != 0)
                 {
-                    ItemBonus[(eProperty) item.Bonus10Type] += item.Bonus10;
+                    ItemBonus[(eProperty)item.Bonus10Type] += item.Bonus10;
 
                     if (item.Bonus10Type < 20)
                         Out.SendMessage(string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnItemEquipped.Increased", ItemBonusName(item.Bonus10Type))), eChatType.CT_Skill, eChatLoc.CL_SystemWindow);
                 }
 
                 if (item.ExtraBonus != 0)
-                    ItemBonus[(eProperty) item.ExtraBonusType] += item.ExtraBonus;
-                }
+                    ItemBonus[(eProperty)item.ExtraBonusType] += item.ExtraBonus;
             }
+           
 
             if ((ePrivLevel) Client.Account.PrivLevel == ePrivLevel.Player && Client.Player != null && Client.Player.ObjectState == eObjectState.Active)
             {
