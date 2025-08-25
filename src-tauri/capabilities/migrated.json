@@ -2,7 +2,7 @@
     "identifier": "migrated",
     "description": "permissions that were migrated from v1",
     "local": true,
-    "windows": ["launcher", "craft", "map", "marketexplorer", "bug", "journal"],
+    "windows": ["launcher", "craft", "map", "marketexplorer", "bug", "journal", "enhance"],
     "permissions": [
         {
             "identifier": "shell:allow-execute",

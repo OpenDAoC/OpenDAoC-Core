@@ -39,7 +39,7 @@ fs = "0.0.5"
 anyhow = "1.0.99"
 log = "0.4"
 tauri-plugin-log = "2"
-inputbot = "0.6.0"
+inputbot = { git = "https://github.com/obv-mikhail/InputBot", branch = "develop" }
 tauri-plugin-opener = "2.4.0"
 tauri-plugin-fs = "2"
 tokio-tungstenite = "0.27.0"

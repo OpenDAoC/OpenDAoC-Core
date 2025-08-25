@@ -112,7 +112,13 @@ function Enhance({ }: Props) {
 
   const [isComplete, setIsComplete] = useState<boolean>(false);
 
-
+  const [error, setError] = useState<string>("");
+  const [enhanceError, setEnhanceError] = useState<string>("");
+  
+  // Cooldown state for refresh button
+  const [lastRefreshTime, setLastRefreshTime] = useState<number>(0);
+  const [remainingCooldown, setRemainingCooldown] = useState<number>(0);
+  const [isRefreshDisabled, setIsRefreshDisabled] = useState<boolean>(false);
 
   const onWebsocketMessage = (message: any) => {
   }
@@ -121,9 +127,50 @@ function Enhance({ }: Props) {
     getEnhanceGroups();
   }, []);
 
+  // Effect to handle countdown timer
+  useEffect(() => {
+    let intervalId: NodeJS.Timeout | null = null;
+
+    if (isRefreshDisabled && remainingCooldown > 0) {
+      intervalId = setInterval(() => {
+        setRemainingCooldown((prev) => {
+          const newCooldown = Math.max(0, prev - 100);
+          if (newCooldown === 0) {
+            setIsRefreshDisabled(false);
+          }
+          return newCooldown;
+        });
+      }, 100); // Update every 100ms for smooth countdown
+    }
+
+    return () => {
+      if (intervalId) {
+        clearInterval(intervalId);
+      }
+    };
+  }, [isRefreshDisabled, remainingCooldown]);
+
   const getEnhanceGroups = () => {
+    const currentTime = Date.now();
+    const timeSinceLastRefresh = currentTime - lastRefreshTime;
+    const cooldownDuration = 5000; // 5 seconds in milliseconds
+
+    // Check if cooldown is still active
+    if (timeSinceLastRefresh < cooldownDuration) {
+      return; // Don't proceed if still in cooldown
+    }
+
+    // Update last refresh time and set disabled state
+    setLastRefreshTime(currentTime);
+    setIsRefreshDisabled(true);
+    setRemainingCooldown(cooldownDuration);
 
     httpGet(`http://${CONFIG.SERVER_IP}:5000/enhance/get-players`).then((response) => {
+      if (response.error) {
+        setError(response.error);
+        return;
+      }
+      setError("");
       setEnhanceGroups(response.players);
     });
   }
@@ -177,12 +224,17 @@ function Enhance({ }: Props) {
   const enhanceItem = () => {
     if (!chosenItem?.item) return;
     httpPost(`http://${CONFIG.SERVER_IP}:5000/enhance/complete`, {
-      player: "",
+      player: chosenItem?.player,
       itemId: chosenItem?.item?.objectId,
       craftSkillValue: chosenItem?.item?.primaryEnhancementPreview?.skill
     }).then((response) => {
       console.log("[Enhance] response", response);
       getEnhanceGroups();
+      if (response.error) {
+        setEnhanceError(response.error);
+        return;
+      }
+      setEnhanceError("");
       setIsComplete(true);
     });
   }
@@ -285,7 +337,7 @@ function Enhance({ }: Props) {
         <div className='text-gray-300 text-base'>+<span className='text-white'>{chosenItem?.item?.primaryEnhancementPreview?.preview?.levelIncrease}</span> item levels</div>
         <div className='text-gray-300 text-base'>+<span className='text-white'>{chosenItem?.item?.primaryEnhancementPreview?.preview?.qualityIncrease}</span>% quality</div>
         <div className='text-gray-300 text-base '>+{chosenItem?.item?.primaryEnhancementPreview?.preview?.points} {chosenItem?.item?.primaryEnhancementPreview?.crafterName} points</div>
-        {chosenItem?.item?.primaryEnhancementPreview?.preview?.expPercentage > 0 && <ExperienceBar expPercentage={chosenItem?.item?.primaryEnhancementPreview.preview?.expPercentage} />}
+        {(chosenItem?.item?.primaryEnhancementPreview?.preview?.expPercentage && chosenItem?.item?.primaryEnhancementPreview?.preview?.expPercentage > 0) ? <ExperienceBar expPercentage={chosenItem?.item?.primaryEnhancementPreview.preview.expPercentage} /> : <></>}
         <div className='text-red-500 text-base '>-{chosenItem?.item?.primaryEnhancementPreview?.preview?.barsNeeded} {chosenItem?.item?.primaryEnhancementPreview?.preview?.name}</div>
       </>
     )
@@ -297,20 +349,46 @@ function Enhance({ }: Props) {
     <div className="h gap-4 max-h-[550px] w-full px-0 pt-0">
       <div data-tauri-drag-region className=' overflow-hidden flex justify-between items-center rounded-t-md p-2 pr-0 sticky top-0'>
         <div className='text-lg ysabeauBold'>Enhance</div>
+        <button 
+          onClick={() => { getEnhanceGroups() }} 
+          disabled={isRefreshDisabled}
+          className={`flex justify-start items-center gap-1 rounded-md px-2 py-1 transition-colors ${
+            isRefreshDisabled 
+              ? 'bg-neutral-700 text-neutral-400 cursor-not-allowed' 
+              : 'bg-neutral-900 text-white hover:bg-neutral-800 cursor-pointer'
+          }`}
+        >
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-4">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
+          </svg>
+          <span>
+            {isRefreshDisabled 
+              ? `Refresh (${Math.ceil(remainingCooldown / 1000)}s)` 
+              : 'Refresh'
+            }
+          </span>
+
+        </button>
 
       </div>
 
       <div className='h-[670px] w-[415px] rounded-lg border border-neutral-700 flex flex-col justify-start items-center' style={{ backgroundImage: "url('/client/card.jpg')", backgroundSize: "cover" }}>
 
-        {(!isComplete && !chosenItem) && (
+        {error && (
+          <div className='text-red-500 h-[670px] flex flex-row justify-center items-center px-8'>
+            <div className='text-center text-lg'>{error}</div>
+          </div>
+        )}
+        {(!isComplete && !chosenItem && !error) && (
           <>
             <div className="flex flex-col justify-start items-start w-full overflow-hidden  overflow-y-auto ">
               {enhanceGroups.map((group) => (
                 <Disclosure defaultOpen={true}>
                   {({ open }) => (
                     <>
-                      <Disclosure.Button className={`flex w-full justify-between rounded-lg rounded-t-none ${open ? 'bg-neutral-600' : 'bg-neutral-800'} px-4 py-2 text-left text-sm font-medium text-white hover:bg-neutral-700 focus:outline-none`}>
-                        <span>{group.name}</span>
+                      <Disclosure.Button className={`flex w-full justify-between rounded-lg rounded-t-none ${open ? 'bg-neutral-800' : 'bg-neutral-800'} px-4 py-1 text-left text-sm font-medium text-white hover:bg-neutral-700 focus:outline-none`}>
+                        <span>{group.name}'s items</span>
 
                         {!open ?
                           (<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-6 h-6">
@@ -362,7 +440,7 @@ function Enhance({ }: Props) {
             {renderItemGains()}
 
             {!isComplete && (<DAoCButton onClick={() => { enhanceItem() }} className="py-4 px-4 py-2 rounded-lg my-8 mb-2 border border-black">Enhance</DAoCButton>)}
-
+            {enhanceError && (<div className='text-red-500 text-sm px-8'>{enhanceError}</div>)}
 
           </div>
         )}

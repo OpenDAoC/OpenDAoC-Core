@@ -127,6 +127,14 @@ function Login() {
         checkForUpdates();
     }, []);
 
+    const saveConfig = (conf: any) => {
+        let txt = JSON.stringify(conf);
+        console.log("[Login] Config saved", conf);
+        fs.writeTextFile("config.json", txt, {
+            baseDir: BaseDirectory.Resource,
+        });
+    };
+
     const [state, setState] = useState<LoginState>("settings");
 
     const [error, setError] = useState<string>("");
@@ -569,83 +577,74 @@ function Login() {
       setState("ready to login");
     }, 1000);
   };*/
-    async function isDirectory(path: string) {
-        return await invoke("check_directory_exists", { path });
+  async function isDirectory(path: string) {
+    return await invoke("check_directory_exists", { path });
+  }
+  
+  const openSetGamePath = async () => {
+    const selectedPath = await open({
+      directory: true,
+      multiple: false,
+      defaultPath: config.gamePath || "C:\\Program Files (x86)\\Electronic Arts\\Dark Age of Camelot"
+    });
+
+    const gameDllExists = await exists(`${selectedPath?.toString()}/game1127.dll`);
+    if (!gameDllExists) {
+
+      await message(`Please select a valid Blackthorn DAoC directory`, 'Blackthorn');
+      return
     }
 
-    const openSetGamePath = async () => {
-        const selectedPath = await open({
-            directory: true,
-            multiple: false,
-            defaultPath:
-                config.gamePath || "C:\\Program Files (x86)\\Electronic Arts\\Dark Age of Camelot",
-        });
+    const btZonesExists = await isDirectory(`${selectedPath?.toString()}/frontiers/zones/zone299`);
+    if (!btZonesExists) {
+      await message(`You do not have the correct Blackthorn client installed, please reinstall it from the Blackthorn website`, 'Blackthorn');
+      return
+    }
 
-        const gameDllExists = await exists(`${selectedPath?.toString()}/game1127.dll`);
-        if (!gameDllExists) {
-            await message(`Please select a valid Blackthorn DAoC directory`, "Blackthorn");
-            return;
-        }
 
-        const btZonesExists = await isDirectory(
-            `${selectedPath?.toString()}/frontiers/zones/zone299`,
-        );
-        if (!btZonesExists) {
-            await message(
-                `You do not have the correct Blackthorn client installed, please reinstall it from the Blackthorn website`,
-                "Blackthorn",
-            );
-            return;
-        }
-
-        const conf = {
-            ...config,
-            gamePath: selectedPath?.toString() || "",
-        };
-        const saveConfig = (conf: any) => {
-            let txt = JSON.stringify(conf);
-            console.log("[Login] Config saved", conf);
-            fs.writeTextFile("config.json", txt, {
-                baseDir: BaseDirectory.Resource,
-            });
-        };
-        const [scale] = useState<number>(1);
-
-        useEffect(() => {
-            const registerf = async () => {
-                console.log("[Login] Registering shortcuts");
-                /*
+    const conf = {
+      ...config,
+      gamePath: selectedPath?.toString() || ""
+    };
+    setConfig(conf);
+    saveConfig(conf);
+  };
+    const [scale] = useState<number>(1);
+    useEffect(() => {
+        const registerf = async () => {
+            console.log("[Login] Registering shortcuts");
+            /*
       await register('CommandOrControl+Shift+C', () => {
         console.log('Shortcut triggered');
       });*/
-            };
-            registerf();
+        };
+        registerf();
 
-            const requiredAr = 600 / 800;
+        const requiredAr = 600 / 800;
 
-            try {
-                const unlisten = getCurrentWebviewWindow().onResized(async ({ payload: size }) => {
-                    console.log("Window resized", size);
-                    // getCurrentWebviewWindow().setSize(new LogicalSize(size.width, size.height)
+        try {
+            const unlisten = getCurrentWebviewWindow().onResized(async ({ payload: size }) => {
+                console.log("Window resized", size);
+                // getCurrentWebviewWindow().setSize(new LogicalSize(size.width, size.height)
 
-                    const requiredHeight = size.width * requiredAr;
-                    const currentSize = await getCurrentWebviewWindow().outerSize();
-                    console.log("[Login] currentSize", currentSize);
-                    if (currentSize.height !== requiredHeight) {
-                        //getCurrentWebviewWindow().setSize(new LogicalSize(size.width, requiredHeight));
-                    }
-                    //setScale(size.width / 800);
+                const requiredHeight = size.width * requiredAr;
+                const currentSize = await getCurrentWebviewWindow().outerSize();
+                console.log("[Login] currentSize", currentSize);
+                if (currentSize.height !== requiredHeight) {
+                    //getCurrentWebviewWindow().setSize(new LogicalSize(size.width, requiredHeight));
+                }
+                //setScale(size.width / 800);
+            });
+            return () => {
+                unlisten.then((a: () => void) => {
+                    a();
                 });
-                return () => {
-                    unlisten.then((a: () => void) => {
-                        a();
-                    });
-                };
-            } catch (err) {}
-        }, []);
+            };
+        } catch (err) {}
+    }, []);
 
-        // const currentZoom = useRef<number>(1);
-        /*
+    // const currentZoom = useRef<number>(1);
+    /*
   const setZoom = async (zoom: number) => {
     const oldSize = await getCurrentWebviewWindow().outerSize();
     await getCurrentWebview().setZoom(zoom);
@@ -665,9 +664,8 @@ function Login() {
       newZoom: 1.5
       newWidth = (oldWidth * (newZoom / currentZoom))
     
-    
+
   }*/
-    };
     return (
         <div
             id="mainBTUI"

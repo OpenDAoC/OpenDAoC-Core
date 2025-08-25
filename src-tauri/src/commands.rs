@@ -8,9 +8,11 @@ use std::{
     path::PathBuf,
     process::Command,
     sync::{
-        atomic::{AtomicBool, AtomicI32},
-        Mutex,
+        atomic::{AtomicBool, AtomicI32, Ordering::Relaxed},
+        Arc, Mutex,
     },
+    thread,
+    time::Duration,
 };
 use tauri::{menu::Menu, webview, window, AppHandle, Emitter, Manager, State, WebviewWindow, Wry};
 
@@ -18,11 +20,11 @@ use tauri::{menu::Menu, webview, window, AppHandle, Emitter, Manager, State, Web
 
 use crate::{
     constants::{
-        BUG_WINDOW_NAME, CRAFTING_WINDOW_NAME, HIDE_ALL_NAME, JOURNAL_WINDOW_NAME,
-        LAUNCHER_WINDOW_NAME, MAP_WINDOW_NAME, MARKET_WINDOW_NAME,
+        BUG_WINDOW_NAME, CRAFTING_WINDOW_NAME, ENHANCE_WINDOW_NAME, HIDE_ALL_NAME,
+        JOURNAL_WINDOW_NAME, LAUNCHER_WINDOW_NAME, MAP_WINDOW_NAME, MARKET_WINDOW_NAME,
     },
     tray::hide_show,
-    AppState, CurrentWindow, DownloadProgress, MouseEnabled, TrayMenu,
+    AppState, ChatBoxUsed, CurrentWindow, DownloadProgress, KeyPressed, MouseEnabled, TrayMenu,
 };
 
 #[tauri::command]
@@ -155,6 +157,10 @@ pub fn open_window(app: AppHandle, win_to_open: String) {
             log::debug!("Showing crafting window");
             hide_show(BUG_WINDOW_NAME, &app);
         }
+        "Enhance" => {
+            log::debug!("Showing enhance window");
+            hide_show(ENHANCE_WINDOW_NAME, &app);
+        }
         _ => {
             log::debug!("Showing default window");
             hide_show(LAUNCHER_WINDOW_NAME, &app);
@@ -169,15 +175,17 @@ pub fn reload_windows(app: AppHandle, win_to_open: String) {
     //let launcher = app.get_webview_window(LAUNCHER_WINDOW_NAME).unwrap();
     let market = app.get_webview_window(MARKET_WINDOW_NAME).unwrap();
     let journal = app.get_webview_window(JOURNAL_WINDOW_NAME).unwrap();
+    let enhance = app.get_webview_window(ENHANCE_WINDOW_NAME).unwrap();
     craft.reload();
     map.reload();
     market.reload();
     journal.reload();
+    enhance.reload();
 }
 
 #[tauri::command]
 pub async fn run_command(window: WebviewWindow, command: String, args: Vec<String>) -> String {
-    let app = window.app_handle();
+    //let app = window.app_handle();
     let _ = window.hide();
     //hide_show(HIDE_ALL_NAME, app);
     let cwd = env::current_dir().unwrap();
@@ -395,7 +403,7 @@ async fn download_file(
     Ok(())
 }
 
-// NEW STUFF
+// New APP States
 
 impl Deref for CurrentWindow {
     type Target = AtomicI32;
@@ -413,17 +421,42 @@ impl Deref for MouseEnabled {
     }
 }
 
+impl Deref for ChatBoxUsed {
+    type Target = AtomicBool;
+
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+
+impl Deref for KeyPressed {
+    type Target = AtomicBool;
+
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+
+impl Deref for TrayMenu {
+    type Target = Mutex<Menu<Wry>>;
+
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+
+// App state management
 #[tauri::command]
 pub fn set_current_window(_window: WebviewWindow, state: State<CurrentWindow>, value: i32) {
     _set_current_window(state, value);
 }
 
 fn _set_current_window(current_window: State<CurrentWindow>, value: i32) {
-    current_window.store(value, std::sync::atomic::Ordering::Relaxed)
+    current_window.store(value, Relaxed)
 }
 
 pub fn get_current_window(storage: State<CurrentWindow>) -> i32 {
-    storage.0.load(std::sync::atomic::Ordering::Relaxed)
+    storage.0.load(Relaxed)
 }
 // remember to call `.manage(MyState::default())`
 #[tauri::command]
@@ -432,7 +465,7 @@ pub fn set_mouse_enabled(window: WebviewWindow, state: State<MouseEnabled>, enab
 }
 
 fn _set_mouse_enabled(state: State<MouseEnabled>, enabled: bool, app: &AppHandle) {
-    state.store(enabled, std::sync::atomic::Ordering::Relaxed);
+    state.store(enabled, Relaxed);
     let craft = app.get_webview_window(CRAFTING_WINDOW_NAME).unwrap();
     let map = app.get_webview_window(JOURNAL_WINDOW_NAME).unwrap();
     let bug = app.get_webview_window(BUG_WINDOW_NAME).unwrap();
@@ -453,25 +486,75 @@ pub fn get_current_window_name(window: WebviewWindow) -> String {
     match current_window {
         0 => return LAUNCHER_WINDOW_NAME.into(),
 
-        1 => return JOURNAL_WINDOW_NAME.into(),
+        1 => return CRAFTING_WINDOW_NAME.into(),
 
-        2 => return CRAFTING_WINDOW_NAME.into(),
-        3 => return MARKET_WINDOW_NAME.into(),
+        2 => return JOURNAL_WINDOW_NAME.into(),
+
+        3 => return MAP_WINDOW_NAME.into(),
 
         4 => return BUG_WINDOW_NAME.into(),
+
+        5 => return MARKET_WINDOW_NAME.into(),
+
+        6 => return ENHANCE_WINDOW_NAME.into(),
+
         _ => return LAUNCHER_WINDOW_NAME.into(),
     }
 }
 
 #[tauri::command]
 pub fn get_mouse_enabled(storage: State<MouseEnabled>) -> bool {
-    storage.0.load(std::sync::atomic::Ordering::Relaxed)
+    storage.0.load(Relaxed)
 }
 
-impl Deref for TrayMenu {
-    type Target = Mutex<Menu<Wry>>;
+#[tauri::command]
+pub fn get_key_pressed(storage: State<KeyPressed>) -> bool {
+    storage.0.load(Relaxed)
+}
 
-    fn deref(&self) -> &Self::Target {
-        &self.0
+#[tauri::command]
+pub fn set_key_pressed(storage: State<KeyPressed>, pressed: bool, app: &AppHandle) {
+    _set_key_pressed(storage, pressed, app);
+}
+
+fn _set_key_pressed(state: State<KeyPressed>, enabled: bool, app: &AppHandle) {
+    state.store(enabled, Relaxed);
+    let cloned = state.clone();
+
+    if enabled {
+        let res = thread::scope(|s| {
+            let _ = s
+                .spawn(move || {
+                    thread::sleep(Duration::from_secs(15));
+                    cloned.store(false, Relaxed);
+                })
+                .join();
+        });
+    }
+}
+
+#[tauri::command]
+pub fn get_chatbox_used(storage: State<ChatBoxUsed>) -> bool {
+    storage.0.load(Relaxed)
+}
+
+#[tauri::command]
+pub fn set_chatbox_used(storage: State<ChatBoxUsed>, pressed: bool, app: &AppHandle) {
+    _set_chatbox_used(storage, pressed, app);
+}
+
+fn _set_chatbox_used(state: State<ChatBoxUsed>, enabled: bool, app: &AppHandle) {
+    state.store(enabled, Relaxed);
+    let cloned = state.clone();
+
+    if enabled {
+        let res = thread::scope(|s| {
+            let _ = s
+                .spawn(move || {
+                    thread::sleep(Duration::from_secs(15));
+                    cloned.store(false, Relaxed);
+                })
+                .join();
+        });
     }
 }
