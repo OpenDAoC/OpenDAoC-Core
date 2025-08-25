@@ -804,9 +804,9 @@ namespace DOL.GS
                 this.OnDoAction(EPlayerAction.KillMob, new EnemyKilledEventArgs(enemy), measure);
                 measure?.End($"OnDoAction");
 
-                measure?.Start($"HandleMobKill");
+                measure?.Start($"EnhanceHandleMobKill");
                 QualityAssessmentService.HandleMobKill(this, npc);
-                measure?.End($"HandleMobKill");
+                measure?.End($"EnhanceHandleMobKill");
             }
             base.EnemyKilled(enemy, measure);
         }
