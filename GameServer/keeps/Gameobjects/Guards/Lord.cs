@@ -7,6 +7,7 @@ using DOL.GS.PacketHandler;
 using DOL.GS.PlayerClass;
 using DOL.GS.ServerProperties;
 using DOL.Language;
+using Blackthorn.GS;
 
 namespace DOL.GS.Keeps
 {
@@ -244,8 +245,37 @@ namespace DOL.GS.Keeps
                 return false;
             }
 
+            string message = "";
+            bool hasOptions = false;
+
             if (GameServer.ServerRules.IsAllowedToClaim(player, CurrentRegion))
-                player.Out.SendMessage("Would you like to [Claim Keep] now? Or maybe [Release Keep]?", eChatType.CT_System, eChatLoc.CL_PopupWindow);
+            {
+                message += "Would you like to [Claim Keep] now? Or maybe [Release Keep]?";
+                hasOptions = true;
+            }
+
+            // Check if player has RvR skulls to turn in
+            if (GameServer.ServerRules.IsSameRealm(this, player, true))
+            {
+                var skulls = player.Inventory.AllItems.Where(item => 
+                    item != null && 
+                    (item.Id_nb.StartsWith("rvr_skull_") || 
+                     item.Template.Id_nb.StartsWith("rvr_player_skull_"))).ToList();
+
+                if (skulls.Count > 0)
+                {
+                    if (hasOptions)
+                        message += "\n\n";
+                    
+                    message += $"You can also [turn in skull] for rewards. You have {skulls.Count} skull(s) to turn in.";
+                    hasOptions = true;
+                }
+            }
+
+            if (hasOptions)
+            {
+                player.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_PopupWindow);
+            }
 
             return true;
         }
@@ -256,53 +286,43 @@ namespace DOL.GS.Keeps
             {
                 m_lastRealm = Realm;
                 m_lastSpawnTime = GameLoop.GameLoopTime;
+                
+                // Register for item receive events
+                GameEventMgr.AddHandler(this, GameLivingEvent.ReceiveItem, new DOLEventHandler(OnReceiveItem));
+                
                 return true;
             }
 
             return false;
         }
 
+        public override bool RemoveFromWorld()
+        {
+            // Unregister events when removing from world
+            GameEventMgr.RemoveHandler(this, GameLivingEvent.ReceiveItem, new DOLEventHandler(OnReceiveItem));
+            
+            return base.RemoveFromWorld();
+        }
 
         /// <summary>
-        /// From a great distance, damage does not harm lord
+        /// Event handler for when the Keep Lord receives an item from a player
         /// </summary>
-        /// <param name="source">The source of the damage</param>
-        /// <param name="damageType">The type of the damage</param>
-        /// <param name="damageAmount">The amount of the damage</param>
-        /// <param name="criticalAmount">The critical hit amount of damage</param>
-        public override void TakeDamage(GameObject source, eDamageType damageType, int damageAmount, int criticalAmount)
+        private void OnReceiveItem(DOLEvent e, object sender, EventArgs args)
         {
-            int distance;
-            if (Component != null && Component.Keep != null && Component.Keep is GameKeep)
-                distance = 400;
-            else
-                distance = 300;
-
-            // check to make sure pets and pet casters are in range
-            GamePlayer attacker = null;
-            if (source is GamePlayer)
-            {
-                attacker = source as GamePlayer;
-            }
-            else if (source is GameNPC && (source as GameNPC).Brain != null && (source as GameNPC).Brain is IControlledBrain && (((source as GameNPC).Brain as IControlledBrain).Owner) is GamePlayer)
-            {
-                attacker = ((source as GameNPC).Brain as IControlledBrain).Owner as GamePlayer;
-            }
-
-            if ((attacker != null && IsWithinRadius(attacker, distance) == false) || IsWithinRadius(source, distance) == false)
-            {
-                if (attacker != null)
-                    attacker.Out.SendMessage(this.Name + " is immune to damage from this range", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+            if (!(args is ReceiveItemEventArgs receiveArgs))
                 return;
-            }
 
-            if (attacker != null && Component != null && Component.Keep != null && IsAlive && !GameServer.ServerRules.IsSameRealm(this, attacker, true))
+            if (!(receiveArgs.Source is GamePlayer player))
+                return;
+
+            var item = receiveArgs.Item;
+            
+            // Check if it's an RvR skull
+            if (item.Id_nb.StartsWith("rvr_skull_") || item.Template.Id_nb.StartsWith("rvr_player_skull_"))
             {
-                if (Realm == m_lastRealm && m_lastRealm != eRealm.None)
-                    Component.Keep.LastAttackedByEnemyTick = CurrentRegion.Time; // light up the keep/tower
+                // Process skull turn-in
+                ProcessSkullTurnIn(player, (GameInventoryItem)item);
             }
-
-            base.TakeDamage(source, damageType, damageAmount, criticalAmount);
         }
 
         public override bool WhisperReceive(GameLiving source, string str)
@@ -313,6 +333,43 @@ namespace DOL.GS.Keeps
             if (!(source is GamePlayer)) return false;
             GamePlayer player = (GamePlayer)source;
 
+            // Check if player is trying to turn in a skull (handle this first, before checking claim permissions)
+            if (str.StartsWith("turn in skull", StringComparison.OrdinalIgnoreCase))
+            {
+                // For skull turn-in, only check if same realm
+                if (!GameServer.ServerRules.IsSameRealm(this, player, true))
+                {
+                    player.Out.SendMessage("This keep lord will not accept skulls from you.",
+                        eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return true;
+                }
+
+                // Look for RvR skulls in player's inventory
+                var skulls = player.Inventory.AllItems.Where(item =>
+                    item != null &&
+                    (item.Id_nb.StartsWith("rvr_player_skull_") ||
+                     item.Template.Id_nb.StartsWith("rvr_player_skull_") ||
+                     item.Id_nb.StartsWith("rvr_skull_") ||
+                     item.Template.Id_nb.StartsWith("rvr_skull_"))).ToList();
+
+                if (skulls.Count == 0)
+                {
+                    player.Out.SendMessage("You don't have any skulls to turn in.",
+                        eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return true;
+                }
+
+                // Turn in the first skull found
+                var skull = skulls.First();
+                
+                // DON'T remove skull here - let the handler do it!
+                // Process the skull turn-in directly
+                ProcessSkullTurnIn(player, (GameInventoryItem)skull);
+                
+                return true;
+            }
+
+            // For keep management commands, check both realm and claim permissions
             if (!GameServer.ServerRules.IsSameRealm(this, player, true) || !GameServer.ServerRules.IsAllowedToClaim(player, CurrentRegion))
             {
                 return false;
@@ -343,6 +400,26 @@ namespace DOL.GS.Keeps
                 player.Out.SendKeepClaim(Component.Keep, flag);
 
             return true;
+        }
+
+        /// <summary>
+        /// Process skull turn-in from player
+        /// </summary>
+        private void ProcessSkullTurnIn(GamePlayer player, GameInventoryItem skull)
+        {
+            // Use the centralized handler - it handles everything including skull removal
+            if (KeepLordSkullRewardHandler.HandleSkullTurnIn(player, this, skull))
+            {
+                // Handler was successful - send additional success message
+                player.Out.SendMessage($"The keep lord gratefully accepts the skull and rewards you for your valor!",
+                    eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
+            else
+            {
+                // Handler failed - skull wasn't removed, so we can just send error message
+                player.Out.SendMessage("Failed to turn in skull. Please try again.",
+                    eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
         }
 
         protected override ICharacterClass GetClass()

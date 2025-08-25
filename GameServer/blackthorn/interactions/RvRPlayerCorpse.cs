@@ -2,13 +2,15 @@
 using DOL.Database;
 using DOL.Events;
 using DOL.GS;
+using DOL.GS.API;
 using DOL.GS.PacketHandler;
+using DOL.GS.Spells;
 using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace DOL.GS.Scripts
+namespace Blackthorn.GS
 {
     /// <summary>
     /// Enhanced RvR Player Corpse with random interaction mechanics - spawns when a player dies in RvR, can only be looted by players under level 50
@@ -29,7 +31,7 @@ namespace DOL.GS.Scripts
 
         public const int LOOT_TIME_SECONDS = 2; // Time to loot in seconds
         public const int CORPSE_DESPAWN_TIME = 300000; // 5 minutes until corpse disappears
-        public const int SKULL_WEIGHT = 25; // Heavy skulls - players can only carry a few
+        public const int SKULL_WEIGHT = 250; // Heavy skulls - players can only carry a few, so weight is 25.0
 
         /// <summary>
         /// Override visibility - only players level 49 and below can see this corpse
@@ -159,15 +161,26 @@ namespace DOL.GS.Scripts
                 possibleInteraction = Util.Random(4, 7); // Only good outcomes
             }
 
+            // Check if player has a living pet for buff application
+            bool hasPet = player.ControlledBrain?.Body != null && 
+                          player.ControlledBrain.Body.IsAlive && 
+                          player.GetDistance(player.ControlledBrain.Body) <= 1000;
+
             switch (possibleInteraction)
             {
-                case 0: // Spawn hostile undead + disease
+                /*case 0: // Spawn hostile undead + disease
                     player.Out.SendMessage("As you touch the corpse, dark magic surges through it!",
                         eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     Flags ^= eFlags.PEACE;
                     new ECSGameTimer(this, timer => SpawnRitual(timer, player), 500);
                     new ECSGameTimer(this, timer => CastDisease(timer, player), 1000);
                     new ECSGameTimer(this, RemoveCorpse, Util.Random(3500, 4000));
+                    break;
+                */
+                case 0: // Nothing happens
+                    player.Out.SendMessage("The corpse crumbles to dust as you search it.",
+                        eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    new ECSGameTimer(this, RemoveCorpse, Util.Random(2500, 3000));
                     break;
 
                 case 1: // Just disease
@@ -193,11 +206,10 @@ namespace DOL.GS.Scripts
 
                 case 4: // Speed buff
                     player.Out.SendMessage("The spirit of the fallen warrior blesses you with swiftness!",
-                                        eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
-                    // Apply speed buff to the player
-                    GameNPCHelper.CastSpellOnOwnerAndPets(this, player, SkillBase.GetSpellByID(404), SkillBase.GetSpellLine(GlobalSpellsLines.Realm_Spells), false);
-                    player.Out.SendSpellEffectAnimation(this, player, SkillBase.GetSpellByID(935).ClientEffect, 0, false, 1);
+                    // Apply speed buff using GameNPCHelper logic but with player as caster
+                    ApplySpeedBuffLikeGameNPCHelper(player, hasPet);
 
                     // If player is in a group, apply buff to nearby group members
                     if (player.Group != null)
@@ -208,8 +220,12 @@ namespace DOL.GS.Scripts
                             if (groupMember != player && groupMember.IsAlive &&
                                 groupMember.GetDistance(this) <= 1000) // Within 1000 units range
                             {
-                                GameNPCHelper.CastSpellOnOwnerAndPets(this, groupMember, SkillBase.GetSpellByID(404), SkillBase.GetSpellLine(GlobalSpellsLines.Realm_Spells), false);
-                                groupMember.Out.SendSpellEffectAnimation(this, groupMember, SkillBase.GetSpellByID(935).ClientEffect, 0, false, 1);
+                                // Check if group member has a pet too
+                                bool groupMemberHasPet = groupMember.ControlledBrain?.Body != null && 
+                                                       groupMember.ControlledBrain.Body.IsAlive && 
+                                                       groupMember.GetDistance(groupMember.ControlledBrain.Body) <= 1000;
+
+                                ApplySpeedBuffLikeGameNPCHelper(groupMember, groupMemberHasPet);
                                 groupMember.Out.SendMessage($"The spirit's blessing extends to you through {player.Name}!",
                                     eChatType.CT_System, eChatLoc.CL_SystemWindow);
                             }
@@ -231,8 +247,9 @@ namespace DOL.GS.Scripts
                     player.Out.SendMessage($"You obtain {_deadPlayerName}'s skull and feel empowered by their warrior spirit!",
                         eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
                     GiveSkullToPlayer(player);
-                    GameNPCHelper.CastSpellOnOwnerAndPets(this, player, SkillBase.GetSpellByID(404), SkillBase.GetSpellLine(GlobalSpellsLines.Realm_Spells), false);
-                    player.Out.SendSpellEffectAnimation(this, player, SkillBase.GetSpellByID(935).ClientEffect, 0, false, 1);
+                    
+                    // Apply speed buff using GameNPCHelper logic but with player as caster
+                    ApplySpeedBuffLikeGameNPCHelper(player, hasPet);
 
                     // If player is in a group, apply buff to nearby group members
                     if (player.Group != null)
@@ -243,8 +260,12 @@ namespace DOL.GS.Scripts
                             if (groupMember != player && groupMember.IsAlive &&
                                 groupMember.GetDistance(this) <= 1000) // Within 1000 units range
                             {
-                                GameNPCHelper.CastSpellOnOwnerAndPets(this, groupMember, SkillBase.GetSpellByID(404), SkillBase.GetSpellLine(GlobalSpellsLines.Realm_Spells), false);
-                                groupMember.Out.SendSpellEffectAnimation(this, groupMember, SkillBase.GetSpellByID(935).ClientEffect, 0, false, 1);
+                                // Check if group member has a pet too
+                                bool groupMemberHasPet = groupMember.ControlledBrain?.Body != null && 
+                                                       groupMember.ControlledBrain.Body.IsAlive && 
+                                                       groupMember.GetDistance(groupMember.ControlledBrain.Body) <= 1000;
+
+                                ApplySpeedBuffLikeGameNPCHelper(groupMember, groupMemberHasPet);
                                 groupMember.Out.SendMessage($"The spirit's blessing extends to you through {player.Name}!",
                                     eChatType.CT_System, eChatLoc.CL_SystemWindow);
                             }
@@ -265,6 +286,76 @@ namespace DOL.GS.Scripts
                     BroadcastLootMessage(player);
                     new ECSGameTimer(this, RemoveCorpse, 3000);
                     break;
+            }
+        }
+
+        /// <summary>
+        /// Apply speed buff using the same logic as GameNPCHelper.CastSpellOnOwnerAndPets but with player as caster
+        /// </summary>
+        private void ApplySpeedBuffLikeGameNPCHelper(GamePlayer target, bool hasPet)
+        {
+            Spell speedSpell = SkillBase.GetSpellByID(GameHastener.SPEEDOFTHEREALMID);
+            SpellLine spellLine = SkillBase.GetSpellLine(GlobalSpellsLines.Realm_Spells);
+            
+            if (speedSpell == null || spellLine == null)
+                return;
+
+            int spellRange = speedSpell.CalculateEffectiveRange(target);
+
+            // Buff the player (equivalent to sourceNpc.TargetObject = player; sourceNpc.CastSpell)
+            if (target.IsWithinRadius(target, spellRange)) // Always true for self
+            {
+                var playerSpellHandler = ScriptMgr.CreateSpellHandler(target, speedSpell, spellLine);
+                playerSpellHandler.StartSpell(target);
+                
+                // Send visual effect
+                SendBuffEffectToNearbyPlayers(target, SkillBase.GetSpellByID(935).ClientEffect);
+            }
+
+            // Buff the main pet (equivalent to sourceNpc.TargetObject = player.ControlledBrain.Body; sourceNpc.CastSpell)
+            if (target.ControlledBrain != null)
+            {
+                var petBody = target.ControlledBrain.Body;
+                if (petBody != null && target.IsWithinRadius(petBody, spellRange))
+                {
+                    var petSpellHandler = ScriptMgr.CreateSpellHandler(target, speedSpell, spellLine);
+                    petSpellHandler.StartSpell(petBody);
+                    
+                    // Send visual effect for pet
+                    SendBuffEffectToNearbyPlayers(petBody, SkillBase.GetSpellByID(935).ClientEffect);
+                }
+
+                if (petBody?.ControlledNpcList != null)
+                {
+                    foreach (var subPet in petBody.ControlledNpcList)
+                    {
+                        if (subPet?.Body != null && target.IsWithinRadius(subPet.Body, spellRange))
+                        {
+                            var subPetSpellHandler = ScriptMgr.CreateSpellHandler(target, speedSpell, spellLine);
+                            subPetSpellHandler.StartSpell(subPet.Body);
+                            
+                            // Send visual effect for subpet
+                            SendBuffEffectToNearbyPlayers(subPet.Body, SkillBase.GetSpellByID(935).ClientEffect);
+                        }
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// Sends a buff effect animation to nearby players without any caster animation
+        /// </summary>
+        private void SendBuffEffectToNearbyPlayers(GameLiving target, ushort effectId)
+        {
+            // Send effect animation to all nearby players, showing the effect on the target
+            // without any caster performing a cast animation
+            foreach (GamePlayer nearbyPlayer in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+            {
+                if (nearbyPlayer != null && nearbyPlayer.IsAlive)
+                {
+                    // Send the effect animation directly with target as both caster and target (no cast animation)
+                    nearbyPlayer.Out.SendSpellEffectAnimation(target, target, effectId, 0, false, 1);
+                }
             }
         }
 
@@ -442,21 +533,34 @@ namespace DOL.GS.Scripts
             {
                 DbItemUnique uniqueSkull = new DbItemUnique(baseTemplate)
                 {
+                    // Create a unique ID for this specific skull
+                    Id_nb = $"rvr_skull_unknown_{randomRealm.ToLower()}_{DateTime.Now.Ticks}",
                     Name = $"Skull of Unknown {randomRealm} Warrior",
                     Description = $"An old skull from a {randomRealm} warrior. Its origins are mysterious.",
-                    AllowAdd = false,
-                    Dirty = false
+                    // Mark for database persistence
+                    AllowAdd = true,
+                    Dirty = true
                 };
 
-                GameInventoryItem skull = GameInventoryItem.Create(uniqueSkull);
-                if (skull != null)
+                // Save the unique skull to database BEFORE creating inventory item
+                try
                 {
-                    skull.Creator = "Unknown Warrior";
-                    if (player.ReceiveItem(this, skull))
+                    GameServer.Database.AddObject(uniqueSkull);
+                    
+                    GameInventoryItem skull = GameInventoryItem.Create(uniqueSkull);
+                    if (skull != null)
                     {
-                        player.Out.SendMessage($"You also found an old {randomRealm} skull!",
-                            eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+                        skull.Creator = "Unknown Warrior";
+                        if (player.ReceiveItem(this, skull))
+                        {
+                            player.Out.SendMessage($"You also found an old {randomRealm} skull!",
+                                eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+                        }
                     }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error saving random unique skull to database: {ex.Message}");
                 }
             }
         }
@@ -513,16 +617,30 @@ namespace DOL.GS.Scripts
             if (baseTemplate == null)
                 return false;
 
-            // Create in-memory unique skull (no database persistence)
+            // Create in-memory unique skull WITH database persistence
             DbItemUnique uniqueSkull = new DbItemUnique(baseTemplate)
             {
+                // Create a unique ID for this specific skull
+                Id_nb = $"rvr_skull_{_deadPlayerName}_{DateTime.Now.Ticks}",
                 // Customize the unique skull
                 Name = $"Skull of {_deadPlayerName}",
-                Description = $"The skull of {_deadPlayerName} (Level {_deadPlayerLevel}) from {_deadPlayerRealm}. A trophy from the battlefield.",
-                // Mark as NOT to be saved to database
-                AllowAdd = false,
-                Dirty = false
+                Model = 540, // Skull model
+                Description = $"The skull of {_deadPlayerName} (Level {_deadPlayerLevel}) from {_deadPlayerRealm}. A trophy from the battlefield. The skull can be exchanged for rewards at a keep lord.",
+                // Mark for database persistence
+                AllowAdd = true,
+                Dirty = true
             };
+
+            // Save the unique skull to database BEFORE creating inventory item
+            try
+            {
+                GameServer.Database.AddObject(uniqueSkull);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error saving unique skull to database: {ex.Message}");
+                return false;
+            }
 
             // Create inventory item from unique template
             GameInventoryItem skull = GameInventoryItem.Create(uniqueSkull);
@@ -592,7 +710,7 @@ namespace DOL.GS.Scripts
                 Object_Type = (int)eObjectType.GenericItem,
                 Item_Type = (int)eInventorySlot.FirstBackpack,
                 Weight = SKULL_WEIGHT, // Heavy skulls
-                Model = 3194, // Skull model
+                Model = 540, // Skull model
                 Color = 0,
                 Quality = 100,
                 Durability = 100,
@@ -633,22 +751,8 @@ namespace DOL.GS.Scripts
             Name = $"Corpse of {_deadPlayerName}";
             GuildName = $"Fallen {_deadPlayerRealm} Warrior";
 
-            // Model based on realm
-            switch (deadPlayer.Realm)
-            {
-                case eRealm.Albion:
-                    Model = 1946; // Albion Corpse
-                    break;
-                case eRealm.Midgard:
-                    Model = 1947; // Midgard Corpse
-                    break;
-                case eRealm.Hibernia:
-                    Model = 2066; // Hibernia Corpse
-                    break;
-                default:
-                    Model = 1946;
-                    break;
-            }
+            // Model based on player race and gender
+            Model = GetCorpseModelForRace((eRace)deadPlayer.Race, deadPlayer.Gender);
 
             Level = (byte)Math.Max(1, deadPlayer.Level - 5); // Slightly lower than player level
             Realm = eRealm.None; // Neutral
@@ -663,6 +767,50 @@ namespace DOL.GS.Scripts
 
             // Timer for automatic disappearance
             new ECSGameTimer(this, RemoveCorpse, CORPSE_DESPAWN_TIME);
+        }
+
+        /// <summary>
+        /// Gets the appropriate corpse model based on player race and gender
+        /// </summary>
+        private ushort GetCorpseModelForRace(eRace race, eGender gender)
+        {
+            bool isFemale = gender == eGender.Female;
+
+            return race switch
+            {
+                // Albion races
+                eRace.Briton => isFemale ? (ushort)2061 : (ushort)1946,
+                eRace.Avalonian => isFemale ? (ushort)2066 : (ushort)1946, 
+                eRace.Highlander => (ushort)1944, 
+                eRace.Saracen => (ushort)1947, 
+                eRace.Inconnu => isFemale ? (ushort)2061 : (ushort)1946, 
+                eRace.HalfOgre => (ushort)1945, 
+
+                // Midgard races
+                eRace.Norseman => isFemale ? (ushort)2064 : (ushort)1948,
+                eRace.Troll => (ushort)1949, 
+                eRace.Dwarf => (ushort)1950, 
+                eRace.Kobold => isFemale ? (ushort)2062 : (ushort)1948, 
+                eRace.Frostalf => (ushort)1951, 
+                eRace.Valkyn => isFemale ? (ushort)2064 : (ushort)1948, 
+
+                // Hibernia races
+                eRace.Celt => isFemale ? (ushort)2060 : (ushort)1952,
+                eRace.Firbolg => (ushort)1953, 
+                eRace.Elf => isFemale ? (ushort)2063 : (ushort)1954,
+                eRace.Lurikeen => isFemale ? (ushort)2063 : (ushort)1954, 
+                eRace.Sylvan => isFemale ? (ushort)2063 : (ushort)1954, 
+                eRace.Shar => (ushort)1955, 
+
+                // Default fallback based on realm
+                _ => _deadPlayerRealm switch
+                {
+                    "Albion" => isFemale ? (ushort)2061 : (ushort)1946, // Briton
+                    "Midgard" => isFemale ? (ushort)2064 : (ushort)1948, // Norse  
+                    "Hibernia" => isFemale ? (ushort)2060 : (ushort)1952, // Celt
+                    _ => (ushort)1946 // Default to Briton male
+                }
+            };
         }
 
         public override bool AddToWorld()
@@ -706,103 +854,149 @@ namespace DOL.GS.Scripts
         #endregion
 
         #region Static Corpse Spawning Event Handler
-        
-        /// <summary>
-        /// Initialize the death event handler when the script loads
-        /// </summary>
-        [ScriptLoadedEvent]
-        public static void OnScriptLoaded(DOLEvent e, object sender, EventArgs args)
+
+public const int CORPSE_SPAWN_DELAY = 25000; // 25 seconds delay before corpse spawns
+
+/// <summary>
+/// Initialize the death event handler when the script loads
+/// </summary>
+[ScriptLoadedEvent]
+public static void OnScriptLoaded(DOLEvent e, object sender, EventArgs args)
+{
+    // Register for player death events
+    GameEventMgr.AddHandler(GameLivingEvent.Dying, new DOLEventHandler(OnPlayerDying));
+}
+
+/// <summary>
+/// Remove the death event handler when the script unloads
+/// </summary>
+[ScriptUnloadedEvent]
+public static void OnScriptUnloaded(DOLEvent e, object sender, EventArgs args)
+{
+    // Unregister the player death event
+    GameEventMgr.RemoveHandler(GameLivingEvent.Dying, new DOLEventHandler(OnPlayerDying));
+}
+
+/// <summary>
+/// Handle player death events
+/// </summary>
+private static void OnPlayerDying(DOLEvent e, object sender, EventArgs args)
+{
+    if (!(sender is GamePlayer deadPlayer))
+        return;
+
+    if (!(args is DyingEventArgs dyingArgs))
+        return;
+
+    // Check if death occurred in RvR zone
+    if (deadPlayer.CurrentZone == null || !deadPlayer.CurrentZone.IsRvR)
+        return;
+
+    // Check if killed by another player
+    GameObject killer = dyingArgs.Killer;
+    GamePlayer killerPlayer = null;
+
+    if (killer is GamePlayer)
+    {
+        killerPlayer = killer as GamePlayer;
+    }
+    else if (killer is GameNPC npc && npc.Brain is IControlledBrain brain)
+    {
+        killerPlayer = brain.GetPlayerOwner();
+    }
+
+    // Only spawn if killed by another player from a different realm
+    if (killerPlayer == null || killerPlayer.Realm == deadPlayer.Realm)
+        return;
+
+    // Check if there are players under level 50 nearby from enemy realms
+    var nearbyLowLevelPlayers = deadPlayer.GetPlayersInRadius(2000)
+        .Where(p => p.Level < 50 && p.Realm != deadPlayer.Realm && p.IsAlive)
+        .ToList();
+
+    if (!nearbyLowLevelPlayers.Any())
+        return;
+
+    // Start spawn timer instead of spawning immediately
+    StartCorpseSpawnTimer(deadPlayer);
+}
+
+/// <summary>
+/// Start the timer to spawn the corpse after a delay
+/// </summary>
+private static void StartCorpseSpawnTimer(GamePlayer deadPlayer)
+{
+    try
+    {
+        // Create a timer that will spawn the corpse after 25 seconds
+        new ECSGameTimer(deadPlayer, timer => SpawnPlayerCorpse(timer, deadPlayer), CORPSE_SPAWN_DELAY);
+    }
+    catch (Exception ex)
+    {
+        // Log error
+        Console.WriteLine($"Error starting corpse spawn timer: {ex.Message}");
+    }
+}
+
+/// <summary>
+/// Timer callback to spawn the player corpse
+/// </summary>
+private static int SpawnPlayerCorpse(ECSGameTimer timer, GamePlayer deadPlayer)
+{
+    try
+    {
+        // Check if the player is still dead and in the same region
+        if (deadPlayer == null || deadPlayer.IsAlive || deadPlayer.CurrentRegion == null)
+            return 0;
+
+        // Re-check if there are still players under level 50 nearby from enemy realms
+        var nearbyLowLevelPlayers = deadPlayer.GetPlayersInRadius(2000)
+            .Where(p => p.Level < 50 && p.Realm != deadPlayer.Realm && p.IsAlive)
+            .ToList();
+
+        if (!nearbyLowLevelPlayers.Any())
         {
-            // Register for player death events
-            GameEventMgr.AddHandler(GameLivingEvent.Dying, new DOLEventHandler(OnPlayerDying));
+            // No eligible players nearby anymore, don't spawn corpse
+            return 0;
         }
 
-        /// <summary>
-        /// Remove the death event handler when the script unloads
-        /// </summary>
-        [ScriptUnloadedEvent]
-        public static void OnScriptUnloaded(DOLEvent e, object sender, EventArgs args)
+        RvRPlayerCorpse corpse = new RvRPlayerCorpse();
+        corpse.InitializeCorpse(deadPlayer);
+
+        if (corpse.AddToWorld())
         {
-            // Unregister the player death event
-            GameEventMgr.RemoveHandler(GameLivingEvent.Dying, new DOLEventHandler(OnPlayerDying));
-        }
-
-        /// <summary>
-        /// Handle player death events
-        /// </summary>
-        private static void OnPlayerDying(DOLEvent e, object sender, EventArgs args)
-        {
-            if (!(sender is GamePlayer deadPlayer))
-                return;
-
-            if (!(args is DyingEventArgs dyingArgs))
-                return;
-
-            // Check if death occurred in RvR zone
-            if (deadPlayer.CurrentZone == null || !deadPlayer.CurrentZone.IsRvR)
-                return;
-
-            // Check if killed by another player
-            GameObject killer = dyingArgs.Killer;
-            GamePlayer killerPlayer = null;
-
-            if (killer is GamePlayer)
-            {
-                killerPlayer = killer as GamePlayer;
-            }
-            else if (killer is GameNPC npc && npc.Brain is IControlledBrain brain)
-            {
-                killerPlayer = brain.GetPlayerOwner();
-            }
-
-            // Only spawn if killed by another player from a different realm
-            if (killerPlayer == null || killerPlayer.Realm == deadPlayer.Realm)
-                return;
-
-            // Check if there are players under level 50 nearby from enemy realms
-            var nearbyLowLevelPlayers = deadPlayer.GetPlayersInRadius(2000)
-                .Where(p => p.Level < 50 && p.Realm != deadPlayer.Realm && p.IsAlive)
+            // Notify nearby low-level players that corpse has spawned
+            var nearbyPlayers = deadPlayer.GetPlayersInRadius(1500)
+                .Where(p => p.Level < 50 && p.Realm != deadPlayer.Realm)
                 .ToList();
 
-            if (!nearbyLowLevelPlayers.Any())
-                return;
-
-            // Spawn the corpse
-            SpawnPlayerCorpse(deadPlayer);
-        }
-
-        /// <summary>
-        /// Spawn the player corpse
-        /// </summary>
-        private static void SpawnPlayerCorpse(GamePlayer deadPlayer)
-        {
-            try
+            foreach (var player in nearbyPlayers)
             {
-                RvRPlayerCorpse corpse = new RvRPlayerCorpse();
-                corpse.InitializeCorpse(deadPlayer);
-
-                if (corpse.AddToWorld())
-                {
-                    // Notify nearby low-level players
-                    var nearbyPlayers = deadPlayer.GetPlayersInRadius(1500)
-                        .Where(p => p.Level < 50 && p.Realm != deadPlayer.Realm)
-                        .ToList();
-
-                    foreach (var player in nearbyPlayers)
-                    {
-                        player.Out.SendMessage($"The corpse of {deadPlayer.Name} lies before you.",
-                            eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                // Log error
-                Console.WriteLine($"Error spawning RvR corpse: {ex.Message}");
+                player.Out.SendMessage($"The corpse of {deadPlayer.Name} materializes before you.",
+                    eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
         }
+    }
+    catch (Exception ex)
+    {
+        // Log error
+        Console.WriteLine($"Error spawning RvR corpse: {ex.Message}");
+    }
 
-        #endregion
+    return 0; // Timer only fires once
+}
+
+/// <summary>
+/// Spawn the player corpse (legacy method - now used by timer)
+/// </summary>
+private static void SpawnPlayerCorpse(GamePlayer deadPlayer)
+{
+    // This method is now replaced by the timer callback version
+    // Keeping for backward compatibility if needed elsewhere
+    SpawnPlayerCorpse(null, deadPlayer);
+}
+
+#endregion
     }
 
     /// <summary>
@@ -813,7 +1007,10 @@ namespace DOL.GS.Scripts
         public static bool HandleSkullTurnIn(GamePlayer player, GameNPC keepLord, GameInventoryItem skull)
         {
             // Check if it's an RvR skull (check both base template and unique template IDs)
-            if (!skull.Id_nb.StartsWith("rvr_player_skull_") && !skull.Template.Id_nb.StartsWith("rvr_player_skull_"))
+            if (!skull.Id_nb.StartsWith("rvr_player_skull_") && 
+                !skull.Template.Id_nb.StartsWith("rvr_player_skull_") &&
+                !skull.Id_nb.StartsWith("rvr_skull_") && 
+                !skull.Template.Id_nb.StartsWith("rvr_skull_"))
                 return false;
 
             // Check if keep lord belongs to player's realm
@@ -824,24 +1021,21 @@ namespace DOL.GS.Scripts
                 return false;
             }
 
-            // Remove skull from inventory
-            player.Inventory.RemoveItem(skull);
-
             // Rewards based on player level
             GiveSkullReward(player, skull);
-
-            player.Out.SendMessage($"The keep lord gratefully accepts the skull and rewards you for your valor!",
-                eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
             return true;
         }
 
         private static void GiveSkullReward(GamePlayer player, GameInventoryItem skull)
         {
+            // Remove skull from inventory
+            player.Inventory.RemoveItem(skull);
+
             int rewardLevel = Math.Min((int)player.Level, 49); // Max Level 49 for rewards
 
             // Realm Points
-            long realmPoints = (long)(rewardLevel * 100 * (1.0 + (rewardLevel / 100.0)));
+            long realmPoints = (long)(rewardLevel * 10 * (1.0 + (rewardLevel / 100.0)));
             player.GainRealmPoints(realmPoints);
 
             // Experience points
