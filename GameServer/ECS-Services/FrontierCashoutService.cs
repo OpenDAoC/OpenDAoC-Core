@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using DOL.GS.ServerProperties;
 
 namespace DOL.GS
@@ -10,6 +11,7 @@ namespace DOL.GS
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         private static readonly Dictionary<string, FrontierParticipantHolder> _participants = new();
         public static long lastCleanupTick = 0;
+        private static readonly Lock _lock = new();
 
         public static FrontierCashoutService Instance { get; }
 
@@ -36,41 +38,54 @@ namespace DOL.GS
         
         public static void AddParticipant(string playerId, FrontierParticipant participant)
         {
-            _participants[playerId] = new FrontierParticipantHolder(participant);
+            lock (_lock)
+            {
+                _participants[playerId] = new FrontierParticipantHolder(participant);
+            }
         }
 
         public static void RemoveParticipant(string playerId)
         {
-            _participants.Remove(playerId);
+            lock (_lock)
+            {
+                _participants.Remove(playerId);
+            }
         }
 
         public static FrontierParticipant GetParticipant(string playerId)
         {
-            if (string.IsNullOrEmpty(playerId))
+            lock (_lock)
             {
-                log.Info($"PlayerId is null for GetParticipant, maybe bots?");
-                return null;
-            }
-            if (_participants.TryGetValue(playerId, out var holder))
-            {
-                if (!holder.IsExpired())
+                if (string.IsNullOrEmpty(playerId))
                 {
-                    return holder.Participant;
+                    log.Info($"PlayerId is null for GetParticipant, maybe bots?");
+                    return null;
                 }
-                else
+                if (_participants.TryGetValue(playerId, out var holder))
                 {
-                    _participants.Remove(playerId);
+                    if (!holder.IsExpired())
+                    {
+                        return holder.Participant;
+                    }
+                    else
+                    {
+                        _participants.Remove(playerId);
+                    }
                 }
             }
+
             return null;
         }
 
-        public static void CleanupExpiredParticipants()
+        private static void CleanupExpiredParticipants()
         {
-            var expiredKeys = _participants.Where(p => p.Value != null && p.Value.IsExpired()).Select(p => p.Key).ToList();
-            foreach (var key in expiredKeys)
+            lock (_lock)
             {
-                _participants.Remove(key);
+                var expiredKeys = _participants.Where(p => p.Value != null && p.Value.IsExpired()).Select(p => p.Key).ToList();
+                foreach (var key in expiredKeys)
+                {
+                    _participants.Remove(key);
+                }
             }
         }
     }
