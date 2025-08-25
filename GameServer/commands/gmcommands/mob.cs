@@ -158,7 +158,7 @@ namespace DOL.GS.Commands
                 if (client.Player.TargetObject == null)
                 {
                     select(AUTOSELECT_RADIUS, client);
-                    return;
+                   // return;
                 }
                 switch (args[1])
 				{
