@@ -57,7 +57,7 @@ namespace Blackthorn.GS
                 ("Hail, traveler. Tread softly upon Albion’s soil.", "wave"),
                 ("What wind brings thee to this fabled land?", "smile"),
                 ("A new soul at our hearthfire.", "wave"),
-                ("Mind thy steps—these stones remember.", "wave"),
+                ("Mind thy steps - these stones remember.", "wave"),
                 ("Stranger still, but the land is patient.", "no"),
                 ("Show us the mettle within thy heart.", "brandish"),
                 ("New faces draw wary eyes.", "no"),
