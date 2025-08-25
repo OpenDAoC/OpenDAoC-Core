@@ -1,14 +1,15 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Numerics;
-using System.Reflection;
-using DOL.AI.Brain;
+﻿using DOL.AI.Brain;
 using DOL.Database;
+using DOL.Events;
 using DOL.GS;
 using DOL.GS.API;
 using DOL.GS.PacketHandler;
 using log4net.Layout;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using System.Reflection;
 
 namespace Blackthorn.GS
 {
@@ -90,6 +91,18 @@ namespace Blackthorn.GS
         public void SendReply(GamePlayer player, string msg)
         {
             player.Out.SendMessage(msg, eChatType.CT_Merchant, eChatLoc.CL_PopupWindow);
+        }
+
+        private void BroadcastLootMessage(GamePlayer player)
+        {
+            foreach (GamePlayer nearby in GetPlayersInRadius(1000))
+            {
+                if (nearby != player)
+                {
+                    nearby.Out.SendMessage($"{player.Name} has discovered something from the remains of {_deadPlayerName}.",
+                        eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                }
+            }
         }
 
         public void InteractWithGameLivingObject(GamePlayer player)
@@ -319,19 +332,7 @@ namespace Blackthorn.GS
                 }
             }
         }
-
-        private void BroadcastLootMessage(GamePlayer player)
-        {
-            foreach (GamePlayer nearby in GetPlayersInRadius(1000))
-            {
-                if (nearby != player)
-                {
-                    nearby.Out.SendMessage($"{player.Name} has looted the corpse of {_deadPlayerName}.",
-                        eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                }
-            }
-        }
-        
+    
         private bool GiveSkullToPlayer(GamePlayer player)
         {
             // For PvE corpses, use a single generic skull template
@@ -474,21 +475,54 @@ namespace Blackthorn.GS
                 eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
         }
 
+        #region Methods
+
+        /// <summary>
+        /// Handle corpse death - give skull to killer
+        /// </summary>
+        private void OnCorpseDying(DOLEvent e, object sender, EventArgs args)
+        {
+            if (!(sender is GameNPC corpse) || !(args is DyingEventArgs dyingArgs))
+                return;
+
+            // Remove the event handler to prevent memory leaks
+            GameEventMgr.RemoveHandler(corpse, GameLivingEvent.Dying, new DOLEventHandler(OnCorpseDying));
+
+            GamePlayer killer = null;
+
+            // Determine who killed the undead corpse
+            if (dyingArgs.Killer is GamePlayer player)
+            {
+                killer = player;
+            }
+            else if (dyingArgs.Killer is GameNPC npc && npc.Brain is IControlledBrain brain)
+            {
+                killer = brain.GetPlayerOwner();
+            }
+
+            // Give skull with 50% chance and broadcast message if there's a valid killer
+            if (Util.Chance(50) && (killer != null && killer.Level < 50))
+            {
+                GiveSkullToPlayer(killer);
+                BroadcastLootMessage(killer);
+            }
+        }
+
         private int RemoveCorpse(ECSGameTimer timer)
         {
-            Die(this);
+            if (IsAlive)
+            {
+                Delete();
+            }
             return 0;
         }
 
-        #region Methods
-        public int DeadBodyDies(ECSGameTimer timer)
-        {
-            Die(this);
-            return 0;
-        }
         public int EffectDies(ECSGameTimer timer, GameNPC effect)
         {
-            effect.Die(this);
+            if (IsAlive)
+            {
+                effect.Delete();
+            }
             return 0;
         }
         public int GhostDies(ECSGameTimer timer, GameNPC ghost)
@@ -546,6 +580,9 @@ namespace Blackthorn.GS
             corpse.SetOwnBrain(brain);
             brain.AggroRange = 1000;
             brain.AggroLevel = 100;
+
+            // Register for the death event to give skull when corpse dies
+            GameEventMgr.AddHandler(corpse, GameLivingEvent.Dying, new DOLEventHandler(OnCorpseDying));
 
             corpse.AddToWorld();
 
@@ -608,6 +645,7 @@ namespace Blackthorn.GS
         {
             ghost.WalkTo(point, 220);
         }
+
         #endregion
 
         #region Spells

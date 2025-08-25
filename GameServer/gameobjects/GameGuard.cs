@@ -285,7 +285,7 @@ namespace DOL.GS
                 return;
             }
 
-            string msg = $"I can exchange your PvE skulls for rewards. You have {pveSkulls.Count} skull{(pveSkulls.Count > 1 ? "s" : "")}.\n\n";
+            string msg = $"I can exchange your skulls for rewards. You have {pveSkulls.Count} skull{(pveSkulls.Count > 1 ? "s" : "")}.\n\n";
             msg += "Exchange options:\n";
             msg += "[Exchange all] - Trade all skulls for gold and experience\n";
             msg += "[Exchange one] - Trade one skull for a smaller reward\n";
@@ -297,7 +297,7 @@ namespace DOL.GS
             var pveSkulls = GetPvESkulls(player);
             if (pveSkulls.Count == 0)
             {
-                SendReply(player, "You don't have any PvE skulls to exchange.");
+                SendReply(player, "You don't have any skulls to exchange.");
                 return;
             }
 
@@ -342,7 +342,7 @@ namespace DOL.GS
             var pveSkulls = GetPvESkulls(player);
             if (pveSkulls.Count == 0)
             {
-                SendReply(player, "You don't have any PvE skulls to exchange.");
+                SendReply(player, "You don't have any skulls to exchange.");
                 return;
             }
 
@@ -368,7 +368,7 @@ namespace DOL.GS
             player.GainExperience(eXPSource.Other, expReward);
 
             // Send messages
-            player.Out.SendMessage($"You exchange the {skull.Name} for {goldReward} gold and {expReward} experience!",
+            player.Out.SendMessage($"You exchange the {skull.Name} for {goldReward} gold and experiences!",
                 eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
             SayTo(player, eChatLoc.CL_SystemWindow, $"Thank you for this trophy, {player.Name}. Your service against the undead is appreciated.");
@@ -389,14 +389,16 @@ namespace DOL.GS
         private int CalculateGoldReward(DbInventoryItem skull)
         {
             // Base reward calculation - lower than RvR rewards
-            return Util.Random(25, 100); // Reduced from RvR's 50-200 range
+            return Util.Random(10, 20); // 10 - 20 gold per skull
         }
 
         private long CalculatePvEExperienceReward(DbInventoryItem skull, GamePlayer player)
         {
-            // Base experience reward - significantly lower than RvR
-            long baseExp = player.Level * 50; // Half of RvR's base (was 100)
-            return baseExp + Util.Random(0, (int)(baseExp * 0.3)); // Reduced variance (was 0.5)
+            // Calculate 0.033 bubbles per skull
+            long expForNextLevel = player.ExperienceForNextLevel;
+            long expReward = (long)(expForNextLevel * 0.033); // 33% = 0.33 bubbles
+
+            return expReward;
         }
 
         #endregion
