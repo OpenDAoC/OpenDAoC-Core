@@ -1,13 +1,8 @@
-import {
-    getAllWebviewWindows,
-    getCurrentWebviewWindow,
-    WebviewWindow,
-} from "@tauri-apps/api/webviewWindow";
-
+import { WebviewWindow, getAllWebviewWindows } from "@tauri-apps/api/webviewWindow";
 import * as fs from "@tauri-apps/plugin-fs";
 import { WindowType } from "../../util";
 import { BaseDirectory } from "@tauri-apps/plugin-fs";
-
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { primaryMonitor } from "@tauri-apps/api/window";
 
 class BTWindow {
@@ -70,30 +65,31 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
     }
 
     // Ensure main window close handler is set up
-    // await setupMainWindowCloseHandler();
+    //await setupMainWindowCloseHandler();
     let url = "/btui/auctionhouse";
     let width = 470;
     let height = 785;
     let type: WindowType = WindowType.Intro;
     if (dto) {
-        console.debug(`[WindowHandler] setting ui to ${dto.WindowName}`);
         switch (dto.WindowName) {
             case "Craft":
+            case "Enhance":
                 url = "/btui/craft";
                 width = 650;
                 type = WindowType.Craft;
+                if (dto.WindowName === "Enhance") {
+                    localStorage.setItem(
+                        "Tab",
+                        JSON.stringify({
+                            tab: "Enhance",
+                        }),
+                    );
+                }
                 break;
             case "Bug":
                 url = "/btui/bugs";
                 width = 650;
                 type = WindowType.Craft;
-                break;
-            case "Delve":
-                url = "/btui/delve";
-                type = WindowType.Delve;
-                width = 1000;
-                height = 657;
-                localStorage.setItem("WindowExtraData", JSON.stringify(extraData));
                 break;
             case "Journal":
                 url = "/btui/journal";
@@ -119,12 +115,6 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
                 type = WindowType.AuctionHouse;
                 width = 1000;
                 break;
-            case "Enhance":
-                url = "/btui/enhance";
-                type = WindowType.Enhance;
-                width = 690;
-                height = 756;
-                break;
             case "Menu":
                 url = "/btui/menu";
                 type = WindowType.Menu;
@@ -137,44 +127,30 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
                 width = 1000;
                 height = 657;
                 break;
-            case "Launcher":
-                url = "/";
-                type = WindowType.Intro;
-                width = 1000;
-                height = 657;
-                break;
-            case "None":
-                for (let i = 0; i < windows.length; i++) {
-                    let win = windows[i];
-                    await win.hide();
-                    await win.setAlwaysOnTop(false);
-                    await win.setIgnoreCursorEvents(true);
-                    return;
-                }
         }
     }
 
-    // let typeAlreadyOpen: BTWindow | undefined = undefined;
+    let typeAlreadyOpen: BTWindow | undefined = undefined;
 
-    // for (let window of openWindows) {
-    //     console.log(
-    //         `window.. ${window.windowName} v ${dto.WindowName}`,
-    //         window.windowName === dto.WindowName,
-    //     );
-    //     if (window.windowName === dto.WindowName) {
-    //         typeAlreadyOpen = window;
-    //         break;
-    //     }
-    // }
-    // if (typeAlreadyOpen) {
-    //     console.log("[WindowHandler] Already open", typeAlreadyOpen.windowName);
-    //     typeAlreadyOpen.webViewWindow.emit("force_show", { url: url, windowName: dto.WindowName });
-    //     return;
-    // }
-    // //typeAlreadyOpen stuff isnt working right now: 17:30 firday
-    // console.log("[WindowHandler] typeAlreadyOpen", typeAlreadyOpen);
-    // console.log("[WindowHandler] dto", dto);
-    console.debug(`[WindowHandler] New windoes url is  ${url}`);
+    for (let window of openWindows) {
+        console.log(
+            `window.. ${window.windowName} v ${dto.WindowName}`,
+            window.windowName === dto.WindowName,
+        );
+        if (window.windowName === dto.WindowName) {
+            typeAlreadyOpen = window;
+            break;
+        }
+    }
+    if (typeAlreadyOpen) {
+        console.log("Already open", typeAlreadyOpen.windowName);
+        typeAlreadyOpen.webViewWindow.emit("force_show", { url: url, windowName: dto.WindowName });
+        return;
+    }
+    //typeAlreadyOpen stuff isnt working right now: 17:30 firday
+    console.log("typeAlreadyOpen", typeAlreadyOpen);
+    console.log("dto", dto);
+
     try {
         let pos = {
             x: 100,
@@ -187,13 +163,13 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
             });
             pos = JSON.parse(data);
         } catch (err) {}
-        console.log(`[WindowHandler] Read file :)`, pos);
+        console.log(`Read file :)`, pos);
         const windowScale = pos.windowScale;
         const lastWindowScale = 1;
         let textScale = window.devicePixelRatio / lastWindowScale;
-        const scaleFactor = await (await getCurrentWebviewWindow()).scaleFactor();
+        const scaleFactor = await (await getCurrentWindow()).scaleFactor();
         textScale = textScale / scaleFactor;
-        console.log("[WindowHandler] textScale", textScale);
+        console.log("textScale", textScale);
         var offsetWidth = 0 + width * textScale;
         var offsetHeight = 0 + height * textScale;
         offsetWidth *= windowScale;
@@ -208,10 +184,7 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
             pos.y = 100;
         }
 
-        console.log(
-            `[WindowHandler] Create window ${url} with width ${offsetWidth} and height ${offsetHeight}`,
-        );
-        const d = new WebviewWindow(dto.WindowName.toLowerCase(), {
+        const d = new WebviewWindow(url, {
             url: `${url}?windowScale=${windowScale}`,
             title: `BTUI - ${dto.WindowName}`,
             alwaysOnTop: true,
@@ -235,26 +208,24 @@ export const openWindow = async (dto: Dto, extraData?: any) => {
             await d.setIgnoreCursorEvents(true);
         });
 
-        //     openWindows.push({
-        //         webViewWindow: d,
-        //         windowName: dto.WindowName,
-        //     });
-        //     d.onCloseRequested(() => {
-        //         console.log("[WindowHandler] close requested", dto.WindowName);
-        //         //  openWindows.splice(openWindows.indexOf(d), 1);
-        //         openWindows = openWindows.filter((a) => a.windowName !== dto.WindowName);
-        //     });
-        //     localStorage.setItem("Dooodi", "josh");
-        //     d.emit("statetest", {
-        //         name: "joshhhh",
-        //     });
+        openWindows.push({
+            webViewWindow: d,
+            windowName: dto.WindowName,
+        });
+        d.onCloseRequested(() => {
+            console.log("close requested", dto.WindowName);
+            //  openWindows.splice(openWindows.indexOf(d), 1);
+            openWindows = openWindows.filter((a) => a.windowName !== dto.WindowName);
+        });
+        localStorage.setItem("Dooodi", "josh");
+        d.emit("statetest", {
+            name: "joshhhh",
+        });
 
-        //     console.log("[WindowHandler]  window.devicePixelRatio ", window.devicePixelRatio);
-        //     //  dd.setZoom(0.2);
-        //     // dd.setSize(new LogicalSize(500, 500));
-    } catch (e) {
-        console.error(`[WindowHandler] We got an error starting window: ${e}`);
-    }
+        console.log(" window.devicePixelRatio ", window.devicePixelRatio);
+        //  dd.setZoom(0.2);
+        // dd.setSize(new LogicalSize(500, 500));
+    } catch (e) {}
 };
 class Dto {
     WindowName!: string;

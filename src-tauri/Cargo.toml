@@ -1,37 +1,36 @@
 [package]
 name = "BlackthornLauncher"
-version = "0.7.5"
+version = "0.0.0"
 description = "Blackthorn Launcher"
-authors = ["joshlit, dexslab"]
+authors = ["you"]
 license = ""
 repository = ""
 edition = "2021"
 
-[lib]
-name = "bt_launcher_lib"
-crate-type = ["staticlib", "cdylib", "rlib"]
-
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [build-dependencies]
-tauri-build = { version = "2.3.1", features = [] }
+tauri-build = { version = "2.0.3", features = [] }
 
 [dependencies]
 tauri = { version = "2.8.2", features = ["tray-icon"] }
 tauri-dotnet-bridge-host = "0.8"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
-active-win-pos-rs = "0.8"
-tauri-plugin-websocket = "2.4.0"
+active-win-pos-rs = "0.9.1"
+tauri-plugin-websocket = "2.0.0-beta.3"
 user32-sys = "0.2.0"
-raw-window-handle = "0.4"
-windows = { version = "0.61.3", features = ["Win32_Foundation", "Win32_UI", "Win32_UI_WindowsAndMessaging", "Win32_UI_Controls"] }
+raw-window-handle = "0.6.2"
+windows = { version="0.61.3", features= ["Win32_Foundation", "Win32_UI", "Win32_UI_WindowsAndMessaging", "Win32_UI_Controls"] }
+tokio = {version= "1.47.1", features = ["full"]} 
+tokio-tungstenite = "0.27.0"
 futures-util = "0.3"
 url = "2.2.2"
 pathdiff = "0.2"
-tauri-plugin-http = "2.5.1"
-tauri-plugin-shell = "2.3.0"
-tauri-plugin-dialog = "2.3.2"
+tauri-plugin-http = "2.0.3"
+tauri-plugin-shell = "2.0.0-rc.0"
+tauri-plugin-fs = "2.0.3"
+tauri-plugin-dialog = "2.0.0-rc.0"
 tempfile = "3"
 error-chain = "0.12.4"
 reqwest = { version = "0.12.23", features = ["json"] }
@@ -41,9 +40,6 @@ log = "0.4"
 tauri-plugin-log = "2"
 inputbot = { git = "https://github.com/obv-mikhail/InputBot", branch = "develop" }
 tauri-plugin-opener = "2.4.0"
-tauri-plugin-fs = "2"
-tokio-tungstenite = "0.27.0"
-tokio = "1.47.1"
 tauri-build = "2.4.0"
 
 
@@ -54,6 +50,4 @@ tauri-build = "2.4.0"
 custom-protocol = ["tauri/custom-protocol"]
 
 [target."cfg(not(any(target_os = \"android\", target_os = \"ios\")))".dependencies]
-tauri-plugin-single-instance = "2.3.2"
-tauri-plugin-updater = "2.9.0"
-tauri-plugin-window-state = "2"
+tauri-plugin-updater = "2.0.0-beta.12"

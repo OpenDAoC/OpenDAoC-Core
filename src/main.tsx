@@ -23,9 +23,10 @@ import GameMap from "./btui/gamemap";
 import MiniMenu from "./btui/minimenu";
 import MyRefreshTest from "./btui/myrefreshtest";
 import DelveWindow from "./btui/delve-window";
+
 export const getBTToken = async (): Promise<string> => {
     const defaultToken =
-        "eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJleHAiOjE3NTM2MzAwMjcsImFjY291bnQiOiJnZXNoIiwidmVyc2lvbiI6IjAuNS4yIn0.I5dF1jMSh0YkPeb6eB5CW4F9QlmPVVyZh4EbE7qyfRWvX9o1fPtJkABwJqE10reVbZe48U-p6eC3xkwI8NRmONqQG8uct4a7D10ebqzFjaArrLswdi9w5LQXU4j08xm8JFrjDOcJq0zTT84xnqLzTWjji2SjWVGqWmEEi3HnpmHmetJxiU53vPMTmMP4scbv-7H4Nw1cT7FQivroT7rP0cymJsDMEeaqT9n7MKyzdGZV-Wdc9ssqPi47J5wxXtlZP_fnUHWFPTIBqJt9rW-fXAMStR0Y3s7Qau1iCxejdrBO6d1gNupuPPAsHzqtrC5s4e0UcA0BsNrcrWkoAKBrCw";
+        "eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJleHAiOjE3NTYwNTU5MTQsImFjY291bnQiOiJnZXNoIiwidmVyc2lvbiI6IjAuNS4yIn0.D3__Atz1v6ur4D_2GDmKG4pfGN71Dv3Mn5y2Ux9Ul7aqqkY-HAj_eOrUcMbRr_h1yMaUbO51ugioxBYwpDdui4PC5EE4XIrANeaQxrwLbUlfYCTc-98-NKqqOQBvQ3pOateO8LfrF5m8dsnAjnWtchnrWCir6bUCuLYvZHV2MAqVqOU3znCDOCwSAtnqbrc26TzX-zI_MSZau0by_EifkNLHNbBucGrZSI-0rvnhjK_MOi7MRNztsNt1f7KZ0Rs4yF_YQtXSmU6QyoRrKHbR2l_jewQa3cNqsag7Ot57gvd-9KN1j4a1-pxcWu1SYoD_c0QThJ3qxw4l0jK6XbFtnw";
     try {
         return (await invoke("get_token")) || defaultToken;
     } catch (e) {
@@ -43,7 +44,6 @@ function forwardConsole(
         logger(message, ...args);
     };
 }
-
 //forwardConsole("log", trace);
 //forwardConsole("debug", debug);
 //forwardConsole("info", info);

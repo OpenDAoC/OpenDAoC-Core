@@ -16,6 +16,7 @@ import EnhanceItemTooltip from '../components/EnhanceItemTooltip';
 import ExperienceBar from '../components/ExperienceBar';
 import { InventoryItem } from '../auctionhouse';
 import { PlayerInfo } from '../api/player';
+import { useLocalStorage } from '@uidotdev/usehooks';
 
 export enum EnhancementError {
   None = 0,
@@ -106,6 +107,7 @@ interface Props {
 }
 function Enhance({ }: Props) {
   //  const [item, setItem] = useState<ItemToEnhance | undefined>(undefined);
+ 
   const [chosenItem, setChosenItem] = useState<{ player: string, item: ItemToEnhance } | undefined>(undefined);
 
   const [enhanceGroups, setEnhanceGroups] = useState<ItemToEnhanceGroup[]>([]);
@@ -120,8 +122,6 @@ function Enhance({ }: Props) {
   const [remainingCooldown, setRemainingCooldown] = useState<number>(0);
   const [isRefreshDisabled, setIsRefreshDisabled] = useState<boolean>(false);
 
-  const onWebsocketMessage = (message: any) => {
-  }
 
   useEffect(() => {
     getEnhanceGroups();
@@ -173,46 +173,6 @@ function Enhance({ }: Props) {
       setError("");
       setEnhanceGroups(response.players);
     });
-  }
-
-  const getTierColor = (bar: any) => {
-    if (!chosenItem?.item) return "";
-    const itemTier = Math.max(0, chosenItem?.item?.level / 5);
-    const difference = bar.tier - itemTier;
-    if (difference >= 4) {
-      return "text-purple-600";
-    }
-    if (difference >= 3) {
-      return "text-red-600";
-    }
-    if (difference >= 2) {
-      return "text-orange-600";
-    }
-    if (difference >= 1) {
-      return "text-yellow-600";
-    }
-    if (difference >= -1) {
-      return "text-blue-600";
-    }
-    if (difference >= -3) {
-      return "text-green-600";
-    }
-    return "text-gray-600";
-  }
-  /*
-  bg-gray-600
-  bg-red-600
-  bg-yellow-600
-  bg-blue-600
-  bg-purple-600
-  bg-green-600
-  bg-orange-600
-  */
-  const getBarsClassName = (bar: any) => {
-    const tierColor = getTierColor(bar).replace("text", "bg");
-
-
-    return tierColor + " bg-opacity-10 hover:bg-opacity-20";
   }
 
   const onClickItem = (player: string, item: ItemToEnhance) => {
