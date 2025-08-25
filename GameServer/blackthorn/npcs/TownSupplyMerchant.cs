@@ -125,7 +125,7 @@ namespace Blackthorn.GS
             string cacheKey = $"dynamic_merchant_items_{InternalID}";
             player.TempProperties.RemoveProperty(cacheKey);
             TradeItems = null;
-            string id = this.InternalID + "_townsupply";
+            string id = this.InternalID + "_townsupply2";
             GameServer.Database.ExecuteNonQuery($"delete from merchantitem where ItemListID = '{GameServer.Database.Escape(id)}'");
         }
         /// <summary>
@@ -157,7 +157,7 @@ namespace Blackthorn.GS
                 int avgLevel = (int)npcsNear.Average(a => a.Level);
                 Console.WriteLine($"Average level near {this.Name} is {avgLevel}");*/
 
-                string dynamicListID = this.InternalID + "_townsupply";
+                string dynamicListID = this.InternalID + "_townsupply2";
 
                 // Check if dynamic list already exists
                 var existingItems = DOLDB<DbMerchantItem>.SelectObjects(DB.Column("ItemListID").IsEqualTo(dynamicListID));
@@ -220,8 +220,8 @@ namespace Blackthorn.GS
             try
             {
                 // Get crafted items within level range (avgLevel +/- 15)
-                int minLevel = Math.Max(1, Level - 15);
-                int maxLevel = Level;
+                int minLevel = Level;
+                int maxLevel = Level + 15;
 
                 var suitableCraftedItems = new List<(DbCraftedItem, DbItemTemplate)>();
 
