@@ -70,7 +70,7 @@ namespace DOL.GS
                         {
                             handler.Execute(null, Player);
                         }
-                        Player.ClearUpdateCaches();
+                        Player.PlayerObjectCache.Clear();
                     }
                     else
                     {

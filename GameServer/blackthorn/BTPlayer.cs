@@ -969,7 +969,7 @@ namespace DOL.GS
                         }
                         if (refreshNpcs)
                         {
-                            ClearUpdateCaches();
+                            PlayerObjectCache.Clear();
                         }
                     }
                     break;
@@ -992,7 +992,7 @@ namespace DOL.GS
             {
                 handler.Execute(null, this);
             }
-            ClearUpdateCaches();
+            PlayerObjectCache.Clear();
         }
 
 
@@ -1492,7 +1492,7 @@ namespace DOL.GS
                 {
                     handler.Execute(null, this);
                 }
-                ClearUpdateCaches();
+                PlayerObjectCache.Clear();
             }
         }
         public override void OnLevelUp(int previouslevel)
@@ -1517,7 +1517,7 @@ namespace DOL.GS
             if (Bolstered)
             {
                 RefreshBolsterEffect();
-                ClearUpdateCaches();
+                PlayerObjectCache.Clear();
             }
             DBPlayerSettings settings = this.Settings;
             if (settings != null)

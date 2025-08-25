@@ -2303,9 +2303,9 @@ namespace DOL.GS
             player.Out.SendObjectRemove(this);
             
             // Force immediate removal from the player's NPC cache to prevent re-appearance
-            lock (player.NpcUpdateCacheLock)
+            lock (player.PlayerObjectCache.NpcUpdateCacheLock)
             {
-                player.NpcUpdateCache.Remove(this, out _);
+                player.PlayerObjectCache.NpcUpdateCache.Remove(this, out _);
             }
             
             var log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
