@@ -2764,8 +2764,11 @@ namespace DOL.GS.ServerProperties
 
         [ServerProperty("predator", "predator_base_reward", "How many RPs to award as base value", 750)]
         public static int PREDATOR_BASE_REWARD;
-        
-		  // Server property for bug reports channel ID
+
+        [ServerProperty("blackthorn", "town_supply_merchant_level_range", "Number of levels below the town supply merchant's level to include items from", 16)]
+        public static int TOWN_SUPPLY_MERCHANT_LEVEL_RANGE;
+
+        // Server property for bug reports channel ID
         [ServerProperty("blackthorn", "discord_bug_reports_channel_id", "Discord channel ID for bug reports", "")]
         public static string DISCORD_BUG_REPORTS_CHANNEL_ID;
 

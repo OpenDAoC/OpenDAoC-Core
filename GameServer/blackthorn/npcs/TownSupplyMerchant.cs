@@ -9,6 +9,7 @@ using DOL.GS.Housing;
 using DOL.GS.PacketHandler;
 using DOL.GS.PerformanceStatistics;
 using DOL.GS.Quests;
+using DOL.GS.ServerProperties;
 using DOL.GS.Spells;
 using DOL.Language;
 using System;
@@ -219,8 +220,8 @@ namespace Blackthorn.GS
             }
             try
             {
-                // Get crafted items within level range (avgLevel +/- 15)
-                int minLevel = Math.Max(1, Level - 15);
+                // Get crafted items within level range (avgLevel +/- 16)
+                int minLevel = Math.Max(1, Level - Properties.TOWN_SUPPLY_MERCHANT_LEVEL_RANGE);
                 int maxLevel = Level;
 
                 var suitableCraftedItems = new List<(DbCraftedItem, DbItemTemplate)>();
